@@ -1,0 +1,165 @@
+{
+ "name": "Journal wide · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "size": "desktop",
+ "source": "lib/app_mobile/home_panes.dart + lib/widgets/primary_nav.dart (rail, page at most 820 wide)",
+ "slot": 138,
+ "top": [
+  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit"]}
+ ],
+ "body": [
+  {
+   "t": "row",
+   "name": "Rail and page",
+   "w": "fill",
+   "h": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "NavigationRail",
+     "w": 80,
+     "gap": "s12",
+     "pad": ["s8", 0],
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "NavItem/Journal",
+       "cross": "center",
+       "gap": "s4",
+       "c": [
+        {"t": "row", "name": "Indicator", "w": 56, "h": 32, "main": "center", "cross": "center", "radius": "full", "bg": "secondaryContainer", "c": [{"t": "icon", "v": "event_note", "size": "base", "color": "onSecondaryContainer"}]},
+        {"t": "text", "v": "Journal", "style": "labelMedium", "color": "onSurface", "align": "center"}
+       ]
+      },
+      {
+       "t": "col",
+       "name": "NavItem/Library",
+       "cross": "center",
+       "gap": "s4",
+       "c": [
+        {"t": "row", "name": "Indicator", "w": 56, "h": 32, "main": "center", "cross": "center", "c": [{"t": "icon", "v": "library_books", "size": "base", "color": "onSurfaceVariant"}]},
+        {"t": "text", "v": "Library", "style": "labelMedium", "color": "onSurface", "align": "center"}
+       ]
+      },
+      {
+       "t": "col",
+       "name": "NavItem/Search",
+       "cross": "center",
+       "gap": "s4",
+       "c": [
+        {"t": "row", "name": "Indicator", "w": 56, "h": 32, "main": "center", "cross": "center", "c": [{"t": "icon", "v": "search", "size": "base", "color": "onSurfaceVariant"}]},
+        {"t": "text", "v": "Search", "style": "labelMedium", "color": "onSurface", "align": "center"}
+       ]
+      },
+      {
+       "t": "col",
+       "name": "NavItem/More",
+       "cross": "center",
+       "gap": "s4",
+       "c": [
+        {"t": "row", "name": "Indicator", "w": 56, "h": 32, "main": "center", "cross": "center", "c": [{"t": "icon", "v": "more_horiz", "size": "base", "color": "onSurfaceVariant"}]},
+        {"t": "text", "v": "More", "style": "labelMedium", "color": "onSurface", "align": "center"}
+       ]
+      }
+     ]
+    },
+    {"t": "box", "name": "Rail line", "bg": "outlineVariant", "w": 1, "h": "fill"},
+    {
+     "t": "row",
+     "name": "Page area",
+     "w": "fill",
+     "main": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Page",
+       "w": 820,
+       "c": [
+        {
+         "t": "row",
+         "name": "Today heading",
+         "minH": "tap",
+         "cross": "center",
+         "pad": [0, 0, 0, "editorInset"],
+         "c": [
+          {"t": "text", "v": "Today · Tue 1 Dec", "style": "titleMedium", "color": "onSurface", "w": "fill"},
+          {"t": "iconbtn", "v": "more_time", "name": "Add a line with the time"}
+         ]
+        },
+        {
+         "t": "col",
+         "name": "Page text",
+         "minH": 96,
+         "pad": ["s4", "editorInset", "s24", "editorInset"],
+         "c": [
+          {"t": "text", "v": "Planning moved to 10:00. Bring the indexing numbers.", "style": "bodyLarge", "color": "onSurface"}
+         ]
+        },
+        {"t": "divider"},
+        {
+         "t": "row",
+         "name": "Day",
+         "cross": "center",
+         "pad": [0, 0, 0, "editorInset"],
+         "c": [
+          {
+           "t": "col",
+           "w": "fill",
+           "pad": ["s8", 0],
+           "c": [
+            {"t": "text", "v": "Mon 30 Nov", "style": "titleSmall", "color": "onSurface"},
+            {"t": "text", "v": "Spent the morning on the vault rebuild. The incremental pass is fast enough now.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
+           ]
+          },
+          {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+         ]
+        },
+        {"t": "divider"},
+        {
+         "t": "row",
+         "name": "Day",
+         "cross": "center",
+         "pad": [0, 0, 0, "editorInset"],
+         "c": [
+          {
+           "t": "col",
+           "w": "fill",
+           "pad": ["s8", 0],
+           "c": [
+            {"t": "text", "v": "Sun 29 Nov", "style": "titleSmall", "color": "onSurface"},
+            {"t": "text", "v": "Read two papers on indexing.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
+           ]
+          },
+          {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+         ]
+        },
+        {"t": "divider"},
+        {
+         "t": "row",
+         "name": "Day",
+         "cross": "center",
+         "pad": [0, 0, 0, "editorInset"],
+         "c": [
+          {
+           "t": "col",
+           "w": "fill",
+           "pad": ["s8", 0],
+           "c": [
+            {"t": "text", "v": "Sat 28 Nov", "style": "titleSmall", "color": "onSurface"},
+            {"t": "text", "v": "Nothing written", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
+           ]
+          },
+          {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+         ]
+        },
+        {"t": "divider"}
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

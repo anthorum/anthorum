@@ -220,9 +220,11 @@ extension _KnowledgeFlow on _HomeScreenState {
     // Ignore late storage completions once this route has closed.
     if (current()) {
       ++_destinationGeneration;
-      // Back from Search returns to where it was opened (Today, Journal or
-      // Library), now that Search is a top-bar action, not a nav item.
-      if (initialView == KnowledgeView.search && previousDestination == 0) {
+      // Back from Search returns to where it was opened: the Journal, the
+      // Library, or the page that was open over one of them.
+      if (initialView == KnowledgeView.search &&
+          previousDestination == kJournalPlace &&
+          _backViews.isEmpty) {
         await _showToday();
       } else {
         _rebuild(() => primaryDestination = previousDestination);

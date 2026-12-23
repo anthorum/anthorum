@@ -1,25 +1,30 @@
 # Feature map drafted by Qwen 4 (local model) from human logic; format and
 # rules: devices.yaml. known_gaps is filled mechanically from the light frames.
 id: journal
-title: "Journal and Today"
+title: "Journal: today and earlier days"
 thing: "a day — today's agenda, and any earlier day's entry"
 why: "see what today holds (tasks, events, reading, incoming links) and walk back through earlier days"
 flows:
   - id: JRN-SCOPE
     verb: scope
     why: "the same screen can show today or an older day; it must say which one is open"
-    expect: "Tue, 1 Dec"
-    on: [main_today, today_a_sheet, today_b_dock, today_c_agenda, main_journal]
+    expect: "Tue 1 Dec"
+    on: [main_journal, main_journal_wide, today_a_sheet, today_b_dock, today_c_agenda]
   - id: JRN-VIEW-TODAY
     verb: view
     why: "opening the app should land on today, not on an empty list"
-    expect: "Today"
-    on: [main_today, today_b_dock, today_c_agenda]
+    expect: "Today · Tue 1 Dec"
+    on: [main_journal, main_journal_wide, today_b_dock]
+  - id: JRN-WRITE
+    verb: add
+    why: "the app opens to write: an empty day must invite the first line"
+    expect: "Write something…"
+    on: [main_journal]
   - id: JRN-AGENDA
     verb: view
     why: "the agenda is the day's plan and should be one tap away, saying how long it runs"
     expect: "Agenda"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    on: [today_b_dock, today_a_sheet, today_c_agenda]
   - id: JRN-SCHEDULE
     verb: view
     why: "events with times belong in the day, not hidden behind another app"
@@ -28,13 +33,13 @@ flows:
   - id: JRN-CALENDAR-TODAY
     verb: view
     why: "today's events are grouped under their own heading, not mixed into the tasks"
-    expect: "Calendar"
-    on: [main_today]
+    expect: "Schedule"
+    on: [today_a_sheet, today_b_sheet]
   - id: JRN-TASKS
     verb: view
     why: "what has to be done today is listed by name, not only counted"
     expect: "Send the reading list to Teo"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    on: [today_b_dock, today_a_sheet, today_c_agenda]
   - id: JRN-OVERDUE
     verb: view
     why: "anything past its date must stay visible instead of silently dropping off"
@@ -84,22 +89,22 @@ flows:
     verb: add
     why: "things come up during the day and must be able to land on it straight away"
     expect: "New task"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    on: [main_journal, today_a_sheet, today_c_agenda]
   - id: JRN-ADD-EVENT
     verb: add
     why: "an appointment made now should join today's schedule, not another calendar"
     expect: "New event"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    on: [main_journal, today_a_sheet, today_c_agenda]
   - id: JRN-EDIT-TASK
     verb: edit
     why: "a task can change its time, its note or its date after it is created"
     expect: "Edit"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    on: [main_journal, today_a_sheet, today_c_agenda]
   - id: JRN-COMPLETE-TASK
     verb: act
     why: "finishing something should clear it from today in one tap"
     expect: "Done"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    on: [main_journal, today_a_sheet, today_c_agenda]
   - id: JRN-REMOVE-TASK
     verb: remove
     why: "a task that was cancelled or never existed should be deletable, not just hidden"
@@ -118,8 +123,13 @@ flows:
   - id: JRN-OPEN-DAY
     verb: view
     why: "tapping an earlier day opens what you wrote and did then"
-    expect: "Mon, 30 Nov"
-    on: [main_journal]
+    expect: "Mon 30 Nov"
+    on: [main_journal, main_journal_wide]
+  - id: JRN-DAY-IN-PLACE
+    verb: view
+    why: "a glance at an earlier day should not leave today: the arrow opens it right there"
+    expect: "Show the day here"
+    on: [main_journal, main_journal_wide]
   - id: JRN-DAY-MENU
     verb: act
     why: "the menu on a day's entry holds everything you can do with that day"
@@ -128,26 +138,25 @@ flows:
   - id: JRN-EMPTY-DAY
     verb: empty
     why: "a day with nothing in it should say so instead of looking broken"
-    expect: "No agenda"
-    on: [main_journal]
+    expect: "Nothing written"
+    on: [main_journal, main_journal_wide]
   - id: JRN-SYNC-NOW
     verb: act
     why: "the day can be stale, so pulling fresh data should be one tap"
     expect: "Sync now"
-    on: [main_today, today_a_sheet, today_b_dock, today_c_agenda]
+    on: [main_journal, today_a_sheet, today_b_dock, today_c_agenda]
   - id: JRN-SYNC-ERROR
     verb: error
     why: "when the pull fails, today must say so rather than quietly showing old data"
     expect: "Sync failed"
-    on: [main_today, today_a_sheet, today_b_dock, today_c_agenda]
+    on: [main_journal, today_a_sheet, today_b_dock, today_c_agenda]
   - id: JRN-SEARCH
     verb: view
     why: "finding a task, event or note across today and earlier days should be reachable from here"
     expect: "Search"
-    on: [main_today, main_journal, today_a_sheet, today_c_agenda]
+    on: [main_journal_wide, main_journal, today_a_sheet, today_c_agenda]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  JRN-SCOPE: missing
   JRN-AGENDA: missing
   JRN-ADD-TASK: unframed
   JRN-ADD-EVENT: missing

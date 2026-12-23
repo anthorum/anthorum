@@ -204,11 +204,7 @@ extension _ReadingFlow on _HomeScreenState {
 
   /// Opens [path] straight into reading mode (the shelf/rail "resume" tap).
   void _readPath(String path) {
-    final fromList =
-        mode == 'library' ||
-        mode == 'journal' ||
-        mode == 'graph' ||
-        mode == 'database';
+    final fromList = mode == 'library' || mode == 'graph' || mode == 'database';
     unawaited(
       _openNote(path).then((opened) {
         if (!mounted || !opened) return;

@@ -547,6 +547,20 @@ class _AnthorumAppState extends State<AnthorumApp> {
 bool stopsPollingInBackground(TargetPlatform platform) =>
     platform == TargetPlatform.android || platform == TargetPlatform.iOS;
 
+/// The Journal's scroll: opens where it was left when a page over it closes.
+class _JournalScroll extends ScrollController {
+  _JournalScroll() {
+    addListener(() {
+      if (positions.length == 1) kept = offset;
+    });
+  }
+
+  double kept = 0;
+
+  @override
+  double get initialScrollOffset => kept;
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -1088,6 +1102,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _taskClockBounds = GlobalKey();
   final _captureFocus = FocusNode();
   final _todayStorage = PageStorageBucket();
+  final _journalScroll = _JournalScroll();
   String? _timestampCapturePath;
   (Vault?, String?)? _editorNote;
   bool _plainLongEditor = false;
@@ -1187,8 +1202,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _navDay = null;
           final inToday = await _openToday();
           if (inToday && mounted) {
+            _backViews.clear();
             _showEditor();
-            setState(() => primaryDestination = 0);
+            setState(() => primaryDestination = kJournalPlace);
           }
           await _recordAudioNote(inline: inToday);
           continue;
@@ -1350,6 +1366,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? Future.value(null)
         : openDatabase();
     AnthorumEditingController.audioBuilder = _audioCard;
+    HardwareKeyboard.instance.addHandler(_searchKey);
     _batteryMode
       ?..addListener(_batteryModeChanged)
       ..start();
@@ -1526,6 +1543,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _enrichBundleTimer?.cancel();
     _openGeneration++;
     _databaseController?.dispose();
+    HardwareKeyboard.instance.removeHandler(_searchKey);
+    _journalScroll.dispose();
     _captureFocus.dispose();
     _plainHistoryRevision.dispose();
     _shareChannel.setMethodCallHandler(null);
@@ -3254,38 +3273,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _selectDestination(int destination, {int libraryTab = 0}) async {
-    if (destination == 3) {
+    final place = placeOf(destination);
+    if (place == kSearchPlace) {
       await _showKnowledge();
       return;
     }
-    if (destination == 4 || !mounted) return;
-    if (destination == 0) {
+    if (place == kMorePlace || !mounted) return;
+    _closeDatabase();
+    if (place == kJournalPlace) {
+      _journalToTop();
       await _showToday();
       return;
     }
-    final generation = ++_destinationGeneration;
+    ++_destinationGeneration;
     ++_openGeneration;
     _backViews.clear();
-    _closeDatabase();
-    switch (destination) {
-      case 1:
-        setState(() {
-          primaryDestination = 1;
-          mode = 'journal';
-        });
-        break;
-      case 2:
-        setState(() {
-          primaryDestination = 2;
-          _libraryTab = libraryTab;
-          mode = 'library';
-        });
-        break;
-      default:
-        return;
+    setState(() {
+      primaryDestination = kLibraryPlace;
+      _libraryTab = libraryTab;
+      mode = 'library';
+    });
+    if (dirty) await _save();
+  }
+
+  /// ⌘K on a Mac, Ctrl+K elsewhere: Search, from any page of the shell.
+  bool _searchKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyK ||
+        !mounted ||
+        vault == null ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return false;
     }
-    if (dirty && !await _save()) return;
-    if (!mounted || generation != _destinationGeneration) return;
+    final keys = HardwareKeyboard.instance;
+    final apple =
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    if (keys.isShiftPressed ||
+        keys.isAltPressed ||
+        keys.isMetaPressed != apple ||
+        keys.isControlPressed == apple) {
+      return false;
+    }
+    unawaited(_selectDestination(kSearchPlace));
+    return true;
   }
 
   Future<void> _showMoreMenu(Widget linksPanel) async {
@@ -3722,6 +3753,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       'source',
       'split',
     };
+    // While typing the editor gets the screen: the screenshot strip, linked
+    // references and mentions step aside. Placeholders keep every child's slot,
+    // so the editor is not rebuilt (and the keyboard not dropped) on the switch.
+    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // The Journal itself: today's page with the older days under it. A day
+    // opened from it is a page with a way back.
+    final journal =
+        v != null &&
+        mode == 'normal' &&
+        primaryDestination == kJournalPlace &&
+        _backViews.isEmpty &&
+        _dailyDateOf(current) != null &&
+        (_todayNotePath == null || current == _todayNotePath);
+    final above = !journal
+        ? null
+        : _journalAbove(
+            currentDaily!,
+            ideaHub:
+                !keyboardUp &&
+                !compactHeight &&
+                workspace.shows(Surface.todayIdeaHub),
+          );
+    final below = journal ? _journalBelow(v, _dailyDateOf(current)!) : null;
     final content = switch (mode) {
       _ when v == null && _vaultOpening && documentModes.contains(mode) =>
         // No spinner: start-up is short, and an endless animation would never
@@ -3743,23 +3797,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
-      ),
-      'journal' => JournalFeed(
-        processingJobs: _processingJobs,
-        onSetStatus: _setTaskStatus,
-        onSetField: _setTaskField,
-        events: workspace.calendar
-            .where((e) => e.kind != CalendarItemKind.daily)
-            .toList(),
-        vault: v,
-        index: index,
-        resolveKind: _resolveKind,
-        onAtomTap: (source) =>
-            unawaited(_handleAtomSource(source, allowEdit: false)),
-        onOpenPath: (path) {
-          primaryDestination = 1;
-          unawaited(_openPath(path));
-        },
       ),
       'library' => () {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -3899,20 +3936,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }(),
       'normal' when currentNote?.kind == 'screenshot' && !_editScreenshot =>
         _screenshotView(currentNote!),
-      'normal' when _usePlainLongEditor => VirtualPlainEditor(
-        readOnly: workspace.noteIsExtension,
-        key: _plainEditorKey,
-        onHistoryChanged: () => _plainHistoryRevision.value++,
-        source: richController.text,
-        onChanged: (visibleText) {
-          if (!identical(vault, v) || note != current) return;
-          richController.value = TextEditingValue(
-            text: visibleText,
-            selection: TextSelection.collapsed(offset: visibleText.length),
-          );
-        },
+      'normal' when _usePlainLongEditor => () {
+        final editor = VirtualPlainEditor(
+          hintText: journal ? _journalHint : null,
+          pageScroll: journal ? _journalScroll : null,
+          above: above,
+          below: below ?? const [],
+          readOnly: workspace.noteIsExtension,
+          key: _plainEditorKey,
+          onHistoryChanged: () => _plainHistoryRevision.value++,
+          source: richController.text,
+          onChanged: (visibleText) {
+            if (!identical(vault, v) || note != current) return;
+            richController.value = TextEditingValue(
+              text: visibleText,
+              selection: TextSelection.collapsed(offset: visibleText.length),
+            );
+          },
+        );
+        // The Journal is as wide with a long page as with a short one.
+        return journal ? ReadingWidth(child: editor) : editor;
+      }(),
+      'normal' => _richEditorPane(
+        v,
+        current,
+        currentDaily,
+        above: above,
+        below: below,
       ),
-      'normal' => _richEditorPane(v, current, currentDaily),
       _ => const SizedBox.shrink(),
     };
     final isTodayDocument =
@@ -3924,10 +3975,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // mentioned elsewhere gets the references block too.
     final isEntity =
         currentNote != null && !structuralNoteKinds.contains(currentNote.kind);
-    // While typing the editor gets the screen: the screenshot strip, linked
-    // references and mentions step aside. Placeholders keep every child's slot,
-    // so the editor is not rebuilt (and the keyboard not dropped) on the switch.
-    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
     Widget? dailyReferences;
     Widget? incomingView;
     Widget? referencesView;
@@ -4065,18 +4112,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         !(isTodayDocument && compactHeight)) {
       documentContent = Column(
         children: [
-          if (!keyboardUp && workspace.shows(Surface.todayIdeaHub))
-            IdeaHubStrip(
-              key: ValueKey((
-                vault,
-                workspace.indexRevision,
-                isoDay(currentDaily),
-              )),
-              index: index,
-              day: isoDay(currentDaily),
-              readSource: (path) => vault!.storage.readText(path),
-              onOpenPath: _openPath,
-            ),
+          // The Journal has it under its heading, in the scroll.
+          if (!keyboardUp && !journal && workspace.shows(Surface.todayIdeaHub))
+            _ideaHubStrip(currentDaily),
           Expanded(child: documentContent),
         ],
       );
@@ -4208,6 +4246,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return _homeShell(
       v: v,
+      journal: journal,
       currentDaily: currentDaily,
       currentTitle: currentTitle,
       // An entity page shows its kind under the title: the page itself no
@@ -4227,7 +4266,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   String _currentTitle(String? current) => current == null
-      ? 'Today'
+      ? 'Journal'
       : index?.notesByPath[current]?.title ??
             current.split('/').last.replaceFirst('.typ', '');
 

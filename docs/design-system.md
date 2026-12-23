@@ -144,7 +144,7 @@ fills it ("Record or import audio to get started.").
 
 ### `AppSearchField`
 The one search field: outlined, dense, a search icon in front and a clear
-button once there is text. Used by `LibraryToolbar`, Search (Library's search), Settings
+button once there is text. Used by `LibraryToolbar`, Search, Settings
 and every search inside a sheet.
 
 | Property | Type | Default | Meaning |
@@ -382,7 +382,7 @@ directly in lazy lists.
 The one chip row: a horizontally scrolling row of `LibraryFilterChip`s (one chip
 = `LibraryFilterChip`, everywhere) with an optional `trailing` pinned at the
 right. `LibraryToolbar` uses it; `LibraryToolbar(showSearch: false)` drops the
-search field (it lives behind the `PageHeader` search icon) and moves its sort
+search field (Search is a main place) and moves its sort
 and group buttons into the row's trailing slot. Under 600 dp wide the trailing
 controls scroll after the chips instead of staying pinned, so they never cover
 the last chip; the row's end fades while more lies past it.
@@ -396,7 +396,15 @@ cut-off chip or tab reads as "scroll for more". It ignores taps.
 The top bar of every main page: optional icon, title with an optional ` · count`
 (or a `titleWidget`), then `actions`, an optional search icon and an optional
 more icon. The shell passes its existing action widgets in `actions`. It wraps
-one `AppBar`, so a page never builds a second top bar.
+one `AppBar`, so a page never builds a second top bar. A page with the main bar
+or rail sets no search icon: Search is one of the main places.
+
+### Main places
+`PrimaryNavigationBar` (phone) and `PrimaryNavigationRail` (large window) have
+four places: Journal, Library, Search, More. The Journal is today's live page
+with the older days as rows under it (`JournalHeading`, `JournalFeed`), at most
+820 wide. A stored or old place number goes through `placeOf`. Frames:
+`main_journal`, `main_journal_wide`.
 
 ## Adding something new
 

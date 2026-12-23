@@ -6,17 +6,24 @@ bool primaryNavIsWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= 900 ||
     MediaQuery.sizeOf(context).height < 480;
 
-/// Destinations stay numbered 0 Today, 1 Journal, 2 Library, 3 Search,
-/// 4 More for the shell. Search is part of Library now (opened from the
-/// search icon in the top bar), so the bar shows four items: destination 3
-/// highlights Library, and the fourth item reports 4 (More).
-int _visibleIndex(int destination) => switch (destination) {
-  3 => 2,
-  4 => 3,
-  _ => destination,
-};
+/// The main places. The numbers are the ones the app has always used, so a
+/// number kept from before still means the same place: 0 was Today, which is
+/// the top of the Journal now, and 1 was the Journal as a place of its own.
+const kJournalPlace = 0;
+const kLibraryPlace = 2;
+const kSearchPlace = 3;
+const kMorePlace = 4;
 
-int _destinationOf(int visible) => visible == 3 ? 4 : visible;
+const _places = [kJournalPlace, kLibraryPlace, kSearchPlace, kMorePlace];
+
+/// The place an old or new destination number stands for; an unknown number
+/// is the Journal, where the app opens.
+int placeOf(int destination) =>
+    _places.contains(destination) ? destination : kJournalPlace;
+
+int _visibleIndex(int destination) => _places.indexOf(placeOf(destination));
+
+int _destinationOf(int visible) => _places[visible];
 
 /// Shared main navigation, opened from the shell and from Search.
 class PrimaryNavigationBar extends StatelessWidget {
@@ -34,9 +41,9 @@ class PrimaryNavigationBar extends StatelessWidget {
     selectedIndex: _visibleIndex(selectedIndex),
     onDestinationSelected: (i) => onSelected(_destinationOf(i)),
     destinations: const [
-      NavigationDestination(icon: Icon(AppIcons.today), label: 'Today'),
       NavigationDestination(icon: Icon(AppIcons.daily), label: 'Journal'),
       NavigationDestination(icon: Icon(AppIcons.library), label: 'Library'),
+      NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
       NavigationDestination(icon: Icon(AppIcons.overflow), label: 'More'),
     ],
   );
@@ -65,16 +72,16 @@ class PrimaryNavigationRail extends StatelessWidget {
         : NavigationRailLabelType.all,
     destinations: const [
       NavigationRailDestination(
-        icon: Icon(AppIcons.today),
-        label: Text('Today'),
-      ),
-      NavigationRailDestination(
         icon: Icon(AppIcons.daily),
         label: Text('Journal'),
       ),
       NavigationRailDestination(
         icon: Icon(AppIcons.library),
         label: Text('Library'),
+      ),
+      NavigationRailDestination(
+        icon: Icon(Icons.search),
+        label: Text('Search'),
       ),
       NavigationRailDestination(
         icon: Icon(AppIcons.overflow),

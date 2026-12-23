@@ -5,6 +5,9 @@ part of '../app_mobile.dart';
 final _boardsController = BoardsTabController();
 final _onBoards = ValueNotifier<bool>(false);
 
+/// The hint in today's empty page on the Journal.
+const _journalHint = 'Write something…';
+
 // Widgets cut out of _HomeScreenState.build (W63.13); context is the State's.
 extension _HomePanes on _HomeScreenState {
   Future<void> _showNewBoardMenu() => showAppSheet<void>(
@@ -163,11 +166,97 @@ extension _HomePanes on _HomeScreenState {
     );
   }
 
+  Widget _ideaHubStrip(DateTime day) => IdeaHubStrip(
+    key: ValueKey((vault, workspace.indexRevision, isoDay(day))),
+    index: index,
+    day: isoDay(day),
+    readSource: (path) => vault!.storage.readText(path),
+    onOpenPath: _openPath,
+  );
+
+  Widget _captureButton() => IconButton(
+    tooltip: 'Add a line with the time',
+    icon: const Icon(Icons.more_time),
+    onPressed: () => unawaited(_captureTimestamp()),
+  );
+
+  /// Undo and redo of the long-note editor, which has no dock of its own.
+  Widget _plainHistoryButtons() => ListenableBuilder(
+    listenable: _plainHistoryRevision,
+    builder: (context, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Undo',
+          icon: const Icon(Icons.undo),
+          onPressed: _plainEditorKey.currentState?.canUndo == true
+              ? () => _plainEditorKey.currentState?.undo()
+              : null,
+        ),
+        IconButton(
+          tooltip: 'Redo',
+          icon: const Icon(Icons.redo),
+          onPressed: _plainEditorKey.currentState?.canRedo == true
+              ? () => _plainEditorKey.currentState?.redo()
+              : null,
+        ),
+      ],
+    ),
+  );
+
+  /// What the Journal shows over today's text: which day it is (swipe it for
+  /// the day before or after) and the button for a line with the time.
+  Widget _journalAbove(DateTime day, {required bool ideaHub}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _swipeDay(
+        ValueListenableBuilder<bool>(
+          valueListenable: workspace.dirtyNotifier,
+          builder: (context, dirty, _) => JournalHeading(
+            day: day,
+            dirty: dirty,
+            actions: [
+              if (_usePlainLongEditor) _plainHistoryButtons(),
+              _captureButton(),
+            ],
+          ),
+        ),
+      ),
+      if (ideaHub) _ideaHubStrip(day),
+    ],
+  );
+
+  /// The older days under today's text.
+  List<Widget> _journalBelow(Vault v, DateTime day) => [
+    const SliverToBoxAdapter(child: Divider(height: 1)),
+    JournalFeed(
+      before: day,
+      processingJobs: _processingJobs,
+      onSetStatus: _setTaskStatus,
+      onSetField: _setTaskField,
+      events: workspace.calendar
+          .where((e) => e.kind != CalendarItemKind.daily)
+          .toList(),
+      vault: v,
+      index: index,
+      resolveKind: _resolveKind,
+      onAtomTap: (source) =>
+          unawaited(_handleAtomSource(source, allowEdit: false)),
+      onOpenPath: (path) => unawaited(_openPath(path)),
+    ),
+  ];
+
   Widget _richEditorPane(
     Vault? v,
     String? current,
-    DateTime? currentDaily,
-  ) => AnthorumRichEditor(
+    DateTime? currentDaily, {
+    Widget? above,
+    List<Widget>? below,
+  }) => AnthorumRichEditor(
+    hintText: below == null ? 'Start writing…' : _journalHint,
+    pageScroll: below == null ? null : _journalScroll,
+    above: above,
+    below: below,
     processingJobs: _processingJobs,
     notePath: current,
     boardStorage: v?.storage,
@@ -544,6 +633,7 @@ extension _HomePanes on _HomeScreenState {
 
   Widget _homeShell({
     required Vault? v,
+    required bool journal,
     required DateTime? currentDaily,
     required String currentTitle,
     String? currentSubtitle,
@@ -561,6 +651,34 @@ extension _HomePanes on _HomeScreenState {
         Theme.of(context).platform == TargetPlatform.macOS ||
         Theme.of(context).platform == TargetPlatform.windows ||
         Theme.of(context).platform == TargetPlatform.linux;
+    final syncButton = ListenableBuilder(
+      listenable: Listenable.merge([
+        workspace,
+        workspace.syncProgressTick,
+        workspace.dirtyNotifier,
+      ]),
+      builder: (context, _) => SyncIconButton(
+        // Wide windows say it in words: saved or not, and whether the vault
+        // syncs (desktop persona round). Only where the app bar has room for
+        // the words beside the other actions (800 px overflowed).
+        showLabel:
+            wideNavigation &&
+            MediaQuery.sizeOf(context).width >= kSyncLabelMinWidth,
+        saved: documentModes.contains(mode) && note != null
+            ? !workspace.dirtyNotifier.value
+            : null,
+        syncing: syncing,
+        vaultOpen: v != null,
+        storageHealthy: storageHealthy ?? true,
+        configured: cloud?.isReady ?? false,
+        desktopManaged: desktopManaged,
+        error: syncError,
+        conflicts: syncConflicts.length,
+        result: lastSync,
+        pairedDevices: _pairedDeviceCount,
+        onPressed: _showSyncDashboard,
+      ),
+    );
     return PopScope<void>(
       canPop: !canGoBack,
       onPopInvokedWithResult: (didPop, _) {
@@ -573,17 +691,10 @@ extension _HomePanes on _HomeScreenState {
             ? null
             : PageHeader(
                 compact: compactHeight,
-                // Search is part of Library (no nav item of its own): the
-                // icon opens it from Today, Journal and Library in one tap.
-                onSearch:
-                    mode == 'library' ||
-                        mode == 'journal' ||
-                        (mode == 'normal' && primaryDestination == 0)
-                    ? () => unawaited(_showKnowledge())
-                    : null,
-                // No header More: the nav bar's More opens the same menu (W66.N17).
+                // No header Search or More: both are places in the nav bar
+                // (W66.N17 for More).
                 // The slot is always there, so the title never jumps when the
-                // back button appears (e.g. stepping from Today to another day).
+                // back button appears (e.g. stepping from today to another day).
                 leading:
                     canGoBack &&
                         (!desktop ||
@@ -592,22 +703,10 @@ extension _HomePanes on _HomeScreenState {
                             mode == 'database')
                     ? BackButton(onPressed: _back)
                     : const SizedBox.shrink(),
-                titleWidget: mode == 'journal'
-                    ? _swipeDay(
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                left: wideNavigation ? 25 : 0,
-                              ),
-                              child: CompactDateTitle(
-                                day: currentDaily ?? DateTime.now(),
-                              ),
-                            ),
-                          ),
-                        ),
+                titleWidget: journal
+                    ? Padding(
+                        padding: EdgeInsets.only(left: wideNavigation ? 25 : 0),
+                        child: const Text('Journal'),
                       )
                     : mode == 'library' || mode == 'database'
                     ? const Text('Library')
@@ -680,43 +779,20 @@ extension _HomePanes on _HomeScreenState {
                     jobs: _processingJobs,
                     onOpen: () => unawaited(_showProcessing()),
                   ),
-                  if (mode != 'library')
-                    IconButton(
-                      tooltip: 'Add a line with the time',
-                      icon: const Icon(Icons.more_time),
-                      onPressed: () => unawaited(_captureTimestamp()),
-                    ),
-                  if (mode == 'journal')
+                  // The Journal has these beside its heading.
+                  if (mode != 'library' && !journal) _captureButton(),
+                  if (journal)
                     IconButton(
                       tooltip: 'Choose journal date',
                       onPressed: () => unawaited(_showCalendarPicker()),
                       icon: const Icon(AppIcons.calendarDate),
                     ),
-                  if (mode == 'normal' && _usePlainLongEditor && v != null)
-                    ListenableBuilder(
-                      listenable: _plainHistoryRevision,
-                      builder: (context, _) => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Undo',
-                            icon: const Icon(Icons.undo),
-                            onPressed:
-                                _plainEditorKey.currentState?.canUndo == true
-                                ? () => _plainEditorKey.currentState?.undo()
-                                : null,
-                          ),
-                          IconButton(
-                            tooltip: 'Redo',
-                            icon: const Icon(Icons.redo),
-                            onPressed:
-                                _plainEditorKey.currentState?.canRedo == true
-                                ? () => _plainEditorKey.currentState?.redo()
-                                : null,
-                          ),
-                        ],
-                      ),
-                    ),
+                  if (mode == 'normal' &&
+                      _usePlainLongEditor &&
+                      v != null &&
+                      !journal)
+                    _plainHistoryButtons(),
+                  if (journal) syncButton,
                   if (documentModes.contains(mode))
                     PopupMenuButton<String>(
                       tooltip: 'Read or edit',
@@ -758,36 +834,7 @@ extension _HomePanes on _HomeScreenState {
                           ),
                       ],
                     ),
-                  ListenableBuilder(
-                    listenable: Listenable.merge([
-                      workspace,
-                      workspace.syncProgressTick,
-                      workspace.dirtyNotifier,
-                    ]),
-                    builder: (context, _) => SyncIconButton(
-                      // Wide windows say it in words: saved or not, and
-                      // whether the vault syncs (desktop persona round).
-                      // Only where the app bar has room for the words
-                      // beside the other actions (800 px overflowed).
-                      showLabel:
-                          wideNavigation &&
-                          MediaQuery.sizeOf(context).width >=
-                              kSyncLabelMinWidth,
-                      saved: documentModes.contains(mode) && note != null
-                          ? !workspace.dirtyNotifier.value
-                          : null,
-                      syncing: syncing,
-                      vaultOpen: v != null,
-                      storageHealthy: storageHealthy ?? true,
-                      configured: cloud?.isReady ?? false,
-                      desktopManaged: desktopManaged,
-                      error: syncError,
-                      conflicts: syncConflicts.length,
-                      result: lastSync,
-                      pairedDevices: _pairedDeviceCount,
-                      onPressed: _showSyncDashboard,
-                    ),
-                  ),
+                  if (!journal) syncButton,
                 ],
               ),
         floatingActionButton:

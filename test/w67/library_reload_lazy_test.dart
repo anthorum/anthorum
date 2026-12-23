@@ -29,8 +29,8 @@ void main() {
     home.workspace.vault = vault;
     home.workspace.index = index;
     home.workspace.replaceNote('notes/a.typ', source);
-    home.mode = 'journal';
-    home.primaryDestination = 1;
+    home.mode = 'normal';
+    home.primaryDestination = 0;
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
     expect(home.pagedLibraryRevisionForTest, -1, reason: 'Library is hidden');

@@ -11,7 +11,7 @@ surface_budget: {nav_destinations: 4, library_tabs: 6, more_entries: 6}
 journeys:
   - id: write_today
     goal: Write two lines about the day and find them again tomorrow
-    steps: [open the app, Today, type two lines, leave the app, open it again, search one word]
+    steps: [open the app, Journal, type two lines, leave the app, open it again, search one word]
     pass: [lines are saved in today's page, search finds them in 2 taps or fewer, no tech word on the way]
   - id: read_article
     goal: Read an article her son saved for her
@@ -20,7 +20,7 @@ journeys:
   - id: family_relative
     goal: Find a cousin in the family tree and add a memory about her
     steps: [open the family tree, find the cousin by name, open her page, add a line]
-    pass: [tree opens from Library or Today in 2 taps, the line is saved on the cousin's page]
+    pass: [tree opens from Library or the Journal in 2 taps, the line is saved on the cousin's page]
 mistakes:
   - presses Back in the middle of typing
   - taps a person's name expecting a phone call

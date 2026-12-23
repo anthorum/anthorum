@@ -14,8 +14,7 @@
    "actions": [
     "more_time",
     "edit",
-    "cloud_done",
-    "search"
+    "cloud_done"
    ]
   },
   {
@@ -245,7 +244,7 @@
  "bottom": [
   {
    "t": "bottomnav",
-   "sel": "Today"
+   "sel": "Journal"
   }
  ]
 }

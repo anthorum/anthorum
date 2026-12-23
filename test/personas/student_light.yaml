@@ -9,7 +9,7 @@ surface_budget: {nav_destinations: 4, library_tabs: 6, more_entries: 8}
 journeys:
   - id: class_note
     goal: Capture what the teacher said during class
-    steps: [open the app, Today, type a line, add a photo of the board]
+    steps: [open the app, Journal, type a line, add a photo of the board]
     pass: [capture starts in 1 tap from cold start, the photo is attached to today's page]
   - id: deadline
     goal: Add an assignment with a due date and see it the day before

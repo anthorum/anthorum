@@ -21,7 +21,21 @@ class AnthorumRichEditor extends StatefulWidget {
     this.processingJobs,
     this.notePath,
     this.boardStorage,
+    this.hintText = 'Start writing…',
+    this.pageScroll,
+    this.above,
+    this.below,
   });
+
+  /// Shown while the note is empty.
+  final String hintText;
+
+  /// With [below] the note is the first part of a longer page: the text grows
+  /// with its content and scrolls together with [above] and the [below]
+  /// slivers, driven by [pageScroll]. The formatting dock stays pinned.
+  final ScrollController? pageScroll;
+  final Widget? above;
+  final List<Widget>? below;
 
   /// Where Convert to board saves the board of a ```mermaid fence; without it
   /// the action is not offered.
@@ -251,6 +265,18 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     with WidgetsBindingObserver {
   late final FocusNode focusNode;
   final GlobalKey _editorKey = GlobalKey();
+
+  /// The visible part of a page that scrolls past the note.
+  final GlobalKey _pageKey = GlobalKey();
+
+  /// The note is part of a longer page, see [AnthorumRichEditor.below].
+  bool get _inPage => widget.below != null && _window == null;
+
+  /// What the reader sees of the note: popups stay inside it.
+  RenderBox get _visibleBox =>
+      (_pageKey.currentContext ?? _editorKey.currentContext)!
+              .findRenderObject()!
+          as RenderBox;
   final ScrollController _taskScroll = ScrollController();
   final _caretOnTable = ValueNotifier(false);
   final ValueNotifier<_AutocompleteState?> _autocomplete = ValueNotifier(null);
@@ -306,16 +332,18 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     );
     widget.controller._searchReveal = range;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_taskScroll.hasClients) return;
+      final scroll = _inPage ? widget.pageScroll : _taskScroll;
+      if (!mounted || scroll == null || !scroll.hasClients) return;
       final editable = _editableIn(_editorKey.currentContext);
       if (editable == null) return;
       final rect = editable.getLocalRectForCaret(
         TextPosition(offset: range.start),
       );
-      final target = editable.size.height / 3;
-      _taskScroll.jumpTo(
-        (_taskScroll.offset + rect.top - target)
-            .clamp(0, _taskScroll.position.maxScrollExtent)
+      final box = _inPage ? _visibleBox : editable;
+      final top = box.globalToLocal(editable.localToGlobal(rect.topLeft)).dy;
+      scroll.jumpTo(
+        (scroll.offset + top - box.size.height / 3)
+            .clamp(0, scroll.position.maxScrollExtent)
             .toDouble(),
       );
     });
@@ -401,7 +429,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     );
     final anchor =
         editable.localToGlobal(local.topLeft, ancestor: overlay) & local.size;
-    final box = _editorKey.currentContext!.findRenderObject()! as RenderBox;
+    final box = _visibleBox;
     final bounds = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
     final id = widget.controller.document.blocks[index].id;
     _taskMenu.remove();
@@ -871,9 +899,12 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
           key: const Key('rich-journal-editor'),
           controller: controller,
           scrollController: _taskScroll,
+          // Inside a page the page scrolls, never the field.
+          scrollPhysics: _inPage ? const NeverScrollableScrollPhysics() : null,
           focusNode: focusNode,
           expands: expands,
-          minLines: null,
+          // A short day still offers a few lines to tap into.
+          minLines: _inPage ? 3 : null,
           maxLines: null,
           textAlignVertical: TextAlignVertical.top,
           style: textStyle,
@@ -883,9 +914,9 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
           strutStyle: textStyle == null
               ? null
               : StrutStyle.fromTextStyle(textStyle, forceStrutHeight: false),
-          decoration: expands
+          decoration: expands || _inPage
               ? InputDecoration(
-                  hintText: 'Start writing…',
+                  hintText: widget.hintText,
                   contentPadding: EdgeInsets.fromLTRB(
                     kEditorInset,
                     kEditorInset,
@@ -920,7 +951,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
               ? null
               : InputDecoration.collapsed(
                   hintText: widget.controller.text.isEmpty
-                      ? 'Start writing…'
+                      ? widget.hintText
                       : null,
                 ),
           onTap: _editorTapped,
@@ -1099,6 +1130,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
             controller: _windowScroll,
             center: const ValueKey('editing-window'),
             slivers: [
+              if (widget.above case final above?)
+                SliverToBoxAdapter(child: above),
               const SliverToBoxAdapter(child: SizedBox(height: kEditorInset)),
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: kEditorInset),
@@ -1143,7 +1176,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                           builder: (context, _) => window.main.text.isEmpty
                               ? IgnorePointer(
                                   child: Text(
-                                    'Start writing…',
+                                    widget.hintText,
                                     style: textStyle?.copyWith(
                                       color: Theme.of(context).hintColor,
                                     ),
@@ -1183,17 +1216,20 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                   },
                 ),
               ),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    window.placeCaret(widget.controller.text.length);
-                    focusNode.requestFocus();
-                  },
-                  child: const SizedBox(height: kEditorInset),
+              if (widget.below case final below?)
+                ...below
+              else
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      window.placeCaret(widget.controller.text.length);
+                      focusNode.requestFocus();
+                    },
+                    child: const SizedBox(height: kEditorInset),
+                  ),
                 ),
-              ),
             ],
           );
         },
@@ -1360,7 +1396,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     return Column(
       children: [
         Expanded(
-          child: _ReadingWidth(
+          child: ReadingWidth(
             child: NotificationListener<ScrollNotification>(
               onNotification: (_) {
                 _overlayEntry?.markNeedsBuild();
@@ -1382,21 +1418,20 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                       widget.controller.failedArticleStripHeights.removeWhere(
                         (id, _) => !failedJobs.containsKey(id),
                       );
+                      final field = SizedBox(
+                        key: _editorKey,
+                        child: _window == null
+                            ? _field(
+                                widget.controller,
+                                textStyle,
+                                expands: !_inPage,
+                              )
+                            : _windowedField(textStyle),
+                      );
                       return Stack(
                         clipBehavior: Clip.hardEdge,
                         children: [
-                          Positioned.fill(
-                            child: SizedBox(
-                              key: _editorKey,
-                              child: _window == null
-                                  ? _field(
-                                      widget.controller,
-                                      textStyle,
-                                      expands: true,
-                                    )
-                                  : _windowedField(textStyle),
-                            ),
-                          ),
+                          if (_inPage) field else Positioned.fill(child: field),
                           Positioned.fill(
                             child: Flow(
                               delegate: _TaskStripFlow(
@@ -1478,7 +1513,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                       );
                     },
                   );
-                  return ValueListenableBuilder<FoldStore?>(
+                  final editor = ValueListenableBuilder<FoldStore?>(
                     valueListenable: FoldStore.current,
                     builder: (context, store, _) => store == null
                         ? editorBody()
@@ -1486,6 +1521,17 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                             listenable: store,
                             builder: (context, _) => editorBody(),
                           ),
+                  );
+                  if (!_inPage) return editor;
+                  return CustomScrollView(
+                    key: _pageKey,
+                    controller: widget.pageScroll,
+                    slivers: [
+                      if (widget.above case final above?)
+                        SliverToBoxAdapter(child: above),
+                      SliverToBoxAdapter(child: editor),
+                      ...widget.below!,
+                    ],
                   );
                 },
               ),
@@ -1661,8 +1707,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
 /// D2-WIDE). Narrower than [_readingWidth], nothing changes.
 const _readingWidth = 820.0;
 
-class _ReadingWidth extends StatelessWidget {
-  const _ReadingWidth({required this.child});
+class ReadingWidth extends StatelessWidget {
+  const ReadingWidth({super.key, required this.child});
 
   final Widget child;
 

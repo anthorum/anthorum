@@ -7,7 +7,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Library",
+   "v": "Search",
    "actions": [
     "more_time"
    ],
@@ -405,7 +405,7 @@
  "bottom": [
   {
    "t": "bottomnav",
-   "sel": "Library"
+   "sel": "Search"
   }
  ]
 }

@@ -43,6 +43,7 @@ import 'package:anthorum/widgets/idea_hub.dart';
 import 'package:anthorum/widgets/task_row.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
+import 'support/main_places.dart';
 import 'support/settle.dart';
 
 class _StartupHttp extends HttpOverrides {
@@ -578,7 +579,7 @@ void main() {
       home.workspace.notifyListeners();
       await tester.pumpAndSettle();
       if (fromSearch) {
-        await tester.tap(find.byKey(const Key('page-header-search')));
+        await tester.tap(mainPlace('Search'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.widgetWithText(
@@ -1980,7 +1981,7 @@ void main() {
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
     home.workspace.index = null;
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
     expect(home.workspace.index, isNull);
@@ -1997,7 +1998,7 @@ void main() {
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
     home.workspace.index = null;
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'coldtag');
     await tester.pump(const Duration(milliseconds: 400));
@@ -2035,7 +2036,7 @@ void main() {
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     final route = tester.widget<KnowledgeScreen>(find.byType(KnowledgeScreen));
     expect(route.vectorSearch, isNotNull);
@@ -2063,15 +2064,16 @@ void main() {
     // fallback title shows here.
     expect(find.text('TyLog'), findsNothing);
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Today')),
+      find.descendant(of: find.byType(AppBar), matching: find.text('Journal')),
       findsOneWidget,
     );
     expect(find.text('Save'), findsNothing);
     expect(find.byTooltip('Save'), findsNothing);
     expect(find.byTooltip('Graph'), findsNothing);
-    // Search is a top-bar icon now (part of Library), not a nav item.
-    expect(find.text('Search'), findsNothing);
-    expect(find.byKey(const Key('page-header-search')), findsOneWidget);
+    // Search is a main place, so the top bar has no icon for it.
+    expect(find.text('Search'), findsOneWidget);
+    expect(mainPlace('Search'), findsOneWidget);
+    expect(find.byKey(const Key('page-header-search')), findsNothing);
     expect(find.byTooltip('Read or edit'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
@@ -2967,7 +2969,8 @@ void main() {
     storage.gateNextExists = true;
     await tester.tap(
       find.byWidgetPredicate(
-        (widget) => widget is NavigationDestination && widget.label == 'Today',
+        (widget) =>
+            widget is NavigationDestination && widget.label == 'Journal',
       ),
     );
     await tester.pump();
@@ -3283,7 +3286,7 @@ void main() {
       final Future<void> rebuild = controller.rebuildIndex();
       await tester.pump();
       expect(controller.rebuilding, isTrue);
-      await tester.tap(find.byKey(const Key('page-header-search')));
+      await tester.tap(mainPlace('Search'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
@@ -3452,7 +3455,9 @@ void main() {
   });
 
   // The Library header (W55.M9) shows search and more only, so it has no capture button.
-  for (final destination in ['graph', 'normal', 'source', 'split', 'journal']) {
+  // From the Journal itself: 'the Journal heading has the capture button' in
+  // journal_place_test.dart.
+  for (final destination in ['graph', 'normal', 'source', 'split']) {
     testWidgets('clock captures today from $destination', (tester) async {
       final storage = _FailingStorage();
       final vault = Vault.withStorage(storage);

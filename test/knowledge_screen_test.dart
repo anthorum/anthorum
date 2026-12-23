@@ -823,8 +823,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PageHeader), findsOneWidget);
-    // Search is Library's search: the Library title over the Library tabs.
-    expect(find.text('Library'), findsOneWidget);
+    // Search is a main place: its own title over the kind tabs.
+    expect(find.text('Search'), findsOneWidget);
     expect(find.byKey(const Key('search-kind-tabs')), findsOneWidget);
     expect(find.byKey(const ValueKey('page-header-search')), findsNothing);
     expect(find.byKey(const ValueKey('page-header-more')), findsNothing);

@@ -7,9 +7,9 @@ env:
   TITLE: "zz audit flow page"
 ---
 - extendedWaitUntil:
-    visible: "(?s).*Tab [1-5] of 5"
+    visible: "(?s).*Tab [1-4] of 4"
     timeout: 20000
-- tapOn: "(?s)More.*Tab 5 of 5"
+- tapOn: "(?s)More.*Tab 4 of 4"
 - tapOn: "New page"
 - inputText: ${TITLE}
 - tapOn: "Create"
@@ -21,7 +21,7 @@ env:
 - inputText: "flow body"
 - assertVisible: "(?s).*flow body.*"
 - hideKeyboard
-- tapOn: "(?s)Library.*Tab 3 of 5"
+- tapOn: "(?s)Library.*Tab 2 of 4"
 - tapOn: "(?s)Notes.*Tab 1 of 7"
 - tapOn: "Recent.*"
 - assertVisible: ${TITLE}

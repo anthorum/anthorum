@@ -1,272 +1,159 @@
 {
- "name": "Journal \u00b7 Light",
+ "name": "Journal · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "design/figcraft frame main_journal",
+ "source": "lib/app_mobile/home_panes.dart + lib/widgets/journal_feed.dart (today first, older days below)",
  "slot": 2,
  "top": [
-  {
-   "t": "appbar",
-   "v": "Journal",
-   "actions": [
-    "search",
-    "more_vert"
-   ]
-  }
+  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit"]}
  ],
  "body": [
   {
    "t": "col",
+   "name": "Today",
    "c": [
     {
-     "t": "col",
+     "t": "row",
+     "name": "Today heading",
+     "minH": "tap",
+     "cross": "center",
+     "pad": [0, 0, 0, "editorInset"],
      "c": [
-      {
-       "t": "col",
-       "pad": [
-        "s12",
-        "editorInset",
-        "s12",
-        "editorInset"
-       ],
-       "gap": "s8",
-       "c": [
-        {
-         "t": "row",
-         "cross": "center",
-         "gap": "s8",
-         "c": [
-          {
-           "t": "text",
-           "v": "Mon, 30 Nov",
-           "style": "titleSmall",
-           "color": "onSurface",
-           "w": "fill"
-          },
-          {
-           "t": "icon",
-           "v": "chevron_right",
-           "size": "small",
-           "color": "onSurfaceVariant"
-          }
-         ]
-        },
-        {
-         "t": "text",
-         "v": "2 tasks \u00b7 1 event",
-         "style": "bodySmall",
-         "color": "onSurfaceVariant"
-        },
-        {
-         "t": "text",
-         "v": "Spent the morning on the vault rebuild. The incremental pass is fast enough now.",
-         "style": "bodyLarge",
-         "color": "onSurface"
-        },
-        {
-         "t": "row",
-         "gap": "s12",
-         "cross": "center",
-         "minH": 32,
-         "c": [
-          {
-           "t": "checkbox",
-           "on": true
-          },
-          {
-           "t": "text",
-           "v": "Check rebuild time",
-           "style": "bodyLarge",
-           "color": "onSurfaceVariant",
-           "w": "fill"
-          }
-         ]
-        },
-        {
-         "t": "row",
-         "gap": "s12",
-         "cross": "center",
-         "minH": 32,
-         "c": [
-          {
-           "t": "checkbox",
-           "on": false
-          },
-          {
-           "t": "text",
-           "v": "Write up the numbers",
-           "style": "bodyLarge",
-           "color": "onSurface",
-           "w": "fill"
-          }
-         ]
-        }
-       ]
-      },
-      {
-       "t": "divider"
-      }
+      {"t": "text", "v": "Today · Tue 1 Dec", "style": "titleMedium", "color": "onSurface", "w": "fill"},
+      {"t": "iconbtn", "v": "more_time", "name": "Add a line with the time"}
      ]
     },
     {
      "t": "col",
+     "name": "Page text",
+     "minH": 96,
+     "pad": ["s4", "editorInset", "s24", "editorInset"],
+     "c": [
+      {"t": "text", "v": "Write something…", "style": "bodyLarge", "color": "onSurfaceVariant"}
+     ]
+    },
+    {"t": "divider"}
+   ]
+  },
+  {
+   "t": "col",
+   "name": "Day",
+   "c": [
+    {
+     "t": "row",
+     "cross": "center",
+     "pad": [0, 0, 0, "editorInset"],
      "c": [
       {
        "t": "col",
-       "pad": [
-        "s12",
-        "editorInset",
-        "s12",
-        "editorInset"
-       ],
-       "gap": "s8",
+       "w": "fill",
+       "pad": ["s8", 0],
        "c": [
-        {
-         "t": "row",
-         "cross": "center",
-         "gap": "s8",
-         "c": [
-          {
-           "t": "text",
-           "v": "Sun, 29 Nov",
-           "style": "titleSmall",
-           "color": "onSurface",
-           "w": "fill"
-          },
-          {
-           "t": "icon",
-           "v": "chevron_right",
-           "size": "small",
-           "color": "onSurfaceVariant"
-          }
-         ]
-        },
-        {
-         "t": "text",
-         "v": "No agenda",
-         "style": "bodySmall",
-         "color": "onSurfaceVariant"
-        },
-        {
-         "t": "text",
-         "v": "Read two papers on indexing. Notes are linked from the reading list.",
-         "style": "bodyLarge",
-         "color": "onSurface"
-        },
-        {
-         "t": "gridtable",
-         "lines": "auto",
-         "cols": [
-          {
-           "title": "Paper",
-           "w": 100
-          },
-          {
-           "title": "Status",
-           "w": 90
-          },
-          {
-           "title": "Next step",
-           "w": "fill"
-          }
-         ],
-         "rows": [
-          [
-           "Sparse retrieval",
-           [
-            {
-             "t": "pill",
-             "v": "Read",
-             "tone": "primary"
-            }
-           ],
-           "Write summary"
-          ],
-          [
-           "Plain text at scale",
-           [
-            {
-             "t": "pill",
-             "v": "Reading",
-             "tone": "tertiary"
-            }
-           ],
-           "Finish chapter 3"
-          ]
-         ]
-        }
+        {"t": "text", "v": "Mon 30 Nov", "style": "titleSmall", "color": "onSurface"},
+        {"t": "text", "v": "Spent the morning on the vault rebuild. The incremental pass is fast enough now.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
        ]
       },
+      {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+     ]
+    },
+    {"t": "divider"}
+   ]
+  },
+  {
+   "t": "col",
+   "name": "Day, opened here",
+   "c": [
+    {
+     "t": "row",
+     "cross": "center",
+     "pad": [0, 0, 0, "editorInset"],
+     "c": [
       {
-       "t": "divider"
-      }
+       "t": "col",
+       "w": "fill",
+       "pad": ["s8", 0],
+       "c": [
+        {"t": "text", "v": "Sun 29 Nov", "style": "titleSmall", "color": "onSurface"}
+       ]
+      },
+      {"t": "iconbtn", "v": "expand_less", "name": "Close the day"}
      ]
     },
     {
      "t": "col",
+     "name": "Day text",
+     "gap": "s12",
+     "pad": [0, "editorInset", "s12", "editorInset"],
+     "c": [
+      {"t": "text", "v": "Read two papers on indexing.", "style": "bodyLarge", "color": "onSurface"},
+      {
+       "t": "gridtable",
+       "lines": "auto",
+       "cols": [
+        {"title": "Paper", "w": 100},
+        {"title": "Status", "w": 80},
+        {"title": "Next step", "w": "fill"}
+       ],
+       "rows": [
+        ["Sparse retrieval", "Read", "Write summary"],
+        ["Plain text at scale", "Reading", "Finish chapter 3"]
+       ]
+      }
+     ]
+    },
+    {"t": "divider"}
+   ]
+  },
+  {
+   "t": "col",
+   "name": "Day",
+   "c": [
+    {
+     "t": "row",
+     "cross": "center",
+     "pad": [0, 0, 0, "editorInset"],
      "c": [
       {
        "t": "col",
-       "pad": [
-        "s12",
-        "editorInset",
-        "s12",
-        "editorInset"
-       ],
-       "gap": "s8",
+       "w": "fill",
+       "pad": ["s8", 0],
        "c": [
-        {
-         "t": "row",
-         "cross": "center",
-         "gap": "s8",
-         "c": [
-          {
-           "t": "text",
-           "v": "Sat, 28 Nov",
-           "style": "titleSmall",
-           "color": "onSurface",
-           "w": "fill"
-          },
-          {
-           "t": "icon",
-           "v": "chevron_right",
-           "size": "small",
-           "color": "onSurfaceVariant"
-          }
-         ]
-        },
-        {
-         "t": "text",
-         "v": "1 event",
-         "style": "bodySmall",
-         "color": "onSurfaceVariant"
-        },
-        {
-         "t": "text",
-         "v": "Walk by the harbour. Thought about how to name the new kinds.",
-         "style": "bodyLarge",
-         "color": "onSurface"
-        },
-        {
-         "t": "text",
-         "v": "Harbor Press replied about the draft.",
-         "style": "bodyLarge",
-         "color": "onSurface"
-        }
+        {"t": "text", "v": "Sat 28 Nov", "style": "titleSmall", "color": "onSurface"},
+        {"t": "text", "v": "Nothing written", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
        ]
       },
-      {
-       "t": "divider"
-      }
+      {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
      ]
-    }
+    },
+    {"t": "divider"}
+   ]
+  },
+  {
+   "t": "col",
+   "name": "Day",
+   "c": [
+    {
+     "t": "row",
+     "cross": "center",
+     "pad": [0, 0, 0, "editorInset"],
+     "c": [
+      {
+       "t": "col",
+       "w": "fill",
+       "pad": ["s8", 0],
+       "c": [
+        {"t": "text", "v": "Fri 27 Nov", "style": "titleSmall", "color": "onSurface"},
+        {"t": "text", "v": "Walk by the harbour.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
+       ]
+      },
+      {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+     ]
+    },
+    {"t": "divider"}
    ]
   }
  ],
  "bottom": [
-  {
-   "t": "bottomnav",
-   "sel": "Journal"
-  }
+  {"t": "bottomnav", "sel": "Journal"}
  ]
 }

@@ -497,11 +497,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
   Widget build(BuildContext context) {
     final screen = Scaffold(
       appBar: PageHeader(
-        // Opened from a top-bar icon, so it gets a way back on desktop too.
+        // Opened over another place, so it has a way back on desktop too.
         leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: switch (view) {
-          // Search is Library's search: same title, same tabs.
-          KnowledgeView.search => 'Library',
+          KnowledgeView.search => 'Search',
           KnowledgeView.problems => 'Problems',
         },
         actions: [

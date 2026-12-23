@@ -4,9 +4,9 @@ name: 05_read_article
 tags: [audit]
 ---
 - extendedWaitUntil:
-    visible: "(?s).*Tab [1-5] of 5"
+    visible: "(?s).*Tab [1-4] of 4"
     timeout: 20000
-- tapOn: "(?s)Library.*Tab 3 of 5"
+- tapOn: "(?s)Library.*Tab 2 of 4"
 - tapOn: "(?s)Articles.*Tab 2 of 7"
 - assertVisible: "All · .*"
 - tapOn: "(?s).*Continue reading.*"

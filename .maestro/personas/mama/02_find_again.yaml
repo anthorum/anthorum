@@ -1,4 +1,4 @@
-# mama / write_today (next day): find the line by one word (pass: found in 2 taps or fewer from Library).
+# mama / write_today (next day): find the line by one word (pass: found in 2 taps or fewer).
 appId: org.anthorum.app.profiletest
 name: mama_02_find_again
 tags: [persona, mama]
@@ -6,8 +6,7 @@ tags: [persona, mama]
 - extendedWaitUntil:
     visible: "(?s).*Tab 1 of [0-9].*"
     timeout: 20000
-- tapOn: "(?s)Library.*Tab 3 of [0-9]"
-- tapOn: "Search"                       # tap 1
+- tapOn: "(?s)Search.*Tab 3 of [0-9]"   # tap 1
 - inputText: "Tea"                      # typing is not a tap
 - extendedWaitUntil:
     visible: "(?s).*Tea with Lena.*"    # the row shows the matching line (PR 202, N-013)

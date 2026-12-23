@@ -9,7 +9,6 @@
    "t": "appbar",
    "v": "Library",
    "actions": [
-    "search",
     "more_vert"
    ]
   },

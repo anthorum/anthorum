@@ -480,8 +480,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
           : _taskField != null
           ? 2 + _dateCandidates.length
           : math.max(1, state.taskItems.length + state.commandItems.length);
-      final editorBox =
-          _editorKey.currentContext!.findRenderObject()! as RenderBox;
+      final editorBox = _visibleBox;
       final editorBottom = editorBox
           .localToGlobal(Offset(0, editorBox.size.height), ancestor: overlay)
           .dy;

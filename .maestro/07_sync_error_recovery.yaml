@@ -5,9 +5,9 @@ name: 07_sync_error_recovery
 tags: [audit]
 ---
 - extendedWaitUntil:
-    visible: "(?s).*Tab [1-5] of 5"
+    visible: "(?s).*Tab [1-4] of 4"
     timeout: 20000
-- tapOn: "(?s)Today.*Tab 1 of 5"
+- tapOn: "(?s)Journal.*Tab 1 of 4"
 - tapOn: "Sync not connected"
 - tapOn: "Set up"
 - assertVisible: "Connect Nextcloud"

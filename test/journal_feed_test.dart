@@ -1,8 +1,7 @@
-// Journal feed windowing tests need a *real* vault opened through the app's
-// normal boot path (`VaultRegistry.load()` -> `Vault.ensureCreated()` ->
-// `WorkspaceController.openVault()` -> background `rebuildIndex()`), because
-// `_JournalFeed` is private to lib/app_mobile.dart and can only be reached by
-// driving the full `AnthorumApp()` into journal mode.
+// The last tests here need a *real* vault opened through the app's normal boot
+// path (`VaultRegistry.load()` -> `Vault.ensureCreated()` ->
+// `WorkspaceController.openVault()` -> background `rebuildIndex()`), to see the
+// older days load below today's page as the app shows them.
 //
 // That real vault I/O is genuine dart:io work, and the default `flutter test`
 // binding (`AutomatedTestWidgetsFlutterBinding`) runs each test inside a
@@ -170,23 +169,25 @@ Future<void> pumpUntilFound(
   }
 }
 
-/// Switches to the journal destination and waits for the feed. The tap can
-/// land while the app is still finishing its boot (dirty-save in
-/// `_selectDestination` and friends), so it is retried until day cards show.
-Future<void> openJournal(WidgetTester tester) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 30));
-  while (find.byType(AnthorumReadView).evaluate().isEmpty &&
-      DateTime.now().isBefore(deadline)) {
-    await tester.tap(find.text('Journal').last, warnIfMissed: false);
-    await tester.pumpAndSettle();
-    final retryAt = DateTime.now().add(const Duration(seconds: 2));
-    while (find.byType(AnthorumReadView).evaluate().isEmpty &&
-        DateTime.now().isBefore(retryAt)) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
-  await pumpUntilFound(tester, find.byType(AnthorumReadView));
+/// The feed is a sliver under today's page; alone it needs a scroll view.
+Widget journal(JournalFeed feed) =>
+    Scaffold(body: CustomScrollView(slivers: [feed]));
+
+/// Opens [day] (ISO) in place with its arrow, once its row is there.
+Future<void> openDay(WidgetTester tester, String day) async {
+  final arrow = find.byKey(ValueKey('journal-arrow-$day'));
+  await pumpUntilFound(tester, arrow);
+  await tester.tap(arrow);
+  await tester.pump();
 }
+
+/// The rows of the days before today that are built now.
+Finder dayRows() => find.byWidgetPredicate(
+  (widget) => switch (widget.key) {
+    ValueKey<String>(:final value) => value.startsWith('journal-arrow-'),
+    _ => false,
+  },
+);
 
 void main() {
   LiveTestWidgetsFlutterBinding.ensureInitialized();
@@ -210,9 +211,12 @@ void main() {
     );
     final first = _CountingIndex({path: note});
     Widget app(VaultIndex index) => MaterialApp(
-      home: JournalFeed(vault: vault, index: index, onOpenPath: (_) {}),
+      home: journal(
+        JournalFeed(vault: vault, index: index, onOpenPath: (_) {}),
+      ),
     );
     await tester.pumpWidget(app(first));
+    await openDay(tester, '2026-10-08');
     await pumpUntilFound(tester, find.byType(AnthorumReadView));
     await tester.pumpWidget(app(first));
     await tester.pump();
@@ -222,7 +226,7 @@ void main() {
     await tester.pumpWidget(app(second));
     await tester.pump();
     expect(second.reads, 1);
-    expect(find.text(humanDate(DateTime(2026, 10, 8))), findsOneWidget);
+    expect(find.text(compactHumanDate(DateTime(2026, 10, 8))), findsOneWidget);
   });
 
   testWidgets(
@@ -255,9 +259,12 @@ void main() {
         tasks: tasks,
       );
       Widget app(VaultIndex value) => MaterialApp(
-        home: JournalFeed(vault: vault, index: value, onOpenPath: (_) {}),
+        home: journal(
+          JournalFeed(vault: vault, index: value, onOpenPath: (_) {}),
+        ),
       );
       await tester.pumpWidget(app(index));
+      await openDay(tester, '2026-10-08');
       await pumpUntilFound(tester, find.text('Indexed B'));
       expect(find.text('Indexed A'), findsOneWidget);
       expect(find.text('Wrong note'), findsNothing);
@@ -280,14 +287,16 @@ void main() {
   testWidgets('journal read failure offers Retry and reloads the day', (
     tester,
   ) async {
-    final root = await Directory.systemTemp.createTemp('anthorum_journal_retry_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_journal_retry_',
+    );
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     const path = 'daily/2026-10-08.typ';
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: JournalFeed(
+        home: journal(
+          JournalFeed(
             vault: vault,
             index: const VaultIndex(
               notesByPath: {
@@ -307,7 +316,11 @@ void main() {
         ),
       ),
     );
+    // The closed row says so too; its Retry is inside.
     await pumpUntilFound(tester, find.text('Could not read this day.'));
+    await openDay(tester, '2026-10-08');
+    await pumpUntilFound(tester, find.text('Retry'));
+    expect(find.text('Could not read this day.'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     await vault.storage.writeText(path, 'Recovered journal prose');
     await tester.tap(find.text('Retry'));
@@ -335,17 +348,23 @@ void main() {
       contentHash: 'first',
     );
     Widget app(NoteRef note) => MaterialApp(
-      home: JournalFeed(
-        vault: vault,
-        index: VaultIndex(
-          notesByPath: {path: note},
-          backlinksByTarget: const {},
+      home: journal(
+        JournalFeed(
+          vault: vault,
+          index: VaultIndex(
+            notesByPath: {path: note},
+            backlinksByTarget: const {},
+          ),
+          onOpenPath: (_) {},
         ),
-        onOpenPath: (_) {},
       ),
     );
     await tester.pumpWidget(app(firstNote));
+    // The one line of the closed row, then the day itself.
     await pumpUntilFound(tester, find.text('Original journal prose'));
+    await openDay(tester, '2026-10-08');
+    await pumpUntilFound(tester, find.byType(AnthorumReadView));
+    expect(find.text('Original journal prose'), findsOneWidget);
     await vault.storage.writeText(path, 'Updated journal prose');
     await tester.pumpWidget(app(firstNote.copyWith(contentHash: 'second')));
     await pumpUntilFound(tester, find.text('Updated journal prose'));
@@ -356,7 +375,9 @@ void main() {
   testWidgets('journal lists only real pages; a day\'s events stay collapsed', (
     tester,
   ) async {
-    final root = await Directory.systemTemp.createTemp('anthorum_journal_events_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_journal_events_',
+    );
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     final now = DateTime.now();
@@ -374,8 +395,8 @@ void main() {
       notePath: 'events/$title.typ',
     );
     Widget app(Key key) => MaterialApp(
-      home: Scaffold(
-        body: JournalFeed(
+      home: journal(
+        JournalFeed(
           key: key,
           vault: vault,
           index: VaultIndex(
@@ -404,7 +425,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Coming up'), findsNothing);
     expect(find.text('Tomorrow lab'), findsNothing);
-    expect(find.text(humanDate(DateTime.parse(twoDaysAgo))), findsNothing);
+    expect(find.byKey(ValueKey('journal-day-$twoDaysAgo')), findsNothing);
+    expect(find.byKey(ValueKey('journal-day-$yesterday')), findsOneWidget);
+    expect(find.text('Yesterday class'), findsNothing);
+    await openDay(tester, yesterday);
+    await tester.pumpAndSettle();
     expect(find.text('Yesterday class'), findsNothing);
     await tester.tap(find.text('Agenda · 1'));
     await tester.pumpAndSettle();
@@ -418,6 +443,10 @@ void main() {
     PageStorage.of(dayElement).writeState(dayElement, 120.0);
     await tester.pumpWidget(app(const ValueKey(2)));
     await tester.pumpAndSettle();
+    if (find.text('Agenda · 1').evaluate().isEmpty) {
+      await openDay(tester, yesterday);
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
     expect(find.text('Agenda · 1'), findsOneWidget);
   });
@@ -425,7 +454,9 @@ void main() {
   testWidgets('journal atom tap wins while its background still opens', (
     tester,
   ) async {
-    final base = await Directory.systemTemp.createTemp('anthorum_journal_card_');
+    final base = await Directory.systemTemp.createTemp(
+      'anthorum_journal_card_',
+    );
     addTearDown(() => deleteTempDir(base));
     final vault = Vault(Directory('${base.path}/vault'));
     final day = DateTime(2026, 8, 4);
@@ -436,40 +467,40 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: JournalFeed(
-          vault: vault,
-          index: VaultIndex(
-            notesByPath: {
-              path: NoteRef(
-                id: '2026-08-04',
-                path: path,
-                title: '2026-08-04',
-                kind: 'daily',
-                date: '2026-08-04',
-                outgoingLinks: const [],
-              ),
-            },
-            backlinksByTarget: const {},
+        home: journal(
+          JournalFeed(
+            vault: vault,
+            index: VaultIndex(
+              notesByPath: {
+                path: NoteRef(
+                  id: '2026-08-04',
+                  path: path,
+                  title: '2026-08-04',
+                  kind: 'daily',
+                  date: '2026-08-04',
+                  outgoingLinks: const [],
+                ),
+              },
+              backlinksByTarget: const {},
+            ),
+            onOpenPath: opened.add,
+            onAtomTap: tapped.add,
           ),
-          onOpenPath: opened.add,
-          onAtomTap: tapped.add,
         ),
       ),
     );
-    await pumpUntilFound(
-      tester,
-      find.textContaining('Ann', findRichText: true),
-    );
+    await openDay(tester, '2026-08-04');
+    await pumpUntilFound(tester, find.byType(AnthorumReadView));
 
     await tapReadLink(tester, 'Ann');
     expect(tapped.single, startsWith('#tylog.ref-note("p")'));
     expect(opened, isEmpty);
 
-    await tester.tap(find.text(humanDate(day)));
+    await tester.tap(find.text(compactHumanDate(day)));
     expect(opened, [path]);
   });
 
-  testWidgets('journal days are flat groups with an opening title row', (
+  testWidgets('journal days are flat rows: arrow opens here, title a page', (
     tester,
   ) async {
     final root = await Directory.systemTemp.createTemp('journal_flat_days_');
@@ -499,41 +530,53 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: JournalFeed(
-          vault: vault,
-          index: VaultIndex(
-            notesByPath: {firstPath: first, secondPath: second},
-            backlinksByTarget: const {},
+        home: journal(
+          JournalFeed(
+            vault: vault,
+            index: VaultIndex(
+              notesByPath: {secondPath: second, firstPath: first},
+              backlinksByTarget: const {},
+            ),
+            onOpenPath: opened.add,
           ),
-          onOpenPath: opened.add,
         ),
       ),
     );
     await pumpUntilFound(tester, find.text('First day'));
+    await pumpUntilFound(tester, find.text('Second day'));
 
     expect(find.byType(Card), findsNothing);
-    // The feed pages: only the days built so far are checked.
-    var built = 0;
     for (final day in [first, second]) {
-      final group = find.byKey(ValueKey('journal-day-${day.date}'));
-      if (group.evaluate().isEmpty) continue;
-      built++;
-      expect(group, findsOneWidget);
+      final row = find.byKey(ValueKey('journal-day-${day.date}'));
+      expect(row, findsOneWidget);
       expect(
-        find.descendant(of: group, matching: find.byIcon(Icons.chevron_right)),
+        find.descendant(of: row, matching: find.byIcon(Icons.expand_more)),
         findsOneWidget,
       );
     }
-    expect(built, greaterThan(0));
-    // One hairline after each day plus the one inside each day (M13 keeps it).
-    expect(find.byType(Divider), findsNWidgets(built * 2));
+    // Newest first, one hairline after each day.
+    expect(
+      tester.getTopLeft(find.text('First day')).dy,
+      lessThan(tester.getTopLeft(find.text('Second day')).dy),
+    );
+    expect(find.byType(Divider), findsNWidgets(2));
 
-    await tester.tap(find.byKey(const ValueKey('journal-day-2026-08-04')));
+    // The arrow opens the day in place and closes it again.
+    await openDay(tester, '2026-08-04');
+    await pumpUntilFound(tester, find.byType(AnthorumReadView));
+    expect(opened, isEmpty);
+    expect(find.text('Second day'), findsOneWidget);
+    await openDay(tester, '2026-08-04');
+    expect(find.byType(AnthorumReadView), findsNothing);
+
+    await tester.tap(find.text(compactHumanDate(DateTime(2026, 8, 4))));
     expect(opened, [firstPath]);
   });
 
   testWidgets('journal table tap opens the day page', (tester) async {
-    final base = await Directory.systemTemp.createTemp('anthorum_journal_card_');
+    final base = await Directory.systemTemp.createTemp(
+      'anthorum_journal_card_',
+    );
     addTearDown(() => deleteTempDir(base));
     final vault = Vault(Directory('${base.path}/vault'));
     final day = DateTime(2026, 8, 4);
@@ -547,26 +590,29 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: JournalFeed(
-          vault: vault,
-          index: VaultIndex(
-            notesByPath: {
-              path: NoteRef(
-                id: '2026-08-04',
-                path: path,
-                title: '2026-08-04',
-                kind: 'daily',
-                date: '2026-08-04',
-                outgoingLinks: const [],
-              ),
-            },
-            backlinksByTarget: const {},
+        home: journal(
+          JournalFeed(
+            vault: vault,
+            index: VaultIndex(
+              notesByPath: {
+                path: NoteRef(
+                  id: '2026-08-04',
+                  path: path,
+                  title: '2026-08-04',
+                  kind: 'daily',
+                  date: '2026-08-04',
+                  outgoingLinks: const [],
+                ),
+              },
+              backlinksByTarget: const {},
+            ),
+            onOpenPath: opened.add,
+            onAtomTap: tapped.add,
           ),
-          onOpenPath: opened.add,
-          onAtomTap: tapped.add,
         ),
       ),
     );
+    await openDay(tester, '2026-08-04');
     await pumpUntilFound(tester, find.byType(Table));
 
     await tester.tap(find.byType(Table));
@@ -574,11 +620,13 @@ void main() {
     expect(tapped, isEmpty);
   });
 
-  testWidgets('journal feed shows only the newest day at first', (
+  testWidgets('a long today is first, the older days wait below it', (
     tester,
   ) async {
     final now = DateTime.now();
-    final days = [for (var i = 0; i < 5; i++) now.subtract(Duration(days: i))];
+    final days = [
+      for (var i = 0; i < 5; i++) DateTime(now.year, now.month, now.day - i),
+    ];
     final base = await seedJournalVault([
       for (final day in days) MapEntry(day, longJournalBody()),
     ]);
@@ -586,56 +634,41 @@ void main() {
 
     await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
-    await openJournal(tester);
+    // The app opens on the Journal, no tap needed.
+    final today = find.text('Today · ${compactHumanDate(days[0])}');
+    await pumpUntilFound(tester, today);
+    await pumpUntilFound(tester, find.byType(AnthorumRichEditor));
 
-    expect(find.byType(AnthorumReadView), findsOneWidget);
-    expect(find.text(humanDate(days[0])), findsOneWidget);
-    expect(find.text(humanDate(days[4])), findsNothing);
-    // The loader sentinel row exists below the fold but is deliberately NOT
-    // asserted here: ListView.builder only builds rows near the viewport, so
-    // the sentinel isn't in the tree until the user scrolls toward it —
-    // which is exactly the lazy behavior under test.
+    expect(today, findsOneWidget);
+    expect(find.byType(AnthorumRichEditor), findsOneWidget);
+    // Lazy: rows far below the fold are not built, so their files are unread.
+    expect(dayRows(), findsNothing);
   });
 
-  // NOTE deliberately absent: a per-trigger "+1 day per scroll" widget test.
-  // Under LiveTestWidgetsFlutterBinding the lazy list disposes far rows and
-  // relayouts shift the clamped position between pumps, so counting built
-  // AnthorumReadViews per trigger is non-deterministic (verified empirically:
-  // the window state itself grows exactly once per near-bottom trigger —
-  // the extent latch in _JournalFeedState._onScroll — but the built-widget
-  // count at assert time depends on viewport geometry). The load-everything
-  // regression is pinned by the two tests in this file; one-per-trigger is
-  // enforced by the latch and was verified live on device.
+  testWidgets('a short today shows the older days as rows, newest first', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final days = [
+      for (var i = 0; i < 40; i++) DateTime(now.year, now.month, now.day - i),
+    ];
+    final base = await seedJournalVault([
+      MapEntry(days[0], ''), // today: heading only, cannot fill the screen
+      for (final day in days.skip(1)) MapEntry(day, longJournalBody()),
+    ]);
+    addTearDown(() => teardownJournalVault(base));
 
-  testWidgets(
-    'journal feed bootstrap-grows past a viewport-filling tiny today',
-    (tester) async {
-      final now = DateTime.now();
-      final days = [
-        for (var i = 0; i < 5; i++) now.subtract(Duration(days: i)),
-      ];
-      final base = await seedJournalVault([
-        MapEntry(days[0], ''), // today: heading only, cannot fill the screen
-        for (final day in days.skip(1)) MapEntry(day, longJournalBody()),
-      ]);
-      addTearDown(() => teardownJournalVault(base));
+    await tester.pumpWidget(const AnthorumApp());
+    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.text('Write something…'));
+    expect(find.text('Write something…'), findsOneWidget);
+    await pumpUntilFound(tester, dayRows());
 
-      await tester.pumpWidget(const AnthorumApp());
-      await tester.pumpAndSettle();
-      await openJournal(tester);
-      expect(find.text('Start writing…'), findsOneWidget);
-      // The bootstrap growth needs a second day card; give it the same wait.
-      final second = DateTime.now().add(const Duration(seconds: 10));
-      int renderedDays() =>
-          find.byType(AnthorumReadView).evaluate().length +
-          find.text('Start writing…').evaluate().length;
-      while (renderedDays() < 2 && DateTime.now().isBefore(second)) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-
-      final rendered = renderedDays();
-      expect(rendered, greaterThanOrEqualTo(2));
-      expect(rendered, lessThan(5));
-    },
-  );
+    double top(DateTime day) =>
+        tester.getTopLeft(find.text(compactHumanDate(day))).dy;
+    expect(top(days[1]), lessThan(top(days[2])));
+    // One line each: no day is open until its arrow is tapped.
+    expect(find.byType(AnthorumReadView), findsNothing);
+    expect(dayRows().evaluate().length, lessThan(days.length - 1));
+  });
 }

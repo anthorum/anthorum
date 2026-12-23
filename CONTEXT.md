@@ -6,8 +6,8 @@ Anthorum is a research logbook where notes, concepts, evidence, and arguments sh
 
 Current version: see `pubspec.yaml`. Tasks are typed lines with four
 statuses, editable chips and shared rows; Doing runs the timer. Image blocks
-support sizing, alignment, moves and crop. Journal lists pages with a collapsed
-Agenda. Sync confirms uploads from listings and keeps local safety copies;
+support sizing, alignment, moves and crop. The Journal is today's
+live page with the older days as rows below it, each with a collapsed Agenda. Sync confirms uploads from listings and keeps local safety copies;
 headerless daily repair keeps existing text.
 
 ## Open work

@@ -78,8 +78,8 @@
       "github_sign_in_code"
     ],
     "HomeScreen": [
-      "main_today",
       "main_journal",
+      "main_journal_wide",
       "main_library_sections",
       "main_library_search",
       "main_more_sheet"

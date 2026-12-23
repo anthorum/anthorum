@@ -3,8 +3,13 @@
 # step. Frames are where the feature shows (design/screens.json keys).
 features:
   - {id: devices, title: "Devices (peer-to-peer sync)", mapped: true}
+<<<<<<< HEAD
   - {id: vaults, title: "Vaults: create, open, rename, remove", frames: [vaults_sheet, start_page, start_page_desktop, start_existing_sheet, start_error_reports], mapped: true}
   - {id: journal, title: "Journal and Today", frames: [main_today, main_journal, today_a_sheet, today_b_dock, today_c_agenda], mapped: true}
+=======
+  - {id: vaults, title: "Vaults: create, open, rename, remove", frames: [vaults_sheet, first_run_purpose, anthorum_home], mapped: true}
+  - {id: journal, title: "Journal: today and earlier days", frames: [main_journal, main_journal_wide, today_a_sheet, today_b_dock, today_c_agenda], mapped: true}
+>>>>>>> One Journal, Search in the bar
   - {id: notes, title: "Notes and editing", frames: [main_note_page, note_editing_dock, note_editing_more, new_document_sheet], mapped: true}
   - {id: library, title: "Library and search", frames: [main_library_sections, main_library_search, library_search_elsewhere], mapped: true}
   - {id: entities, title: "Entity pages and links", frames: [main_entity_page, main_entity_page_reverse], mapped: true}
