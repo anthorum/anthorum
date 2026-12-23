@@ -17,6 +17,8 @@ The vault: `test/personas/seed`, or a small one from `tool/persona_audit/make_va
 
 **What it finds:** errors, a dead app, a field without focus or keyboard, typed text that does not reach the note's file, pages that cannot be opened again. `report.md` in the out-dir also lists every button that was seen and not pressed.
 
+Before the walk it checks results that a press doesn't show: typing into a note that other pages link to (cursor, keyboard, text in the file), Undo, and Search. Sync needs two devices and is not checked here.
+
 **What it does not do:** the camera, file pickers, the browser, other apps and permission questions are answered by the test itself, as cancelled, and the internet is off. Speed, memory and the background need the normal app: see `tool/persona_audit/README.md`.
 
 **Safety:** only `org.anthorum.app.profiletest`, installed over itself. The run has its own folder with its own vault list, settings, database and logins, so the test app's other vaults stay as they are, and risky buttons (remove a vault, move it) are pressed too.

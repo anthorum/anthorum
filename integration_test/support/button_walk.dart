@@ -34,6 +34,10 @@ abstract class WalkApp {
     String text,
   ) async => null;
 
+  /// Results that a press alone doesn't show, checked before the walk:
+  /// what it is, and what is wrong or null.
+  Future<Map<String, String?>> check(ButtonWalk walk) async => const {};
+
   /// What the app asked the system for since the last call (a browser, a file
   /// picker). The test answers those itself, so nothing leaves the app.
   List<String> takeOutside() => const [];
@@ -150,6 +154,7 @@ class ButtonWalk {
   final pages = <WalkPage>[];
   final errors = <Map<String, Object?>>[];
   final classes = <String>{};
+  final checks = <String, String?>{};
   final _queue = Queue<WalkPage>();
   final _results = <(String, Press), List<String>>{};
   final _clock = Stopwatch();
@@ -215,6 +220,9 @@ class ButtonWalk {
     _clock.start();
     await app.start(tester);
     await settle();
+    checks.addAll(await app.check(this));
+    log(jsonEncode({'event': 'checks', 'checks': checks}));
+    if (checks.isNotEmpty) await _restart();
     if (starts.isEmpty) _queue.add(_pageOf(_look(), const []));
     for (final path in starts) {
       if (await app.home(tester)) {
@@ -387,16 +395,48 @@ class ButtonWalk {
 
   // ---- Pressing ----
 
-  /// The next press on this page; taps first, typing last, because it changes
-  /// the page.
+  /// Presses the button with this name; false when it is not on screen.
+  Future<bool> pressNamed(String label) async {
+    final target = _look().targets
+        .where((t) => t.label == label && t.can.contains(Press.tap))
+        .firstOrNull;
+    if (target == null) return false;
+    await _press(null, target, Press.tap);
+    return true;
+  }
+
+  /// Types into the largest field on screen: null, or what went wrong.
+  Future<String?> typeInField() async {
+    final fields = _look().targets.where((t) => t.field).toList()
+      ..sort((a, b) => _area(b).compareTo(_area(a)));
+    if (fields.isEmpty) return 'no field on screen';
+    _where = 'check: typing';
+    final result = await _type(fields.first, check: true);
+    return result == 'typed' ? null : result;
+  }
+
+  static double _area(WalkTarget t) => t.rect.width * t.rect.height;
+
+  /// Pressed after everything else on a page, because the page may be gone.
+  static final _ends = RegExp(
+    r'^(delete|remove|disconnect|move to|forget|reset)\b',
+    caseSensitive: false,
+  );
+
+  /// The next press on this page: taps, then typing, which changes the page,
+  /// then what deletes it.
   (WalkTarget, Press)? _next(WalkPage page, _Screen screen) {
     for (final t in screen.targets) {
       for (final how in t.can) {
         page.seen.putIfAbsent((t.key, how), () => t.label);
       }
     }
-    for (final how in Press.values) {
+    for (final (how, last) in [
+      for (final how in Press.values) (how, false),
+      (Press.tap, true),
+    ]) {
       for (final t in screen.targets) {
+        if (how == Press.tap && _ends.hasMatch(t.label) != last) continue;
         final step = (t.key, how);
         if (!t.can.contains(how) || page.done.containsKey(step)) continue;
         if (finished.contains(id(page.kind, step))) {
@@ -677,7 +717,12 @@ class ButtonWalk {
           if (page.done.isEmpty) '${page.name} ${page.kind}',
       ],
       'missing': missing,
-      'problems': problems,
+      'checks': checks,
+      'problems': [
+        for (final MapEntry(key: what, value: wrong) in checks.entries)
+          if (wrong != null) 'CHECK $what: $wrong',
+        ...problems,
+      ],
       'errors': errors,
     };
   }

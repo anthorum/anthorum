@@ -233,6 +233,82 @@ class _Anthorum extends WalkApp {
     return 'the text is not in the file';
   }
 
+  /// Typing into a note that other pages link to (finding 41 of the P30 round
+  /// of 23 December 2026), Undo, and Search.
+  @override
+  Future<Map<String, String?>> check(ButtonWalk walk) async {
+    final results = <String, String?>{};
+    final linked = [
+      for (final note in _home.workspace.index.notes)
+        if (note.kind != 'daily' &&
+            ((_home.workspace.index.backlinksByTarget[note.id] ??
+                        _home.workspace.index.backlinksByTarget[note.path] ??
+                        const [])
+                    as List)
+                .isNotEmpty)
+          note,
+    ];
+    if (linked.isEmpty) {
+      results['type into a linked note'] = 'no linked note in the test vault';
+    } else {
+      final note = linked.first;
+      unawaited(
+        _home.openReferenceForTesting(
+              '#tylog.ref-note("${note.id}")[${note.title}]',
+            )
+            as Future,
+      );
+      await walk.settle();
+      if (_home.workspace.note != note.path) {
+        results['open a linked note'] = 'another page is open';
+      }
+      results['type into a linked note'] = await walk.typeInField();
+      final file = File('${_vault!.path}/${note.path}');
+      final typed = await file.readAsString();
+      if (await walk.pressNamed('Undo')) {
+        final clock = Stopwatch()..start();
+        var back = false;
+        while (!back && clock.elapsed < const Duration(seconds: 6)) {
+          await tester.pump(const Duration(milliseconds: 250));
+          back = await file.readAsString() != typed;
+        }
+        results['undo typing'] = back ? null : 'the file did not change';
+      } else {
+        results['undo typing'] = 'no Undo button on screen';
+      }
+    }
+    if (!await home(tester)) {
+      return {...results, 'search': 'the first page did not open'};
+    }
+    await walk.settle();
+    await tester.tap(mainPlace('Search'));
+    await walk.settle();
+    final title =
+        _home.workspace.index.notes
+                .firstWhere((note) => note.kind == 'project')
+                .title
+            as String;
+    await tester.tap(find.byType(EditableText).first);
+    await walk.settle();
+    tester
+        .state<EditableTextState>(find.byType(EditableText).first)
+        .updateEditingValue(
+          TextEditingValue(
+            text: title,
+            selection: TextSelection.collapsed(offset: title.length),
+          ),
+        );
+    var found = false;
+    for (var i = 0; i < 20 && !found; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+      // Once in the field, at least once in the results.
+      found =
+          find.textContaining(title, findRichText: true).evaluate().length > 1;
+    }
+    results['search'] = found ? null : 'an existing title is not found';
+    return results;
+  }
+
   @override
   List<String> takeOutside() => system.take();
 }
