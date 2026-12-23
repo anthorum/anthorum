@@ -58,7 +58,7 @@ void main() {
               CalendarItem(
                 date: '2027-1-5',
                 title: 'Trip',
-                kind: CalendarItemKind.,
+                kind: CalendarItemKind.dateRef,
                 notePath: 'notes/trip.typ',
               ),
             ],
