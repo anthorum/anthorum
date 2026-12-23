@@ -94,7 +94,7 @@ that looks like a key, token or password, rejects the pack. Install merges
 the piece into `_system/settings/ai.json` (or `ai.local.json` when the device
 keeps its own) and stores every replaced value in the install record under
 `aiSettings`; uninstall restores them unless they were changed by hand since.
-`tylog ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b]
+`anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b]
 [--tasks screenshots]` builds one from a vault; in the app, Settings > AI >
 Share as setup does the same. Plan and the family route
 (processing on the owner's machine over the share link):
