@@ -17,6 +17,7 @@ class RecordProperties extends StatelessWidget {
     this.columnValues,
     this.onCopy,
     this.onPickLink,
+    this.onListChanged,
     this.fixedLinks,
     this.onEditRich,
     this.hidden = const {},
@@ -35,6 +36,9 @@ class RecordProperties extends StatelessWidget {
   final void Function(String value)? onCopy;
 
   final Future<({String id, String title})?> Function(int column)? onPickLink;
+
+  /// Called instead of [onChanged] for links and several values, see [PropertyField].
+  final void Function(int column, String before, String after)? onListChanged;
   final Set<String> Function(int column)? fixedLinks;
 
   /// The editor of a rich note-table cell for [column] (its Typst source), or
@@ -78,6 +82,9 @@ class RecordProperties extends StatelessWidget {
                 _rich(index) != null,
             lockedReason: lockedReason,
             onPickLink: onPickLink == null ? null : () => onPickLink!(index),
+            onListChanged: onListChanged == null
+                ? null
+                : (before, after) => onListChanged!(index, before, after),
             fixedLinks: fixedLinks?.call(index) ?? const {},
             onOpen: onOpenUrl == null
                 ? null

@@ -58,6 +58,67 @@ String linkAdded(String text, TableColumn column, String id, String title) {
   return result.join(', ');
 }
 
+/// The links of a stored link field one by one, as written: each keeps the
+/// words after it (`[[id|Name]] married 1998, divorced 2015`), and a bare name
+/// beside a link stands for itself. [value] is what goes back into the note.
+List<({Object value, String text})> _storedLinks(Object? stored) => [
+  for (final item in stored is List ? stored : [?stored])
+    if (item is! String || '[['.allMatches(item).length < 2 && stored is List)
+      (value: item as Object, text: '$item')
+    else
+      for (final match in _storedLink.allMatches(item))
+        if (match[0]!.trim() case final part when part.isNotEmpty)
+          (value: part, text: part),
+];
+
+/// A link with the words after it, commas included when a number follows; or
+/// a name.
+final _storedLink = RegExp(
+  r'\[\[[\s\S]*?\]\](?:(?!\[\[)[^,]|,(?=(?:(?!\[\[)[^,])*\d))*'
+  r'|(?:(?!\[\[)[^,])+',
+);
+
+/// What to store after a person changed a link field from the text [before] to
+/// [after], or [removeProperty]. [stored] is what the note holds, which can be
+/// more than the field showed: only the change is made to it.
+Object? changedLinks(
+  Object? stored,
+  TableColumn column, {
+  required String before,
+  required String after,
+  ResolveLink? resolve,
+}) {
+  Set<String> targets(String text) => {
+    for (final link in entityLinks(text))
+      resolve?.call(link.target)?.id ?? link.target,
+  };
+  final held = stored is String && !stored.contains('[[')
+      ? [if (stored.trim().isNotEmpty) (value: stored, text: stored)]
+      : _storedLinks(stored);
+  final shown = targets(before);
+  final wanted = targets(after);
+  final removed = shown.difference(wanted);
+  final there = {for (final item in held) ...targets(item.text)};
+  final added = [
+    for (final link in entityLinks(after))
+      if (targets('[[${link.target}]]').single case final id
+          when !shown.contains(id) && !there.contains(id))
+        entityLinkText(link.target, link.label ?? ''),
+  ];
+  // In a field for one link the new one takes the place of the old.
+  final replaces = !column.multiple && held.length < 2 && added.isNotEmpty;
+  final links = <Object>[
+    if (!replaces)
+      for (final item in held)
+        if (targets(item.text).intersection(removed).isEmpty) item.value,
+    ...added,
+  ];
+  if (links.isEmpty) return removeProperty;
+  return column.multiple || stored is List || links.length > 1
+      ? links
+      : links.single;
+}
+
 /// [text] without its links to [target].
 String linkRemoved(String text, String target) => entityLinks(text)
     .where((link) => link.target != target)

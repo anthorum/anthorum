@@ -90,4 +90,21 @@ void main() {
       source,
     );
   });
+
+  test('a list keeps the values the field did not show yet', () {
+    const source =
+        '#show: tylog.note.with(id: "a", title: "A", kind: "person", '
+        'properties: ("langs": ("en", "pt",),))\n';
+    const column = TableColumn('langs', ColumnType.multiSelect, multiple: true);
+    List<Object?> langs(String before, String after) =>
+        scanNote(
+              'notes/a.typ',
+              applyListChange(source, 'notes/a.typ', column, before, after),
+            ).properties['langs']
+            as List<Object?>;
+
+    expect(langs('en', 'en, de'), ['en', 'pt', 'de']);
+    expect(langs('en', ''), ['pt']);
+    expect(langs('en, pt', 'pt'), ['pt']);
+  });
 }
