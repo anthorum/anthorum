@@ -1,0 +1,1081 @@
+From a5d8bc48442728a0fe8c054f0244b4fe83f5108e Mon Sep 17 00:00:00 2001
+From: BerlogaBob <berloga.bob@gmail.com>
+Date: Wed, 23 Dec 2026 01:03:10 +0000
+Subject: [PATCH] Duplicates: tick the page to keep
+
+Finding 12. Written by codex in two rounds.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+---
+ CHANGELOG.md                                |   1 +
+ USER_MANUAL.md                              |   8 +
+ design/figcraft/rebuild-queue.txt           |   2 +
+ design/figcraft/specs/duplicates_dark.json  |  66 +++++
+ design/figcraft/specs/duplicates_light.json |  66 +++++
+ design/screen_inventory.json                |   6 +-
+ design/screens.json                         |   9 +-
+ docs/sync-troubleshooting-android.md        |   3 +
+ lib/widgets/date_format.dart                |   6 +-
+ lib/widgets/settings/maintenance_page.dart  | 276 +++++++++++++----
+ test/design/frames_ratchet_test.dart        |   8 +-
+ test/design/settings_frames_test.dart       |  48 +++
+ test/duplicates_test.dart                   | 310 ++++++++++++++++++--
+ 13 files changed, 712 insertions(+), 97 deletions(-)
+ create mode 100644 design/figcraft/specs/duplicates_dark.json
+ create mode 100644 design/figcraft/specs/duplicates_light.json
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b61da580..86ac91f3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
+ 
+ ### Changed
+ 
++- Choose which duplicate page to keep, preview all affected files, or hide a false match.
+ - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
+ - `anthorum --help` is in groups, with every command explained.
+ - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
+diff --git a/USER_MANUAL.md b/USER_MANUAL.md
+index ed66aba1..ebd2bde6 100644
+--- a/USER_MANUAL.md
++++ b/USER_MANUAL.md
+@@ -62,6 +62,14 @@ Anthorum opens on Today. Today contains quick capture, due tasks, referenced dat
+ 
+ The bottom bar has Today, Journal, Library and More. Library contains Notes, Articles, Screenshots, Tasks, Calendar, Audio and Boards. Search is part of Library: the search icon in the top bar of Today, Journal and Library opens it. Search finds notes, tasks and attachments across every shelf; the Notes, Articles, Screenshots, Tasks and Audio chips narrow the results to one shelf, and Back returns to where you opened it. Problems opens from Settings → Maintenance. Review (suggestions) and Processing (OCR, transcription, article jobs) are in More → Views with AI helpers on; Today's Incoming sheet and the Processing badge open them anyway. Graph opens from More → Views and offers six maps: Territory, Topics, Network, Neighbourhood, Timeline and Structure. Territory packs the vault into zoomable cells — community, then tag, then note — sized by note count; zooming or tapping a cell reveals the level below, and tapping a note cell opens the note. Topics shows the 40 busiest topics. Network shows the best-connected notes and the topics that join at least two of them. Neighbourhood shows the notes around the open note. Structure shows the notes that are part of something, as a tree from the whole down to its parts. The Colour menu colours notes by Topic, Kind, Origin or Recency. The Filters sheet hides notes by origin and kind, shows or hides suggested links, and can show only unlinked notes; on Timeline it also sets the Window (7, 30, 45 or 90 days) and on Neighbourhood the Depth (1 to 3 hops). **Scope** at the top of Filters narrows every map to one Document (its folder, for example the thesis) or one mounted space, plus the notes they link with (the papers a chapter cites, the decisions that link to it); Whole vault shows everything. Map search dims what does not match and hides nothing. A view (map, colour, filters, scope, window and depth) can be saved from the views menu and applied later. Android uses bottom navigation; macOS uses a navigation rail.
+ 
++**Review duplicate pages**
++
++Open **Settings → Maintenance → Duplicates**. Each card groups pages that share a name or alias. The page with the most links is selected to keep. A tie goes to the most recently changed page. Check the paths and select a different row if needed.
++
++Tap **Merge 2 pages** (the count varies) to review the page to keep, the pages to remove and all files that will change. **Cancel** leaves the files untouched. **Merge** moves the text into the selected page and removes the others one at a time. If a merge stops, earlier merges stay in place. Check the page named in the message before trying again.
++
++Choose **Not duplicates** to hide just that set in this vault.
++
+ Android and macOS are the release platforms. The included iOS host supports development checks on iPad. A physical iPad run requires selecting an Apple development team in `ios/Runner.xcworkspace`, allowing Xcode to register and provision the device, and trusting the development certificate on the iPad. An iPad simulator does not require signing.
+ 
+ Journal lists existing journal pages only, newest first. A day with events has one collapsed Agenda line; expand it to see the events. Events alone do not add empty days or a Coming up card.
+diff --git a/design/figcraft/rebuild-queue.txt b/design/figcraft/rebuild-queue.txt
+index ea5402d7..0e127200 100644
+--- a/design/figcraft/rebuild-queue.txt
++++ b/design/figcraft/rebuild-queue.txt
+@@ -10,6 +10,8 @@ board_table_dark.json	missing
+ board_table_desktop_dark.json	missing
+ board_table_desktop_light.json	missing
+ board_table_light.json	missing
++duplicates_dark.json	missing
++duplicates_light.json	missing
+ filter_choices_sheet_dark.json	missing
+ filter_choices_sheet_light.json	missing
+ gantt_board_dark.json	missing
+diff --git a/design/figcraft/specs/duplicates_dark.json b/design/figcraft/specs/duplicates_dark.json
+new file mode 100644
+index 00000000..02345ecb
+--- /dev/null
++++ b/design/figcraft/specs/duplicates_dark.json
+@@ -0,0 +1,66 @@
++{
++  "name": "Duplicates \u00b7 Dark",
++  "page": "Main pages",
++  "mode": "dark",
++  "source": "lib/widgets/settings/maintenance_page.dart",
++  "slot": 901,
++  "top": [
++    {
++      "t": "appbar",
++      "v": "Duplicates",
++      "leading": "arrow_back"
++    }
++  ],
++  "body": [
++    {
++      "t": "card",
++      "c": [
++        {
++          "t": "text",
++          "v": "Example \u00b7 2 pages",
++          "style": "titleMedium"
++        },
++        {
++          "t": "tile",
++          "title": "Example",
++          "sub": "2 pages link here \u00b7 changed 3 May\nnotes/a.typ",
++          "lead": "radio_button_checked",
++          "trail": {
++            "t": "text",
++            "v": "Keep",
++            "style": "bodySmall",
++            "w": 88
++          }
++        },
++        {
++          "t": "tile",
++          "title": "Example",
++          "sub": "0 pages link here \u00b7 changed 2 May\nnotes/b.typ",
++          "lead": "radio_button_unchecked",
++          "trail": {
++            "t": "text",
++            "v": "Merged, then removed",
++            "style": "bodySmall",
++            "w": 88
++          }
++        },
++        {
++          "t": "row",
++          "gap": 8,
++          "c": [
++            {
++              "t": "button",
++              "kind": "text",
++              "v": "Not duplicates"
++            },
++            {
++              "t": "button",
++              "kind": "filled",
++              "v": "Merge 2 pages"
++            }
++          ]
++        }
++      ]
++    }
++  ]
++}
+diff --git a/design/figcraft/specs/duplicates_light.json b/design/figcraft/specs/duplicates_light.json
+new file mode 100644
+index 00000000..cb2168f7
+--- /dev/null
++++ b/design/figcraft/specs/duplicates_light.json
+@@ -0,0 +1,66 @@
++{
++  "name": "Duplicates \u00b7 Light",
++  "page": "Main pages",
++  "mode": "light",
++  "source": "lib/widgets/settings/maintenance_page.dart",
++  "slot": 900,
++  "top": [
++    {
++      "t": "appbar",
++      "v": "Duplicates",
++      "leading": "arrow_back"
++    }
++  ],
++  "body": [
++    {
++      "t": "card",
++      "c": [
++        {
++          "t": "text",
++          "v": "Example \u00b7 2 pages",
++          "style": "titleMedium"
++        },
++        {
++          "t": "tile",
++          "title": "Example",
++          "sub": "2 pages link here \u00b7 changed 3 May\nnotes/a.typ",
++          "lead": "radio_button_checked",
++          "trail": {
++            "t": "text",
++            "v": "Keep",
++            "style": "bodySmall",
++            "w": 88
++          }
++        },
++        {
++          "t": "tile",
++          "title": "Example",
++          "sub": "0 pages link here \u00b7 changed 2 May\nnotes/b.typ",
++          "lead": "radio_button_unchecked",
++          "trail": {
++            "t": "text",
++            "v": "Merged, then removed",
++            "style": "bodySmall",
++            "w": 88
++          }
++        },
++        {
++          "t": "row",
++          "gap": 8,
++          "c": [
++            {
++              "t": "button",
++              "kind": "text",
++              "v": "Not duplicates"
++            },
++            {
++              "t": "button",
++              "kind": "filled",
++              "v": "Merge 2 pages"
++            }
++          ]
++        }
++      ]
++    }
++  ]
++}
+diff --git a/design/screen_inventory.json b/design/screen_inventory.json
+index 898c0441..4257504f 100644
+--- a/design/screen_inventory.json
++++ b/design/screen_inventory.json
+@@ -256,6 +256,9 @@
+     ],
+     "ListActionsSheet": [
+       "list_actions_sheet"
++    ],
++    "_DuplicatesPage": [
++      "duplicates"
+     ]
+   },
+   "parts": {
+@@ -281,13 +284,12 @@
+     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
+     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
+     "VoronoiView": "lib/voronoi_view.dart",
+-    "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
+     "_PairingScanner": "lib/widgets/settings/devices_page.dart",
+     "_PdfPasswordDialog": "lib/pdf/pdf_reader_screen.dart",
+     "_RecorderSheet": "lib/widgets/audio_sheets.dart",
+     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
+   },
+   "baseline": {
+-    "unframed": 19
++    "unframed": 18
+   }
+ }
+diff --git a/design/screens.json b/design/screens.json
+index 8478807b..c5513193 100644
+--- a/design/screens.json
++++ b/design/screens.json
+@@ -1345,10 +1345,14 @@
+     "list_actions_sheet": {
+       "status": "covered",
+       "test": "test/design/library_list_frames_test.dart"
++    },
++    "duplicates": {
++      "status": "covered",
++      "test": "test/design/settings_frames_test.dart"
+     }
+   },
+   "baseline": {
+-    "covered": 157,
++    "covered": 158,
+     "manual": 17,
+     "drift": 263,
+     "hashes": {
+@@ -1508,7 +1512,8 @@
+       "library_screenshots": "166b3320e4521655dc469ea90d7739e7c228b03fadc00a50e1f03ae0f95cec84",
+       "library_screenshots_table": "7e143f742e13a30110500bf91bdf351cb8c7480a230852ea5338c9cfad488810",
+       "library_audio": "a309136f69cbc676dab67c13539fae05ab8988146168410bf165f3fb32ae5c71",
+-      "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e"
++      "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e",
++      "duplicates": "4c2f4e2eddc4fb378cbe2c0c2ff4a9625f48c32facd9b23cf11ed08abedc18f5"
+     }
+   }
+ }
+diff --git a/docs/sync-troubleshooting-android.md b/docs/sync-troubleshooting-android.md
+index 925a6c01..dc435a77 100644
+--- a/docs/sync-troubleshooting-android.md
++++ b/docs/sync-troubleshooting-android.md
+@@ -79,6 +79,9 @@ Safety rules that look like "nothing happens" but are on purpose:
+    returning, share diagnostics. That is a bug.
+ 8. **Server down** (530/1033): nothing to do on the phone; sync resumes when the server
+    is back. Local edits are kept.
++9. **Two pages share a name.** Open **Settings → Maintenance → Duplicates**.
++   Select the page to keep and tap **Merge 2 pages** to check the files before
++   confirming. Choose **Not duplicates** to hide a match in this vault.
+ 
+ ## Next-phase work
+ 
+diff --git a/lib/widgets/date_format.dart b/lib/widgets/date_format.dart
+index d7929bec..d944e824 100644
+--- a/lib/widgets/date_format.dart
++++ b/lib/widgets/date_format.dart
+@@ -86,8 +86,10 @@ class CompactDateTitle extends StatelessWidget {
+ 
+ String monthYear(DateTime day) => '${_monthNames[day.month - 1]} ${day.year}';
+ 
+-String dayMonthYear(DateTime day) =>
+-    '${day.day} ${_monthNames[day.month - 1].substring(0, 3)} ${day.year}';
++String dayMonth(DateTime day) =>
++    '${day.day} ${_monthNames[day.month - 1].substring(0, 3)}';
++
++String dayMonthYear(DateTime day) => '${dayMonth(day)} ${day.year}';
+ 
+ String monthDay(DateTime day) =>
+     '${_monthNames[day.month - 1].substring(0, 3)} ${day.day}';
+diff --git a/lib/widgets/settings/maintenance_page.dart b/lib/widgets/settings/maintenance_page.dart
+index bebb6797..4622dfc5 100644
+--- a/lib/widgets/settings/maintenance_page.dart
++++ b/lib/widgets/settings/maintenance_page.dart
+@@ -3,7 +3,15 @@ import 'dart:convert';
+ import 'package:flutter/foundation.dart' show compute;
+ import 'package:material_ui/material_ui.dart';
+ import 'package:anthorum_core/anthorum_core.dart'
+-    show findDuplicates, NoteRef, VaultIndex, VaultStorage;
++    show
++        appendDecisions,
++        Decision,
++        enrichKey,
++        findDuplicates,
++        loadDecisions,
++        NoteRef,
++        VaultIndex,
++        VaultStorage;
+ import '../../workspace_controller.dart';
+ import '../../surfaces.dart';
+ import '../app_icons.dart';
+@@ -12,6 +20,7 @@ import '../ds/app_tile.dart';
+ import '../settings_sheet.dart';
+ import 'settings_page.dart';
+ import '../constants.dart';
++import '../date_format.dart';
+ import '../snack.dart';
+ import '../ds/app_empty_state.dart';
+ import '../dialogs.dart';
+@@ -354,56 +363,126 @@ class _DuplicatesPage extends StatefulWidget {
+ }
+ 
+ class _DuplicatesPageState extends State<_DuplicatesPage> {
+-  Future<void> merge(List<NoteRef> group, NoteRef loser) async {
+-    final survivor = await showDialog<NoteRef>(
+-      context: context,
+-      builder: (context) => SimpleDialog(
+-        title: const Text('Choose a page to keep'),
+-        children: [
+-          Padding(
+-            padding: const EdgeInsets.symmetric(
+-              horizontal: kSpace24,
+-              vertical: kSpace8,
+-            ),
+-            child: Text('Page to remove: ${loser.title} · ${loser.path}'),
+-          ),
+-          for (final n in group.where((n) => n.path != loser.path))
+-            SimpleDialogOption(
+-              onPressed: () => Navigator.pop(context, n),
+-              child: Text('${n.title} · ${n.path}'),
+-            ),
+-          SimpleDialogOption(
+-            onPressed: () => Navigator.pop(context),
+-            child: const Text('Cancel'),
+-          ),
+-        ],
+-      ),
+-    );
+-    if (survivor == null || !mounted) return;
++  final Map<String, String> _selected = {};
++  final _hidden = <String>{};
++  bool _busy = false;
++  bool _loading = false;
++
++  @override
++  void initState() {
++    super.initState();
++    final storage = widget.workspace.vault?.storage;
++    if (storage != null) {
++      _loading = true;
++      unawaited(_loadHidden(storage));
++    }
++  }
++
++  Future<void> _loadHidden(VaultStorage storage) async {
++    final rows = await loadDecisions(storage, includeEnrichment: false);
++    if (!mounted) return;
++    setState(() {
++      _loading = false;
++      for (final row in rows) {
++        if (row.source == 'duplicate-merge' && row.action == 'rejected') {
++          _hidden.add(row.item);
++        }
++      }
++    });
++  }
++
++  String _key(List<NoteRef> group) =>
++      jsonEncode(group.map((n) => n.path).toList()..sort());
++
++  Future<void> _hide(String key) async {
++    final workspace = widget.workspace;
++    final storage = workspace.vault?.storage;
++    if (storage == null) return;
++    final device = workspace.deviceId ?? 'unknown';
++    setState(() => _busy = true);
+     try {
+-      final preview = await widget.workspace.previewDuplicateMerge(
+-        survivor.path,
+-        loser.path,
+-      );
++      await appendDecisions(storage, device, [
++        Decision(
++          at: DateTime.now().toIso8601String(),
++          device: device,
++          item: key,
++          source: 'duplicate-merge',
++          action: 'rejected',
++        ),
++      ]);
++      _hidden.add(key);
++    } catch (_) {
++      if (mounted) showSnack(context, 'Could not save this choice. Try again.');
++    } finally {
++      if (mounted) setState(() => _busy = false);
++    }
++  }
++
++  Future<void> merge(List<NoteRef> group, NoteRef survivor) async {
++    setState(() => _busy = true);
++    final losers = group.where((n) => n.path != survivor.path).toList();
++    String describe(NoteRef n) => '${n.title} · ${n.path}';
++    final merged = <String>[];
++    var current = losers.first;
++    var confirmed = false;
++    try {
++      DuplicateMergePreview? first;
++      final expected = <String, String>{};
++      for (final loser in losers) {
++        current = loser;
++        final preview = await widget.workspace.previewDuplicateMerge(
++          survivor.path,
++          loser.path,
++        );
++        first ??= preview;
++        expected.addAll(preview.before);
++      }
+       if (!mounted) return;
+-      final confirmed = await showConfirmDialog(
++      final files = expected.keys.toList()..sort();
++      confirmed = await showConfirmDialog(
+         context,
+-        title: 'Preview merge',
++        title: 'Merge into “${survivor.title}”?',
+         contentBuilder: (context) => SingleChildScrollView(
+           child: Text(
+-            'Keep: ${survivor.path}\nRemove: ${loser.path}\n\nOnly indexed #tylog.ref-note links are updated. Check other link forms before merging.\n\nFiles to change:\n${preview.files.join('\n')}',
++            'Keep: ${survivor.path}\n'
++            'Remove:\n${losers.map(describe).join('\n')}\n\n'
++            'Only indexed #tylog.ref-note links are updated. '
++            'Check other link forms before merging.\n\n'
++            'Files to change:\n${files.join('\n')}',
+           ),
+         ),
+         confirmLabel: 'Merge',
+         destructive: true,
+       );
+-      if (confirmed != true) return;
+-      await widget.workspace.mergeDuplicate(preview);
+-      if (mounted) setState(() {});
+-    } catch (error) {
+-      if (mounted) {
+-        showSnack(context, 'Merge could not finish: $error');
++      if (!confirmed) return;
++      for (final loser in losers) {
++        current = loser;
++        // Rebase later steps on our own edits, never on unreviewed changes.
++        final preview = merged.isEmpty
++            ? first!
++            : await widget.workspace.previewDuplicateMerge(
++                survivor.path,
++                loser.path,
++              );
++        for (final entry in preview.before.entries) {
++          if (expected[entry.key] != entry.value) {
++            throw StateError('A page changed. Preview the merge again.');
++          }
++        }
++        await widget.workspace.mergeDuplicate(preview);
++        expected.addAll(preview.after);
++        merged.add(describe(loser));
+       }
++    } catch (error) {
++      if (!mounted) return;
++      final done = merged.isEmpty ? '' : 'Merged: ${merged.join(', ')}. ';
++      final reason = error is StateError
++          ? error.message
++          : 'Check the files and try again.';
++      final action = confirmed ? 'Could not merge' : 'Could not preview';
++      showSnack(context, '$done$action ${describe(current)}. $reason');
++    } finally {
++      if (mounted) setState(() => _busy = false);
+     }
+   }
+ 
+@@ -441,37 +520,114 @@ class _DuplicatesPageState extends State<_DuplicatesPage> {
+   );
+ 
+   Widget _duplicateList(VaultIndex index) {
+-    final groups = findDuplicates(index);
++    if (_loading) return const Center(child: LoadingIndicator());
++    final groups = findDuplicates(
++      index,
++    ).where((group) => !_hidden.contains(_key(group))).toList();
+     if (groups.isEmpty) {
+       return const AppEmptyState(
+         icon: Icons.check_circle_outline,
+         title: 'No duplicates found',
+-        hint: 'Every note in this vault has its own title.',
++        hint: 'There are no more matches to review.',
+       );
+     }
+     return ListView.builder(
+       itemCount: groups.length,
+-      itemBuilder: (context, i) => Card(
+-        child: Column(
+-          children: [
+-            for (final note in groups[i])
+-              ListTile(
+-                title: Text(
+-                  note.title,
+-                  maxLines: 2,
+-                  overflow: TextOverflow.ellipsis,
++      itemBuilder: (context, i) => _card(index, groups[i]),
++    );
++  }
++
++  String _sharedName(List<NoteRef> group) {
++    final names = [group.first.title, ...group.first.aliases];
++    return names.firstWhere((name) {
++      final key = enrichKey(name);
++      return key.isNotEmpty &&
++          group.every(
++            (n) => [n.title, ...n.aliases].any((s) => enrichKey(s) == key),
++          );
++    });
++  }
++
++  Widget _card(VaultIndex index, List<NoteRef> group) {
++    int links(NoteRef n) => index.backlinksByTarget[n.path]?.length ?? 0;
++    final key = _key(group);
++    final selected = group.reduce((a, b) {
++      if (_selected[key] == a.path) return a;
++      if (_selected[key] == b.path) return b;
++      if (links(a) != links(b)) return links(a) > links(b) ? a : b;
++      return (a.modifiedMillis ?? 0) >= (b.modifiedMillis ?? 0) ? a : b;
++    });
++    final canHide = !_busy && widget.workspace.vault != null;
++    return Center(
++      child: ConstrainedBox(
++        constraints: const BoxConstraints(maxWidth: 640),
++        child: Card(
++          child: Padding(
++            padding: const EdgeInsets.all(kSpace16),
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                Text(
++                  '${_sharedName(group)} · ${group.length} pages',
++                  style: Theme.of(context).textTheme.titleMedium,
+                 ),
+-                trailing: TextButton(
+-                  onPressed: () => merge(groups[i], note),
+-                  child: const Text('Merge into…'),
++                RadioGroup<String>(
++                  groupValue: selected.path,
++                  onChanged: (value) {
++                    if (_busy || value == null) return;
++                    setState(() => _selected[key] = value);
++                  },
++                  child: Column(
++                    children: [
++                      for (final note in group)
++                        _row(note, links(note), note == selected),
++                    ],
++                  ),
+                 ),
+-                subtitle: Text(
+-                  '${note.path} · ${(index.backlinksByTarget[note.path] ?? const []).length} backlinks',
+-                  maxLines: 2,
+-                  overflow: TextOverflow.ellipsis,
++                Align(
++                  alignment: Alignment.centerRight,
++                  child: Wrap(
++                    alignment: WrapAlignment.end,
++                    spacing: kSpace8,
++                    children: [
++                      TextButton(
++                        onPressed: canHide ? () => _hide(key) : null,
++                        child: const Text('Not duplicates'),
++                      ),
++                      FilledButton(
++                        onPressed: _busy ? null : () => merge(group, selected),
++                        child: Text('Merge ${group.length} pages'),
++                      ),
++                    ],
++                  ),
+                 ),
+-              ),
+-          ],
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++
++  Widget _row(NoteRef note, int links, bool keep) {
++    final count = links == 1 ? '1 page links here' : '$links pages link here';
++    final millis = note.modifiedMillis;
++    final changed = millis == null
++        ? 'change date unknown'
++        : 'changed ${dayMonth(DateTime.fromMillisecondsSinceEpoch(millis))}';
++    return RadioListTile<String>(
++      value: note.path,
++      enabled: !_busy,
++      controlAffinity: ListTileControlAffinity.leading,
++      contentPadding: EdgeInsets.zero,
++      title: Text(note.title),
++      subtitle: Text('$count · $changed\n${note.path}'),
++      secondary: SizedBox(
++        width: 88,
++        child: Text(
++          keep ? 'Keep' : 'Merged, then removed',
++          textAlign: TextAlign.end,
++          style: Theme.of(context).textTheme.bodySmall,
+         ),
+       ),
+     );
+diff --git a/test/design/frames_ratchet_test.dart b/test/design/frames_ratchet_test.dart
+index eabb46f8..b7b0677f 100644
+--- a/test/design/frames_ratchet_test.dart
++++ b/test/design/frames_ratchet_test.dart
+@@ -44,11 +44,9 @@ void main() {
+       'review_slm_card',
+     };
+     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
+-    expect(
+-      specHashes,
+-      hasLength(176),
+-    ); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the Incoming decisions frame (AMS.5) + 6 Digitisation frames (DS.4) + 2 News desk peeks + the Update available dialog + 6 family tree view frames (FV.3) + 4 sharing frames (SH.6) + 3 live-share frames (SH.12) + the board print sheet + the reading review marks frame (RT.6) + the review sheet (RT.4) + the purpose sheet and Browse and detail pages (CX.6, CX.7) + the New document sheet (DV.2) + the Document sheet (DV.4) + News desk editing + the desktop scan review and its stacked layout (DS.16, DS.17) + the AI setup share sheet (AIP.4) + the sync overview page and device sheet (SO.1) + the graph Scope filter (PG.1) + the Library search empty-tab frame (J-004) + one extension's own page (EXT.5) + the first-start folder sheet (AF.6) + 8 removal Undo and ask frames (RM.1) + 7 wave 2 removal frames (RM.2) + the pair confirm sheet + the tag view, give-vault and offer sheets (SO.2) + the Keep Anthorum syncing dialog (SN.1) + the devices dashboard rework: vaults, wide, device page, vault page, rename dialog, minus the device sheet (SO.4) + the Gantt board phone and wide frames (GR.5) + the library delete ask (RM.3) + the pick link target sheet (GF.6) + the graph Views menu (GF.7)
+-    expect(frames, hasLength(176));
++    // 176 existing frame pairs plus Duplicates.
++    expect(specHashes, hasLength(177));
++    expect(frames, hasLength(177));
+     for (final name in planned) {
+       expect(
+         (frames[name] as Map)['status'],
+diff --git a/test/design/settings_frames_test.dart b/test/design/settings_frames_test.dart
+index 4f6abb18..92ce720f 100644
+--- a/test/design/settings_frames_test.dart
++++ b/test/design/settings_frames_test.dart
+@@ -5,6 +5,9 @@ import 'package:flutter/services.dart' show rootBundle;
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:material_ui/material_ui.dart';
+ import 'package:anthorum/battery_mode.dart';
++import 'package:anthorum/task_scheduler.dart';
++import 'package:anthorum/workspace_controller.dart';
++import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
+ import 'package:anthorum/vault_registry.dart';
+ import 'package:anthorum/widgets/constants.dart';
+ import 'package:anthorum/widgets/ds/app_sheet.dart';
+@@ -43,10 +46,12 @@ Set<String> _drift(String frame) =>
+         .toSet();
+ 
+ SettingsSheet _settings({
++  WorkspaceController? workspace,
+   VoidCallback? onManageVaults,
+   VoidCallback? onShareAiSetup,
+   BatteryMode? batteryMode,
+ }) => SettingsSheet(
++  workspace: workspace,
+   onShareAiSetup: onShareAiSetup,
+   batteryMode: batteryMode,
+   calendarSettings: const {
+@@ -209,6 +214,49 @@ void main() {
+       expect(find.text('Family'), findsOneWidget);
+     });
+ 
++    testWidgets('duplicates ${brightness.name} frame', (tester) async {
++      NoteRef page(String id, int day) => NoteRef(
++        id: id,
++        path: 'notes/$id.typ',
++        title: 'Example',
++        outgoingLinks: const [],
++        modifiedMillis: DateTime(2026, 5, day).millisecondsSinceEpoch,
++      );
++      final workspace = WorkspaceController(
++        taskScheduler: TaskScheduler(),
++        reconcileTasks: (_) async {},
++      );
++      addTearDown(workspace.dispose);
++      workspace.index = VaultIndex(
++        notesByPath: {'notes/a.typ': page('a', 3), 'notes/b.typ': page('b', 2)},
++        backlinksByTarget: const {
++          'notes/a.typ': ['daily/a.typ', 'daily/b.typ'],
++        },
++      );
++      await _pump(
++        tester,
++        brightness,
++        MaintenancePage(settings: _settings(workspace: workspace)),
++      );
++      await tester.tap(find.text('Duplicates'));
++      await tester.pumpAndSettle();
++      // A pushed route is in the overlay list in compareScreen.
++      final frame = frameDigest(_spec('duplicates', brightness));
++      final result = compareScreen(
++        tester,
++        FrameDigest(
++          texts: const [],
++          overlayTexts: frame.texts,
++          icons: frame.icons,
++          repeats: frame.repeats,
++        ),
++        brightness: brightness,
++      );
++      expect(result.ok, isTrue, reason: result.toString());
++      expect(find.text('Keep'), findsOneWidget);
++      expect(find.text('Merged, then removed'), findsOneWidget);
++    });
++
+     testWidgets('settings_maintenance ${brightness.name} frame', (
+       tester,
+     ) async {
+diff --git a/test/duplicates_test.dart b/test/duplicates_test.dart
+index 44f0b3f3..2259bce4 100644
+--- a/test/duplicates_test.dart
++++ b/test/duplicates_test.dart
+@@ -3,6 +3,7 @@ import 'dart:typed_data';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:anthorum/widgets/settings/maintenance_page.dart';
+ import 'package:anthorum/widgets/settings_sheet.dart';
++import 'package:anthorum/vault.dart' show Vault;
+ import 'package:anthorum/workspace_controller.dart';
+ import 'package:anthorum/task_scheduler.dart';
+ import 'package:anthorum_core/anthorum_core.dart';
+@@ -67,28 +68,17 @@ void main() {
+   testWidgets('Maintenance shows duplicate pages and backlink counts', (
+     tester,
+   ) async {
+-    final workspace = WorkspaceController(
+-      taskScheduler: TaskScheduler(),
+-      reconcileTasks: (_) async {},
+-    )..index = index;
++    final workspace =
++        WorkspaceController(
++            taskScheduler: TaskScheduler(),
++            reconcileTasks: (_) async {},
++          )
++          ..index = VaultIndex(
++            notesByPath: {for (final n in notes.take(2)) n.path: n},
++            backlinksByTarget: index.backlinksByTarget,
++          );
+     addTearDown(workspace.dispose);
+-    final settings = SettingsSheet(
+-      workspace: workspace,
+-      vaultPath: '/vault',
+-      cloud: null,
+-      syncing: false,
+-      syncStatusSubtitle: '',
+-      onNextcloud: () {},
+-      vaultCount: 1,
+-      themeMode: ThemeMode.system,
+-      onThemeModeChanged: (_) {},
+-      onManageVaults: () {},
+-      onEnableReminders: () async {},
+-      onMigrateEntityTypes: () async {},
+-      onStripImportNoise: () async {},
+-      onImportVault: () async {},
+-      onInstallModule: () async {},
+-    );
++    final settings = _settings(workspace);
+     tester.view.physicalSize = const Size(360, 640);
+     tester.view.devicePixelRatio = 1;
+     addTearDown(tester.view.resetPhysicalSize);
+@@ -99,16 +89,160 @@ void main() {
+     await tester.tap(find.text('Duplicates'));
+     await tester.pumpAndSettle();
+     expect(find.text('AndreSabino'), findsOneWidget);
+-    expect(find.textContaining('2 backlinks'), findsOneWidget);
++    expect(find.textContaining('2 pages link here'), findsOneWidget);
+     expect(find.textContaining('notes/AndreSabino.typ'), findsOneWidget);
+-    await tester.tap(find.widgetWithText(TextButton, 'Merge into…').first);
++    expect(find.textContaining('notes/André Sabino.typ'), findsOneWidget);
++    expect(find.text('Merge 2 pages'), findsOneWidget);
++    expect(find.text('Keep'), findsOneWidget);
++    expect(find.text('Merged, then removed'), findsOneWidget);
++    expect(tester.takeException(), isNull);
++  });
++
++  testWidgets('shared alias and long titles fit phone and desktop', (
++    tester,
++  ) async {
++    const title = 'The history of the old harbour and its lighthouse';
++    final a = note('notes/a.typ', 'Pier', aliases: ['Bay']);
++    final b = note('notes/b.typ', title, aliases: ['Bay']);
++    final workspace =
++        WorkspaceController(
++            taskScheduler: TaskScheduler(),
++            reconcileTasks: (_) async {},
++          )
++          ..index = VaultIndex(
++            notesByPath: {a.path: a, b.path: b},
++            backlinksByTarget: const {},
++          );
++    addTearDown(workspace.dispose);
++    tester.view.physicalSize = const Size(360, 800);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.reset);
++    await tester.pumpWidget(
++      MaterialApp(home: MaintenancePage(settings: _settings(workspace))),
++    );
++    await _tap(tester, 'Duplicates');
++    expect(find.text('Bay · 2 pages'), findsOneWidget);
++    expect(find.text(title), findsOneWidget);
++    final status = find.text('Merged, then removed');
++    expect(tester.getRect(status).right, lessThanOrEqualTo(360));
++    await _tap(tester, title);
++    expect(_selected(tester), b.path);
++    tester.view.physicalSize = const Size(1440, 900);
+     await tester.pumpAndSettle();
+-    expect(find.text('Choose a page to keep'), findsOneWidget);
+-    expect(find.textContaining('Page to remove:'), findsOneWidget);
+-    expect(find.textContaining('notes/André Sabino.typ'), findsWidgets);
++    expect(tester.getSize(find.byType(Card)).width, lessThanOrEqualTo(640));
+     expect(tester.takeException(), isNull);
+   });
+ 
++  testWidgets('Cancel leaves all three pages intact', (tester) async {
++    final workspace = await _open(tester, count: 3);
++    final storage = workspace.storage;
++    final before = Map.of(storage.files);
++    await _tap(tester, 'Merge 3 pages');
++    expect(find.text('Merge into “Harbour”?'), findsOneWidget);
++    expect(find.textContaining('Keep: notes/a.typ'), findsOneWidget);
++    expect(
++      find.textContaining(
++        'Remove:\nHarbour! · notes/b.typ\nHARBOUR · notes/c.typ',
++      ),
++      findsOneWidget,
++    );
++    expect(
++      find.textContaining(
++        'Files to change:\nnotes/a.typ\nnotes/b.typ\nnotes/c.typ\n'
++        'notes/from-b.typ\nnotes/from-c.typ',
++      ),
++      findsOneWidget,
++    );
++    await _tap(tester, 'Cancel');
++    expect(storage.files, equals(before));
++  });
++
++  testWidgets('most links wins over age and keeps both bodies', (tester) async {
++    final workspace = await _open(tester);
++    final storage = workspace.storage;
++    final before = Map.of(storage.files);
++    expect(find.text('Harbour · 2 pages'), findsOneWidget);
++    expect(find.textContaining('1 page links here'), findsOneWidget);
++    expect(_selected(tester), 'notes/a.typ');
++    await _tap(tester, 'Merge 2 pages');
++    expect(find.text('Merge into “Harbour”?'), findsOneWidget);
++    expect(find.textContaining('Keep: notes/a.typ'), findsOneWidget);
++    expect(
++      find.textContaining('Remove:\nHarbour! · notes/b.typ'),
++      findsOneWidget,
++    );
++    expect(
++      find.textContaining(
++        'Files to change:\nnotes/a.typ\nnotes/b.typ\nnotes/from-b.typ',
++      ),
++      findsOneWidget,
++    );
++    await _tap(tester, 'Cancel');
++    expect(storage.files, equals(before));
++    await _tap(tester, 'Merge 2 pages');
++    await _tap(tester, 'Merge');
++    await _expectBodies(storage, 'a', 2);
++    expect(await storage.readText('notes/from-b.typ'), contains('"id-a"'));
++  });
++
++  testWidgets('newest wins a tie, changing the radio changes the kept page', (
++    tester,
++  ) async {
++    final workspace = await _open(tester, tie: true);
++    expect(_selected(tester), 'notes/b.typ');
++    await _tap(tester, 'Harbour');
++    expect(_selected(tester), 'notes/a.typ');
++    await _tap(tester, 'Merge 2 pages');
++    expect(find.text('Merge into “Harbour”?'), findsOneWidget);
++    await _tap(tester, 'Merge');
++    await _expectBodies(workspace.storage, 'a', 2);
++  });
++
++  testWidgets('all three bodies reach the chosen page', (tester) async {
++    final workspace = await _open(tester, count: 3);
++    await _tap(tester, 'HARBOUR');
++    expect(_selected(tester), 'notes/c.typ');
++    await _tap(tester, 'Merge 3 pages');
++    expect(find.text('Merge into “HARBOUR”?'), findsOneWidget);
++    await _tap(tester, 'Merge');
++    await _expectBodies(workspace.storage, 'c', 3);
++  });
++
++  testWidgets('second failure names the completed and remaining pages', (
++    tester,
++  ) async {
++    final workspace = await _open(tester, count: 3);
++    final storage = workspace.storage;
++    final untouched = await storage.readText('notes/c.typ');
++    workspace.failAt = 'notes/c.typ';
++    await _tap(tester, 'Merge 3 pages');
++    await _tap(tester, 'Merge');
++    expect(workspace.attempts, ['notes/b.typ', 'notes/c.typ']);
++    expect(
++      find.textContaining('Merged: Harbour! · notes/b.typ'),
++      findsOneWidget,
++    );
++    expect(
++      find.textContaining('Could not merge HARBOUR · notes/c.typ'),
++      findsOneWidget,
++    );
++    await _expectBodies(storage, 'a', 2);
++    expect(await storage.readText('notes/c.typ'), untouched);
++    expect(await storage.readText('notes/a.typ'), isNot(contains('Body c.')));
++  });
++
++  testWidgets('Not duplicates survives reopening the vault', (tester) async {
++    final workspace = await _open(tester);
++    await _tap(tester, 'Not duplicates');
++    expect(find.text('No duplicates found'), findsOneWidget);
++    await tester.pumpWidget(const SizedBox.shrink());
++    await _open(tester, existing: workspace.storage);
++    expect(find.text('No duplicates found'), findsOneWidget);
++    expect(find.text('Merge 2 pages'), findsNothing);
++    expect(await workspace.storage.exists('notes/a.typ'), isTrue);
++    expect(await workspace.storage.exists('notes/b.typ'), isTrue);
++  });
++
+   testWidgets(
+     'latest health report opens as a readable page from Maintenance at 360 dp',
+     (tester) async {
+@@ -217,6 +351,130 @@ void main() {
+   });
+ }
+ 
++SettingsSheet _settings(WorkspaceController workspace) => SettingsSheet(
++  workspace: workspace,
++  vaultPath: '/vault',
++  cloud: null,
++  syncing: false,
++  syncStatusSubtitle: '',
++  onNextcloud: () {},
++  vaultCount: 1,
++  themeMode: ThemeMode.system,
++  onThemeModeChanged: (_) {},
++  onManageVaults: () {},
++  onEnableReminders: () async {},
++  onMigrateEntityTypes: () async {},
++  onStripImportNoise: () async {},
++  onImportVault: () async {},
++  onInstallModule: () async {},
++);
++
++Future<void> _tap(WidgetTester tester, String label) async {
++  final target = find.text(label);
++  await tester.ensureVisible(target);
++  await tester.tap(target);
++  await tester.pumpAndSettle();
++  expect(tester.takeException(), isNull);
++}
++
++String? _selected(WidgetTester tester) {
++  final group = find.byType(RadioGroup<String>);
++  return tester.widget<RadioGroup<String>>(group).groupValue;
++}
++
++Future<void> _expectBodies(_TestStorage storage, String keep, int count) async {
++  final text = await storage.readText('notes/$keep.typ');
++  for (final id in _titles.keys.take(count)) {
++    expect(text, contains('Body $id.\nSecond line $id.'));
++    expect(await storage.exists('notes/$id.typ'), id == keep);
++  }
++}
++
++const _titles = {'a': 'Harbour', 'b': 'Harbour!', 'c': 'HARBOUR'};
++
++Future<_MergeWorkspace> _open(
++  WidgetTester tester, {
++  int count = 2,
++  bool tie = false,
++  _TestStorage? existing,
++}) async {
++  final storage = existing ?? _TestStorage();
++  if (existing == null) {
++    for (final id in _titles.keys.take(count)) {
++      await storage.writeText(
++        'notes/$id.typ',
++        replaceNoteHeader(
++          'Body $id.\nSecond line $id.\n',
++          NoteMetadataDraft(id: 'id-$id', title: _titles[id]!),
++        ),
++      );
++      if (id == 'a') continue;
++      await storage.writeText(
++        'notes/from-$id.typ',
++        replaceNoteHeader(
++          'See #tylog.ref-note("id-$id")[Page].\n',
++          NoteMetadataDraft(id: 'from-$id', title: 'Source $id'),
++        ),
++      );
++    }
++  }
++  final workspace = _MergeWorkspace(storage, tie);
++  addTearDown(workspace.dispose);
++  await workspace.refreshIndex();
++  tester.view.physicalSize = const Size(360, 800);
++  tester.view.devicePixelRatio = 1;
++  addTearDown(tester.view.reset);
++  await tester.pumpWidget(
++    MaterialApp(home: MaintenancePage(settings: _settings(workspace))),
++  );
++  await _tap(tester, 'Duplicates');
++  return workspace;
++}
++
++// Keep the real preview, mutation and deletion paths. Supply deterministic
++// index timestamps without launching the background index worker.
++class _MergeWorkspace extends WorkspaceController {
++  _MergeWorkspace(this.storage, this.tie)
++    : super(taskScheduler: TaskScheduler(), reconcileTasks: (_) async {}) {
++    vault = Vault.withStorage(storage);
++  }
++
++  final _TestStorage storage;
++  final bool tie;
++  final attempts = <String>[];
++  String? failAt;
++
++  @override
++  Future<void> refreshIndex({
++    bool updateStatus = true,
++    bool always = false,
++  }) async {
++    final notes = <String, NoteRef>{};
++    for (final path in storage.files.keys.toList()) {
++      if (!path.startsWith('notes/') || !path.endsWith('.typ')) continue;
++      final page = scanNote(path, await storage.readText(path));
++      final modified = path == 'notes/b.typ' ? 2 : 1;
++      notes[path] = page.copyWith(modifiedMillis: modified);
++    }
++    index = VaultIndex(
++      notesByPath: notes,
++      backlinksByTarget: {
++        'notes/a.typ': ['daily/one.typ', if (!tie) 'daily/two.typ'],
++        'notes/b.typ': ['notes/from-b.typ'],
++        'notes/c.typ': ['notes/from-c.typ'],
++      },
++    );
++    notifyListeners();
++  }
++
++  @override
++  Future<void> mergeDuplicate(DuplicateMergePreview preview) async {
++    attempts.add(preview.loser);
++    if (preview.loser == failAt) throw StateError('The page changed.');
++    await super.mergeDuplicate(preview);
++  }
++}
++
+ class _TestStorage extends VaultStorage {
+   final files = <String, List<int>>{};
+ 
+-- 
+2.54.0 (Apple Git-157)
+
