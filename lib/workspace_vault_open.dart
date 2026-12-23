@@ -73,6 +73,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     savedRevision = editRevision;
     indexedRevision = editRevision;
     recentWrites.clear();
+    _knownOnDisk.clear();
     lastEditAt = null;
     source = '';
     status = message;
@@ -199,6 +200,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       savedRevision = editRevision;
       indexedRevision = editRevision;
       recentWrites.clear();
+      _knownOnDisk.clear();
       lastEditAt = null;
       _setDirty(false);
       final initialRead = await readNoteSnapshot(today);

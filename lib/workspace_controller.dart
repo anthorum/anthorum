@@ -465,6 +465,10 @@ class WorkspaceController extends ChangeNotifier {
   /// user switched notes it was answering a question about a different file —
   /// and a match then meant nothing at all.
   String? _lastSavedSource;
+
+  /// What this controller read from or wrote to the file of the page being
+  /// typed in. Any other text in it came from elsewhere.
+  final _knownOnDisk = <String, Set<String>>{};
   String? _lastSavedPath;
   DateTime? lastEditAt;
   String helperSource = '';
@@ -772,6 +776,7 @@ class WorkspaceController extends ChangeNotifier {
 
   void edit(String value) {
     if (noteIsExtension) return;
+    if (note case final path? when !dirty) _knownOnDisk[path] = {source};
     source = value;
     editRevision++;
     lastEditAt = _now();

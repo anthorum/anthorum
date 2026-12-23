@@ -39,7 +39,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
           running.value == value) {
         await running.write;
       } else {
-        final write = _persistNote(opened, path, value);
+        final write = _persistNote(opened, path, value, keepForeign: true);
         final mine = _runningSave = (
           vault: opened,
           path: path,
@@ -261,7 +261,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
     return true;
   }
 
-  Future<void> _persistNote(Vault opened, String path, String? value) {
+  Future<void> _persistNote(
+    Vault opened,
+    String path,
+    String? value, {
+    bool keepForeign = false,
+  }) {
     if (path.startsWith('ext/') &&
         (_pushMountFor(path) == null || value == null)) {
       throw UnsupportedError('Read-only extension storage');
@@ -273,11 +278,25 @@ extension _WorkspaceNoteIo on WorkspaceController {
     late final Future<void> operation;
     operation = wait.then((_) async {
       final mount = _pushMountFor(path);
+      final foreign =
+          keepForeign &&
+          mount == null &&
+          await _keepForeignText(opened, path, value!);
       await (mount == null
           ? _writeNote(opened, path, value)
           : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
       if (!identical(vault, opened)) return;
+      if (value != null && _knownOnDisk.containsKey(path)) {
+        _knownOnDisk[path] = {value, selfHealAutoEntities(value)};
+      }
       recentWrites.add(path, value);
+      if (foreign) {
+        // Read after the write: two equal texts are no conflict.
+        final conflicts = await loadSyncConflicts(opened);
+        if (!identical(vault, opened)) return;
+        syncConflicts = conflicts;
+        notifyListeners();
+      }
       if (path.endsWith('.typ')) showWrittenTasks(path, value ?? '');
     });
     _noteWrites[path] = operation;
@@ -291,6 +310,25 @@ extension _WorkspaceNoteIo on WorkspaceController {
           .onError((_, _) {}),
     );
     return operation;
+  }
+
+  /// Another program changed the page while it was being typed in: both texts
+  /// go to the conflict screen before [value] takes the file.
+  Future<bool> _keepForeignText(Vault opened, String path, String value) async {
+    final known = _knownOnDisk[path];
+    if (known == null || !await opened.storage.exists(path)) return false;
+    final disk = await opened.storage.readText(path);
+    if (disk == value || known.contains(disk) || disk.trim().isEmpty) {
+      return false;
+    }
+    if (!identical(vault, opened)) throw StateError('Vault changed');
+    await createSyncConflict(
+      opened,
+      path,
+      localBytes: utf8.encode(value),
+      remoteBytes: utf8.encode(disk),
+    );
+    return true;
   }
 
   Future<void> _writeNote(Vault opened, String path, String? value) async {

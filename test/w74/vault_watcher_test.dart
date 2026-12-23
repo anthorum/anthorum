@@ -177,6 +177,34 @@ void main() {
       expect(controller.source, 'typing\n');
     });
 
+    test('typing over a page another tool just changed keeps both', () async {
+      await open();
+      final path = controller.note!;
+      controller.edit(_note('today', 'mine'));
+      await controller.save(syncAfter: false);
+      controller.edit(_note('today', 'mine, more'));
+      await File('${root.path}/$path').writeAsString(_note('today', 'theirs'));
+      expect(await controller.save(syncAfter: false), isTrue);
+      expect(
+        await File('${root.path}/$path').readAsString(),
+        contains('mine, more'),
+      );
+      final conflict = controller.syncConflicts.single;
+      expect(conflict.path, path);
+      expect(
+        await File('${root.path}/${conflict.remoteSnapshot}').readAsString(),
+        contains('theirs'),
+      );
+
+      // The app's own saves are no conflict.
+      controller.edit(_note('today', 'mine, most'));
+      await controller.save(syncAfter: false);
+      controller.edit(_note('today', 'mine, all'));
+      await controller.save(syncAfter: false);
+      expect(controller.syncConflicts, hasLength(1));
+      expect(controller.syncConflicts.single.id, conflict.id);
+    });
+
     test('saves asked for together write once, so what a sync brings after '
         'the first stays', () async {
       final storage = _CountingStorage(root);
