@@ -94,7 +94,7 @@ def run(args):
         found = re.search(r"firstInstallTime=(.*)", adb("shell", "dumpsys", "package", package, check=False))
         return found and found.group(1).strip()
 
-    if not (args.seed / "_system/tylog.typ").is_file():
+    if not (args.seed / "_system").is_dir():  # a made-up vault gets its tylog.typ from the app
         sys.exit(f"{args.seed} is not a vault")
     apk_id = subprocess.run(["unzip", "-p", str(args.apk), "AndroidManifest.xml"], capture_output=True, check=True).stdout
     if PKG.encode("utf-16-le") not in apk_id and PKG.encode() not in apk_id:
