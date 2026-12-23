@@ -1,8 +1,8 @@
 {
- "name": "Scan collection page removed \u00b7 Dark",
+ "name": "Scan collection page removed · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/scan/scan_screens.dart",
+ "source": "lib/scan/scan_screens.dart + lib/table/content_list.dart",
  "slot": 113,
  "top": [
   {
@@ -12,7 +12,7 @@
    "trail": [
     {
      "t": "iconbtn",
-     "v": "table_chart_outlined"
+     "v": "search"
     },
     {
      "t": "iconbtn",
@@ -21,6 +21,54 @@
     {
      "t": "iconbtn",
      "v": "document_scanner_outlined"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": true,
+       "count": 2
+      },
+      {
+       "t": "chip",
+       "v": "Waiting",
+       "sel": false,
+       "count": 1
+      },
+      {
+       "t": "chip",
+       "v": "Reviewed",
+       "sel": false,
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
     }
    ]
   }
@@ -33,43 +81,45 @@
    "c": [
     {
      "t": "text",
-     "name": "Summary",
-     "v": "2 scans \u00b7 1 new \u00b7 1 reviewed",
-     "style": "bodySmall",
-     "color": "onSurfaceVariant",
-     "pad": [
-      "s8",
-      "s16"
-     ]
-    },
-    {
-     "t": "text",
      "name": "Accuracy",
-     "v": "Reader right on 50% of fields (1 checked) \u00b7 0 with no fix \u00b7 most fixed: name",
+     "v": "Reader right on 50% of fields (1 checked) · 0 with no fix · most fixed: name",
      "style": "bodySmall",
      "color": "onSurfaceVariant",
      "pad": [
-      0,
-      "s16",
       "s8",
       "s16"
      ]
     },
     {
      "t": "tile",
-     "name": "Scan",
      "lead": "image",
      "title": "Scan 2026-12-14 19:05",
      "sub": "Waiting for the reader",
-     "trail": "more_vert"
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0,
+     "trail": [
+      "more_horiz"
+     ]
+    },
+    {
+     "t": "divider"
     },
     {
      "t": "tile",
-     "name": "Scan",
      "lead": "image",
      "title": "Ana Example",
-     "sub": "Reviewed \u00b7 2026-12-14 18:00",
-     "trail": "more_vert"
+     "sub": "Reviewed · 2026-12-14 18:00",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0,
+     "trail": [
+      "more_horiz"
+     ]
     }
    ]
   },

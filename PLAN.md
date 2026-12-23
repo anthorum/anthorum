@@ -1,19 +1,19 @@
-# TyLog v5 implementation status
+# Anthorum v5 implementation status (November 2026)
 
-Current version: see `pubspec.yaml`. Last reviewed: 2026-11-11. Live work tracker: `docs/plans/activity-plan.md` (current wave at the bottom).
+This page was last reviewed in full on 2026-11-11, when the app was called TyLog; it is kept for its notes on storage and device checks. Current version: `pubspec.yaml`. What changed since: [changelog](CHANGELOG.md). Planned work: [roadmap](docs/ROADMAP.md).
 
 ## Implemented
 
-- Clean schema-v5 vault with `daily`, `notes`, `projects`, `articles`, `assets`, `outputs`, `_system`, `_index`, and `.tylog`
+- Clean schema-v5 vault with `daily`, `notes`, `projects`, `articles`, `assets`, `outputs`, `_system`, `_index`, and `.anthorum` (then `.tylog`)
 - Namespaced `tylog` Typst interface; no raw wikilinks or durable tag/file/collection registries
 - Rich note metadata, derived backlinks, tasks, dates, attachments, calendar entries, and compressed search index
-- Today-first mobile workspace with Journal, Tasks, Library, Calendar, Search, and secondary graph (six maps: Territory, Topics, Network, Neighbourhood, Timeline, and Structure)
+- Journal-first workspace with Library, Search, and secondary graph (six maps: Territory, Topics, Network, Neighbourhood, Timeline, and Structure)
 - Selection-aware Magic actions for links, tags, tasks, dates, projects, citations, attachments, formatting, tables, equations, and reports
 - Styled, tappable blocks by default, with exact Preview, Source, and responsive split views available explicitly
 - Reproducible Typst reports and sibling PDF export
 - Atomic note-file replacement and Nextcloud conflict/checksum/polling behavior retained with v5 sync allowlists; database projection errors preserve the file and require retry
 - Focused local `typst_flutter` fork with explicit setup, CocoaPods/SwiftPM packaging, and no build-time downloads
-- Standard iOS host for iPad validation while Android and macOS remain the release platforms
+- Standard iOS host for iPad validation while Android, macOS, Windows and Linux are the release platforms
 - Typed task creation and commands, three-language date suggestions, status glyphs and chips, shared rows, and Doing-controlled time tracking (0.11.9–0.12.0)
 - Image blocks with size/alignment/move controls and crop preserving the original (0.11.7)
 - Journal pages only, collapsed Agenda, upload-confirmation and complete-listing checks, and local sync safety copies (0.11.6)
@@ -29,9 +29,9 @@ Optional offline semantic search uses an explicitly downloaded multilingual-e5-s
 
 ## Deliberate limits
 
-- Old-vault migration is unsupported
+- Migration of pre-v5 vaults is unsupported
 - Journal blocks hide Typst syntax until selected; arbitrary Typst stays exact and is edited one block at a time or in Source
-- No Markdown storage (Markdown/Logseq/Obsidian sources are converted to Typst on import, never stored), HTML export, generated answers, collaboration, plugin system, Kanban, or Zotero integration
+- No Markdown storage (Markdown/Logseq/Obsidian sources are converted to Typst on import, never stored), HTML export, generated answers, realtime collaboration, code plugins, or Zotero integration
 
 ## Verification
 

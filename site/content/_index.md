@@ -25,4 +25,4 @@ The logo is three muses turning around one head: **Mneme** (memory), **Melete** 
 
 ## Coming from Logseq or Obsidian?
 
-Settings → Import moves a whole vault over: pages, journals, tasks, wikilinks and assets become native Anthorum notes.
+Settings > Maintenance > Import vault moves a whole vault over: pages, journals, tasks, wikilinks and assets become native Anthorum notes.

@@ -1,0 +1,42 @@
+---
+title: Privacy
+description: "What the Anthorum app does with your notes, and which services it can talk to."
+---
+
+Last changed: 23 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
+
+**Your notes stay on your own devices.** You need no account, there is no advertising, and we have no server that receives your notes. We can't read them. The app sends us no usage statistics and no crash reports.
+
+## When data leaves your device
+
+- **Sync between your devices:** notes travel encrypted from one device to the other. When the two can't reach each other directly, servers of the iroh network help them connect or pass the encrypted data on. They see technical data such as IP addresses, not your notes.
+- **Nextcloud or another WebDAV server:** notes go to the server you sign in to.
+- **Sharing:** what you share goes to the people, devices or apps you choose.
+- **AI and transcription:** if you connect an AI service, the text, pictures or recordings you have it work on go to that service, under its own privacy terms. A model on your own computer keeps them there.
+- **GitHub:** if you sign in to GitHub, the app exchanges with it what you choose to connect, such as issues.
+- **OpenLabTwin:** staff of a connected lab can sign in to its calendar and tasks. Their email address and sign-in code go to that service.
+- **Downloads:** calendars, articles, extensions and search models are fetched from the web addresses they come from, such as GitHub or Hugging Face. Those servers see your IP address, as with any download.
+- **Updates:** a version installed from our website or GitHub asks GitHub for updates, about once a day on Android. You can turn the daily check off. The version from Google Play doesn't do this; Google Play updates it.
+
+Apart from the update check and the technical data from ML Kit described below, this happens only after you turn it on or start it.
+
+## Permissions on a phone
+
+- **Camera:** scanning a pairing code and photographing pages. Pairing codes are read on the phone with Google's ML Kit. [ML Kit sends Google technical data](https://developers.google.com/ml-kit/android-data-disclosure), such as the phone model, app version, identifiers and speed.
+- **Microphone:** recording audio notes, when you start a recording.
+- **Notifications:** reminders you set, and sync.
+- **Photos:** the version from our website or GitHub can send new screenshots to a shared space, only if you turn that on. The version from Google Play has no such function and no access to your photo library; you pick single pictures yourself.
+
+## Deleting your data
+
+Delete notes in the app, or uninstall it: on a phone, that removes the notes stored in the app. Notes in a folder you chose yourself, on your other devices, on your server or with people you shared with stay until you delete them there. We hold no copy.
+
+If you have written to us, you can ask us to delete your message.
+
+## Google Play
+
+If you install from Google Play, Google handles the download and can show us installation numbers and crash statistics, under [Google's privacy policy](https://policies.google.com/privacy).
+
+## Changes
+
+This page changes when the app does something new with data. The date at the top shows the last change.

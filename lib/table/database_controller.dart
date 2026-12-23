@@ -7,6 +7,9 @@ import 'package:anthorum_core/table.dart';
 import 'quick_filters.dart';
 import 'quick_filters.dart' as qf show quickFilters;
 
+/// One edit of a row, for Undo.
+typedef _Edit = ({int row, List<String> previous, List<String> values});
+
 class DatabaseController extends ChangeNotifier {
   DatabaseController(
     this.source, {
@@ -34,7 +37,7 @@ class DatabaseController extends ChangeNotifier {
   List<RowGroup> _groups = const [];
   (int, String, String)? _boardKey;
   List<RowGroup> _boardGroups = const [];
-  final _undoStack = <(int, List<String>)>[];
+  final _undoStack = <_Edit>[];
   bool _hasConflict = false;
   bool _busy = false;
   String? _refusal;
@@ -76,6 +79,7 @@ class DatabaseController extends ChangeNotifier {
     _pendingChanges = null;
     try {
       final loaded = await source.load();
+      final before = _data;
       _data = TableData(
         title: loaded.title,
         columns: List.of(loaded.columns),
@@ -104,7 +108,13 @@ class DatabaseController extends ChangeNotifier {
         },
       );
       _loadError = null;
-      _undoStack.clear();
+      final kept = [
+        if (before != null)
+          for (final edit in _undoStack) ?_editIn(_data!, before, edit),
+      ];
+      _undoStack
+        ..clear()
+        ..addAll(kept);
       _hasConflict = false;
       _dataVersion++;
       // A value chip whose last item is gone would leave an empty list.
@@ -117,6 +127,51 @@ class DatabaseController extends ChangeNotifier {
     } finally {
       notifyListeners();
     }
+  }
+
+  /// Undo outlives a reload (a scan ends right after most edits): [edit] of a
+  /// row of [before] as an edit of the same row in [now], which puts back only
+  /// the cells it changed. Null when the row is gone or changed since.
+  _Edit? _editIn(TableData now, TableData before, _Edit edit) {
+    if (edit.row >= before.rowPaths.length ||
+        !listEquals(
+          [for (final column in before.columns) column.name],
+          [for (final column in now.columns) column.name],
+        )) {
+      return null;
+    }
+    final path = before.rowPaths[edit.row];
+    if (path.isEmpty) return null;
+    final cells = [
+      for (var i = 0; i < edit.previous.length; i++)
+        if (edit.previous[i] != edit.values[i]) i,
+    ];
+    var places = [
+      for (var at = 0; at < now.rowPaths.length; at++)
+        if (now.rowPaths[at] == path &&
+            // The old value: read before the edit was in the page.
+            cells.every(
+              (i) =>
+                  now.rows[at][i] == edit.values[i] ||
+                  now.rows[at][i] == edit.previous[i],
+            ))
+          at,
+    ];
+    if (places.length > 1) {
+      // Several rows of one page: the one that reads the same.
+      places = [
+        for (final at in places)
+          if (listEquals(now.rows[at], edit.values)) at,
+      ];
+    }
+    if (places.length != 1) return null;
+    final previous = List.of(now.rows[places.single]);
+    final values = List.of(previous);
+    for (final i in cells) {
+      previous[i] = edit.previous[i];
+      values[i] = edit.values[i];
+    }
+    return (row: places.single, previous: previous, values: values);
   }
 
   Future<void> reload() => load();
@@ -296,7 +351,13 @@ class DatabaseController extends ChangeNotifier {
     // Shown at once: on a slow phone the note write takes over a second.
     _show(data, row, savedValues);
     final result = await _save(TableChanges(edited: {row: savedValues}), () {
-      _undoStack.add((row, previous));
+      final edit = (row: row, previous: previous, values: savedValues);
+      // Rows read again during the write can stand in another order.
+      final now = _data;
+      final shown = now == null || identical(now, data)
+          ? edit
+          : _editIn(now, data, edit);
+      if (shown != null) _undoStack.add(shown);
     });
     if (result != SaveResult.saved) _show(data, row, previous);
     return result;
@@ -535,7 +596,7 @@ class DatabaseController extends ChangeNotifier {
 
   Future<SaveResult> undo() async {
     if (_undoStack.isEmpty || _busy) return SaveResult.failed;
-    final (row, values) = _undoStack.last;
+    final (:row, previous: values, values: _) = _undoStack.last;
     final data = _data;
     if (data == null || row < 0 || row >= data.rows.length) {
       return SaveResult.failed;

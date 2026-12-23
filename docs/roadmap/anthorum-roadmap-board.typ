@@ -130,6 +130,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.23",
+  text: "Borrow four rules from a public UI/UX skill (github.com/smokeeaasd/flawless-ui-ux, not installed, in our...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.24",
+  text: "Archive scans as searchable pages",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.25",
+  text: "Small faults left over from the full P30 round (2026-12-23)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -285,7 +309,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9"),
 )
 
 #tylog.task(
@@ -1281,7 +1305,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AU-UP.5",
   text: "Play Store build without the self-updater",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-23",
   due: "2026-12-23",
   tags: ("g8",),
@@ -1661,6 +1685,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FS.1",
   text: "A simple first start",
   status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.88",
+  text: "A small visual report of any table's current slice",
+  status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2206,6 +2238,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.16",
   text: "Before something new is built, the picky designer asks the owner one hard question at a time and saves the...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "RC.89",
+  text: "The repo map lists dead code",
   status: "todo",
   tags: ("g11",),
 )

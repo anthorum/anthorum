@@ -15,12 +15,17 @@ final _groups = [
   for (var i = 0; i < 6; i++) RowGroup('Group $i', [if (i == 0) 0], key: 'g$i'),
 ];
 
-Finder _column(int index) => find.byKey(Key('board-column-g$index'));
+Finder _column(int index) =>
+    find.byKey(Key('board-column-g$index'), skipOffstage: false);
 
 Finder _card() => find.byKey(const Key('board-card-g0-0'));
 
-double _firstColumnX(WidgetTester tester) =>
-    tester.getTopLeft(_column(0)).dx;
+/// Where the first column starts, also when it is far out of view and not
+/// laid out any more.
+double _firstColumnX(WidgetTester tester) => -tester
+    .widget<ListView>(find.byKey(const Key('database-board')))
+    .controller!
+    .offset;
 
 Future<void> _pumpBoard(
   WidgetTester tester, {
@@ -37,7 +42,9 @@ Future<void> _pumpBoard(
           data: const TableData(
             title: 'Board',
             columns: [_name, _groupField],
-            rows: [['Card', 'Group 0']],
+            rows: [
+              ['Card', 'Group 0'],
+            ],
           ),
           groups: _groups,
           fields: const [_name, _groupField],
@@ -107,26 +114,27 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('release stops scrolling and drops on a formerly offscreen column', (
-    tester,
-  ) async {
-    final moves = <(int, String)>[];
-    await _pumpBoard(tester, moves: moves);
-    final gesture = await _startDrag(tester);
-    await gesture.moveTo(const Offset(390, 400));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 8));
-    final last = _column(5);
-    expect(tester.getTopLeft(last).dx, lessThan(400));
-    await gesture.moveTo(tester.getCenter(last));
-    await tester.pump();
-    await gesture.up();
-    await tester.pump();
-    expect(moves, [(0, 'g5')]);
-    final releasedX = _firstColumnX(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(_firstColumnX(tester), releasedX);
-  });
+  testWidgets(
+    'release stops scrolling and drops on a formerly offscreen column',
+    (tester) async {
+      final moves = <(int, String)>[];
+      await _pumpBoard(tester, moves: moves);
+      final gesture = await _startDrag(tester);
+      await gesture.moveTo(const Offset(390, 400));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 8));
+      final last = _column(5);
+      expect(tester.getTopLeft(last).dx, lessThan(400));
+      await gesture.moveTo(tester.getCenter(last));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(moves, [(0, 'g5')]);
+      final releasedX = _firstColumnX(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(_firstColumnX(tester), releasedX);
+    },
+  );
 
   testWidgets('an idle pointer near an edge does not scroll', (tester) async {
     await _pumpBoard(tester);

@@ -138,7 +138,13 @@ void main() {
   ) async {
     final controller = await _controller();
     controller.setView(_grouped(controller));
-    await _pump(tester, controller, layout: ViewLayout.board);
+    await _pump(
+      tester,
+      controller,
+      layout: ViewLayout.board,
+      // Wide enough for all four columns.
+      size: const Size(1400, 2000),
+    );
     final keys = ['Engineer', 'Designer', 'Advisor', ''];
     for (final k in keys) {
       expect(find.byKey(Key('board-column-$k')), findsOneWidget);

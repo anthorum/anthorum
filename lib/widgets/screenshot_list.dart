@@ -285,63 +285,65 @@ class _ScreenshotCard extends StatelessWidget {
               width: null,
               height: null,
             ),
-            const Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: 0.35,
-                widthFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, kImageGradientScrim],
-                    ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              // As high as the text, dark from its first line on: a title of
+              // two lines stays readable on a white screenshot.
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(
+                  kSpace8,
+                  kSpace24,
+                  kSpace8,
+                  kSpace8,
+                ),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, kImageGradientScrim],
+                    stops: [0, 0.27],
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: kSpace8,
-              right: kSpace8,
-              bottom: kSpace8,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showTitle)
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: kOnImage,
-                      ),
-                    ),
-                  Row(
-                    children: [
-                      if (category != null) ...[
-                        Icon(
-                          _categoryIcons[category] ?? Icons.category,
-                          size: 14,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showTitle)
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
                           color: kOnImage,
-                          semanticLabel: category,
                         ),
-                        const SizedBox(width: kSpace4),
-                      ],
-                      Expanded(
-                        child: Text(
-                          metadata,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                      ),
+                    Row(
+                      children: [
+                        if (category != null) ...[
+                          Icon(
+                            _categoryIcons[category] ?? Icons.category,
+                            size: 14,
                             color: kOnImage,
+                            semanticLabel: category,
+                          ),
+                          const SizedBox(width: kSpace4),
+                        ],
+                        Expanded(
+                          child: Text(
+                            metadata,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: kOnImage,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
             Positioned(

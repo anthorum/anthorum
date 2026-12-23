@@ -52,6 +52,9 @@ class ContentSource<T> implements TableSource {
 
   @override
   Future<TableData> load() async {
+    // Asked for while the list builds, which still draws the rows it has: the
+    // items may only change together with them, or a deleted one is missed.
+    await null;
     loaded = List.of(items);
     _loadedFields = List.of(fields);
     _rows = [
@@ -76,13 +79,15 @@ class ContentSource<T> implements TableSource {
         changes.header != null) {
       return SaveResult.readOnly;
     }
+    // A load during a write brings other rows: this change is for these.
+    final (items, fields, rows) = (loaded, _loadedFields, _rows);
     for (final MapEntry(key: row, value: cells) in changes.edited.entries) {
-      for (final (i, field) in _loadedFields.indexed) {
-        if (cells[i] == _rows[row][i]) continue;
+      for (final (i, field) in fields.indexed) {
+        if (cells[i] == rows[row][i]) continue;
         final write = field.write;
         if (write == null) return SaveResult.readOnly;
-        await write(loaded[row], cells[i]);
-        _rows[row][i] = cells[i];
+        await write(items[row], cells[i]);
+        rows[row][i] = cells[i];
       }
     }
     return SaveResult.saved;

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'play_build.dart';
 import 'vault_storage.dart';
 
 /// What sync is doing right now, app-wide: the open vault and the closed
@@ -104,7 +105,8 @@ class SyncActivity extends ValueNotifier<SyncActivityState> {
 /// Android's sync notification, shared by every running sync: the service
 /// starts with the first and stops after the last, so a closed vault's sync
 /// ending does not take the open vault's notification away. Callers decide
-/// when Android needs it (the workspace's `_useForegroundService`).
+/// when Android needs it (the workspace's `_useForegroundService`). The Google
+/// Play build has no such service.
 class SyncForeground {
   SyncForeground._();
 
@@ -135,6 +137,7 @@ class SyncForeground {
   }
 
   static Future<void> _call(Future<void> Function() action) async {
+    if (playBuild) return;
     try {
       await action();
     } catch (error) {

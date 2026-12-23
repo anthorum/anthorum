@@ -25,7 +25,7 @@ make; propose it in an issue first.
 | Notes and assets | `files` under `notes/`, `assets/` | Library, search, graph, tasks |
 | Kinds and properties | `ontology.json` | New page types, record properties, tables and boards by kind |
 | Short commands | `commands` | The `/` menu in a note, the extension's page in Settings > Extensions |
-| AI setup (servers, task routing, never keys) | `settings/ai.json`, `tylog ai-pack` | Settings > AI, the tasks that use them |
+| AI setup (servers, task routing, never keys) | `settings/ai.json`, `anthorum ai-pack` | Settings > AI, the tasks that use them |
 | Built-in screens | `requires.builtin` | The built-in's own tabs and menus, switched on at install |
 | Scheduled study | `unit`, `{{due:N}}` tokens | Tasks and Calendar |
 
@@ -54,9 +54,9 @@ Besides the required `schema`, `id`, `name`, `version`, `files`:
 
 ## Check, publish, test
 
-- **Check:** `tylog pack-validate <file.tylogpack>` (manifest, hashes, paths,
+- **Check:** `anthorum pack-validate <file.tylogpack>` (manifest, hashes, paths,
   imports, and the `requires` line). Build from a vault with
-  `tylog pack-build` ([AUTHORING.md](AUTHORING.md) > Building).
+  `anthorum pack-build` ([AUTHORING.md](AUTHORING.md) > Building).
 - **Publish:** attach the pack to a GitHub Release; users install it from
   the release, and updates come from newer releases
   ([../extension-packs.md](../extension-packs.md) > Update channel). To be

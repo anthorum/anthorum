@@ -348,7 +348,8 @@ class AnthorumEditingController extends TextEditingController {
         final taskHit = document._blockAt(enterOffset, preferPrevious: true);
         final continueTask =
             taskHit != null &&
-            document.blocks[taskHit.index].style == AnthorumBlockStyle.taskLine &&
+            document.blocks[taskHit.index].style ==
+                AnthorumBlockStyle.taskLine &&
             document.blocks[taskHit.index].visibleText.substring(2).isNotEmpty;
         final offset = document.insertNewline(enterOffset);
         final delinked = _autolinkEmailAt(enterOffset);
@@ -1098,7 +1099,8 @@ class AnthorumEditingController extends TextEditingController {
         break;
       }
       final visible = block.visibleText;
-      if (block.style == AnthorumBlockStyle.bulletList && visible.contains(time)) {
+      if (block.style == AnthorumBlockStyle.bulletList &&
+          visible.contains(time)) {
         var end = visible.length;
         while (end > 0 && visible[end - 1] == '\n') {
           end--;
@@ -1292,18 +1294,24 @@ class AnthorumEditingController extends TextEditingController {
     }, selectionOffset: () => offset);
   }
 
-  Future<void> createTaskLine({
+  /// Makes a task of the caret's line; its bullet or number goes. False when
+  /// that line can't be one (a heading, a table, a task already).
+  Future<bool> createTaskLine({
     int prefixLength = 0,
     TextEditingValue? imeValue,
   }) async {
     final allocate = nextTaskId;
-    if (allocate == null || !selection.isValid) return;
+    if (allocate == null || !selection.isValid) return false;
     final hit = document._blockAt(selection.extentOffset, preferPrevious: true);
-    if (hit == null) return;
+    if (hit == null) return false;
     final block = document.blocks[hit.index];
-    if (block.style != AnthorumBlockStyle.paragraph || !_pendingTasks.add(block)) {
-      return;
-    }
+    final typed = prefixLength > 0 || imeValue != null;
+    final list =
+        !typed &&
+        (block.style == AnthorumBlockStyle.bulletList ||
+            block.style == AnthorumBlockStyle.numberedList);
+    if (!list && block.style != AnthorumBlockStyle.paragraph) return false;
+    if (!_pendingTasks.add(block)) return true;
     final local = selection.extentOffset - hit.start;
     final start =
         block.visibleText.lastIndexOf(
@@ -1311,21 +1319,29 @@ class AnthorumEditingController extends TextEditingController {
           (local - 1).clamp(0, block.visibleText.length),
         ) +
         1;
+    if (list) {
+      prefixLength =
+          RegExp(
+            r'^[ \t]*(?:•|\d+\.)[ \t]',
+          ).matchAsPrefix(block.visibleText.substring(start))?.end ??
+          0;
+    }
     try {
       final id = await allocate(
         block.visibleText.substring(start + prefixLength).split('\n').first,
       );
       final index = document.blocks.indexOf(block);
-      if (index < 0 || !_pendingTasks.contains(block)) return;
+      if (index < 0 || !_pendingTasks.contains(block)) return true;
       final range = document._ranges[index];
       final lineEnd = block.visibleText.indexOf('\n', start);
       final end = lineEnd < 0 ? block.visibleText.length : lineEnd;
-      if (start + prefixLength > end) return;
-      if (prefixLength > 0 &&
+      if (start + prefixLength > end) return true;
+      if (typed &&
+          prefixLength > 0 &&
           !RegExp(
             r'^(?:TODO |\[\] |\[ \] )',
           ).hasMatch(block.visibleText.substring(start))) {
-        return;
+        return true;
       }
       final oldText = text;
       final oldStart = range.start + start;
@@ -1412,6 +1428,7 @@ class AnthorumEditingController extends TextEditingController {
     } finally {
       _pendingTasks.remove(block);
     }
+    return true;
   }
 
   final taskStripHeights = <String, double>{};

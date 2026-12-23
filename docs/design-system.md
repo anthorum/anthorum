@@ -159,7 +159,7 @@ It adds no padding; inside an `AppSheet` it lines up with the title.
 
 ### `ContentList`: every list of content
 Rule: a list of things a person keeps (screenshots, recordings, articles, notes,
-people, tasks and whatever comes next) is a `ContentList<T>`
+people, tasks, scans and whatever comes next) is a `ContentList<T>`
 (`lib/table/content_list.dart`), never its own list with its own chips. It gives
 each kind the same flow:
 
@@ -173,7 +173,8 @@ A new kind says only what differs: its fields (`ContentField`), which of them
 are chips, the view it opens with (`home`), its actions and, if needed, its own
 card. The view is kept per device under `list.<name>.view`; saved views sync in
 `_system/databases/list-<name>.views.json`. Examples: `screenshot_list.dart`,
-`audio_shelf.dart`, `task_list.dart`.
+`audio_shelf.dart`, `task_list.dart`. A list on a page of its own puts Search in
+the app bar (`scan/scan_screens.dart`).
 
 ### `KindMenu` and `KindRow`
 Library and Search put the selected kind in `titleMedium` with a down arrow
@@ -205,6 +206,9 @@ Every removal follows one rule, so a person never loses something by one tap:
 |---|---|---|
 | put back exactly (a calendar in a list not yet saved, a whiteboard card, a built-in extension switched off) | remove at once, then a snackbar `Removed <name>` with **Undo** | `showUndoSnack(context, message, onUndo)` (lib/widgets/snack.dart) |
 | not put back (files deleted, a device unpaired, a server's tasks reset) | ask first: `<Verb> <name>?`, say what is lost, red primary named for the action | `confirm…` in lib/widgets/remove_asks.dart (`showConfirmDialog(destructive: true)`) |
+
+The row and the Undo do not wait for the files: change the list first, put it back if the work fails.
+Pass `duration` where the loss is large (a scanned page: 10 s).
 
 Inside a bottom sheet a snackbar would sit under the sheet: there the Undo is a `TextButton` with the
 undo icon in the sheet itself (News desk peek). Records another program owns (news stories, channels)

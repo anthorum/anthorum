@@ -466,9 +466,14 @@ String _stripDictEntry(String dict, _DictEntry entry) {
     comma ? entry.end + 1 : entry.end,
     '',
   );
-  final cleaned = without
-      .replaceAll(RegExp(r',\s*,'), ',')
-      .replaceAll(RegExp(r'\(\s*,'), '(');
+  // Quoted text keeps its own commas.
+  final cleaned = without.replaceAllMapped(
+    RegExp(r'"(?:\\.|[^"\\])*"|,\s*,|\(\s*,'),
+    (match) => switch (match[0]![0]) {
+      '"' => match[0]!,
+      final first => first,
+    },
+  );
   return cleaned.trim() == '()' ? '(:)' : cleaned;
 }
 

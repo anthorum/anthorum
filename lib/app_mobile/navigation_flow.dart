@@ -573,7 +573,9 @@ extension _NavigationFlow on _HomeScreenState {
         _backViews.isEmpty &&
         path != note;
     if (!workspace.adoptNoteRead(path, snapshot)) return false;
-    if (rememberView &&
+    if (rememberView && _leaveSearch()) {
+      // Back goes to Search, which is kept already.
+    } else if (rememberView &&
         (mode == 'library' || mode == 'graph' || mode == 'database')) {
       _rememberView();
     } else if (rememberView && fromToday) {
@@ -815,10 +817,18 @@ extension _NavigationFlow on _HomeScreenState {
     final day = await showDialog<DateTime>(
       context: context,
       builder: (context) => Dialog(
+        // Seven days of a full tap size fit a phone 360 wide.
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: kSpace8,
+          vertical: kSpace24,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Padding(
-            padding: const EdgeInsets.all(kSpace12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: kSpace4,
+              vertical: kSpace12,
+            ),
             child: MonthCalendar(
               screenshotDays: {
                 for (final n in index?.notes ?? const <NoteRef>[])

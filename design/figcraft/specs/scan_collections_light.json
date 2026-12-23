@@ -1,8 +1,8 @@
 {
- "name": "Digitisation \u00b7 Light",
+ "name": "Digitisation · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/scan/scan_screens.dart",
+ "source": "lib/scan/scan_screens.dart + lib/table/content_list.dart",
  "slot": 66,
  "top": [
   {
@@ -12,7 +12,59 @@
    "trail": [
     {
      "t": "iconbtn",
+     "v": "search"
+    },
+    {
+     "t": "iconbtn",
      "v": "add"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": true,
+       "count": 2
+      },
+      {
+       "t": "chip",
+       "v": "Loan forms",
+       "sel": false,
+       "count": 1
+      },
+      {
+       "t": "chip",
+       "v": "Any paper",
+       "sel": false,
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
     }
    ]
   }
@@ -21,28 +73,32 @@
   {
    "t": "col",
    "name": "List",
-   "pad": [
-    "s8",
-    0
-   ],
    "gap": 0,
    "c": [
-    {
-     "t": "section",
-     "v": "Collections",
-     "divider": false
-    },
     {
      "t": "tile",
      "lead": "science_outlined",
      "title": "IADE loan forms",
-     "sub": "3 scans \u00b7 1 new \u00b7 1 read \u00b7 1 reviewed"
+     "sub": "3 scans · 1 new · 1 read · 1 reviewed",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
     },
     {
      "t": "tile",
      "lead": "document_scanner_outlined",
      "title": "Lab notes",
-     "sub": "No scans yet"
+     "sub": "No scans yet",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
     }
    ]
   }

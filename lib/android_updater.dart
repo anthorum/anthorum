@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'desktop_updater.dart';
+import 'play_build.dart';
 
 /// The package the GitHub release APK installs as. Debug and `.profiletest`
 /// builds carry a suffix: the release APK would install beside them as a
@@ -24,9 +25,9 @@ bool updateCheckDue(DateTime? lastChecked, DateTime now) =>
     now.difference(lastChecked) >= autoCheckInterval;
 
 /// True on an Android build that the release APK updates (not debug or
-/// `.profiletest`).
+/// `.profiletest`, and not from Google Play, which updates it).
 Future<bool> androidSelfUpdatable() async {
-  if (!Platform.isAndroid) return false;
+  if (!Platform.isAndroid || playBuild) return false;
   try {
     return await _channel.invokeMethod<String>('packageName') ==
         androidReleasePackage;

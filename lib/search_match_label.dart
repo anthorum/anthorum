@@ -46,18 +46,25 @@ String? matchingLine(String source, String query, {int max = 90}) {
 
 final _quotedText = RegExp(r'''text:\s*"((?:[^"\\]|\\.)*)"''');
 final _leadMarks = RegExp(r'^\s*(?:=+|[-+]|/)\s+');
-final _call = RegExp(r'#[\w.]+(?:\([^)]*\))?\[');
+final _call = RegExp(r'#[\w.-]+(?:\([^)]*\))?\[');
+// A call that shows no text of its own, also one the line breaks off in.
+final _bareCall = RegExp(r'#[A-Za-z_][\w.-]*\([^)]*(?:\)|$)');
+
+// One line of a page's header, such as `title: "Ana",`.
+final _headerField = RegExp(r'^"?[\w-]+"?:\s*["(].*[,)]$');
 
 String? _plainLine(String raw) {
   final line = raw.trim();
   if (line.isEmpty || line.startsWith('//')) return null;
   final quoted = _quotedText.firstMatch(line);
   if (quoted != null) return quoted.group(1)!.replaceAll(r'\"', '"');
+  if (_headerField.hasMatch(line)) return null;
   // settings and calls with no visible text (#import, #set, #tylog.meta(...))
   if (line.startsWith('#') && !line.contains('[')) return null;
   return line
       .replaceFirst(_leadMarks, '')
       .replaceAll(_call, '')
+      .replaceAll(_bareCall, '')
       .replaceAll(RegExp(r'[\]*_]'), '')
       .trim();
 }

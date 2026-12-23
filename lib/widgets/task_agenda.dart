@@ -46,13 +46,12 @@ String taskWhen(TaskRef task, Map<String, NoteRef> notes, String today) {
   if (task.status == 'cancelled') return 'Cancelled';
   if (task.status == 'done') return 'Done';
   if (isTaskOverdue(task, today)) return 'Overdue';
-  final note = notes[task.notePath];
-  if (isTaskInTodayAgenda(task, today) ||
-      note != null && note.kind == 'daily' && dailyDayOf(note) == today) {
-    return 'Today';
-  }
+  if (isTaskInTodayAgenda(task, today)) return 'Today';
   final day = (task.due ?? task.scheduled)?.split('T').first;
   if (day == null) {
+    // Only without a date does the page a task stands on decide.
+    final note = notes[task.notePath];
+    if (note?.kind == 'daily' && dailyDayOf(note!) == today) return 'Today';
     return isJournalTask(task, notes) ? 'From journal' : 'No date';
   }
   final date = DateTime.parse(today);

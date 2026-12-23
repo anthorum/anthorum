@@ -66,6 +66,7 @@ import 'package:anthorum_core/table.dart'
         TableColumn,
         ViewLayout,
         columnsForKind,
+        linkAdded,
         loadTypstTable,
         patchTypstCellText,
         tableReadOnlyPath,
@@ -209,6 +210,7 @@ import 'package:anthorum_core/search_index.dart';
 import 'table/create_table.dart';
 import 'table/entity_table_source.dart'
     show EntityTableSource, installedPackPaths;
+import 'table/record_peek.dart' show PickRelation;
 import 'table/relation_picker.dart' show relationPickerFor;
 import 'table/list_shell.dart' show ListAction, ListActionsButton;
 import 'table/table_entry.dart';
@@ -673,6 +675,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// empty editor shows "Opening your notes...", not "No notes are open", and a capture tap
   /// waits instead of doing nothing (persona explorer 2026-12-16, N-011).
   bool _vaultOpening = true;
+
+  /// The notes are not known yet: "No notes yet" would be wrong.
+  bool get _awaitingNotes =>
+      workspace.awaitingIndex || (vault == null && _vaultOpening);
   final Completer<void> _vaultOpened = Completer<void>();
   bool _editScreenshot = false;
 
@@ -854,9 +860,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ));
   }
 
+  /// Closes the open Search and keeps it for Back; null while it is closed.
+  /// Search lies over the shell, so a view or page opened from More would
+  /// otherwise change out of sight, under it.
+  VoidCallback? _closeSearch;
+
+  bool _leaveSearch() {
+    final close = _closeSearch;
+    if (close == null) return false;
+    _closeSearch = null;
+    close();
+    return true;
+  }
+
   void _enterView(String next) {
-    if (mode == next) return;
-    _rememberView();
+    final destination = primaryDestination;
+    final left = _leaveSearch();
+    if (left && destination != kSearchPlace) primaryDestination = destination;
+    if (mode == next && !left) return;
+    if (!left) _rememberView();
     setState(() => mode = next);
   }
 
@@ -1593,6 +1615,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _shutdown() async {
+    // The workspace saves only what it has been given.
+    if (!workspace.noteIsExtension) _flushTyping();
     setState(() => _exiting = true);
     _openGeneration++;
     _previewDebounceTimer?.cancel();
@@ -1875,12 +1899,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<bool> _save({bool syncAfter = true}) async {
     if (workspace.noteIsExtension) return true;
-    if (richController.isComposing) {
-      richController.value = richController.value.copyWith(
-        composing: TextRange.empty,
-      );
-    }
-    _plainEditorKey.currentState?.flush();
+    _flushTyping();
     // A mutation (timer Stop) moved workspace.source since the controller last
     // matched it: the controller is stale, writing it back reopens the clock.
     if (_currentSource() != workspace.source &&
@@ -1888,6 +1907,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       workspace.source = _currentSource();
     }
     return workspace.save(syncAfter: syncAfter);
+  }
+
+  /// Hands over what the editors still hold back: the word the keyboard is
+  /// composing and the last 300 ms on a long page.
+  void _flushTyping() {
+    if (richController.isComposing) {
+      richController.value = richController.value.copyWith(
+        composing: TextRange.empty,
+      );
+    }
+    _plainEditorKey.currentState?.flush();
   }
 
   void _queueCloudSync() => workspace.queueCloudSync();
@@ -2286,8 +2316,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _setTaskStatus(TaskRef task, String nextStatus) {
     if (nextStatus == taskRemoveStatus) {
+      final from = vault;
       return _queueClockMutation(
-        () => removeTaskWithUndo(context, task, workspace.mutateNote),
+        () => removeTaskWithUndo(
+          context,
+          task,
+          // Another vault can have the same page: Undo never writes there.
+          (path, edit) async =>
+              identical(vault, from) && await workspace.mutateNote(path, edit),
+        ),
       );
     }
     final key = '${task.notePath}#${task.id}';
@@ -2384,7 +2421,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           picturesField,
           {
             ...paths,
-            ...picturePaths(person.properties[picturesField]),
+            // From the page itself: the index can be older.
+            ...picturePaths(
+              scanNote(person.path, source).properties[picturesField],
+            ),
           }.join(', '),
         ),
       );
@@ -2408,32 +2448,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         (source) => replaceNoteProperty(source, name, value),
       );
 
-  Future<void> _mutateNoteHeader(
+  /// Whether the change was written; a person is told when it was not.
+  Future<bool> _mutateNoteHeader(
     NoteRef note,
     String Function(String source) transform,
   ) async {
-    if (vault == null) return;
+    if (vault == null) return false;
     try {
       final updated = await workspace.mutateNote(note.path, transform);
       if (!updated && mounted) {
         showSnack(context, 'Could not update that note: the vault changed.');
       }
+      return updated;
     } on NoteDeletedException {
       // The user just deleted it (e.g. a rating that deletes the article);
       // the row goes away on the index refresh.
-      return;
+      return false;
     } on StateError catch (error) {
       // `replaceNoteProperty` throws on a note with no managed header — four
       // in this vault. Both call sites are `unawaited(...)` dropdowns, so
       // without this the control moved, nothing was written, and the user was
       // told nothing. Same silent-failure shape as `_setTaskStatus` above.
-      if (!mounted) return;
+      if (!mounted) return false;
       showSnack(context, 'Could not update that note: ${error.message}');
-      return;
+      return false;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       showSnack(context, 'Could not update that note: $error');
-      return;
+      return false;
     }
   }
 
@@ -2717,6 +2759,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _batteryMode?.start();
       workspace.pushPendingInBackground();
+      // The background sync or another app may have written the open page
+      // while this one was out of view: typing on in the old text would
+      // write over it.
+      if (note case final open?) {
+        unawaited(workspace.applyExternalChanges({open}));
+      }
       // Desktop: other tools write into the vault folder while the app runs.
       // The folder watcher covers changes while the window is in front.
       if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
@@ -3140,7 +3188,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openFamilyTree() async {
     final v = vault;
     final i = index;
-    if (v == null || i == null) return;
+    if (v == null || i == null) {
+      showSnack(
+        context,
+        'Your notes are still loading. Try again in a moment.',
+      );
+      return;
+    }
     try {
       final board = await openFamilyTreeBoard(
         FamilyTreeHost(
@@ -3452,22 +3506,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// What New in the Library makes.
   Future<void> _showLinkedPages(Widget linksPanel) => showDialog<void>(
     context: context,
-    builder: (_) => Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Linked pages')),
-        body: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              // As wide as a page's text.
-              constraints: const BoxConstraints(maxWidth: 820),
-              child: linksPanel,
+    builder: (dialog) {
+      _linkedPages = dialog;
+      return Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Linked pages')),
+          body: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                // As wide as a page's text.
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: linksPanel,
+              ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      );
+    },
+  ).whenComplete(() => _linkedPages = null);
+
+  BuildContext? _linkedPages;
+
+  /// The page a link leads to opens under the list: the list makes way.
+  void _leaveLinkedPages() {
+    final dialog = _linkedPages;
+    if (dialog != null && dialog.mounted) Navigator.pop(dialog);
+  }
 
   Future<List<Uint8List>> _pickScanPhotos() async {
     final picked = await FilePicker.pickFiles(type: FileType.image);
@@ -3541,15 +3606,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               storage: v.storage,
               pickPhotos: _pickScanPhotos,
               cameraFactory: scanCameraAvailable ? PluginScanCamera.new : null,
-              openTable: (collection) {
-                Navigator.of(context).popUntil((route) => route.isFirst);
-                unawaited(
-                  _openEntityKindTable(
-                    'scan',
-                    partOfId: 'collection-${collection.id}',
-                  ),
-                );
-              },
+              host: ScanListHost(
+                prefs: () => vaultRegistry?.shelfPrefs ?? const {},
+                onPrefsChanged: _keepShelfPrefs,
+                searchPaths: _searchPaths,
+              ),
             ),
           ),
         );
@@ -3755,8 +3816,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           : index?.notesByPath[current]?.fileRefs ?? const <String>[],
       index: index,
       resolveLink: resolver?.resolve ?? _resolveLink,
-      onOpenLink: _openLink,
-      onOpenPath: _openPath,
+      onOpenLink: (link) {
+        _leaveLinkedPages();
+        unawaited(_openLink(link));
+      },
+      onOpenPath: (path) {
+        _leaveLinkedPages();
+        unawaited(_openPath(path));
+      },
       onOpenFile: _openAttachment,
       onEditMetadata: _editCurrentMetadata,
     );

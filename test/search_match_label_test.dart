@@ -92,6 +92,17 @@ void main() {
     // a word of a longer query, when the whole query is not there
     expect(matchingLine(source, 'weimar school'), contains('Weimar'));
     expect(matchingLine(source, 'tylog'), isNull);
+    // Nor do the fields of a page's header.
+    const header =
+        '#show: tylog.note.with(\n  title: "Runa Hill",\n'
+        '  properties: ("parents": "Vera Hill",),\n)\n\nBorn on a hill.';
+    expect(matchingLine(header, 'hill'), 'Born on a hill.');
+    expect(matchingLine(header, 'runa'), isNull);
+    // Links between pages show their name, not their code.
+    const links =
+        'See #tylog.ref-note("n-4")[Old kettle] and '
+        '#tylog.ref-note("n-5")[New kettle] #tylog.time("9:00")';
+    expect(matchingLine(links, 'old'), 'See Old kettle and New kettle');
     expect(matchingLine(source, 'nothing here'), isNull);
     final long = '${'x' * 120} needle ${'y' * 120}';
     final cut = matchingLine(long, 'needle')!;

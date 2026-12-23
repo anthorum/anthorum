@@ -1,0 +1,372 @@
+{
+ "name": "Collection, table · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/scan/scan_screens.dart + lib/table/content_list.dart",
+ "slot": 904,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "IADE loan forms",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "search"
+    },
+    {
+     "t": "iconbtn",
+     "v": "add_photo_alternate_outlined"
+    },
+    {
+     "t": "iconbtn",
+     "v": "document_scanner_outlined"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": true,
+       "count": 3
+      },
+      {
+       "t": "chip",
+       "v": "To check",
+       "sel": false,
+       "count": 1
+      },
+      {
+       "t": "chip",
+       "v": "Waiting",
+       "sel": false,
+       "count": 1
+      },
+      {
+       "t": "chip",
+       "v": "Reviewed",
+       "sel": false,
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "GridTable",
+   "w": "fill",
+   "gap": 0,
+   "bg": "surface",
+   "c": [
+    {
+     "t": "row",
+     "name": "Names row",
+     "w": "fill",
+     "h": "tap",
+     "bg": "surfaceContainerHigh",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "icon",
+         "v": "short_text",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Name",
+         "style": "labelMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "icon",
+         "v": "arrow_drop_down_circle",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Status",
+         "style": "labelMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "full",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Scan 2026-12-14 19:05",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Waiting",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "full",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "batch01/GOPR1912.JPG",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "To check",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "full",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Ana Example",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Reviewed",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "FAB area",
+   "pad": [
+    "s16",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "fab",
+     "icon": "fact_check_outlined",
+     "v": "Check next"
+    }
+   ]
+  }
+ ]
+}

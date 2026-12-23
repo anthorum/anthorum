@@ -449,6 +449,10 @@ class WorkspaceController extends ChangeNotifier {
 
   int editRevision = 0;
   int savedRevision = 0;
+
+  /// The save of the open page that is being written ([save]).
+  ({Vault vault, String path, int revision, String value, Future<void> write})?
+  _runningSave;
   int indexedRevision = 0;
 
   /// The exact text this controller last wrote to disk, and the note it
@@ -606,6 +610,9 @@ class WorkspaceController extends ChangeNotifier {
 
   /// What was written since the last scan, so Search finds it at once.
   final recentWrites = RecentWrites();
+
+  /// [RecentWrites.stamp] when the running (or last) scan began.
+  int _scanStamp = 0;
   PkmsValidationReport? validation;
   SyncResult? lastSync;
   List<SyncConflict> syncConflicts = const [];
@@ -1056,6 +1063,13 @@ class WorkspaceController extends ChangeNotifier {
       await _persistNote(opened, path, null);
       if (!_owns(opened, generation)) return false;
       opened.markLocallyWritten(path);
+      // Out of the lists now: the scan that finds it gone takes over half a
+      // minute in a very large vault.
+      final current = index;
+      if (current != null && _dropNotes(current, [path])) {
+        indexRevision++;
+        notifyListeners();
+      }
       if (id != null && id.isNotEmpty) {
         await _appendDecisions(opened, [
           Decision(
@@ -1604,11 +1618,13 @@ class WorkspaceController extends ChangeNotifier {
     SyncConflict conflict,
     SyncConflictResolution resolution, {
     String? mergedText,
+    List<int>? shown,
     bool reindex = true,
   }) => _resolveConflict(
     conflict,
     resolution,
     mergedText: mergedText,
+    shown: shown,
     reindex: reindex,
   );
 

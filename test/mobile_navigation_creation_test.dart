@@ -569,6 +569,78 @@ void main() {
     });
   }
 
+  // P30, 23 December: Graph changed the view under Search, out of sight.
+  testWidgets('More, Graph from Search shows the graph; Back is Search', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    Future<void> openGraph() async {
+      await tester.tap(inSearch(mainPlace('More')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph').last);
+      // The graph's own loading may turn for as long as it lasts.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    await openGraph();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.mode, 'graph');
+    expect(home.primaryDestination, 0);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsOneWidget);
+    expect(home.mode, 'normal');
+
+    // Again, and with the graph already under Search.
+    await openGraph();
+    expect(home.mode, 'graph');
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    await openGraph();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.mode, 'graph');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // The News desk and Channels under More open such a table.
+  testWidgets('a table opened over Search is shown; Back is Search', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    unawaited(home.openEntityKindTableForTesting('person'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.mode, 'database');
+    expect(home.primaryDestination, 2);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsOneWidget);
+    expect(home.mode, 'normal');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a page opened over Search is shown, not left under it', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    await _prepareSearchResult(home);
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    unawaited(home.openReferenceForTesting('#tylog.ref-note("run")[Run]'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.note, 'notes/run.typ');
+    expect(home.mode, 'normal');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Search rail Journal tap leaves Search', (tester) async {
     final home = await _mountToday(tester, const Size(1100, 800));
     await tester.tap(mainPlace('Search'));
@@ -622,6 +694,33 @@ void main() {
           .selectedIndex,
       2,
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Search from Notes looks in articles too when Notes holds them', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    Future<String?> kindFrom(Set<String> extensions) async {
+      home.workspace.enabledExtensions.value = extensions;
+      home.workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(1);
+      await tester.pumpAndSettle();
+      await tester.tap(mainPlace('Search'));
+      await tester.pumpAndSettle();
+      final kind = tester
+          .widget<KnowledgeScreen>(find.byType(KnowledgeScreen))
+          .initialKind;
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      return kind;
+    }
+
+    expect(await kindFrom({'research'}), 'Notes');
+    expect(await kindFrom({}), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -1648,6 +1747,60 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  for (final kind in ['note', 'paper']) {
+    testWidgets('a $kind with links to it keeps its editor when the keyboard '
+        'comes', (tester) async {
+      final home = await _mountToday(tester, const Size(400, 800));
+      const path = 'notes/current.typ';
+      home.workspace.index = VaultIndex(
+        notesByPath: {
+          path: NoteRef(
+            id: 'current',
+            path: path,
+            title: 'Current',
+            kind: kind,
+            outgoingLinks: const [],
+          ),
+          'notes/ana.typ': const NoteRef(
+            id: 'ana',
+            path: 'notes/ana.typ',
+            title: 'Ana',
+            outgoingLinks: ['current'],
+          ),
+        },
+        backlinksByTarget: const {
+          path: ['notes/ana.typ'],
+        },
+      );
+      await home.workspace.vault.storage.writeText('notes/ana.typ', 'x');
+      home.workspace.notifyListeners();
+      unawaited(
+        home.openReferenceForTesting('#tylog.ref-note("current")[Current]'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LinkedReferences), findsOneWidget);
+      final field = find.byKey(const Key('rich-journal-editor'));
+      await tester.tap(field);
+      await tester.pump();
+      final editor = tester.state(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+      );
+      // The keyboard slides in: the panel makes way, the editor stays.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(find.byType(LinkedReferences), findsNothing);
+      expect(
+        tester.state(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        ),
+        same(editor),
+      );
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('Linked pages shows a back arrow and closes on system back', (
     tester,
   ) async {
@@ -1665,6 +1818,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Linked pages'), findsNothing);
     expect(home.primaryDestination, 0);
+
+    // A link opens its page: the list goes, or the page stays hidden.
+    const day = 'daily/2026/10/2026-10-14.typ';
+    await home.workspace.vault.storage.writeText('notes/ana.typ', 'Hello');
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        for (final (id, path, links) in [
+          ('day', day, ['ana']),
+          ('ana', 'notes/ana.typ', <String>[]),
+        ])
+          path: NoteRef(id: id, path: path, title: id, outgoingLinks: links),
+      },
+      backlinksByTarget: const {},
+    );
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Page actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Linked pages'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'ana'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Linked pages'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -54,16 +54,23 @@ final _palette = <String, Color Function(ColorScheme)>{
   'warning': warningColor,
 };
 
+/// [scrolled] is a lazy list whose built but scrolled-out children count too.
 ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
-    {Brightness brightness = Brightness.light, Set<String> knownDrift = const {}, Set<String> unordered = const {}}) {
+    {Brightness brightness = Brightness.light, Set<String> knownDrift = const {}, Set<String> unordered = const {}, Finder? scrolled}) {
   final scheme = anthorumColorScheme(brightness);
-  final found = [
+  final found = {
     ...tester.elementList(find.byType(RichText)),
     ...tester.elementList(find.byType(EditableText)),
-  ]
+    if (scrolled != null)
+      ...tester.elementList(find.descendant(
+        of: scrolled,
+        matching: find.byType(RichText, skipOffstage: false),
+        skipOffstage: false,
+      )),
+  }.toList()
     ..sort((a, b) {
-      final pa = tester.getTopLeft(find.byElementPredicate((e) => e == a));
-      final pb = tester.getTopLeft(find.byElementPredicate((e) => e == b));
+      final pa = tester.getTopLeft(find.byElementPredicate((e) => e == a, skipOffstage: false));
+      final pb = tester.getTopLeft(find.byElementPredicate((e) => e == b, skipOffstage: false));
       return pa.dy != pb.dy ? pa.dy.compareTo(pb.dy) : pa.dx.compareTo(pb.dx);
     });
   bool isOverlay(Element element) {
@@ -85,7 +92,7 @@ ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
 
   final screen = <(InlineSpan, Rect)>[], overlay = <(InlineSpan, Rect)>[];
   for (final element in found) {
-    final box = tester.getRect(find.byElementPredicate((e) => e == element));
+    final box = tester.getRect(find.byElementPredicate((e) => e == element, skipOffstage: false));
     final widget = element.widget;
     final span = widget is EditableText
         ? TextSpan(text: widget.controller.text, style: widget.style)

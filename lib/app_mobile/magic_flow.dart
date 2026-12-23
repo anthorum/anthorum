@@ -419,6 +419,70 @@ extension _MagicFlow on _HomeScreenState {
     _updatePartOf(parent.id);
   }
 
+  /// Links a mother or father of [person] in the Parents field, the one the
+  /// family tree reads.
+  Future<void> _addFamilyParent(
+    NoteRef person,
+    List<TableColumn> columns,
+    PickRelation pick,
+  ) async {
+    final opened = vault;
+    // A vault without a family tree has no Parents field yet, or one guessed
+    // from the page, which would offer places and recordings too.
+    final column =
+        columns
+            .where((column) => column.name == 'parents' && column.range != null)
+            .firstOrNull ??
+        const TableColumn(
+          'parents',
+          ColumnType.entity,
+          label: 'Parents',
+          multiple: true,
+          range: 'person',
+        );
+    // Links as they are; bare names with commas between them, one link each,
+    // also when they stand beside a link.
+    final parts = RegExp(r'\[\[.*?\]\]|(?:(?!\[\[)[^,])+');
+    String links(Object? stored) => [
+      for (final item in stored is List ? stored : [?stored])
+        for (final match in parts.allMatches('$item'))
+          if (match[0]!.trim() case final part when part.isNotEmpty)
+            part.startsWith('[[') ? part : '[[$part]]',
+    ].join(', ');
+
+    final parent = await pick(
+      context,
+      column,
+      links(person.properties[column.name]),
+      rowPath: person.path,
+    );
+    if (!mounted ||
+        parent == null ||
+        parent.id.isEmpty ||
+        !identical(vault, opened)) {
+      return;
+    }
+    final added = await _mutateNoteHeader(
+      person,
+      (source) => applyTypedProperty(
+        source,
+        person.path,
+        column,
+        linkAdded(
+          links(scanNote(person.path, source).properties[column.name]),
+          column,
+          parent.id,
+          parent.title,
+        ),
+      ),
+    );
+    // The page shows it only once the vault is read again, which takes over a
+    // minute in a very large one.
+    if (added && mounted) {
+      showSnack(context, 'Added ${parent.title} as a parent');
+    }
+  }
+
   /// Asks for a draft note and inserts `#draft[...]` at the caret; adds the
   /// template's `draft` import to the file when it is missing.
   Future<void> _insertDraftNote() async {
@@ -655,7 +719,12 @@ extension _MagicFlow on _HomeScreenState {
           }
         }
         if (mode == 'normal') {
-          await richController.createTaskLine();
+          if (!await richController.createTaskLine() && mounted) {
+            showSnack(
+              context,
+              'Put the cursor on a line of text or a list to make a task.',
+            );
+          }
         } else {
           final editor = sourceController;
           final caret = editor.selection.isValid

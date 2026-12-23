@@ -213,6 +213,33 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('scan_collection_table ${brightness.name} frame', (
+      tester,
+    ) async {
+      await pump(tester, brightness, const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: CollectionScreen(
+            archive: archive,
+            collection: forms,
+            pickPhotos: () async => const [],
+            cameraFactory: _FakeCamera.new,
+          ),
+        ),
+      );
+      await _settle(
+        tester,
+        () => find.text('Waiting for the reader').evaluate().isNotEmpty,
+      );
+      await tester.tap(find.byKey(const Key('list-layout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Table'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'scan_collection_table', brightness);
+      await finish(tester);
+    });
+
     testWidgets('scan_collection_menu and _removed ${brightness.name} frames', (
       tester,
     ) async {
@@ -250,6 +277,14 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       _expectFrame(tester, 'scan_collection_removed', brightness);
+      // The list does not wait for the files.
+      final folder = Directory(
+        '${root.path}/vault/${scanFolder(forms.id, read.id)}',
+      );
+      final note = File(
+        '${root.path}/vault/${scanNotePath(forms.id, read.id)}',
+      );
+      await _settle(tester, () => !folder.existsSync());
       expect(
         await tester.runAsync(() => archive.scans(forms.id)),
         hasLength(2),
@@ -259,6 +294,7 @@ void main() {
         tester,
         () => find.text('batch01/GOPR1912.JPG').evaluate().isNotEmpty,
       );
+      await _settle(tester, note.existsSync); // written last
       expect(
         await tester.runAsync(() => archive.scans(forms.id)),
         hasLength(3),

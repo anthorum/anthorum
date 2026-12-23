@@ -35,3 +35,40 @@ String applyTypedProperty(
       ? removeNoteProperty(source, column.name)
       : replaceNoteProperty(source, column.name, value);
 }
+
+/// Applies a change of a field with links or several values, from the text
+/// [before] to [after], to what [source] holds now: what the field did not
+/// show yet stays.
+String applyListChange(
+  String source,
+  String path,
+  TableColumn column,
+  String before,
+  String after, {
+  ResolveLink? resolve,
+}) {
+  if (column.type != ColumnType.entity) {
+    final stored = scanNote(path, source).properties[column.name];
+    final shown = splitMultiSelect(before);
+    final wanted = splitMultiSelect(after);
+    final held = splitMultiSelect(cellText(stored, column));
+    final merged = [
+      for (final item in held)
+        if (!shown.contains(item) || wanted.contains(item)) item,
+      for (final item in wanted)
+        if (!shown.contains(item) && !held.contains(item)) item,
+    ];
+    return applyTypedProperty(source, path, column, joinMultiSelect(merged));
+  }
+  if (column.readOnly) return source;
+  final value = changedLinks(
+    scanNote(path, source).properties[column.name],
+    column,
+    before: before,
+    after: after,
+    resolve: resolve,
+  );
+  return value == removeProperty
+      ? removeNoteProperty(source, column.name)
+      : replaceNoteProperty(source, column.name, value);
+}

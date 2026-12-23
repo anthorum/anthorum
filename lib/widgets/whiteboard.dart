@@ -1218,11 +1218,12 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   /// Removes the selected card (with its edges) or edge at once and offers
-  /// Undo, which puts the whole board back as it was.
+  /// Undo, which puts back what went and leaves later work alone.
   void delete() {
     if (selected == null && selectedEdge == null) return;
     final before = board;
-    final what = selected != null ? 'card' : 'link';
+    final (gone, goneEdge) = (selected, selectedEdge);
+    final what = gone != null ? 'card' : 'link';
     setState(() {
       if (selected != null) board = board.removeCard(selected!);
       if (selectedEdge != null) {
@@ -1240,7 +1241,28 @@ class _WhiteboardState extends State<Whiteboard> {
     scheduleSave();
     showUndoSnack(context, 'Removed $what', () {
       if (!mounted) return;
-      setState(() => board = before);
+      final now = board;
+      final cards = {for (final card in now.cards) card.id};
+      final edges = {for (final edge in now.edges) edge.id};
+      setState(
+        () => board = Board.fromJson({
+          ...now.toJson(),
+          'cards': [
+            for (final card in now.cards) card.toJson(),
+            for (final card in before.cards)
+              if (card.id == gone && cards.add(card.id)) card.toJson(),
+          ],
+          'edges': [
+            for (final edge in now.edges) edge.toJson(),
+            for (final edge in before.edges)
+              if ((edge.id == goneEdge ||
+                      edge.from == gone ||
+                      edge.to == gone) &&
+                  edges.add(edge.id))
+                edge.toJson(),
+          ],
+        }),
+      );
       scheduleSave();
     });
   }

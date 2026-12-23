@@ -1043,7 +1043,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         );
         final read = widget.readSource;
         if (read == null ||
-            result.matchedIn != SearchMatch.text ||
+            query.trim().isEmpty ||
+            // The device's database doesn't say where it found the words.
+            !const {SearchMatch.text, null}.contains(result.matchedIn) ||
             result.kind == 'file') {
           return row(subtitle);
         }

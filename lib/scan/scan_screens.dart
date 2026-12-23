@@ -9,16 +9,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 
+import '../table/content_list.dart';
+import '../table/content_picture.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
 import '../widgets/ds/app_empty_state.dart';
-import '../widgets/ds/app_section.dart';
-import '../widgets/ds/app_tile.dart';
 import '../widgets/loading.dart';
 import '../widgets/picture_split.dart';
 import '../widgets/picture_viewer.dart';
 import '../widgets/snack.dart';
 import 'scan_camera.dart';
+import 'scan_lists.dart';
+
+export 'scan_lists.dart' show ScanListHost;
 
 /// Digitisation extension (DS.3–DS.8): collections of paper scans in this
 /// vault. Plan: docs/plans/2026-12-14-digitisation-extension-plan.md.
@@ -28,7 +31,7 @@ class DigitisationScreen extends StatefulWidget {
     required this.storage,
     this.pickPhotos,
     this.cameraFactory,
-    this.openTable,
+    this.host = const ScanListHost(),
   });
 
   final VaultStorage storage;
@@ -39,9 +42,7 @@ class DigitisationScreen extends StatefulWidget {
   /// The camera for the Scan screen; null hides Scan (desktops).
   final ScanCamera Function()? cameraFactory;
 
-  /// Opens a collection's scans as a table (sort, filter, group); null
-  /// hides Table.
-  final void Function(ScanCollection collection)? openTable;
+  final ScanListHost host;
 
   @override
   State<DigitisationScreen> createState() => _DigitisationScreenState();
@@ -95,7 +96,8 @@ String? scanAccuracyLine(ScanAccuracy accuracy) {
 
 class _DigitisationScreenState extends State<DigitisationScreen> {
   late final archive = ScanArchive(widget.storage);
-  List<(ScanCollection, Map<String, int>)>? _collections;
+  List<ScanShelf>? _collections;
+  bool _searching = false;
 
   @override
   void initState() {
@@ -104,7 +106,7 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
   }
 
   Future<void> _load() async {
-    final list = <(ScanCollection, Map<String, int>)>[];
+    final list = <ScanShelf>[];
     for (final collection in await archive.collections()) {
       list.add((collection, await archive.counts(collection.id)));
     }
@@ -137,7 +139,7 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
           collection: collection,
           pickPhotos: widget.pickPhotos,
           cameraFactory: widget.cameraFactory,
-          openTable: widget.openTable,
+          host: widget.host,
         ),
       ),
     );
@@ -151,6 +153,11 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
       appBar: AppBar(
         title: const Text('Digitisation'),
         actions: [
+          if (collections != null && collections.isNotEmpty)
+            _SearchButton(
+              open: _searching,
+              onPressed: () => setState(() => _searching = !_searching),
+            ),
           IconButton(
             tooltip: 'New collection',
             icon: const Icon(Icons.add),
@@ -173,29 +180,51 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
                   child: const Text('New collection'),
                 ),
               )
-            : ListView(
-                padding: const EdgeInsets.symmetric(horizontal: kSpace8),
-                children: [
-                  AppSection(
-                    title: 'Collections',
-                    divider: false,
-                    children: [
-                      for (final (collection, counts) in collections)
-                        AppTile(
-                          icon: collection.readsLoanForms
-                              ? AppIcons.lab
-                              : AppIcons.scan,
-                          title: collection.name,
-                          subtitle: scanCountsLine(counts),
-                          onTap: () => _open(collection),
-                        ),
-                    ],
-                  ),
-                ],
+            : ContentList<ScanShelf>(
+                name: 'scan-collections',
+                title: 'Collections',
+                icon: AppIcons.scan,
+                items: collections,
+                fields: scanCollectionFields(),
+                pathOf: (shelf) => scanCollectionNotePath(shelf.$1.id),
+                onOpen: (shelf) => _open(shelf.$1),
+                chipFields: const ['type'],
+                cardOf: (context, shelf) => ContentCard(
+                  leading: Icon(_collectionIcon(shelf.$1)),
+                  title: shelf.$1.name,
+                  subtitle: scanCountsLine(shelf.$2),
+                  onOpen: () => _open(shelf.$1),
+                ),
+                pictureOf: (shelf) =>
+                    Icon(_collectionIcon(shelf.$1), size: kIcon),
+                emptyTitle: 'No collections yet',
+                emptyHint: 'A collection holds the scans of one kind of paper.',
+                storage: widget.storage,
+                prefs: widget.host.prefs?.call() ?? const {},
+                onPrefsChanged: widget.host.onPrefsChanged,
+                searchOpen: _searching,
               ),
       ),
     );
   }
+}
+
+IconData _collectionIcon(ScanCollection collection) =>
+    collection.readsLoanForms ? AppIcons.lab : AppIcons.scan;
+
+/// Opens and closes the search field of the list below.
+class _SearchButton extends StatelessWidget {
+  const _SearchButton({required this.open, required this.onPressed});
+
+  final bool open;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: open ? 'Close search' : 'Search',
+    icon: Icon(open ? AppIcons.close : Icons.search),
+    onPressed: onPressed,
+  );
 }
 
 /// Name and type of a new collection.
@@ -282,9 +311,11 @@ String scanTakenLine(ScanRecord record) {
 /// is the time, when the photo was taken.
 String scanListLine(ScanRecord record) {
   final taken = scanTakenLine(record);
-  return scanTitle(record).endsWith(taken)
-      ? scanStatusLine(record)
-      : '${scanStatusLine(record)} · $taken';
+  // The chip's word: the longer one leaves no room for the time on a phone.
+  final status = record.skip == null && record.status == ScanStatus.read
+      ? scanStage(record)
+      : scanStatusLine(record);
+  return scanTitle(record).endsWith(taken) ? status : '$status · $taken';
 }
 
 String scanStatusLine(ScanRecord record) => switch (record) {
@@ -295,7 +326,8 @@ String scanStatusLine(ScanRecord record) => switch (record) {
   ScanRecord(status: ScanStatus.sent) => 'Sent to the lab archive',
 };
 
-/// One collection: its scans, newest first, with Scan and Import.
+/// One collection: its scans as cards, table or board, newest first until
+/// sorted, with Scan and Import.
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({
     super.key,
@@ -303,14 +335,14 @@ class CollectionScreen extends StatefulWidget {
     required this.collection,
     this.pickPhotos,
     this.cameraFactory,
-    this.openTable,
+    this.host = const ScanListHost(),
   });
 
   final ScanArchive archive;
   final ScanCollection collection;
   final Future<List<Uint8List>> Function()? pickPhotos;
   final ScanCamera Function()? cameraFactory;
-  final void Function(ScanCollection collection)? openTable;
+  final ScanListHost host;
 
   @override
   State<CollectionScreen> createState() => _CollectionScreenState();
@@ -318,7 +350,7 @@ class CollectionScreen extends StatefulWidget {
 
 class _CollectionScreenState extends State<CollectionScreen> {
   List<ScanRecord>? _scans;
-  final _thumbs = <String, Uint8List?>{};
+  bool _searching = false;
 
   @override
   void initState() {
@@ -326,19 +358,56 @@ class _CollectionScreenState extends State<CollectionScreen> {
     unawaited(_load());
   }
 
+  /// Reading a large collection takes seconds, so a removed page and its Undo
+  /// change the list by themselves. What was read before or during such a
+  /// change is old: it is dropped and read again after the last change.
+  int _turn = 0, _changes = 0;
+  bool _reading = false, _readAgain = false;
+
   Future<void> _load() async {
-    final scans = await widget.archive.scans(widget.collection.id);
-    if (mounted) setState(() => _scans = scans);
+    if (_changes > 0) {
+      _readAgain = true;
+      return;
+    }
+    final turn = ++_turn;
+    _reading = true;
+    try {
+      final scans = await widget.archive.scans(widget.collection.id);
+      if (mounted && turn == _turn) setState(() => _scans = scans);
+    } finally {
+      if (turn == _turn) _reading = false;
+    }
   }
 
-  Future<Uint8List?> _thumb(ScanRecord record) async {
-    if (_thumbs.containsKey(record.id)) return _thumbs[record.id];
+  /// Shows [shown] now and runs [work] on the files.
+  Future<T> _change<T>(
+    List<ScanRecord> Function(List<ScanRecord> scans) shown,
+    Future<T> Function() work,
+  ) async {
+    if (_reading) _readAgain = true;
+    _reading = false;
+    _turn++;
+    _changes++;
+    if (mounted) setState(() => _scans = shown(_scans ?? const []));
     try {
-      return _thumbs[record.id] = await widget.archive.storage.readBytes(
-        scanPagePath(record.collection, record.id),
-      );
+      return await work();
     } catch (_) {
-      return _thumbs[record.id] = null;
+      _readAgain = true;
+      rethrow;
+    } finally {
+      _changes--;
+      if (_changes == 0 && _readAgain) {
+        _readAgain = false;
+        if (mounted) unawaited(_load());
+      }
+    }
+  }
+
+  Future<Uint8List?> _picture(String path) async {
+    try {
+      return await widget.archive.storage.readBytes(path);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -394,15 +463,45 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// Deletes the scan at once and offers Undo, which writes its files back
   /// (the shared removal rule, docs/design-system.md → Removing).
   Future<void> _delete(ScanRecord record) async {
-    final files = await widget.archive.deleteScan(record);
-    _thumbs.remove(record.id);
-    await _load();
-    if (!mounted) return;
+    List<ScanRecord> without(List<ScanRecord> scans) => [
+      for (final scan in scans)
+        if (scan.id != record.id) scan,
+    ];
+    // Newest first, as the archive reads them.
+    List<ScanRecord> withIt(List<ScanRecord> scans) =>
+        [...without(scans), record]
+          ..sort((a, b) => b.created.compareTo(a.created));
+
+    final files = _change(without, () => widget.archive.deleteScan(record));
+    void putBack() => unawaited(
+      _change(withIt, () async {
+        await widget.archive.restoreScan(await files);
+      }).catchError((Object error) {
+        if (!mounted) return;
+        // The files are only in memory now: stays until answered.
+        showSnack(
+          context,
+          'Could not put the page back: $error',
+          action: SnackBarAction(label: 'Try again', onPressed: putBack),
+          persist: true,
+        );
+      }),
+    );
     showUndoSnack(
       context,
       'Removed ${scanTitle(record)}',
-      () => unawaited(widget.archive.restoreScan(files).then((_) => _load())),
+      putBack,
+      // A deleted photo can't be taken again: time to notice the slip.
+      duration: const Duration(seconds: 10),
     );
+    try {
+      await files;
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _scans = withIt(_scans ?? const []));
+      ScaffoldMessenger.of(context).hideCurrentSnackBar(); // its Undo
+      showSnack(context, 'Could not delete the page: $error');
+    }
   }
 
   /// Scans a person still has to check, in list order (never the empty
@@ -434,25 +533,45 @@ class _CollectionScreenState extends State<CollectionScreen> {
     await _load();
   }
 
-  Widget _summary(BuildContext context, List<ScanRecord> scans) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-    final accuracy =
-        widget.collection.readsLoanForms || widget.collection.readsOwnForm
-        ? scanAccuracyLine(ScanAccuracy.of(scans))
-        : null;
+  /// How well the reader does, above the first card; the chips count the rest.
+  Widget? _accuracy(BuildContext context, List<ScanRecord> scans) {
+    if (!widget.collection.readsLoanForms && !widget.collection.readsOwnForm) {
+      return null;
+    }
+    final line = scanAccuracyLine(ScanAccuracy.of(scans));
+    if (line == null) return null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(kSpace16, kSpace8, kSpace16, kSpace8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(scanCountsLine(scanCounts(scans)), style: style),
-          if (accuracy != null) Text(accuracy, style: style),
-        ],
+      child: Text(
+        line,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
+
+  bool _isTemplate(ScanRecord record) =>
+      record.id == widget.collection.template;
+
+  List<ListAction> _actions(ScanRecord record) => [
+    ListAction('Open', Icons.open_in_new, () => unawaited(_review(record))),
+    if (!_isTemplate(record))
+      ListAction(
+        'Delete page',
+        AppIcons.delete,
+        () => unawaited(_delete(record)),
+        destructive: true,
+      ),
+  ];
+
+  Widget _page(ScanRecord record, double size) => ContentPicture(
+    key: ValueKey('scan-picture-${record.id}'),
+    path: scanPagePath(record.collection, record.id),
+    icon: AppIcons.scan,
+    imageResolver: _picture,
+    size: size,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -462,11 +581,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
       appBar: AppBar(
         title: Text(widget.collection.name),
         actions: [
-          if (widget.openTable != null)
-            IconButton(
-              tooltip: 'Table',
-              icon: const Icon(AppIcons.table),
-              onPressed: () => widget.openTable!(widget.collection),
+          if (scans != null && scans.isNotEmpty)
+            _SearchButton(
+              open: _searching,
+              onPressed: () => setState(() => _searching = !_searching),
             ),
           if (widget.pickPhotos != null)
             IconButton(
@@ -500,50 +618,41 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ? 'Scan a page with the camera; the page is found and flattened for you.'
                     : 'Import photos of the pages; each is found and flattened for you.',
               )
-            : ListView.builder(
-                padding: const EdgeInsets.only(bottom: kFabClearance),
-                itemCount: scans.length + 1,
-                itemBuilder: (context, i) {
-                  if (i == 0) return _summary(context, scans);
-                  final record = scans[i - 1];
-                  return ListTile(
-                    key: ValueKey(record.id),
-                    leading: SizedBox.square(
-                      dimension: kMinTapTarget,
-                      child: FutureBuilder<Uint8List?>(
-                        future: _thumb(record),
-                        builder: (_, snap) => snap.data == null
-                            ? const Icon(AppIcons.scan)
-                            : Image.memory(
-                                snap.data!,
-                                fit: BoxFit.cover,
-                                cacheWidth: 96,
-                                gaplessPlayback: true,
-                              ),
-                      ),
-                    ),
-                    title: Text(scanTitle(record)),
-                    subtitle: Text(
-                      record.id == widget.collection.template
-                          ? 'Empty form: the fields come from it'
-                          : scanListLine(record),
-                    ),
-                    trailing: record.id == widget.collection.template
-                        ? null
-                        : PopupMenuButton<VoidCallback>(
-                            tooltip: 'More',
-                            icon: const Icon(AppIcons.overflowVertical),
-                            onSelected: (action) => action(),
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: () => unawaited(_delete(record)),
-                                child: const Text('Delete page'),
-                              ),
-                            ],
-                          ),
-                    onTap: () => _review(record),
-                  );
-                },
+            : ContentList<ScanRecord>(
+                // Each collection has its own columns, so its own views.
+                name: 'scans-${widget.collection.id}',
+                title: 'Scans',
+                icon: AppIcons.scan,
+                items: scans,
+                fields: scanFields(
+                  widget.collection,
+                  scans,
+                  titleOf: scanTitle,
+                ),
+                pathOf: (scan) => scanNotePath(scan.collection, scan.id),
+                modifiedOf: (scan) =>
+                    (scan.reviewedAt ?? scan.created).millisecondsSinceEpoch,
+                onOpen: _review,
+                chipFields: const ['status'],
+                cardOf: (context, scan) => ContentCard(
+                  leading: _page(scan, kMinTapTarget),
+                  title: scanTitle(scan),
+                  subtitle: _isTemplate(scan)
+                      ? 'Empty form: the fields come from it'
+                      : scanListLine(scan),
+                  actions: () => _actions(scan),
+                  onOpen: () => _review(scan),
+                ),
+                pictureOf: (scan) => _page(scan, kMinTapTarget - kSpace8),
+                actionsOf: _actions,
+                top: [?_accuracy(context, scans)],
+                emptyTitle: 'No scans yet',
+                emptyHint: 'Pages you scan or import show here.',
+                storage: widget.archive.storage,
+                prefs: widget.host.prefs?.call() ?? const {},
+                onPrefsChanged: widget.host.onPrefsChanged,
+                searchOpen: _searching,
+                searchPaths: widget.host.searchPaths,
               ),
       ),
     );

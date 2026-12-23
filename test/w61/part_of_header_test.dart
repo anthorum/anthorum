@@ -11,7 +11,9 @@ import 'package:anthorum/main.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum_core/scanner.dart';
-import 'package:anthorum_core/anthorum_core.dart' show partOfWritesLinks;
+import 'package:anthorum_core/anthorum_core.dart' show kFamilyOntology, partOfWritesLinks;
+
+import 'package:anthorum/widgets/constants.dart' show ontologyDomains;
 
 import '../support/settle.dart';
 import '../w48/typst_compile.dart';
@@ -132,6 +134,35 @@ void main() {
   FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
   setUp(() => partOfWritesLinks = false);
 
+  testWidgets('Add parent on a person writes the field of the family tree', (tester) async {
+    final storage = await _vault();
+    await storage.writeText('notes/c.typ', _entity('c', 'Third', 'person', '"lab"'));
+    final (s, home) = await _mount(tester, storage);
+    home.workspace.enabledExtensions.value = {'family'};
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    for (final (name, link) in [
+      ('Second', '[[b|Second]]'),
+      ('Third', '[[c|Third]]'),
+    ]) {
+      await tester.tap(find.byKey(const Key('entity-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add parent'));
+      await tester.pumpAndSettle();
+      // People only: no organization, no place.
+      expect(find.text('University'), findsNothing);
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+      final text = await _read(tester, s, 'notes/a.typ', (t) => t.contains(link));
+      expect(text, contains(link));
+      expect(text, contains('part_of: ("[[lab|Lab]]",)'));
+      await settleUntilAsync(tester, () async => find.byKey(const Key('entity-more')).evaluate().isNotEmpty);
+    }
+    final saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
+    expect('${saved.properties['parents']}', allOf(contains('b|Second'), contains('c|Third')));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('header parent add preserves existing spelling in default mode', (tester) async {
     final storage = await _vault();
     final (s, home) = await _mount(tester, storage);
@@ -141,6 +172,70 @@ void main() {
     await tester.pumpAndSettle();
     const parents = '"part_of": ("[[lab|Lab]]", "uni",)';
     expect(await _read(tester, s, 'notes/a.typ', (t) => t.contains(parents)), contains(parents));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a link field on an old page keeps what the note got since', (tester) async {
+    final storage = await _vault();
+    String page(String parents) => _entity('a', 'First', 'person', '"lab"')
+        .replaceFirst('part_of: (', '"parents": ($parents), part_of: (');
+    await storage.writeText('notes/a.typ', page('"[[b|Second]]",'));
+    for (final (id, title) in [('c', 'Third'), ('d', 'Fourth')]) {
+      await storage.writeText('notes/$id.typ', _entity(id, title, 'person', '"lab"'));
+    }
+    final (s, home) = await _mount(tester, storage);
+    ontologyDomains.value = [kFamilyOntology];
+    addTearDown(() => ontologyDomains.value = const []);
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('entity-details-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-remove-b')), findsOneWidget);
+    // Outside the page: the header still shows Second alone.
+    await tester.runAsync(() => home.workspace.mutateNote(
+        'notes/a.typ', (String _) => page('"[[b|Second]]", "[[c|Third]]",')) as Future<bool>);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-remove-c')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('link-add-parents')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fourth').last);
+    await tester.pumpAndSettle();
+    await _read(tester, s, 'notes/a.typ', (t) => t.contains('[[d|Fourth]]'));
+    var saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
+    expect(saved.properties['parents'], ['[[b|Second]]', '[[c|Third]]', '[[d|Fourth]]']);
+
+    await tester.tap(find.byKey(const Key('link-remove-b')));
+    await tester.pumpAndSettle();
+    await _read(tester, s, 'notes/a.typ', (t) => !t.contains('[[b|Second]]'));
+    saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
+    expect(saved.properties['parents'], ['[[c|Third]]', '[[d|Fourth]]']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Add parent keeps a name that stands beside a link', (tester) async {
+    final storage = await _vault();
+    await storage.writeText(
+      'notes/a.typ',
+      _entity('a', 'First', 'person', '"lab"')
+          .replaceFirst('part_of: (', '"parents": "Anna, [[b|Second]]", part_of: ('),
+    );
+    await storage.writeText('notes/c.typ', _entity('c', 'Third', 'person', '"lab"'));
+    final (s, home) = await _mount(tester, storage);
+    home.workspace.enabledExtensions.value = {'family'};
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add parent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Third').last);
+    await tester.pumpAndSettle();
+    await _read(tester, s, 'notes/a.typ', (t) => t.contains('[[c|Third]]'));
+    await settleUntilAsync(tester, () async => find.text('Added Third as a parent').evaluate().isNotEmpty);
+    final saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
+    expect('${saved.properties['parents']}',
+        allOf(contains('[[Anna]]'), contains('b|Second'), contains('c|Third')));
     await tester.pumpWidget(const SizedBox());
   });
 

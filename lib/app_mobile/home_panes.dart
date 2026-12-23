@@ -14,6 +14,15 @@ extension _HomePanes on _HomeScreenState {
     for (final r in await workspace.searchNotes(query, limit: 1000)) r.path,
   };
 
+  void _keepShelfPrefs(Map<String, String> prefs) {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    // Merge against the live map: a shelf sends only its own keys.
+    unawaited(registry.updateShelfPrefs({...registry.shelfPrefs, ...prefs}));
+    // A tab built again later reads them from here.
+    _redraw();
+  }
+
   LibraryView _libraryPane(Vault? v, CommunityMap? communities) => LibraryView(
     addTarget: _libraryAddTarget,
     onSaveLink: () => unawaited(_saveLink()),
@@ -41,7 +50,7 @@ extension _HomePanes on _HomeScreenState {
     pagedNotes: _pagedLibraryNotes,
     calendar: workspace.calendar,
     dayMarks: workspace.calendarDayMarks,
-    indexing: workspace.awaitingIndex,
+    indexing: _awaitingNotes,
     // Insertion order stays newest-opened-first — the shelf's
     // continue-reading card takes the first in-progress entry.
     progressByPath: {for (final r in _mergedRecent()) r.path: r.progress},
@@ -60,14 +69,7 @@ extension _HomePanes on _HomeScreenState {
     onSetRelevance: _setRelevance,
     noteToCluster: communities?.noteToCluster ?? const {},
     shelfPrefs: vaultRegistry?.shelfPrefs ?? const {},
-    onShelfPrefsChanged: (prefs) {
-      final registry = vaultRegistry;
-      if (registry == null) return;
-      // Merge against the live map: a shelf sends only its own keys.
-      unawaited(registry.updateShelfPrefs({...registry.shelfPrefs, ...prefs}));
-      // A tab built again later reads them from here.
-      _redraw();
-    },
+    onShelfPrefsChanged: _keepShelfPrefs,
     audioShelf: _audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
     onCreateEntity: () => unawaited(_createEntity()),
@@ -971,12 +973,52 @@ extension _HomePanes on _HomeScreenState {
         : headerPacks == null
         ? 'checking'
         : noteLockReason(currentNote, headerPacks);
+    final headerPicker = relationPickerFor(
+      notes: () => index?.notes ?? const [],
+      external: () => oltEntityNotes(_oltCache),
+      ontology: kindOntology,
+      createNote: (title, kind) => _writeEntityNote(title, kind),
+    );
+    ({String id, String title})? resolveLink(String target) {
+      final resolution = resolver?.resolve(target);
+      if (resolution?.status != LinkResolutionStatus.resolved) return null;
+      final linked = index?.notesByPath[resolution!.path];
+      return linked == null || linked.id.isEmpty || linked.title.trim().isEmpty
+          ? null
+          : (id: linked.id, title: linked.title);
+    }
+
+    void changeField(
+      String key,
+      String Function(String source, TableColumn column) change,
+    ) {
+      if (headerLock != null) {
+        showSnack(context, 'This record is locked.');
+        return;
+      }
+      final column = headerColumns
+          .where((column) => column.name == key)
+          .firstOrNull;
+      if (column == null) return;
+      unawaited(
+        _mutateNoteHeader(currentNote, (source) => change(source, column)),
+      );
+    }
+
     documentContent = Column(
       children: [
         if (isEntity)
           EntityHeader(
             note: currentNote,
             onAddParent: _addParent,
+            onAddFamilyParent:
+                currentNote.kind == 'person' &&
+                    headerLock == null &&
+                    workspace.shows(Surface.entityFamilyTree)
+                ? () => unawaited(
+                    _addFamilyParent(currentNote, headerColumns, headerPicker),
+                  )
+                : null,
             columns: headerColumns,
             lockedReason: headerLock,
             familyTree:
@@ -988,57 +1030,55 @@ extension _HomePanes on _HomeScreenState {
                     storage: v.storage,
                     index: index!,
                     deviceId: vaultRegistry?.deviceId ?? 'unknown',
+                    onOpenPath: _openPath,
                     onAddPicture: _addPersonPicture,
                   ),
             onAddPicture: headerLock == null
                 ? () => _addPersonPicture(currentNote)
                 : null,
             onSetPictures: headerLock == null
-                ? (pictures) => _setNoteProperty(
-                    currentNote,
-                    picturesField,
-                    pictures.join(', '),
+                ? (pictures) => unawaited(
+                    _mutateNoteHeader(currentNote, (source) {
+                      final shown = picturePaths(
+                        currentNote.properties[picturesField],
+                      );
+                      final held = picturePaths(
+                        scanNote(
+                          currentNote.path,
+                          source,
+                        ).properties[picturesField],
+                      );
+                      return replaceNoteProperty(
+                        source,
+                        picturesField,
+                        {
+                          ...pictures,
+                          // Added since the page was read.
+                          ...held.where((path) => !shown.contains(path)),
+                        }.join(', '),
+                      );
+                    }),
                   )
                 : null,
-            resolveLink: (target) {
-              final resolution = resolver?.resolve(target);
-              if (resolution?.status != LinkResolutionStatus.resolved) {
-                return null;
-              }
-              final linked = index?.notesByPath[resolution!.path];
-              return linked == null ||
-                      linked.id.isEmpty ||
-                      linked.title.trim().isEmpty
-                  ? null
-                  : (id: linked.id, title: linked.title);
-            },
-            pickRelation: relationPickerFor(
-              notes: () => index?.notes ?? const [],
-              external: () => oltEntityNotes(_oltCache),
-              ontology: kindOntology,
-              createNote: (title, kind) => _writeEntityNote(title, kind),
+            resolveLink: resolveLink,
+            pickRelation: headerPicker,
+            onPropertyChanged: (key, text) => changeField(
+              key,
+              (source, column) =>
+                  applyTypedProperty(source, currentNote.path, column, text),
             ),
-            onPropertyChanged: (key, text) {
-              if (headerLock != null) {
-                showSnack(context, 'This record is locked.');
-                return;
-              }
-              final column = headerColumns
-                  .where((column) => column.name == key)
-                  .firstOrNull;
-              if (column == null) return;
-              unawaited(
-                _mutateNoteHeader(
-                  currentNote,
-                  (source) => applyTypedProperty(
-                    source,
-                    currentNote.path,
-                    column,
-                    text,
-                  ),
-                ),
-              );
-            },
+            // The page can be older than the note: only the change is written.
+            onListChanged: (key, before, after) => changeField(
+              key,
+              (source, column) => applyListChange(
+                source,
+                currentNote.path,
+                column,
+                before,
+                after,
+                resolve: resolveLink,
+              ),
+            ),
             onOpenLoans:
                 currentNote.kind == 'equipment' &&
                     index != null &&
@@ -1173,32 +1213,38 @@ extension _HomePanes on _HomeScreenState {
             },
           ),
         Expanded(
-          child:
-              references == null ||
+          // The same slot with and without the panel: it goes when the
+          // keyboard comes, and an editor that moves in the tree is a new one,
+          // without the cursor and the keyboard the tap just asked for.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final page = Expanded(
+                key: const ValueKey('page-content'),
+                child: content,
+              );
+              if (references == null ||
                   keyboardUp ||
                   currentDaily != null ||
-                  referencesInSheet
-              ? content
+                  referencesInSheet) {
+                return Column(children: [page]);
+              }
               // The references panel may take at most 40% of what is left
               // under the header, so the page text always stays visible
               // (on the P30 it used to squeeze the editor to nothing).
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final panel = ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: constraints.maxHeight * 0.4,
-                      ),
-                      child: references,
-                    );
-                    final page = Expanded(child: content);
-                    // Paper pages: thoughts elsewhere first, then the page.
-                    return Column(
-                      children: currentNote.kind == 'paper'
-                          ? [panel, page]
-                          : [page, panel],
-                    );
-                  },
+              final panel = ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * 0.4,
                 ),
+                child: references,
+              );
+              // Paper pages: thoughts elsewhere first, then the page.
+              return Column(
+                children: currentNote.kind == 'paper'
+                    ? [panel, page]
+                    : [page, panel],
+              );
+            },
+          ),
         ),
       ],
     );
