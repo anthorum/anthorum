@@ -9,18 +9,23 @@ their history is in the commit log and the GitHub release notes.
 
 - Graph, News desk and Channels under More open from Search too. Back returns to Search.
 - Large vaults: a board, a filter and the choice of a value no longer freeze or crash the app when a field has thousands of different values. A filter with many values has a search field.
-- Large vaults: a new task shows in the list at once, also one made from a line on a page, Search shows its field right after a start, and going to the Library while the app still opens no longer jumps back to the Journal or says "No notes yet".
+- Large vaults: a new task shows in the list at once and stays there when you add the next one, also one made from a line on a page, Search shows its field right after a start, and going to the Library while the app still opens no longer jumps back to the Journal or says "No notes yet".
 - Search finds what you just wrote at once, also in a very large vault, and says when new changes are still being read. Pages with the searched words in their name come before long journal days.
 - Source view: "Add to note" is the first button in the row of signs instead of floating over it.
 - The sheet under a Journal page carries the date of that page, not always "Today". While the app still opens, the graph shows loading instead of "Graph is empty", and the sync icon no longer says "Folder access unavailable".
 - A task's date popup closes when another page opens, and no longer stands over its calendar.
 - Labels in the graph's territory map and the audio quality buttons no longer break inside a word; "1 vault" instead of "1 vaults".
+- A task on today's page with a later date stands under that date in the task list, not under Today.
+- "Add to note", Task also works on a line of a list, such as a line made with the time button. The month over a day's title shows all seven days on a phone.
+- Right after a start, going to the Library no longer says "No notes yet" or jumps back to the Journal. The family tree also opens when parents are written as plain names, and says when your notes are still loading. A person in a tree opened from a page opens their own page again, and cards show their pictures. "Add parent" on a person's page links a mother or father; it wrote "Part of" before. Search from the Library also finds articles when they are listed under Notes. A page found by its text always shows the line that matched.
+- A deleted screenshot, article or page leaves its list at once, also in a very large vault. Titles on light screenshots stay readable.
 - Android: Back on an opened screenshot goes back to the list instead of leaving the app.
 - Library lists use the whole width of a phone, so the calendar shows Sunday completely.
 - First start: Back from "On my other device" or "In Nextcloud" shows the choices again, instead of leaving you in an empty vault.
 - In Library, tap the current list name to switch lists. The floating button now adds the kind of item you’re viewing.
 - One list for everything in the Library: screenshots, audio, articles, notes, people and other pages, and tasks now work the same way. Each has cards and a table, one row with a view menu, search, filter chips and "Filter and group", saved views, and a small picture. The chosen view is kept per device, saved views sync. Hold a card or a row for its actions (right click on a computer).
 - Digitisation: collections and their scans use the same list as the Library. Scans show as cards, a table or a board, with chips such as "To check" and "Reviewed", search, "Filter and group" and saved views; the fields of the form are columns. The table opens inside the collection, so you no longer leave the archive.
+- Digitisation: in a large collection a deleted page leaves the list at once and comes back at once with Undo, which stays for 10 seconds.
 - Screenshots: a table next to the picture cards, with status, date and month as columns; sort, group and save views.
 - Audio: cards and a table, grouped by month, with date, length in minutes, recording app and tags as columns.
 - Search in any list also finds words written in the other alphabet.

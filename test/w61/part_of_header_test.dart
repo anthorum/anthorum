@@ -132,6 +132,35 @@ void main() {
   FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
   setUp(() => partOfWritesLinks = false);
 
+  testWidgets('Add parent on a person writes the field of the family tree', (tester) async {
+    final storage = await _vault();
+    await storage.writeText('notes/c.typ', _entity('c', 'Third', 'person', '"lab"'));
+    final (s, home) = await _mount(tester, storage);
+    home.workspace.enabledExtensions.value = {'family'};
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    for (final (name, link) in [
+      ('Second', '[[b|Second]]'),
+      ('Third', '[[c|Third]]'),
+    ]) {
+      await tester.tap(find.byKey(const Key('entity-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add parent'));
+      await tester.pumpAndSettle();
+      // People only: no organization, no place.
+      expect(find.text('University'), findsNothing);
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+      final text = await _read(tester, s, 'notes/a.typ', (t) => t.contains(link));
+      expect(text, contains(link));
+      expect(text, contains('part_of: ("[[lab|Lab]]",)'));
+      await settleUntilAsync(tester, () async => find.byKey(const Key('entity-more')).evaluate().isNotEmpty);
+    }
+    final saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
+    expect('${saved.properties['parents']}', allOf(contains('b|Second'), contains('c|Third')));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('header parent add preserves existing spelling in default mode', (tester) async {
     final storage = await _vault();
     final (s, home) = await _mount(tester, storage);

@@ -358,9 +358,49 @@ class _CollectionScreenState extends State<CollectionScreen> {
     unawaited(_load());
   }
 
+  /// Reading a large collection takes seconds, so a removed page and its Undo
+  /// change the list by themselves. What was read before or during such a
+  /// change is old: it is dropped and read again after the last change.
+  int _turn = 0, _changes = 0;
+  bool _reading = false, _readAgain = false;
+
   Future<void> _load() async {
-    final scans = await widget.archive.scans(widget.collection.id);
-    if (mounted) setState(() => _scans = scans);
+    if (_changes > 0) {
+      _readAgain = true;
+      return;
+    }
+    final turn = ++_turn;
+    _reading = true;
+    try {
+      final scans = await widget.archive.scans(widget.collection.id);
+      if (mounted && turn == _turn) setState(() => _scans = scans);
+    } finally {
+      if (turn == _turn) _reading = false;
+    }
+  }
+
+  /// Shows [shown] now and runs [work] on the files.
+  Future<T> _change<T>(
+    List<ScanRecord> Function(List<ScanRecord> scans) shown,
+    Future<T> Function() work,
+  ) async {
+    if (_reading) _readAgain = true;
+    _reading = false;
+    _turn++;
+    _changes++;
+    if (mounted) setState(() => _scans = shown(_scans ?? const []));
+    try {
+      return await work();
+    } catch (_) {
+      _readAgain = true;
+      rethrow;
+    } finally {
+      _changes--;
+      if (_changes == 0 && _readAgain) {
+        _readAgain = false;
+        if (mounted) unawaited(_load());
+      }
+    }
   }
 
   Future<Uint8List?> _picture(String path) async {
@@ -423,14 +463,38 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// Deletes the scan at once and offers Undo, which writes its files back
   /// (the shared removal rule, docs/design-system.md → Removing).
   Future<void> _delete(ScanRecord record) async {
-    final files = await widget.archive.deleteScan(record);
-    await _load();
-    if (!mounted) return;
+    List<ScanRecord> without(List<ScanRecord> scans) => [
+      for (final scan in scans)
+        if (scan.id != record.id) scan,
+    ];
+    // Newest first, as the archive reads them.
+    List<ScanRecord> withIt(List<ScanRecord> scans) =>
+        [...without(scans), record]
+          ..sort((a, b) => b.created.compareTo(a.created));
+
+    final files = _change(without, () => widget.archive.deleteScan(record));
     showUndoSnack(
       context,
       'Removed ${scanTitle(record)}',
-      () => unawaited(widget.archive.restoreScan(files).then((_) => _load())),
+      () => unawaited(
+        _change(withIt, () async {
+          await widget.archive.restoreScan(await files);
+        }).catchError((Object error) {
+          if (!mounted) return;
+          showSnack(context, 'Could not put the page back: $error');
+        }),
+      ),
+      // A deleted photo can't be taken again: time to notice the slip.
+      duration: const Duration(seconds: 10),
     );
+    try {
+      await files;
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _scans = withIt(_scans ?? const []));
+      ScaffoldMessenger.of(context).hideCurrentSnackBar(); // its Undo
+      showSnack(context, 'Could not delete the page: $error');
+    }
   }
 
   /// Scans a person still has to check, in list order (never the empty

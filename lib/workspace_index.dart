@@ -114,7 +114,7 @@ extension _WorkspaceIndex on WorkspaceController {
           await reloadMounts(rescan: false);
           if (!_owns(opened, generation) || cancelRebuild) break;
         }
-        final written = recentWrites.stamp;
+        final written = _scanStamp = recentWrites.stamp;
         await _scanOnce(
           opened,
           generation: generation,
@@ -557,7 +557,22 @@ extension _WorkspaceIndex on WorkspaceController {
     );
   }
 
+  /// Takes deleted pages and their tasks out of [from]; true when it had any.
+  bool _dropNotes(VaultIndex from, List<String> paths) {
+    final gone = paths.where(from.notesByPath.containsKey).toSet();
+    if (gone.isEmpty) return false;
+    try {
+      gone.forEach(from.notesByPath.remove);
+      from.tasks.removeWhere((task) => gone.contains(task.notePath));
+    } on UnsupportedError {
+      return false; // an index without lists of its own: the scan brings one
+    }
+    return true;
+  }
+
   VaultIndex _retainIndex(VaultIndex next) {
+    // A page deleted while this scan ran must not come back for a moment.
+    _dropNotes(next, recentWrites.deletedAfter(_scanStamp));
     // Bumped for every index assignment, including the in-place path below.
     // Anything derived from the index caches against this, and must not cache
     // against the index *object*: the whole point of retaining is that the
@@ -610,6 +625,8 @@ extension _WorkspaceIndex on WorkspaceController {
     current.issueLines
       ..clear()
       ..addAll(next.issueLines);
+    // This scan began before these were written: their new tasks stay in view.
+    recentWrites.writtenAfter(_scanStamp).forEach(showWrittenTasks);
     return current;
   }
 }

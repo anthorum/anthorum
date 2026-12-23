@@ -103,7 +103,9 @@ extension _KnowledgeFlow on _HomeScreenState {
                     // Keep the Library kind when Search supports it.
                     initialKind: previousDestination == 2
                         ? switch (_libraryTab) {
-                            0 => 'Notes',
+                            // Without an Articles list, Notes holds them.
+                            0 when workspace.shows(Surface.libraryArticles) =>
+                              'Notes',
                             1 => 'Articles',
                             2 => 'Screenshots',
                             3 => 'Tasks',

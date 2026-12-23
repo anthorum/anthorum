@@ -42,6 +42,7 @@ class FamilyTreeHost {
     required this.index,
     this.deviceId = 'unknown',
     this.onOpenBoard,
+    this.onOpenPath,
     this.onAddPicture,
   });
   final VaultStorage storage;
@@ -50,6 +51,9 @@ class FamilyTreeHost {
 
   /// Opens the saved board; the default pushes the whiteboard.
   final void Function(BuildContext context, Board board)? onOpenBoard;
+
+  /// Opens the page of a person in the tree.
+  final ValueChanged<String>? onOpenPath;
 
   /// Asks for a picture of the person and writes it on their page; gives its
   /// path, or null when there is none.
@@ -214,26 +218,37 @@ Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
       if (board != null) return board;
     }
   }
-  // Links are written `[[id|Name]]`, several to a value ("[[a]], [[b]]").
+  // `[[id|Name]]` links, several to a value ("[[a]], [[b]]"), or bare ids and
+  // names with commas between them ([familyFields]).
   int links(NoteRef n) {
     var count = 0;
     for (final f in familyFields) {
-      if (n.properties[f] case final v?) count += '[['.allMatches('$v').length;
+      final raw = n.properties[f];
+      for (final item in raw is List ? raw : [?raw]) {
+        final text = '$item';
+        count += text.contains('[[')
+            ? '[['.allMatches(text).length
+            : text.split(',').where((part) => part.trim().isNotEmpty).length;
+      }
     }
     return count;
   }
 
-  NoteRef? start;
-  var most = 0;
-  for (final n in host.index.notes) {
-    if (n.kind != 'person') continue;
-    final count = links(n);
-    if (count > most) {
-      most = count;
-      start = n;
+  final people = [
+    for (final n in host.index.notes)
+      if (n.kind == 'person') n,
+  ];
+  final linked = [
+    for (final n in people)
+      if (links(n) case final count when count > 0) (note: n, count: count),
+  ]..sort((a, b) => b.count.compareTo(a.count));
+  // Bare words may name nobody ("unknown"): the first one with a relative.
+  for (final person in linked.take(20)) {
+    if (familyOf(person.note.id, people).people.length > 1) {
+      return createFamilyTreeBoard(host, person.note);
     }
   }
-  return start == null ? null : createFamilyTreeBoard(host, start);
+  return null;
 }
 
 /// A Logseq-style info card for an entity note (person/place/org…): avatar,
@@ -264,6 +279,7 @@ class EntityHeader extends StatefulWidget {
     this.pickRelation,
     this.familyTree,
     this.onAddParent,
+    this.onAddFamilyParent,
   });
 
   final FamilyTreeHost? familyTree;
@@ -271,6 +287,10 @@ class EntityHeader extends StatefulWidget {
   /// Adds a "Part of" parent. On a phone it is a More entry, because the
   /// relationship row's own "+ add" was cut off (persona night N-006).
   final VoidCallback? onAddParent;
+
+  /// Links a mother or father. With it "Add parent" means that, and
+  /// [onAddParent] is called "Part of…".
+  final VoidCallback? onAddFamilyParent;
 
   /// Opens the one metadata editor (`key:: value` lines).
   final VoidCallback? onEditDetails;
@@ -356,6 +376,8 @@ class _EntityHeaderState extends State<EntityHeader> {
               storage: host.storage,
               index: host.index,
               deviceId: host.deviceId,
+              imageResolver: imageResolver,
+              onOpenPath: host.onOpenPath,
               onAddPicture: host.onAddPicture,
             ),
           ),
@@ -380,11 +402,19 @@ class _EntityHeaderState extends State<EntityHeader> {
     final scheme = Theme.of(context).colorScheme;
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final menu = <PopupMenuEntry<VoidCallback>>[
+      if (widget.onAddFamilyParent != null)
+        PopupMenuItem(
+          key: const Key('entity-add-family-parent'),
+          value: widget.onAddFamilyParent!,
+          child: const Text('Add parent'),
+        ),
       if (narrow && widget.onAddParent != null)
         PopupMenuItem(
           key: const Key('entity-add-parent'),
           value: widget.onAddParent!,
-          child: const Text('Add parent'),
+          child: Text(
+            widget.onAddFamilyParent == null ? 'Add parent' : 'Part of…',
+          ),
         ),
       if (onOpenBoard != null)
         PopupMenuItem(

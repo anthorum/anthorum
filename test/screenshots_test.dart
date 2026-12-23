@@ -235,7 +235,15 @@ void main() {
       final colors = (decoration.gradient! as LinearGradient).colors;
       expect(colors, [Colors.transparent, const Color(0x99000000)]);
       final gradientRect = tester.getRect(gradient);
-      expect(gradientRect.height, closeTo(tile.height * 0.35, 0.01));
+      // The full dark part covers the text from its first line on.
+      final stops = (decoration.gradient! as LinearGradient).stops!;
+      final firstLine = tester.getRect(
+        showTitle ? titleFinder : subtitleFinder,
+      );
+      expect(
+        gradientRect.top + gradientRect.height * stops.last,
+        lessThanOrEqualTo(firstLine.top),
+      );
       expect(gradientRect.bottom, tile.bottom);
       expect(tile.contains(tester.getRect(subtitleFinder).bottomRight), isTrue);
       final actions = tester.widget<ListActionsButton>(

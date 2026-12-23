@@ -10,6 +10,7 @@ class RecentWrites {
   static const maxPages = 100;
 
   final _pages = <String, ({int stamp, String source})>{};
+  final _deleted = <String, int>{};
   int _stamp = 0;
 
   /// Give this to [forgetUntil] when a scan that began now has ended.
@@ -17,15 +18,42 @@ class RecentWrites {
 
   void add(String path, String? source) {
     _pages.remove(path);
-    if (source == null || !path.endsWith('.typ')) return;
+    if (source == null) {
+      _deleted[path] = ++_stamp;
+      return;
+    }
+    _deleted.remove(path);
+    if (!path.endsWith('.typ')) return;
     _pages[path] = (stamp: ++_stamp, source: source);
     if (_pages.length > maxPages) _pages.remove(_pages.keys.first);
   }
 
-  void forgetUntil(int stamp) =>
-      _pages.removeWhere((_, page) => page.stamp <= stamp);
+  void forgetUntil(int stamp) {
+    _pages.removeWhere((_, page) => page.stamp <= stamp);
+    _deleted.removeWhere((_, deleted) => deleted <= stamp);
+  }
 
-  void clear() => _pages.clear();
+  /// A page made again on a path that was deleted before.
+  void created(String path) => _deleted.remove(path);
+
+  /// Pages deleted after a scan began at [stamp]: that scan may still have
+  /// read them.
+  List<String> deletedAfter(int stamp) => [
+    for (final MapEntry(key: path, value: deleted) in _deleted.entries)
+      if (deleted > stamp) path,
+  ];
+
+  /// Pages written after a scan began at [stamp], as path and source: that
+  /// scan may have read them before.
+  Map<String, String> writtenAfter(int stamp) => {
+    for (final MapEntry(key: path, value: page) in _pages.entries)
+      if (page.stamp > stamp) path: page.source,
+  };
+
+  void clear() {
+    _pages.clear();
+    _deleted.clear();
+  }
 
   /// Pages where each word of [query] begins a word, newest first.
   List<PkmsSearchResult> search(String query, {String? tag, String? status}) {
