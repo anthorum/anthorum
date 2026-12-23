@@ -30,6 +30,11 @@ extension _SettingsFlow on _HomeScreenState {
               score: 0,
             ),
     ];
+    final recent = workspace.recentWrites.search(
+      query,
+      tag: tag,
+      status: status,
+    );
     final activeEntry = workspace.entry;
     Future<List<PkmsSearchResult>>? workerResults;
     if (activeEntry != null) {
@@ -47,22 +52,27 @@ extension _SettingsFlow on _HomeScreenState {
           final pathsById = await db.nodePathsForIds(ids);
           return [
             ...externalResults,
-            ...mergeKeywordResults([
-              for (var i = 0; i < ids.length; i++)
-                if ((byId[ids[i]] ??
-                        fallbackIndex.notesByPath[pathsById[ids[i]]])
-                    case final NoteRef note)
-                  if ((tag == null || note.tags.contains(tag)) &&
-                      (status == null || note.properties['status'] == status))
-                    PkmsSearchResult(
-                      id: note.id,
-                      path: note.path,
-                      title: note.title,
-                      kind: note.kind,
-                      tags: note.tags,
-                      score: ids.length - i,
-                    ),
-            ], await workerResults),
+            ...mergeKeywordResults(
+              [
+                for (var i = 0; i < ids.length; i++)
+                  if ((byId[ids[i]] ??
+                          fallbackIndex.notesByPath[pathsById[ids[i]]])
+                      case final NoteRef note)
+                    if ((tag == null || note.tags.contains(tag)) &&
+                        (status == null || note.properties['status'] == status))
+                      PkmsSearchResult(
+                        id: note.id,
+                        path: note.path,
+                        title: note.title,
+                        kind: note.kind,
+                        tags: note.tags,
+                        score: ids.length - i,
+                      ),
+              ],
+              await workerResults,
+              recent: recent,
+              query: query,
+            ),
           ];
         }
       } catch (_) {
@@ -71,8 +81,13 @@ extension _SettingsFlow on _HomeScreenState {
     }
     return [
       ...externalResults,
-      ...await (workerResults ??
-          workspace.searchNotes(query, tag: tag, status: status)),
+      ...mergeKeywordResults(
+        const [],
+        await (workerResults ??
+            workspace.searchNotes(query, tag: tag, status: status)),
+        recent: recent,
+        query: query,
+      ),
     ];
   }
 

@@ -58,8 +58,11 @@ void main() {
     Future<List<String>> mutateTo(String partOf, int seconds) async {
       final target = _note(partOf);
       expect(await controller.mutateNote(path, (_) => target), isTrue);
+      // Search has the written page before the scan does, and not after it.
+      expect(controller.recentWrites.search('body').single.path, path);
       await file.setLastModified(t0.add(Duration(seconds: seconds)));
       await controller.waitForMutationRefresh();
+      expect(controller.recentWrites.search('body'), isEmpty);
       return controller.index!.notesByPath[path]!.partOf;
     }
 

@@ -120,6 +120,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                     searchReady: () =>
                         workspace.searchReady || workspace.index != null,
                     searchRevision: () => workspace.searchRevision,
+                    indexing: () => workspace.indexing,
                     // Checked per query: the controller may finish installing or
                     // indexing while the search screen is open.
                     vectorSearch: (query) async =>

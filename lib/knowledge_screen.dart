@@ -42,6 +42,7 @@ class KnowledgeScreen extends StatefulWidget {
     this.searchState,
     this.searchReady,
     this.searchRevision,
+    this.indexing,
     this.vectorSearch,
     this.resolveMissing,
     this.citedSearch,
@@ -111,6 +112,9 @@ class KnowledgeScreen extends StatefulWidget {
   final Listenable? searchState;
   final bool Function()? searchReady;
   final int Function()? searchRevision;
+
+  /// A scan runs: changes from elsewhere may not be found yet.
+  final bool Function()? indexing;
 
   /// Resolves the given problems (a single tile or a whole group). Returns the
   /// refreshed problem list to redraw when the fix changes the vault, or null
@@ -975,6 +979,11 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               _isSearchReady ? Icons.search_off : Icons.hourglass_top,
             ),
             title: Text(_isSearchReady ? 'No matches' : 'Indexing search…'),
+            subtitle: _isSearchReady && (widget.indexing?.call() ?? false)
+                ? const Text(
+                    'New changes are still being read. More may show soon.',
+                  )
+                : null,
           );
         }
         final result = results[resultIndex];
