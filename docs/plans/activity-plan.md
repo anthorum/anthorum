@@ -3602,7 +3602,7 @@ Andre: "We discussed automatically update android app. Is it possible to do?" Ch
 - [x] AU-UP.2 daily automatic check on start and resume (20 h apart, `vaults.json` `autoUpdate`/`updateCheckedAt`), only on the `org.tylog.tylog` release build; Settings > About: Update automatically switch and Check for updates
 - [x] AU-UP.3 `UpdateAvailableDialog` shared with macOS/Windows, frames `update_available_dialog` (Sheets & Dialogs 54/55) and `settings_about` updated; release workflow publishes `tylog-android.apk.sha256`
 - [x] (stale, closed in the roadmap triage 2026-12-20) AU-UP.4 phone check by Andre: 0.38.9 has no updater, so the first release with it is installed by hand; the release after it is the first one the app offers. `.profiletest` and debug builds never offer updates (other package)
-- [ ] `G8` AU-UP.5 Play Store build (if it comes): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
+- [ ] `G8` AU-UP.5 Play Store build, for GP.1 (planned for 2026-12-23): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
 
 ## Linked references collapsed by default (2026-12-15)
 
@@ -4106,6 +4106,7 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G7` EV.2 Amadora news in its own vault: the bot writes its news items and channels there and reads the decisions back from it; the main vault connects to it read-only, and the news already in the main vault moves over with a backup and a dry run (owner's OK 2026-12-22; after EV.3 works with the contact book)
 - [ ] `G7` EV.4 A second news topic on the same bot: one vault per topic, the bot is an engine that runs several jobs, and News desk is the control room of the chosen topic (own sources, helper sources, feed, decisions) with a topic that can be changed (owner's OK 2026-12-22; after EV.2; which topic: not chosen yet)
 - [ ] `G7` ID.7 Publish to web: pick the notes, tables or board views that are ready, and the app makes a small static website from them, with search, filter, group and sort as in the app's tables; updated on demand or on a schedule. Class materials for students can be public; a contact book holds personal data, so it needs a closed site or each person's consent (owner 2026-12-22, planned after EV.3; GitHub Pages and Hugo suggested, as on anthorum.org (WEB.2); compare existing tools first)
+- [ ] `G8` GP.1 First alpha on Google Play: internal testing with 3 testers the owner knows (owner 2026-12-23, planned for the same day; needs AU-UP.5, a build without the self-updater, and the owner's Google Play developer account)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
 - [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
 
