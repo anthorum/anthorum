@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:anthorum_core/scanner.dart';
+
 /// Which copy the lines of a [ConflictBlock] come from.
 enum ConflictSide { both, local, remote }
 
@@ -41,12 +43,19 @@ const kMaxConflictLinePairs = 4000000;
 /// Lines are compared without their line endings, so a missing last newline
 /// does not make the last line look changed. Copies that differ in nothing but
 /// line endings get those lines as blocks, so either copy can still be chosen.
+///
+/// A task or passage that only one copy has is never split: two of them can
+/// share their first and last line.
 List<ConflictBlock> conflictBlocks(String local, String remote) {
-  final a = _lines(local), b = _lines(remote);
+  final here = identifiedCalls(local), there = identifiedCalls(remote);
+  final a = _units(local, here, there), b = _units(remote, there, here);
   final ids = <String, int>{};
   Int32List number(List<String> lines) => Int32List.fromList([
     for (final line in lines)
-      ids.putIfAbsent(_withoutEnding(line), () => ids.length),
+      ids.putIfAbsent(
+        _withoutEnding(line).replaceAll('\r\n', '\n'),
+        () => ids.length,
+      ),
   ]);
   final x = number(a), y = number(b);
   final out = _BlockBuilder(a, b);
@@ -107,9 +116,15 @@ List<ConflictBlock> conflictBlocks(String local, String remote) {
 /// The text that keeps every block except those whose index is in [unticked].
 ///
 /// With only the blocks of one copy left it is exactly that copy.
+///
+/// [remoteName] is given for a Typst page: what the screen calls the other
+/// side. A header, task or passage both copies have then stays one call
+/// ([mergeCallCopies]): where both changed a value, the other side's is kept in
+/// a comment with that name.
 String mergeConflictBlocks(
   List<ConflictBlock> blocks, {
   Set<int> unticked = const {},
+  String? remoteName,
 }) {
   bool kept(int i) => !unticked.contains(i);
   bool every(ConflictSide side, bool Function(int) test) => [
@@ -127,6 +142,19 @@ String mergeConflictBlocks(
   final newline = blocks.any((b) => b.localText.contains('\r\n'))
       ? '\r\n'
       : '\n';
+  if (remoteName != null) {
+    String copy(String Function(ConflictBlock) text) => [
+      for (var i = 0; i < blocks.length; i++)
+        if (blocks[i].side == ConflictSide.both || kept(i)) text(blocks[i]),
+    ].join();
+    final joined = _joinCalls(
+      copy((block) => block.localText),
+      copy((block) => block.remoteText),
+      remoteName: remoteName,
+      newline: newline,
+    );
+    if (joined != null) return joined;
+  }
   final out = StringBuffer();
   var open = false; // the text so far does not end with a newline
   for (var i = 0; i < blocks.length; i++) {
@@ -145,6 +173,255 @@ String mergeConflictBlocks(
     open = !block.text.endsWith('\n');
   }
   return out.toString();
+}
+
+/// The lines of [text], with those of a call that [others] lacks as one.
+List<String> _units(
+  String text,
+  List<IdentifiedCall> own,
+  List<IdentifiedCall> others,
+) {
+  final keys = {for (final item in others) item.key};
+  final shared = {
+    for (final item in own)
+      if (keys.contains(item.key)) item.call.start,
+  };
+  final out = <String>[];
+  var at = 0;
+  for (final call in locateTypstCalls(text, names: identifiedCallNames)) {
+    final from = _lineStart(text, call.start);
+    if (shared.contains(call.start) || from < at) continue;
+    final to = _lineEnd(text, call.end);
+    out
+      ..addAll(_lines(text.substring(at, from)))
+      ..add(text.substring(from, to));
+    at = to;
+  }
+  return out..addAll(_lines(text.substring(at)));
+}
+
+/// The whole lines of both copies that hold the same calls.
+class _SharedCalls {
+  _SharedCalls(
+    this.localStart,
+    this.localEnd,
+    this.remoteStart,
+    this.remoteEnd,
+  );
+
+  int localStart, localEnd, remoteStart, remoteEnd;
+  final pairs = <(IdentifiedCall, IdentifiedCall)>[];
+}
+
+/// Both copies of a page with every call they share written once, or null when
+/// joining them line by line already does that.
+String? _joinCalls(
+  String local,
+  String remote, {
+  required String remoteName,
+  required String newline,
+}) {
+  final others = {for (final item in identifiedCalls(remote)) item.key: item};
+  var shared = <_SharedCalls>[];
+  for (final item in identifiedCalls(local)) {
+    final other = others[item.key];
+    if (other == null) continue;
+    shared.add(
+      _SharedCalls(
+        _lineStart(local, item.call.start),
+        _lineEnd(local, item.call.end),
+        _lineStart(remote, other.call.start),
+        _lineEnd(remote, other.call.end),
+      )..pairs.add((item, other)),
+    );
+  }
+  // Calls on one line in either copy are handled together.
+  for (var count = -1; count != shared.length;) {
+    count = shared.length;
+    shared = _joinOverlaps(shared, (s) => s.remoteStart, (s) => s.remoteEnd);
+    shared = _joinOverlaps(shared, (s) => s.localStart, (s) => s.localEnd);
+  }
+
+  // The longest run that has the same order in both copies. A call that moved
+  // stays where this device has it.
+  final length = List.filled(shared.length, 1);
+  for (var i = shared.length - 1; i >= 0; i--) {
+    for (var j = i + 1; j < shared.length; j++) {
+      if (shared[j].remoteStart > shared[i].remoteStart) {
+        length[i] = math.max(length[i], length[j] + 1);
+      }
+    }
+  }
+  final inOrder = <_SharedCalls>[];
+  var left = length.fold(0, math.max);
+  for (var i = 0; i < shared.length; i++) {
+    if (length[i] == left &&
+        (inOrder.isEmpty || shared[i].remoteStart > inOrder.last.remoteStart)) {
+      inOrder.add(shared[i]);
+      left--;
+    }
+  }
+  final moved = shared.toSet().difference(inOrder.toSet());
+  if (moved.isEmpty &&
+      shared.every(
+        (s) => _sameLines(
+          local.substring(s.localStart, s.localEnd),
+          remote.substring(s.remoteStart, s.remoteEnd),
+        ),
+      )) {
+    return null;
+  }
+
+  final out = StringBuffer();
+  var open = false; // the text so far does not end with a newline
+  void write(String text) {
+    if (text.isEmpty) return;
+    if (open) out.write(newline);
+    out.write(text);
+    open = !text.endsWith('\n');
+  }
+
+  String joined(_SharedCalls s) =>
+      _joinShared(s, local, remote, remoteName: remoteName, newline: newline);
+
+  // The lines between two shared places, without the calls that moved.
+  void between(int localFrom, int localTo, int remoteFrom, int remoteTo) {
+    final here = StringBuffer(), there = StringBuffer();
+    for (final s in moved) {
+      if (s.localStart < localFrom || s.localStart >= localTo) continue;
+      here.write(local.substring(localFrom, s.localStart));
+      final text = joined(s);
+      here.write(text.endsWith('\n') ? text : '$text$newline');
+      localFrom = s.localEnd;
+    }
+    here.write(local.substring(localFrom, localTo));
+    final gone = moved
+        .where((s) => s.remoteStart >= remoteFrom && s.remoteStart < remoteTo)
+        .toList();
+    gone.sort((a, b) => a.remoteStart.compareTo(b.remoteStart));
+    for (final s in gone) {
+      there.write(remote.substring(remoteFrom, s.remoteStart));
+      remoteFrom = s.remoteEnd;
+    }
+    there.write(remote.substring(remoteFrom, remoteTo));
+    write(mergeConflictBlocks(conflictBlocks('$here', '$there')));
+  }
+
+  var localAt = 0, remoteAt = 0;
+  for (final s in inOrder) {
+    between(localAt, s.localStart, remoteAt, s.remoteStart);
+    write(joined(s));
+    localAt = s.localEnd;
+    remoteAt = s.remoteEnd;
+  }
+  between(localAt, local.length, remoteAt, remote.length);
+  return out.toString();
+}
+
+/// This device's lines of [s] with the other side's calls joined into them.
+String _joinShared(
+  _SharedCalls s,
+  String local,
+  String remote, {
+  required String remoteName,
+  required String newline,
+}) {
+  final here = local.substring(s.localStart, s.localEnd);
+  final there = remote.substring(s.remoteStart, s.remoteEnd);
+  if (_sameLines(here, there)) return here;
+
+  // The lines with a placeholder for every call.
+  String around(String text, int start, Iterable<IdentifiedCall> calls) {
+    final fromEnd = calls.toList()
+      ..sort((a, b) => b.call.start.compareTo(a.call.start));
+    for (final item in fromEnd) {
+      text = text.replaceRange(
+        item.call.start - start,
+        item.call.end - start,
+        '#${item.key}#',
+      );
+    }
+    return text.trimRight();
+  }
+
+  var text = here;
+  final below = <String>[];
+  var sameAround =
+      around(here, s.localStart, s.pairs.map((pair) => pair.$1)) ==
+      around(there, s.remoteStart, s.pairs.map((pair) => pair.$2));
+  if (sameAround) {
+    for (final (item, other) in s.pairs.reversed) {
+      final merged = mergeCallCopies(
+        item.call.source,
+        other.call.source,
+        from: remoteName,
+      );
+      if (merged == null) {
+        sameAround = false;
+        break;
+      }
+      text = text.replaceRange(
+        item.call.start - s.localStart,
+        item.call.end - s.localStart,
+        merged.source,
+      );
+      if (merged.below.isEmpty) continue;
+      below.insertAll(
+        0,
+        // A task on one line is kept whole, ready to be put back.
+        item.key == noteHeaderKey
+            ? merged.below
+            : sourceComment(other.call.source, remoteName),
+      );
+    }
+  }
+  if (!sameAround) {
+    // The lines differ around the calls too: the other copy as a whole.
+    text = here;
+    below
+      ..clear()
+      ..addAll(sourceComment(there.trimRight(), remoteName));
+  }
+  if (below.isEmpty) return text;
+  final indent = RegExp(r'[ \t]*').stringMatch(here)!;
+  final ended = text.endsWith('\n');
+  return [
+    ended ? text : '$text$newline',
+    for (var i = 0; i < below.length; i++)
+      '$indent${below[i]}${ended || i < below.length - 1 ? newline : ''}',
+  ].join();
+}
+
+/// [shared] by [start], with those that overlap put together.
+List<_SharedCalls> _joinOverlaps(
+  List<_SharedCalls> shared,
+  int Function(_SharedCalls) start,
+  int Function(_SharedCalls) end,
+) {
+  final out = <_SharedCalls>[];
+  for (final s in [...shared]..sort((a, b) => start(a).compareTo(start(b)))) {
+    if (out.isEmpty || start(s) >= end(out.last)) {
+      out.add(s);
+      continue;
+    }
+    final last = out.last;
+    last
+      ..localStart = math.min(last.localStart, s.localStart)
+      ..localEnd = math.max(last.localEnd, s.localEnd)
+      ..remoteStart = math.min(last.remoteStart, s.remoteStart)
+      ..remoteEnd = math.max(last.remoteEnd, s.remoteEnd)
+      ..pairs.addAll(s.pairs)
+      ..pairs.sort((a, b) => a.$1.call.start.compareTo(b.$1.call.start));
+  }
+  return out;
+}
+
+int _lineStart(String text, int offset) =>
+    offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
+
+int _lineEnd(String text, int offset) {
+  final at = text.indexOf('\n', offset);
+  return at < 0 ? text.length : at + 1;
 }
 
 /// Whole lines with their endings; the last one may have none.

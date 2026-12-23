@@ -280,6 +280,17 @@ String _appendCallField(
     before--;
   }
   if (before < 0) return callSource;
+  final code = _codeEnd(callSource, close);
+  if (code <= before) {
+    // Comments follow the last field: the new one goes on a line below them.
+    final comments = callSource.substring(code, before + 1);
+    final comma = ',('.contains(callSource[code - 1]) ? '' : ',';
+    return callSource.replaceRange(
+      code,
+      close,
+      '$comma$comments\n  $name: $value,\n',
+    );
+  }
   final previous = callSource[before];
   final multiline = callSource.substring(before + 1, close).contains('\n');
   if (previous == ',') {
@@ -324,6 +335,12 @@ String _appendDictEntry(
     before--;
   }
   if (before < 0) return dict;
+  final code = _codeEnd(dict, close);
+  if (code <= before) {
+    final comments = dict.substring(code, before + 1);
+    final comma = ',('.contains(dict[code - 1]) ? '' : ',';
+    return dict.replaceRange(code, close, '$comma$comments\n    $entry,\n  ');
+  }
   if (dict[before] == '(') {
     return dict.replaceRange(before + 1, close, '$entry,');
   }
@@ -441,7 +458,14 @@ String _setTaskProperty(String callSource, String key, String? rawValue) {
 
 /// Removes one entry from a dictionary literal, collapsing the comma it left.
 String _stripDictEntry(String dict, _DictEntry entry) {
-  final without = dict.replaceRange(entry.start, entry.end, '');
+  // With a comment between two entries the comma it left is next to no other.
+  final comma =
+      dict.contains('//') && entry.end < dict.length && dict[entry.end] == ',';
+  final without = dict.replaceRange(
+    entry.start,
+    comma ? entry.end + 1 : entry.end,
+    '',
+  );
   final cleaned = without
       .replaceAll(RegExp(r',\s*,'), ',')
       .replaceAll(RegExp(r'\(\s*,'), '(');

@@ -1,10 +1,18 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/nextcloud_sync/conflict_merge.dart';
+import 'package:anthorum/nextcloud_sync/page_check.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/storage.dart';
+
+import 'support/temp_dir.dart';
+import 'w48/typst_compile.dart';
 
 /// Lines without their endings; no empty line after the last ending.
 List<String> _lines(String text) {
@@ -48,6 +56,45 @@ void _checkRules(String local, String remote) {
 
 const _local = '= Harbor\n- one\n- tea with Ines\n- last\n';
 const _remote = '= Harbor\n- one\n- lunch with Mara\n- last\n- new here\n';
+
+const _import = '#import "/_system/tylog.typ" as tylog\n';
+
+/// A page whose header has [arguments], one per line.
+String _page(List<String> arguments, [String body = '= Harbor\n']) =>
+    '$_import\n#show: tylog.note.with(\n'
+    '${arguments.map((line) => '  $line\n').join()})\n\n$body';
+
+String _keepBoth(String local, String remote, {String from = 'Nextcloud'}) =>
+    mergeConflictBlocks(conflictBlocks(local, remote), remoteName: from);
+
+/// The argument names directly inside the call [source], in order.
+List<String> _argumentNames(String source) {
+  final code = source.substring(source.indexOf('('));
+  final names = <String>[];
+  var depth = 0;
+  final token = RegExp(
+    r'//[^\n]*|"(?:\\.|[^"\\])*"|[(\[]|[)\]]|([a-z_]+)\s*:|[^]',
+  );
+  for (final match in token.allMatches(code)) {
+    final text = match[0]!;
+    if (text == '(' || text == '[') depth++;
+    if (text == ')' || text == ']') depth--;
+    if (match[1] != null && depth == 1) names.add(match[1]!);
+  }
+  return names;
+}
+
+String _header(String page) =>
+    page.substring(page.indexOf('#show'), noteHeaderEnd(page));
+
+/// A vault with the app's own page helper.
+Future<LocalVaultStorage> _vault() async {
+  final dir = await Directory.systemTemp.createTemp('conflict_merge_');
+  addTearDown(() => deleteTempDir(dir));
+  await Directory('${dir.path}/_system').create();
+  await File('typst/tylog/lib.typ').copy('${dir.path}/_system/tylog.typ');
+  return LocalVaultStorage(dir);
+}
 
 void main() {
   group('conflictBlocks', () {
@@ -143,6 +190,359 @@ void main() {
     });
   });
 
+  group('one page of two', () {
+    test('two titles: the other one is a comment below', () {
+      expect(
+        _keepBoth(
+          _page(['id: "harbor",', 'title: "Harbor",', 'date: none,']),
+          _page(['id: "harbor",', 'title: "Old harbor",', 'date: none,']),
+        ),
+        _page([
+          'id: "harbor",',
+          'title: "Harbor",',
+          '// title: "Old harbor" (from Nextcloud)',
+          'date: none,',
+        ]),
+      );
+    });
+
+    test('the comment has the name the screen uses', () {
+      expect(
+        _keepBoth(
+          _page(['title: "A"']),
+          _page(['title: "B"']),
+          from: "Mara's\nPixel 8",
+        ),
+        _page(['title: "A",', '// title: "B" (from Mara\'s Pixel 8)']),
+      );
+    });
+
+    test('two lists of tags become their union', () {
+      String tags(String local, String remote) {
+        final merged = _keepBoth(
+          _page(['tags: $local,']),
+          _page(['tags: $remote,']),
+        );
+        expect(merged, isNot(contains('//')));
+        return RegExp(r'tags: ([^]*?),\n\)').firstMatch(merged)![1]!;
+      }
+
+      expect(
+        tags('("sea", "work",)', '("work", "boat", "sea", "tea",)'),
+        '("sea", "work", "boat", "tea",)',
+      );
+      expect(tags('("sea", "work")', '("tea",)'), '("sea", "work", "tea",)');
+      expect(tags('()', '("tea",)'), '("tea",)');
+      expect(tags('("sea",)', '()'), '("sea",)');
+      expect(tags('("sea")', '("tea")'), '("sea", "tea",)');
+      expect(
+        tags('(\n    "sea",\n    "work"\n  )', '("tea",)'),
+        '(\n    "sea",\n    "work",\n    "tea",\n  )',
+      );
+    });
+
+    test('arguments only one side added stay arguments', () {
+      expect(
+        _keepBoth(
+          _page(['title: "Harbor"', '// mine']),
+          _page(['title: "Harbor",', 'kind: "place"']),
+        ),
+        _page(['title: "Harbor",', '// mine', 'kind: "place",']),
+      );
+      expect(
+        _keepBoth(
+          _page(['title: "Harbor",', 'date: none,', 'aliases: (),']),
+          _page(['title: "Harbor",', 'kind: "place",', 'aliases: (),']),
+        ),
+        _page([
+          'title: "Harbor",',
+          'date: none,',
+          'kind: "place",',
+          'aliases: (),',
+        ]),
+      );
+      const start = '#show: tylog.note.with(';
+      expect(
+        _keepBoth(
+          '$start id: "a", title: "A")\n',
+          '$start id: "a", date: none, title: "B")\n',
+        ),
+        '$start id: "a", date: none, title: "A")\n'
+        '// title: "B" (from Nextcloud)\n',
+      );
+    });
+
+    test('nested keys', () {
+      expect(
+        _keepBoth(
+          _page(['properties: (', '  "status": "read",', '  "pages": 3', '),']),
+          _page([
+            'properties: (',
+            '  status: "to read",',
+            '  "rating": 4,',
+            '),',
+          ]),
+        ),
+        _page([
+          'properties: (',
+          '  "status": "read",',
+          '  // status: "to read" (from Nextcloud)',
+          '  "pages": 3,',
+          '  "rating": 4,',
+          '),',
+        ]),
+      );
+      expect(
+        _keepBoth(
+          _page(['properties: ("status": "read",),']),
+          _page(['properties: ("status": "to read", "rating": 4,),']),
+        ),
+        _page([
+          'properties: ("status": "read", "rating": 4,),',
+          '// "status": "to read" (from Nextcloud)',
+        ]),
+      );
+    });
+
+    test('a value over several lines, and text that would end a comment', () {
+      expect(
+        _keepBoth(
+          _page(['title: "A",']),
+          _page(['title: "B) */ // \\" \n#panic()\u2028#panic()",']),
+        ),
+        _page([
+          'title: "A",',
+          '// title: "B) */ // \\" ',
+          '// #panic()',
+          '// #panic()" (from Nextcloud)',
+        ]),
+      );
+    });
+
+    test('one task changed on both sides', () {
+      const a = '- #tylog.task(id: "t1", text: "Buy tea", status: "todo")\n';
+      const b = '- #tylog.task(id: "t1", text: "Buy mint", status: "done")\n';
+      expect(
+        _keepBoth('= Day\n$a', '= Day\n$b'),
+        '= Day\n$a// ${b.substring(2, b.length - 1)} (from Nextcloud)\n',
+      );
+      expect(
+        _keepBoth(
+          '#tylog.task(\n  id: "t1",\n  text: "Buy tea",\n)\n',
+          '#tylog.task(\n  id: "t1",\n  text: "Buy mint",\n)\n',
+        ),
+        '#tylog.task(\n  id: "t1",\n  text: "Buy tea",\n'
+        '  // text: "Buy mint" (from Nextcloud)\n)\n',
+      );
+    });
+
+    test('a task that moved is there once', () {
+      const one = '#tylog.task(id: "t1", text: "One")\n';
+      const two = '#tylog.task(id: "t2", text: "Two")\n';
+      const changed = '#tylog.task(id: "t2", text: "Second")\n';
+      final merged = _keepBoth('$one$two', '$changed$one');
+      expect(identifiedCalls(merged).map((item) => item.key), [
+        'task t1',
+        'task t2',
+      ]);
+      expect(merged, contains('// ${changed.trim()} (from Nextcloud)\n'));
+    });
+
+    test('two different tasks both stay', () {
+      const one = '#tylog.task(id: "t1", text: "Same")\n';
+      const two = '#tylog.task(id: "t2", text: "Same")\n';
+      expect(_keepBoth('= Day\n$one', '= Day\n$two'), '= Day\n$one$two');
+      // Over several lines their first and last lines are the same.
+      final here = one.replaceAll(RegExp(r'(?<=\()|(?<=,) |(?=\))'), '\n');
+      final there = two.replaceAll(RegExp(r'(?<=\()|(?<=,) |(?=\))'), '\n');
+      expect(here.split('\n').length, 5);
+      expect(_keepBoth('= Day\n$here', '= Day\n$there'), '= Day\n$here$there');
+    });
+
+    test('ticking one side of a title gives that title, no comment', () {
+      final local = _page(['id: "a",', 'title: "A",', 'date: none,'], 'x\n');
+      final remote = _page(['id: "a",', 'title: "B",', 'date: none,'], 'y\n');
+      final blocks = conflictBlocks(local, remote);
+      String merge(Set<int> unticked) => mergeConflictBlocks(
+        blocks,
+        unticked: unticked,
+        remoteName: 'Nextcloud',
+      );
+      final here = _of(blocks, ConflictSide.local).toList();
+      final there = _of(blocks, ConflictSide.remote).toList();
+      expect(merge({here.first}), remote.replaceFirst('y\n', 'x\ny\n'));
+      expect(merge({there.first}), local.replaceFirst('x\n', 'x\ny\n'));
+      expect(merge(here.toSet()), remote);
+      expect(merge(there.toSet()), local);
+    });
+
+    test('the app still reads and writes a page with such comments', () {
+      final merged = _keepBoth(
+        _page([
+          'id: "a",',
+          'date: none,',
+          'properties: (',
+          '  "status": "read",',
+          '  "pages": 3,',
+          '),',
+          'title: "A"',
+        ]),
+        _page([
+          'id: "a",',
+          'date: "2026-12-10",',
+          'properties: (',
+          '  "status": "to read",',
+          '  "pages": 4,',
+          '),',
+          'title: "B"',
+        ]),
+      );
+      final note = scanNote('notes/a.typ', merged);
+      expect((note.title, note.date), ('A', null));
+      expect(note.properties, {'status': 'read', 'pages': 3});
+      var written = replaceNoteFields(merged, {'kind': '"place"'});
+      written = replaceNoteProperty(written, 'pages', 5);
+      written = replaceNoteProperty(written, 'rating', 4);
+      final after = scanNote('notes/a.typ', written);
+      expect(after.kind, 'place');
+      expect(after.properties, {'status': 'read', 'pages': 5, 'rating': 4});
+      final names = _argumentNames(_header(written));
+      expect(names.toSet().length, names.length);
+      for (final other in ['"B"', '"2026-12-10"', '"to read"', '"pages": 4']) {
+        expect(written, contains(other));
+      }
+    });
+
+    /// A random page with a header and tasks, and the values it holds.
+    (String, List<String>) randomPage(Random random, String side) {
+      final values = <String>[];
+      var count = 0;
+      String string() {
+        final value =
+            '$side${count++}${const ['', ' // x', ' */ )', ' (', ', b: 1', '\\"', '\nnext', '\u2028#x', ' https://a.b/c'][random.nextInt(9)]}';
+        values.addAll(value.split(RegExp('[\n\u2028]')));
+        return '"$value"';
+      }
+
+      String list() {
+        final items = [for (var i = random.nextInt(4); i > 0; i--) string()];
+        return items.isEmpty ? '()' : '(${items.join(', ')},)';
+      }
+
+      String join(List<String> parts, String indent) {
+        final comma = random.nextBool() ? ',' : '';
+        return random.nextBool()
+            ? '(${parts.join(', ')}$comma)'
+            : '(\n$indent  ${parts.join(',\n$indent  ')}$comma\n$indent)';
+      }
+
+      List<String> some(Map<String, String Function()> all) => [
+        for (final entry in all.entries)
+          if (random.nextInt(4) > 0) '${entry.key}: ${entry.value()}',
+      ]..shuffle(random);
+      String dictionary() {
+        final parts = some({'"status"': string, 'rating': string});
+        return parts.isEmpty ? '(:)' : join(parts, '  ');
+      }
+
+      final header = join([
+        'id: "same"',
+        ...some({
+          'title': string,
+          'kind': string,
+          'date': () => random.nextBool() ? 'none' : string(),
+          'tags': list,
+          'properties': dictionary,
+        }),
+      ], '');
+      final tasks = [
+        for (final id in ['t1', 't2', 't3', '$side-own'])
+          if (random.nextInt(4) > 0)
+            '#tylog.task${join([
+              'id: "$id"',
+              'text: ${string()}',
+              ...some({'due': string, 'assignees': list, 'properties': dictionary}),
+            ], '')}\n',
+      ]..shuffle(random);
+      return (
+        '$_import#show: tylog.note.with$header\n= Day\n${tasks.join('- x\n')}',
+        values,
+      );
+    }
+
+    test('random pages: every name once, every value of both sides', () {
+      final random = Random(20261223);
+      for (var i = 0; i < 3000; i++) {
+        final (local, here) = randomPage(random, 'here');
+        final (remote, there) = randomPage(random, 'there');
+        final merged = _keepBoth(local, remote);
+        final reason = '$local\n--- remote\n$remote\n--- merged\n$merged';
+        final calls = identifiedCalls(merged);
+        expect(calls.map((item) => item.key).toSet(), {
+          for (final side in [local, remote])
+            for (final item in identifiedCalls(side)) item.key,
+        }, reason: reason);
+        for (final item in calls) {
+          final names = _argumentNames(item.call.source);
+          expect(names.toSet().length, names.length, reason: reason);
+        }
+        for (final value in [...here, ...there]) {
+          expect(merged, contains(value), reason: reason);
+        }
+        final blocks = conflictBlocks(local, remote);
+        for (final (dropped, side) in [
+          (ConflictSide.remote, local),
+          (ConflictSide.local, remote),
+        ]) {
+          expect(
+            mergeConflictBlocks(
+              blocks,
+              unticked: _of(blocks, dropped),
+              remoteName: 'Nextcloud',
+            ),
+            side,
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    test('random pages open in Typst', () async {
+      final storage = await _vault();
+      final random = Random(12);
+      for (var i = 0; i < 25; i++) {
+        final (local, _) = randomPage(random, 'here');
+        final (remote, _) = randomPage(random, 'there');
+        final merged = _keepBoth(local, remote);
+        expect(
+          await typstReadsPage(storage, 'notes/a.typ', merged),
+          isTrue,
+          reason: '$local\n--- remote\n$remote\n--- merged\n$merged',
+        );
+      }
+    });
+
+    testWidgets('a merged page compiles', (tester) async {
+      final merged = _keepBoth(
+        _page(['title: "A",', 'tags: ("sea",),']),
+        _page(['title: "B",', 'tags: ("tea",),', 'kind: "place"']),
+      );
+      await expectTypstCompiles(tester, merged.substring(_import.length));
+    });
+  });
+
+  test('the page check notices what Typst refuses', () async {
+    final storage = await _vault();
+    Future<bool> reads(String text) =>
+        typstReadsPage(storage, 'notes/Harbor.typ', text);
+    expect(await reads(_page(['title: "A",'])), isTrue);
+    expect(await reads(_page(['title: "A",', 'title: "B",'])), isFalse);
+    expect(await reads('$_import#show: tylog.note.with(title: "A"\n'), isFalse);
+    expect(await reads('$_import#tylog.task(id: "a", id: "b")\n'), isFalse);
+    // A picture that has not synced yet is no reason to refuse.
+    expect(await reads('#image("/assets/map.png")\n'), isTrue);
+  });
+
   group('the conflict screen', () {
     /// Opens the screen; the returned function gives what it popped.
     Future<ConflictDecision? Function()> open(
@@ -153,6 +553,7 @@ void main() {
       int? localBytes = 3000,
       int? remoteBytes = 5000,
       bool remoteExists = true,
+      Future<bool> Function(String text)? readsAsPage,
     }) async {
       ConflictDecision? decision;
       await tester.pumpWidget(
@@ -168,6 +569,7 @@ void main() {
                   localBytes: localBytes,
                   remoteBytes: remoteBytes,
                   remoteExists: remoteExists,
+                  readsAsPage: readsAsPage ?? (_) async => true,
                 ),
               ),
               child: const Text('open'),
@@ -194,6 +596,117 @@ void main() {
       final saved = _lines(result()!.text!);
       expect(saved, containsAll(_lines(_local)));
       expect(saved, containsAll(_lines(_remote)));
+    });
+
+    /// Taps [label] and answers the screen's questions with the real check.
+    Future<ConflictDecision? Function()> openChecked(
+      WidgetTester tester,
+      String local,
+      String remote,
+      List<(String, Completer<bool>)> asked,
+    ) => open(
+      tester,
+      local: local,
+      remote: remote,
+      readsAsPage: (text) {
+        final answer = Completer<bool>();
+        asked.add((text, answer));
+        return answer.future;
+      },
+    );
+
+    Future<void> tapAndCheck(
+      WidgetTester tester,
+      String label,
+      List<(String, Completer<bool>)> asked,
+    ) async {
+      await tester.tap(find.text(label));
+      await tester.pump();
+      while (asked.isNotEmpty) {
+        expect(button(tester).onPressed, isNull);
+        final (text, answer) = asked.removeAt(0);
+        final reads = await tester.runAsync(
+          () async => typstReadsPage(await _vault(), 'notes/Harbor.typ', text),
+        );
+        answer.complete(reads!);
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    final refused = find.textContaining("can't be joined safely");
+
+    testWidgets('Keep both on two titles saves one title and a comment', (
+      tester,
+    ) async {
+      final asked = <(String, Completer<bool>)>[];
+      final result = await openChecked(
+        tester,
+        _page(['title: "Harbor",']),
+        _page(['title: "Old harbor",']),
+        asked,
+      );
+      await tapAndCheck(tester, 'Keep both', asked);
+      expect(result()!.resolution, SyncConflictResolution.merge);
+      final saved = result()!.text!;
+      expect(_argumentNames(_header(saved)), ['title']);
+      expect(saved, contains('\n  title: "Harbor",\n'));
+      expect(saved, contains('// title: "Old harbor" (from Nextcloud)\n'));
+    });
+
+    testWidgets('a result Typst can not read is not saved', (tester) async {
+      final asked = <(String, Completer<bool>)>[];
+      final result = await openChecked(
+        tester,
+        '= Harbor\n#[one\n]\n',
+        '= Harbor\n#[two\n]\n',
+        asked,
+      );
+      await tapAndCheck(tester, 'Keep both', asked);
+      expect(refused, findsOneWidget);
+      expect(find.byType(SyncConflictDialog), findsOneWidget);
+      expect(result(), isNull);
+      expect(button(tester).onPressed, isNull);
+      // Keeping one side is still possible.
+      await tester.tap(find.text('#[two'));
+      await tester.pumpAndSettle();
+      expect(refused, findsNothing);
+      await tapAndCheck(tester, 'Save this version', asked);
+      expect(result()!.resolution, SyncConflictResolution.keepLocal);
+    });
+
+    testWidgets('edited text is checked too', (tester) async {
+      final asked = <(String, Completer<bool>)>[];
+      final result = await openChecked(tester, _local, _remote, asked);
+      await tester.tap(find.text('Edit the text myself'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField),
+        _page(['title: "A",', 'title: "B",']),
+      );
+      await tester.pumpAndSettle();
+      await tapAndCheck(tester, 'Save this version', asked);
+      expect(refused, findsOneWidget);
+      expect(result(), isNull);
+      await tester.enterText(find.byType(TextField), _page(['title: "A",']));
+      await tester.pumpAndSettle();
+      expect(refused, findsNothing);
+      await tapAndCheck(tester, 'Save this version', asked);
+      expect(result()!.text, _page(['title: "A",']));
+    });
+
+    testWidgets('a page that was unreadable before can be saved', (
+      tester,
+    ) async {
+      final asked = <(String, Completer<bool>)>[];
+      final result = await openChecked(
+        tester,
+        '= Harbor\n#[one\n',
+        '= Harbor\ntwo\n',
+        asked,
+      );
+      await tapAndCheck(tester, 'Keep both', asked);
+      expect(result()!.text, '= Harbor\n#[one\ntwo\n');
     });
 
     testWidgets('an unticked block is left out', (tester) async {
