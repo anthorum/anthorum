@@ -101,6 +101,28 @@ void main() {
     expect(find.text('Undo'), findsOneWidget);
   });
 
+  testWidgets('an edit is saved when the app goes out of view', (tester) async {
+    final state = await _open(tester);
+    await tester.tap(find.text('mara@x.org'));
+    await tester.pumpAndSettle();
+    // Still being typed: the text is not handed over yet.
+    await tester.enterText(find.byKey(const Key('property-edit')), 'm@x.org');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(state.source.saves, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    await tester.pump();
+    expect(state.source.saves.single.edited[0], ['Mara', 'm@x.org', 'Engineer', 'Team A']);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(state.source.saves, hasLength(1));
+  });
+
   testWidgets('no change does not save and action snack expires', (tester) async {
     final state = await _open(tester);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();

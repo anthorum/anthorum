@@ -183,9 +183,25 @@ class _PeekState extends State<_Peek> {
   bool _busy = false;
   Future<void>? _pendingCommit;
 
+  /// The phone may close the app while it is out of view: the sheet keeps a
+  /// changed record then, not only when it closes. A new row waits: it is not
+  /// finished yet.
+  late final _lifecycle = AppLifecycleListener(
+    onHide: () {
+      if (_loadedRow >= 0 && !_closingCommitted) unawaited(_commitOnClose());
+    },
+  );
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _lifecycle;
     _loadedRow = widget.row;
     final data = _opened = widget.controller.data!;
     // A negative row is a new, empty draft that is added on close.
