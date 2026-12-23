@@ -204,6 +204,15 @@ extension _KnowledgeFlow on _HomeScreenState {
               ),
       ),
     );
+    void close() {
+      if (!route.isActive) return;
+      ++_destinationGeneration;
+      primaryDestination = previousDestination;
+      _rememberView(knowledge: initialView, searchQuery: initialQuery);
+      navigator.removeRoute(route);
+    }
+
+    if (initialView == KnowledgeView.search) _closeSearch = close;
     final closed = navigator.push<void>(route);
     bool current() =>
         mounted && generation == _destinationGeneration && vault == v;
@@ -225,6 +234,7 @@ extension _KnowledgeFlow on _HomeScreenState {
 
     unawaited(prepare());
     await closed;
+    if (_closeSearch == close) _closeSearch = null;
     // Ignore late storage completions once this route has closed.
     if (current()) {
       ++_destinationGeneration;
