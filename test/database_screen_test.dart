@@ -7,11 +7,11 @@ import 'package:anthorum/table/table_grid.dart';
 import 'package:anthorum/widgets/ds/app_empty_state.dart';
 import 'package:anthorum/widgets/ds/app_search_field.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
-import 'package:anthorum/widgets/ds/property_field.dart';
 import 'package:anthorum/widgets/ds/record_card.dart';
 import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import 'support/choose_layout.dart';
 
 class _Source implements TableSource {
   _Source({this.initial, this.failLoad = false});
@@ -121,18 +121,28 @@ void main() {
     expect(find.byKey(const Key('database-more')), findsOneWidget);
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.byTooltip('More'), findsOneWidget);
-    expect(find.byIcon(Icons.people), findsOneWidget);
-    expect(tester.widget<Icon>(find.byIcon(Icons.people)).color,
-        Theme.of(tester.element(find.byIcon(Icons.people))).colorScheme.primary);
+    // The header's icon; every row's avatar shows the kind's icon too.
+    final kindIcon = find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == Icons.people && w.size == null);
+    expect(kindIcon, findsOneWidget);
+    expect(tester.widget<Icon>(kindIcon).color,
+        Theme.of(tester.element(kindIcon)).colorScheme.primary);
   });
 
-  testWidgets('cards show the first four fields and editable empty fields', (tester) async {
+  testWidgets('a row shows two filled fields; the record has all and + add', (tester) async {
     final state = await _loaded();
     await _pump(tester, state.controller);
-    expect(find.byType(RecordCard), findsNWidgets(6));
+    expect(find.byType(RecordRow), findsNWidgets(6));
     expect(find.byKey(const Key('record-card-0')), findsOneWidget);
     expect(find.text('Tags'), findsNothing);
-    expect(find.text('+ add'), findsNWidgets(3));
+    expect(find.text('+ add'), findsNothing);
+    expect(find.text('ana@example.org · Engineer'), findsOneWidget);
+    // Dee has no role: the next filled field takes its place.
+    expect(find.text('dee@example.org · Lab'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('record-card-3')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(AppSheet), matching: find.text('+ add')),
+        findsWidgets);
   });
 
   testWidgets('a view with fields uses exactly those fields', (tester) async {
@@ -141,8 +151,8 @@ void main() {
       id: 'compact', name: 'Compact', fields: ['Email', 'Part of'],
     ));
     await _pump(tester, state.controller);
-    final card = tester.widget<RecordCard>(find.byKey(const Key('record-card-0')));
-    expect(card.fields.map((field) => field.column.name), ['Email', 'Part of']);
+    final row = tester.widget<RecordRow>(find.byKey(const Key('record-card-0')));
+    expect(row.line, 'ana@example.org · Group A');
   });
 
   testWidgets('screen has one vertical scrollable', (tester) async {
@@ -152,20 +162,22 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('layout switch toggles Cards and Table without persisting', (tester) async {
+  testWidgets('the Display sheet toggles Cards and Table without persisting', (tester) async {
     final state = await _loaded();
     await _pump(tester, state.controller);
+    expect(find.byType(SegmentedButton<ViewLayout>), findsNothing);
+    await openDisplayByIcon(tester);
     final segmented = tester.widget<SegmentedButton<ViewLayout>>(find.byType(SegmentedButton<ViewLayout>));
     expect(segmented.segments.map((s) => s.label).whereType<Text>().map((t) => t.data),
         ['Cards', 'Table', 'Board']);
     expect(segmented.selected, {ViewLayout.cards});
-    await tester.tap(find.text('Table'));
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
+    await chooseLayout(tester, 'Table');
     expect(find.byType(TableGrid), findsOneWidget);
-    expect(find.byType(RecordCard), findsNothing);
-    await tester.tap(find.text('Cards'));
-    await tester.pumpAndSettle();
-    expect(find.byType(RecordCard), findsNWidgets(6));
+    expect(find.byType(RecordRow), findsNothing);
+    await chooseLayout(tester, 'Cards');
+    expect(find.byType(RecordRow), findsNWidgets(6));
   });
 
   testWidgets('view chips filter records without writing the view store', (tester) async {
@@ -189,7 +201,7 @@ void main() {
     await tester.tap(find.byKey(const Key('database-chip-engineers')));
     await tester.pumpAndSettle();
     expect(state.controller.view.toJson(), views.views[1].toJson());
-    expect(find.byType(RecordCard), findsNWidgets(2));
+    expect(find.byType(RecordRow), findsNWidgets(2));
     expect(storage.text, before);
     expect(storage.writes, 1);
   });
@@ -204,7 +216,7 @@ void main() {
         w is TextField && w.decoration?.hintText == 'Search records'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'ana');
     await tester.pumpAndSettle();
-    expect(find.byType(RecordCard), findsOneWidget);
+    expect(find.byType(RecordRow), findsOneWidget);
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
     expect(find.byType(AppSearchField), findsOneWidget);
@@ -246,34 +258,22 @@ void main() {
     expect(find.text(notice), findsOneWidget);
     // Read-only columns draw their own lock, so check the flag per card.
     expect([for (var i = 0; i < 6; i++)
-      tester.widget<RecordCard>(find.byKey(Key('record-card-$i'))).locked],
+      tester.widget<RecordRow>(find.byKey(Key('record-card-$i'))).locked],
         [false, false, true, false, false, false]);
     expect(find.descendant(of: find.byKey(const Key('record-card-2')),
         matching: find.byIcon(Icons.lock)), findsWidgets);
   });
 
-  testWidgets('Part of rows have no lock while locked cards lock their title', (tester) async {
+  testWidgets('only the locked row has a lock, one of it', (tester) async {
     final state = await _loaded(data: _people(lockedRows: const {2: 'pack'}));
     await _pump(tester, state.controller);
 
     for (var i = 0; i < 6; i++) {
-      final card = find.byKey(Key('record-card-$i'));
-      final partOf = find.descendant(
-        of: card,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is PropertyField && widget.column.name == 'Part of',
-        ),
+      expect(
+        find.descendant(of: find.byKey(Key('record-card-$i')), matching: find.byIcon(Icons.lock)),
+        i == 2 ? findsOneWidget : findsNothing,
       );
-      expect(find.descendant(of: partOf, matching: find.byIcon(Icons.lock)), findsNothing);
     }
-
-    final lockedCard = find.byKey(const Key('record-card-2'));
-    final titleRow = find.ancestor(
-      of: find.descendant(of: lockedCard, matching: find.text('Cal')),
-      matching: find.byType(Row),
-    ).first;
-    expect(find.descendant(of: titleRow, matching: find.byIcon(Icons.lock)), findsOneWidget);
-    expect(find.descendant(of: lockedCard, matching: find.byIcon(Icons.lock)), findsOneWidget);
   });
 
   testWidgets('loading, empty and failed states have the required content', (tester) async {

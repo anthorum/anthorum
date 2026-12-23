@@ -1,5 +1,5 @@
 {
- "name": "Family tree table · Dark",
+ "name": "Family tree table \u00b7 Dark",
  "page": "Main pages",
  "mode": "dark",
  "source": "lib/widgets/family_table.dart + lib/table/database_screen.dart",
@@ -8,35 +8,11 @@
   {
    "t": "appbar",
    "leading": "arrow_back",
-   "v": "Reed Ann family tree · 9",
+   "v": "Reed Ann family tree \u00b7 9",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_week"
-     ],
-     "sel": 1,
-     "w": "fill"
-    }
    ]
   },
   {
@@ -65,7 +41,7 @@
      "c": [
       {
        "t": "text",
-       "v": "All · 9",
+       "v": "All \u00b7 9",
        "style": "labelLarge",
        "color": "onSecondaryContainer",
        "w": "hug"
@@ -86,7 +62,7 @@
      "c": [
       {
        "t": "text",
-       "v": "No birth year · 1",
+       "v": "No birth year \u00b7 1",
        "style": "labelLarge",
        "color": "onSurfaceVariant",
        "w": "hug"
@@ -107,7 +83,7 @@
      "c": [
       {
        "t": "text",
-       "v": "No parents · 4",
+       "v": "No parents \u00b7 4",
        "style": "labelLarge",
        "color": "onSurfaceVariant",
        "w": "hug"
@@ -231,7 +207,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Grandparents · 1",
+       "v": "Grandparents \u00b7 1",
        "style": "labelLarge",
        "color": "onSurface",
        "w": "fill",
@@ -329,7 +305,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Parents · 4",
+       "v": "Parents \u00b7 4",
        "style": "labelLarge",
        "color": "onSurface",
        "w": "fill",
@@ -646,7 +622,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Own generation · 3",
+       "v": "Own generation \u00b7 3",
        "style": "labelLarge",
        "color": "onSurface",
        "w": "fill",
@@ -896,7 +872,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Children · 1",
+       "v": "Children \u00b7 1",
        "style": "labelLarge",
        "color": "onSurface",
        "w": "fill",

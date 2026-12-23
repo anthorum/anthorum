@@ -260,13 +260,13 @@ void main() {
 
     await tester.tap(missing);
     await tester.pumpAndSettle();
-    expect(find.byType(RecordCard), findsNWidgets(2));
+    expect(find.byType(RecordRow), findsNWidgets(2));
     expect(tester.widget<LibraryFilterChip>(missing).selected, isTrue);
     expect(tester.widget<LibraryFilterChip>(all).selected, isFalse);
 
     await tester.tap(missing);
     await tester.pumpAndSettle();
-    expect(find.byType(RecordCard), findsNWidgets(3));
+    expect(find.byType(RecordRow), findsNWidgets(3));
   });
 
   testWidgets('All and a saved view clear the automatic filter', (

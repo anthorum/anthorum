@@ -330,13 +330,20 @@ read-only for now and keep their type icon. `RecordCard` and `RecordProperties` 
 empty and cannot be edited (`hidesEmptyField`). Provide `lockedReason` for a tooltip. Set `interactive: false` to
 leave taps to a parent; omitting `onChanged` also disables editing.
 
+### `RecordRow` and `RecordAvatar`
+`RecordRow` is one record in a list, 56 to 72 dp high: a round picture, the title in one line (`bodyLarge`) and
+under it `recordLine`, the first two filled fields of those chosen in Display, joined by " · " without their
+names. Empty fields say nothing and there is no "+ add": the record a tap opens has every field. The list draws
+a divider between rows. `selected` fills the row with `secondaryContainer` and shows a checkbox in the
+picture's place; `locked` shows a lock at the end and `onSurfaceVariant` text. `RecordAvatar` is the picture:
+initials for people, else the kind's icon. A list of records is at most `kListMaxWidth` (840) wide, centred;
+Table and Board use the whole width. Cards, Table and Board are chosen in the Display sheet, behind the
+layout icon in the app bar.
+
 ### `RecordCard`
-`RecordCard` is one flat record in a list (style B): a `titleMedium` title and
-one non-interactive `PropertyField` per field, with no outline or elevation.
-The list draws the hairline between records. Taps and long presses go to the
-whole card. `selected` fills the background with `primaryContainer` and shows a
-checked checkbox before the title; `locked` shows a lock beside the title,
-one lock (rows set `showLock: false`) and `onSurfaceVariant` text.
+`RecordCard` is one record on a Board: a `titleMedium` title and one non-interactive `PropertyField` per
+field. The column outlines it. Taps and long presses go to the whole card; `locked` shows a lock beside the
+title, one lock (rows set `showLock: false`) and `onSurfaceVariant` text.
 
 ### `RecordProperties`
 `RecordProperties` is the property list of one record, used by the peek sheet

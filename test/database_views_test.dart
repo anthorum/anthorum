@@ -248,10 +248,14 @@ void main() {
     expect(controller.view.fields, ['Role', 'Age']);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    final card = tester.widget<RecordCard>(
+    final row = tester.widget<RecordRow>(
       find.byKey(const Key('record-card-0')),
     );
-    expect(card.fields.map((field) => field.column.name), ['Role', 'Age']);
+    final data = controller.data!;
+    expect(row.line, [
+      for (final name in ['Role', 'Age'])
+        data.rows[0][data.columns.indexWhere((c) => c.name == name)],
+    ].where((v) => v.isNotEmpty).join(' · '));
   });
 
   testWidgets('save button is absent without callback', (tester) async {

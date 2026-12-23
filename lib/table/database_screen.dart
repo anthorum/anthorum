@@ -634,22 +634,30 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     }
   }
 
-  Widget _card(TableData data, List<TableColumn> cols, int row) => RecordCard(
+  Widget _card(TableData data, List<TableColumn> cols, int row) => RecordRow(
     key: Key('record-card-$row'),
     label: data.fixedRows[row],
     title: data.rows[row].first,
-    fields: [
+    line: recordLine([
       for (final col in cols)
         (column: col, value: data.rows[row][data.columns.indexOf(col)]),
-    ],
+    ]),
+    leading: _avatar(data.rows[row].first, row),
     locked: data.isLocked(row),
     onTap: () => _peek(row),
-    // Kind cards stay inert: without a handler a long press falls through to onTap.
+    // Kind rows stay inert: without a handler a long press falls through to onTap.
     onLongPress: data.fixedColumns
         ? () {}
         : () =>
               _copyRow([for (final c in data.columns) c.name], data.rows[row]),
   );
+
+  Widget _avatar(String title, int row) =>
+      widget.rowPicture?.call(row) ??
+      RecordAvatar(
+        icon: widget.icon,
+        name: widget.kind == 'person' ? title : '',
+      );
 
   bool get _canNew =>
       (widget.onNew != null || _fileTable) && !(_c.data?.readOnly ?? true);
@@ -689,30 +697,6 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     );
   }
 
-  Widget _layoutSwitch({bool full = false}) => SegmentedButton<ViewLayout>(
-    showSelectedIcon: false,
-    expandedInsets: full ? EdgeInsets.zero : null,
-    segments: const [
-      ButtonSegment(
-        value: ViewLayout.cards,
-        icon: Icon(Icons.view_agenda),
-        label: Text('Cards'),
-      ),
-      ButtonSegment(
-        value: ViewLayout.table,
-        icon: Icon(Icons.table_chart),
-        label: Text('Table'),
-      ),
-      ButtonSegment(
-        value: ViewLayout.board,
-        icon: Icon(Icons.view_week),
-        label: Text('Board'),
-      ),
-    ],
-    selected: {_layout},
-    onSelectionChanged: (s) => _setLayout(s.first),
-  );
-
   Widget _header(ThemeData theme) => Padding(
     // With a back button the row sits like the shell's bar (buttons kSpace4
     // from the edges), which also leaves a narrow phone room for the title.
@@ -724,8 +708,14 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       children: [
         if (widget.leading != null)
           SizedBox.square(dimension: kMinTapTarget, child: widget.leading),
-        Icon(widget.icon, color: theme.colorScheme.primary),
-        const SizedBox(width: kSpace8),
+        // On a phone the back button, or the longer "12 of 89", leaves no
+        // room for it next to the three actions; every row carries the
+        // kind's picture anyway.
+        if (MediaQuery.sizeOf(context).width >= 600 ||
+            (widget.leading == null && _shownCount == _recordCount)) ...[
+          Icon(widget.icon, color: theme.colorScheme.primary),
+          const SizedBox(width: kSpace8),
+        ],
         // On a narrow phone the title gives way; the count stays whole.
         Expanded(
           child: Row(
@@ -758,6 +748,13 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           icon: const Icon(Icons.search),
           onPressed: _toggleSearch,
         ),
+        // Cards, Table or Board is chosen here.
+        IconButton(
+          key: const Key('database-display'),
+          tooltip: 'Display',
+          icon: const Icon(Icons.tune),
+          onPressed: _display,
+        ),
         PopupMenuButton<String>(
           key: const Key('database-more'),
           tooltip: 'More',
@@ -784,9 +781,36 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             const PopupMenuItem(value: 'refresh', child: Text('Refresh')),
           ],
         ),
+        // A wide table has its own control row, with New at its end.
+        if (_wide && _layout != ViewLayout.table && _canNew)
+          Padding(
+            padding: const EdgeInsets.only(left: kSpace8, right: kSpace12),
+            child: _newButton(),
+          ),
       ],
     ),
   );
+
+  Widget _newButton() => FilledButton.icon(
+    key: const Key('database-new'),
+    style: FilledButton.styleFrom(minimumSize: const Size(0, kMinTapTarget)),
+    onPressed: widget.onNew ?? _newRow,
+    icon: const Icon(Icons.add),
+    label: const Text('New'),
+  );
+
+  /// The list of records, and what stands above it, keep a readable width in
+  /// a wide window; a table and a board use all of it.
+  Widget _narrow(Widget child) =>
+      widget.list != null || _layout != ViewLayout.cards
+      ? child
+      : Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kListMaxWidth),
+            child: child,
+          ),
+        );
 
   /// "All" alone is not worth a row; chips appear with the first saved view.
   bool get _hasSavedViews =>
@@ -1144,77 +1168,57 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         ] else
           _header(theme),
         if (_searching)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-            child: AppSearchField(
-              hintText: 'Search records',
-              controller: _search,
-              autofocus: true,
-              onChanged: _c.setSearch,
+          _narrow(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: kSpace16),
+              child: AppSearchField(
+                hintText: 'Search records',
+                controller: _search,
+                autofocus: true,
+                onChanged: _c.setSearch,
+              ),
             ),
           ),
-        if (list != null)
-          const SizedBox.shrink()
-        else if (_wide)
+        if (list == null && _wide && _layout == ViewLayout.table)
           Padding(
             key: const Key('database-toolbar'),
             padding: const EdgeInsets.all(kSpace16),
             child: Row(
               children: [
-                _layoutSwitch(),
                 const Spacer(),
-                if (_layout == ViewLayout.table) ...[
-                  Text(
-                    'Row height',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                Text(
+                  'Row height',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: kSpace12),
-                  SegmentedButton<int>(
-                    key: const Key('header-row-lines'),
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 1, label: Text('1 line')),
-                      ButtonSegment(value: 2, label: Text('2 lines')),
-                      ButtonSegment(value: 3, label: Text('3 lines')),
-                    ],
-                    selected: {rowLinesOf(_c.view)},
-                    onSelectionChanged: (s) {
-                      _c.setView(viewWith(_c.view, rowLines: s.first));
-                      widget.onViewChanged?.call(
-                        viewWith(_c.view, layout: _layout),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: kSpace16),
-                ],
-                if (_canNew)
-                  FilledButton.icon(
-                    key: const Key('database-new'),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, kMinTapTarget),
-                    ),
-                    onPressed: widget.onNew ?? _newRow,
-                    icon: const Icon(Icons.add),
-                    label: const Text('New'),
-                  ),
+                ),
+                const SizedBox(width: kSpace12),
+                SegmentedButton<int>(
+                  key: const Key('header-row-lines'),
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 1, label: Text('1 line')),
+                    ButtonSegment(value: 2, label: Text('2 lines')),
+                    ButtonSegment(value: 3, label: Text('3 lines')),
+                  ],
+                  selected: {rowLinesOf(_c.view)},
+                  onSelectionChanged: (s) {
+                    _c.setView(viewWith(_c.view, rowLines: s.first));
+                    widget.onViewChanged?.call(
+                      viewWith(_c.view, layout: _layout),
+                    );
+                  },
+                ),
+                const SizedBox(width: kSpace16),
+                if (_canNew) _newButton(),
               ],
             ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: kSpace16,
-              vertical: kSpace8,
-            ),
-            child: _layoutSwitch(full: true),
           ),
         AnimatedSize(
           duration: kMotionStatus,
           alignment: Alignment.topCenter,
           child: list == null && _hasSavedViews
-              ? _chips()
+              ? _narrow(_chips())
               : const SizedBox.shrink(),
         ),
         AnimatedSize(
@@ -1223,7 +1227,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           child: _lockLine(theme, data),
         ),
         // The frames put the notice above cards and boards, below a table.
-        if (data.notice != null && _layout != ViewLayout.table) notice,
+        if (data.notice != null && _layout != ViewLayout.table) _narrow(notice),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1286,7 +1290,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                             ? (column) => showColumnMenu(context, _c, column)
                             : null,
                       )
-                    : _list(data),
+                    : _narrow(_list(data)),
               ),
               // Beside the records and under the header rows, as in the
               // frame `db_people_grid_desktop`.

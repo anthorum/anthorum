@@ -24,7 +24,8 @@ flows:
     verb: view
     why: "a person wants the desk as cards, a table or a board depending on what they are doing"
     expect: "Table"
-    on: [news_peek]
+    # Behind the layout icon in the app bar, in the Display sheet of every list.
+    on: [db_display_sheet]
   - id: NEWS-SCOPE
     verb: scope
     why: "a story is tied to the channel that found it; the screen must say which"

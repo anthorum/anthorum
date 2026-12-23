@@ -46,7 +46,8 @@ List<QuickFilter> visibleQuickFilters(
   Set<String> hidden,
 ) => [
   for (final filter in all)
-    if (!hidden.contains(filter.id)) filter,
+    // A chip that would show nothing is not offered.
+    if (filter.count > 0 && !hidden.contains(filter.id)) filter,
 ];
 
 /// The chips for [data]: "Recent" first when at least one row changed in the

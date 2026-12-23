@@ -328,7 +328,7 @@ void main() {
     expect(find.text('First'), findsNothing);
     expect(
       find.descendant(
-        of: find.byType(RecordCard),
+        of: find.byType(RecordRow),
         matching: find.text('Second'),
       ),
       findsOneWidget,

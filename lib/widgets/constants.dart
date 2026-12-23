@@ -160,6 +160,9 @@ const kSnackAboveFab = kFabClearance;
 const kSidePeekMinWidth = 840.0;
 const kSidePeekWidth = 360.0;
 
+/// The widest a list of records gets; a wider window centres it.
+const kListMaxWidth = 840.0;
+
 /// A Board column of a database: every column is this wide.
 const kBoardColumnWidth = 260.0;
 
