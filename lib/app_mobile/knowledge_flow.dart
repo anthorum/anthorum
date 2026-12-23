@@ -97,13 +97,14 @@ extension _KnowledgeFlow on _HomeScreenState {
                     onSetTaskField: _setTaskField,
                     initialView: initialView,
                     initialQuery: initialQuery ?? '',
-                    // Opened from a Library tab: the same tab stays chosen.
+                    // Keep the Library kind when Search supports it.
                     initialKind: previousDestination == 2
                         ? switch (_libraryTab) {
                             0 => 'Notes',
                             1 => 'Articles',
                             2 => 'Screenshots',
                             3 => 'Tasks',
+                            5 => 'Audio',
                             _ => null,
                           }
                         : null,

@@ -175,6 +175,14 @@ card. The view is kept per device under `list.<name>.view`; saved views sync in
 `_system/databases/list-<name>.views.json`. Examples: `screenshot_list.dart`,
 `audio_shelf.dart`, `task_list.dart`.
 
+### `KindMenu` and `KindRow`
+Library and Search put the selected kind in `titleMedium` with a down arrow
+under the app bar. `KindMenu` opens a content-width `MenuAnchor` with an icon
+for each kind and a check on the current one. `KindRow` keeps the list controls
+at the end of that row within `kListMaxWidth`. Filter chips follow below.
+The floating button runs the first action for the kind. Other creation actions
+live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
+
 ### `LibraryToolbar` and `LibraryFilterChip`
 `AppSearchField`, optional trailing sort and group buttons, and one scrolling
 chip row, for a page that is not a list of content. A list uses `ContentList`.
@@ -258,7 +266,7 @@ unfinished filter changes nothing.
 | `InputChip` | A value the user added and can remove (tags, aliases). |
 | `ActionChip` | Runs a one-off action. |
 | `Chip` | A read-only label. |
-| `LibraryFilterChip` | The filter row of a Library tab. |
+| `LibraryFilterChip` | The filter row of a Library list. |
 | `PropertySelectChip` | A single-value property picked from a menu (article status). |
 
 Compact layout: show content, not UI. Controls that belong to a list (Save,

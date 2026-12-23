@@ -1,0 +1,223 @@
+{
+ "name": "Library kind menu · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/ds/kind_menu.dart",
+ "slot": 145,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Library",
+   "actions": [
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s4",
+   "c": [
+    {
+     "t": "text",
+     "v": "Audio",
+     "style": "titleMedium",
+     "w": "hug"
+    },
+    {
+     "t": "icon",
+     "v": "arrow_drop_down"
+    },
+    {
+     "t": "box",
+     "bg": "none",
+     "w": "fill",
+     "h": 1
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": true,
+       "count": 3
+      },
+      {
+       "t": "chip",
+       "v": "December 2026",
+       "sel": false,
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "c": [
+    {
+     "t": "tile",
+     "lead": "graphic_eq",
+     "title": "Interview with the baker",
+     "sub": "12:34",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "graphic_eq",
+     "title": "Idea for the garden",
+     "sub": "01:05",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "graphic_eq",
+     "title": "Choir practice",
+     "sub": "30:30",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
+    }
+   ]
+  }
+ ],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 8,
+   "y": 128,
+   "node": {
+    "t": "col",
+    "w": 208,
+    "bg": "surfaceContainer",
+    "radius": "extraSmall",
+    "pad": [
+     "s8",
+     0
+    ],
+    "c": [
+     {
+      "t": "tile",
+      "lead": "description_outlined",
+      "title": "Notes",
+      "trail": [],
+      "h": "tap"
+     },
+     {
+      "t": "tile",
+      "lead": "article_outlined",
+      "title": "Articles",
+      "trail": [],
+      "h": "tap"
+     },
+     {
+      "t": "tile",
+      "lead": "screenshot_outlined",
+      "title": "Screenshots",
+      "trail": [],
+      "h": "tap"
+     },
+     {
+      "t": "tile",
+      "lead": "checklist",
+      "title": "Tasks",
+      "trail": [],
+      "h": "tap"
+     },
+     {
+      "t": "tile",
+      "lead": "calendar_month_outlined",
+      "title": "Calendar",
+      "trail": [],
+      "h": "tap"
+     },
+     {
+      "t": "tile",
+      "lead": "graphic_eq",
+      "title": "Audio",
+      "trail": [
+       "check"
+      ],
+      "h": "tap"
+     },
+     {
+      "t": "tile",
+      "lead": "dashboard_outlined",
+      "title": "Boards",
+      "trail": [],
+      "h": "tap"
+     }
+    ]
+   }
+  },
+  {
+   "x": 208,
+   "y": 728,
+   "node": {
+    "t": "fab",
+    "icon": "mic",
+    "v": "Record"
+   }
+  }
+ ]
+}

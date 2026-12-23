@@ -27,7 +27,6 @@ class ArticleList extends StatelessWidget {
     required this.onSetReadStatus,
     required this.onSetRelevance,
     required this.onDelete,
-    required this.onImport,
     this.jobs = const [],
     this.noteToCluster = const {},
     this.imageResolver,
@@ -51,7 +50,6 @@ class ArticleList extends StatelessWidget {
   final Future<void> Function(NoteRef note, String status) onSetReadStatus;
   final Future<void> Function(NoteRef note, String relevance) onSetRelevance;
   final Future<void> Function(NoteRef note) onDelete;
-  final Future<void> Function() onImport;
   final List<ArticleJob> jobs;
   final Map<String, String> noteToCluster;
   final Future<Uint8List?> Function(String)? imageResolver;
@@ -245,13 +243,6 @@ class ArticleList extends StatelessWidget {
       cardOf: _card,
       pictureOf: _picture,
       actionsOf: _actions,
-      addActions: [
-        ListAction(
-          'Import Markdown articles',
-          Icons.file_upload_outlined,
-          () => unawaited(onImport()),
-        ),
-      ],
       top: [
         for (final job in jobs)
           ListTile(
@@ -269,7 +260,7 @@ class ArticleList extends StatelessWidget {
         ?resume,
       ],
       emptyTitle: 'No articles yet',
-      emptyHint: 'Import an article to get started.',
+      emptyHint: 'Links you save show here as articles.',
       loading: loading,
       storage: storage,
       prefs: prefs,

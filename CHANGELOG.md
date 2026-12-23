@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- In Library, tap the current list name to switch lists. The floating button now adds the kind of item you’re viewing.
 - One list for everything in the Library: screenshots, audio, articles, notes, people and other pages, and tasks now work the same way. Each has cards and a table, one row with a view menu, search, filter chips and "Filter and group", saved views, and a small picture. The chosen view is kept per device, saved views sync. Hold a card or a row for its actions (right click on a computer).
 - Screenshots: a table next to the picture cards, with status, date and month as columns; sort, group and save views.
 - Audio: cards and a table, grouped by month, with date, length in minutes, recording app and tags as columns.

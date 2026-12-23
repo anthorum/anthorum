@@ -52,7 +52,10 @@ ColorScheme anthorumColorScheme(Brightness brightness) =>
         ),
       )
     : applyTokenPalette(
-        ColorScheme.fromSeed(seedColor: kSeedColor, brightness: Brightness.dark),
+        ColorScheme.fromSeed(
+          seedColor: kSeedColor,
+          brightness: Brightness.dark,
+        ),
       );
 
 /// App component defaults; unspecified properties retain Material 3 defaults.
@@ -160,8 +163,15 @@ const kSnackAboveFab = kFabClearance;
 const kSidePeekMinWidth = 840.0;
 const kSidePeekWidth = 360.0;
 
-/// The widest a list of records gets; a wider window centres it.
+/// The widest a list of rows gets: on a wide window its rows, its chips and
+/// the row with the kind's name end here. Tables, boards and picture cards
+/// use the whole width.
 const kListMaxWidth = 840.0;
+
+/// The end padding of a scrolling list [width] wide that keeps its rows within
+/// [kListMaxWidth], while the whole width still scrolls.
+double listEndInset(double width) =>
+    width > kListMaxWidth ? width - kListMaxWidth : 0;
 
 /// A Board column of a database: every column is this wide.
 const kBoardColumnWidth = 260.0;
@@ -209,9 +219,8 @@ const kMotionGraphZoom = kDurationMedium1;
 /// `Colors.amber` scored 1.56:1 on the light surface — below even the 3:1
 /// non-text minimum. These two clear 3:1 on their own theme's surfaces
 /// (light 4.05:1, dark 10.48:1) while staying recognisably amber.
-Color warningColor(ColorScheme scheme) => scheme.brightness == Brightness.dark
-    ? kWarningDark
-    : kWarningLight;
+Color warningColor(ColorScheme scheme) =>
+    scheme.brightness == Brightness.dark ? kWarningDark : kWarningLight;
 
 /// Stable names persisted in the vault's kind registry.
 const kindIconPalette = <String, IconData>{

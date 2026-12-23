@@ -823,9 +823,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PageHeader), findsOneWidget);
-    // Search is a main place: its own title over the kind tabs.
+    // Search is a main place: its own title over the Library kinds.
     expect(find.text('Search'), findsOneWidget);
-    expect(find.byKey(const Key('search-kind-tabs')), findsOneWidget);
+    expect(find.byKey(const Key('kind-menu')), findsOneWidget);
     expect(find.byKey(const ValueKey('page-header-search')), findsNothing);
     expect(find.byKey(const ValueKey('page-header-more')), findsNothing);
   });
@@ -858,7 +858,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'read');
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
-    // The shelves are the Library tab row now; the chips hold the one tag
+    // The shelves are the Library kind menu now; the chips hold the one tag
     // suggestion only.
     final suggestions = find.byType(LibraryFilterChip);
     expect(suggestions, findsOneWidget);
@@ -917,7 +917,7 @@ void main() {
   });
 
   testWidgets(
-    'Save and List/Tree sit on the field row, saved searches under it',
+    'Save and List/Tree sit on the kind row, saved searches under it',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -941,9 +941,9 @@ void main() {
       final field = find.byType(TextField).first;
       expect(save, findsOneWidget);
       double mid(Finder f) => tester.getCenter(f).dy;
-      // Controls on the field's row (N-014); only filters under it.
-      expect(mid(save), moreOrLessEquals(mid(field), epsilon: kSpace8));
-      expect(mid(toggle), moreOrLessEquals(mid(field), epsilon: kSpace8));
+      final menu = find.byKey(const Key('kind-menu'));
+      expect(mid(save), moreOrLessEquals(mid(menu), epsilon: kSpace8));
+      expect(mid(toggle), moreOrLessEquals(mid(menu), epsilon: kSpace8));
       final fieldBottom = tester.getBottomLeft(field).dy;
       expect(
         tester.getTopLeft(preset).dy - fieldBottom,
@@ -990,7 +990,7 @@ void main() {
   });
 
   testWidgets(
-    'Library tabs filter one answer and open on the tab Search came from',
+    'Library kinds filter one answer and open on the tab Search came from',
     (tester) async {
       PkmsSearchResult hit(String id, String kind) => PkmsSearchResult(
         id: id,
@@ -1017,10 +1017,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Paper one'), findsOneWidget);
       expect(find.text('Plain page'), findsNothing);
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('search-kind-All')));
       await tester.pumpAndSettle();
       expect(find.text('Paper one'), findsOneWidget);
       expect(find.text('Plain page'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('search-kind-Notes')));
       await tester.pumpAndSettle();
       expect(find.text('Paper one'), findsNothing);
@@ -1028,7 +1032,7 @@ void main() {
     },
   );
 
-  testWidgets('with no chips the List/Tree toggle sits on the field row', (
+  testWidgets('with no chips the List/Tree toggle sits on the kind row', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -1043,9 +1047,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('search-controls')), findsNothing);
-    final field = tester.getRect(find.byType(TextField));
+    final menu = tester.getRect(find.byKey(const Key('kind-menu')));
     final toggle = tester.getRect(find.byType(EntityTreeToggle));
-    expect(toggle.center.dy, closeTo(field.center.dy, kSpace16));
+    expect(toggle.center.dy, closeTo(menu.center.dy, kSpace16));
   });
 
   testWidgets('List/Tree is one button that steps through the views', (

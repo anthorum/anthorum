@@ -13,7 +13,10 @@ tags: [persona, student_light]
 - tapOn: "Make task"
 - takeScreenshot: student_light_02_typed
 - tapOn: "(?s)Library.*Tab 2 of [0-9]"
-- tapOn: "(?s)Tasks.*Tab [0-9] of [0-9]"
+- tapOn:
+    id: "kind-menu"
+- tapOn:
+    id: "kind-option-Tasks"
 - takeScreenshot: student_light_02_tasks
 - assertVisible: "(?s).*Essay on Bauhaus.*"
 - assertVisible: "(?s).*Tomorrow.*"

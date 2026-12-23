@@ -22,7 +22,11 @@ class CalendarTab extends StatefulWidget {
     this.onSetField,
     required this.onOpenPath,
     required this.onOpenDay,
+    this.onDaySelected,
   });
+
+  /// Told the chosen day, today at first, so a new event starts on it.
+  final ValueChanged<DateTime>? onDaySelected;
 
   final Future<Uint8List?> Function(String)? imageResolver;
   final VaultIndex? index;
@@ -45,7 +49,22 @@ class _CalendarTabState extends State<CalendarTab> {
   DateTime selected = DateTime.now();
 
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
+    widget.onDaySelected?.call(selected);
+  }
+
+  void _select(DateTime day) {
+    setState(() => selected = day);
+    widget.onDaySelected?.call(day);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => _list(context, listEndInset(box.maxWidth)),
+  );
+
+  Widget _list(BuildContext context, double endInset) {
     final iso = isoDay(selected);
     final items = widget.calendar.where((item) => item.date == iso).toList();
     final tasks =
@@ -64,7 +83,12 @@ class _CalendarTabState extends State<CalendarTab> {
         (items.isEmpty && tasks.isEmpty ? 1 : items.length + tasks.length);
     return ListView.builder(
       // Clear of Library's New at the end (persona roles 2026-12-16).
-      padding: const EdgeInsets.fromLTRB(kSpace8, 0, kSpace8, kFabClearance),
+      padding: EdgeInsets.fromLTRB(
+        kSpace8,
+        0,
+        kSpace8 + endInset,
+        kFabClearance,
+      ),
       itemCount: itemCount,
       itemBuilder: (context, i) {
         switch (i) {
@@ -76,7 +100,7 @@ class _CalendarTabState extends State<CalendarTab> {
                   if (n.kind == 'screenshot' && n.date != null) n.date!,
               },
               initialMonth: selected,
-              onDaySelected: (day) => setState(() => selected = day),
+              onDaySelected: _select,
               onOpenDay: widget.onOpenDay,
             );
           case 1:
@@ -99,10 +123,13 @@ class _CalendarTabState extends State<CalendarTab> {
               return ListTile(
                 leading: widget.indexing
                     ? const LoadingIndicator(size: kIconSmall, strokeWidth: 2)
-                    : null,
+                    : const Icon(AppIcons.calendarEvent),
                 title: Text(
                   widget.indexing ? 'Indexing…' : 'Nothing on this day yet',
                 ),
+                subtitle: widget.indexing
+                    ? null
+                    : const Text('Events and tasks for this day appear here.'),
               );
             }
             if (i - headerCount >= items.length) {

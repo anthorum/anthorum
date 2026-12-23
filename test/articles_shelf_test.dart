@@ -120,7 +120,10 @@ void main() {
         ],
       ),
     );
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
     expect(find.text('Shared article'), findsOneWidget);
     expect(find.text('Queued · https://example.org/a'), findsOneWidget);
@@ -138,7 +141,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(shelf());
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     // 5-stage pipeline chips with counts from the three articles:
@@ -188,7 +194,10 @@ void main() {
         },
       ),
     );
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     final header = find.text('Inbox · 2');
@@ -203,7 +212,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(shelf());
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     final title = find.text('Fresh');
@@ -226,7 +238,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(shelf());
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     // Only Fresh is relevance:high.
@@ -285,7 +300,10 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Tasks'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
       await tester.pumpAndSettle();
 
       // Tapping the row body opens the source note, same as TodayPage.
@@ -307,7 +325,10 @@ void main() {
       await tester.pumpWidget(
         shelf(onDeleteArticle: (note) async => deleted.add(note.path)),
       );
-      await tester.tap(find.text('Articles'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
       await tester.pumpAndSettle();
 
       // Fresh sorts first (most recently modified); open its overflow menu.

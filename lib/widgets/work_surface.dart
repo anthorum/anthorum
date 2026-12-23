@@ -15,9 +15,12 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
+import '../surfaces.dart' show Surface;
+import '../table/list_shell.dart'
+    show ListAction, ListActionsButton, ListHeading;
 import 'calendar_tab.dart';
 import 'constants.dart';
-import 'ds/edge_fade.dart';
+import 'ds/kind_menu.dart';
 import 'date_format.dart';
 import 'task_row.dart';
 import 'task_agenda.dart';
@@ -266,9 +269,52 @@ class TodayPage extends StatelessWidget {
   }
 }
 
+/// The one add button of a Library page; none for a kind the app cannot add.
+Widget? libraryAddButton(List<ListAction> adds) => adds.isEmpty
+    ? null
+    : FloatingActionButton.extended(
+        key: const ValueKey('library-new'),
+        // Search pops back onto Library while the old button is still
+        // animating out; two default hero tags collide.
+        heroTag: null,
+        onPressed: adds.first.onSelected,
+        icon: Icon(adds.first.icon),
+        label: Text(adds.first.label),
+      );
+
+/// The other ways to add, for the end of the app bar.
+Widget? libraryAddMenu(List<ListAction> adds) => adds.length < 2
+    ? null
+    : ListActionsButton(
+        key: const ValueKey('library-more'),
+        tooltip: 'More ways to add',
+        icon: const Icon(AppIcons.overflowVertical),
+        actions: () => adds.sublist(1),
+      );
+
+/// What a new item of the shown kind starts from: the lists write it while the
+/// person looks around, the add button reads it when pressed.
+class LibraryAddTarget {
+  /// The kind of the chosen chip in Notes.
+  String? noteKind;
+
+  /// The day chosen in Calendar.
+  DateTime day = DateTime.now();
+}
+
+/// One kind of thing at a time, named in the row under the app bar. The page
+/// around it shows [adds] of the current kind: the first as the floating
+/// button, the others in the app bar's menu.
 class LibraryView extends StatelessWidget {
   const LibraryView({
     super.key,
+    this.addTarget,
+    this.onSaveLink,
+    this.onImportScreenshots,
+    this.onNewTask,
+    this.onNewEvent,
+    this.onRecordAudio,
+    this.onImportAudio,
     required this.index,
     this.pagedNotes,
     this.initialTab = 0,
@@ -301,7 +347,6 @@ class LibraryView extends StatelessWidget {
     this.onShelfPrefsChanged,
     this.boardStorage,
     this.boardsController,
-    this.onBoardsTab,
     this.githubClient,
     this.onOpenColumns,
     this.onOpenKindTable,
@@ -310,8 +355,8 @@ class LibraryView extends StatelessWidget {
     this.showArticles = true,
   });
 
-  /// The Articles tab belongs to the Research extension (CX.3). Tab numbers
-  /// in [initialTab] and [onTabChanged] stay the same with it hidden:
+  /// Articles belong to the Research extension (CX.3). The numbers of the kinds
+  /// in [initialTab] and [onTabChanged] stay the same with them hidden:
   /// 0 Notes, 1 Articles, 2 Screenshots, 3 Tasks, 4 Calendar, 5 Audio,
   /// 6 Boards.
   final bool showArticles;
@@ -325,8 +370,13 @@ class LibraryView extends StatelessWidget {
   final VaultStorage? boardStorage;
   final BoardsTabController? boardsController;
 
-  /// Called with true when the Boards tab becomes the selected tab, false otherwise.
-  final ValueChanged<bool>? onBoardsTab;
+  final LibraryAddTarget? addTarget;
+  final VoidCallback? onSaveLink;
+  final VoidCallback? onImportScreenshots;
+  final VoidCallback? onNewTask;
+  final ValueChanged<DateTime>? onNewEvent;
+  final VoidCallback? onRecordAudio;
+  final VoidCallback? onImportAudio;
   final void Function(BuildContext, Board)? onOpenColumns;
   final ValueChanged<String>? onOpenKindTable;
   final String boardDeviceId;
@@ -359,186 +409,260 @@ class LibraryView extends StatelessWidget {
   final ValueChanged<String> onReadPath;
   final Future<void> Function(NoteRef note) onDeleteArticle;
 
-  /// Builds the Audio tab; null (e.g. filtered sub-views) hides the tab.
+  /// Builds Audio; null (e.g. filtered sub-views) hides the kind.
   final Widget Function(List<NoteRef> notes, ListHost host)? audioShelf;
 
-  /// The tab numbers shown, in order (see [showArticles]).
-  List<int> get _tabs => [
-    0,
-    if (showArticles) 1,
-    2,
-    3,
-    4,
-    if (audioShelf != null) 5,
-    if (boardStorage != null) 6,
+  /// The kinds shown, in order (see [showArticles]).
+  List<KindChoice<int>> get _kinds => [
+    for (final (tab, surface, icon) in [
+      (0, Surface.libraryNotes, Icons.description_outlined),
+      if (showArticles) (1, Surface.libraryArticles, Icons.article_outlined),
+      (2, Surface.libraryScreenshots, AppIcons.screenshot),
+      (3, Surface.libraryTasks, Icons.checklist),
+      (4, Surface.libraryCalendar, AppIcons.calendarDate),
+      if (audioShelf != null) (5, Surface.libraryAudio, Icons.graphic_eq),
+      if (boardStorage != null)
+        (6, Surface.libraryBoards, Icons.dashboard_outlined),
+    ])
+      (
+        value: tab,
+        label: surface.label,
+        icon: icon,
+        key: ValueKey('library-kind-${surface.label}'),
+      ),
   ];
 
-  @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: _tabs.length,
-    initialIndex: _tabs.contains(initialTab) ? _tabs.indexOf(initialTab) : 0,
-    child: Builder(
-      builder: (context) {
-        void changed(int position) {
-          final tab = _tabs[position];
-          onTabChanged?.call(tab);
-          onBoardsTab?.call(tab == 6);
-        }
+  /// [tab], or Notes when that kind is hidden.
+  int shownTab(int tab) => _kinds.any((kind) => kind.value == tab) ? tab : 0;
 
-        return NotificationListener<ScrollNotification>(
-          onNotification: (notification) {
-            if (notification.depth == 0 &&
-                notification is ScrollEndNotification) {
-              changed(DefaultTabController.of(context).index);
-            }
-            return false;
-          },
-          child: Column(
-            children: [
-              // The fade says the tabs go on past the edge (persona night
-              // N-007: 1 dp of the last tab showed at 1.5x text).
-              EdgeFade(
-                child: TabBar(
-                  onTap: changed,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const Tab(text: 'Notes'),
-                    if (showArticles) const Tab(text: 'Articles'),
-                    const Tab(text: 'Screenshots'),
-                    const Tab(text: 'Tasks'),
-                    const Tab(text: 'Calendar'),
-                    if (audioShelf != null) const Tab(text: 'Audio'),
-                    if (boardStorage != null) const Tab(text: 'Boards'),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    NoteList(
-                      searchOpen: searchOpen,
-                      // No Articles tab: articles list under Notes instead
-                      // (persona journey J-003).
-                      listArticles: !showArticles,
-                      listAudio: audioShelf == null,
-                      storage: boardStorage,
-                      imageResolver: imageResolver,
-                      searchPaths: searchPaths,
-                      searchRevision: searchRevision,
-                      index: index,
-                      pagedNotes: pagedNotes,
-                      favoriteIds: favoriteIds,
-                      recentPaths: recentPaths,
-                      indexing: indexing,
-                      // An article listed here opens to read, as from the
-                      // Articles tab: text size and reading settings
-                      // (persona role round 2026-12-16, mama_03).
-                      onOpenPath: (path) =>
-                          index?.notesByPath[path]?.kind == 'article'
-                          ? onReadPath(path)
-                          : onOpenPath(path),
-                      onCreateNote: onCreateNote,
-                      onCreateEntity: onCreateEntity,
-                      shelfPrefs: shelfPrefs,
-                      onShelfPrefsChanged: onShelfPrefsChanged,
-                      onOpenKindTable: onOpenKindTable,
-                      searchReady: searchReady,
-                    ),
-                    if (showArticles)
-                      ArticleList(
-                        notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
-                        notesByPath:
-                            index?.notesByPath ?? const <String, NoteRef>{},
-                        jobs: articleJobs,
-                        progressByPath: progressByPath,
-                        noteToCluster: noteToCluster,
-                        imageResolver: imageResolver,
-                        onReadPath: onReadPath,
-                        onSetReadStatus: onSetReadStatus,
-                        onSetRelevance: onSetRelevance,
-                        onDelete: onDeleteArticle,
-                        onImport: onImportMarkdownArticles,
-                        loading: indexing,
-                        storage: boardStorage,
-                        prefs: shelfPrefs,
-                        onPrefsChanged: onShelfPrefsChanged,
-                        searchOpen: searchOpen,
-                        searchPaths: searchPaths,
-                        searchReady: searchReady,
-                        searchRevision: searchRevision,
-                      ),
-                    ScreenshotList(
-                      notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
-                      imageResolver: imageResolver,
-                      onReadPath: onReadPath,
-                      onSetReadStatus: onSetReadStatus,
-                      onSetRelevance: onSetRelevance,
-                      onDelete: onDeleteArticle,
-                      loading: indexing,
-                      storage: boardStorage,
-                      prefs: shelfPrefs,
-                      onPrefsChanged: onShelfPrefsChanged,
-                      searchOpen: searchOpen,
-                      searchPaths: searchPaths,
-                      searchReady: searchReady,
-                      searchRevision: searchRevision,
-                    ),
-                    TaskList(
-                      tasks: index?.tasks ?? const <TaskRef>[],
-                      notes: index?.notesByPath ?? const <String, NoteRef>{},
-                      indexing: indexing,
-                      onOpenPath: onOpenPath,
-                      onSetStatus: onSetTaskStatus,
-                      onSetField: onSetTaskField,
-                      imageResolver: imageResolver,
-                      storage: boardStorage,
-                      prefs: shelfPrefs,
-                      onPrefsChanged: onShelfPrefsChanged,
-                      searchOpen: searchOpen,
-                    ),
-                    CalendarTab(
-                      onSetStatus: onSetTaskStatus,
-                      onSetField: onSetTaskField,
-                      imageResolver: imageResolver,
-                      index: index,
-                      calendar: calendar,
-                      dayMarks: dayMarks,
-                      indexing: indexing,
-                      onOpenPath: onOpenPath,
-                      onOpenDay: onOpenDay,
-                    ),
-                    if (audioShelf != null)
-                      audioShelf!(
-                        pagedNotes ?? index?.notes ?? const <NoteRef>[],
-                        (
-                          storage: boardStorage,
-                          prefs: shelfPrefs,
-                          onPrefsChanged: onShelfPrefsChanged,
-                          searchOpen: searchOpen,
-                          searchReady: searchReady,
-                          searchRevision: searchRevision,
-                          loading: indexing,
-                        ),
-                      ),
-                    if (boardStorage != null)
-                      BoardsTab(
-                        storage: boardStorage!,
-                        githubClient: githubClient,
-                        onOpenColumns: onOpenColumns,
-                        deviceId: boardDeviceId,
-                        index: index,
-                        onOpenPath: onOpenPath,
-                        imageResolver: imageResolver,
-                        controller: boardsController,
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    ),
+  /// The ways to add to the kind [tab]. The first is the page's floating
+  /// button, the others go in the app bar's menu.
+  List<ListAction> adds(int tab) => switch (shownTab(tab)) {
+    0 => [
+      ListAction(
+        'New page',
+        Icons.add,
+        () => onCreateNote(addTarget?.noteKind ?? 'note'),
+      ),
+      ListAction('New person or place', Icons.person_add_alt, onCreateEntity),
+    ],
+    1 => [
+      if (onSaveLink case final save?)
+        ListAction('Save link', Icons.add_link, save),
+      ListAction(
+        'Import Markdown articles',
+        Icons.file_upload_outlined,
+        () => unawaited(onImportMarkdownArticles()),
+      ),
+    ],
+    2 => [
+      if (onImportScreenshots case final import?)
+        ListAction('Import', AppIcons.photoImport, import),
+    ],
+    3 => [
+      if (onNewTask case final add?) ListAction('New task', Icons.add, add),
+    ],
+    4 => [
+      if (onNewEvent case final add?)
+        ListAction(
+          'New event',
+          Icons.add,
+          () => add(addTarget?.day ?? DateTime.now()),
+        ),
+    ],
+    5 => [
+      if (onRecordAudio case final record?)
+        ListAction('Record', Icons.mic, record),
+      if (onImportAudio case final import?)
+        ListAction('Import file', Icons.audio_file_outlined, import),
+    ],
+    _ => [
+      ListAction(
+        'New board',
+        Icons.add,
+        () => boardsController?.newWhiteboard?.call(),
+      ),
+      if (githubClient != null)
+        ListAction(
+          'New GitHub project board',
+          Icons.dashboard_customize_outlined,
+          () => boardsController?.newProjectBoard?.call(),
+        ),
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) => _KindPages(
+    kinds: _kinds,
+    initial: shownTab(initialTab),
+    onChanged: onTabChanged,
+    page: _page,
   );
+
+  Widget _page(int tab) => switch (tab) {
+    0 => NoteList(
+      searchOpen: searchOpen,
+      // Without Articles, articles list under Notes instead (persona journey
+      // J-003).
+      listArticles: !showArticles,
+      listAudio: audioShelf == null,
+      storage: boardStorage,
+      imageResolver: imageResolver,
+      searchPaths: searchPaths,
+      searchRevision: searchRevision,
+      index: index,
+      pagedNotes: pagedNotes,
+      favoriteIds: favoriteIds,
+      recentPaths: recentPaths,
+      indexing: indexing,
+      // An article listed here opens to read, as from Articles: text size and
+      // reading settings (persona role round 2026-12-16, mama_03).
+      onOpenPath: (path) => index?.notesByPath[path]?.kind == 'article'
+          ? onReadPath(path)
+          : onOpenPath(path),
+      onKindChip: (kind) => addTarget?.noteKind = kind,
+      shelfPrefs: shelfPrefs,
+      onShelfPrefsChanged: onShelfPrefsChanged,
+      onOpenKindTable: onOpenKindTable,
+      searchReady: searchReady,
+    ),
+    1 => ArticleList(
+      notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
+      notesByPath: index?.notesByPath ?? const <String, NoteRef>{},
+      jobs: articleJobs,
+      progressByPath: progressByPath,
+      noteToCluster: noteToCluster,
+      imageResolver: imageResolver,
+      onReadPath: onReadPath,
+      onSetReadStatus: onSetReadStatus,
+      onSetRelevance: onSetRelevance,
+      onDelete: onDeleteArticle,
+      loading: indexing,
+      storage: boardStorage,
+      prefs: shelfPrefs,
+      onPrefsChanged: onShelfPrefsChanged,
+      searchOpen: searchOpen,
+      searchPaths: searchPaths,
+      searchReady: searchReady,
+      searchRevision: searchRevision,
+    ),
+    2 => ScreenshotList(
+      notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
+      imageResolver: imageResolver,
+      onReadPath: onReadPath,
+      onSetReadStatus: onSetReadStatus,
+      onSetRelevance: onSetRelevance,
+      onDelete: onDeleteArticle,
+      loading: indexing,
+      storage: boardStorage,
+      prefs: shelfPrefs,
+      onPrefsChanged: onShelfPrefsChanged,
+      searchOpen: searchOpen,
+      searchPaths: searchPaths,
+      searchReady: searchReady,
+      searchRevision: searchRevision,
+    ),
+    3 => TaskList(
+      tasks: index?.tasks ?? const <TaskRef>[],
+      notes: index?.notesByPath ?? const <String, NoteRef>{},
+      indexing: indexing,
+      onOpenPath: onOpenPath,
+      onSetStatus: onSetTaskStatus,
+      onSetField: onSetTaskField,
+      imageResolver: imageResolver,
+      storage: boardStorage,
+      prefs: shelfPrefs,
+      onPrefsChanged: onShelfPrefsChanged,
+      searchOpen: searchOpen,
+    ),
+    4 => CalendarTab(
+      onSetStatus: onSetTaskStatus,
+      onSetField: onSetTaskField,
+      imageResolver: imageResolver,
+      index: index,
+      calendar: calendar,
+      dayMarks: dayMarks,
+      indexing: indexing,
+      onOpenPath: onOpenPath,
+      onOpenDay: onOpenDay,
+      onDaySelected: (day) => addTarget?.day = day,
+    ),
+    5 => audioShelf!(pagedNotes ?? index?.notes ?? const <NoteRef>[], (
+      storage: boardStorage,
+      prefs: shelfPrefs,
+      onPrefsChanged: onShelfPrefsChanged,
+      searchOpen: searchOpen,
+      searchReady: searchReady,
+      searchRevision: searchRevision,
+      loading: indexing,
+    )),
+    _ => BoardsTab(
+      storage: boardStorage!,
+      githubClient: githubClient,
+      onOpenColumns: onOpenColumns,
+      deviceId: boardDeviceId,
+      index: index,
+      onOpenPath: onOpenPath,
+      imageResolver: imageResolver,
+      controller: boardsController,
+    ),
+  };
+}
+
+/// Keeps the chosen kind of a [LibraryView]. A new [initial] moves it, as Back
+/// does in the app.
+class _KindPages extends StatefulWidget {
+  const _KindPages({
+    required this.kinds,
+    required this.initial,
+    required this.onChanged,
+    required this.page,
+  });
+
+  final List<KindChoice<int>> kinds;
+  final int initial;
+  final ValueChanged<int>? onChanged;
+  final Widget Function(int tab) page;
+
+  @override
+  State<_KindPages> createState() => _KindPagesState();
+}
+
+class _KindPagesState extends State<_KindPages> {
+  late int _tab = widget.initial;
+
+  @override
+  void didUpdateWidget(_KindPages old) {
+    super.didUpdateWidget(old);
+    if (widget.initial != old.initial ||
+        !widget.kinds.any((kind) => kind.value == _tab)) {
+      _tab = widget.initial;
+    }
+  }
+
+  void _choose(int tab) {
+    if (tab == _tab) return;
+    setState(() => _tab = tab);
+    widget.onChanged?.call(tab);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final menu = KindMenu<int>(
+      kinds: widget.kinds,
+      selected: _tab,
+      onSelected: _choose,
+    );
+    final page = widget.page(_tab);
+    // Calendar and Boards are no lists with buttons of their own.
+    if (_tab == 4 || _tab == 6) {
+      return Column(
+        children: [
+          KindRow(menu: menu),
+          Expanded(child: page),
+        ],
+      );
+    }
+    return ListHeading(menu: menu, child: page);
+  }
 }

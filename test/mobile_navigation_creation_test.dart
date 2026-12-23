@@ -29,7 +29,9 @@ import 'package:anthorum/widgets/idea_hub.dart';
 import 'package:anthorum/widgets/linked_references.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
 import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/audio_shelf.dart';
+import 'package:anthorum/article_jobs.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:anthorum/widgets/audio_sheets.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
@@ -153,23 +155,13 @@ Future<void> _selectEntityKind(WidgetTester tester, String value) async {
 }
 
 Future<void> _selectLibraryTab(WidgetTester tester, String label) async {
-  final tab = find.widgetWithText(Tab, label);
-  await tester.ensureVisible(tab);
+  await tester.tap(find.byKey(const Key('kind-menu')));
   await tester.pumpAndSettle();
-  await tester.tap(tab);
+  final item = find.byKey(ValueKey('library-kind-$label'));
+  await tester.ensureVisible(item);
+  await tester.tap(item);
   await tester.pumpAndSettle();
-  final labels = [
-    'Notes',
-    'Articles',
-    'Screenshots',
-    'Tasks',
-    'Calendar',
-    'Audio',
-  ];
-  expect(
-    DefaultTabController.of(tester.element(tab)).index,
-    labels.indexOf(label),
-  );
+  expect(find.widgetWithText(TextButton, label), findsOneWidget);
 }
 
 Future<void> _prepareSearchResult(dynamic home) async {
@@ -634,7 +626,7 @@ void main() {
     final button = find.byKey(const ValueKey('library-new'));
     expect(button, findsOneWidget);
     expect(
-      find.descendant(of: button, matching: find.text('New')),
+      find.descendant(of: button, matching: find.text('New page')),
       findsOneWidget,
     );
     await tester.tap(button);
@@ -660,28 +652,165 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Library New on the Boards tab opens a menu (W67.A2-32)', (
+  testWidgets('Library menu follows Research and remembers the chosen kind', (
     tester,
   ) async {
-    await _mountToday(tester, const Size(400, 800));
-    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(1);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Boards'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Boards'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('library-new')));
-    await tester.pumpAndSettle();
-    final sheet = find.byType(BottomSheet);
+    final home = await _mountToday(tester, const Size(360, 800));
+    Future<void> go(int destination) async {
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(barIndex(destination));
+      await tester.pumpAndSettle();
+    }
+
+    await go(2);
+    await _selectLibraryTab(tester, 'Audio');
+    expect(find.text('No recordings yet'), findsOneWidget);
     expect(
-      find.descendant(of: sheet, matching: find.text('New whiteboard')),
+      find.text('Recordings you make or import show here.'),
       findsOneWidget,
     );
+    expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
+    expect(find.text('Record'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('Import file'), findsNothing);
+    await go(1);
+    await go(2);
+    expect(find.widgetWithText(TextButton, 'Audio'), findsOneWidget);
+    for (final research in [true, false]) {
+      if (!research) {
+        home.workspace.enabledExtensions.value = <String>{};
+        home.workspace.notifyListeners();
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      final items = tester
+          .widgetList<MenuItemButton>(find.byType(MenuItemButton))
+          .toList();
+      expect(items.map((item) => (item.child as Text).data), [
+        'Notes',
+        if (research) 'Articles',
+        'Screenshots',
+        'Tasks',
+        'Calendar',
+        'Audio',
+        'Boards',
+      ]);
+      for (final item in items) {
+        expect(item.leadingIcon, isA<Icon>());
+        if (item.key == const ValueKey('library-kind-Audio')) {
+          expect((item.trailingIcon as Icon).icon, Icons.check);
+        } else {
+          expect(item.trailingIcon, isNull);
+        }
+      }
+      await tester.tap(find.byKey(const ValueKey('library-kind-Audio')));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final (kind, label, value) in [
+    ('Articles', 'Save link', 'https://example.org/river'),
+    ('Tasks', 'New task', 'Pack the tent'),
+    ('Calendar', 'New event', 'River walk'),
+  ]) {
+    testWidgets('Library $label saves from $kind', (tester) async {
+      final home = await _mountToday(tester, const Size(400, 800));
+      final storage = home.workspace.vault.storage as _GatedStorage;
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(barIndex(2));
+      await tester.pumpAndSettle();
+      await _selectLibraryTab(tester, kind);
+      await tester.tap(find.widgetWithText(FloatingActionButton, label));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('library-add-text')), value);
+      await tester.pump();
+      await tester.tap(
+        find.widgetWithText(FilledButton, kind == 'Articles' ? 'Save' : 'Add'),
+      );
+      await tester.pumpAndSettle();
+      if (kind == 'Articles') {
+        expect(await storage.exists(SharedArticle.parse(value)!.path), isTrue);
+      } else {
+        final paths = storage._files.keys.where(
+          (path) =>
+              path.endsWith('.typ') &&
+              (kind != 'Tasks' || path.startsWith('daily/')),
+        );
+        expect(
+          paths.map((path) => utf8.decode(storage._files[path]!)),
+          contains(contains(value)),
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('Screenshots Import saves a picture and its page', (
+    tester,
+  ) async {
+    final original = FilePickerPlatform.instance;
+    final picker = _PicturePicker();
+    FilePickerPlatform.instance = picker;
+    addTearDown(() => FilePickerPlatform.instance = original);
+    final home = await _mountToday(tester, const Size(360, 800));
+    tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .onDestinationSelected!(barIndex(2));
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Screenshots');
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Import'));
+    await tester.pumpAndSettle();
+    expect(picker.requested, FileType.image);
+    final storage = home.workspace.vault.storage as _GatedStorage;
+    final page = storage._files.keys.singleWhere(
+      (path) => path.startsWith('screenshots/') && path.endsWith('.typ'),
+    );
+    final source = await storage.readText(page);
+    expect(source, contains('kind: "screenshot"'));
+    expect(source, contains('River map'));
+    final asset = storage._files.keys.singleWhere(
+      (path) => path.startsWith('assets/screenshots/') && path.endsWith('.png'),
+    );
+    expect(source, contains(asset));
+    expect(await storage.readBytes(asset), picker.picture.bytes);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Boards creates a whiteboard and keeps GitHub and Notes', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .onDestinationSelected!(barIndex(2));
+    await tester.pumpAndSettle();
     expect(
-      find.descendant(of: sheet, matching: find.text('New page')),
+      find.widgetWithText(FloatingActionButton, 'New page'),
       findsOneWidget,
     );
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('New person or place'), findsOneWidget);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Boards');
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('New GitHub project board'), findsOneWidget);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'New board'));
+    await tester.pumpAndSettle();
+    final storage = home.workspace.vault.storage as _GatedStorage;
+    expect(
+      storage._files.keys.where((p) => p.endsWith('.board.json')),
+      hasLength(1),
+    );
+    expect(find.text('Whiteboard'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -890,10 +1019,7 @@ void main() {
       expect(hadBackArrow, isTrue);
       expect(home.primaryDestination, destination);
       if (destination == 2) {
-        expect(
-          DefaultTabController.of(tester.element(find.byType(TabBar))).index,
-          3,
-        );
+        expect(find.widgetWithText(TextButton, 'Tasks'), findsOneWidget);
       }
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -919,10 +1045,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(home.mode, 'library');
     expect(hadBackArrow, isTrue);
-    expect(
-      DefaultTabController.of(tester.element(find.byType(TabBar))).index,
-      1,
-    );
+    expect(find.widgetWithText(TextButton, 'Articles'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -1523,7 +1646,7 @@ void main() {
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
     await _selectLibraryTab(tester, 'Audio');
-    tester.widget<AudioShelf>(find.byType(AudioShelf)).onRecord();
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
     await tester.pumpAndSettle();
     // Deliver the completed take at the recorder/UI boundary without a mic.
     Navigator.of(tester.element(find.byType(BottomSheet))).pop(
@@ -1947,4 +2070,47 @@ class _GatedStorage extends VaultStorage {
           ),
     ];
   }
+}
+
+final class _PicturePicker extends FilePickerPlatform {
+  final picture = _Picture();
+  FileType? requested;
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    requested = type;
+    return [picture];
+  }
+}
+
+final class _Picture extends PlatformFile {
+  final bytes = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  );
+  @override
+  String get name => 'River map.png';
+  @override
+  Uri get uri => Uri.parse('content://pictures/river');
+  @override
+  XFile get xFile => XFile.fromData(bytes, name: name);
+  @override
+  int lengthSync() => bytes.length;
+  @override
+  Future<int> length() async => bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
 }

@@ -56,8 +56,6 @@ void main() {
         recentPaths: const [],
         indexing: false,
         onOpenPath: (_) {},
-        onCreateNote: (_) {},
-        onCreateEntity: () {},
         shelfPrefs: Map.of(prefs),
         onShelfPrefsChanged: prefs.addAll,
         onOpenKindTable: null,

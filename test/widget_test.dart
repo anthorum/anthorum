@@ -139,9 +139,9 @@ Future<(_FailingStorage, dynamic)> _mountTaskTimers(
   home.primaryDestination = 2;
   home.workspace.notifyListeners();
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Tasks').first);
+  await tester.tap(find.byKey(const Key('kind-menu')));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Tasks').first);
+  await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
   await tester.pumpAndSettle();
   return (storage, home);
 }
@@ -809,39 +809,36 @@ void main() {
     },
   );
 
-  testWidgets(
-    'cancelled vault setup offers Open notes instead of an editor',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
-      );
-      await tester.pumpAndSettle();
-      final dynamic home = tester.state(find.byType(HomeScreen));
-      home.workspace.close('Choose a vault folder to continue');
-      await tester.pumpAndSettle();
-      expect(find.byType(AnthorumRichEditor), findsNothing);
-      expect(find.byType(TextField), findsNothing);
-      expect(find.text('No notes are open'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Open notes'),
-            )
-            .onPressed,
-        isNotNull,
-      );
-      home.workspace.vault = Vault.withStorage(_FailingStorage());
-      home.workspace.index = const VaultIndex(
-        notesByPath: {},
-        backlinksByTarget: {},
-      );
-      home.workspace.replaceNote('notes/a.typ', 'Writable note');
-      await tester.pumpAndSettle();
-      expect(find.byType(AnthorumRichEditor), findsOneWidget);
-      expect(find.text('Open notes'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('cancelled vault setup offers Open notes instead of an editor', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.close('Choose a vault folder to continue');
+    await tester.pumpAndSettle();
+    expect(find.byType(AnthorumRichEditor), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('No notes are open'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Open notes'))
+          .onPressed,
+      isNotNull,
+    );
+    home.workspace.vault = Vault.withStorage(_FailingStorage());
+    home.workspace.index = const VaultIndex(
+      notesByPath: {},
+      backlinksByTarget: {},
+    );
+    home.workspace.replaceNote('notes/a.typ', 'Writable note');
+    await tester.pumpAndSettle();
+    expect(find.byType(AnthorumRichEditor), findsOneWidget);
+    expect(find.text('Open notes'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('typing across long-note thresholds keeps editor and focus', (
     tester,
@@ -2531,15 +2528,16 @@ void main() {
 
     await tester.tap(find.text('Library').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Articles'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
-    // The + of the list, and the button of the empty list.
-    expect(find.byTooltip('Import Markdown articles'), findsOneWidget);
-    expect(
-      find.widgetWithText(FilledButton, 'Import Markdown articles'),
-      findsOneWidget,
-    );
+    expect(find.text('Save link'), findsOneWidget);
+    expect(find.text('Import Markdown articles'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Import Markdown articles'), findsOneWidget);
   });
 
   testWidgets('sync status opens the full dashboard', (tester) async {
@@ -3598,7 +3596,9 @@ void main() {
         home.mode = 'library';
         home.workspace.notifyListeners();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Articles'));
+        await tester.tap(find.byKey(const Key('kind-menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
         await tester.pumpAndSettle();
         expect(find.text('Shared title'), findsOneWidget);
         expect(
@@ -4059,6 +4059,8 @@ void main() {
     expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
     // Problems opens from More now; Search has no section menu.
     expect(find.byTooltip('Knowledge sections'), findsNothing);
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
     for (final shelf in ['All', 'Notes', 'Articles', 'Screenshots', 'Tasks']) {
       expect(find.byKey(ValueKey('search-kind-$shelf')), findsOneWidget);
     }
@@ -4072,8 +4074,8 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: _knowledgeScreen()));
 
-    // One tab row: the Library shelves (All first).
-    expect(find.byType(TabBar), findsOneWidget);
+    // One kind menu, starting on All.
+    expect(find.byKey(const Key('kind-menu')), findsOneWidget);
     expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -82,7 +82,11 @@
       "main_journal_wide",
       "main_library_sections",
       "main_library_search",
-      "main_more_sheet"
+      "main_more_sheet",
+      "library_kind_menu",
+      "library_audio",
+      "library_screenshots",
+      "library_screenshots_table"
     ],
     "JoinShareDialog": [
       "share_join"
@@ -271,6 +275,11 @@
     ],
     "_DuplicatesPage": [
       "duplicates"
+    ],
+    "LibraryAddDialog": [
+      "library_link_dialog",
+      "library_task_dialog",
+      "library_event_dialog"
     ]
   },
   "parts": {

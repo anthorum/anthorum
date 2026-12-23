@@ -1,9 +1,13 @@
 // frame: library_screenshots
 // frame: library_screenshots_table
 // frame: library_audio
+// frame: library_kind_menu
+// frame: library_link_dialog
+// frame: library_task_dialog
+// frame: library_event_dialog
 // frame: list_actions_sheet
 //
-// The one list of the app, on Library's tabs. With RENDER_DIR set it also
+// The one list of the app, in Library. With RENDER_DIR set it also
 // saves PNGs with real fonts.
 import 'dart:convert';
 import 'dart:io';
@@ -13,13 +17,16 @@ import 'package:anthorum/models.dart';
 import 'package:anthorum/table/content_list.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
 import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/library_add_dialogs.dart';
 import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum_core/storage.dart' show LocalVaultStorage;
 import 'package:anthorum_core/table.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/library_fixture.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
@@ -118,47 +125,46 @@ void main() {
     }
   }
 
-  Widget library({int tab = 2, DatabaseView? view}) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Library'),
-      actions: [
-        IconButton(onPressed: () {}, icon: const Icon(Icons.search)),
-        IconButton(onPressed: () {}, icon: const Icon(Icons.more_vert)),
-      ],
-    ),
-    body: LibraryView(
-      initialTab: tab,
-      showArticles: false,
-      index: VaultIndex(
-        notesByPath: {for (final n in notes) n.path: n},
-        backlinksByTarget: const {},
-      ),
-      imageResolver: picture,
-      calendar: const [],
-      dayMarks: (daily: <String>{}, refs: <String>{}),
-      progressByPath: const {},
-      shelfPrefs: {
-        if (view != null)
-          listViewPref('screenshots'): jsonEncode(view.toJson()),
-      },
-      audioShelf: (notes, host) => AudioShelf(
-        notes: notes,
-        host: host,
-        onOpen: (_) {},
-        onRecord: () {},
-        onImport: () {},
-        onDelete: (_) {},
-      ),
-      onOpenPath: (_) {},
-      onOpenDay: (_) {},
-      onSetTaskStatus: (_, _) async {},
-      onSetReadStatus: (_, _) async {},
-      onSetRelevance: (_, _) async {},
-      onCreateNote: (_) {},
-      onCreateEntity: () {},
-      onImportMarkdownArticles: () async {},
-      onReadPath: (_) {},
-      onDeleteArticle: (_) async {},
+  Widget library({int tab = 2, DatabaseView? view, bool menu = false}) =>
+      libraryScaffold(
+        LibraryView(
+          initialTab: tab,
+          showArticles: menu,
+          boardStorage: menu ? LocalVaultStorage(Directory.systemTemp) : null,
+          onRecordAudio: () {},
+          onImportAudio: () {},
+          onImportScreenshots: () {},
+          index: VaultIndex(
+            notesByPath: {for (final n in notes) n.path: n},
+            backlinksByTarget: const {},
+          ),
+          imageResolver: picture,
+          calendar: const [],
+          dayMarks: (daily: <String>{}, refs: <String>{}),
+          progressByPath: const {},
+          shelfPrefs: {
+            if (view != null)
+              listViewPref('screenshots'): jsonEncode(view.toJson()),
+          },
+          audioShelf: (notes, _) =>
+              AudioShelf(notes: notes, onOpen: (_) {}, onDelete: (_) {}),
+          onOpenPath: (_) {},
+          onOpenDay: (_) {},
+          onSetTaskStatus: (_, _) async {},
+          onSetReadStatus: (_, _) async {},
+          onSetRelevance: (_, _) async {},
+          onCreateNote: (_) {},
+          onCreateEntity: () {},
+          onImportMarkdownArticles: () async {},
+          onReadPath: (_) {},
+          onDeleteArticle: (_) async {},
+        ),
+      );
+
+  Widget dialog(void Function(BuildContext) open) => Scaffold(
+    body: Builder(
+      builder: (context) =>
+          TextButton(onPressed: () => open(context), child: const Text('Open')),
     ),
   );
 
@@ -173,6 +179,11 @@ void main() {
       ),
     ),
     'library_audio': () => library(tab: 5),
+    'library_kind_menu': () => library(tab: 5, menu: true),
+    'library_link_dialog': () => dialog(askArticleLink),
+    'library_task_dialog': () => dialog(askNewTask),
+    'library_event_dialog': () =>
+        dialog((context) => askNewEvent(context, day: DateTime(2020, 7, 6))),
     'list_actions_sheet': () => Scaffold(
       body: Builder(
         builder: (context) => TextButton(
@@ -200,6 +211,15 @@ void main() {
     for (final mode in Brightness.values) {
       testWidgets('$name ${mode.name}', (tester) async {
         await pump(tester, screen(), mode);
+        if (name.endsWith('_dialog')) {
+          await tester.tap(find.text('Open'));
+          await tester.pumpAndSettle();
+        }
+        if (name == 'library_kind_menu') {
+          await tester.tap(find.byKey(const Key('kind-menu')));
+          await tester.pumpAndSettle();
+          expect(find.byType(MenuItemButton), findsNWidgets(7));
+        }
         if (name == 'list_actions_sheet') {
           await tester.tap(find.text('Hold'));
           await tester.pumpAndSettle();
@@ -232,7 +252,7 @@ void main() {
           // Two cards share a line, so their names come before both facts.
           unordered: name == 'library_screenshots'
               ? {for (final s in _shots) s.$1}
-              : const {},
+              : const {'Cancel'},
         );
         expect(result.ok, isTrue, reason: result.toString());
       });

@@ -90,7 +90,14 @@ String? screenshotAssetPath(NoteRef note) {
       !RegExp(r'^shot-[a-f0-9]{16}$').hasMatch(note.id)) {
     return null;
   }
-  return 'assets/screenshots/${date.substring(0, 4)}/${date.substring(5, 7)}/${note.id}.webp';
+  final path =
+      'assets/screenshots/${date.substring(0, 4)}/${date.substring(5, 7)}/${note.id}';
+  // An imported picture keeps its own format and is named in the page.
+  for (final attachment in note.attachments) {
+    final own = attachment.path.replaceFirst(RegExp(r'^/+'), '');
+    if (own.startsWith('$path.')) return own;
+  }
+  return '$path.webp';
 }
 
 /// `28 Dec 23:59`, or only the day.

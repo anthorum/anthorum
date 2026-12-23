@@ -15,7 +15,7 @@ import 'package:anthorum_core/search_index.dart';
 import 'widgets/constants.dart';
 import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_tile.dart';
-import 'widgets/ds/edge_fade.dart';
+import 'widgets/ds/kind_menu.dart';
 import 'widgets/ds/library_toolbar.dart';
 import 'widgets/ds/page_header.dart';
 import 'widgets/property_select_chip.dart';
@@ -170,8 +170,7 @@ class KnowledgeScreen extends StatefulWidget {
   State<KnowledgeScreen> createState() => _KnowledgeScreenState();
 }
 
-class _KnowledgeScreenState extends State<KnowledgeScreen>
-    with SingleTickerProviderStateMixin {
+class _KnowledgeScreenState extends State<KnowledgeScreen> {
   late bool _tree = widget.shelfPrefs['knowledge.view'] == 'tree';
   late KnowledgeView view = widget.initialView;
   late String query = widget.initialQuery;
@@ -244,11 +243,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
   void initState() {
     super.initState();
     _kind = _kinds.contains(widget.initialKind) ? widget.initialKind : null;
-    _kindTabs = TabController(
-      length: _kinds.length + 1,
-      initialIndex: _kind == null ? 0 : _kinds.indexOf(_kind!) + 1,
-      vsync: this,
-    );
     _searchController.text = query;
     _isSearchReady = widget.searchReady?.call() ?? true;
     _observedSearchRevision = widget.searchRevision?.call() ?? 0;
@@ -277,7 +271,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
     widget.searchState?.removeListener(_searchStateChanged);
     _searchDebounce?.cancel();
     _searchController.dispose();
-    _kindTabs.dispose();
     super.dispose();
   }
 
@@ -523,8 +516,13 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
             Positioned.fill(
               child: Column(
                 children: [
-                  _kindTabBar(),
-                  Expanded(child: _search()),
+                  _kindRow(),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) =>
+                          _search(listEndInset(box.maxWidth)),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -604,29 +602,57 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
     );
   }
 
-  /// The Library shelves as filters over one answer: Search is Library's
-  /// search, so its results narrow by the same tabs (All first: dailies and
-  /// pages that sit on no shelf).
+  /// Library's kinds as filters over one answer: Search is Library's search,
+  /// so its results narrow by the same menu (All first: dailies and pages of
+  /// no kind).
   static const _kinds = ['Notes', 'Articles', 'Screenshots', 'Tasks', 'Audio'];
   String? _kind;
-  late final TabController _kindTabs;
 
-  /// The Library tab row, one choice at a time, in place of a chip row that
-  /// repeated the tabs (design critique 2026-12-15).
-  Widget _kindTabBar() => EdgeFade(
-    child: TabBar(
-      key: const Key('search-kind-tabs'),
-      controller: _kindTabs,
-      isScrollable: true,
-      tabAlignment: TabAlignment.start,
-      onTap: (i) => setState(() => _kind = i == 0 ? null : _kinds[i - 1]),
-      tabs: [
-        const Tab(key: ValueKey('search-kind-All'), text: 'All'),
-        for (final kind in _kinds)
-          Tab(key: ValueKey('search-kind-$kind'), text: kind),
+  /// Library's row: the kind menu, and at its end Save and List/Tree. The row
+  /// under the field holds only filters, never a control (persona night N-014).
+  Widget _kindRow() => KindRow(
+    menu: KindMenu<String?>(
+      selected: _kind,
+      onSelected: (kind) => setState(() => _kind = kind),
+      kinds: [
+        for (final (kind, icon) in const [
+          (null, AppIcons.library),
+          ('Notes', Icons.description_outlined),
+          ('Articles', Icons.article_outlined),
+          ('Screenshots', AppIcons.screenshot),
+          ('Tasks', Icons.checklist),
+          ('Audio', Icons.graphic_eq),
+        ])
+          (
+            value: kind,
+            label: kind ?? 'All',
+            icon: icon,
+            key: ValueKey('search-kind-${kind ?? 'All'}'),
+          ),
       ],
     ),
+    actions: [
+      if (widget.onSaveSearch != null &&
+          !_presetBusy &&
+          (query.isNotEmpty || selectedTag != null || selectedStatus != null))
+        IconButton(
+          key: const Key('search-save'),
+          tooltip: 'Save search',
+          icon: const Icon(Icons.bookmark_add_outlined),
+          onPressed: _saveCurrentSearch,
+        ),
+      EntityTreeToggle(
+        tree: _tree,
+        onChanged: (value) {
+          setState(() => _tree = value);
+          widget.onShelfPrefsChanged?.call({
+            'knowledge.view': value ? 'tree' : 'list',
+          });
+        },
+      ),
+    ],
   );
+
   (List<PkmsSearchResult>, String?)? _shownFor;
   List<PkmsSearchResult> _shownResults = const [];
 
@@ -678,7 +704,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  Widget _search() {
+  Widget _search(double endInset) {
     final shown = _shown;
     final tagCounts = _tagCountsOf(widget.index);
     final tagSuggestions = query.isEmpty
@@ -748,7 +774,12 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
         ? _citations
         : const <ChunkCitation>[];
     return ListView.builder(
-      padding: const EdgeInsets.all(kSpace16),
+      padding: const EdgeInsets.fromLTRB(
+        kSpace16,
+        kSpace4,
+        kSpace16,
+        kSpace16,
+      ).copyWith(right: kSpace16 + endInset),
       itemCount:
           1 +
           citations.length +
@@ -763,15 +794,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
             children: [
               Builder(
                 builder: (context) {
-                  final toggle = EntityTreeToggle(
-                    tree: _tree,
-                    onChanged: (value) {
-                      setState(() => _tree = value);
-                      widget.onShelfPrefsChanged?.call({
-                        'knowledge.view': value ? 'tree' : 'list',
-                      });
-                    },
-                  );
                   final controls = <Widget>[
                     if (selectedTag != null)
                       InputChip(
@@ -823,42 +845,17 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                         ),
                       ),
                   ];
-                  final canSave =
-                      widget.onSaveSearch != null &&
-                      !_presetBusy &&
-                      (query.isNotEmpty ||
-                          selectedTag != null ||
-                          selectedStatus != null);
-                  // One toolbar: Save and the List/Tree toggle sit on the
-                  // field's row; the row under it holds only filters (active
-                  // tag, tag suggestions, saved searches), never a control
-                  // (persona night N-014).
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: AppSearchField(
-                              controller: _searchController,
-                              autofocus: true,
-                              hintText: 'Search notes, tasks, and attachments',
-                              onChanged: (value) {
-                                setState(() => query = value);
-                                _runSearch();
-                              },
-                            ),
-                          ),
-                          if (canSave)
-                            IconButton(
-                              key: const Key('search-save'),
-                              tooltip: 'Save search',
-                              icon: const Icon(Icons.bookmark_add_outlined),
-                              onPressed: _saveCurrentSearch,
-                            ),
-                          const SizedBox(width: kSpace8),
-                          toggle,
-                        ],
+                      AppSearchField(
+                        controller: _searchController,
+                        autofocus: true,
+                        hintText: 'Search notes, tasks, and attachments',
+                        onChanged: (value) {
+                          setState(() => query = value);
+                          _runSearch();
+                        },
                       ),
                       if (controls.isNotEmpty) ...[
                         const SizedBox(height: kSpace8),
@@ -966,10 +963,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ),
-              onTap: () => setState(() {
-                _kind = null;
-                _kindTabs.index = 0;
-              }),
+              onTap: () => setState(() => _kind = null),
             );
           }
           return ListTile(
