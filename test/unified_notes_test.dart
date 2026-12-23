@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/table/content_list.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
 
@@ -111,6 +112,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New page'), findsOneWidget);
     expect(find.text('New person or place'), findsOneWidget);
+  });
+
+  testWidgets('the kinds menu stays open when the list arrives', (
+    tester,
+  ) async {
+    await tester.pumpWidget(surface());
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    // Opened in the same frame, before the records are read.
+    tester.widget<TextButton>(find.byKey(const Key('kind-menu'))).onPressed!();
+    await tester.pumpAndSettle();
+    expect(find.text('plain-note'), findsOneWidget);
+    expect(find.text('Screenshots'), findsOneWidget);
   });
 
   testWidgets('Notes search filters titles without case and clears', (

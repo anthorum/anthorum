@@ -664,6 +664,10 @@ class _KindPages extends StatefulWidget {
 class _KindPagesState extends State<_KindPages> {
   late int _tab = widget.initial;
 
+  /// Keeps an open menu open when the row moves in the tree: the first notes
+  /// arrive, or another kind has a list of another make.
+  final _menu = GlobalKey();
+
   @override
   void didUpdateWidget(_KindPages old) {
     super.didUpdateWidget(old);
@@ -682,6 +686,7 @@ class _KindPagesState extends State<_KindPages> {
   @override
   Widget build(BuildContext context) {
     final menu = KindMenu<int>(
+      key: _menu,
       kinds: widget.kinds,
       selected: _tab,
       onSelected: _choose,
