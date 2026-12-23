@@ -5,8 +5,6 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
-## 0.48.0+233
-
 ### Added
 
 - Large vaults: a board, a filter and the choice of a value no longer freeze or crash the app when a field has thousands of different values. A filter with many values has a search field.
