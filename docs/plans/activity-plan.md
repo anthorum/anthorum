@@ -4274,6 +4274,9 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.84 Family tree on a person's page reopens the saved tree instead of saving a copy each time; existing copies stay (0.47.0 phone test, 2026-12-22)
 - [x] `G2` RC.85 The Parent picker's search field says tasks, not notes (0.47.0 phone test, 2026-12-22)
 - [ ] `G1` RC.86 A note write can fail while the vault is scanned: `test/w61/part_of_merge_test.dart` ("retargets all supported parent forms") failed once in CI on 22 December with `PathNotFoundException` renaming a temp file in `.anthorum/index_dirty` (`writeFileAtomic`, `packages/anthorum_core/lib/src/storage.dart`, called from `commitIndexWrite`); the cause is a guess: a scan running at the same time removes the temp file
+- [x] `G2` RC.87 The digital archive (Digitisation) on the one list system: collections and scans open with cards, table and board, chips by status, search, filter, sort, group and saved views, without leaving the archive (owner 2026-12-23, for 0.48.0)
+- [ ] `G8` RC.88 A small visual report of any table's current slice: archive, family tree, people, screenshots; charts the app already has, such as counts per group, a timeline and places on a map (owner 2026-12-23, after 0.48.0; starts from ID.4)
+- [ ] `G11` RC.89 The repo map lists dead code: functions, classes and files that nothing calls or imports, and those only tests use, each with a reason it may still be needed (owner 2026-12-23, after 0.48.0; `tool/explore.sh --dead`, feeds RC.34)
 
 ## Ideas (ID) (2026-12-22)
 

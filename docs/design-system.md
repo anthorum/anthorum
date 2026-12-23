@@ -159,7 +159,7 @@ It adds no padding; inside an `AppSheet` it lines up with the title.
 
 ### `ContentList`: every list of content
 Rule: a list of things a person keeps (screenshots, recordings, articles, notes,
-people, tasks and whatever comes next) is a `ContentList<T>`
+people, tasks, scans and whatever comes next) is a `ContentList<T>`
 (`lib/table/content_list.dart`), never its own list with its own chips. It gives
 each kind the same flow:
 
@@ -173,7 +173,8 @@ A new kind says only what differs: its fields (`ContentField`), which of them
 are chips, the view it opens with (`home`), its actions and, if needed, its own
 card. The view is kept per device under `list.<name>.view`; saved views sync in
 `_system/databases/list-<name>.views.json`. Examples: `screenshot_list.dart`,
-`audio_shelf.dart`, `task_list.dart`.
+`audio_shelf.dart`, `task_list.dart`. A list on a page of its own puts Search in
+the app bar (`scan/scan_screens.dart`).
 
 ### `KindMenu` and `KindRow`
 Library and Search put the selected kind in `titleMedium` with a down arrow
