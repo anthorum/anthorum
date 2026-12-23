@@ -1,4 +1,5 @@
 """The big made-up vault of tool/persona_audit/make_vault.py."""
+import json
 import sys
 from pathlib import Path
 
@@ -18,3 +19,8 @@ def test_the_same_scale_gives_the_same_vault(tmp_path, monkeypatch):
     assert "notes/lena-moreau.typ" in trees[0]  # the journeys' notes are still there
     ids = [line for text in trees[0].items() if text[0].endswith(".typ") for line in text[1].decode().splitlines() if line.startswith("  id: ")]
     assert len(ids) == len(set(ids))
+    scans = {name.split("/")[3]: json.loads(text) for name, text in trees[0].items() if name.endswith("/scan.json")}
+    assert {scan["status"] for scan in scans.values()} == {"new", "read", "reviewed", "sent"}
+    for id, scan in scans.items():  # the archive's picture, its note and its record belong together
+        assert f"assets/scans/{scan['collection']}/{id}/page.jpg" in trees[0]
+        assert f"scans/{scan['collection']}/{id}.typ" in trees[0]

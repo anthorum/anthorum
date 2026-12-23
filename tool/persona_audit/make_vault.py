@@ -5,8 +5,8 @@ a thousand notes than with twenty. Everything is invented, so reviewers may see 
   uv run --no-project --with pillow python tool/persona_audit/make_vault.py <folder> [--scale 1.0] [--onto]
 
 It starts from the seed vault (test/personas/seed), so its journeys still work, and adds notes, journal days,
-people with parents, places, articles, projects with tasks and boards, events, screenshots and recordings:
-about 1,500 files at scale 1. --onto adds it to a made-up vault that is already in the folder (its files stay). The same scale always gives the same vault. Keep the folder out of the
+people with parents, places, articles, projects with tasks and boards, events, screenshots, recordings and an archive of scans:
+about 4,000 files at scale 1. --onto adds it to a made-up vault that is already in the folder (its files stay). The same scale always gives the same vault. Keep the folder out of the
 repository; use it as ANTHORUM_SEED_VAULT, with `night.py --group-content`. The marker file .made-up in it tells
 explorer.py that the run is not private.
 """
@@ -67,6 +67,61 @@ def picture(path, lines, colour):
         draw.text((36, 320 + i * 120), line, fill="white" if i == 0 else "#222", font=ImageFont.load_default(30))
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, quality=60)
+
+
+def archive(root, v, r, some, say):
+    """Collections of scans in every status, as packages/anthorum_core/lib/src/scan_archive.dart keeps them."""
+    dump = lambda path, data: path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")  # noqa: E731
+    form = [{"key": "plant", "label": "Plant", "kind": "text"}, {"key": "seen_on", "label": "Seen on", "kind": "date"},
+            {"key": "height_cm", "label": "Height in cm", "kind": "number"}, {"key": "colours", "label": "Colours", "kind": "list"}]
+    pages = root / "assets/scans"
+    for slug, name, kind, count in [("garden-tool-loans", "Garden tool loans", "loan-form", 400),
+                                    ("plant-cards", "Plant cards", "form", 80), ("old-letters", "Old letters", "paper", 40)]:
+        (pages / slug).mkdir(parents=True, exist_ok=True)
+        record = {"id": slug, "name": name, "type": kind, "description": "Made-up papers."}
+        dump(pages / slug / "collection.json", record | ({"fields": form} if kind == "form" else {}))
+        v.note(f"collections/{slug}.typ", f"collection-{slug}", name, "collection", "Made-up papers.",
+               props={"collection": quote(slug), "collection_type": quote(kind)})
+        for n in some(count):
+            created = dt.datetime.combine(TODAY - dt.timedelta(days=r.randint(0, 900)), dt.time(r.randint(8, 19), r.randint(0, 59), r.randint(0, 59)))
+            id = f"{created:%Y%m%d-%H%M%S}-{n:04x}"
+            folder, status = pages / slug / id, r.choice(["new", "read", "read", "reviewed", "reviewed", "sent"])
+            who = f"{r.choice(FIRST)} {r.choice(LAST)}"
+            out = created.date() - dt.timedelta(days=r.randint(1, 30))
+            fields = {"loan-form": {"out_on": out.isoformat(), "back_on": (out + dt.timedelta(days=r.randint(1, 20))).isoformat() if n % 4 else None,
+                                    "name": who, "student_number": f"{r.randint(0, 99999):05}", "course": r.choice(["Garden year 1", "Garden year 2", "Drawing"]),
+                                    "lines": [{"qty": r.randint(1, 3), "text": f"{r.choice(TRAIT)} {t}"} for t in r.sample(THING, r.randint(1, 4))]},
+                      "form": {"plant": f"{r.choice(TRAIT)} fern", "seen_on": out.isoformat(), "height_cm": r.randint(3, 240),
+                               "colours": r.sample(["green", "red", "yellow", "white"], r.randint(1, 3))}, "paper": {}}[kind]
+            text = say(4) if kind == "paper" else None
+            scan = {"id": id, "collection": slug, "created": created.isoformat(), "status": status,
+                    "fields": {} if status == "new" else fields}
+            if text and status != "new":
+                scan["text"] = text
+            if n % 15 == 0:
+                scan |= {"skip": "blank page", "status": "new", "fields": {}}
+            if scan["status"] in ("reviewed", "sent"):
+                changed = r.sample(["name", "course", "lines"], n % 3) if kind == "loan-form" else []
+                scan |= {"reviewed_at": f"{TODAY}T09:00:00", "corrections": {"checked": 6 if kind == "loan-form" else 4, "changed": changed}}
+            if scan["status"] == "sent":
+                scan["sent_at"] = f"{TODAY}T09:30:00"
+            colour = r.choice(["#1f4d3a", "#8a4b20", "#234a80"])
+            picture(folder / "page.jpg", [name, who, id], colour)
+            shutil.copyfile(folder / "page.jpg", folder / "original.jpg")
+            dump(folder / "scan.json", scan)
+            if scan["status"] != "new":
+                dump(folder / "reading.json", {"fields": fields, "text": text, "model": "made-up", "confidence": {"name": 0.6 if n % 3 else 0.95}})
+            props = {"part_of": quote(f"collection-{slug}"), "collection": quote(slug), "scan_status": quote(scan["status"])}
+            if "skip" in scan:
+                props["skip"] = quote(scan["skip"])
+            for key, value in scan["fields"].items():
+                if value is not None and key != "lines":
+                    props[key] = "(" + "".join(f"{quote(x)}, " for x in value) + ")" if isinstance(value, list) else quote(str(value))
+            lines = "\n".join(f"- {x['qty']} × {x['text']}" for x in scan["fields"].get("lines", []))
+            title = " · ".join([name, *([scan["fields"]["name"]] if "name" in scan["fields"] else []), id])
+            v.note(f"scans/{slug}/{id}.typ", f"scan-{id}", title, "scan",
+                   f'#image("/assets/scans/{slug}/{id}/page.jpg", width: 100%)\n\n{lines}{scan.get("text", "")}',
+                   date=created.date().isoformat(), props=props)
 
 
 def build(root, scale=1.0):
@@ -155,6 +210,7 @@ def build(root, scale=1.0):
         shutil.copyfile(tones[n % len(tones)], root / asset)
         v.note(f"notes/audio-{stamp}.typ", f"audio-{stamp}", f"Audio {stamp}", "audio",
                f'#tylog.attachment("/{asset}", kind: "audio")[{stamp}.m4a]\n\n== Comments\n')
+    archive(root, v, r, some, say)
     return sum(1 for f in root.rglob("*") if f.is_file())
 
 
