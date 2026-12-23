@@ -1,0 +1,3753 @@
+From 4a7347c441e873dfebd01df7b3db218ff46f3b51 Mon Sep 17 00:00:00 2001
+From: BerlogaBob <berloga.bob@gmail.com>
+Date: Wed, 23 Dec 2026 00:53:44 +0000
+Subject: [PATCH] Task form: the board's own statuses
+
+Finding 11. Written by codex in three rounds.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+---
+ CHANGELOG.md                                  |    1 +
+ design/figcraft/rebuild-queue.txt             |    2 +
+ .../figcraft/specs/task_edit_dialog_dark.json | 1047 +++++++++++++++++
+ .../specs/task_edit_dialog_light.json         | 1047 +++++++++++++++++
+ .../figcraft/specs/task_edit_sheet_dark.json  |   33 +-
+ .../figcraft/specs/task_edit_sheet_light.json |   33 +-
+ design/screen_inventory.json                  |    4 +
+ design/screens.json                           |    9 +-
+ docs/mcp.md                                   |   10 +
+ docs/plans/activity-plan.md                   |    5 +-
+ docs/roadmap/anthorum-roadmap-board.typ       |   77 +-
+ lib/widgets/entity_board.dart                 |   21 +-
+ lib/widgets/task_edit_sheet.dart              |  147 ++-
+ test/design/board_levels_frames_test.dart     |   11 +-
+ test/design/frames_ratchet_test.dart          |   30 +-
+ test/entity_board_test.dart                   |  162 +++
+ test/flutter_test_config.dart                 |   12 +
+ test/personas/team/design_picky.yaml          |   25 +
+ test/personas/team_files_test.dart            |    4 +-
+ test/support/design_shots.dart                |  293 +++++
+ test/w67/card_tap_test.dart                   |    1 +
+ test/w67/task_edit_sheet_test.dart            |  118 ++
+ tool/persona_audit/README.md                  |    3 +
+ tool/persona_audit/design_shots.py            |   89 ++
+ 24 files changed, 3081 insertions(+), 103 deletions(-)
+ create mode 100644 design/figcraft/specs/task_edit_dialog_dark.json
+ create mode 100644 design/figcraft/specs/task_edit_dialog_light.json
+ create mode 100644 test/flutter_test_config.dart
+ create mode 100644 test/personas/team/design_picky.yaml
+ create mode 100644 test/support/design_shots.dart
+ create mode 100644 tool/persona_audit/design_shots.py
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b61da580..37eb178a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
+ 
+ ### Changed
+ 
++- Edit tasks using board columns in a phone sheet or a wide-window dialog.
+ - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
+ - `anthorum --help` is in groups, with every command explained.
+ - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
+diff --git a/design/figcraft/rebuild-queue.txt b/design/figcraft/rebuild-queue.txt
+index ea5402d7..d9d01d2b 100644
+--- a/design/figcraft/rebuild-queue.txt
++++ b/design/figcraft/rebuild-queue.txt
+@@ -56,6 +56,8 @@ sync_overview_tag_dark.json	stale
+ sync_overview_tag_light.json	stale
+ sync_overview_wide_dark.json	stale
+ sync_overview_wide_light.json	stale
++task_edit_dialog_dark.json	missing
++task_edit_dialog_light.json	missing
+ task_edit_sheet_dark.json	missing
+ task_edit_sheet_light.json	missing
+ task_pictures_page_dark.json	missing
+diff --git a/design/figcraft/specs/task_edit_dialog_dark.json b/design/figcraft/specs/task_edit_dialog_dark.json
+new file mode 100644
+index 00000000..3557b7cb
+--- /dev/null
++++ b/design/figcraft/specs/task_edit_dialog_dark.json
+@@ -0,0 +1,1047 @@
++{
++ "name": "Task edit dialog · Dark",
++ "page": "Sheets & Dialogs",
++ "mode": "dark",
++ "source": "lib/widgets/task_edit_sheet.dart",
++ "slot": 133,
++ "top": [
++  {
++   "t": "appbar",
++   "v": "Garden sensors Board",
++   "leading": "arrow_back",
++   "actions": [
++    "filter_list",
++    {
++     "t": "segmented",
++     "items": [
++      "Kanban",
++      "Gantt",
++      "Table",
++      "Whiteboard"
++     ],
++     "icons": [
++      "view_kanban_outlined",
++      "view_timeline_outlined",
++      "table_chart_outlined",
++      "gesture"
++     ],
++     "labels": false,
++     "sel": 1,
++     "w": "hug"
++    }
++   ]
++  },
++  {
++   "t": "row",
++   "name": "Chips",
++   "gap": "s8",
++   "cross": "center",
++   "w": "fill",
++   "pad": [
++    0,
++    "s16"
++   ],
++   "c": [
++    {
++     "t": "chip",
++     "v": "Late",
++     "count": 1
++    },
++    {
++     "t": "spacer"
++    },
++    {
++     "t": "button",
++     "kind": "text",
++     "v": "Month",
++     "icon": "arrow_drop_down"
++    }
++   ]
++  },
++  {
++   "t": "row",
++   "name": "Dates",
++   "gap": 0,
++   "w": "fill",
++   "h": 32,
++   "cross": "center",
++   "c": [
++    {
++     "t": "row",
++     "w": 240,
++     "pad": [
++      0,
++      "s16"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "Task",
++       "style": "labelMedium",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "7 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "14 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "21 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "28 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "4 Jan",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "11 Jan",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "18 Jan",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    }
++   ]
++  },
++  {
++   "t": "divider"
++  }
++ ],
++ "body": [
++  {
++   "t": "col",
++   "name": "Timeline",
++   "gap": 0,
++   "c": [
++    {
++     "t": "row",
++     "name": "Line/Prototype",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "iconbtn",
++         "v": "expand_more"
++        },
++        {
++         "t": "text",
++         "v": "Prototype",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 8,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "1/4",
++         "style": "labelSmall",
++         "color": "onSurfaceVariant",
++         "maxLines": 1
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Prototype",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 32,
++           "h": 8
++          },
++          {
++           "t": "box",
++           "name": "Parent line",
++           "w": 288,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "onSurfaceVariant"
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Phase 1 Build",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 16,
++         "h": 8
++        },
++        {
++         "t": "iconbtn",
++         "v": "expand_more"
++        },
++        {
++         "t": "text",
++         "v": "Phase 1 Build",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 8,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "1/3",
++         "style": "labelSmall",
++         "color": "onSurfaceVariant",
++         "maxLines": 1
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Phase 1 Build",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 32,
++           "h": 8
++          },
++          {
++           "t": "box",
++           "name": "Parent line",
++           "w": 128,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "onSurfaceVariant"
++          },
++          {
++           "t": "box",
++           "name": "Ends later",
++           "w": 80,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "error"
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Order parts",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 32,
++         "h": 8
++        },
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 48,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "Order parts",
++         "style": "bodyMedium",
++         "color": "onSurfaceVariant",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Order parts",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 32,
++           "h": 8
++          },
++          {
++           "t": "row",
++           "name": "Bar",
++           "w": 64,
++           "h": 32,
++           "radius": "small",
++           "bg": "surfaceContainerHighest",
++           "gap": "s4",
++           "pad": [
++            0,
++            "s8"
++           ],
++           "cross": "center",
++           "c": [
++            {
++             "t": "icon",
++             "v": "check",
++             "size": "dense",
++             "color": "onSurfaceVariant"
++            }
++           ]
++          },
++          {
++           "t": "box",
++           "w": 8,
++           "h": 8
++          },
++          {
++           "t": "text",
++           "v": "Order parts",
++           "style": "labelMedium",
++           "color": "onSurface",
++           "maxLines": 1
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Wire the hub",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 32,
++         "h": 8
++        },
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 48,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "Wire the hub",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Wire the hub",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 112,
++           "h": 8
++          },
++          {
++           "t": "row",
++           "name": "Bar",
++           "w": 128,
++           "h": 32,
++           "radius": "small",
++           "bg": "primary",
++           "gap": "s4",
++           "pad": [
++            0,
++            "s8"
++           ],
++           "cross": "center",
++           "c": [
++            {
++             "t": "text",
++             "v": "Wire the hub",
++             "style": "labelMedium",
++             "color": "onPrimary",
++             "maxLines": 1,
++             "w": "fill"
++            }
++           ]
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Label boxes",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 32,
++         "h": 8
++        },
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 48,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "Label boxes",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Label boxes",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": []
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Phase 2 Field test",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 16,
++         "h": 8
++        },
++        {
++         "t": "iconbtn",
++         "v": "chevron_right"
++        },
++        {
++         "t": "text",
++         "v": "Phase 2 Field test",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 8,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "0/1",
++         "style": "labelSmall",
++         "color": "onSurfaceVariant",
++         "maxLines": 1
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Phase 2 Field test",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 256,
++           "h": 8
++          },
++          {
++           "t": "box",
++           "name": "Parent line",
++           "w": 64,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "onSurfaceVariant"
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    }
++   ]
++  }
++ ],
++ "bottom": [
++  {
++   "t": "row",
++   "name": "Unscheduled tray",
++   "h": 56,
++   "cross": "center",
++   "gap": "s12",
++   "w": "fill",
++   "pad": [
++    0,
++    0,
++    0,
++    "s16"
++   ],
++   "bg": "surfaceContainer",
++   "c": [
++    {
++     "t": "icon",
++     "v": "inbox",
++     "size": "small",
++     "color": "onSurfaceVariant"
++    },
++    {
++     "t": "text",
++     "v": "1 task without dates · drag one onto a day",
++     "style": "bodyMedium",
++     "color": "onSurfaceVariant",
++     "maxLines": 1,
++     "w": "fill"
++    },
++    {
++     "t": "iconbtn",
++     "v": "expand_less"
++    }
++   ]
++  }
++ ],
++ "overlay": [
++  {
++   "x": 455,
++   "y": 145,
++   "node": {
++    "t": "box",
++    "name": "Today line",
++    "w": 2,
++    "h": 599,
++    "bg": "primary"
++   }
++  },
++  {
++   "x": 0,
++   "y": 0,
++   "node": {
++    "t": "box",
++    "bg": "scrim",
++    "w": 1280,
++    "h": 800,
++    "opacity": 0.32,
++    "name": "Scrim"
++   }
++  },
++  {
++   "x": 0,
++   "y": 0,
++   "node": {
++    "t": "col",
++    "name": "Modal layer",
++    "w": 1280,
++    "h": 800,
++    "bg": "none",
++    "main": "center",
++    "cross": "center",
++    "c": [
++     {
++      "t": "dialog",
++      "title": "Edit task",
++      "action": "Save",
++      "w": 520,
++      "c": [
++       {
++        "t": "input",
++        "label": "Task",
++        "v": "Wire the hub"
++       },
++       {
++        "t": "row",
++        "name": "Pictures",
++        "gap": "s8",
++        "w": "fill",
++        "cross": "center",
++        "c": [
++         {
++          "t": "row",
++          "name": "Picture",
++          "w": 48,
++          "h": 48,
++          "radius": "small",
++          "bg": "surfaceContainerHighest",
++          "main": "center",
++          "cross": "center",
++          "gap": 0,
++          "c": [
++           {
++            "t": "icon",
++            "v": "image_outlined",
++            "size": "small",
++            "color": "onSurfaceVariant"
++           }
++          ]
++         },
++         {
++          "t": "row",
++          "name": "Picture",
++          "w": 48,
++          "h": 48,
++          "radius": "small",
++          "bg": "surfaceContainerHighest",
++          "main": "center",
++          "cross": "center",
++          "gap": 0,
++          "c": [
++           {
++            "t": "icon",
++            "v": "image_outlined",
++            "size": "small",
++            "color": "onSurfaceVariant"
++           }
++          ]
++         },
++         {
++          "t": "spacer"
++         },
++         {
++          "t": "iconbtn",
++          "v": "add_photo_alternate_outlined"
++         }
++        ]
++       },
++       {
++        "t": "col",
++        "gap": 0,
++        "w": "fill",
++        "c": [
++         {
++          "t": "text",
++          "v": "Done when",
++          "style": "titleSmall",
++          "color": "onSurface",
++          "maxLines": 1
++         },
++         {
++          "t": "text",
++          "v": "The hub answers on the garden network",
++          "style": "bodyMedium",
++          "color": "onSurface",
++          "w": "fill"
++         }
++        ]
++       },
++       {
++        "t": "row",
++        "name": "Files",
++        "gap": "s8",
++        "w": "fill",
++        "c": [
++         {
++          "t": "chip",
++          "v": "hub.ino",
++          "icon": "insert_drive_file_outlined",
++          "sel": false
++         },
++         {
++          "t": "chip",
++          "v": "wifi.h#connect",
++          "icon": "insert_drive_file_outlined",
++          "sel": false
++         }
++        ]
++       },
++       {
++        "t": "input",
++        "label": "Due",
++        "v": "2026-12-28",
++        "trail": "event"
++       },
++       {
++        "t": "input",
++        "label": "Parent",
++        "v": "Phase 1 Build",
++        "trail": "close"
++       },
++       {
++        "t": "col",
++        "gap": 0,
++        "w": "fill",
++        "c": [
++         {
++          "t": "text",
++          "v": "Priority",
++          "style": "titleSmall",
++          "color": "onSurface",
++          "maxLines": 1
++         },
++         {
++          "t": "row",
++          "gap": "s8",
++          "c": [
++           {
++            "t": "chip",
++            "v": "Urgent",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "High",
++            "sel": true
++           },
++           {
++            "t": "chip",
++            "v": "Normal",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Low",
++            "sel": false
++           }
++          ],
++          "wrap": true,
++          "w": "fill"
++         }
++        ]
++       },
++       {
++        "t": "col",
++        "gap": 0,
++        "w": "fill",
++        "c": [
++         {
++          "t": "text",
++          "v": "Status",
++          "style": "titleSmall",
++          "color": "onSurface",
++          "maxLines": 1
++         },
++         {
++          "t": "row",
++          "gap": "s8",
++          "c": [
++           {
++            "t": "chip",
++            "v": "Backlog",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Todo",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "In progress",
++            "sel": true
++           },
++           {
++            "t": "chip",
++            "v": "Review",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Done",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Cancelled",
++            "sel": false
++           }
++          ],
++          "wrap": true,
++          "w": "fill"
++         }
++        ]
++       },
++       {
++        "t": "field",
++        "label": "Cost",
++        "kind": "text",
++        "v": "120"
++       }
++      ]
++     }
++    ]
++   }
++  }
++ ],
++ "size": "desktop"
++}
+diff --git a/design/figcraft/specs/task_edit_dialog_light.json b/design/figcraft/specs/task_edit_dialog_light.json
+new file mode 100644
+index 00000000..8b0a09e4
+--- /dev/null
++++ b/design/figcraft/specs/task_edit_dialog_light.json
+@@ -0,0 +1,1047 @@
++{
++ "name": "Task edit dialog · Light",
++ "page": "Sheets & Dialogs",
++ "mode": "light",
++ "source": "lib/widgets/task_edit_sheet.dart",
++ "slot": 132,
++ "top": [
++  {
++   "t": "appbar",
++   "v": "Garden sensors Board",
++   "leading": "arrow_back",
++   "actions": [
++    "filter_list",
++    {
++     "t": "segmented",
++     "items": [
++      "Kanban",
++      "Gantt",
++      "Table",
++      "Whiteboard"
++     ],
++     "icons": [
++      "view_kanban_outlined",
++      "view_timeline_outlined",
++      "table_chart_outlined",
++      "gesture"
++     ],
++     "labels": false,
++     "sel": 1,
++     "w": "hug"
++    }
++   ]
++  },
++  {
++   "t": "row",
++   "name": "Chips",
++   "gap": "s8",
++   "cross": "center",
++   "w": "fill",
++   "pad": [
++    0,
++    "s16"
++   ],
++   "c": [
++    {
++     "t": "chip",
++     "v": "Late",
++     "count": 1
++    },
++    {
++     "t": "spacer"
++    },
++    {
++     "t": "button",
++     "kind": "text",
++     "v": "Month",
++     "icon": "arrow_drop_down"
++    }
++   ]
++  },
++  {
++   "t": "row",
++   "name": "Dates",
++   "gap": 0,
++   "w": "fill",
++   "h": 32,
++   "cross": "center",
++   "c": [
++    {
++     "t": "row",
++     "w": 240,
++     "pad": [
++      0,
++      "s16"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "Task",
++       "style": "labelMedium",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "7 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "14 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "21 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "28 Dec",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "4 Jan",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "11 Jan",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "w": 112,
++     "pad": [
++      0,
++      0,
++      0,
++      "s4"
++     ],
++     "c": [
++      {
++       "t": "text",
++       "v": "18 Jan",
++       "style": "labelSmall",
++       "color": "onSurfaceVariant",
++       "maxLines": 1
++      }
++     ]
++    }
++   ]
++  },
++  {
++   "t": "divider"
++  }
++ ],
++ "body": [
++  {
++   "t": "col",
++   "name": "Timeline",
++   "gap": 0,
++   "c": [
++    {
++     "t": "row",
++     "name": "Line/Prototype",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "iconbtn",
++         "v": "expand_more"
++        },
++        {
++         "t": "text",
++         "v": "Prototype",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 8,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "1/4",
++         "style": "labelSmall",
++         "color": "onSurfaceVariant",
++         "maxLines": 1
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Prototype",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 32,
++           "h": 8
++          },
++          {
++           "t": "box",
++           "name": "Parent line",
++           "w": 288,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "onSurfaceVariant"
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Phase 1 Build",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 16,
++         "h": 8
++        },
++        {
++         "t": "iconbtn",
++         "v": "expand_more"
++        },
++        {
++         "t": "text",
++         "v": "Phase 1 Build",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 8,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "1/3",
++         "style": "labelSmall",
++         "color": "onSurfaceVariant",
++         "maxLines": 1
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Phase 1 Build",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 32,
++           "h": 8
++          },
++          {
++           "t": "box",
++           "name": "Parent line",
++           "w": 128,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "onSurfaceVariant"
++          },
++          {
++           "t": "box",
++           "name": "Ends later",
++           "w": 80,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "error"
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Order parts",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 32,
++         "h": 8
++        },
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 48,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "Order parts",
++         "style": "bodyMedium",
++         "color": "onSurfaceVariant",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Order parts",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 32,
++           "h": 8
++          },
++          {
++           "t": "row",
++           "name": "Bar",
++           "w": 64,
++           "h": 32,
++           "radius": "small",
++           "bg": "surfaceContainerHighest",
++           "gap": "s4",
++           "pad": [
++            0,
++            "s8"
++           ],
++           "cross": "center",
++           "c": [
++            {
++             "t": "icon",
++             "v": "check",
++             "size": "dense",
++             "color": "onSurfaceVariant"
++            }
++           ]
++          },
++          {
++           "t": "box",
++           "w": 8,
++           "h": 8
++          },
++          {
++           "t": "text",
++           "v": "Order parts",
++           "style": "labelMedium",
++           "color": "onSurface",
++           "maxLines": 1
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Wire the hub",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 32,
++         "h": 8
++        },
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 48,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "Wire the hub",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Wire the hub",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 112,
++           "h": 8
++          },
++          {
++           "t": "row",
++           "name": "Bar",
++           "w": 128,
++           "h": 32,
++           "radius": "small",
++           "bg": "primary",
++           "gap": "s4",
++           "pad": [
++            0,
++            "s8"
++           ],
++           "cross": "center",
++           "c": [
++            {
++             "t": "text",
++             "v": "Wire the hub",
++             "style": "labelMedium",
++             "color": "onPrimary",
++             "maxLines": 1,
++             "w": "fill"
++            }
++           ]
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Label boxes",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 32,
++         "h": 8
++        },
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 48,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "Label boxes",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Label boxes",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": []
++        }
++       ]
++      }
++     ]
++    },
++    {
++     "t": "row",
++     "name": "Line/Phase 2 Field test",
++     "gap": 0,
++     "w": "fill",
++     "cross": "center",
++     "c": [
++      {
++       "t": "row",
++       "name": "Name",
++       "h": 48,
++       "cross": "center",
++       "gap": 0,
++       "c": [
++        {
++         "t": "box",
++         "name": "Indent",
++         "w": 16,
++         "h": 8
++        },
++        {
++         "t": "iconbtn",
++         "v": "chevron_right"
++        },
++        {
++         "t": "text",
++         "v": "Phase 2 Field test",
++         "style": "bodyMedium",
++         "color": "onSurface",
++         "maxLines": 1,
++         "w": "fill"
++        },
++        {
++         "t": "box",
++         "w": 8,
++         "h": 8
++        },
++        {
++         "t": "text",
++         "v": "0/1",
++         "style": "labelSmall",
++         "color": "onSurfaceVariant",
++         "maxLines": 1
++        },
++        {
++         "t": "box",
++         "w": 16,
++         "h": 8
++        }
++       ],
++       "w": 240
++      },
++      {
++       "t": "col",
++       "name": "Lane",
++       "w": "fill",
++       "gap": 0,
++       "c": [
++        {
++         "t": "row",
++         "name": "Task/Phase 2 Field test",
++         "h": 48,
++         "cross": "center",
++         "gap": 0,
++         "w": "fill",
++         "c": [
++          {
++           "t": "box",
++           "name": "Offset",
++           "w": 256,
++           "h": 8
++          },
++          {
++           "t": "box",
++           "name": "Parent line",
++           "w": 64,
++           "h": 8,
++           "radius": "extraSmall",
++           "bg": "onSurfaceVariant"
++          }
++         ]
++        }
++       ]
++      }
++     ]
++    }
++   ]
++  }
++ ],
++ "bottom": [
++  {
++   "t": "row",
++   "name": "Unscheduled tray",
++   "h": 56,
++   "cross": "center",
++   "gap": "s12",
++   "w": "fill",
++   "pad": [
++    0,
++    0,
++    0,
++    "s16"
++   ],
++   "bg": "surfaceContainer",
++   "c": [
++    {
++     "t": "icon",
++     "v": "inbox",
++     "size": "small",
++     "color": "onSurfaceVariant"
++    },
++    {
++     "t": "text",
++     "v": "1 task without dates · drag one onto a day",
++     "style": "bodyMedium",
++     "color": "onSurfaceVariant",
++     "maxLines": 1,
++     "w": "fill"
++    },
++    {
++     "t": "iconbtn",
++     "v": "expand_less"
++    }
++   ]
++  }
++ ],
++ "overlay": [
++  {
++   "x": 455,
++   "y": 145,
++   "node": {
++    "t": "box",
++    "name": "Today line",
++    "w": 2,
++    "h": 599,
++    "bg": "primary"
++   }
++  },
++  {
++   "x": 0,
++   "y": 0,
++   "node": {
++    "t": "box",
++    "bg": "scrim",
++    "w": 1280,
++    "h": 800,
++    "opacity": 0.32,
++    "name": "Scrim"
++   }
++  },
++  {
++   "x": 0,
++   "y": 0,
++   "node": {
++    "t": "col",
++    "name": "Modal layer",
++    "w": 1280,
++    "h": 800,
++    "bg": "none",
++    "main": "center",
++    "cross": "center",
++    "c": [
++     {
++      "t": "dialog",
++      "title": "Edit task",
++      "action": "Save",
++      "w": 520,
++      "c": [
++       {
++        "t": "input",
++        "label": "Task",
++        "v": "Wire the hub"
++       },
++       {
++        "t": "row",
++        "name": "Pictures",
++        "gap": "s8",
++        "w": "fill",
++        "cross": "center",
++        "c": [
++         {
++          "t": "row",
++          "name": "Picture",
++          "w": 48,
++          "h": 48,
++          "radius": "small",
++          "bg": "surfaceContainerHighest",
++          "main": "center",
++          "cross": "center",
++          "gap": 0,
++          "c": [
++           {
++            "t": "icon",
++            "v": "image_outlined",
++            "size": "small",
++            "color": "onSurfaceVariant"
++           }
++          ]
++         },
++         {
++          "t": "row",
++          "name": "Picture",
++          "w": 48,
++          "h": 48,
++          "radius": "small",
++          "bg": "surfaceContainerHighest",
++          "main": "center",
++          "cross": "center",
++          "gap": 0,
++          "c": [
++           {
++            "t": "icon",
++            "v": "image_outlined",
++            "size": "small",
++            "color": "onSurfaceVariant"
++           }
++          ]
++         },
++         {
++          "t": "spacer"
++         },
++         {
++          "t": "iconbtn",
++          "v": "add_photo_alternate_outlined"
++         }
++        ]
++       },
++       {
++        "t": "col",
++        "gap": 0,
++        "w": "fill",
++        "c": [
++         {
++          "t": "text",
++          "v": "Done when",
++          "style": "titleSmall",
++          "color": "onSurface",
++          "maxLines": 1
++         },
++         {
++          "t": "text",
++          "v": "The hub answers on the garden network",
++          "style": "bodyMedium",
++          "color": "onSurface",
++          "w": "fill"
++         }
++        ]
++       },
++       {
++        "t": "row",
++        "name": "Files",
++        "gap": "s8",
++        "w": "fill",
++        "c": [
++         {
++          "t": "chip",
++          "v": "hub.ino",
++          "icon": "insert_drive_file_outlined",
++          "sel": false
++         },
++         {
++          "t": "chip",
++          "v": "wifi.h#connect",
++          "icon": "insert_drive_file_outlined",
++          "sel": false
++         }
++        ]
++       },
++       {
++        "t": "input",
++        "label": "Due",
++        "v": "2026-12-28",
++        "trail": "event"
++       },
++       {
++        "t": "input",
++        "label": "Parent",
++        "v": "Phase 1 Build",
++        "trail": "close"
++       },
++       {
++        "t": "col",
++        "gap": 0,
++        "w": "fill",
++        "c": [
++         {
++          "t": "text",
++          "v": "Priority",
++          "style": "titleSmall",
++          "color": "onSurface",
++          "maxLines": 1
++         },
++         {
++          "t": "row",
++          "gap": "s8",
++          "c": [
++           {
++            "t": "chip",
++            "v": "Urgent",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "High",
++            "sel": true
++           },
++           {
++            "t": "chip",
++            "v": "Normal",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Low",
++            "sel": false
++           }
++          ],
++          "wrap": true,
++          "w": "fill"
++         }
++        ]
++       },
++       {
++        "t": "col",
++        "gap": 0,
++        "w": "fill",
++        "c": [
++         {
++          "t": "text",
++          "v": "Status",
++          "style": "titleSmall",
++          "color": "onSurface",
++          "maxLines": 1
++         },
++         {
++          "t": "row",
++          "gap": "s8",
++          "c": [
++           {
++            "t": "chip",
++            "v": "Backlog",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Todo",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "In progress",
++            "sel": true
++           },
++           {
++            "t": "chip",
++            "v": "Review",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Done",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Cancelled",
++            "sel": false
++           }
++          ],
++          "wrap": true,
++          "w": "fill"
++         }
++        ]
++       },
++       {
++        "t": "field",
++        "label": "Cost",
++        "kind": "text",
++        "v": "120"
++       }
++      ]
++     }
++    ]
++   }
++  }
++ ],
++ "size": "desktop"
++}
+diff --git a/design/figcraft/specs/task_edit_sheet_dark.json b/design/figcraft/specs/task_edit_sheet_dark.json
+index 9a4a266b..803e4e5f 100644
+--- a/design/figcraft/specs/task_edit_sheet_dark.json
++++ b/design/figcraft/specs/task_edit_sheet_dark.json
+@@ -1,5 +1,5 @@
+ {
+- "name": "Task edit sheet · Dark",
++ "name": "Task edit sheet \u00b7 Dark",
+  "page": "Sheets & Dialogs",
+  "mode": "dark",
+  "source": "lib/widgets/task_edit_sheet.dart",
+@@ -635,7 +635,7 @@
+     },
+     {
+      "t": "text",
+-     "v": "1 task without dates · drag one onto a day",
++     "v": "1 task without dates \u00b7 drag one onto a day",
+      "style": "bodyMedium",
+      "color": "onSurfaceVariant",
+      "maxLines": 1,
+@@ -791,7 +791,8 @@
+        {
+         "t": "input",
+         "label": "Due",
+-        "v": "2026-12-28"
++        "v": "2026-12-28",
++        "trail": "event"
+        },
+        {
+         "t": "input",
+@@ -817,22 +818,22 @@
+           "c": [
+            {
+             "t": "chip",
+-            "v": "urgent",
++            "v": "Urgent",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "high",
++            "v": "High",
+             "sel": true
+            },
+            {
+             "t": "chip",
+-            "v": "normal",
++            "v": "Normal",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "low",
++            "v": "Low",
+             "sel": false
+            }
+           ],
+@@ -859,22 +860,32 @@
+           "c": [
+            {
+             "t": "chip",
+-            "v": "todo",
++            "v": "Backlog",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "doing",
++            "v": "Todo",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "In progress",
+             "sel": true
+            },
+            {
+             "t": "chip",
+-            "v": "done",
++            "v": "Review",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Done",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "cancelled",
++            "v": "Cancelled",
+             "sel": false
+            }
+           ],
+diff --git a/design/figcraft/specs/task_edit_sheet_light.json b/design/figcraft/specs/task_edit_sheet_light.json
+index 8984f9ca..7c901e1b 100644
+--- a/design/figcraft/specs/task_edit_sheet_light.json
++++ b/design/figcraft/specs/task_edit_sheet_light.json
+@@ -1,5 +1,5 @@
+ {
+- "name": "Task edit sheet · Light",
++ "name": "Task edit sheet \u00b7 Light",
+  "page": "Sheets & Dialogs",
+  "mode": "light",
+  "source": "lib/widgets/task_edit_sheet.dart",
+@@ -635,7 +635,7 @@
+     },
+     {
+      "t": "text",
+-     "v": "1 task without dates · drag one onto a day",
++     "v": "1 task without dates \u00b7 drag one onto a day",
+      "style": "bodyMedium",
+      "color": "onSurfaceVariant",
+      "maxLines": 1,
+@@ -791,7 +791,8 @@
+        {
+         "t": "input",
+         "label": "Due",
+-        "v": "2026-12-28"
++        "v": "2026-12-28",
++        "trail": "event"
+        },
+        {
+         "t": "input",
+@@ -817,22 +818,22 @@
+           "c": [
+            {
+             "t": "chip",
+-            "v": "urgent",
++            "v": "Urgent",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "high",
++            "v": "High",
+             "sel": true
+            },
+            {
+             "t": "chip",
+-            "v": "normal",
++            "v": "Normal",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "low",
++            "v": "Low",
+             "sel": false
+            }
+           ],
+@@ -859,22 +860,32 @@
+           "c": [
+            {
+             "t": "chip",
+-            "v": "todo",
++            "v": "Backlog",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "doing",
++            "v": "Todo",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "In progress",
+             "sel": true
+            },
+            {
+             "t": "chip",
+-            "v": "done",
++            "v": "Review",
++            "sel": false
++           },
++           {
++            "t": "chip",
++            "v": "Done",
+             "sel": false
+            },
+            {
+             "t": "chip",
+-            "v": "cancelled",
++            "v": "Cancelled",
+             "sel": false
+            }
+           ],
+diff --git a/design/screen_inventory.json b/design/screen_inventory.json
+index 898c0441..44203b87 100644
+--- a/design/screen_inventory.json
++++ b/design/screen_inventory.json
+@@ -256,6 +256,10 @@
+     ],
+     "ListActionsSheet": [
+       "list_actions_sheet"
++    ],
++    "TaskEditSheet": [
++      "task_edit_sheet",
++      "task_edit_dialog"
+     ]
+   },
+   "parts": {
+diff --git a/design/screens.json b/design/screens.json
+index 8478807b..11dbc309 100644
+--- a/design/screens.json
++++ b/design/screens.json
+@@ -1310,6 +1310,10 @@
+       "status": "covered",
+       "test": "test/design/board_levels_frames_test.dart"
+     },
++    "task_edit_dialog": {
++      "status": "covered",
++      "test": "test/design/board_levels_frames_test.dart"
++    },
+     "task_edit_sheet": {
+       "status": "covered",
+       "test": "test/design/board_levels_frames_test.dart"
+@@ -1348,7 +1352,7 @@
+     }
+   },
+   "baseline": {
+-    "covered": 157,
++    "covered": 158,
+     "manual": 17,
+     "drift": 263,
+     "hashes": {
+@@ -1500,7 +1504,8 @@
+       "filter_choices_sheet": "a0ba0d6f5f8acc19778faf4484ae092eeebbc440438201a153bde063985650b5",
+       "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
+       "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
+-      "task_edit_sheet": "41728925dc75db3045f790e8e03ac8f04e67ce7e8a43061440573eb8bcc622cc",
++      "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9",
++      "task_edit_sheet": "2511329c444d47b2de81766dbc662f7285a7fe818f0b9573c23a3e34627276a5",
+       "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
+       "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
+       "task_pictures_page": "3b5688dad171a00b41ddb65783e5119c1f4a20a7757f13aa9b4d6f31bd52588f",
+diff --git a/docs/mcp.md b/docs/mcp.md
+index 4d05840d..7a8adde0 100644
+--- a/docs/mcp.md
++++ b/docs/mcp.md
+@@ -100,6 +100,16 @@ an agent reads and of typical results; on a synthetic 300-note vault:
+ 
+ ## Tasks
+ 
++To edit a task on a board, tap its card. Status lists the board columns in
++order, including custom columns, then Cancelled. Saving a column choice moves
++the card just like dragging it. Choose Urgent, High, Normal or Low for priority.
++Type a due date as `YYYY-MM-DD` or use the calendar beside Due.
++
++On a phone, tap Save or dismiss the sheet to discard edits. From 840 dp wide,
++the 520 dp dialog has Cancel and Save at the bottom right. Save also applies
++parent, file and custom field changes. Adding pictures and opening the note
++take effect immediately.
++
+ `list_tasks` filters as the app's boards do. Conditions add up, and one that
+ can't be read is refused with the names it could be, never answered with every
+ task:
+diff --git a/docs/plans/activity-plan.md b/docs/plans/activity-plan.md
+index 9eb16caf..4bb2e940 100644
+--- a/docs/plans/activity-plan.md
++++ b/docs/plans/activity-plan.md
+@@ -4160,7 +4160,8 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
+ - [x] `G11` FAST.32 Tool and command pages come from the code: the lists in `docs/mcp.md` and a page with all commands on the website are generated, and CI fails when they differ
+ - [x] `G11` FAST.33 A pull request that changes the app says so: CI asks for a changelog line or the words "no user change", and names the guide page that may need an update; a worker drafts the text
+ - [ ] `G11` FAST.34 Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort as the app
+-- [ ] `G11` ID.14 Picky designer: a fourth designer role for the test team, next to design_system, design_interaction and design_words, which check our rules. On screens it names the 3 weakest design choices, each with the reason and a better option. Before something new is built, it asks the owner one hard question at a time and saves the answers as proposed decisions (owner's "do it" 2026-12-22, planned for 2026-12-23; reference: https://www.skills.sh/mattpocock/skills/grill-me)
++- [x] `G11` ID.14 Picky designer: a fourth designer role for the test team (test/personas/team/design_picky.yaml), Material 3 first, then common sense; tool/persona_audit/design_shots.py photographs and measures every menu, sheet and dialog at phone and Mac size (owner's "do it" 2026-12-22)
++- [ ] `G11` ID.16 Before something new is built, the picky designer asks the owner one hard question at a time and saves the answers as proposed decisions (split from ID.14; reference: https://www.skills.sh/mattpocock/skills/grill-me)
+ - [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
+ - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
+ - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
+@@ -4282,6 +4283,8 @@ What the owner raised without asking for it now (an idea, a check, a question).
+ - [ ] `idea` ID.9 Read the text of any picture added to a page, as with screenshots: a receipt or ticket gets shop, date, total and tax, takes over the tag and project of its line, and can be found and summed in a list (owner 2026-12-22; docs/research/2026-12-22-picture-text-and-long-captures.md)
+ - [ ] `idea` ID.10 Several overlapping pictures as one: photos of a long receipt or a series of screenshots are grouped and read together; screenshots by time and pixels, photos of paper by one question (owner 2026-12-22; after ID.9, same research file)
+ - [ ] `idea` ID.15 Seven weakest designs from the first picky designer run (2026-12-22, real screens): sync conflict shows bytes instead of the lines that differ; People and other cards show two and a half records per phone screen; a news story has six buttons in three rows, and Publish equals Queue; Library has seven tabs and its New button makes a page on every tab but Boards; Today and Journal show the same day; More mixes page actions, creating and settings; Add device shows three ways at once. The owner picks which to fix
++- [ ] `idea` ID.17 Seven more weak designs (2026-12-23, all menus at phone and Mac size): Add to note fills a Mac window with nearly empty tiles; short choices open at the bottom of the window instead of at the button; a filter takes three sheets; the task form has other statuses than the board; merge duplicates; page changed on another device; twenty word buttons for one arrow. One cause for the wide sheets: `showAppSheet` replaces the Material 3 limit of 640 dp. The owner picks which to fix
++- [ ] `idea` ID.18 Full Material 3 alignment: check every design-system component against the current Material 3 rules (size, spacing, colour roles, type scale, states, which component for which window size), list each difference as "fix" or "ours on purpose", and add an automatic check that stops new ones (owner 2026-12-23; after GP.1; builds on the Material check from PR 356)
+ 
+ ## CB. Contact book from a Telegram group (2026-12-22)
+ 
+diff --git a/docs/roadmap/anthorum-roadmap-board.typ b/docs/roadmap/anthorum-roadmap-board.typ
+index 4066cdb4..8f820155 100644
+--- a/docs/roadmap/anthorum-roadmap-board.typ
++++ b/docs/roadmap/anthorum-roadmap-board.typ
+@@ -82,6 +82,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
+   properties: (column: "ideas"),
+ )
+ 
++#tylog.task(
++  id: "ID.17",
++  text: "Seven more weak designs (2026-12-23, all menus at phone and Mac size)",
++  status: "todo",
++  tags: ("idea",),
++  properties: (column: "ideas"),
++)
++
++#tylog.task(
++  id: "ID.18",
++  text: "Full Material 3 alignment",
++  status: "todo",
++  tags: ("idea",),
++  properties: (column: "ideas"),
++)
++
+ == Goals
+ 
+ #tylog.task(
+@@ -1239,32 +1255,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
+   tags: ("g8",),
+ )
+ 
+-#tylog.task(
+-  id: "GP.1",
+-  text: "First alpha on Google Play (internal testing, 3 testers)",
+-  status: "todo",
+-  scheduled: "2026-12-23",
+-  due: "2026-12-23",
+-  dependencies: ("AU-UP.5",),
+-  tags: ("g8",),
+-  properties: (
+-    "done-when": "The 3 testers install Anthorum from Google Play with the internal testing link and it opens on their phones",
+-  ),
+-)
+-
+-#tylog.task(
+-  id: "GP.2",
+-  text: "Automatic error reports from testers",
+-  status: "todo",
+-  scheduled: "2026-12-23",
+-  due: "2026-12-23",
+-  tags: ("g8",),
+-  properties: (
+-    parent: "GP.1",
+-    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
+-  ),
+-)
+-
+ #tylog.task(
+   id: "SH.21",
+   text: "A shared package opens on its first note, not an empty Today",
+@@ -1609,6 +1599,32 @@ This is the one list of planned work. Every planned task is on it, under its goa
+   properties: (column: "backlog"),
+ )
+ 
++#tylog.task(
++  id: "GP.1",
++  text: "First alpha on Google Play (internal testing, 3 testers)",
++  status: "todo",
++  scheduled: "2026-12-23",
++  due: "2026-12-23",
++  dependencies: ("AU-UP.5",),
++  tags: ("g8",),
++  properties: (
++    "done-when": "The 3 testers install Anthorum from Google Play with the internal testing link and it opens on their phones",
++  ),
++)
++
++#tylog.task(
++  id: "GP.2",
++  text: "Automatic error reports from testers",
++  status: "todo",
++  scheduled: "2026-12-23",
++  due: "2026-12-23",
++  tags: ("g8",),
++  properties: (
++    parent: "GP.1",
++    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
++  ),
++)
++
+ == G9 Thesis evaluation and writing
+ 
+ #tylog.task(
+@@ -2138,7 +2154,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
+ #tylog.task(
+   id: "ID.14",
+   text: "Picky designer",
+-  status: "todo",
++  status: "done",
+   scheduled: "2026-12-23",
+   due: "2026-12-23",
+   tags: ("g11",),
+@@ -2147,6 +2163,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
+   ),
+ )
+ 
++#tylog.task(
++  id: "ID.16",
++  text: "Before something new is built, the picky designer asks the owner one hard question at a time and saves the...",
++  status: "todo",
++  tags: ("g11",),
++)
++
+ == Later: parked, no date
+ 
+ === Diagrams
+diff --git a/lib/widgets/entity_board.dart b/lib/widgets/entity_board.dart
+index f599b696..05bf1555 100644
+--- a/lib/widgets/entity_board.dart
++++ b/lib/widgets/entity_board.dart
+@@ -895,13 +895,14 @@ class _EntityBoardState extends State<EntityBoard> {
+     return (file) => open(repo, [RepoFileMention(repo.slug, file.path)], note);
+   }
+ 
+-  Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
+-    context,
+-    isScrollControlled: true,
+-    builder: (sheet) => ValueListenableBuilder(
++  Future<void> _editTask(TaskRef task, TaskTree tree) {
++    final wide = MediaQuery.sizeOf(context).width >= 840;
++    Widget buildForm(BuildContext sheet) => ValueListenableBuilder(
+       valueListenable: _newPictures,
+       builder: (_, _, _) => TaskEditSheet(
+         task: task,
++        columns: board.columns.values,
++        dialog: wide,
+         pictures: _picturesOf(_current(task)),
+         readPicture: _readPicture,
+         onAddPictures: () => _addPictures(task),
+@@ -916,7 +917,7 @@ class _EntityBoardState extends State<EntityBoard> {
+             _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
+         onSetField: (t, f, v) =>
+             _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
+-        onSetStatus: (t, s) => _moveTask(t, s),
++        onSetStatus: (t, s) => _moveTask(_current(t), s),
+         onOpenNote: widget.onOpenPath == null
+             ? null
+             : () {
+@@ -924,8 +925,14 @@ class _EntityBoardState extends State<EntityBoard> {
+                 widget.onOpenPath!(task.notePath);
+               },
+       ),
+-    ),
+-  );
++    );
++    if (wide) return showDialog<void>(context: context, builder: buildForm);
++    return showAppSheet<void>(
++      context,
++      isScrollControlled: true,
++      builder: buildForm,
++    );
++  }
+ 
+   Future<void> _configureRepo() async {
+     var input = repo ?? '';
+diff --git a/lib/widgets/task_edit_sheet.dart b/lib/widgets/task_edit_sheet.dart
+index f2619d68..b94f53ae 100644
+--- a/lib/widgets/task_edit_sheet.dart
++++ b/lib/widgets/task_edit_sheet.dart
+@@ -14,6 +14,8 @@ class TaskEditSheet extends StatefulWidget {
+   const TaskEditSheet({
+     super.key,
+     required this.task,
++    this.columns = const ['backlog', 'todo', 'doing', 'review', 'done'],
++    this.dialog = false,
+     required this.onSetText,
+     required this.onSetStatus,
+     required this.onSetField,
+@@ -30,6 +32,8 @@ class TaskEditSheet extends StatefulWidget {
+     this.onOpenPicture,
+   });
+   final TaskRef task;
++  final List<String> columns;
++  final bool dialog;
+   final Future<void> Function(TaskRef task, String text) onSetText;
+   final Future<void> Function(TaskRef task, String status) onSetStatus;
+   final Future<void> Function(TaskRef task, String field, String value)
+@@ -44,7 +48,7 @@ class TaskEditSheet extends StatefulWidget {
+   final Future<TaskRef?> Function()? onPickParent;
+   final Future<void> Function(TaskRef task, TaskRef? parent)? onSetParent;
+ 
+-  /// The board's own fields; a change is written at once.
++  /// The board's own fields, saved with the rest of the form.
+   final List<TableColumn> fields;
+   final Future<void> Function(TaskRef task, String key, String value)?
+   onSetOwnField;
+@@ -66,8 +70,11 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+   late final TextEditingController _text;
+   late final TextEditingController _due;
+   late TaskRef? _parent = widget.parent;
+-  late String _files = '${widget.task.properties['files'] ?? ''}';
++  final _draft = <String, String>{};
++  bool _saving = false;
+   bool _editFiles = false;
++  late String _column = taskColumn(widget.task);
++  late String _priority = widget.task.priority;
+ 
+   @override
+   void initState() {
+@@ -84,19 +91,54 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+   }
+ 
+   Future<void> _save() async {
++    if (_saving) return;
++    _saving = true;
++    // PropertyField commits its text on focus loss, including a tap on Save.
++    FocusManager.instance.primaryFocus?.unfocus();
++    await Future<void>.value();
++    if (!mounted) return;
+     final navigator = Navigator.of(context);
++    final form = widget;
++    final task = form.task;
+     final text = _text.text.trim();
+     final due = _due.text;
+-    if (text.isNotEmpty && text != widget.task.text) {
+-      await widget.onSetText(widget.task, text);
++    final priority = _priority;
++    final parent = _parent;
++    final changes = {
++      for (final field in form.fields)
++        if (_draft[field.name] case final value?)
++          if (value != taskFieldValue(task, field)) field.name: value,
++    };
++    if (_column != taskColumn(task)) {
++      await form.onSetStatus(task, _column);
+     }
+-    if (due != (widget.task.due ?? '')) {
+-      await widget.onSetField(widget.task, 'due', due.isEmpty ? 'none' : due);
++    if (priority != task.priority) {
++      await form.onSetField(task, 'priority', priority);
+     }
+-    if (_parent != widget.parent) {
+-      await widget.onSetParent?.call(widget.task, _parent);
++    if (text.isNotEmpty && text != task.text.trim()) {
++      await form.onSetText(task, text);
++    }
++    if (due != (task.due ?? '')) {
++      await form.onSetField(task, 'due', due.isEmpty ? 'none' : due);
++    }
++    if (parent != form.parent) {
++      await form.onSetParent?.call(task, parent);
++    }
++    for (final entry in changes.entries) {
++      await form.onSetOwnField?.call(task, entry.key, entry.value);
++    }
++    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
++      await navigator.maybePop();
++    }
++  }
++
++  Future<void> _pickDue() async {
++    final current = _due.text;
++    final day = current.split('T').first;
++    final date = await pickDateValue(context, day);
++    if (date != null && mounted) {
++      _due.text = date + current.substring(day.length);
+     }
+-    await navigator.maybePop();
+   }
+ 
+   Future<void> _pickParent() async {
+@@ -111,7 +153,9 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+   /// of the same name is the one listing of its value.
+   List<Widget> _workNotes(BuildContext context) {
+     final doneWhen = '${widget.task.properties['done-when'] ?? ''}'.trim();
+-    final files = parseTaskFiles(_files);
++    final files = parseTaskFiles(
++      _draft['files'] ?? '${widget.task.properties['files'] ?? ''}',
++    );
+     final field = _own('files');
+     final editing = field != null && (_editFiles || files.isEmpty);
+     return [
+@@ -194,22 +238,36 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+   Widget _ownField(TableColumn field) => PropertyField(
+     key: Key('task-edit-field-${field.name}'),
+     column: field,
+-    value: field.name == 'files' ? _files : taskFieldValue(widget.task, field),
+-    onChanged: (value) {
+-      if (field.name == 'files') {
+-        setState(() {
+-          _files = value;
+-          _editFiles = false;
+-        });
+-      }
+-      widget.onSetOwnField?.call(widget.task, field.name, value);
+-    },
++    value: _draft[field.name] ?? taskFieldValue(widget.task, field),
++    onChanged: (value) => setState(() {
++      _draft[field.name] = value;
++      if (field.name == 'files') _editFiles = false;
++    }),
+   );
+ 
+   @override
+-  Widget build(BuildContext context) => SingleChildScrollView(
++  Widget build(BuildContext context) => widget.dialog
++      ? AlertDialog(
++          title: const Text('Edit task'),
++          constraints: const BoxConstraints.tightFor(width: 520),
++          content: _body(),
++          actions: [
++            TextButton(
++              onPressed: () => Navigator.pop(context),
++              child: const Text('Cancel'),
++            ),
++            FilledButton(
++              key: const Key('task-edit-save'),
++              onPressed: _save,
++              child: const Text('Save'),
++            ),
++          ],
++        )
++      : _body();
++
++  Widget _body() => SingleChildScrollView(
+     child: Padding(
+-      padding: const EdgeInsets.all(kSpace16),
++      padding: widget.dialog ? EdgeInsets.zero : const EdgeInsets.all(kSpace16),
+       child: Column(
+         mainAxisSize: MainAxisSize.min,
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+@@ -231,10 +289,15 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+           TextField(
+             key: const Key('task-edit-due'),
+             controller: _due,
+-            decoration: const InputDecoration(
++            decoration: InputDecoration(
+               border: kFieldBorder,
+               labelText: 'Due',
+               hintText: 'YYYY-MM-DD',
++              suffixIcon: IconButton(
++                tooltip: 'Choose due date',
++                onPressed: _pickDue,
++                icon: const Icon(AppIcons.calendarEvent),
++              ),
+             ),
+           ),
+           const SizedBox(height: kSpace16),
+@@ -271,12 +334,16 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+             children: [
+               for (final priority in taskPriorities)
+                 ChoiceChip(
++                  materialTapTargetSize: MaterialTapTargetSize.padded,
++                  visualDensity: VisualDensity.standard,
+                   key: Key('task-edit-priority-$priority'),
+-                  label: Text(priority),
+-                  selected: widget.task.priority == priority,
++                  label: Text(
++                    '${priority[0].toUpperCase()}${priority.substring(1)}',
++                  ),
++                  selected: _priority == priority,
+                   onSelected: (_) {
+-                    if (priority != widget.task.priority) {
+-                      widget.onSetField(widget.task, 'priority', priority);
++                    if (priority != _priority) {
++                      setState(() => _priority = priority);
+                     }
+                   },
+                 ),
+@@ -287,14 +354,19 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+           Wrap(
+             spacing: kSpace8,
+             children: [
+-              for (final status in taskStatuses)
++              for (final status in [
++                ...widget.columns.where((c) => c != 'cancelled'),
++                'cancelled',
++              ])
+                 ChoiceChip(
++                  materialTapTargetSize: MaterialTapTargetSize.padded,
++                  visualDensity: VisualDensity.standard,
+                   key: Key('task-edit-status-$status'),
+-                  label: Text(status),
+-                  selected: widget.task.status == status,
++                  label: Text(boardColumnLabel(status)),
++                  selected: _column == status,
+                   onSelected: (_) {
+-                    if (status != widget.task.status) {
+-                      widget.onSetStatus(widget.task, status);
++                    if (status != _column) {
++                      setState(() => _column = status);
+                     }
+                   },
+                 ),
+@@ -303,11 +375,12 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
+           for (final field in widget.fields)
+             if (field.name != 'files') _ownField(field),
+           const SizedBox(height: kSpace16),
+-          FilledButton(
+-            key: const Key('task-edit-save'),
+-            onPressed: _save,
+-            child: const Text('Save'),
+-          ),
++          if (!widget.dialog)
++            FilledButton(
++              key: const Key('task-edit-save'),
++              onPressed: _save,
++              child: const Text('Save'),
++            ),
+           if (widget.onOpenNote != null)
+             TextButton(
+               key: const Key('task-edit-open-note'),
+diff --git a/test/design/board_levels_frames_test.dart b/test/design/board_levels_frames_test.dart
+index 3352ee27..26b84c1a 100644
+--- a/test/design/board_levels_frames_test.dart
++++ b/test/design/board_levels_frames_test.dart
+@@ -85,6 +85,7 @@ void main() {
+     'gantt_levels',
+     'gantt_levels_desktop',
+     'task_edit_sheet',
++    'task_edit_dialog',
+     'board_table',
+     'board_table_desktop',
+   ]) {
+@@ -172,10 +173,16 @@ void main() {
+           await tester.tap(find.byKey(ValueKey('board-fold-$parent')));
+           await tester.pumpAndSettle();
+         }
+-        if (frame == 'task_edit_sheet') {
++        if (frame.startsWith('task_edit_')) {
+           await tester.tap(find.byKey(const ValueKey('gantt-bar-b')));
+           await tester.pumpAndSettle();
+         }
++        if (frame == 'task_edit_dialog') {
++          final cancel = tester.getCenter(find.text('Cancel'));
++          final save = tester.getCenter(find.text('Save'));
++          expect(cancel.dx, lessThan(save.dx));
++          expect(cancel.dy, save.dy);
++        }
+         final digest = frameDigest(spec);
+         final result = compareScreen(
+           tester,
+@@ -183,6 +190,8 @@ void main() {
+           brightness: brightness,
+           // The grid builds its pinned cells apart from the others.
+           unordered: {
++            // Fixed actions can sit above scrolled fields in screen order.
++            if (frame == 'task_edit_dialog') ...['Cancel', 'Save'],
+             if (table)
+               for (final text in digest.texts) text.text,
+           },
+diff --git a/test/design/frames_ratchet_test.dart b/test/design/frames_ratchet_test.dart
+index eabb46f8..c0c6b69f 100644
+--- a/test/design/frames_ratchet_test.dart
++++ b/test/design/frames_ratchet_test.dart
+@@ -44,11 +44,31 @@ void main() {
+       'review_slm_card',
+     };
+     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
+-    expect(
+-      specHashes,
+-      hasLength(176),
+-    ); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the Incoming decisions frame (AMS.5) + 6 Digitisation frames (DS.4) + 2 News desk peeks + the Update available dialog + 6 family tree view frames (FV.3) + 4 sharing frames (SH.6) + 3 live-share frames (SH.12) + the board print sheet + the reading review marks frame (RT.6) + the review sheet (RT.4) + the purpose sheet and Browse and detail pages (CX.6, CX.7) + the New document sheet (DV.2) + the Document sheet (DV.4) + News desk editing + the desktop scan review and its stacked layout (DS.16, DS.17) + the AI setup share sheet (AIP.4) + the sync overview page and device sheet (SO.1) + the graph Scope filter (PG.1) + the Library search empty-tab frame (J-004) + one extension's own page (EXT.5) + the first-start folder sheet (AF.6) + 8 removal Undo and ask frames (RM.1) + 7 wave 2 removal frames (RM.2) + the pair confirm sheet + the tag view, give-vault and offer sheets (SO.2) + the Keep Anthorum syncing dialog (SN.1) + the devices dashboard rework: vaults, wide, device page, vault page, rename dialog, minus the device sheet (SO.4) + the Gantt board phone and wide frames (GR.5) + the library delete ask (RM.3) + the pick link target sheet (GF.6) + the graph Views menu (GF.7)
+-    expect(frames, hasLength(176));
++    // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the
++    // W67.C-29 palette + the three sync frames + the two repo map frames + the
++    // flowchart and journey boards + the two family tree board frames + the
++    // Incoming topic changes frame + the New page type frame + 9 Settings page
++    // frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the
++    // Incoming decisions frame (AMS.5) + 6 Digitisation frames (DS.4) + 2 News
++    // desk peeks + the Update available dialog + 6 family tree view frames
++    // (FV.3) + 4 sharing frames (SH.6) + 3 live-share frames (SH.12) + the
++    // board print sheet + the reading review marks frame (RT.6) + the review
++    // sheet (RT.4) + the purpose sheet and Browse and detail pages (CX.6, CX.7)
++    // + the New document sheet (DV.2) + the Document sheet (DV.4) + News desk
++    // editing + the desktop scan review and its stacked layout (DS.16, DS.17) +
++    // the AI setup share sheet (AIP.4) + the sync overview page and device
++    // sheet (SO.1) + the graph Scope filter (PG.1) + the Library search
++    // empty-tab frame (J-004) + one extension's own page (EXT.5) + the
++    // first-start folder sheet (AF.6) + 8 removal Undo and ask frames (RM.1) +
++    // 7 wave 2 removal frames (RM.2) + the pair confirm sheet + the tag view,
++    // give-vault and offer sheets (SO.2) + the Keep Anthorum syncing dialog
++    // (SN.1) + the devices dashboard rework: vaults, wide, device page, vault
++    // page, rename dialog, minus the device sheet (SO.4) + the Gantt board
++    // phone and wide frames (GR.5) + the library delete ask (RM.3) + the pick
++    // link target sheet (GF.6) + the graph Views menu (GF.7) + the task edit
++    // dialog
++    expect(specHashes, hasLength(177));
++    expect(frames, hasLength(177));
+     for (final name in planned) {
+       expect(
+         (frames[name] as Map)['status'],
+diff --git a/test/entity_board_test.dart b/test/entity_board_test.dart
+index 3a286d09..86599ef3 100644
+--- a/test/entity_board_test.dart
++++ b/test/entity_board_test.dart
+@@ -27,7 +27,169 @@ bool _canSync(WidgetTester tester) =>
+         .onPressed !=
+     null;
+ 
++const _columns = ['todo', 'backlog', 'doing', 'review', 'blocked', 'done'];
++const _original = '#tylog.task(id: "a", text: "Alpha", status: "todo")';
++
++class _BoardNote {
++  static const entity = NoteRef(
++    id: 'p',
++    path: 'p.typ',
++    title: 'Project',
++    outgoingLinks: [],
++  );
++
++  String source = _original;
++
++  TaskRef get task => TaskRef(
++    id: 'a',
++    notePath: entity.path,
++    text: taskField(source, 'text')!,
++    status: taskField(source, 'status')!,
++    priority: taskField(source, 'priority') ?? 'normal',
++    due: taskField(source, 'due'),
++    properties: taskProperties(source),
++  );
++
++  VaultIndex get index => VaultIndex(
++    notesByPath: {entity.path: entity},
++    backlinksByTarget: const {},
++    tasks: [task],
++  );
++
++  Future<void> mount(WidgetTester tester, {double width = 1440}) async {
++    tester.view.physicalSize = Size(width, 900);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.reset);
++    final dir = await tester.runAsync(
++      () => Directory.systemTemp.createTemp('task-form'),
++    );
++    if (dir == null) throw StateError('No temp directory');
++    addTearDown(() => deleteTempDir(dir));
++    final vault = Vault(dir);
++    await tester.runAsync(
++      () => writeBoard(
++        vault.storage,
++        const Board(
++          id: 'board',
++          title: 'Project',
++          scopeEntity: 'p',
++          columns: BoardColumns(values: _columns, showCancelled: true),
++        ),
++      ),
++    );
++    await tester.pumpWidget(
++      MaterialApp(
++        home: EntityBoard(
++          boardId: 'board',
++          entity: entity,
++          vault: vault,
++          index: index,
++          setStatus: (card, status) async {
++            source = applyTaskStatus(
++              source,
++              card.id,
++              status,
++              DateTime.utc(2026),
++            );
++          },
++          mutateNote: (_, change) async {
++            source = change(source);
++            return true;
++          },
++          refreshIndex: () async => index,
++        ),
++      ),
++    );
++    await settleUntil(tester, () => find.text('Alpha').evaluate().isNotEmpty);
++  }
++}
++
++Future<void> _tapForm(WidgetTester tester, String key) async {
++  final control = find.byKey(Key('task-edit-$key'));
++  await tester.ensureVisible(control);
++  await tester.pumpAndSettle();
++  await tester.tap(control);
++  await tester.pumpAndSettle();
++}
++
++Future<void> _editFour(WidgetTester tester) async {
++  await tester.tap(find.text('Alpha'));
++  await tester.pumpAndSettle();
++  await tester.enterText(find.byKey(const Key('task-edit-text')), 'Beta');
++  await tester.enterText(find.byKey(const Key('task-edit-due')), '2027-01-02');
++  await _tapForm(tester, 'priority-urgent');
++  await _tapForm(tester, 'status-done');
++}
++
+ void main() {
++  testWidgets('Save moves the card like a drop in every column', (
++    tester,
++  ) async {
++    final note = _BoardNote();
++    await note.mount(tester, width: 2200);
++    for (final column in [..._columns.skip(1), 'todo', 'cancelled']) {
++      final before = note.source;
++      await tester.tap(find.text('Alpha'));
++      await tester.pumpAndSettle();
++      await _tapForm(tester, 'status-$column');
++      expect(note.source, before);
++      await _tapForm(tester, 'save');
++      final own = const ['backlog', 'review', 'blocked'].contains(column);
++      expect(note.task.status, own ? 'todo' : column);
++      expect(note.task.properties['column'], own ? column : isNull);
++      expect(
++        find.descendant(
++          of: find.byKey(ValueKey('board-column-$column')),
++          matching: find.text('Alpha'),
++        ),
++        findsOneWidget,
++      );
++    }
++  });
++
++  testWidgets('Save keeps status, priority, text and due together', (
++    tester,
++  ) async {
++    final note = _BoardNote();
++    await note.mount(tester);
++    await _editFour(tester);
++    expect(note.source, _original);
++    await _tapForm(tester, 'save');
++    expect(note.task.status, 'done');
++    expect(note.task.priority, 'urgent');
++    expect(note.task.text, 'Beta');
++    expect(note.task.due, '2027-01-02');
++  });
++
++  testWidgets('Cancel discards edits in the 520 dp dialog', (tester) async {
++    final note = _BoardNote();
++    await note.mount(tester);
++    await _editFour(tester);
++    final surface = find.descendant(
++      of: find.byType(AlertDialog),
++      matching: find.byWidgetPredicate(
++        (widget) => widget is Material && widget.type == MaterialType.card,
++      ),
++    );
++    expect(tester.getSize(surface.first).width, 520);
++    await tester.tap(find.text('Cancel'));
++    await tester.pumpAndSettle();
++    expect(find.byType(AlertDialog), findsNothing);
++    expect(note.source, _original);
++  });
++
++  testWidgets('closing the phone sheet discards edits', (tester) async {
++    final note = _BoardNote();
++    await note.mount(tester, width: 360);
++    await _editFour(tester);
++    expect(find.byType(AlertDialog), findsNothing);
++    expect(find.byKey(const Key('task-edit-save')), findsOneWidget);
++    await tester.binding.handlePopRoute();
++    await tester.pumpAndSettle();
++    expect(find.byKey(const Key('task-edit-text')), findsNothing);
++    expect(note.source, _original);
++  });
++
+   testWidgets('blocked issue move opens GitHub with instructions', (
+     tester,
+   ) async {
+diff --git a/test/flutter_test_config.dart b/test/flutter_test_config.dart
+new file mode 100644
+index 00000000..7d715361
+--- /dev/null
++++ b/test/flutter_test_config.dart
+@@ -0,0 +1,12 @@
++import 'dart:async';
++import 'dart:io';
++
++import 'support/design_shots.dart';
++
++/// Runs before every test file. Without DESIGN_SHOTS nothing changes; with it, every menu, sheet,
++/// dialog and page the tests open is photographed and measured (tool/persona_audit/design_shots.py).
++Future<void> testExecutable(FutureOr<void> Function() testMain) async {
++  final dir = Platform.environment['DESIGN_SHOTS'];
++  if (dir != null && dir.isNotEmpty) await startDesignShots(dir);
++  await testMain();
++}
+diff --git a/test/personas/team/design_picky.yaml b/test/personas/team/design_picky.yaml
+new file mode 100644
+index 00000000..6a49e40a
+--- /dev/null
++++ b/test/personas/team/design_picky.yaml
+@@ -0,0 +1,25 @@
++# Team role: the picky designer (ID.14).
++id: design_picky
++title: "Designer 4: picky"
++group: design
++layer: choices
++who: >-
++  A product designer with twenty years of phone and desktop apps behind them.
++  They do not check rules first, they ask why a thing exists at all, and they
++  say "no app does this" out loud when something is silly. Names only the worst
++  choices, each with one reason a person feels and one better option, and looks
++  at the screen again before keeping one: what is only taste is dropped.
++run: lens
++runs_on: [phone, desktop]
++personas: [mama, student_full, professor]
++checks:
++  - {id: D4-WHO, check: "say who is here, at which moment and on which device, then judge: a choice that suits none of them is weak however tidy it looks"}
++  - {id: D4-M3, check: "the right Material 3 component for this window: a bottom sheet is for phones and small tablets and never wider than 640 dp; on a desktop window a short list of actions is a menu (112 to 280 dp wide, next to the button that opened it) and longer content a side sheet or a dialog (280 to 560 dp)"}
++  - {id: D4-SILLY, check: "would Notes, Things, Notion, Obsidian or any good app do it this way? if none would, say what they do instead"}
++  - {id: D4-SIZE, check: "sizes follow the content: a tile or row is not many times bigger than its icon and label, and a choice of a few words does not cover the window"}
++  - {id: D4-ALL, check: "all choices of a menu are visible at once, on any device, without scrolling; more than about ten are grouped, searched or cut"}
++  - {id: D4-NEAR, check: "what opens appears near the thing that was pressed, so eyes and pointer do not cross the window"}
++  - {id: D4-WHY, check: "every control earns its place: two controls that do the same, a control nobody would miss, or a technical value a person cannot judge is named"}
++  - {id: D4-COST, check: "the most common act on the screen is the easiest one, and a rare or dangerous one is not the loudest"}
++  - {id: D4-GROUP, check: "grouping and size show what belongs together and what matters most; empty space separates or calms, it is not left over from a stretched layout"}
++  - {id: D4-STATES, check: "empty, loading, error and done each say what happened and what to do next"}
+diff --git a/test/personas/team_files_test.dart b/test/personas/team_files_test.dart
+index 128f066b..beba1039 100644
+--- a/test/personas/team_files_test.dart
++++ b/test/personas/team_files_test.dart
+@@ -21,7 +21,7 @@ void main() {
+   final personaIds = Persona.loadAll().map((p) => p.id).toSet();
+ 
+   test(
+-    'the roles the owner chose are there (13 + explorer + sync tester + supervisor + feature tester)',
++    'the roles the owner chose are there (13 + explorer + sync tester + supervisor + feature tester + picky designer)',
+     () {
+       expect(roles.map((r) => r.$2['id']).toSet(), {
+         'beta_first_day', 'beta_month', 'beta_power', //
+@@ -33,6 +33,8 @@ void main() {
+         'sync_tester', 'supervisor',
+         // owner 2026-12-17: expected flows first, then the app
+         'feature_tester',
++        // owner 2026-12-22: asks why a design is like this at all
++        'design_picky',
+       });
+     },
+   );
+diff --git a/test/support/design_shots.dart b/test/support/design_shots.dart
+new file mode 100644
+index 00000000..fc350e0a
+--- /dev/null
++++ b/test/support/design_shots.dart
+@@ -0,0 +1,293 @@
++// ignore_for_file: depend_on_referenced_packages
++// Photographs and measures what the tests open, at a phone and a Mac window size. The owner found
++// a menu that filled the whole Mac window with 352 dp tiles (2026-12-23): the frame tests opened
++// few menus and rendered most of them only at phone size, so no reviewer had ever seen it.
++import 'dart:convert';
++import 'dart:io';
++import 'dart:math' as math;
++import 'dart:ui' as ui;
++
++import 'package:flutter/rendering.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:material_ui/material_ui.dart';
++
++const designShotSizes = {'phone': Size(390, 844), 'mac': Size(1440, 900)};
++
++late final String _dir;
++late final Set<String> _pages;
++
++Future<void> startDesignShots(String dir) async {
++  _dir = dir;
++  Directory(dir).createSync(recursive: true);
++  final inventory =
++      jsonDecode(File('design/screen_inventory.json').readAsStringSync())
++          as Map;
++  _pages = {
++    ...(inventory['framed'] as Map).keys.cast<String>(),
++    ...(inventory['unframed'] as Map).keys.cast<String>(),
++  };
++  _ShotBinding();
++  final fonts =
++      '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
++  Future<ByteData> font(String name) async =>
++      ByteData.sublistView(File('$fonts/$name').readAsBytesSync());
++  for (final family in [
++    'Roboto',
++    'CupertinoSystemText',
++    'CupertinoSystemDisplay',
++    '.AppleSystemUIFont',
++    'monospace',
++  ]) {
++    final loader = FontLoader(family);
++    for (final weight in ['Regular', 'Medium', 'Bold', 'Italic']) {
++      loader.addFont(font('Roboto-$weight.ttf'));
++    }
++    await loader.load();
++  }
++  await (FontLoader(
++    'MaterialIcons',
++  )..addFont(font('MaterialIcons-Regular.otf'))).load();
++  WidgetsApp.debugAllowBannerOverride = false;
++}
++
++class _ShotBinding extends AutomatedTestWidgetsFlutterBinding {
++  bool _busy = false;
++
++  @override
++  Future<void> pump([
++    Duration? duration,
++    EnginePhase newPhase = EnginePhase.sendSemanticsUpdate,
++  ]) => TestAsyncUtils.guard<void>(() async {
++    await super.pump(duration, newPhase);
++    if (_busy ||
++        hasScheduledFrame ||
++        newPhase != EnginePhase.sendSemanticsUpdate) {
++      return;
++    }
++    _busy = true;
++    try {
++      await _capture();
++    } on Object catch (error) {
++      File(
++        '$_dir/errors.log',
++      ).writeAsStringSync('$error\n', mode: FileMode.append);
++    } finally {
++      _busy = false;
++    }
++  });
++
++  Future<void> _capture() async {
++    final target = _target();
++    if (target == null) return;
++    final key = '${target.kind}_${target.name}'.replaceAll(
++      RegExp(r'[^\p{L}0-9]+', unicode: true),
++      '_',
++    );
++    final short = key.length > 70 ? key.substring(0, 70) : key;
++    try {
++      File('$_dir/$short.key').createSync(exclusive: true);
++    } on FileSystemException {
++      return; // another test photographed it
++    }
++    final view = platformDispatcher.implicitView!;
++    final size = view.physicalSize, ratio = view.devicePixelRatio;
++    final caught = takeException();
++    for (final MapEntry(key: device, value: window)
++        in designShotSizes.entries) {
++      view.physicalSize = window;
++      view.devicePixelRatio = 1;
++      for (var i = 0; i < 4; i++) {
++        await super.pump(const Duration(milliseconds: 120));
++      }
++      final overflow = takeException();
++      final now = _target();
++      if (now == null) continue;
++      final image = (renderViews.first.debugLayer! as OffsetLayer).toImageSync(
++        Offset.zero & window,
++        pixelRatio: device == 'phone' ? 1.5 : 1,
++      );
++      final file = '$_dir/$short.$device.png';
++      addTearDown(() async {
++        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
++        File(file).writeAsBytesSync(bytes!.buffer.asUint8List());
++      });
++      File('$_dir/measures.jsonl').writeAsStringSync(
++        '${jsonEncode({'shot': '$short.$device', 'kind': now.kind, 'device': device, ..._measure(now, window), if (overflow != null) 'overflow': '$overflow'.split('\n').first})}\n',
++        mode: FileMode.append,
++      );
++    }
++    view.physicalSize = size;
++    view.devicePixelRatio = ratio;
++    await super.pump(const Duration(milliseconds: 120));
++    takeException();
++    if (caught != null) {
++      File(
++        '$_dir/errors.log',
++      ).writeAsStringSync('$short: $caught\n', mode: FileMode.append);
++    }
++  }
++}
++
++typedef _Target = ({String kind, String name, Element root});
++
++/// The open menu, sheet or dialog on top; without one, the innermost inventoried page.
++_Target? _target() {
++  Element? popup, menu, page;
++  void visit(Element e) {
++    final w = e.widget;
++    if (w is Offstage && w.offstage) return;
++    if (w is BottomSheet ||
++        w is Dialog ||
++        w is AlertDialog ||
++        w is SimpleDialog) {
++      popup = e;
++    }
++    if (w is PopupMenuItem || w is MenuItemButton) {
++      e.visitAncestorElements((a) {
++        final m = a.widget;
++        if (m is Material && m.type != MaterialType.transparency) {
++          menu = a;
++          return false;
++        }
++        return true;
++      });
++    }
++    if (_pages.contains(w.runtimeType.toString())) page = e;
++    e.visitChildren(visit);
++  }
++
++  final root = WidgetsBinding.instance.rootElement;
++  if (root == null) return null;
++  visit(root);
++  final found = menu ?? popup ?? page;
++  if (found == null) return null;
++  final texts = _texts(found).take(3).join(' ');
++  if (texts.isEmpty) return null;
++  final kind = menu != null
++      ? 'menu'
++      : popup != null
++      ? (popup!.widget is BottomSheet ? 'sheet' : 'dialog')
++      : 'page';
++  return (
++    kind: kind,
++    name: kind == 'page' ? '${page!.widget.runtimeType}' : texts,
++    root: found,
++  );
++}
++
++Iterable<String> _texts(Element root) sync* {
++  final out = <String>[];
++  void visit(Element e) {
++    if (e.widget case final RichText t) {
++      final s = t.text
++          .toPlainText()
++          .replaceAll(RegExp('[\uE000-\uF8FF\uFFFC]'), '')
++          .trim();
++      if (s.isNotEmpty) out.add(s);
++    }
++    e.visitChildren(visit);
++  }
++
++  visit(root);
++  yield* out;
++}
++
++Rect? _rect(Element e) {
++  final box = e.renderObject;
++  if (box is! RenderBox || !box.attached || !box.hasSize) return null;
++  return box.localToGlobal(Offset.zero) & box.size;
++}
++
++Map<String, Object> _measure(_Target target, Size window) {
++  var surface = _rect(target.root) ?? Rect.zero;
++  if (target.kind != 'page') {
++    // A dialog's own element fills the window: its Material is the visible card.
++    Rect? card;
++    void find(Element e) {
++      if (card != null) return;
++      if (e.widget case final Material m
++          when m.type != MaterialType.transparency) {
++        card = _rect(e);
++        return;
++      }
++      e.visitChildren(find);
++    }
++
++    find(target.root);
++    surface = card ?? surface;
++  }
++  final tiles = <Map<String, Object>>[];
++  var hiddenScroll = 0.0;
++  void visit(Element e, bool inTile) {
++    final w = e.widget;
++    if (w is Offstage && w.offstage) return;
++    if (e is StatefulElement && e.state is ScrollableState) {
++      final position = (e.state as ScrollableState).position;
++      if (position.hasContentDimensions &&
++          position.axis == Axis.vertical &&
++          position.maxScrollExtent.isFinite) {
++        hiddenScroll = math.max(hiddenScroll, position.maxScrollExtent);
++      }
++    }
++    final tile =
++        !inTile &&
++        ((w is InkWell && w.onTap != null) ||
++            (w is ListTile && w.onTap != null) ||
++            w is PopupMenuItem ||
++            w is MenuItemButton);
++    if (tile) {
++      final rect = _rect(e);
++      Rect? content;
++      void inside(Element c) {
++        if (c.widget is RichText ||
++            c.widget is Image ||
++            c.widget is Switch ||
++            c.widget is Checkbox) {
++          final r = _rect(c);
++          if (r != null && !r.isEmpty) {
++            content = content?.expandToInclude(r) ?? r;
++          }
++        }
++        c.visitChildren(inside);
++      }
++
++      inside(e);
++      if (rect != null && content != null && !rect.isEmpty) {
++        tiles.add({
++          'w': rect.width.round(),
++          'h': rect.height.round(),
++          'fill': double.parse(
++            (content!.width * content!.height / (rect.width * rect.height))
++                .toStringAsFixed(3),
++          ),
++          if (rect.bottom > window.height + 1 || rect.top < 0) 'off': true,
++        });
++      }
++    }
++    e.visitChildren((c) => visit(c, inTile || tile));
++  }
++
++  visit(target.root, false);
++  final biggest = [...tiles]
++    ..sort(
++      (a, b) => ((b['w']! as int) * (b['h']! as int)).compareTo(
++        (a['w']! as int) * (a['h']! as int),
++      ),
++    );
++  final fills = [for (final t in tiles) t['fill']! as double]..sort();
++  return {
++    'title': _texts(target.root).take(4).join(' | '),
++    'width': surface.width.round(),
++    'height': surface.height.round(),
++    'covers': double.parse(
++      (surface.width * surface.height / (window.width * window.height))
++          .toStringAsFixed(2),
++    ),
++    'targets': tiles.length,
++    if (fills.isNotEmpty) 'medianFill': fills[fills.length ~/ 2],
++    if (biggest.isNotEmpty)
++      'biggest': '${biggest.first['w']}x${biggest.first['h']}',
++    'hiddenBelow': hiddenScroll.round(),
++  };
++}
+diff --git a/test/w67/card_tap_test.dart b/test/w67/card_tap_test.dart
+index ec7786d2..d42a0499 100644
+--- a/test/w67/card_tap_test.dart
++++ b/test/w67/card_tap_test.dart
+@@ -63,6 +63,7 @@ void main() {
+     await tester.tap(find.text('A task'));
+     await tester.pumpAndSettle();
+     expect(find.byKey(const Key('task-edit-text')), findsOneWidget);
++    await tester.ensureVisible(find.text('Open note'));
+     await tester.tap(find.text('Open note'));
+     await tester.pumpAndSettle();
+     expect(opened, 'notes/project.typ');
+diff --git a/test/w67/task_edit_sheet_test.dart b/test/w67/task_edit_sheet_test.dart
+index 5d4f5d43..b850ec4f 100644
+--- a/test/w67/task_edit_sheet_test.dart
++++ b/test/w67/task_edit_sheet_test.dart
+@@ -67,10 +67,128 @@ void main() {
+     await tester.pump();
+     await tester.tap(find.byKey(const Key('task-edit-status-doing')));
+     await tester.pump();
++    expect(calls.field, isEmpty);
++    expect(calls.status, isEmpty);
++    await tester.ensureVisible(find.byKey(const Key('task-edit-save')));
++    await tester.tap(find.byKey(const Key('task-edit-save')));
++    await tester.pump();
+     expect(calls.field, ['t|priority|low']);
+     expect(calls.status, ['t|doing']);
+   });
+ 
++  testWidgets('board columns and Cancelled use their board labels', (
++    tester,
++  ) async {
++    const columns = ['backlog', 'todo', 'doing', 'review', 'done', 'blocked'];
++    final calls = <String>[];
++    await tester.pumpWidget(
++      MaterialApp(
++        home: Scaffold(
++          body: TaskEditSheet(
++            task: _task,
++            columns: columns,
++            onSetText: (_, _) async {},
++            onSetStatus: (_, value) async => calls.add(value),
++            onSetField: (_, _, _) async {},
++          ),
++        ),
++      ),
++    );
++    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
++    expect(chips.map((chip) => (chip.label as Text).data), [
++      'Urgent',
++      'High',
++      'Normal',
++      'Low',
++      'Backlog',
++      'Todo',
++      'In progress',
++      'Review',
++      'Done',
++      'Blocked',
++      'Cancelled',
++    ]);
++    for (final column in [...columns, 'cancelled']) {
++      final chip = find.byKey(Key('task-edit-status-$column'));
++      await tester.ensureVisible(chip);
++      await tester.tap(chip);
++      await tester.pump();
++    }
++    await tester.ensureVisible(find.byKey(const Key('task-edit-save')));
++    await tester.tap(find.byKey(const Key('task-edit-save')));
++    await tester.pump();
++    expect(calls, ['cancelled']);
++    expect(find.text('Blocked'), findsOneWidget);
++    expect(find.text('Cancelled'), findsOneWidget);
++  });
++
++  testWidgets('the picker uses the typed due date and waits for Save', (
++    tester,
++  ) async {
++    final calls = await _pump(tester);
++    final due = find.byKey(const Key('task-edit-due'));
++    await tester.enterText(due, '2027-01-02');
++    await tester.tap(find.byTooltip('Choose due date'));
++    await tester.pumpAndSettle();
++    final picker = tester.widget<CalendarDatePicker>(
++      find.byType(CalendarDatePicker),
++    );
++    expect(picker.initialDate, DateTime(2027, 1, 2));
++    await tester.tap(find.text('3'));
++    await tester.pump();
++    await tester.tap(find.text('OK'));
++    await tester.pumpAndSettle();
++    expect(tester.widget<TextField>(due).controller!.text, '2027-01-03');
++    expect(calls.field, isEmpty);
++    await tester.tap(find.byKey(const Key('task-edit-save')));
++    await tester.pumpAndSettle();
++    expect(calls.field, ['t|due|2027-01-03']);
++  });
++
++  testWidgets('files and the active own field wait for Save', (tester) async {
++    final writes = <String>[];
++    await tester.pumpWidget(
++      MaterialApp(
++        home: Scaffold(
++          body: TaskEditSheet(
++            task: _task,
++            fields: const [
++              TableColumn('files', ColumnType.text),
++              TableColumn('cost', ColumnType.number),
++              TableColumn('owner', ColumnType.text),
++            ],
++            onSetText: (_, _) async {},
++            onSetStatus: (_, _) async {},
++            onSetField: (_, _, _) async {},
++            onSetOwnField: (_, key, value) async {
++              await Future<void>.value();
++              writes.add('$key=$value');
++            },
++          ),
++        ),
++      ),
++    );
++    Future<void> edit(String name, String value) async {
++      final field = find.byKey(Key('task-edit-field-$name'));
++      final target = find.descendant(of: field, matching: find.byType(InkWell));
++      await tester.ensureVisible(target.first);
++      await tester.tap(target.first);
++      await tester.pumpAndSettle();
++      await tester.enterText(find.byKey(const Key('property-edit')), value);
++    }
++
++    await edit('files', 'lib/main.dart');
++    await tester.testTextInput.receiveAction(TextInputAction.done);
++    await tester.pumpAndSettle();
++    await edit('cost', '42');
++    expect(writes, isEmpty);
++    final save = find.byKey(const Key('task-edit-save'));
++    await tester.ensureVisible(save);
++    await tester.tap(save);
++    await tester.pumpAndSettle();
++    expect(writes, ['files=lib/main.dart', 'cost=42']);
++  });
++
+   testWidgets('Open note calls back', (tester) async {
+     final calls = await _pump(tester);
+     await tester.tap(find.text('Open note'));
+diff --git a/tool/persona_audit/README.md b/tool/persona_audit/README.md
+index 159a23fe..cac36688 100644
+--- a/tool/persona_audit/README.md
++++ b/tool/persona_audit/README.md
+@@ -39,6 +39,8 @@ Loader and format checks: `test/personas/persona.dart`, `persona_files_test.dart
+ 
+ Frames first (owner, 2026-12-21): `frames_round.py <out>` renders every framed screen through the frame tests (`REVIEW_DUMP_DIR`, no phone), runs Flutter's tap-target and label guidelines on each and has the local model review the rendered screens with every lens role; the phone keeps only the device-only roles (explorer, monkey, cold start, sync tester, journeys) as a pre-release smoke test.
+ 
++Pictures of every menu, sheet and dialog (owner, 2026-12-23): `design_shots.py <out> --sheets` runs the widget tests with `DESIGN_SHOTS` (`test/support/design_shots.dart`), photographs and measures what each test opens at 390x844 and 1440x900, and lists in `flags.md` what breaks Material 3 sizes: bottom sheets over 640 dp, dialogs over 560, menus over 280, big tiles that are nearly empty, choices hidden below the edge. It found the "Add to note" menu that filled a Mac window, which the frame tests had shown only at phone size. A test that builds its own `MaterialApp` without a theme shows Flutter's default colours: judge size and layout there, not colour. A reviewer that sees images reads the contact sheets as `design_picky`; its findings are leads to check in the code.
++
+ `local_review.py` adds the FigCraft frame whose texts best match each screen (word overlap >= `ANTHORUM_SPEC_MATCH`, 0.3) to the prompt, so designed behaviour is not reported as a bug; `ANTHORUM_REVIEW_SPEC=0` turns it off.
+ 
+ Local model instead of Codex: `local_review.py <run> <lens> [persona]` sends the same
+@@ -81,6 +83,7 @@ Owner, 2026-12-17: the same roles and rules on the phone and the desktop; only c
+ | `beta_power` | phone, desktop | lens | Beta 3: power user (desktop only: B3-FOCUS) |
+ | `chaos_monkey` | phone, desktop | monkey | Chaos monkey: crashes |
+ | `design_interaction` | phone, desktop | lens | Designer 2: interaction (desktop only: D2-WIDE, D2-DENSE; phone only: D2-THUMB) |
++| `design_picky` | phone, desktop | lens | Designer 4: picky: silly choices, Material 3 first |
+ | `design_system` | phone, desktop | lens | Designer 1: system |
+ | `design_words` | phone, desktop | lens | Designer 3: words (desktop only: D3-GESTURE) |
+ | `feature_tester` | phone, desktop | features | Feature tester: expected flows for every feature |
+diff --git a/tool/persona_audit/design_shots.py b/tool/persona_audit/design_shots.py
+new file mode 100644
+index 00000000..43297d2f
+--- /dev/null
++++ b/tool/persona_audit/design_shots.py
+@@ -0,0 +1,89 @@
++#!/usr/bin/env python3
++"""Photographs and measures every menu, sheet, dialog and page that the tests open, at a phone and
++a Mac window size, without a device. The picky designer (test/personas/team/design_picky.yaml)
++reviews the pictures; the numbers find the silly ones without a model.
++
++  python3 tool/persona_audit/design_shots.py <out-dir> [--skip shoot] [--sheets]
++
++shoot:   runs the widget tests with DESIGN_SHOTS (test/support/design_shots.dart): about 5 minutes on
++         4 cores. Test results are ignored here: pictures use the real font, so some tests differ.
++measure: compares measures.jsonl with Material 3 (sizes from m3.material.io, read 2026-12-23) and
++         writes <out-dir>/flags.md, worst first.
++--sheets: contact sheets of the pictures for a reviewer that sees images (needs Pillow).
++"""
++import json, os, re, subprocess, sys
++from collections import defaultdict
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[2]
++SHEET_MAX, DIALOG_MAX, MENU_MAX = 640, 560, 280  # dp, Material 3
++LOW_FILL = 0.10  # content covers under a tenth of its tile
++BIG_TILE = 140  # dp, a tile wider and higher than this is more than a list row or a grid icon
++
++
++def flags(m):
++    """What is wrong with one measured picture, as (weight, words)."""
++    out, desktop = [], m["device"] == "mac"
++    limit = {"sheet": SHEET_MAX, "dialog": DIALOG_MAX, "menu": MENU_MAX}.get(m["kind"])
++    if desktop and limit and m["width"] > limit + 1:
++        out.append((m["width"] / limit, f"{m['width']} dp wide, Material 3 allows {limit}"))
++    if desktop and m["kind"] == "sheet" and 0 < m["targets"] <= 12 and m["hiddenBelow"] == 0:
++        out.append((1, f"{m['targets']} choices in a bottom sheet, Material 3 prefers a menu on a large window"))
++    if m["kind"] != "page" and m["covers"] >= 0.5 and desktop:
++        out.append((3 * m["covers"], f"covers {round(100 * m['covers'])}% of the window"))
++    if "biggest" in m:
++        w, h = map(int, m["biggest"].split("x"))
++        if min(w, h) >= BIG_TILE and m.get("medianFill", 1) < LOW_FILL:
++            out.append((4, f"tiles of {w}x{h} dp, content fills {100 * m['medianFill']:.0f}%"))
++    if m["kind"] in ("menu", "sheet") and m["targets"] > 3 and m["hiddenBelow"] > 40:
++        out.append((1 + min(m["hiddenBelow"] / 500, 4), f"{m['hiddenBelow']} dp of it hidden below the edge"))
++    if "overflow" in m:
++        out.append((2, "layout overflows"))
++    return out
++
++
++def report(out):
++    rows = [json.loads(line) for line in (out / "measures.jsonl").read_text(encoding="utf-8").splitlines()]
++    found = sorted(((sum(w for w, _ in f), m, f) for m in rows if (f := flags(m))), key=lambda r: -r[0])
++    count = defaultdict(int)
++    for m in rows:
++        count[m["kind"], m["device"]] += 1
++    lines = ["# Measured design flags", "", "Pictures: " + ", ".join(f"{n} {k} {d}" for (k, d), n in sorted(count.items())), ""]
++    lines += [f"- **{m['title'][:70]}** ({m['kind']}, {m['device']}, `{m['shot']}`): " + "; ".join(t for _, t in f)
++              for _, m, f in found]
++    (out / "flags.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
++    print(f"{len(rows)} pictures, {len(found)} with a flag: {out / 'flags.md'}")
++
++
++def sheets(out, per_row=(7, 3), rows=2):
++    from PIL import Image, ImageDraw
++    for device, columns, height in (("phone", per_row[0], 760), ("mac", per_row[1], 560)):
++        files = sorted(out.glob(f"*.{device}.png"), key=lambda f: f.name)
++        step = columns * rows
++        for n in range(0, len(files), step):
++            pics = []
++            for f in files[n:n + step]:
++                im = Image.open(f).convert("RGB")
++                pics.append((f.name, im.resize((round(im.width * height / im.height), height), Image.LANCZOS)))
++            width = pics[0][1].width + 12
++            page = Image.new("RGB", (width * columns, (height + 24) * rows), "#cc3333")
++            draw = ImageDraw.Draw(page)
++            for i, (name, im) in enumerate(pics):
++                x, y = i % columns * width, i // columns * (height + 24)
++                draw.text((x + 3, y + 5), f"{n + i + 1}. {name[:-len(device) - 5]}"[:width // 6], fill="white")
++                page.paste(im, (x, y + 22))
++            page.save(out / f"_{device}-{n // step + 1:02}.jpg", quality=82)
++
++
++if __name__ == "__main__":
++    folder = Path(next(a for a in sys.argv[1:] if not a.startswith("--") and a != "shoot")).resolve()
++    if "--skip" not in sys.argv:
++        tests = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "test").rglob("*_test.dart"))
++                 if "testWidgets(" in p.read_text(encoding="utf-8") and "golden" not in p.parts]
++        folder.mkdir(parents=True, exist_ok=True)
++        with open(folder / "test.log", "w") as log:
++            subprocess.run(["flutter", "test", "--timeout", "90s", *tests], cwd=ROOT, stdout=log, stderr=log,
++                           env=dict(os.environ, DESIGN_SHOTS=str(folder)))
++    report(folder)
++    if "--sheets" in sys.argv:
++        sheets(folder)
+-- 
+2.54.0 (Apple Git-157)
+
