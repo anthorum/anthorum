@@ -1821,6 +1821,13 @@ List<TaskRef> _taskRefs(String path, List<Map<String, Object?>> values) =>
 
 Map<String, Object?> taskProperties(String source) => _parseProperties(source);
 
+/// The tasks written in one page, read from its text alone: what a list can
+/// show before the scan reaches the page.
+List<TaskRef> tasksInSource(String path, String source) =>
+    source.contains('tylog.task')
+    ? _fallbackTasks(path, locateTypstCalls(source))
+    : const [];
+
 List<TaskRef> _fallbackTasks(String path, List<TypstCall> calls) => calls
     .where((call) => call.name == 'tylog.task')
     .map(

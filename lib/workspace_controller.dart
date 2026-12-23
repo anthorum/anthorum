@@ -1169,15 +1169,46 @@ class WorkspaceController extends ChangeNotifier {
     if (refresh != null) await refresh;
   }
 
-  /// Shows a task that was just written, before the scan that finds it: that
-  /// one takes over a minute in a very large vault.
-  void showNewTask(TaskRef task) {
-    final shown = index?.tasks;
-    if (shown == null ||
-        shown.any((t) => t.id == task.id && t.notePath == task.notePath)) {
-      return;
+  /// Tasks that [showWrittenTasks] put into this index. The next scan brings
+  /// a new index, with the same tasks read in full.
+  VaultIndex? _shownIn;
+  final _shownTasks = <String>{};
+
+  /// Shows the new tasks of a page that was just written, before the scan that
+  /// finds them: that one takes over a minute in a very large vault. Tasks the
+  /// scan knew stay as they are.
+  void showWrittenTasks(String path, String source) {
+    final current = index;
+    if (current == null) return;
+    if (!identical(current, _shownIn)) {
+      _shownIn = current;
+      _shownTasks.clear();
     }
-    shown.add(task);
+    final written = tasksInSource(path, source);
+    if (written.isEmpty && _shownTasks.isEmpty) return;
+    final known = {
+      for (final task in current.tasks)
+        if (task.notePath == path && !_shownTasks.contains(task.id)) task.id,
+    };
+    final fresh = [
+      for (final task in written)
+        if (!known.contains(task.id)) task,
+    ];
+    final before = [
+      for (final task in current.tasks)
+        if (task.notePath == path && _shownTasks.contains(task.id)) task,
+    ];
+    if (fresh.isEmpty && before.isEmpty) return;
+    try {
+      current.tasks
+        ..removeWhere(before.contains)
+        ..addAll(fresh);
+    } on UnsupportedError {
+      return; // an index without a list of its own: the scan brings one
+    }
+    _shownTasks
+      ..removeAll(before.map((task) => task.id))
+      ..addAll(fresh.map((task) => task.id));
     indexRevision++;
     notifyListeners();
   }
