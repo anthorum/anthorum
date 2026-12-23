@@ -302,6 +302,7 @@ extension _SyncFlow on _HomeScreenState {
         localBytes: localBytes?.length,
         remoteBytes: remoteBytes?.length,
         remoteExists: conflict.remoteExists,
+        readsAsPage: (text) => typstReadsPage(v.storage, conflict.path, text),
         localTime: conflict.localModified,
         remoteTime: conflict.remoteModified,
         remoteName: _conflictRemoteName(conflict.peerId),

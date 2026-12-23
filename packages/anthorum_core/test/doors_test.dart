@@ -418,6 +418,7 @@ final List<Feature> features = [
   _feature('calendars', maps: ['calendars'], noCli: _missing, noMcp: _missing),
   _feature(
     'sync conflicts',
+    files: ['scanner/call_merge.dart'],
     maps: ['conflicts'],
     noCli: _missing,
     noMcp: 'no agent needs it: a person picks the copy',

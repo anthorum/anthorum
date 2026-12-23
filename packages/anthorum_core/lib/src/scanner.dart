@@ -15,6 +15,7 @@ import 'storage.dart';
 import 'typst_projects.dart';
 import 'values.dart';
 
+part 'scanner/call_merge.dart';
 part 'scanner/task_mutation.dart';
 part 'scanner/issues.dart';
 part 'scanner/header_repair.dart';
@@ -1640,7 +1641,8 @@ NoteRef _fallbackNote(
       }
     }
   }
-  header ??= '';
+  // A comment can hold the other side of a joined conflict: not a value.
+  header = _withoutComments(header ?? '');
   final dateCalls = calls.where((call) => call.name == 'tylog.date-ref');
   final attachmentCalls = calls.where(
     (call) => call.name == 'tylog.attachment',
@@ -1821,6 +1823,14 @@ Map<String, Object?> taskProperties(String source) => _parseProperties(source);
 
 List<TaskRef> _fallbackTasks(String path, List<TypstCall> calls) => calls
     .where((call) => call.name == 'tylog.task')
+    .map(
+      (call) => TypstCall(
+        call.name,
+        call.start,
+        call.end,
+        _withoutComments(call.source),
+      ),
+    )
     .map(
       (call) => TaskRef(
         id: _field(call.source, 'id') ?? '',
@@ -2131,9 +2141,10 @@ Set<String> legacyTagValues(String line) => _legacyTags(line);
 ) {
   final call = _noteHeader(source);
   if (call == null) return null;
+  final header = _withoutComments(call.source);
   return (
-    tags: _parseList(call.source, 'tags'),
-    aliases: _parseList(call.source, 'aliases'),
+    tags: _parseList(header, 'tags'),
+    aliases: _parseList(header, 'aliases'),
   );
 }
 

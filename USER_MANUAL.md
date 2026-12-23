@@ -322,7 +322,7 @@ Anthorum syncs durable v5 roots: `daily`, `notes`, `projects`, `articles`, `asse
 
 Uploads count as confirmed only after the server lists the file again. A missing unconfirmed upload is retried, and incomplete folder listings are rejected. Before sync replaces or deletes unconfirmed local content, it keeps a local copy under `.tylog/undo/sync-…`, except system files and revision records. Sync copies are kept for 30 days and are not synced.
 
-The Sync dashboard shows the complete bounded diagnostic log, transfer/deletion totals, storage access, and unresolved conflicts. A text conflict shows the page in order, with the lines only one copy has as ticked blocks: Keep both saves everything, untick a block to leave it out, or choose Edit the text myself. Binary and delete-versus-edit conflicts ask which side to keep and say what is lost. Sync never overwrites a version whose remote ETag changed during resolution.
+The Sync dashboard shows the complete bounded diagnostic log, transfer/deletion totals, storage access, and unresolved conflicts. A text conflict shows the page in order, with the lines only one copy has as ticked blocks: Keep both saves everything, untick a block to leave it out, or choose Edit the text myself. When both devices changed the same title, date or task, this device's value is used and the other one stays right below it as a comment (`// title: "…" (from Nextcloud)`), and a result that would not open as a page is not saved. Binary and delete-versus-edit conflicts ask which side to keep and say what is lost. Sync never overwrites a version whose remote ETag changed during resolution.
 
 On Windows, files whose names Windows cannot use are skipped on this computer and listed on the Sync screen; they stay on the server.
 
