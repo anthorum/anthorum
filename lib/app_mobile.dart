@@ -5,6 +5,7 @@ import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
 import 'review_queue.dart';
 import 'screenshot_events.dart';
+import 'screenshot_import.dart';
 import 'review/review_store.dart';
 import 'widgets/review_sheet.dart';
 import 'widgets/new_document_sheet.dart';
@@ -33,6 +34,7 @@ import 'namespace_migration.dart';
 import 'dart:async';
 
 import 'widgets/app_icons.dart';
+import 'widgets/ds/app_popover.dart';
 import 'calendar_feeds.dart';
 
 import 'dart:ui' show AppExitResponse;
@@ -207,6 +209,7 @@ import 'table/create_table.dart';
 import 'table/entity_table_source.dart'
     show EntityTableSource, installedPackPaths;
 import 'table/relation_picker.dart' show relationPickerFor;
+import 'table/list_shell.dart' show ListAction, ListActionsButton;
 import 'table/table_entry.dart';
 import 'table/to_table_sheet.dart';
 import 'table/database_controller.dart';
@@ -232,6 +235,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
+import 'widgets/add_to_note_sheet.dart';
 import 'widgets/sync_conflict_dialog.dart';
 import 'p2p/peer_entry.dart';
 import 'widgets/date_format.dart';
@@ -252,6 +256,7 @@ import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
 import 'widgets/entity_relationships.dart';
 import 'widgets/dialogs.dart';
+import 'widgets/library_add_dialogs.dart';
 import 'widgets/remove_asks.dart';
 import 'widgets/editor_panel.dart';
 import 'widgets/journal_feed.dart';
@@ -284,7 +289,6 @@ import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_sheet.dart';
 import 'widgets/link_part_sheet.dart';
 import 'widgets/slm_card.dart';
-import 'widgets/ds/app_section.dart';
 import 'widgets/ds/app_tile.dart';
 import 'widgets/nextcloud_connect_dialog.dart';
 import 'widgets/snack.dart';
@@ -380,6 +384,7 @@ part 'app_mobile/navigation_flow.dart';
 part 'app_mobile/reading_flow.dart';
 part 'app_mobile/graph_flow.dart';
 part 'app_mobile/home_panes.dart';
+part 'app_mobile/library_add_flow.dart';
 part 'app_mobile/repo_map_flow.dart';
 part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
@@ -514,6 +519,12 @@ class _AnthorumAppState extends State<AnthorumApp> {
   // the registry has loaded, via [_setThemeMode].
   ThemeMode _themeMode = ThemeMode.system;
 
+  @override
+  void initState() {
+    super.initState();
+    PopoverAnchor.install();
+  }
+
   void _setThemeMode(ThemeMode mode) {
     if (mode == _themeMode) return;
     setState(() => _themeMode = mode);
@@ -538,6 +549,20 @@ class _AnthorumAppState extends State<AnthorumApp> {
 /// background worker takes over); desktops keep it.
 bool stopsPollingInBackground(TargetPlatform platform) =>
     platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+
+/// The Journal's scroll: opens where it was left when a page over it closes.
+class _JournalScroll extends ScrollController {
+  _JournalScroll() {
+    addListener(() {
+      if (positions.length == 1) kept = offset;
+    });
+  }
+
+  double kept = 0;
+
+  @override
+  double get initialScrollOffset => kept;
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -702,7 +727,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _searchRevealGeneration = 0;
 
   /// Test seam for the asynchronous export path; the production entry point is
-  /// the Share as PDF item in the More menu.
+  /// the Share as PDF item in the page's ⋮ menu.
   @visibleForTesting
   Future<void> sharePdfForTesting() => _sharePdf();
   // Map, lens and filters of the graph pane (see graph_flow.dart).
@@ -750,6 +775,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   int primaryDestination = 0;
   int _libraryTab = 0;
+
+  /// The Library on screen: the add button around it asks it what to add.
+  LibraryView? _libraryShown;
+  final _libraryAddTarget = LibraryAddTarget();
   final _backViews =
       <
         ({
@@ -1080,6 +1109,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _taskClockBounds = GlobalKey();
   final _captureFocus = FocusNode();
   final _todayStorage = PageStorageBucket();
+  final _journalScroll = _JournalScroll();
   String? _timestampCapturePath;
   (Vault?, String?)? _editorNote;
   bool _plainLongEditor = false;
@@ -1179,8 +1209,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _navDay = null;
           final inToday = await _openToday();
           if (inToday && mounted) {
+            _backViews.clear();
             _showEditor();
-            setState(() => primaryDestination = 0);
+            setState(() => primaryDestination = kJournalPlace);
           }
           await _recordAudioNote(inline: inToday);
           continue;
@@ -1342,6 +1373,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? Future.value(null)
         : openDatabase();
     AnthorumEditingController.audioBuilder = _audioCard;
+    HardwareKeyboard.instance.addHandler(_searchKey);
     _batteryMode
       ?..addListener(_batteryModeChanged)
       ..start();
@@ -1518,6 +1550,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _enrichBundleTimer?.cancel();
     _openGeneration++;
     _databaseController?.dispose();
+    HardwareKeyboard.instance.removeHandler(_searchKey);
+    _journalScroll.dispose();
     _captureFocus.dispose();
     _plainHistoryRevision.dispose();
     _shareChannel.setMethodCallHandler(null);
@@ -3222,8 +3256,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   int _destinationGeneration = 0;
-  // Latest shell links panel, so Search's More tab opens the same sheet.
-  Widget? _shellLinksPanel;
 
   Future<void> _showToday() async {
     if (!mounted) return;
@@ -3245,45 +3277,69 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _selectDestination(int destination, {int libraryTab = 0}) async {
-    if (destination == 3) {
+  Future<void> _selectDestination(int destination, {int? libraryTab}) async {
+    final place = placeOf(destination);
+    if (place == kSearchPlace) {
       await _showKnowledge();
       return;
     }
-    if (destination == 4 || !mounted) return;
-    if (destination == 0) {
+    if (place == kMorePlace || !mounted) return;
+    _closeDatabase();
+    if (place == kJournalPlace) {
+      _journalToTop();
       await _showToday();
       return;
     }
-    final generation = ++_destinationGeneration;
+    ++_destinationGeneration;
     ++_openGeneration;
     _backViews.clear();
-    _closeDatabase();
-    switch (destination) {
-      case 1:
-        setState(() {
-          primaryDestination = 1;
-          mode = 'journal';
-        });
-        break;
-      case 2:
-        setState(() {
-          primaryDestination = 2;
-          _libraryTab = libraryTab;
-          mode = 'library';
-        });
-        break;
-      default:
-        return;
-    }
-    if (dirty && !await _save()) return;
-    if (!mounted || generation != _destinationGeneration) return;
+    setState(() {
+      primaryDestination = kLibraryPlace;
+      // Keep the last kind unless a shortcut requests another one.
+      _libraryTab = libraryTab ?? _libraryTab;
+      mode = 'library';
+    });
+    if (dirty) await _save();
   }
 
-  Future<void> _showMoreMenu(Widget linksPanel) async {
+  /// ⌘K on a Mac, Ctrl+K elsewhere: Search, from any page of the shell.
+  bool _searchKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyK ||
+        !mounted ||
+        vault == null ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return false;
+    }
+    final keys = HardwareKeyboard.instance;
+    final apple =
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    if (keys.isShiftPressed ||
+        keys.isAltPressed ||
+        keys.isMetaPressed != apple ||
+        keys.isControlPressed == apple) {
+      return false;
+    }
+    unawaited(_selectDestination(kSearchPlace));
+    return true;
+  }
+
+  /// What does not belong to one page: the views of the whole vault and of the
+  /// extensions, then the vault itself. A page's own actions are in its app
+  /// bar ([_pageActions]), making something new is in the Library
+  /// ([LibraryView.adds]).
+  Future<void> _showMoreMenu() async {
     final action = await showAppSheet<_ShellAction>(
       context,
       isScrollControlled: true,
+      // A few short rows: not the whole width of a computer's window.
+      constraints: BoxConstraints(
+        maxWidth: 640,
+        maxHeight:
+            MediaQuery.sizeOf(context).height -
+            MediaQuery.viewPaddingOf(context).top,
+      ),
       builder: (context) {
         Widget tile(_ShellAction action, IconData icon, String title) =>
             AppTile(
@@ -3294,115 +3350,120 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return AppSheet(
           title: 'More',
           children: [
-            AppSection(
-              title: 'Switch',
-              divider: false,
-              children: [
-                tile(_ShellAction.vaults, AppIcons.folder, 'Vaults'),
-                tile(_ShellAction.settings, AppIcons.settings, 'Settings'),
-              ],
-            ),
-            AppSection(
-              title: 'Create',
-              children: [
-                tile(_ShellAction.newPage, Icons.note_add_outlined, 'New page'),
-                tile(
-                  _ShellAction.newEntity,
-                  Icons.person_add_alt,
-                  'New person or place',
-                ),
-                if (workspace.shows(Surface.moreNewDocument))
-                  tile(
-                    _ShellAction.newDocument,
-                    Icons.description_outlined,
-                    'New document',
-                  ),
-              ],
-            ),
-            if (vault != null && note != null)
-              AppSection(
-                title: 'This page',
-                children: [
-                  if (_currentNoteRef() case final current?)
-                    tile(
-                      _ShellAction.favorite,
-                      _favoriteIds.contains(current.id)
-                          ? Icons.star
-                          : Icons.star_outline,
-                      _favoriteIds.contains(current.id)
-                          ? 'Remove from favorites'
-                          : 'Add to favorites',
-                    ),
-                  tile(_ShellAction.backlinks, AppIcons.link, 'Context'),
-                  if (_currentNoteRef()?.title.contains('/') == true)
-                    tile(
-                      _ShellAction.namespace,
-                      Icons.account_tree_outlined,
-                      'Convert namespace',
-                    ),
-                  tile(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
-                  if (_projectPreview?.path == note &&
-                      workspace.shows(Surface.moreBuildPdf))
-                    tile(
-                      _ShellAction.buildProject,
-                      Icons.description_outlined,
-                      'Document',
-                    ),
-                  // Pages had no delete on the phone, only articles and
-                  // screenshots did (AU.4). Daily pages are kept.
-                  if (_currentNoteRef() case final current?
-                      when canDeletePage(current.path))
-                    tile(
-                      _ShellAction.deletePage,
-                      AppIcons.delete,
-                      'Delete page…',
-                    ),
-                ],
-              ),
-            AppSection(
-              title: 'Views',
-              children: [
-                tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
-                if (vault != null && workspace.shows(Surface.moreDigitisation))
-                  tile(
-                    _ShellAction.digitisation,
-                    AppIcons.scan,
-                    'Digitisation',
-                  ),
-                if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
-                  // Channels share the News desk switch (Surface.moreChannels).
-
-                  tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
-                  tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
-                ],
-                // Two taps to the tree from anywhere (persona F-004).
-                if (vault != null && workspace.shows(Surface.moreFamilyTree))
-                  tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
-                // Repairs and Small models live in this sheet; Today only
-                // links it on days with incoming items (FR device pass).
-                if (vault != null && workspace.shows(Surface.moreReview))
-                  tile(
-                    _ShellAction.review,
-                    Icons.rate_review_outlined,
-                    'Review',
-                  ),
-                if (vault != null && workspace.shows(Surface.moreProcessing))
-                  tile(
-                    _ShellAction.processing,
-                    Icons.hourglass_top,
-                    'Processing',
-                  ),
-                // Problems live in Settings > Maintenance (persona audit
-                // F-020: one place, fewer More entries).
-              ],
-            ),
+            tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
+            // Repairs and Small models live in this sheet; Today only links
+            // it on days with incoming items (FR device pass).
+            if (vault != null && workspace.shows(Surface.moreReview))
+              tile(_ShellAction.review, Icons.rate_review_outlined, 'Review'),
+            if (vault != null && workspace.shows(Surface.moreProcessing))
+              tile(_ShellAction.processing, Icons.hourglass_top, 'Processing'),
+            if (vault != null && workspace.shows(Surface.moreDigitisation))
+              tile(_ShellAction.digitisation, AppIcons.scan, 'Digitisation'),
+            if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
+              // Channels share the News desk switch (Surface.moreChannels).
+              tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
+              tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
+            ],
+            // Two taps to the tree from anywhere (persona F-004).
+            if (vault != null && workspace.shows(Surface.moreFamilyTree))
+              tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
+            // Problems live in Settings > Maintenance (persona audit F-020:
+            // one place, fewer More entries).
+            const Divider(height: kSpace16),
+            tile(_ShellAction.vaults, AppIcons.folder, 'Vaults'),
+            tile(_ShellAction.settings, AppIcons.settings, 'Settings'),
           ],
         );
       },
     );
     if (action == null) return;
-    await _runShellAction(action, linksPanel);
+    await _runShellAction(action);
   }
+
+  /// The ⋮ of the open page. [favorite] and [capture] hold the two actions
+  /// that have a button of their own where the app bar has room for it.
+  List<ListAction> _pageActions(
+    Widget linksPanel, {
+    required bool favorite,
+    required bool capture,
+  }) {
+    final current = _currentNoteRef();
+    ListAction item(
+      _ShellAction action,
+      IconData icon,
+      String label, {
+      bool destructive = false,
+    }) => ListAction(
+      label,
+      icon,
+      () => unawaited(_runShellAction(action)),
+      destructive: destructive,
+    );
+    return [
+      ListAction(
+        'Linked pages',
+        AppIcons.link,
+        () => unawaited(_showLinkedPages(linksPanel)),
+      ),
+      item(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
+      if (favorite && current != null)
+        item(
+          _ShellAction.favorite,
+          _isFavorite(current) ? Icons.star : Icons.star_outline,
+          _favoriteLabel(current),
+        ),
+      if (capture)
+        ListAction(
+          'Add a line with the time',
+          Icons.more_time,
+          () => unawaited(_captureTimestamp()),
+        ),
+      if (_projectPreview?.path == note &&
+          workspace.shows(Surface.pageDocument))
+        item(_ShellAction.buildProject, Icons.description_outlined, 'Document'),
+      if (current?.title.contains('/') == true)
+        item(
+          _ShellAction.namespace,
+          Icons.account_tree_outlined,
+          'Convert namespace',
+        ),
+      // Pages had no delete on the phone, only articles and screenshots did
+      // (AU.4). Daily pages are kept.
+      if (current != null && canDeletePage(current.path))
+        item(
+          _ShellAction.deletePage,
+          AppIcons.delete,
+          'Delete page…',
+          destructive: true,
+        ),
+    ];
+  }
+
+  bool _isFavorite(NoteRef page) => _favoriteIds.contains(page.id);
+
+  String _favoriteLabel(NoteRef? page) => page != null && _isFavorite(page)
+      ? 'Remove from favorites'
+      : 'Add to favorites';
+
+  /// What New in the Library makes.
+  Future<void> _showLinkedPages(Widget linksPanel) => showDialog<void>(
+    context: context,
+    builder: (_) => Dialog.fullscreen(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Linked pages')),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              // As wide as a page's text.
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: linksPanel,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   Future<List<Uint8List>> _pickScanPhotos() async {
     final picked = await FilePicker.pickFiles(type: FileType.image);
@@ -3460,7 +3521,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _runShellAction(_ShellAction action, Widget linksPanel) async {
+  Future<void> _runShellAction(_ShellAction action) async {
     switch (action) {
       case _ShellAction.newsDesk || _ShellAction.channels:
         await _openNewsDesk(
@@ -3490,12 +3551,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       case _ShellAction.vaults:
         _showVaults();
-      case _ShellAction.newPage:
-        await _newPage();
-      case _ShellAction.newEntity:
-        await _createEntity();
-      case _ShellAction.newDocument:
-        await _newDocument();
       case _ShellAction.familyTree:
         await _openFamilyTree();
       case _ShellAction.graph:
@@ -3503,16 +3558,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.split:
         sourceController.text = _currentSource();
         _enterView('split');
-      case _ShellAction.backlinks:
-        await showDialog<void>(
-          context: context,
-          builder: (_) => Dialog.fullscreen(
-            child: Scaffold(
-              appBar: AppBar(title: const Text('Context')),
-              body: SafeArea(child: linksPanel),
-            ),
-          ),
-        );
       case _ShellAction.favorite:
         final v = vault;
         final favoriteNote = _currentNoteRef();
@@ -3706,7 +3751,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onOpenFile: _openAttachment,
       onEditMetadata: _editCurrentMetadata,
     );
-    _shellLinksPanel = linksPanel;
     final documentModes = const {
       'normal',
       'read',
@@ -3714,6 +3758,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       'source',
       'split',
     };
+    // While typing the editor gets the screen: the screenshot strip, linked
+    // references and mentions step aside. Placeholders keep every child's slot,
+    // so the editor is not rebuilt (and the keyboard not dropped) on the switch.
+    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // The Journal itself: today's page with the older days under it. A day
+    // opened from it is a page with a way back.
+    final journal =
+        v != null &&
+        mode == 'normal' &&
+        primaryDestination == kJournalPlace &&
+        _backViews.isEmpty &&
+        _dailyDateOf(current) != null &&
+        (_todayNotePath == null || current == _todayNotePath);
+    final above = !journal
+        ? null
+        : _journalAbove(
+            currentDaily!,
+            ideaHub:
+                !keyboardUp &&
+                !compactHeight &&
+                workspace.shows(Surface.todayIdeaHub),
+          );
+    final below = journal ? _journalBelow(v, _dailyDateOf(current)!) : null;
     final content = switch (mode) {
       _ when v == null && _vaultOpening && documentModes.contains(mode) =>
         // No spinner: start-up is short, and an endless animation would never
@@ -3736,28 +3803,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
-      'journal' => JournalFeed(
-        processingJobs: _processingJobs,
-        onSetStatus: _setTaskStatus,
-        onSetField: _setTaskField,
-        events: workspace.calendar
-            .where((e) => e.kind != CalendarItemKind.daily)
-            .toList(),
-        vault: v,
-        index: index,
-        resolveKind: _resolveKind,
-        onAtomTap: (source) =>
-            unawaited(_handleAtomSource(source, allowEdit: false)),
-        onOpenPath: (path) {
-          primaryDestination = 1;
-          unawaited(_openPath(path));
-        },
-      ),
       'library' => () {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _refreshPagedLibraryNotes();
         });
-        return _libraryPane(v, communities);
+        return _libraryShown = _libraryPane(v, communities);
       }(),
       'graph' => _graphPane(index, current),
       'database' when _databaseController != null => SafeArea(
@@ -3891,20 +3941,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }(),
       'normal' when currentNote?.kind == 'screenshot' && !_editScreenshot =>
         _screenshotView(currentNote!),
-      'normal' when _usePlainLongEditor => VirtualPlainEditor(
-        readOnly: workspace.noteIsExtension,
-        key: _plainEditorKey,
-        onHistoryChanged: () => _plainHistoryRevision.value++,
-        source: richController.text,
-        onChanged: (visibleText) {
-          if (!identical(vault, v) || note != current) return;
-          richController.value = TextEditingValue(
-            text: visibleText,
-            selection: TextSelection.collapsed(offset: visibleText.length),
-          );
-        },
+      'normal' when _usePlainLongEditor => () {
+        final editor = VirtualPlainEditor(
+          hintText: journal ? _journalHint : null,
+          pageScroll: journal ? _journalScroll : null,
+          above: above,
+          below: below ?? const [],
+          readOnly: workspace.noteIsExtension,
+          key: _plainEditorKey,
+          onHistoryChanged: () => _plainHistoryRevision.value++,
+          source: richController.text,
+          onChanged: (visibleText) {
+            if (!identical(vault, v) || note != current) return;
+            richController.value = TextEditingValue(
+              text: visibleText,
+              selection: TextSelection.collapsed(offset: visibleText.length),
+            );
+          },
+        );
+        // The Journal is as wide with a long page as with a short one.
+        return journal ? ReadingWidth(child: editor) : editor;
+      }(),
+      'normal' => _richEditorPane(
+        v,
+        current,
+        currentDaily,
+        above: above,
+        below: below,
       ),
-      'normal' => _richEditorPane(v, current, currentDaily),
       _ => const SizedBox.shrink(),
     };
     final isTodayDocument =
@@ -3916,10 +3980,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // mentioned elsewhere gets the references block too.
     final isEntity =
         currentNote != null && !structuralNoteKinds.contains(currentNote.kind);
-    // While typing the editor gets the screen: the screenshot strip, linked
-    // references and mentions step aside. Placeholders keep every child's slot,
-    // so the editor is not rebuilt (and the keyboard not dropped) on the switch.
-    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
     Widget? dailyReferences;
     Widget? incomingView;
     Widget? referencesView;
@@ -4057,18 +4117,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         !(isTodayDocument && compactHeight)) {
       documentContent = Column(
         children: [
-          if (!keyboardUp && workspace.shows(Surface.todayIdeaHub))
-            IdeaHubStrip(
-              key: ValueKey((
-                vault,
-                workspace.indexRevision,
-                isoDay(currentDaily),
-              )),
-              index: index,
-              day: isoDay(currentDaily),
-              readSource: (path) => vault!.storage.readText(path),
-              onOpenPath: _openPath,
-            ),
+          // The Journal has it under its heading, in the scroll.
+          if (!keyboardUp && !journal && workspace.shows(Surface.todayIdeaHub))
+            _ideaHubStrip(currentDaily),
           Expanded(child: documentContent),
         ],
       );
@@ -4149,12 +4200,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Floats over the body (see workArea's Stack): transient status must
     // never take part in content layout, or every screen jumps when a sync
     // starts, changes stage, and ends.
-    // Bottom-anchored: the top of the body is where the Library's tab bar
-    // (Notes/Projects/Articles/…) lives, and a pill parked there hides the
-    // tabs for the whole of an index run.
+    // Keep the Library kind menu reachable while indexing.
     final runningTask = _runningTask;
     // Two slots: the error banner is interactive (Retry) and stays pinned at
-    // the top; the transient pills float at the bottom, clear of the tab bar.
+    // the top; the transient pills float at the bottom, clear of the kind menu.
     final typing = keyboardUp;
     final workArea = WorkSurface(
       child: Stack(
@@ -4200,6 +4249,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return _homeShell(
       v: v,
+      journal: journal,
       currentDaily: currentDaily,
       currentTitle: currentTitle,
       // An entity page shows its kind under the title: the page itself no
@@ -4219,7 +4269,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   String _currentTitle(String? current) => current == null
-      ? 'Today'
+      ? 'Journal'
       : index?.notesByPath[current]?.title ??
             current.split('/').last.replaceFirst('.typ', '');
 
@@ -4261,7 +4311,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
 }
 
-/// Whether More › Delete page… is offered for [path]: regular pages only.
+/// Whether the page's ⋮ offers Delete page… for [path]: regular pages only.
 /// Daily pages, app files and the protected thesis folder are kept; articles
 /// and screenshots have their own delete in the Library.
 bool canDeletePage(String path) =>
@@ -4282,14 +4332,10 @@ enum _ShellAction {
   namespace,
   processing,
   vaults,
-  newPage,
-  newEntity,
-  newDocument,
   sharePdf,
   buildProject,
   graph,
   split,
-  backlinks,
   settings,
   review,
 }

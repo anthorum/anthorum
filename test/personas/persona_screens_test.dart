@@ -223,16 +223,24 @@ Future<void> _walk(WidgetTester tester, Persona p, _Walk walk) async {
       continue;
     }
     if (screen == 'library') {
-      final tabs = find.byType(Tab);
-      walk.budget('library_tabs', tabs.evaluate().length);
+      final menu = find.byKey(const Key('kind-menu'));
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
       final labels = [
-        for (final e in tabs.evaluate()) (e.widget as Tab).text ?? '',
+        for (final item in tester.widgetList<MenuItemButton>(
+          find.byType(MenuItemButton),
+        ))
+          (item.child as Text).data!,
       ];
-      for (final label in labels.where((l) => l.isNotEmpty)) {
-        final tab = find.widgetWithText(Tab, label);
-        await tester.ensureVisible(tab);
-        await tester.pumpAndSettle();
-        await tester.tap(tab);
+      walk.budget('library_tabs', labels.length);
+      for (final label in labels) {
+        final item = find.byKey(ValueKey('library-kind-$label'));
+        if (item.evaluate().isEmpty) {
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(item);
+        await tester.tap(item);
         await tester.pumpAndSettle();
         await walk.check(tester, 'library/${label.toLowerCase()}');
       }

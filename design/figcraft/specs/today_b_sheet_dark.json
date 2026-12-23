@@ -7,11 +7,11 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Tue, 1 Dec",
+   "v": "Journal",
    "actions": [
-    "schedule",
-    "visibility",
-    "sync"
+    "calendar_month",
+    "cloud_done",
+    "edit"
    ]
   }
  ],
@@ -26,6 +26,25 @@
     "editorInset"
    ],
    "c": [
+    {
+     "t": "row",
+     "name": "Today heading",
+     "minH": "tap",
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Today · Tue 1 Dec",
+       "style": "titleMedium",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "iconbtn",
+       "v": "more_time"
+      }
+     ]
+    },
     {
      "t": "text",
      "v": "Morning notes",
@@ -235,7 +254,7 @@
   },
   {
    "t": "bottomnav",
-   "sel": "Today"
+   "sel": "Journal"
   }
  ],
  "overlay": [

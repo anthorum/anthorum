@@ -1,11 +1,12 @@
-# Journey: cold launch -> Today page ready to write.
+# Journey: cold launch -> the Journal, with today's page ready to write.
 appId: org.anthorum.app.profiletest
 name: 01_cold_start
 tags: [audit]
 ---
 - extendedWaitUntil:
-    visible: "(?s)Today.*Tab 1 of 5"
+    visible: "(?s)Journal.*Tab 1 of 4"
     timeout: 20000
+- assertVisible: "(?s)Today · .*"
 - assertVisible: "Add a line with the time"
 - assertVisible: "Read or edit"
 - assertVisible: "(?s)Agenda.*"

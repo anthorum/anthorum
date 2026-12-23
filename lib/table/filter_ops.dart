@@ -74,18 +74,22 @@ String describeCondition(FilterCondition condition, TableData data) {
   if (condition.op == FilterOp.anyOf && value is List && value.length == 1) {
     return '$title is ${value.first}';
   }
+  return '$description ${conditionValue(condition, data)}';
+}
+
+/// The value of [condition] in words; a link shows the name a row gives it.
+String conditionValue(FilterCondition condition, TableData data) {
+  final value = condition.value;
   if (condition.op == FilterOp.linksTo) {
     final index = data.columns.indexWhere((c) => c.name == condition.field);
     for (final row in data.rows) {
       if (index < 0 || index >= row.length) continue;
       for (final link in entityLinks(row[index])) {
-        if (link.target == value && link.label != null) {
-          return '$description ${link.label}';
-        }
+        if (link.target == value && link.label != null) return link.label!;
       }
     }
   }
-  return '$description ${value is List ? value.join(', ') : value.toString()}';
+  return value is List ? value.join(', ') : value.toString();
 }
 
 List<FilterCondition> conditionsOf(RowFilter? filter) {

@@ -3,7 +3,15 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show findDuplicates, NoteRef, VaultIndex, VaultStorage;
+    show
+        appendDecisions,
+        Decision,
+        enrichKey,
+        findDuplicates,
+        loadDecisions,
+        NoteRef,
+        VaultIndex,
+        VaultStorage;
 import '../../workspace_controller.dart';
 import '../../surfaces.dart';
 import '../app_icons.dart';
@@ -12,6 +20,7 @@ import '../ds/app_tile.dart';
 import '../settings_sheet.dart';
 import 'settings_page.dart';
 import '../constants.dart';
+import '../date_format.dart';
 import '../snack.dart';
 import '../ds/app_empty_state.dart';
 import '../dialogs.dart';
@@ -354,56 +363,126 @@ class _DuplicatesPage extends StatefulWidget {
 }
 
 class _DuplicatesPageState extends State<_DuplicatesPage> {
-  Future<void> merge(List<NoteRef> group, NoteRef loser) async {
-    final survivor = await showDialog<NoteRef>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Choose a page to keep'),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: kSpace24,
-              vertical: kSpace8,
-            ),
-            child: Text('Page to remove: ${loser.title} · ${loser.path}'),
-          ),
-          for (final n in group.where((n) => n.path != loser.path))
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, n),
-              child: Text('${n.title} · ${n.path}'),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
-    );
-    if (survivor == null || !mounted) return;
+  final Map<String, String> _selected = {};
+  final _hidden = <String>{};
+  bool _busy = false;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final storage = widget.workspace.vault?.storage;
+    if (storage != null) {
+      _loading = true;
+      unawaited(_loadHidden(storage));
+    }
+  }
+
+  Future<void> _loadHidden(VaultStorage storage) async {
+    final rows = await loadDecisions(storage, includeEnrichment: false);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      for (final row in rows) {
+        if (row.source == 'duplicate-merge' && row.action == 'rejected') {
+          _hidden.add(row.item);
+        }
+      }
+    });
+  }
+
+  String _key(List<NoteRef> group) =>
+      jsonEncode(group.map((n) => n.path).toList()..sort());
+
+  Future<void> _hide(String key) async {
+    final workspace = widget.workspace;
+    final storage = workspace.vault?.storage;
+    if (storage == null) return;
+    final device = workspace.deviceId ?? 'unknown';
+    setState(() => _busy = true);
     try {
-      final preview = await widget.workspace.previewDuplicateMerge(
-        survivor.path,
-        loser.path,
-      );
+      await appendDecisions(storage, device, [
+        Decision(
+          at: DateTime.now().toIso8601String(),
+          device: device,
+          item: key,
+          source: 'duplicate-merge',
+          action: 'rejected',
+        ),
+      ]);
+      _hidden.add(key);
+    } catch (_) {
+      if (mounted) showSnack(context, 'Could not save this choice. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> merge(List<NoteRef> group, NoteRef survivor) async {
+    setState(() => _busy = true);
+    final losers = group.where((n) => n.path != survivor.path).toList();
+    String describe(NoteRef n) => '${n.title} · ${n.path}';
+    final merged = <String>[];
+    var current = losers.first;
+    var confirmed = false;
+    try {
+      DuplicateMergePreview? first;
+      final expected = <String, String>{};
+      for (final loser in losers) {
+        current = loser;
+        final preview = await widget.workspace.previewDuplicateMerge(
+          survivor.path,
+          loser.path,
+        );
+        first ??= preview;
+        expected.addAll(preview.before);
+      }
       if (!mounted) return;
-      final confirmed = await showConfirmDialog(
+      final files = expected.keys.toList()..sort();
+      confirmed = await showConfirmDialog(
         context,
-        title: 'Preview merge',
+        title: 'Merge into “${survivor.title}”?',
         contentBuilder: (context) => SingleChildScrollView(
           child: Text(
-            'Keep: ${survivor.path}\nRemove: ${loser.path}\n\nOnly indexed #tylog.ref-note links are updated. Check other link forms before merging.\n\nFiles to change:\n${preview.files.join('\n')}',
+            'Keep: ${survivor.path}\n'
+            'Remove:\n${losers.map(describe).join('\n')}\n\n'
+            'Only indexed #tylog.ref-note links are updated. '
+            'Check other link forms before merging.\n\n'
+            'Files to change:\n${files.join('\n')}',
           ),
         ),
         confirmLabel: 'Merge',
         destructive: true,
       );
-      if (confirmed != true) return;
-      await widget.workspace.mergeDuplicate(preview);
-      if (mounted) setState(() {});
-    } catch (error) {
-      if (mounted) {
-        showSnack(context, 'Merge could not finish: $error');
+      if (!confirmed) return;
+      for (final loser in losers) {
+        current = loser;
+        // Rebase later steps on our own edits, never on unreviewed changes.
+        final preview = merged.isEmpty
+            ? first!
+            : await widget.workspace.previewDuplicateMerge(
+                survivor.path,
+                loser.path,
+              );
+        for (final entry in preview.before.entries) {
+          if (expected[entry.key] != entry.value) {
+            throw StateError('A page changed. Preview the merge again.');
+          }
+        }
+        await widget.workspace.mergeDuplicate(preview);
+        expected.addAll(preview.after);
+        merged.add(describe(loser));
       }
+    } catch (error) {
+      if (!mounted) return;
+      final done = merged.isEmpty ? '' : 'Merged: ${merged.join(', ')}. ';
+      final reason = error is StateError
+          ? error.message
+          : 'Check the files and try again.';
+      final action = confirmed ? 'Could not merge' : 'Could not preview';
+      showSnack(context, '$done$action ${describe(current)}. $reason');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -441,37 +520,114 @@ class _DuplicatesPageState extends State<_DuplicatesPage> {
   );
 
   Widget _duplicateList(VaultIndex index) {
-    final groups = findDuplicates(index);
+    if (_loading) return const Center(child: LoadingIndicator());
+    final groups = findDuplicates(
+      index,
+    ).where((group) => !_hidden.contains(_key(group))).toList();
     if (groups.isEmpty) {
       return const AppEmptyState(
         icon: Icons.check_circle_outline,
         title: 'No duplicates found',
-        hint: 'Every note in this vault has its own title.',
+        hint: 'There are no more matches to review.',
       );
     }
     return ListView.builder(
       itemCount: groups.length,
-      itemBuilder: (context, i) => Card(
-        child: Column(
-          children: [
-            for (final note in groups[i])
-              ListTile(
-                title: Text(
-                  note.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+      itemBuilder: (context, i) => _card(index, groups[i]),
+    );
+  }
+
+  String _sharedName(List<NoteRef> group) {
+    final names = [group.first.title, ...group.first.aliases];
+    return names.firstWhere((name) {
+      final key = enrichKey(name);
+      return key.isNotEmpty &&
+          group.every(
+            (n) => [n.title, ...n.aliases].any((s) => enrichKey(s) == key),
+          );
+    });
+  }
+
+  Widget _card(VaultIndex index, List<NoteRef> group) {
+    int links(NoteRef n) => index.backlinksByTarget[n.path]?.length ?? 0;
+    final key = _key(group);
+    final selected = group.reduce((a, b) {
+      if (_selected[key] == a.path) return a;
+      if (_selected[key] == b.path) return b;
+      if (links(a) != links(b)) return links(a) > links(b) ? a : b;
+      return (a.modifiedMillis ?? 0) >= (b.modifiedMillis ?? 0) ? a : b;
+    });
+    final canHide = !_busy && widget.workspace.vault != null;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(kSpace16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_sharedName(group)} · ${group.length} pages',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                trailing: TextButton(
-                  onPressed: () => merge(groups[i], note),
-                  child: const Text('Merge into…'),
+                RadioGroup<String>(
+                  groupValue: selected.path,
+                  onChanged: (value) {
+                    if (_busy || value == null) return;
+                    setState(() => _selected[key] = value);
+                  },
+                  child: Column(
+                    children: [
+                      for (final note in group)
+                        _row(note, links(note), note == selected),
+                    ],
+                  ),
                 ),
-                subtitle: Text(
-                  '${note.path} · ${(index.backlinksByTarget[note.path] ?? const []).length} backlinks',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: kSpace8,
+                    children: [
+                      TextButton(
+                        onPressed: canHide ? () => _hide(key) : null,
+                        child: const Text('Not duplicates'),
+                      ),
+                      FilledButton(
+                        onPressed: _busy ? null : () => merge(group, selected),
+                        child: Text('Merge ${group.length} pages'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(NoteRef note, int links, bool keep) {
+    final count = links == 1 ? '1 page links here' : '$links pages link here';
+    final millis = note.modifiedMillis;
+    final changed = millis == null
+        ? 'change date unknown'
+        : 'changed ${dayMonth(DateTime.fromMillisecondsSinceEpoch(millis))}';
+    return RadioListTile<String>(
+      value: note.path,
+      enabled: !_busy,
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      title: Text(note.title),
+      subtitle: Text('$count · $changed\n${note.path}'),
+      secondary: SizedBox(
+        width: 88,
+        child: Text(
+          keep ? 'Keep' : 'Merged, then removed',
+          textAlign: TextAlign.end,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
     );

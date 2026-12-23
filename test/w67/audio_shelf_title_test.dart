@@ -5,12 +5,7 @@ import 'package:anthorum/widgets/audio_shelf.dart';
 
 Widget _shelf(List<NoteRef> notes) => MaterialApp(
   home: Scaffold(
-    body: AudioShelf(
-      notes: notes,
-      onOpen: (_) {},
-      onRecord: () {},
-      onImport: () {},
-    ),
+    body: AudioShelf(notes: notes, onOpen: (_) {}),
   ),
 );
 

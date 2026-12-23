@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../table/record_peek.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
 import '../widgets/ds/library_toolbar.dart';
@@ -12,7 +13,7 @@ import '../widgets/snack.dart';
 /// docs/modules/workers/news-desk.md). The record belongs to the
 /// bot named in its `owner`; a decision is a new outbox file, and the peek
 /// shows it as waiting until the bot writes the record again.
-class NewsDeskActions extends StatefulWidget {
+class NewsDeskActions extends StatefulWidget implements RecordActionsTakeover {
   const NewsDeskActions({
     super.key,
     required this.storage,
@@ -32,17 +33,26 @@ class NewsDeskActions extends StatefulWidget {
   final String owner;
   final Map<String, Object?> properties;
 
+  /// A story's source and status are told here, not in rows of their own.
+  @override
+  Set<String> get shownColumns =>
+      kind == newsItemKind ? const {'source', 'status'} : const {};
+
+  @override
+  bool get offersOpenPage => kind == newsItemKind;
+
   @override
   State<NewsDeskActions> createState() => _NewsDeskActionsState();
 }
 
+// The words the person sees; the stored actions and statuses are the bot's.
 const _actionLabels = {
   'publish': 'Publish',
-  'queue': 'Queue',
-  // Remove = the bot's skip: it never posts the story and Reopen brings it back.
-  'skip': 'Remove',
-  'duplicate': 'Duplicate',
-  'error': 'Error',
+  'queue': 'Put in the queue',
+  // The bot's skip: it never posts the story and Reopen brings it back.
+  'skip': 'Skip this story',
+  'duplicate': 'Already posted',
+  'error': 'Report a mistake',
   'edit': 'Edit',
   'reopen': 'Reopen',
 };
@@ -253,6 +263,14 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: kSpace8,
         children: [
+          if (widget.kind == newsItemKind && _origin(context).isNotEmpty)
+            Text(
+              _origin(context),
+              key: const Key('news-origin'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
           if (_editing != null)
             _editor(theme)
           else if (_draft.isNotEmpty)
@@ -263,6 +281,81 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
             ),
           if (_editing == null) ...children,
         ],
+      ),
+    );
+  }
+
+  /// Where the story comes from and when the bot drafted it.
+  String _origin(BuildContext context) {
+    final source = '${widget.properties['source'] ?? ''}';
+    final drafted = '${widget.properties['drafted_at'] ?? ''}';
+    final date = DateTime.tryParse(drafted);
+    return [
+      source,
+      date == null
+          ? drafted
+          : MaterialLocalizations.of(
+              context,
+            ).formatShortDate(date.isUtc ? date.toLocal() : date),
+    ].where((part) => part.isNotEmpty).join(' · ');
+  }
+
+  /// For a story with no ⋮ menu: the decided and the waiting ones.
+  Widget? _openPageButton() {
+    final open = RecordPeekScope.openPageOf(context);
+    return open == null
+        ? null
+        : OutlinedButton.icon(
+            key: const Key('peek-open-page'),
+            onPressed: open,
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Open page'),
+          );
+  }
+
+  Widget _menuItem(String action, VoidCallback onPressed) => MenuItemButton(
+    key: Key('news-$action'),
+    leadingIcon: Icon(_actionIcons[action]),
+    onPressed: onPressed,
+    child: Text(_actionLabels[action]!),
+  );
+
+  Widget _more() {
+    final open = RecordPeekScope.openPageOf(context);
+    return MenuAnchor(
+      menuChildren: [
+        _menuItem('duplicate', () => _send('duplicate')),
+        SubmenuButton(
+          key: const Key('news-error'),
+          leadingIcon: Icon(_actionIcons['error']),
+          menuChildren: [
+            for (final reason in newsErrorReasons)
+              MenuItemButton(
+                key: Key('news-error-$reason'),
+                onPressed: () => _send('error', const {}, reason),
+                child: Text(_errorLabels[reason]!),
+              ),
+          ],
+          child: Text('${_actionLabels['error']}…'),
+        ),
+        _menuItem('skip', () => _send('skip')),
+        // With "post at once" off, Publish already does this.
+        if (_publishMode == 'now') _menuItem('queue', () => _send('queue')),
+        if (open != null)
+          MenuItemButton(
+            key: const Key('peek-open-page'),
+            leadingIcon: const Icon(Icons.open_in_new),
+            onPressed: open,
+            child: const Text('Open page'),
+          ),
+      ],
+      builder: (context, menu, _) => IconButton(
+        key: const Key('news-more'),
+        tooltip: 'More actions',
+        onPressed: _busy
+            ? null
+            : () => menu.isOpen ? menu.close() : menu.open(),
+        icon: const Icon(AppIcons.overflowVertical),
       ),
     );
   }
@@ -283,8 +376,15 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
           'The bot applies it within a few minutes.',
           style: theme.textTheme.bodySmall,
         ),
-        // A snackbar would sit under this sheet: Undo stays in it (Removing).
-        if (waiting.action == 'skip') _undo(() => _send('reopen')),
+        Wrap(
+          spacing: kSpace8,
+          runSpacing: kSpace8,
+          children: [
+            // A snackbar would sit under this sheet: Undo stays in it (Removing).
+            if (waiting.action == 'skip') _undo(() => _send('reopen')),
+            ?_openPageButton(),
+          ],
+        ),
       ];
     }
     if (status != 'pending') {
@@ -299,63 +399,44 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
             'Conflict: ${props['conflict']}',
             style: theme.textTheme.bodySmall,
           ),
-        // The bot drops the text of an old skip; without it there is nothing
-        // to bring back.
-        if (const {'queued', 'skipped'}.contains(status) &&
-            _draftBody.isNotEmpty)
-          Wrap(
-            spacing: kSpace8,
-            runSpacing: kSpace8,
-            children: [
+        Wrap(
+          spacing: kSpace8,
+          runSpacing: kSpace8,
+          children: [
+            // The bot drops the text of an old skip; without it there is
+            // nothing to bring back.
+            if (const {'queued', 'skipped'}.contains(status) &&
+                _draftBody.isNotEmpty) ...[
               if (status == 'skipped') _button('reopen', () => _send('reopen')),
               _button('edit', _startEditing),
             ],
-          ),
+            ?_openPageButton(),
+          ],
+        ),
       ];
     }
     return [
-      Wrap(
+      Row(
         spacing: kSpace8,
-        runSpacing: kSpace8,
         children: [
-          for (final button in newsItemActions)
-            if (button == 'publish')
-              FilledButton.icon(
-                key: const Key('news-publish'),
-                onPressed: _busy
-                    ? null
-                    : () => _send(newsOutboxAction(button, _publishMode)),
-                icon: Icon(_actionIcons[button]),
-                label: Text(_actionLabels[button]!),
-              )
-            else if (button == 'error')
-              MenuAnchor(
-                menuChildren: [
-                  for (final reason in newsErrorReasons)
-                    MenuItemButton(
-                      key: Key('news-error-$reason'),
-                      onPressed: () => _send('error', const {}, reason),
-                      child: Text(_errorLabels[reason]!),
-                    ),
-                ],
-                builder: (context, menu, _) => OutlinedButton.icon(
-                  key: const Key('news-error'),
-                  onPressed: _busy
-                      ? null
-                      : () => menu.isOpen ? menu.close() : menu.open(),
-                  icon: Icon(_actionIcons[button]),
-                  label: Text(_actionLabels[button]!),
-                ),
-              )
-            else
-              _button(button, () => _send(button)),
+          Expanded(
+            child: FilledButton.icon(
+              key: const Key('news-publish'),
+              onPressed: _busy
+                  ? null
+                  : () => _send(newsOutboxAction('publish', _publishMode)),
+              icon: Icon(_actionIcons['publish']),
+              label: Text(_actionLabels['publish']!),
+            ),
+          ),
           if (_draftBody.isNotEmpty) _button('edit', _startEditing),
+          _more(),
         ],
       ),
       Text(
         _publishMode == 'now'
-            ? 'Publish posts at once.'
-            : 'Publish puts it in the queue; the bot posts at the next slot.',
+            ? 'Goes out right away.'
+            : "Goes out at the bot's next slot.",
         style: theme.textTheme.bodySmall,
       ),
     ];

@@ -574,10 +574,7 @@ extension _NavigationFlow on _HomeScreenState {
         path != note;
     if (!workspace.adoptNoteRead(path, snapshot)) return false;
     if (rememberView &&
-        (mode == 'library' ||
-            mode == 'journal' ||
-            mode == 'graph' ||
-            mode == 'database')) {
+        (mode == 'library' || mode == 'graph' || mode == 'database')) {
       _rememberView();
     } else if (rememberView && fromToday) {
       _rememberView(today: true);
@@ -648,9 +645,18 @@ extension _NavigationFlow on _HomeScreenState {
     if (!await _openNote(path, generation: generation, rememberView: false)) {
       return false;
     }
-    _todayNotePath = path;
-    _todayOpenedAt = DateTime.now();
+    // Rebuilds: the Journal shows the older days only under this page.
+    _rebuild(() {
+      _todayNotePath = path;
+      _todayOpenedAt = DateTime.now();
+    });
     return true;
+  }
+
+  /// The Journal from its top: today first.
+  void _journalToTop() {
+    _journalScroll.kept = 0;
+    if (_journalScroll.hasClients) _journalScroll.jumpTo(0);
   }
 
   Future<bool> _captureTimestamp() async {
@@ -690,7 +696,11 @@ extension _NavigationFlow on _HomeScreenState {
       _backViews.clear();
       _showEditor();
       richController.appendTimestamp(DateTime.now());
-      _rebuild(() => primaryDestination = 0);
+      _rebuild(() {
+        primaryDestination = kJournalPlace;
+        _todayNotePath = path;
+        _todayOpenedAt = DateTime.now();
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || note != path) return;
         _captureFocus.requestFocus();
@@ -700,18 +710,22 @@ extension _NavigationFlow on _HomeScreenState {
           final editable = context
               ?.findAncestorStateOfType<EditableTextState>()
               ?.renderEditable;
-          final scroll = context
-              ?.findAncestorWidgetOfExactType<TextField>()
-              ?.scrollController;
-          if (editable == null || scroll == null || !scroll.hasClients) return;
+          if (editable == null || !_journalScroll.hasClients) return;
           final caret = editable.getLocalRectForCaret(
             richController.selection.extent,
           );
-          scroll.jumpTo(
-            (scroll.offset + caret.top - editable.size.height / 2).clamp(
-              0.0,
-              scroll.position.maxScrollExtent,
-            ),
+          // The new line goes to the middle of the page, above the keyboard.
+          final view = _journalScroll.position;
+          final room = view.viewportDimension / 2 - caret.height;
+          editable.showOnScreen(
+            rect: room <= 0
+                ? caret
+                : Rect.fromLTRB(
+                    caret.left,
+                    caret.top - room,
+                    caret.right,
+                    caret.bottom + room,
+                  ),
           );
         });
         WidgetsBinding.instance.ensureVisualUpdate();
@@ -728,6 +742,13 @@ extension _NavigationFlow on _HomeScreenState {
     final v = vault;
     if (v == null) return false;
     if (dirty && !await _save()) return false;
+    // Today picked in the Journal is the Journal itself, not a page over it.
+    if (primaryDestination == kJournalPlace &&
+        isoDay(day) == isoDay(DateTime.now())) {
+      _journalToTop();
+      await _showToday();
+      return true;
+    }
     return _openNote(
       await workspace.ensureTodayNote(day),
       generation: generation,

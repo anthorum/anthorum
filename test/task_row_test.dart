@@ -549,12 +549,16 @@ void main() {
           final vault = Vault.withStorage(
             _JournalStorage('#tylog.task(id: "t", text: "Surface task")'),
           );
-          content = JournalFeed(
-            vault: vault,
-            index: index,
-            onOpenPath: (_) {},
-            onSetStatus: status,
-            onSetField: field,
+          content = CustomScrollView(
+            slivers: [
+              JournalFeed(
+                vault: vault,
+                index: index,
+                onOpenPath: (_) {},
+                onSetStatus: status,
+                onSetField: field,
+              ),
+            ],
           );
         default:
           content = KnowledgeScreen(
@@ -580,6 +584,9 @@ void main() {
       }
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: content)));
       if (surface == 'Journal') {
+        // The day opens in place with its arrow.
+        await tester.tap(find.byIcon(Icons.expand_more));
+        await tester.pump();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );

@@ -1,6 +1,6 @@
 # 0007 - Search is part of Library, opened from the top bar
 
-- Status: accepted
+- Status: points 1 and 2 replaced by [0011](0011-journal-first-search-a-place.md) (2026-12-23); the rest accepted
 - Date: 2026-12-13
 
 ## Context

@@ -3,57 +3,62 @@
 id: conflicts
 title: "Sync conflicts"
 thing: "a sync conflict"
-why: "two devices edited the same file separately and one copy would lose changes; the person must choose deliberately"
+why: "two devices edited the same file separately; no line may be lost unless the person drops it"
 flows:
   - id: CONF-SCOPE
     verb: scope
-    why: "the screen must name the file in conflict, not just say something broke"
-    expect: "daily/2026-12-10.typ"
+    why: "the screen must name the page in conflict, not just say something broke"
+    expect: "2026-12-10, two versions"
     on: [sync_conflict_resolve, sync_conflict_resolve_peer]
   - id: CONF-WHY
     verb: view
     why: "the person needs to know what is at stake before choosing"
-    expect: "Both copies changed separately, so one of them will lose changes."
-    on: [sync_conflict_resolve]
+    expect: "Everything is kept unless you untick it."
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
   - id: CONF-SIZES
     verb: view
-    why: "each option shows how much it holds, so the person can weigh them"
-    expect: "71 bytes"
-    on: [sync_conflict_resolve]
+    why: "when only one side can be kept, each option shows how much it holds"
+    expect: "3 KB"
+    on: [sync_conflict_deleted]
   - id: CONF-MINE-STATE
     verb: view
-    why: "this device's copy says what it is missing"
-    expect: "Missing what the other side added"
-    on: [sync_conflict_resolve_peer]
+    why: "the lines only this device has are marked as such"
+    expect: "Only on this device"
+    on: [sync_conflict_resolve]
   - id: CONF-THEIR-STATE
     verb: view
-    why: "the other copy says what it holds relative to this device"
-    expect: "Pixel 8 has everything this device has, plus more."
+    why: "the lines only the other copy has are named after whoever wrote them"
+    expect: "Only from Pixel 8"
     on: [sync_conflict_resolve_peer]
+  - id: CONF-KEEP-BOTH
+    verb: act
+    why: "keeping everything is the safe outcome and the main button"
+    expect: "Keep both"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer, page_changed_dialog]
   - id: CONF-KEEP-MINE
     verb: act
-    why: "keeping this device's copy is one of the two outcomes"
-    expect: "Keep this device version"
-    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+    why: "keeping this device's copy is one of the two outcomes after a delete"
+    expect: "Keep this device's page"
+    on: [sync_conflict_deleted]
   - id: CONF-KEEP-THEIRS
     verb: act
-    why: "the other copy is offered too, named after whoever wrote it"
-    expect: "Keep Nextcloud version"
-    on: [sync_conflict_resolve]
-  - id: CONF-KEEP-THEIRS-PEER
+    why: "following the delete is offered too, and says so"
+    expect: "Delete the page here too"
+    on: [sync_conflict_deleted]
+  - id: CONF-LOSES
+    verb: view
+    why: "a choice that loses something says what"
+    expect: "is lost"
+    on: [sync_conflict_deleted, sync_resolve_all_sheet]
+  - id: CONF-REVIEW
     verb: act
-    why: "same choice, but the label names the device that wrote it"
-    expect: "Keep Pixel 8's version"
-    on: [sync_conflict_resolve_peer]
+    why: "a pile of conflicts can be looked at one by one instead of in bulk"
+    expect: "Review one by one"
+    on: [sync_resolve_all_sheet]
   - id: CONF-EDIT-FINAL
     verb: edit
     why: "sometimes neither copy is right and the person fixes the text by hand"
-    expect: "Final version"
-    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
-  - id: CONF-SAVE
-    verb: act
-    why: "a choice must be committed, not just highlighted"
-    expect: "Save resolution"
+    expect: "Edit the text myself"
     on: [sync_conflict_resolve, sync_conflict_resolve_peer]
   - id: CONF-DISMISS
     verb: remove
@@ -79,7 +84,6 @@ not_needed:
   add: "a conflict appears on its own when two devices edit the same file; nothing here is created by the person"
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  CONF-SAVE: unframed
   CONF-DISMISS: missing
   CONF-UNDO: missing
   CONF-EMPTY: missing

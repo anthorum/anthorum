@@ -13,32 +13,8 @@
    "v": "Roster \u00b7 4",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_week"
-     ],
-     "sel": 0,
-     "w": "fill"
-    }
    ]
   }
  ],
@@ -48,151 +24,219 @@
    "gap": 0,
    "c": [
     {
-     "t": "col",
+     "t": "row",
      "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
      "c": [
       {
+       "t": "avatar",
+       "size": 40,
+       "icon": "table_chart"
+      },
+      {
        "t": "col",
-       "pad": [
-        "s8",
-        "s16"
-       ],
-       "gap": "s4",
+       "gap": 0,
+       "w": "fill",
        "c": [
-        {
-         "t": "text",
-         "v": "Header",
-         "style": "labelSmall",
-         "color": "onSurfaceVariant",
-         "w": "fill"
-        },
         {
          "t": "text",
          "v": "Team A",
-         "style": "titleMedium",
-         "color": "onSurface",
+         "style": "bodyLarge",
+         "maxLines": 1,
          "w": "fill"
         },
         {
-         "t": "field",
-         "style": "notion",
-         "label": "Role",
-         "kind": "select",
-         "tone": "tertiary",
-         "v": "Team B"
+         "t": "row",
+         "gap": 0,
+         "c": [
+          {
+           "t": "text",
+           "v": "Header",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1,
+           "w": "hug"
+          },
+          {
+           "t": "text",
+           "v": " \u00b7 ",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1,
+           "w": "hug"
+          },
+          {
+           "t": "text",
+           "v": "Team B",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1,
+           "w": "hug"
+          }
+         ]
         }
        ]
-      },
-      {
-       "t": "divider"
       }
      ]
     },
     {
-     "t": "col",
+     "t": "divider"
+    },
+    {
+     "t": "row",
      "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
      "c": [
       {
+       "t": "avatar",
+       "size": 40,
+       "icon": "table_chart"
+      },
+      {
        "t": "col",
-       "pad": [
-        "s8",
-        "s16"
-       ],
-       "gap": "s4",
+       "gap": 0,
+       "w": "fill",
        "c": [
         {
          "t": "text",
          "v": "Ines",
-         "style": "titleMedium",
-         "color": "onSurface",
+         "style": "bodyLarge",
+         "maxLines": 1,
          "w": "fill"
         },
         {
-         "t": "field",
-         "style": "notion",
-         "label": "Role",
-         "kind": "select",
-         "tone": "tertiary",
-         "v": "Designer"
-        }
-       ]
-      },
-      {
-       "t": "divider"
-      }
-     ]
-    },
-    {
-     "t": "col",
-     "name": "Record",
-     "c": [
-      {
-       "t": "col",
-       "pad": [
-        "s8",
-        "s16"
-       ],
-       "gap": "s4",
-       "c": [
-        {
          "t": "text",
-         "v": "Ines",
-         "style": "titleMedium",
-         "color": "onSurface",
-         "w": "fill"
-        },
-        {
-         "t": "field",
-         "style": "notion",
-         "label": "Role",
-         "kind": "select",
-         "tone": "tertiary",
-         "v": "Advisor"
-        }
-       ]
-      },
-      {
-       "t": "divider"
-      }
-     ]
-    },
-    {
-     "t": "col",
-     "name": "Record",
-     "c": [
-      {
-       "t": "col",
-       "pad": [
-        "s8",
-        "s16"
-       ],
-       "gap": "s4",
-       "c": [
-        {
-         "t": "text",
-         "v": "Footer",
-         "style": "labelSmall",
+         "v": "Designer",
+         "style": "bodyMedium",
          "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
+      {
+       "t": "avatar",
+       "size": 40,
+       "icon": "table_chart"
+      },
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Ines",
+         "style": "bodyLarge",
+         "maxLines": 1,
          "w": "fill"
         },
+        {
+         "t": "text",
+         "v": "Advisor",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
+      {
+       "t": "avatar",
+       "size": 40,
+       "icon": "table_chart"
+      },
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
         {
          "t": "text",
          "v": "Total",
-         "style": "titleMedium",
-         "color": "onSurface",
+         "style": "bodyLarge",
+         "maxLines": 1,
          "w": "fill"
         },
         {
-         "t": "field",
-         "style": "notion",
-         "label": "Role",
-         "kind": "text",
-         "v": "3"
+         "t": "row",
+         "gap": 0,
+         "c": [
+          {
+           "t": "text",
+           "v": "Footer",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1,
+           "w": "hug"
+          },
+          {
+           "t": "text",
+           "v": " \u00b7 ",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1,
+           "w": "hug"
+          },
+          {
+           "t": "text",
+           "v": "3",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1,
+           "w": "hug"
+          }
+         ]
         }
        ]
-      },
-      {
-       "t": "divider"
       }
      ]
     }

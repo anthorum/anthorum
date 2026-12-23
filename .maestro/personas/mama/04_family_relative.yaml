@@ -1,5 +1,5 @@
 # mama / family_relative: find cousin Ines, add a memory, open the family tree.
-# pass: tree reachable in 2 taps from Library or Today; the line is saved on her page.
+# pass: tree reachable in 2 taps from Library or the Journal; the line is saved on her page.
 appId: org.anthorum.app.profiletest
 name: mama_04_family_relative
 tags: [persona, mama]
@@ -7,8 +7,7 @@ tags: [persona, mama]
 - extendedWaitUntil:
     visible: "(?s).*Tab 1 of [0-9].*"
     timeout: 20000
-- tapOn: "(?s)Library.*Tab 3 of [0-9]"
-- tapOn: "Search"
+- tapOn: "(?s)Search.*Tab 3 of [0-9]"
 - inputText: "Ines"
 - tapOn: "(?s)Ines Moreau.*"
 - extendedWaitUntil:

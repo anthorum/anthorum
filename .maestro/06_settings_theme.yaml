@@ -4,9 +4,9 @@ name: 06_settings_theme
 tags: [audit]
 ---
 - extendedWaitUntil:
-    visible: "(?s).*Tab [1-5] of 5"
+    visible: "(?s).*Tab [1-4] of 4"
     timeout: 20000
-- tapOn: "(?s)More.*Tab 5 of 5"
+- tapOn: "(?s)More.*Tab 4 of 4"
 - tapOn: "Settings"
 - tapOn: "(?s)General.*"
 - tapOn: "Dark"

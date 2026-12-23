@@ -13,6 +13,8 @@ import 'package:anthorum/widgets/ds/record_card.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 
+import 'support/filter_editor.dart';
+
 class _Source implements TableSource {
   _Source({this.checkbox = false});
   final bool checkbox;
@@ -51,6 +53,21 @@ class _Source implements TableSource {
   TableSettings get settings => const TableSettings();
   @override
   Future<void> saveSettings(TableSettings settings) async {}
+}
+
+class _Dates extends _Source {
+  @override
+  Future<TableData> load() async => const TableData(
+    title: 'Errands',
+    columns: [
+      TableColumn('Name', ColumnType.text),
+      TableColumn('Due', ColumnType.date),
+    ],
+    rows: [
+      ['Water plants', '2026-12-05'],
+      ['Buy lamp', '2026-12-20'],
+    ],
+  );
 }
 
 class _OutcomeStore extends DatabaseViewStore {
@@ -231,10 +248,14 @@ void main() {
     expect(controller.view.fields, ['Role', 'Age']);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    final card = tester.widget<RecordCard>(
+    final row = tester.widget<RecordRow>(
       find.byKey(const Key('record-card-0')),
     );
-    expect(card.fields.map((field) => field.column.name), ['Role', 'Age']);
+    final data = controller.data!;
+    expect(row.line, [
+      for (final name in ['Role', 'Age'])
+        data.rows[0][data.columns.indexWhere((c) => c.name == name)],
+    ].where((v) => v.isNotEmpty).join(' · '));
   });
 
   testWidgets('save button is absent without callback', (tester) async {
@@ -248,11 +269,10 @@ void main() {
     final controller = await _controller();
     await _pump(tester, controller);
     await _open(tester);
-    await _tap(tester, 'Add filter');
-    await _tap(tester, 'Role');
-    await _tap(tester, 'is any of');
-    await _tap(tester, 'Engineer');
-    await _tap(tester, 'Done');
+    await startFilter(tester, 'Role', 'is any of');
+    await tapFilterChip(tester, 'Engineer');
+    await tapShown(tester, filterDone);
+    expect(filterField, findsNothing);
     expect(_sheetText('Role is Engineer'), findsOneWidget);
     expect(controller.rows, [0, 2]);
     final row = find.ancestor(
@@ -271,10 +291,8 @@ void main() {
     final controller = await _controller();
     await _pump(tester, controller);
     await _open(tester);
-    await _tap(tester, 'Add filter');
-    await _tap(tester, 'Age');
-    await _tap(tester, '>');
-    await tester.enterText(find.byType(TextField).last, '30');
+    await startFilter(tester, 'Age', '>');
+    await tester.enterText(filterValue, '30');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(controller.rows, [2, 3, 5]);
@@ -284,11 +302,199 @@ void main() {
     final controller = await _controller(checkbox: true);
     await _pump(tester, controller);
     await _open(tester);
-    await _tap(tester, 'Add filter');
-    await _tap(tester, 'Active');
-    await _tap(tester, 'is checked');
+    await startFilter(tester, 'Active', 'is checked');
     expect(controller.rows, [0]);
     expect(_sheetText('Active is checked'), findsOneWidget);
+    expect(filterValue, findsNothing);
+  });
+
+  testWidgets('two values filter the rows while the sheet stays open', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    await _pump(tester, controller);
+    await _open(tester);
+    await startFilter(tester, 'Role', 'is any of');
+    await tapFilterChip(tester, 'Designer');
+    expect(controller.rows, [1]);
+    await tapFilterChip(tester, 'Engineer');
+    expect(controller.rows, [0, 1, 2]);
+    expect(_sheetText('Role is any of Engineer, Designer'), findsOneWidget);
+    expect(find.byType(AppSheet), findsOneWidget);
+    expect(filterField, findsOneWidget);
+    // Taking both off again leaves no filter behind.
+    await tapFilterChip(tester, 'Designer');
+    await tapFilterChip(tester, 'Engineer');
+    expect(controller.view.filter, isNull);
+    expect(_sheetText('New filter'), findsOneWidget);
+  });
+
+  testWidgets('an incomplete condition changes nothing', (tester) async {
+    final controller = await _controller();
+    await _pump(tester, controller);
+    await _open(tester);
+    await tapShown(tester, find.text('Add filter').last);
+    expect(controller.view.filter, isNull);
+    await chooseInMenu(tester, filterField, 'Role');
+    expect(controller.view.filter, isNull);
+    await chooseInMenu(tester, filterField, 'Age');
+    await chooseInMenu(tester, filterCondition, '>');
+    await tester.enterText(filterValue, 'old');
+    await tester.pumpAndSettle();
+    expect(find.text('Not a number'), findsOneWidget);
+    expect(controller.view.filter, isNull);
+    expect(controller.rows, [0, 1, 2, 3, 4, 5]);
+    await tapShown(tester, filterDone);
+    expect(controller.view.filter, isNull);
+    expect(_sheetText('New filter'), findsNothing);
+  });
+
+  testWidgets('editing a filter replaces it in its place', (tester) async {
+    final controller = await _controller();
+    const age = FilterCondition('Age', FilterOp.gt, 20);
+    controller.setView(
+      const DatabaseView(
+        id: 'all',
+        name: 'All',
+        filter: FilterGroup([
+          FilterCondition('Role', FilterOp.anyOf, ['Engineer']),
+          age,
+        ]),
+      ),
+    );
+    await _pump(tester, controller);
+    await _open(tester);
+    await tapShown(tester, _sheetText('Role is Engineer'));
+    await tapFilterChip(tester, 'Designer');
+    await tapFilterChip(tester, 'Engineer');
+    expect(
+      controller.view.filter!.toJson(),
+      const FilterGroup([
+        FilterCondition('Role', FilterOp.anyOf, ['Designer']),
+        age,
+      ]).toJson(),
+    );
+    expect(controller.rows, [1]);
+
+    // Another field starts over; the filter from before holds until then.
+    await chooseInMenu(tester, filterField, 'Name');
+    await tester.enterText(filterValue, 'a');
+    await tester.pumpAndSettle();
+    expect(
+      controller.view.filter!.toJson(),
+      const FilterGroup([
+        FilterCondition('Name', FilterOp.contains, 'a'),
+        age,
+      ]).toJson(),
+    );
+    await tester.enterText(filterValue, '');
+    await tester.pumpAndSettle();
+    await tapShown(tester, filterDone);
+    expect(_sheetText('Role is Engineer'), findsOneWidget);
+    expect(controller.rows, [0, 2]);
+  });
+
+  testWidgets('removing an earlier filter keeps the edited one in place', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    controller.setView(
+      const DatabaseView(
+        id: 'all',
+        name: 'All',
+        filter: FilterGroup([
+          FilterCondition('Age', FilterOp.gt, 20),
+          FilterCondition('Role', FilterOp.anyOf, ['Engineer']),
+        ]),
+      ),
+    );
+    await _pump(tester, controller);
+    await _open(tester);
+    await tapShown(tester, _sheetText('Role is Engineer'));
+    await tapShown(tester, find.byTooltip('Remove filter').first);
+    await tapFilterChip(tester, 'Designer');
+    expect(
+      controller.view.filter!.toJson(),
+      const FilterCondition('Role', FilterOp.anyOf, [
+        'Engineer',
+        'Designer',
+      ]).toJson(),
+    );
+  });
+
+  testWidgets(
+    'every tap target of the filter is 48 high',
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+    (tester) async {
+      final controller = await _controller();
+      controller.setView(
+        const DatabaseView(id: 'all', name: 'All', sort: [SortKey('Age')]),
+      );
+      await _pump(tester, controller);
+      await _open(tester);
+      void expectTall(Finder targets) {
+        expect(targets, findsWidgets);
+        for (final element in targets.evaluate()) {
+          expect(
+            element.size!.height,
+            greaterThanOrEqualTo(kMinTapTarget),
+            reason: '${element.widget}',
+          );
+        }
+      }
+
+      Finder inSheet(Finder matching) =>
+          find.descendant(of: find.byType(AppSheet), matching: matching);
+      await startFilter(tester, 'Role', 'is any of');
+      expectTall(inSheet(find.byType(FilterChip)));
+      expectTall(inSheet(find.byType(ListTile)));
+      // The Close button of a desktop sheet belongs to AppSheet.
+      for (final tooltip in ['Remove filter', 'Sort descending']) {
+        expectTall(
+          find.byWidgetPredicate(
+            (w) => w is IconButton && w.tooltip == tooltip,
+          ),
+        );
+      }
+      expectTall(filterField);
+      expectTall(filterCondition);
+      expectTall(filterDone);
+      expectTall(find.widgetWithText(TextButton, 'Add filter'));
+      await tapShown(tester, filterField);
+      expectTall(find.byType(MenuItemButton));
+      await tapShown(tester, menuItem('Age'));
+      expectTall(filterValue);
+    },
+  );
+
+  testWidgets('a date is picked from a button', (tester) async {
+    final controller = DatabaseController(_Dates());
+    await controller.load();
+    addTearDown(controller.dispose);
+    controller.setView(
+      const DatabaseView(
+        id: 'all',
+        name: 'All',
+        filter: FilterCondition('Due', FilterOp.before, '2026-12-10'),
+      ),
+    );
+    await _pump(tester, controller);
+    await _open(tester);
+    await tapShown(tester, _sheetText('Due is before 2026-12-10'));
+    // The date stays when only the condition changes.
+    await chooseInMenu(tester, filterCondition, 'is after');
+    expect(controller.rows, [1]);
+    await tapShown(tester, filterValue);
+    await _tap(tester, '4');
+    await _tap(tester, 'OK');
+    expect(
+      controller.view.filter!.toJson(),
+      const FilterCondition('Due', FilterOp.after, '2026-12-04').toJson(),
+    );
+    expect(controller.rows, [0, 1]);
   });
 
   for (final filter in <RowFilter>[
@@ -328,8 +534,11 @@ void main() {
     await _open(tester);
     await _tap(tester, 'Sort: none');
     expect(find.text('None'), findsWidgets);
-    await _tap(tester, 'Age');
-    await _tap(tester, 'Descending');
+    expect(find.byTooltip('Sort descending'), findsNothing);
+    await tapShown(tester, menuItem('Age'));
+    expect(_sheetText('Sort: Age, 1 to 9'), findsOneWidget);
+    await tapShown(tester, find.byTooltip('Sort descending'));
+    expect(find.byTooltip('Sort ascending'), findsOneWidget);
     expect(controller.view.sort.map((s) => s.toJson()).toList(), [
       const SortKey('Age', ascending: false).toJson(),
     ]);

@@ -101,6 +101,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('edge-x')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('edge-bar-label')));
+    await tester.pumpAndSettle();
     final field = tester.widget<TextField>(
       find.descendant(
         of: find.byKey(const ValueKey('edge-label')),

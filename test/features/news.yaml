@@ -12,9 +12,9 @@ flows:
     on: [news_peek]
   - id: NEWS-DUPLICATE
     verb: add
-    why: "a follow-up story can start from the same draft instead of being typed again"
-    expect: "Duplicate"
-    on: [news_peek]
+    why: "a story another desk already posted is dropped and recorded as covered"
+    expect: "Already posted"
+    on: [news_peek_menu]
   - id: NEWS-VIEW-LIST
     verb: view
     why: "the desk shows how many stories are waiting and what each one is doing"
@@ -24,17 +24,18 @@ flows:
     verb: view
     why: "a person wants the desk as cards, a table or a board depending on what they are doing"
     expect: "Table"
-    on: [news_peek]
+    # Behind the layout icon in the app bar, in the Display sheet of every list.
+    on: [db_display_sheet]
   - id: NEWS-SCOPE
     verb: scope
     why: "a story is tied to the channel that found it; the screen must say which"
-    expect: "Source"
+    expect: "Example News · Dec 7, 2026"
     on: [news_peek, news_peek_edit]
   - id: NEWS-STATUS
     verb: view
     why: "a person wants to know whether the bot has posted it yet or is still holding it"
-    expect: "pending"
-    on: [news_peek, news_peek_edit]
+    expect: "Waiting for the bot: Skip this story"
+    on: [news_peek_removed]
   - id: NEWS-EDIT
     verb: edit
     why: "the bot drafts; a person corrects names and wording before it goes out"
@@ -52,8 +53,8 @@ flows:
     on: [news_peek_edit]
   - id: NEWS-QUEUE
     verb: act
-    why: "holding a story for the next slot without sending it now"
-    expect: "Queue"
+    why: "holding a story for the next slot without sending it now is what Publish does, unless posting at once is on"
+    expect: "Goes out at the bot's next slot."
     on: [news_peek]
   - id: NEWS-PUBLISH
     verb: act
@@ -67,14 +68,14 @@ flows:
     on: [news_peek_edit]
   - id: NEWS-SKIP
     verb: act
-    why: "the bot found something that is not news; a person drops it without publishing (Remove sends the bot a skip)"
-    expect: "Remove"
-    on: [news_peek]
+    why: "the bot found something that is not news; a person drops it without publishing (Skip this story sends the bot a skip)"
+    expect: "Skip this story"
+    on: [news_peek_menu]
   - id: NEWS-REMOVE
     verb: remove
     why: "a story that is not news at all should leave the desk for good, wherever it is shown"
-    expect: "Remove"
-    on: [news_peek]
+    expect: "Skip this story"
+    on: [news_peek_menu]
   - id: NEWS-UNDO
     verb: undo
     why: "publishing queues it and skipping drops it; a person expects to take either back before the bot posts"
@@ -88,8 +89,8 @@ flows:
   - id: NEWS-ERROR
     verb: error
     why: "when a fetch or a publish fails the desk must say so, not look as if it worked"
-    expect: "Error"
-    on: [news_peek]
+    expect: "Report a mistake…"
+    on: [news_peek_menu]
   - id: CHAN-VIEW-LIST
     verb: view
     why: "the desk shows how many channels are watched and what each one is doing"

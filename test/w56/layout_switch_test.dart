@@ -8,6 +8,7 @@ import 'package:anthorum/table/table_grid.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import '../support/choose_layout.dart';
 
 class _Source implements TableSource {
   @override
@@ -113,9 +114,11 @@ void main() {
     tester,
   ) async {
     await _pump(tester, await _controller());
+    expect(find.byType(SegmentedButton<ViewLayout>), findsNothing);
+    await openDisplayByIcon(tester);
     final x = [
       for (final t in ['Cards', 'Table', 'Board'])
-        tester.getCenter(find.text(t)).dx,
+        tester.getCenter(_inSheet(t)).dx,
     ];
     expect(x[0], lessThan(x[1]));
     expect(x[1], lessThan(x[2]));
@@ -125,7 +128,7 @@ void main() {
   testWidgets('Board shows the board and no grid', (tester) async {
     await _pump(tester, await _controller(), layout: ViewLayout.table);
     expect(find.byType(TableGrid), findsOneWidget);
-    await _tapText(tester, 'Board');
+    await chooseLayout(tester, 'Board');
     expect(find.byKey(const Key('database-board')), findsOneWidget);
     expect(find.byType(TableGrid), findsNothing);
   });
@@ -271,7 +274,8 @@ void main() {
       layout: ViewLayout.board,
       size: const Size(360, 800),
     );
+    await openDisplayByIcon(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('Board'), findsOneWidget);
+    expect(_inSheet('Board'), findsOneWidget);
   });
 }

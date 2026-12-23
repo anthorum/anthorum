@@ -13,32 +13,8 @@
    "v": "Roster \u00b7 4",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_week"
-     ],
-     "sel": 1,
-     "w": "fill"
-    }
    ]
   }
  ],

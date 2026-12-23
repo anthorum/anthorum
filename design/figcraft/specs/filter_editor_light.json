@@ -1,9 +1,9 @@
 {
- "name": "Filter choices sheet · Dark",
+ "name": "Filter editor · Light",
  "page": "Sheets & Dialogs",
- "mode": "dark",
+ "mode": "light",
  "source": "lib/table/display_sheet.dart",
- "slot": 127,
+ "slot": 138,
  "top": [
   {
    "t": "appbar",
@@ -29,6 +29,11 @@
     {
      "t": "chip",
      "v": "Priority is any of urgent, high",
+     "trail": "close"
+    },
+    {
+     "t": "chip",
+     "v": "Status is any of Backlog, Todo",
      "trail": "close"
     },
     {
@@ -228,113 +233,124 @@
     "c": [
      {
       "t": "sheet",
-      "title": "Priority",
-      "trailing": {
-       "t": "button",
-       "kind": "text",
-       "v": "Done"
-      },
-      "gap": 0,
+      "title": "Filter and group",
+      "gap": "s4",
       "c": [
        {
+        "t": "searchfield",
+        "hint": "Find in tasks"
+       },
+       {
+        "t": "section",
+        "v": "Filter"
+       },
+       {
+        "t": "tile",
+        "lead": "filter_list",
+        "title": "Priority is any of urgent, high",
+        "trail": [
+         "close"
+        ]
+       },
+       {
+        "t": "tile",
+        "lead": "filter_list",
+        "title": "Status is any of Backlog, Todo",
+        "trail": [
+         "close"
+        ]
+       },
+       {
         "t": "row",
-        "name": "Choice/urgent",
-        "h": 48,
-        "cross": "center",
-        "w": "fill",
+        "name": "Field and condition",
         "gap": "s8",
-        "pad": [
-         0,
-         "s16"
-        ],
+        "w": "fill",
         "c": [
          {
-          "t": "text",
-          "v": "urgent",
-          "style": "bodyLarge",
-          "color": "onSurface",
+          "t": "input",
+          "label": "Field",
+          "v": "Status",
+          "trail": "arrow_drop_down",
           "w": "fill"
          },
          {
-          "t": "checkbox",
-          "on": true
+          "t": "input",
+          "label": "Condition",
+          "v": "is any of",
+          "trail": "arrow_drop_down",
+          "w": "fill"
          }
         ]
        },
        {
         "t": "row",
-        "name": "Choice/high",
-        "h": 48,
+        "name": "Values",
+        "gap": "s8",
         "cross": "center",
         "w": "fill",
-        "gap": "s8",
-        "pad": [
-         0,
-         "s16"
-        ],
         "c": [
          {
-          "t": "text",
-          "v": "high",
-          "style": "bodyLarge",
-          "color": "onSurface",
-          "w": "fill"
+          "t": "row",
+          "name": "Value chips",
+          "gap": "s8",
+          "cross": "center",
+          "w": "fill",
+          "clip": true,
+          "c": [
+           {
+            "t": "chip",
+            "v": "Backlog",
+            "sel": true
+           },
+           {
+            "t": "chip",
+            "v": "Todo",
+            "sel": true
+           },
+           {
+            "t": "chip",
+            "v": "In progress"
+           }
+          ]
          },
          {
-          "t": "checkbox",
-          "on": true
+          "t": "button",
+          "kind": "text",
+          "v": "Done"
          }
         ]
        },
        {
-        "t": "row",
-        "name": "Choice/normal",
-        "h": 48,
-        "cross": "center",
-        "w": "fill",
-        "gap": "s8",
-        "pad": [
-         0,
-         "s16"
-        ],
-        "c": [
-         {
-          "t": "text",
-          "v": "normal",
-          "style": "bodyLarge",
-          "color": "onSurface",
-          "w": "fill"
-         },
-         {
-          "t": "checkbox",
-          "on": false
-         }
+        "t": "button",
+        "kind": "text",
+        "icon": "add",
+        "v": "Add filter"
+       },
+       {
+        "t": "section",
+        "v": "Sort and group"
+       },
+       {
+        "t": "tile",
+        "lead": "sort",
+        "title": "Sort: none",
+        "trail": [
+         "arrow_drop_down"
         ]
        },
        {
-        "t": "row",
-        "name": "Choice/low",
-        "h": 48,
-        "cross": "center",
-        "w": "fill",
-        "gap": "s8",
-        "pad": [
-         0,
-         "s16"
-        ],
-        "c": [
-         {
-          "t": "text",
-          "v": "low",
-          "style": "bodyLarge",
-          "color": "onSurface",
-          "w": "fill"
-         },
-         {
-          "t": "checkbox",
-          "on": false
-         }
+        "t": "tile",
+        "lead": "folder_open",
+        "title": "Group by: Parent",
+        "trail": [
+         "arrow_drop_down"
         ]
+       },
+       {
+        "t": "button",
+        "kind": "filled",
+        "v": "Save as view",
+        "w": "fill"
        }
       ]
      }

@@ -7,82 +7,80 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Add device",
+   "v": "Add device to Journal",
    "leading": "arrow_back"
   }
  ],
  "body": [
   {
    "t": "col",
-   "name": "Intro",
-   "pad": "s8",
+   "name": "Add device",
+   "pad": [
+    "s8",
+    "s16"
+   ],
    "gap": 0,
+   "cross": "center",
    "c": [
     {
      "t": "text",
-     "v": "Pair a device to sync Journal with it directly, without a server. Both devices need Anthorum running. Paired devices are listed in Settings > Devices.",
+     "v": "Open Anthorum on the other device, choose Add device and scan this.",
      "style": "bodyMedium",
+     "align": "center",
      "w": "fill"
     },
     {
-     "t": "text",
-     "v": "Vault: Journal",
-     "style": "bodySmall",
-     "color": "onSurfaceVariant"
-    }
-   ]
-  },
-  {
-   "t": "col",
-   "name": "Pair a device",
-   "pad": "s8",
-   "gap": "s8",
-   "c": [
+     "t": "box",
+     "size": "s16",
+     "w": 1,
+     "h": 16,
+     "bg": "none"
+    },
     {
-     "t": "text",
-     "v": "Pair a device with Journal",
-     "style": "titleMedium"
+     "t": "raw",
+     "type": "rectangle",
+     "name": "QR code, black on white in both themes",
+     "width": 256,
+     "height": 256,
+     "props": {
+      "fill": "#FFFFFF"
+     }
+    },
+    {
+     "t": "box",
+     "w": 1,
+     "h": 8,
+     "bg": "none"
     },
     {
      "t": "text",
-     "v": "On one device show a code; on this one scan it or paste it. The code works once, for 10 minutes.",
-     "style": "bodySmall",
+     "v": "Works once, for 10 minutes",
+     "style": "bodySmall"
+    },
+    {
+     "t": "box",
+     "w": 1,
+     "h": 24,
+     "bg": "none"
+    },
+    {
+     "t": "button",
+     "v": "Scan their code instead",
+     "kind": "filled",
+     "icon": "qr_code_scanner",
      "w": "fill"
     },
     {
-     "t": "row",
-     "c": [
-      {
-       "t": "button",
-       "v": "Show a code",
-       "kind": "outlined"
-      }
-     ]
+     "t": "box",
+     "w": 1,
+     "h": 8,
+     "bg": "none"
     },
     {
-     "t": "row",
-     "c": [
-      {
-       "t": "button",
-       "v": "Scan a code",
-       "kind": "tonal",
-       "icon": "qr_code_scanner"
-      }
-     ]
-    },
-    {
-     "t": "input",
-     "label": "Code from the other device"
-    },
-    {
-     "t": "row",
-     "c": [
-      {
-       "t": "button",
-       "v": "Pair",
-       "kind": "filled"
-      }
-     ]
+     "t": "button",
+     "v": "Type or paste a code",
+     "kind": "text",
+     "w": "fill"
     }
    ]
   }

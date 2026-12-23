@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/widgets/ds/app_popover.dart';
 import 'package:material_ui/material_ui.dart';
 
 const designShotSizes = {'phone': Size(390, 844), 'mac': Size(1440, 900)};
@@ -139,6 +140,7 @@ _Target? _target() {
     if (w is Offstage && w.offstage) return;
     if (w is BottomSheet ||
         w is Dialog ||
+        w is PopoverScope ||
         w is AlertDialog ||
         w is SimpleDialog) {
       popup = e;
@@ -167,7 +169,11 @@ _Target? _target() {
   final kind = menu != null
       ? 'menu'
       : popup != null
-      ? (popup!.widget is BottomSheet ? 'sheet' : 'dialog')
+      ? (popup!.widget is BottomSheet
+                ? 'sheet'
+                : popup!.widget is PopoverScope
+                ? 'popover'
+                : 'dialog')
       : 'page';
   return (
     kind: kind,

@@ -1,379 +1,70 @@
 {
- "name": "More sheet \u00b7 Dark",
+ "name": "More sheet · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "design/figcraft frame main_more_sheet",
+ "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Vaults, Settings)",
  "slot": 11,
  "top": [
-  {
-   "t": "appbar",
-   "v": "Tue, 1 Dec",
-   "actions": [
-    {
-     "t": "row",
-     "name": "Processing badge",
-     "h": "tap",
-     "cross": "center",
-     "pad": [
-      0,
-      "s4"
-     ],
-     "c": [
-      {
-       "t": "badge",
-       "v": "2",
-       "bg": "tertiaryContainer",
-       "color": "onTertiaryContainer"
-      }
-     ]
-    },
-    "schedule",
-    "visibility",
-    "sync"
-   ]
-  }
+  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "offline_pin", "edit", "more_vert"]}
  ],
  "body": [
   {
    "t": "col",
-   "name": "Agenda",
+   "name": "Today",
    "c": [
     {
      "t": "row",
-     "name": "Agenda header",
-     "h": "tap",
-     "pad": [
-      0,
-      "s16"
-     ],
+     "name": "Today heading",
+     "minH": "tap",
      "cross": "center",
+     "pad": [0, 0, 0, "editorInset"],
      "c": [
-      {
-       "t": "text",
-       "v": "Agenda",
-       "style": "titleSmall",
-       "color": "onSurface",
-       "w": "fill"
-      },
-      {
-       "t": "text",
-       "v": "3 tasks \u00b7 2 events",
-       "style": "bodySmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "icon",
-       "v": "expand_less",
-       "size": "small",
-       "color": "onSurfaceVariant"
-      }
-     ],
-     "gap": "s8"
-    },
-    {
-     "t": "row",
-     "gap": "s12",
-     "cross": "center",
-     "minH": 40,
-     "pad": [
-      "s4",
-      "s16"
-     ],
-     "c": [
-      {
-       "t": "row",
-       "w": 24,
-       "main": "center",
-       "c": [
-        {
-         "t": "checkbox",
-         "on": false
-        }
-       ]
-      },
-      {
-       "t": "text",
-       "v": "Send the reading list to Teo",
-       "style": "bodyMedium",
-       "color": "onSurface",
-       "w": "fill"
-      },
-      {
-       "t": "text",
-       "v": "due today",
-       "style": "labelSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      }
+      {"t": "text", "v": "Today · Tue 1 Dec", "style": "titleMedium", "color": "onSurface", "w": "fill"},
+      {"t": "iconbtn", "v": "more_time", "name": "Add a line with the time"}
      ]
     },
     {
-     "t": "row",
-     "gap": "s12",
-     "cross": "center",
-     "minH": 40,
-     "pad": [
-      "s4",
-      "s16"
-     ],
+     "t": "col",
+     "name": "Page text",
+     "minH": 96,
+     "pad": ["s4", "editorInset", "s24", "editorInset"],
      "c": [
-      {
-       "t": "row",
-       "w": 24,
-       "main": "center",
-       "c": [
-        {
-         "t": "checkbox",
-         "on": false
-        }
-       ]
-      },
-      {
-       "t": "text",
-       "v": "Review indexing notes",
-       "style": "bodyMedium",
-       "color": "onSurface",
-       "w": "fill"
-      },
-      {
-       "t": "text",
-       "v": "due today",
-       "style": "labelSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      }
+      {"t": "text", "v": "Write something…", "style": "bodyLarge", "color": "onSurfaceVariant"}
      ]
     },
-    {
-     "t": "row",
-     "gap": "s12",
-     "cross": "center",
-     "minH": 40,
-     "pad": [
-      "s4",
-      "s16"
-     ],
-     "c": [
-      {
-       "t": "row",
-       "w": 24,
-       "main": "center",
-       "c": [
-        {
-         "t": "icon",
-         "v": "event",
-         "size": "small",
-         "color": "onSurfaceVariant"
-        }
-       ]
-      },
-      {
-       "t": "text",
-       "v": "Planning sync, 10:00",
-       "style": "bodyMedium",
-       "color": "onSurface",
-       "w": "fill"
-      },
-      {
-       "t": "text",
-       "v": "Calendar",
-       "style": "labelSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "gap": "s12",
-     "cross": "center",
-     "minH": 40,
-     "pad": [
-      "s4",
-      "s16"
-     ],
-     "c": [
-      {
-       "t": "row",
-       "w": 24,
-       "main": "center",
-       "c": [
-        {
-         "t": "icon",
-         "v": "event",
-         "size": "small",
-         "color": "onSurfaceVariant"
-        }
-       ]
-      },
-      {
-       "t": "text",
-       "v": "Lunch with Mara, 12:30",
-       "style": "bodyMedium",
-       "color": "onSurface",
-       "w": "fill"
-      },
-      {
-       "t": "text",
-       "v": "Calendar",
-       "style": "labelSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "gap": "s12",
-     "cross": "center",
-     "minH": 40,
-     "pad": [
-      "s4",
-      "s16"
-     ],
-     "c": [
-      {
-       "t": "row",
-       "w": 24,
-       "main": "center",
-       "c": [
-        {
-         "t": "icon",
-         "v": "menu_book",
-         "size": "small",
-         "color": "onSurfaceVariant"
-        }
-       ]
-      },
-      {
-       "t": "text",
-       "v": "Continue: Links as first-class data",
-       "style": "bodyMedium",
-       "color": "onSurface",
-       "w": "fill"
-      },
-      {
-       "t": "text",
-       "v": "p. 34",
-       "style": "labelSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      }
-     ]
-    },
-    {
-     "t": "divider"
-    }
+    {"t": "divider"}
    ]
   },
   {
    "t": "col",
-   "gap": "s12",
-   "pad": [
-    "s16",
-    "editorInset",
-    "s16",
-    "editorInset"
-   ],
+   "name": "Day",
    "c": [
     {
-     "t": "text",
-     "v": "Morning notes",
-     "style": "titleMedium",
-     "color": "onSurface"
-    },
-    {
-     "t": "text",
-     "v": "Planning sync moved to 10:00. Bring the indexing numbers and the open questions about backlinks.",
-     "style": "bodyLarge",
-     "color": "onSurface"
-    },
-    {
      "t": "row",
-     "gap": "s12",
      "cross": "center",
-     "minH": 32,
+     "pad": [0, 0, 0, "editorInset"],
      "c": [
       {
-       "t": "checkbox",
-       "on": true
+       "t": "col",
+       "w": "fill",
+       "pad": ["s8", 0],
+       "c": [
+        {"t": "text", "v": "Mon 30 Nov", "style": "titleSmall", "color": "onSurface"},
+        {"t": "text", "v": "Walk by the harbour.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
+       ]
       },
-      {
-       "t": "text",
-       "v": "Draft agenda for the sync",
-       "style": "bodyLarge",
-       "color": "onSurfaceVariant",
-       "w": "fill"
-      }
+      {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
      ]
     },
-    {
-     "t": "row",
-     "gap": "s12",
-     "cross": "center",
-     "minH": 32,
-     "c": [
-      {
-       "t": "checkbox",
-       "on": false
-      },
-      {
-       "t": "text",
-       "v": "Send the reading list to Teo",
-       "style": "bodyLarge",
-       "color": "onSurface",
-       "w": "fill"
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "gap": "s12",
-     "cross": "center",
-     "minH": 32,
-     "c": [
-      {
-       "t": "checkbox",
-       "on": false
-      },
-      {
-       "t": "text",
-       "v": "Review indexing notes",
-       "style": "bodyLarge",
-       "color": "onSurface",
-       "w": "fill"
-      }
-     ]
-    },
-    {
-     "t": "text",
-     "v": "Idea: show how many notes link to a person right on the person page, not only in the graph.",
-     "style": "bodyLarge",
-     "color": "onSurface"
-    }
+    {"t": "divider"}
    ]
   }
  ],
  "bottom": [
-  {
-   "t": "bottomnav",
-   "sel": "More"
-  }
+  {"t": "bottomnav", "sel": "Journal"}
  ],
  "overlay": [
-  {
-   "x": 0,
-   "y": 0,
-   "node": {
-    "t": "box",
-    "bg": "scrim",
-    "w": 360,
-    "h": 800,
-    "opacity": 0.32,
-    "name": "Scrim"
-   }
-  },
+  {"x": 0, "y": 0, "node": {"t": "box", "bg": "scrim", "w": 360, "h": 800, "opacity": 0.32, "name": "Scrim"}},
   {
    "x": 0,
    "y": 0,
@@ -390,71 +81,14 @@
       "title": "More",
       "gap": 0,
       "c": [
-       {
-        "t": "section",
-        "v": "Switch",
-        "divider": false
-       },
-       {
-        "t": "tile",
-        "lead": "inventory_2",
-        "title": "Vaults",
-        "minH": 48
-       },
-       {
-        "t": "tile",
-        "lead": "settings",
-        "title": "Settings",
-        "minH": 48
-       },
-       {
-        "t": "section",
-        "v": "Create"
-       },
-       {
-        "t": "tile",
-        "lead": "note_add",
-        "title": "New page",
-        "minH": 48
-       },
-       {
-        "t": "tile",
-        "lead": "person_add",
-        "title": "New person or place",
-        "minH": 48
-       },
-       {
-        "t": "section",
-        "v": "This page"
-       },
-       {
-        "t": "tile",
-        "lead": "star_border",
-        "title": "Add to favorites",
-        "minH": 48
-       },
-       {
-        "t": "tile",
-        "lead": "hub",
-        "title": "Context",
-        "minH": 48
-       },
-       {
-        "t": "tile",
-        "lead": "picture_as_pdf",
-        "title": "Share as PDF",
-        "minH": 48
-       },
-       {
-        "t": "section",
-        "v": "Views"
-       },
-       {
-        "t": "tile",
-        "lead": "share",
-        "title": "Graph",
-        "minH": 48
-       }
+       {"t": "tile", "lead": "account_tree", "title": "Graph", "minH": 48},
+       {"t": "tile", "lead": "rate_review", "title": "Review", "minH": 48},
+       {"t": "tile", "lead": "hourglass_top", "title": "Processing", "minH": 48},
+       {"t": "tile", "lead": "newspaper", "title": "News desk", "minH": 48},
+       {"t": "tile", "lead": "cell_tower", "title": "Channels", "minH": 48},
+       {"t": "divider"},
+       {"t": "tile", "lead": "folder", "title": "Vaults", "minH": 48},
+       {"t": "tile", "lead": "settings", "title": "Settings", "minH": 48}
       ]
      }
     ]

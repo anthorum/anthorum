@@ -1,0 +1,64 @@
+{
+ "name": "Type or paste a code · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/settings/devices_page.dart",
+ "slot": 133,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Type or paste a code",
+      "action": "Pair",
+      "c": [
+       {
+        "t": "input",
+        "label": "Code from the other device"
+       },
+       {
+        "t": "row",
+        "c": [
+         {
+          "t": "button",
+          "v": "Copy my code",
+          "kind": "text",
+          "icon": "content_copy"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

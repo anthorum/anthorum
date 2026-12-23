@@ -84,7 +84,7 @@ void main() {
     }
 
     await settle(5);
-    for (final label in ['Journal', 'Library', 'Today']) {
+    for (final label in ['Library', 'Journal', 'Library']) {
       final tab = find.text(label);
       if (tab.evaluate().isNotEmpty) await tester.tap(tab.last);
       await settle(5);

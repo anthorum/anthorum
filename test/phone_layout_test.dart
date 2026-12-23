@@ -6,6 +6,8 @@ import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/date_format.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 
+import 'support/filter_editor.dart';
+
 void main() {
   test('compact dates use locale names and include only past/future years', () {
     final day = DateTime(2026, 10, 5);
@@ -193,15 +195,9 @@ void main() {
       // A relevance nothing has empties the list; removing it brings it back.
       await tester.tap(find.byKey(const Key('list-display')));
       await tester.pumpAndSettle();
-      for (final step in ['Add filter', 'Relevance', 'is any of', 'High']) {
-        final target = find.text(step).last;
-        await tester.ensureVisible(target);
-        await tester.pumpAndSettle();
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text('Done').last);
-      await tester.pumpAndSettle();
+      await startFilter(tester, 'Relevance', 'is any of');
+      await tapFilterChip(tester, 'High');
+      await tapShown(tester, filterDone);
       Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await tester.pumpAndSettle();
       expect(find.text('Nothing matches'), findsOneWidget);

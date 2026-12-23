@@ -103,7 +103,7 @@ void main() {
     final chips = find.byKey(const Key('database-view-chips'));
     final header = chips.evaluate().isNotEmpty
         ? chips
-        : find.byType(SegmentedButton<ViewLayout>);
+        : find.byKey(const Key('database-title'));
     expect(
       tester.getTopLeft(line).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(header).dy),

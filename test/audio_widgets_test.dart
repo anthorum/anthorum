@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/audio/audio_note_doc.dart';
 import 'package:anthorum/audio/processing_policy.dart';
+import 'support/library_fixture.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/audio_inline_card.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
@@ -674,8 +675,6 @@ void main() {
               note('n1', 'note'),
             ],
             onOpen: (n) => opened = n,
-            onRecord: () {},
-            onImport: () {},
           ),
         ),
       ),
@@ -701,8 +700,8 @@ void main() {
     var imported = false;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: AudioShelf(
+        home: audioLibrary(
+          AudioShelf(
             host: _searching,
             notes: const [
               NoteRef(
@@ -722,9 +721,9 @@ void main() {
               ),
             ],
             onOpen: (_) {},
-            onRecord: () => recorded = true,
-            onImport: () => imported = true,
           ),
+          record: () => recorded = true,
+          importFile: () => imported = true,
         ),
       ),
     );
@@ -742,12 +741,12 @@ void main() {
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
     expect(find.text('Lecture'), findsOneWidget);
-    for (final action in ['Record', 'Import file']) {
-      await tester.tap(find.byKey(const Key('list-add')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(action));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.text('Record'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import file'));
+    await tester.pumpAndSettle();
     expect(recorded, isTrue);
     expect(imported, isTrue);
   });

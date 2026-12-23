@@ -6,6 +6,7 @@ import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/table_entry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum_core/table.dart';
+import '../support/choose_layout.dart';
 
 void main() {
   late Directory root;
@@ -60,8 +61,8 @@ void main() {
     }
     expect(find.byType(DatabaseScreen), findsOneWidget);
     // W66.B3: phones open CSV as a table now; this test edits through a card.
-    await tester.tap(find.text('Cards'));
     await tester.pumpAndSettle();
+    await chooseLayout(tester, 'Cards');
 
     await tester.tap(find.byKey(const Key('record-card-0')));
     await tester.pumpAndSettle();

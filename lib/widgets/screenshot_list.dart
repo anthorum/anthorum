@@ -142,7 +142,7 @@ class ScreenshotList extends StatelessWidget {
       ),
       actionsOf: _actions,
       emptyTitle: 'No screenshots yet',
-      emptyHint: 'Import screenshots to get started.',
+      emptyHint: 'Pictures you import show here.',
       loading: loading,
       storage: storage,
       prefs: prefs,

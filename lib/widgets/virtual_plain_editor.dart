@@ -5,7 +5,7 @@ import 'constants.dart';
 
 /// Plain-note editor that keeps only visible rows in the render tree.
 ///
-/// The controllers are cheap model state; [ListView.builder] is the important
+/// The controllers are cheap model state; the lazy sliver list is the important
 /// part: long notes no longer create one RenderEditable for the whole document.
 class VirtualPlainEditor extends StatefulWidget {
   const VirtualPlainEditor({
@@ -14,7 +14,20 @@ class VirtualPlainEditor extends StatefulWidget {
     required this.onChanged,
     this.onHistoryChanged,
     this.readOnly = false,
+    this.hintText,
+    this.pageScroll,
+    this.above,
+    this.below = const [],
   });
+
+  /// Shown while the whole note is empty.
+  final String? hintText;
+
+  /// The note as the first part of a longer page: [above] and the [below]
+  /// slivers scroll with it, driven by [pageScroll].
+  final ScrollController? pageScroll;
+  final Widget? above;
+  final List<Widget> below;
 
   final String source;
   final ValueChanged<String> onChanged;
@@ -141,28 +154,39 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    controller: _scrollController,
+  Widget build(BuildContext context) => CustomScrollView(
+    controller: widget.pageScroll ?? _scrollController,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-    padding: const EdgeInsets.fromLTRB(
-      kEditorInset,
-      kSpace8,
-      kEditorInset,
-      kSpace24,
-    ),
-    itemCount: _controllers.length,
-    itemBuilder: (context, index) => TextField(
-      readOnly: widget.readOnly,
-      controller: _controllers[index],
-      maxLines: null,
-      minLines: 1,
-      textAlignVertical: TextAlignVertical.top,
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
-      decoration: const InputDecoration(
-        border: InputBorder.none,
-        contentPadding: EdgeInsets.symmetric(vertical: 6),
+    slivers: [
+      if (widget.above case final above?) SliverToBoxAdapter(child: above),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          kEditorInset,
+          kSpace8,
+          kEditorInset,
+          kSpace24,
+        ),
+        sliver: SliverList.builder(
+          itemCount: _controllers.length,
+          itemBuilder: _line,
+        ),
       ),
-      onChanged: (_) => _changed(),
+      ...widget.below,
+    ],
+  );
+
+  Widget _line(BuildContext context, int index) => TextField(
+    readOnly: widget.readOnly,
+    controller: _controllers[index],
+    maxLines: null,
+    minLines: 1,
+    textAlignVertical: TextAlignVertical.top,
+    style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
+    decoration: InputDecoration(
+      border: InputBorder.none,
+      hintText: _controllers.length == 1 ? widget.hintText : null,
+      contentPadding: const EdgeInsets.symmetric(vertical: 6),
     ),
+    onChanged: (_) => _changed(),
   );
 }

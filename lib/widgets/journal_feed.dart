@@ -1,6 +1,7 @@
 import 'dart:math' show min;
 import 'dart:typed_data';
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
@@ -10,12 +11,60 @@ import '../processing_jobs.dart';
 import '../rich_editor.dart';
 import '../vault.dart';
 import 'date_format.dart';
-import 'loading.dart';
 import 'task_row.dart';
 import 'task_fields.dart';
 import 'constants.dart';
-import 'ds/app_empty_state.dart';
 
+/// The heading above today's page: "Today · Tue 22 Dec", with [actions] at
+/// the end of the row. Another day (the app was left open over midnight with
+/// unsaved text, or a swipe is on its way) shows its date alone.
+class JournalHeading extends StatelessWidget {
+  const JournalHeading({
+    super.key,
+    required this.day,
+    this.dirty = false,
+    this.actions = const [],
+  });
+
+  final DateTime day;
+  final bool dirty;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = compactHumanDate(day);
+    final label = isoDay(day) == isoDay(DateTime.now())
+        ? 'Today · $date'
+        : date;
+    return Padding(
+      padding: const EdgeInsets.only(left: kEditorInset),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTapTarget),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  '$label${dirty ? ' •' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+            ...actions,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The days before today, newest first, as a sliver under today's page. Each
+/// is a row with its date and one line of its text: the arrow opens the day in
+/// place, the title opens it as a page. Rows, and the files behind them, load
+/// as they scroll into view.
 class JournalFeed extends StatefulWidget {
   const JournalFeed({
     super.key,
@@ -23,6 +72,7 @@ class JournalFeed extends StatefulWidget {
     required this.vault,
     required this.index,
     required this.onOpenPath,
+    this.before,
     this.resolveKind,
     this.onAtomTap,
     this.onSetStatus,
@@ -38,6 +88,9 @@ class JournalFeed extends StatefulWidget {
   final ValueChanged<String> onOpenPath;
   final ValueChanged<String>? onAtomTap;
   final ProcessingJobs? processingJobs;
+
+  /// Only days before this one; null lists every day.
+  final DateTime? before;
 
   /// Note kind behind a `#tylog.ref-note` target, for the chip icon. Supplied by
   /// the shell so it can use the retained [LinkResolver] — this used to be
@@ -62,32 +115,31 @@ class _JournalFeedState extends State<JournalFeed> {
   VaultIndex? _daysIndex;
   List<NoteRef>? _cachedDays;
   final _tasksByNote = <String, Map<String, TaskRef>>{};
-  static const _sourceCacheLimit = 32;
-  final _sources = <String, Future<String>>{};
-  final _loadedPaths = <String>{};
-  Set<String> _activeSourcePaths = {};
-  Set<String> _buildingSourcePaths = {};
-  bool _sourceTrimScheduled = false;
-  final _scroll = ScrollController();
-  int _visibleDays = 1;
-  bool _growing = false;
-  bool _bootstrapping = false;
-  double _extentAtGrow = -1;
 
-  // Growing past a day whose content hasn't loaded yet cascades: pending
-  // rows render as tiny placeholders, so "near the bottom" stays true and
-  // one fling would inflate the window to every day at once. Gate all
-  // growth on the newest visible day having finished loading.
-  bool _lastVisibleLoaded(List<NoteRef> days) {
-    if (_visibleDays > days.length) return true;
-    return days[_visibleDays - 1].path.isEmpty ||
-        _loadedPaths.contains(days[_visibleDays - 1].path);
-  }
+  /// Sources read lately, oldest use first. A row keeps the one it shows.
+  static const _sourceCacheLimit = 64;
+  final _sources = <String, Future<String>>{};
+
+  /// Days opened in place, kept with the scroll position, so coming back from
+  /// a page finds the Journal as it was left.
+  Set<String> _open = {};
 
   @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(_onScroll);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final saved = PageStorage.maybeOf(
+      context,
+    )?.readState(context, identifier: 'journal-open-days');
+    if (saved is Set<String>) _open = saved;
+  }
+
+  void _toggle(String path) {
+    final open = {..._open};
+    if (!open.remove(path)) open.add(path);
+    setState(() => _open = open);
+    PageStorage.maybeOf(
+      context,
+    )?.writeState(context, _open, identifier: 'journal-open-days');
   }
 
   @override
@@ -95,26 +147,17 @@ class _JournalFeedState extends State<JournalFeed> {
     super.didUpdateWidget(oldWidget);
     if (widget.vault != oldWidget.vault) {
       _sources.clear();
-      _loadedPaths.clear();
-      _visibleDays = 1;
+      _open = {};
     }
-  }
-
-  @override
-  void dispose() {
-    _scroll
-      ..removeListener(_onScroll)
-      ..dispose();
-    super.dispose();
   }
 
   /// Newest day first.
   ///
   /// Keyed on the day, never the path: a daily whose header omitted `date:`
   /// used to fall back to `daily/2026/08/...`, and `d` sorts above `2` — so a
-  /// handful of undated notes pushed *today* six entries down a feed that
-  /// loads one day at a time. The scanner now derives the day from the path,
-  /// and this fallback keeps a stray null from ever outranking a real day.
+  /// handful of undated notes pushed *today* six entries down the feed. The
+  /// scanner now derives the day from the path, and this fallback keeps a
+  /// stray null from ever outranking a real day.
   List<NoteRef> _days() {
     if (identical(_daysIndex, widget.index) && _cachedDays != null) {
       return _cachedDays!;
@@ -135,7 +178,6 @@ class _JournalFeedState extends State<JournalFeed> {
       final replacement = currentByPath[entry.key];
       if (replacement == null || _sourceChanged(entry.value, replacement)) {
         _sources.remove(entry.key);
-        _loadedPaths.remove(entry.key);
       }
     }
     return _cachedDays = days..sort((a, b) => _dayKey(b).compareTo(_dayKey(a)));
@@ -149,46 +191,13 @@ class _JournalFeedState extends State<JournalFeed> {
           !identical(previous, current));
 
   Future<String> _sourceFor(NoteRef day) {
-    final existing = _sources.remove(day.path);
-    if (existing != null) {
-      _sources[day.path] = existing;
-      _buildingSourcePaths.add(day.path);
-      return existing;
-    }
-    late final Future<String> source;
-    source = () async {
-      try {
-        return await widget.vault!.storage.readText(day.path);
-      } finally {
-        if (identical(_sources[day.path], source)) {
-          _loadedPaths.add(day.path);
-        }
-      }
-    }();
+    final source =
+        _sources.remove(day.path) ?? widget.vault!.storage.readText(day.path);
     _sources[day.path] = source;
-    _buildingSourcePaths.add(day.path);
-    _scheduleSourceTrim();
+    if (_sources.length > _sourceCacheLimit) {
+      _sources.remove(_sources.keys.first);
+    }
     return source;
-  }
-
-  void _scheduleSourceTrim() {
-    if (_sourceTrimScheduled) return;
-    _sourceTrimScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _sourceTrimScheduled = false;
-      if (!mounted) return;
-      _activeSourcePaths = _buildingSourcePaths;
-      _buildingSourcePaths = {};
-      while (_sources.length > _sourceCacheLimit) {
-        final candidate = _sources.keys.firstWhere(
-          (path) => !_activeSourcePaths.contains(path),
-          orElse: () => '',
-        );
-        if (candidate.isEmpty) break;
-        _sources.remove(candidate);
-        _loadedPaths.remove(candidate);
-      }
-    });
   }
 
   List<CalendarItem> _eventsOn(String day) =>
@@ -224,217 +233,295 @@ class _JournalFeedState extends State<JournalFeed> {
   static String _dayKey(NoteRef note) =>
       note.date ?? _dayInPath.firstMatch(note.path)?.group(1) ?? '';
 
-  // Grows the window by one day at a time as the user nears the bottom of
-  // the loaded content. `_growing` blocks re-entry until the frame that
-  // applied the growth has actually rendered, so a burst of scroll events
-  // (or the extra height the new day adds) can't trigger a second grow for
-  // the same trigger.
-  void _onScroll() {
-    if (_growing || !_scroll.hasClients) return;
-    final position = _scroll.position;
-    if (position.extentAfter >= 600) return;
-    // The previous growth must be laid out before the next one: a freshly
-    // added day renders as a tiny pending row at first, so "near the bottom"
-    // stays true for several notifications and one fling would cascade
-    // through many days. Once the day's content lands, maxScrollExtent jumps
-    // past the latch and normal scrolling re-arms growth.
-    if (position.maxScrollExtent <= _extentAtGrow + 1) return;
-    final days = _days();
-    if (_visibleDays >= days.length) return;
-    if (!_lastVisibleLoaded(days)) return;
-    _growing = true;
-    _extentAtGrow = position.maxScrollExtent;
-    setState(() => _visibleDays += 1);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _growing = false);
+  @override
+  Widget build(BuildContext context) {
+    final before = widget.before == null ? null : isoDay(widget.before!);
+    final all = _days();
+    // Sorted newest first, so the days to hide are at the front.
+    final skip = before == null
+        ? 0
+        : all.takeWhile((day) => _dayKey(day).compareTo(before) >= 0).length;
+    final count = all.length - skip;
+    if (count == 0) {
+      return SliverToBoxAdapter(
+        child: widget.index == null
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: kEditorInset,
+                  vertical: kSpace12,
+                ),
+                child: Text(
+                  'Earlier days show up here.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+      );
+    }
+    return SliverList.builder(
+      itemCount: count,
+      itemBuilder: (context, i) {
+        final day = all[skip + i];
+        return _JournalDay(
+          key: ValueKey(day.path),
+          dayKey: _dayKey(day),
+          title: DateTime.tryParse(_dayKey(day)) == null
+              ? day.title
+              : compactHumanDate(DateTime.parse(_dayKey(day))),
+          open: _open.contains(day.path),
+          read: () => _sourceFor(day),
+          forget: () => _sources.remove(day.path),
+          onToggle: () => _toggle(day.path),
+          onOpenPage: () => widget.onOpenPath(day.path),
+          body: (source) => _body(day, source),
+        );
+      },
+    );
   }
 
-  // Viewport bootstrap: a short "today" note may not fill the screen, so
-  // there is nothing to scroll and `_onScroll` never fires. After each frame,
-  // grow by one more day only while the list still isn't scrollable AND more
-  // days remain — both conditions are re-checked every iteration, so this
-  // terminates as soon as either goes false instead of free-running.
-  void _scheduleBootstrapCheck() {
-    if (_bootstrapping) return;
-    _bootstrapping = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _bootstrapping = false;
-      if (!mounted || !_scroll.hasClients) return;
-      final days = _days();
-      final canScroll = _scroll.position.maxScrollExtent > 0;
-      final hasMore = _visibleDays < days.length;
-      if (canScroll || !hasMore) return;
-      if (!_lastVisibleLoaded(days)) {
-        // Content still loading may yet fill the viewport; re-check after it
-        // lands (the FutureBuilder's completion schedules a frame).
-        _scheduleBootstrapCheck();
-        return;
-      }
-      setState(() => _visibleDays += 1);
-      _scheduleBootstrapCheck();
-    });
+  /// A day opened in place: its agenda, its text and its failed links.
+  List<Widget> _body(NoteRef day, String source) => [
+    // Collapsed: a term of recurring classes used to bury the day's own text
+    // under a screen of rows.
+    if (_eventsOn(_dayKey(day)) case final events when events.isNotEmpty)
+      ExpansionTile(
+        // Own storage slot: unkeyed, it read a sibling scroll offset (double)
+        // as its bool and every day turned grey.
+        key: PageStorageKey('journal-agenda-${_dayKey(day)}'),
+        dense: true,
+        tilePadding: EdgeInsets.zero,
+        shape: const Border(),
+        title: Text('Agenda · ${events.length}'),
+        children: [for (final e in events) _eventRow(e)],
+      ),
+    if (AnthorumDocument.parse(source).visibleText.trim().isEmpty)
+      TextButton.icon(
+        onPressed: () => widget.onOpenPath(day.path),
+        icon: const Icon(AppIcons.edit),
+        label: const Text('Start writing…'),
+      )
+    else
+      AnthorumReadView(
+        source: source,
+        foldScope: day.path,
+        taskBuilder: (source) {
+          final parsed = taskFromSource(source, notePath: day.path);
+          final task = _tasksByNote[day.path]?[parsed.id] ?? parsed;
+          return TaskRow(
+            task: task,
+            onOpenPath: widget.onOpenPath,
+            onSetStatus: widget.onSetStatus,
+            onSetField: widget.onSetField,
+            compact: true,
+          );
+        },
+        imageResolver: _readAsset,
+        resolveKind: widget.resolveKind,
+        onAtomTap: (source) {
+          if (source.trimLeft().startsWith('#table(')) {
+            widget.onOpenPath(day.path);
+          } else {
+            widget.onAtomTap?.call(source);
+          }
+        },
+      ),
+    if (widget.processingJobs case final jobs?)
+      ListenableBuilder(
+        listenable: jobs,
+        builder: (context, _) => AnimatedSize(
+          duration: kMotionDock,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final job in jobs.jobs.where(
+                (job) =>
+                    job.kind == 'articles' &&
+                    job.failed &&
+                    job.text('origin') == day.path,
+              ))
+                FailedArticleRow(jobs: jobs, job: job),
+            ],
+          ),
+        ),
+      ),
+  ];
+}
+
+/// The first line of a day's text, for its closed row.
+String journalLine(String source) {
+  final document = AnthorumDocument.parse(source);
+  return document
+      .plainText(TextRange(start: 0, end: document.visibleText.length))
+      .split('\n')
+      .map((line) => line.trim())
+      .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+}
+
+class _JournalDay extends StatefulWidget {
+  const _JournalDay({
+    super.key,
+    required this.dayKey,
+    required this.title,
+    required this.open,
+    required this.read,
+    required this.forget,
+    required this.onToggle,
+    required this.onOpenPage,
+    required this.body,
+  });
+
+  final String dayKey;
+  final String title;
+  final bool open;
+  final Future<String> Function() read;
+  final VoidCallback forget;
+  final VoidCallback onToggle;
+  final VoidCallback onOpenPage;
+  final List<Widget> Function(String source) body;
+
+  @override
+  State<_JournalDay> createState() => _JournalDayState();
+}
+
+class _JournalDayState extends State<_JournalDay> {
+  Future<({String source, String line})>? _day;
+  Future<String>? _source;
+  bool _waiting = false;
+
+  /// Reads the day, unless the list is flying past: then a fling through
+  /// years of days would queue one file read for each.
+  void _load() {
+    if (_day == null &&
+        Scrollable.recommendDeferredLoadingForContext(context)) {
+      if (_waiting) return;
+      _waiting = true;
+      SchedulerBinding.instance.scheduleFrameCallback((_) {
+        _waiting = false;
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    final source = widget.read();
+    if (identical(source, _source)) return;
+    _source = source;
+    _day = source.then((text) => (source: text, line: journalLine(text)));
   }
 
   @override
   Widget build(BuildContext context) {
-    _buildingSourcePaths = {};
-    final days = _days();
-    if (days.isEmpty) {
-      return const AppEmptyState(
-        icon: AppIcons.daily,
-        title: 'No journal pages yet',
-        hint: 'Write in Today and the day shows up here.',
-      );
-    }
-    final visible = min(_visibleDays, days.length);
-    final hasMore = visible < days.length;
-    _scheduleBootstrapCheck();
-    return ListView.builder(
-      key: const PageStorageKey('journal-feed'),
-      controller: _scroll,
-      itemCount: visible + (hasMore ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index >= visible) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: kSpace24),
-            child: Center(child: LoadingIndicator()),
-          );
-        }
-        final day = days[index];
-        final source = day.path.isEmpty ? Future.value('') : _sourceFor(day);
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                key: ValueKey('journal-day-${_dayKey(day)}'),
-                onTap: day.path.isEmpty
-                    ? null
-                    : () => widget.onOpenPath(day.path),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: kSpace16,
-                    vertical: kSpace12,
-                  ),
-                  child: Column(
+    _load();
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: ValueKey('journal-day-${widget.dayKey}'),
+            onTap: widget.onOpenPage,
+            child: Padding(
+              padding: const EdgeInsets.only(left: kEditorInset),
+              child: FutureBuilder(
+                future: _day,
+                builder: (context, snapshot) {
+                  final day = snapshot.data;
+                  return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              day.date == null
-                                  ? day.title
-                                  : humanDate(DateTime.parse(day.date!)),
-                              style: Theme.of(context).textTheme.titleMedium,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: kSpace8,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.title,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  if (!widget.open)
+                                    // Always one line high, so a row keeps
+                                    // its size when its text arrives.
+                                    Text(
+                                      snapshot.hasError
+                                          ? 'Could not read this day.'
+                                          : day == null
+                                          ? ''
+                                          : day.line.isEmpty
+                                          ? 'Nothing written'
+                                          : day.line,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                          const Icon(Icons.chevron_right),
+                          IconButton(
+                            key: ValueKey('journal-arrow-${widget.dayKey}'),
+                            tooltip: widget.open
+                                ? 'Close ${widget.title}'
+                                : 'Show ${widget.title} here',
+                            icon: Icon(
+                              widget.open
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                            ),
+                            onPressed: widget.onToggle,
+                          ),
                         ],
                       ),
-                      // Collapsed: a term of recurring classes used to bury the
-                      // day's own text under a screen of rows.
-                      if (_eventsOn(_dayKey(day)) case final events
-                          when events.isNotEmpty)
-                        ExpansionTile(
-                          // Own storage slot: unkeyed, it read a sibling scroll
-                          // offset (double) as its bool and every day turned grey.
-                          key: PageStorageKey('journal-agenda-${_dayKey(day)}'),
-                          dense: true,
-                          tilePadding: EdgeInsets.zero,
-                          shape: const Border(),
-                          title: Text('Agenda · ${events.length}'),
-                          children: [for (final e in events) _eventRow(e)],
-                        ),
-                      const Divider(),
-                      FutureBuilder<String>(
-                        future: source,
-                        builder: (context, snapshot) {
-                          if (day.path.isEmpty) return const SizedBox.shrink();
-                          if (snapshot.hasError) {
-                            return ListTile(
-                              leading: const Icon(Icons.error_outline),
-                              title: const Text('Could not read this day.'),
-                              trailing: TextButton(
-                                onPressed: () => setState(() {
-                                  _sources.remove(day.path);
-                                  _loadedPaths.remove(day.path);
-                                }),
-                                child: const Text('Retry'),
-                              ),
-                            );
-                          }
-                          if (!snapshot.hasData) {
-                            return const LinearProgressIndicator();
-                          }
-                          if (AnthorumDocument.parse(
-                            snapshot.data!,
-                          ).visibleText.trim().isEmpty) {
-                            return TextButton.icon(
-                              onPressed: () => widget.onOpenPath(day.path),
-                              icon: const Icon(AppIcons.edit),
-                              label: const Text('Start writing…'),
-                            );
-                          }
-                          return AnthorumReadView(
-                            source: snapshot.data!,
-                            foldScope: day.path,
-                            taskBuilder: (source) {
-                              final parsed = taskFromSource(
-                                source,
-                                notePath: day.path,
-                              );
-                              final task =
-                                  _tasksByNote[day.path]?[parsed.id] ?? parsed;
-                              return TaskRow(
-                                task: task,
-                                onOpenPath: widget.onOpenPath,
-                                onSetStatus: widget.onSetStatus,
-                                onSetField: widget.onSetField,
-                                compact: true,
-                              );
-                            },
-                            imageResolver: _readAsset,
-                            resolveKind: widget.resolveKind,
-                            onAtomTap: (source) {
-                              if (source.trimLeft().startsWith('#table(')) {
-                                widget.onOpenPath(day.path);
-                              } else {
-                                widget.onAtomTap?.call(source);
-                              }
-                            },
-                          );
-                        },
-                      ),
-                      if (widget.processingJobs case final jobs?)
-                        ListenableBuilder(
-                          listenable: jobs,
-                          builder: (context, _) => AnimatedSize(
-                            duration: kMotionDock,
-                            alignment: Alignment.topCenter,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final job in jobs.jobs.where(
-                                  (job) =>
-                                      job.kind == 'articles' &&
-                                      job.failed &&
-                                      job.text('origin') == day.path,
-                                ))
-                                  FailedArticleRow(jobs: jobs, job: job),
-                              ],
-                            ),
+                      if (widget.open)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: kEditorInset,
+                            bottom: kSpace12,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: snapshot.hasError
+                                ? [
+                                    ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: const Icon(Icons.error_outline),
+                                      title: const Text(
+                                        'Could not read this day.',
+                                      ),
+                                      trailing: TextButton(
+                                        onPressed: () {
+                                          widget.forget();
+                                          setState(() {});
+                                        },
+                                        child: const Text('Retry'),
+                                      ),
+                                    ),
+                                  ]
+                                : day == null
+                                ? const [LinearProgressIndicator()]
+                                : widget.body(day.source),
                           ),
                         ),
                     ],
-                  ),
-                ),
+                  );
+                },
               ),
             ),
-            const Divider(height: 1),
-          ],
-        );
-      },
+          ),
+        ),
+        const Divider(height: 1),
+      ],
     );
   }
 }

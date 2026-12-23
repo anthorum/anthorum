@@ -1,0 +1,139 @@
+{
+ "name": "Arrow bar · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "slot": 138,
+ "source": "lib/widgets/edge_bar.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Edges",
+   "actions": [
+    "add",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surface",
+   "h": 688,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 16,
+   "y": 112,
+   "node": {
+    "t": "col",
+    "name": "Card Lord Byron",
+    "w": 100,
+    "h": 70,
+    "pad": "s12",
+    "bg": "surfaceContainerLow",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Lord Byron",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 244,
+   "y": 112,
+   "node": {
+    "t": "col",
+    "name": "Card Ada Lovelace",
+    "w": 100,
+    "h": 70,
+    "pad": "s12",
+    "bg": "surfaceContainerLow",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Ada Lovelace",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 116,
+   "y": 146,
+   "node": {
+    "t": "box",
+    "w": 128,
+    "h": 3,
+    "bg": "primary"
+   }
+  },
+  {
+   "x": 154,
+   "y": 138,
+   "node": {
+    "t": "text",
+    "v": "father of",
+    "style": "bodySmall",
+    "color": "onSurface",
+    "w": "hug",
+    "name": "Canvas label"
+   }
+  },
+  {
+   "x": 42,
+   "y": 736,
+   "node": {
+    "t": "row",
+    "name": "Arrow bar",
+    "w": "hug",
+    "pad": "s4",
+    "cross": "center",
+    "bg": "surfaceContainer",
+    "radius": "medium",
+    "border": "outlineVariant",
+    "c": [
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "Start",
+      "w": "hug"
+     },
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "End",
+      "w": "hug"
+     },
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "Line",
+      "w": "hug"
+     },
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "Label",
+      "w": "hug"
+     },
+     {
+      "t": "iconbtn",
+      "v": "delete",
+      "color": "error"
+     }
+    ]
+   }
+  }
+ ]
+}

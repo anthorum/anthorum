@@ -75,13 +75,12 @@ final _lines = find.byKey(const Key('header-row-lines'));
 final _switch = find.byType(SegmentedButton<ViewLayout>);
 
 void main() {
-  testWidgets('wide: switch at the left, filled New at the right', (
+  testWidgets('wide: no layout switch, filled New in the app bar', (
     tester,
   ) async {
     await _pump(tester);
-    expect(_toolbar, findsOneWidget);
-    expect(find.descendant(of: _toolbar, matching: _switch), findsOneWidget);
-    expect(find.descendant(of: _toolbar, matching: _new), findsOneWidget);
+    expect(_toolbar, findsNothing);
+    expect(_switch, findsNothing);
     expect(
       find.byWidgetPredicate(
         (w) => w.key == const Key('database-new') && w is FilledButton,
@@ -89,12 +88,19 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(FloatingActionButton), findsNothing);
-    expect(tester.getTopLeft(_switch).dx, lessThanOrEqualTo(24));
-    expect(tester.getBottomRight(_new).dx, greaterThanOrEqualTo(1280 - 24));
+    final display = find.byKey(const Key('database-display'));
     expect(
-      tester.getBottomRight(_switch).dx,
-      lessThan(tester.getTopLeft(_new).dx),
+      tester.getTopRight(display).dx,
+      lessThanOrEqualTo(tester.getTopLeft(_new).dx),
     );
+    expect(tester.getCenter(_new).dy, closeTo(tester.getCenter(display).dy, 1));
+  });
+
+  testWidgets('wide: the list is 840 wide and centred', (tester) async {
+    await _pump(tester);
+    final row = tester.getRect(find.byKey(const Key('record-card-0')));
+    expect(row.width, 840);
+    expect(row.center.dx, closeTo(640, 1));
   });
 
   testWidgets('wide Table: row height is in the toolbar and writes the view', (
@@ -141,20 +147,18 @@ void main() {
   for (final layout in [ViewLayout.cards, ViewLayout.board]) {
     testWidgets('wide ${layout.name}: no row height control', (tester) async {
       await _pump(tester, layout: layout);
-      expect(_toolbar, findsOneWidget);
+      expect(_toolbar, findsNothing);
       expect(_lines, findsNothing);
       expect(find.text('Row height'), findsNothing);
     });
   }
 
-  testWidgets('wide with the side panel open: New stays in the toolbar', (
-    tester,
-  ) async {
+  testWidgets('wide with the side panel open: New stays', (tester) async {
     await _pump(tester);
     await tester.tap(find.byKey(const Key('record-card-0')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('record-side-panel')), findsOneWidget);
-    expect(find.descendant(of: _toolbar, matching: _new), findsOneWidget);
+    expect(_new, findsOneWidget);
   });
 
   testWidgets('wide read-only table without onNew has no New', (tester) async {
@@ -163,9 +167,7 @@ void main() {
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('narrow: floating New, no toolbar, centred switch', (
-    tester,
-  ) async {
+  testWidgets('narrow: floating New, no toolbar, no switch', (tester) async {
     await _pump(tester, size: const Size(400, 800), layout: ViewLayout.table);
     expect(
       find.byWidgetPredicate(
@@ -175,6 +177,6 @@ void main() {
     );
     expect(_toolbar, findsNothing);
     expect(_lines, findsNothing);
-    expect(tester.getCenter(_switch).dx, closeTo(200, 1));
+    expect(_switch, findsNothing);
   });
 }

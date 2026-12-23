@@ -63,6 +63,7 @@ void main() {
     await tester.tap(find.text('A task'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('task-edit-text')), findsOneWidget);
+    await tester.ensureVisible(find.text('Open note'));
     await tester.tap(find.text('Open note'));
     await tester.pumpAndSettle();
     expect(opened, 'notes/project.typ');

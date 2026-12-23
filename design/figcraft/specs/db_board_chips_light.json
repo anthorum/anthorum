@@ -1,5 +1,5 @@
 {
- "name": "People board chips · Light",
+ "name": "People board chips \u00b7 Light",
  "page": "Databases",
  "mode": "light",
  "source": "design/figcraft frame db_board_chips",
@@ -9,37 +9,11 @@
    "t": "appbar",
    "leading": "people",
    "leadingColor": "primary",
-   "v": "People · 89",
+   "v": "People \u00b7 89",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_column"
-     ],
-     "sel": 2,
-     "w": "fill"
-    }
    ]
   },
   {

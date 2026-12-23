@@ -12,34 +12,8 @@
    "v": "People \u00b7 89",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_column"
-     ],
-     "sel": 0,
-     "w": "fill"
-    }
    ]
   },
   {
@@ -80,130 +54,133 @@
    "gap": 0,
    "c": [
     {
-     "t": "recordcard",
-     "title": "Mara Voss",
-     "fields": [
-      {
-       "label": "Organization",
-       "kind": "relation",
-       "v": [
-        "Northwind Labs"
-       ],
-       "tone": "neutral"
-      },
-      {
-       "label": "Email",
-       "kind": "email",
-       "v": "mara.voss@example.org"
-      },
-      {
-       "label": "Role",
-       "kind": "select",
-       "v": "Engineer"
-      },
-      {
-       "label": "Part of",
-       "kind": "relation",
-       "v": [
-        "Platform team"
-       ],
-       "tone": "neutral"
-      }
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
      ],
-     "style": "notion"
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
+      {
+       "t": "avatar",
+       "size": 40,
+       "v": "MV"
+      },
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Mara Voss",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Mara \u00b7 mara.voss@example.org",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
     },
     {
-     "t": "recordcard",
-     "title": "Dr. Alexandra Wojciechowska-Lindqvist",
-     "fields": [
-      {
-       "label": "Organization",
-       "kind": "relation",
-       "v": [
-        "Harbor Press"
-       ],
-       "tone": "neutral"
-      },
-      {
-       "label": "Email",
-       "kind": "email",
-       "v": "a.wojciechowska-lindqvist@example.net"
-      },
-      {
-       "label": "Role",
-       "kind": "select",
-       "v": "Editor in chief"
-      },
-      {
-       "label": "Part of",
-       "kind": "relation",
-       "v": null,
-       "tone": "neutral"
-      }
-     ],
-     "style": "notion"
+     "t": "divider"
     },
     {
-     "t": "recordcard",
-     "title": "Teo Brandt",
-     "fields": [
-      {
-       "label": "Organization",
-       "kind": "relation",
-       "v": null,
-       "tone": "neutral"
-      },
-      {
-       "label": "Email",
-       "kind": "email",
-       "v": null
-      },
-      {
-       "label": "Role",
-       "kind": "select",
-       "v": "Designer"
-      },
-      {
-       "label": "Part of",
-       "kind": "relation",
-       "v": [
-        "Platform team"
-       ],
-       "tone": "neutral"
-      }
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
      ],
-     "style": "notion"
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
+      {
+       "t": "avatar",
+       "size": 40,
+       "v": "TB"
+      },
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Teo Brandt",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "teo@example.org \u00b7 Designer",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
     },
     {
-     "t": "recordcard",
-     "title": "Ines Okafor",
-     "fields": [
-      {
-       "label": "Organization",
-       "kind": "relation",
-       "v": [
-        "Northwind Labs"
-       ],
-       "tone": "neutral"
-      },
-      {
-       "label": "Email",
-       "kind": "email",
-       "v": "ines@example.org"
-      },
-      {
-       "label": "Role",
-       "kind": "select",
-       "v": null
-      },
-      {
-       "label": "Part of",
-       "kind": "relation",
-       "v": null,
-       "tone": "neutral"
-      }
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
      ],
-     "style": "notion"
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
+      {
+       "t": "avatar",
+       "size": 40,
+       "v": "IO"
+      },
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Ines Okafor",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "ines@example.org \u00b7 Advisor",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
     }
    ]
   }

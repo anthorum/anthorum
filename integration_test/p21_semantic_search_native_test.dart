@@ -19,6 +19,7 @@ import 'package:anthorum/scanner.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 
+import '../test/support/main_places.dart';
 import 'p21_inputs.dart';
 
 const _modelDirEnv = 'P21_MODEL_DIR';
@@ -132,9 +133,7 @@ Future<void> main() async {
         if (chunksTotal > 0 && chunkingEndedAt.isEmpty) {
           chunkingEndedAt.add(elapsed);
           // ignore: avoid_print
-          print(
-            'P21_PHASE chunking_s=${elapsed.inMicroseconds / 1000000.0}',
-          );
+          print('P21_PHASE chunking_s=${elapsed.inMicroseconds / 1000000.0}');
         }
         final elapsedSeconds = elapsed.inMicroseconds / 1000000.0;
         final elapsedSecond = elapsed.inSeconds;
@@ -155,6 +154,7 @@ Future<void> main() async {
         samplingInFlight = false;
       }
     }
+
     final progressTimer = Timer.periodic(
       const Duration(seconds: 1),
       (_) => unawaited(sampleProgress()),
@@ -252,7 +252,7 @@ Future<void> main() async {
     expect(find.textContaining('Ready'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
 
@@ -275,7 +275,7 @@ Future<void> main() async {
       expect(home.mode, 'normal');
       // A note citation leaves search for the editor, like a keyword hit.
       expect(find.byType(KnowledgeScreen), findsNothing);
-      await tester.tap(find.byKey(const Key('page-header-search')));
+      await tester.tap(mainPlace('Search'));
       await tester.pumpAndSettle();
       expect(find.byType(KnowledgeScreen), findsOneWidget);
     }

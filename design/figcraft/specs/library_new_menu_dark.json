@@ -1,0 +1,246 @@
+{
+ "name": "Library new menu · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/work_surface.dart libraryAddButton (New document comes with Research)",
+ "slot": 143,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Library"
+  },
+  {
+   "t": "row",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s4",
+   "c": [
+    {
+     "t": "text",
+     "v": "Notes",
+     "style": "titleMedium",
+     "w": "hug"
+    },
+    {
+     "t": "icon",
+     "v": "arrow_drop_down"
+    },
+    {
+     "t": "box",
+     "bg": "none",
+     "w": "fill",
+     "h": 1
+    },
+    {
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "People",
+       "sel": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "c": [
+    {
+     "t": "tile",
+     "lead": "person",
+     "title": "Mara Voss",
+     "sub": "person",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "description",
+     "title": "Reading list",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "bottomnav",
+   "sel": "Library"
+  }
+ ],
+ "overlay": [
+  {
+   "x": 240,
+   "y": 648,
+   "node": {
+    "t": "row",
+    "name": "New button",
+    "c": [
+     {
+      "t": "fab",
+      "icon": "add",
+      "v": "New"
+     }
+    ]
+   }
+  },
+  {
+   "x": 120,
+   "y": 480,
+   "node": {
+    "t": "col",
+    "name": "New menu",
+    "w": 224,
+    "bg": "surfaceContainer",
+    "radius": "extraSmall",
+    "pad": [
+     "s8",
+     0
+    ],
+    "c": [
+     {
+      "t": "row",
+      "name": "Menu item",
+      "h": 48,
+      "w": "fill",
+      "cross": "center",
+      "gap": "s12",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "c": [
+       {
+        "t": "icon",
+        "v": "note_add",
+        "size": "base",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "New page",
+        "style": "labelLarge",
+        "color": "onSurface",
+        "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Menu item",
+      "h": 48,
+      "w": "fill",
+      "cross": "center",
+      "gap": "s12",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "c": [
+       {
+        "t": "icon",
+        "v": "person_add_alt",
+        "size": "base",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "New person or place",
+        "style": "labelLarge",
+        "color": "onSurface",
+        "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Menu item",
+      "h": 48,
+      "w": "fill",
+      "cross": "center",
+      "gap": "s12",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "c": [
+       {
+        "t": "icon",
+        "v": "description",
+        "size": "base",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "New document",
+        "style": "labelLarge",
+        "color": "onSurface",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

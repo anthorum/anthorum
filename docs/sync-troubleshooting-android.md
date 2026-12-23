@@ -79,6 +79,9 @@ Safety rules that look like "nothing happens" but are on purpose:
    returning, share diagnostics. That is a bug.
 8. **Server down** (530/1033): nothing to do on the phone; sync resumes when the server
    is back. Local edits are kept.
+9. **Two pages share a name.** Open **Settings → Maintenance → Duplicates**.
+   Select the page to keep and tap **Merge 2 pages** to check the files before
+   confirming. Choose **Not duplicates** to hide a match in this vault.
 
 ## Next-phase work
 

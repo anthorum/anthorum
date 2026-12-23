@@ -24,8 +24,7 @@ class NoteList extends StatefulWidget {
     required this.recentPaths,
     required this.indexing,
     required this.onOpenPath,
-    required this.onCreateNote,
-    required this.onCreateEntity,
+    this.onKindChip,
     required this.shelfPrefs,
     required this.onShelfPrefsChanged,
     required this.onOpenKindTable,
@@ -45,8 +44,10 @@ class NoteList extends StatefulWidget {
   final List<String> recentPaths;
   final bool indexing;
   final ValueChanged<String> onOpenPath;
-  final ValueChanged<String> onCreateNote;
-  final VoidCallback onCreateEntity;
+
+  /// Told the kind of the chosen chip while the list builds (null for none), so
+  /// a new page gets that kind. It must not rebuild anything.
+  final ValueChanged<String?>? onKindChip;
   final Map<String, String> shelfPrefs;
   final ValueChanged<Map<String, String>>? onShelfPrefsChanged;
   final ValueChanged<String>? onOpenKindTable;
@@ -68,9 +69,6 @@ class NoteList extends StatefulWidget {
 class _NoteListState extends State<NoteList> {
   static const _name = 'notes';
   static const _home = DatabaseView(id: 'all', name: 'All');
-
-  /// The kind of the chosen chip, for "New note" and "Open database".
-  String? _kind;
 
   static String _kindLabel(String kind) {
     final plural = pluralLabelForKind(kind);
@@ -216,33 +214,28 @@ class _NoteListState extends State<NoteList> {
       ),
       pictureOf: (note) => _picture(note, kSpace24),
       actionsOf: _actions,
-      addActions: [
-        ListAction(
-          'New note',
-          Icons.note_add_outlined,
-          () => widget.onCreateNote(_kind ?? 'note'),
-        ),
-        ListAction(
-          'New person or place',
-          Icons.person_add_alt,
-          widget.onCreateEntity,
-        ),
-      ],
-      tree: (context, shown) => ListView(
-        padding: const EdgeInsets.only(bottom: kFabClearance),
-        children: [
-          EntityTree(
-            nodes: buildEntityTree(all, {for (final note in shown) note.path}),
-            expand: shown.length < notes.length,
-            onOpen: widget.onOpenPath,
+      tree: (context, shown) => LayoutBuilder(
+        builder: (context, box) => ListView(
+          padding: EdgeInsets.only(
+            right: listEndInset(box.maxWidth),
+            bottom: kFabClearance,
           ),
-        ],
+          children: [
+            EntityTree(
+              nodes: buildEntityTree(all, {
+                for (final note in shown) note.path,
+              }),
+              expand: shown.length < notes.length,
+              onOpen: widget.onOpenPath,
+            ),
+          ],
+        ),
       ),
       controlsOf: (chip) {
-        _kind = chip?.field == 'kind'
+        final kind = chip?.field == 'kind'
             ? kinds.where((kind) => labels[kind] == chip!.value).firstOrNull
             : null;
-        final kind = _kind;
+        widget.onKindChip?.call(kind);
         final open = widget.onOpenKindTable;
         return [
           if (kind != null && open != null)
@@ -255,7 +248,7 @@ class _NoteListState extends State<NoteList> {
         ];
       },
       emptyTitle: 'No notes yet',
-      emptyHint: 'Create a note or entity to get started.',
+      emptyHint: 'Pages, projects and people you add show here.',
       loading: widget.indexing,
       storage: widget.storage,
       prefs: _prefs,

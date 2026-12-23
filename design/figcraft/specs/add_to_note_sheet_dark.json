@@ -1,0 +1,734 @@
+{
+  "name": "Add to note sheet · Dark",
+  "page": "Sheets & Dialogs",
+  "mode": "dark",
+  "source": "lib/widgets/add_to_note_sheet.dart",
+  "slot": 139,
+  "top": [],
+  "body": [],
+  "overlay": [
+    {
+      "x": 0,
+      "y": 0,
+      "node": {
+        "t": "box",
+        "bg": "scrim",
+        "w": 360,
+        "h": 800,
+        "opacity": 0.32,
+        "name": "Scrim"
+      }
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "node": {
+        "t": "col",
+        "name": "Modal layer",
+        "w": 360,
+        "h": 800,
+        "bg": "none",
+        "main": "max",
+        "pad": 0,
+        "c": [
+          {
+            "t": "sheet",
+            "title": "Add to note",
+            "gap": "s4",
+            "c": [
+              {
+                "t": "text",
+                "v": "Insert",
+                "style": "labelMedium",
+                "color": "onSurfaceVariant"
+              },
+              {
+                "t": "row",
+                "name": "Choices",
+                "gap": 0,
+                "cross": "min",
+                "c": [
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "link",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Note link",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "alternate_email",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Mention",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "tag",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Tag",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "calendar_month",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Date",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "t": "row",
+                "name": "Choices",
+                "gap": 0,
+                "cross": "min",
+                "c": [
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "schedule",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Time",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_quote",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Citation",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "attach_file",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Attachment",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "graphic_eq",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Audio",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "t": "row",
+                "name": "Choices",
+                "gap": 0,
+                "cross": "min",
+                "c": [
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "functions",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Equation",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "dashboard_customize",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Blocks",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "t": "text",
+                "v": "Text style",
+                "style": "labelMedium",
+                "color": "onSurfaceVariant"
+              },
+              {
+                "t": "row",
+                "name": "Choices",
+                "gap": 0,
+                "cross": "min",
+                "c": [
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_bold",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Bold",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_italic",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Italic",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_underline",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Underline",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_strikethrough",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Strikethrough",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "t": "row",
+                "name": "Choices",
+                "gap": 0,
+                "cross": "min",
+                "c": [
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "border_color",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Highlight",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "code",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Monospace",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "t": "text",
+                "v": "Structure",
+                "style": "labelMedium",
+                "color": "onSurfaceVariant"
+              },
+              {
+                "t": "row",
+                "name": "Choices",
+                "gap": 0,
+                "cross": "min",
+                "c": [
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "task_alt",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Task",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "work_outline",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Part of…",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "text",
+                        "v": "H1",
+                        "style": "titleMedium"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Heading",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "table_chart",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Table",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "t": "row",
+                "name": "Choices",
+                "gap": 0,
+                "cross": "min",
+                "c": [
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "picture_as_pdf",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Report",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "t": "col",
+                    "name": "Choice",
+                    "w": 82,
+                    "h": 68,
+                    "gap": "s4",
+                    "pad": [
+                      "s4",
+                      0
+                    ],
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "article",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Save links as articles",
+                        "style": "bodySmall",
+                        "align": "center",
+                        "w": "fill",
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -66,12 +66,23 @@ TableData _people() => TableData(
 );
 
 void main() {
-  testWidgets('the fourth people card is below the 360 by 800 screen, as in the frame', (tester) async {
+  testWidgets('nine records fit on a 360 by 800 screen', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
+    // Status bar above, navigation bar of the shell below.
+    tester.view.padding = const FakeViewPadding(top: 24);
     addTearDown(tester.view.reset);
 
-    final data = _people();
+    final people = _people();
+    final data = TableData(
+      title: people.title,
+      columns: people.columns,
+      rows: [
+        for (var i = 0; i < 12; i++)
+          ['Person $i', 'Northwind Labs', 'p$i@example.org', 'Engineer', ''],
+      ],
+      fixedColumns: true,
+    );
     final controller = DatabaseController(_Source(data), clock: () => _now);
     await controller.load();
     addTearDown(controller.dispose);
@@ -84,38 +95,28 @@ void main() {
               controller: controller,
               title: data.title,
               icon: Icons.people,
+              kind: 'person',
               initialLayout: ViewLayout.cards,
               onNew: () {},
               onOpenPath: (_) {},
             ),
+          ),
+          bottomNavigationBar: NavigationBar(
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
+              NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+            ],
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    final cards = [
-      for (var i = 0; i < data.rows.length; i++)
-        find.byKey(Key('record-card-$i')),
-    ];
-    final measurements = [
-      for (var i = 0; i < cards.length; i++)
-        cards[i].evaluate().isEmpty
-            ? 'card $i: not laid out'
-            : 'card $i: top=${tester.getTopLeft(cards[i]).dy}, '
-                  'height=${tester.getSize(cards[i]).height}',
-    ].join('; ');
-    final ines = find.byWidgetPredicate(
-      (widget) => widget is RichText && widget.text.toPlainText() == 'Ines Okafor',
-    );
-
-    // The frame draws Teo Brandt clipped by the bottom bar and Ines Okafor
-    // below it, so four cards cannot fit; the list builds only what shows.
-    expect(ines, findsNothing, reason: 'Cards: $measurements');
-    expect(
-      tester.getBottomLeft(cards[2]).dy,
-      greaterThan(800 - kMinTapTarget),
-      reason: 'Cards: $measurements',
-    );
+    final bottom = tester.getTopLeft(find.byType(NavigationBar)).dy;
+    for (var i = 0; i < 9; i++) {
+      final row = tester.getRect(find.byKey(Key('record-card-$i')));
+      expect(row.height, inInclusiveRange(56, 72), reason: 'row $i');
+      expect(row.bottom, lessThanOrEqualTo(bottom), reason: 'row $i');
+    }
   });
 }

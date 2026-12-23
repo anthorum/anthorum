@@ -15,23 +15,24 @@ The publish choice is saved in the vault, so it applies on all your devices.
 ## Decide drafts
 
 1. Open More > News desk and it opens on **To decide**, the drafts waiting for you, newest first. **By status** in the row of chips shows every item as a board.
-2. Tap an item. The draft text is at the top, with the decision buttons right under it. **Open page** at the bottom also shows the source article.
+2. Tap an item. The title has arrows to the previous and next draft, then one line with the source and the date, the draft text, and the buttons **Publish**, **Edit** and ⋮. The small line under them says when Publish posts: at the bot's next slot, or right away.
 3. Choose one:
 
 | Button | What the bot does |
 |---|---|
-| Publish | Queues it, or posts it at once (see the switch above) |
-| Queue | Posts it at the next free slot: 07:30 to 23:30 Lisbon time, at least 45 minutes after the last post |
-| Skip | Drops it |
-| Duplicate | Drops it and records that the story was already covered |
-| Error | Drops it and records why: Typo, Wrong place or Other |
+| Publish | Queues it for the next free slot, or posts it at once (see the switch above). Slots are 07:30 to 23:30 Lisbon time, at least 45 minutes after the last post |
 | Edit | Lets you correct the text. Save keeps the draft waiting, Save and publish does what Publish does |
+| ⋮ > Already posted | Drops it and records that the story was already covered |
+| ⋮ > Report a mistake… | Drops it and records why: Typo, Wrong place or Other |
+| ⋮ > Skip this story | Drops it. Undo is right there until the bot applies it |
+| ⋮ > Put in the queue | Only with posting at once on: queues it instead of posting now |
+| ⋮ > Open page | Shows the whole record with the source article |
 
 4. The item says **Waiting for the bot** until the bot has applied the choice. The bot looks every 5 minutes and its answer takes up to 5 more to come back, plus your own sync, so allow about 10 to 15 minutes.
 
 Good to know:
 
-- If the news is good but the text has a mistake, use Edit, not Error. A draft you already skipped or sent to Error has **Reopen** and **Edit**. The text of a plain skip is kept for 14 days.
+- If the news is good but the text has a mistake, use Edit, not Report a mistake. A draft you already skipped or reported has **Reopen** and **Edit**. The text of a plain skip is kept for 14 days.
 - In Telegram the same buttons are «Исправить» and «Вернуть». Answer the bot's question with the whole corrected text, or with lines like `Ойерасе -> Оэйраше`.
 - The bot remembers a corrected name and fixes it in the other waiting drafts and in new ones. In Telegram, «Забыть» under its answer removes the rule.
 - After «Не та локация» the bot offers to stop taking news about that place. News that also mention Amadora or Lisbon still come.

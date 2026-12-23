@@ -17,6 +17,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.onMore,
     this.actions = const [],
     this.compact = false,
+    this.titleSpacing,
   });
 
   final String? title;
@@ -30,6 +31,9 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
   final bool compact;
 
+  /// The gap on both sides of the title; null is the app bar's own.
+  final double? titleSpacing;
+
   double get _height => compact ? kMinTapTarget : kToolbarHeight;
 
   @override
@@ -37,27 +41,34 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    assert((title == null) != (titleWidget == null),
-        'set exactly one of title and titleWidget');
+    assert(
+      (title == null) != (titleWidget == null),
+      'set exactly one of title and titleWidget',
+    );
     return AppBar(
       toolbarHeight: _height,
       automaticallyImplyLeading: false,
       leading: leading,
       centerTitle: false,
-      title: titleWidget ??
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[
-              Icon(icon, size: kIcon),
-              const SizedBox(width: kSpace8),
-            ],
-            Flexible(
-              child: Text(
-                count == null ? title! : '$title · $count',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      titleSpacing: titleSpacing,
+      title:
+          titleWidget ??
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: kIcon),
+                const SizedBox(width: kSpace8),
+              ],
+              Flexible(
+                child: Text(
+                  count == null ? title! : '$title · $count',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
       actions: [
         ...actions,
         if (onSearch != null)

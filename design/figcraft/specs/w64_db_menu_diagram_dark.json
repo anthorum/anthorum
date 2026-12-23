@@ -1,5 +1,5 @@
 {
- "name": "Database menu Diagram · Dark",
+ "name": "Database menu Diagram \u00b7 Dark",
  "page": "Databases",
  "mode": "dark",
  "slot": 33,
@@ -8,37 +8,11 @@
    "t": "appbar",
    "leading": "people",
    "leadingColor": "primary",
-   "v": "People · 89",
+   "v": "People \u00b7 89",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_column"
-     ],
-     "sel": 0,
-     "w": "fill"
-    }
    ]
   }
  ],
@@ -48,92 +22,131 @@
    "gap": 0,
    "c": [
     {
-     "t": "recordcard",
-     "style": "notion",
-     "title": "Ada Lovelace",
-     "fields": [
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Parents",
-       "kind": "relation",
-       "v": [
-        "Lord Byron",
-        "Annabella Milbanke"
+       "t": "avatar",
+       "size": 40,
+       "v": "AL"
+      },
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Ada Lovelace",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Lord Byron, Annabella Milbanke \u00b7 William King",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
        ]
-      },
-      {
-       "label": "Spouse",
-       "kind": "relation",
-       "v": [
-        "William King"
-       ]
-      },
-      {
-       "label": "Born",
-       "kind": "date",
-       "v": "10 Dec 1815"
-      },
-      {
-       "label": "Died",
-       "kind": "date",
-       "v": "27 Nov 1852"
       }
      ]
     },
     {
-     "t": "recordcard",
-     "style": "notion",
-     "title": "Lord Byron",
-     "fields": [
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Parents",
-       "kind": "relation",
-       "v": null
+       "t": "avatar",
+       "size": 40,
+       "v": "LB"
       },
       {
-       "label": "Spouse",
-       "kind": "relation",
-       "v": [
-        "Annabella Milbanke"
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Lord Byron",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Annabella Milbanke \u00b7 22 Jan 1788",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
        ]
-      },
-      {
-       "label": "Born",
-       "kind": "date",
-       "v": "22 Jan 1788"
-      },
-      {
-       "label": "Died",
-       "kind": "date",
-       "v": "19 Apr 1824"
       }
      ]
     },
     {
-     "t": "recordcard",
-     "style": "notion",
-     "title": "Annabella Milbanke",
-     "fields": [
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Parents",
-       "kind": "relation",
-       "v": null
+       "t": "avatar",
+       "size": 40,
+       "v": "AM"
       },
       {
-       "label": "Spouse",
-       "kind": "relation",
-       "v": [
-        "Lord Byron"
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Annabella Milbanke",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Lord Byron \u00b7 17 May 1792",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
        ]
-      },
-      {
-       "label": "Born",
-       "kind": "date",
-       "v": "17 May 1792"
-      },
-      {
-       "label": "Died",
-       "kind": "date",
-       "v": "16 May 1860"
       }
      ]
     }

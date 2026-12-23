@@ -12,7 +12,7 @@ import 'package:anthorum/widgets/settings/pair_confirm_sheet.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
-/// Settings > Devices > Scan a code: the step that names both vaults before
+/// Settings > Devices > Add device, after a code is scanned or typed: the step that names both vaults before
 /// pairing them, against its FigCraft frame.
 void main() {
   Future<Future<bool?>> open(

@@ -115,7 +115,7 @@ Common container keys: `gap`, `pad` (n, [v,h] or [t,r,b,l]), `bg`, `border`, `bo
 | `avatar` | `v` or `icon`, `size`, `bg` | avatar |
 | `divider` / `spacer` / `box` | `color` / `size` or nothing (flex) / `w h bg radius circle border opacity abs` | line, gap, rectangle |
 | `appbar` | `v`, `sub`, `leading` (icon button), `leadingColor`, `actions` | AppBar, 64 tall, titleLarge |
-| `bottomnav` | `sel` (Today, Journal, Library, Search, More) | Material 3 NavigationBar, 80 tall |
+| `bottomnav` | `sel` (Journal, Library, Search, More) | Material 3 NavigationBar, 80 tall |
 | `sheet` | `title`, `sub`, `trailing`, `c`, `gap` | AppSheet: handle, titleLarge, content |
 | `dialog` | `title`, `icon`, `c`, `action`, `cancel` (default "Cancel", `""` hides it), `destructive` | AlertDialog: Cancel (TextButton) first, then a FilledButton named for its action |
 | `snackbar` | `v`, `action` | snackbar with an action such as Undo |
@@ -148,7 +148,7 @@ Pages: Databases, Main pages, Notes, Sheets & Dialogs, Components, Foundations. 
 Components page is drawn by `specs/components_core_*.json` from the same nodes. Dimensions follow
 `lib/widgets/ds/*.dart` and `docs/design-system.md`: AppTile (24 icon, 56 min, pad s8), AppSection (labelMedium,
 onSurfaceVariant), AppSheet (extra-large top radius, handle, titleLarge), AppEmptyState (48 icon), AppSearchField
-(outlined, radius medium, 20 icon), LibraryToolbar and LibraryFilterChip, NavigationBar with Today, Journal,
+(outlined, radius medium, 20 icon), LibraryToolbar and LibraryFilterChip, NavigationBar with Journal,
 Library, Search, More.
 
 ## Field-type icons

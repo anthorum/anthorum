@@ -241,26 +241,48 @@ void main() {
     expect(find.text('Change type'), findsOneWidget);
   });
 
-  testWidgets('conflicted file save offers reload, cancel, and optional copy', (
-    tester,
-  ) async {
-    final state = await _loaded(_data());
-    state.source.next = SaveResult.changedOnDisk;
-    await _screen(tester, state.controller, onCopySaved: (_) {});
-    await tester.tap(find.text('Ana'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1').last);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('property-edit')), '3');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
-    await tester.pumpAndSettle();
-    expect(find.text('File changed on another device'), findsOneWidget);
-    expect(find.text('Reload'), findsOneWidget);
-    expect(find.text('Cancel'), findsOneWidget);
-    expect(find.text('Save as copy'), findsOneWidget);
-  });
+  testWidgets(
+    'conflicted file save offers keep both, keep editing and discard',
+    (tester) async {
+      final state = await _loaded(_data());
+      state.source.next = SaveResult.changedOnDisk;
+      await _screen(tester, state.controller, onCopySaved: (_) {});
+      await tester.tap(find.text('Ana'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('property-edit')), '3');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('This page changed on another device'), findsOneWidget);
+      expect(find.text('Your edits here are not saved yet.'), findsOneWidget);
+      // Three full-width buttons, the safe one first and filled.
+      final labels = ['Keep both', 'Keep editing', 'Discard my edits'];
+      final buttons = [
+        for (final label in labels)
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+          ),
+      ];
+      expect(tester.widget(buttons[0]), isA<FilledButton>());
+      expect(tester.widget(buttons[1]), isA<TextButton>());
+      expect(
+        tester
+            .widget<TextButton>(buttons[2])
+            .style!
+            .foregroundColor!
+            .resolve(const {}),
+        Theme.of(tester.element(buttons[2])).colorScheme.error,
+      );
+      final rects = [for (final button in buttons) tester.getRect(button)];
+      expect(rects[0].bottom, lessThanOrEqualTo(rects[1].top));
+      expect(rects[1].bottom, lessThanOrEqualTo(rects[2].top));
+      expect({for (final rect in rects) rect.width}, hasLength(1));
+    },
+  );
 
   testWidgets('initial table layout shows the grid; default remains cards', (
     tester,
@@ -529,14 +551,16 @@ void main() {
 
   testWidgets('one refused save shows one dialog and no snack', (tester) async {
     await conflictViaPeek(tester, onCopy: (_) {});
-    expect(find.text('File changed on another device'), findsOneWidget);
+    expect(find.text('This page changed on another device'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Changed on another device. Not saved.'), findsNothing);
   });
 
-  testWidgets('conflict Reload loads the source again', (tester) async {
+  testWidgets('conflict Discard my edits loads the source again', (
+    tester,
+  ) async {
     final source = await conflictViaPeek(tester);
-    expect(find.text('Save as copy'), findsNothing);
+    expect(find.text('Keep both'), findsNothing);
     source.next = SaveResult.saved;
     source.data = _data(
       rows: const [
@@ -544,47 +568,51 @@ void main() {
       ],
     );
     final before = source.loads;
-    await tester.tap(find.text('Reload'));
+    await tester.tap(find.text('Discard my edits'));
     await tester.pumpAndSettle();
     expect(source.loads, before + 1);
     expect(find.text('Zed'), findsOneWidget);
-    expect(find.text('File changed on another device'), findsNothing);
+    expect(find.text('This page changed on another device'), findsNothing);
   });
 
-  testWidgets('conflict Cancel keeps the data and lets a later edit through', (
-    tester,
-  ) async {
-    final state = await _loaded(_data());
-    state.source.next = SaveResult.changedOnDisk;
-    await _screen(tester, state.controller);
-    await state.controller.commitRow(0, ['Ana', '3']);
-    await tester.pumpAndSettle();
-    expect(find.text('File changed on another device'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(find.text('File changed on another device'), findsNothing);
-    expect(state.controller.data!.rows[0], ['Ana', '1']);
-    expect(state.controller.hasConflict, isFalse);
-    state.source.next = SaveResult.saved;
-    expect(await state.controller.commitRow(0, ['Ana', '3']), SaveResult.saved);
-    await tester.pumpAndSettle();
-    expect(find.text('File changed on another device'), findsNothing);
-    expect(state.source.saves, hasLength(2));
-  });
+  testWidgets(
+    'conflict Keep editing keeps the data and lets a later edit through',
+    (tester) async {
+      final state = await _loaded(_data());
+      state.source.next = SaveResult.changedOnDisk;
+      await _screen(tester, state.controller);
+      await state.controller.commitRow(0, ['Ana', '3']);
+      await tester.pumpAndSettle();
+      expect(find.text('This page changed on another device'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.text('This page changed on another device'), findsNothing);
+      expect(state.controller.data!.rows[0], ['Ana', '1']);
+      expect(state.controller.hasConflict, isFalse);
+      state.source.next = SaveResult.saved;
+      expect(
+        await state.controller.commitRow(0, ['Ana', '3']),
+        SaveResult.saved,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('This page changed on another device'), findsNothing);
+      expect(state.source.saves, hasLength(2));
+    },
+  );
 
-  testWidgets('conflict Save as copy hands the refused changes to the source', (
+  testWidgets('conflict Keep both hands the refused changes to the source', (
     tester,
   ) async {
     final opened = <String>[];
     final source = await conflictViaPeek(tester, onCopy: opened.add);
-    await tester.tap(find.text('Save as copy'));
+    await tester.tap(find.text('Keep both'));
     await tester.pumpAndSettle();
     expect(source.copies.single.edited[0], ['Ana', '3']);
     expect(opened, ['/copy.csv']);
-    expect(find.text('File changed on another device'), findsNothing);
+    expect(find.text('This page changed on another device'), findsNothing);
   });
 
-  testWidgets('conflict Save as copy failing shows one snack', (tester) async {
+  testWidgets('conflict Keep both failing shows one snack', (tester) async {
     final opened = <String>[];
     final state = await _loaded(_data());
     state.source.next = SaveResult.changedOnDisk;
@@ -592,20 +620,20 @@ void main() {
     await _screen(tester, state.controller, onCopySaved: opened.add);
     await state.controller.commitRow(0, ['Ana', '3']);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save as copy'));
+    await tester.tap(find.text('Keep both'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Could not save a copy'), findsOneWidget);
     expect(opened, isEmpty);
   });
 
-  testWidgets('kind database shows the same dialog without Save as copy', (
+  testWidgets('kind database shows the same dialog without Keep both', (
     tester,
   ) async {
     await conflictViaPeek(tester, fixed: true);
-    expect(find.text('File changed on another device'), findsOneWidget);
-    expect(find.text('Reload'), findsOneWidget);
-    expect(find.text('Save as copy'), findsNothing);
+    expect(find.text('This page changed on another device'), findsOneWidget);
+    expect(find.text('Discard my edits'), findsOneWidget);
+    expect(find.text('Keep both'), findsNothing);
   });
 
   testWidgets('checkbox reads TRUE, True, yes and YES as checked', (

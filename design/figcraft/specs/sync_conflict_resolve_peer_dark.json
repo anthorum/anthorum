@@ -5,11 +5,7 @@
  "source": "lib/widgets/sync_conflict_dialog.dart",
  "slot": 33,
  "top": [
-  {
-   "t": "appbar",
-   "v": "Resolve sync conflict",
-   "leading": "close"
-  }
+  {"t": "appbar", "v": "2026-12-10, two versions", "leading": "close"}
  ],
  "body": [
   {
@@ -19,58 +15,39 @@
    "c": [
     {
      "t": "text",
-     "v": "daily/2026-12-10.typ",
-     "style": "titleMedium"
-    },
-    {
-     "t": "text",
-     "v": "Pixel 8 has everything this device has, plus more. Keeping it loses nothing.",
+     "v": "This page changed here and on Pixel 8. Everything is kept unless you untick it.",
      "style": "bodyMedium",
      "w": "fill"
     },
     {
-     "t": "col",
-     "name": "Versions",
-     "gap": 0,
+     "t": "row",
+     "name": "Same lines",
+     "minH": 56,
+     "cross": "center",
      "c": [
-      {
-       "t": "tile",
-       "name": "Version choice",
-       "lead": "radio_button_unchecked",
-       "title": "Keep this device version",
-       "sub": "Missing what the other side added"
-      },
-      {
-       "t": "tile",
-       "name": "Version choice",
-       "lead": "radio_button_checked",
-       "title": "Keep Pixel 8's version",
-       "sub": "Has everything the other side has, plus more"
-      },
-      {
-       "t": "tile",
-       "name": "Version choice",
-       "lead": "radio_button_unchecked",
-       "title": "Keep both",
-       "sub": "Lines from each copy, to edit below"
-      }
+      {"t": "text", "v": "3 lines the same", "style": "bodyMedium", "color": "onSurfaceVariant", "w": "fill"},
+      {"t": "icon", "v": "unfold_more", "color": "onSurfaceVariant"}
      ]
     },
     {
-     "t": "spacer",
-     "size": "s8"
+     "t": "row",
+     "name": "Changed lines",
+     "gap": "s16",
+     "pad": ["s8", 0],
+     "c": [
+      {"t": "checkbox", "on": true},
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {"t": "text", "v": "Only from Pixel 8 · 10 Dec 11:21", "style": "labelMedium", "color": "onSurfaceVariant", "w": "fill"},
+        {"t": "text", "v": "- 11:20 Notes from the review", "style": "bodyMedium", "color": "onSurface", "w": "fill"}
+       ]
+      }
+     ]
     },
-    {
-     "t": "text",
-     "v": "Final version",
-     "style": "titleMedium"
-    },
-    {
-     "t": "input",
-     "name": "Final version editor",
-     "v": "= 10 December\n- 09:12 Draft agenda for the sync\n- 09:40 Call with Ines\n- 11:20 Notes from the review\n",
-     "h": 288
-    }
+    {"t": "row", "c": [{"t": "button", "v": "Edit the text myself", "kind": "text"}]}
    ]
   }
  ],
@@ -79,13 +56,7 @@
    "t": "row",
    "pad": "s12",
    "c": [
-    {
-     "t": "button",
-     "v": "Save resolution",
-     "kind": "filled",
-     "icon": "check",
-     "w": "fill"
-    }
+    {"t": "button", "v": "Keep both", "kind": "filled", "icon": "check", "w": "fill"}
    ]
   }
  ]

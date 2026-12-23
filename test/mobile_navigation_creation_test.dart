@@ -29,7 +29,9 @@ import 'package:anthorum/widgets/idea_hub.dart';
 import 'package:anthorum/widgets/linked_references.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
 import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/audio_shelf.dart';
+import 'package:anthorum/article_jobs.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:anthorum/widgets/audio_sheets.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
@@ -37,6 +39,8 @@ import 'package:anthorum/widgets/screenshot_view.dart';
 import 'package:anthorum/widgets/sync_dashboard.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
+
+import 'support/main_places.dart';
 
 Future<void> _emptyStartup() async {}
 
@@ -124,7 +128,7 @@ Future<dynamic> _mountEntityDatabase(WidgetTester tester) async {
   );
   home.workspace.notifyListeners();
   final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-  nav.onDestinationSelected!(2);
+  nav.onDestinationSelected!(1);
   await tester.pumpAndSettle();
   return home;
 }
@@ -151,23 +155,13 @@ Future<void> _selectEntityKind(WidgetTester tester, String value) async {
 }
 
 Future<void> _selectLibraryTab(WidgetTester tester, String label) async {
-  final tab = find.widgetWithText(Tab, label);
-  await tester.ensureVisible(tab);
+  await tester.tap(find.byKey(const Key('kind-menu')));
   await tester.pumpAndSettle();
-  await tester.tap(tab);
+  final item = find.byKey(ValueKey('library-kind-$label'));
+  await tester.ensureVisible(item);
+  await tester.tap(item);
   await tester.pumpAndSettle();
-  final labels = [
-    'Notes',
-    'Articles',
-    'Screenshots',
-    'Tasks',
-    'Calendar',
-    'Audio',
-  ];
-  expect(
-    DefaultTabController.of(tester.element(tab)).index,
-    labels.indexOf(label),
-  );
+  expect(find.widgetWithText(TextButton, label), findsOneWidget);
 }
 
 Future<void> _prepareSearchResult(dynamic home) async {
@@ -216,7 +210,7 @@ Future<void> _prepareSearchResult(dynamic home) async {
 
 Future<void> _showRunSearch(WidgetTester tester, dynamic home) async {
   await _prepareSearchResult(home);
-  await tester.tap(find.byKey(const Key('page-header-search')));
+  await tester.tap(mainPlace('Search'));
   await tester.pumpAndSettle();
   await tester.enterText(
     find.byWidgetPredicate(
@@ -232,7 +226,7 @@ Future<void> _showRunSearch(WidgetTester tester, dynamic home) async {
 
 Future<void> _openCervejariaResult(WidgetTester tester, dynamic home) async {
   await _prepareSearchResult(home);
-  await tester.tap(find.byKey(const Key('page-header-search')));
+  await tester.tap(mainPlace('Search'));
   await tester.pumpAndSettle();
   await tester.enterText(
     find.byWidgetPredicate(
@@ -265,7 +259,7 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        2,
+        1,
       );
       expect(home.mode, 'database');
       expect(home.primaryDestination, 2);
@@ -339,7 +333,7 @@ void main() {
       expect(home.mode, 'library');
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        2,
+        1,
       );
     });
 
@@ -381,9 +375,10 @@ void main() {
       await tester.pumpAndSettle();
       tester
           .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(1);
+          .onDestinationSelected!(0);
       await tester.pumpAndSettle();
-      expect(home.mode, 'journal');
+      expect(home.primaryDestination, 0);
+      expect(find.byType(JournalFeed), findsOneWidget);
       expect(_openDatabase, findsNothing);
     });
   });
@@ -443,14 +438,14 @@ void main() {
     expect(find.byType(AnthorumRichEditor), findsNothing);
   });
 
-  for (final destination in [1, 2]) {
+  for (final destination in [2]) {
     testWidgets('system back from destination $destination returns to Today', (
       tester,
     ) async {
       final home = await _mountToday(tester, const Size(400, 800));
       tester
           .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(destination);
+          .onDestinationSelected!(barIndex(destination));
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -460,35 +455,42 @@ void main() {
     });
   }
 
-  testWidgets('nav bar has four items: Search is part of Library', (
+  const places = ['Journal', 'Library', 'Search', 'More'];
+
+  testWidgets('the bar has four places, the app opens on the Journal', (
     tester,
   ) async {
     await _mountToday(tester, const Size(400, 800));
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect(nav.destinations, hasLength(4));
-    expect(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Search'),
-      ),
-      findsNothing,
-    );
+    expect([
+      for (final d in nav.destinations) (d as NavigationDestination).label,
+    ], places);
+    expect(nav.selectedIndex, 0);
+    expect(find.widgetWithText(AppBar, 'Journal'), findsOneWidget);
+    // Search is a place: no magnifying glass in the app bar beside it.
+    expect(find.byKey(const Key('page-header-search')), findsNothing);
+    expect(find.byType(JournalFeed), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  for (final (destination, mode) in [
-    (0, 'normal'),
-    (1, 'journal'),
-    (2, 'library'),
-  ]) {
+  testWidgets('the rail has the same four places', (tester) async {
+    await _mountToday(tester, const Size(1440, 900));
+    final nav = tester.widget<NavigationRail>(find.byType(NavigationRail));
+    expect([for (final d in nav.destinations) (d.label as Text).data], places);
+    expect(nav.selectedIndex, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final (destination, mode) in [(0, 'normal'), (2, 'library')]) {
     testWidgets('back from Search opened on $mode returns there', (
       tester,
     ) async {
       final home = await _mountToday(tester, const Size(400, 800));
       tester
           .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(destination);
+          .onDestinationSelected!(barIndex(destination));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('page-header-search')));
+      await tester.tap(mainPlace('Search'));
       await tester.pumpAndSettle();
       expect(find.byType(KnowledgeScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -505,7 +507,7 @@ void main() {
 
   testWidgets('Search shows the bottom bar at 400 wide', (tester) async {
     await _mountToday(tester, const Size(400, 800));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(inSearch(find.byType(NavigationBar)), findsOneWidget);
     expect(
@@ -519,7 +521,7 @@ void main() {
 
   testWidgets('Search shows the rail at 1100 wide', (tester) async {
     await _mountToday(tester, const Size(1100, 800));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(inSearch(find.byType(NavigationRail)), findsOneWidget);
     expect(
@@ -534,60 +536,56 @@ void main() {
   testWidgets('Search opens without moving the bar', (tester) async {
     await _mountToday(tester, const Size(400, 800));
     final before = tester.getRect(find.byType(NavigationBar));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pump();
     expect(tester.getRect(inSearch(find.byType(NavigationBar))), before);
   });
 
-  for (final (destination, mode) in [
-    (1, 'journal'),
-    (2, 'library'),
-    (0, 'normal'),
-  ]) {
+  for (final (destination, mode) in [(2, 'library'), (0, 'normal')]) {
     testWidgets('Search destination $destination returns to its screen', (
       tester,
     ) async {
       final home = await _mountToday(tester, const Size(400, 800));
-      await tester.tap(find.byKey(const Key('page-header-search')));
+      await tester.tap(mainPlace('Search'));
       await tester.pumpAndSettle();
       tester
           .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
-          .onDestinationSelected!(destination);
+          .onDestinationSelected!(barIndex(destination));
       await tester.pumpAndSettle();
       expect(find.byType(KnowledgeScreen), findsNothing);
       expect(home.primaryDestination, destination);
       expect(home.mode, mode);
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        destination,
+        barIndex(destination),
       );
     });
   }
 
   testWidgets('Search rail Journal tap leaves Search', (tester) async {
     final home = await _mountToday(tester, const Size(1100, 800));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     tester
         .widget<NavigationRail>(inSearch(find.byType(NavigationRail)))
-        .onDestinationSelected!(1);
+        .onDestinationSelected!(0);
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsNothing);
-    expect(home.primaryDestination, 1);
-    expect(home.mode, 'journal');
+    expect(home.primaryDestination, 0);
+    expect(find.byType(JournalFeed), findsOneWidget);
     expect(
       tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex,
-      1,
+      0,
     );
   });
 
   testWidgets('More keeps Search open', (tester) async {
     await _mountToday(tester, const Size(400, 800));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     tester
         .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
-        .onDestinationSelected!(4);
+        .onDestinationSelected!(3);
     await tester.pumpAndSettle();
     expect(find.byType(AppSheet), findsOneWidget);
     expect(find.byType(KnowledgeScreen), findsOneWidget);
@@ -595,21 +593,22 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Library header search opens Search and More opens its sheet', (
+  testWidgets('Search opens from the Library bar, its header has no icon', (
     tester,
   ) async {
     await _mountToday(tester, const Size(400, 800));
     tester
         .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(2);
+        .onDestinationSelected!(1);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('page-header-search')), findsOneWidget);
+    expect(mainPlace('Search'), findsOneWidget);
+    expect(find.byKey(const Key('page-header-search')), findsNothing);
     // W66.N17: one More, in the nav bar; the header has none.
     expect(find.byKey(const Key('page-header-more')), findsNothing);
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
-    // Library stays highlighted: Search is Library's search.
+    // Search is highlighted: it is a place of its own.
     expect(
       tester
           .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
@@ -622,7 +621,7 @@ void main() {
   testWidgets('Library New creates a note page', (tester) async {
     final home = await _mountToday(tester, const Size(400, 800));
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(2);
+    nav.onDestinationSelected!(1);
     await tester.pumpAndSettle();
     final button = find.byKey(const ValueKey('library-new'));
     expect(button, findsOneWidget);
@@ -631,6 +630,13 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byWidgetPredicate((w) => w is PopupMenuItem),
+        matching: find.text('New page'),
+      ),
+    );
     await tester.pumpAndSettle();
     // AU.5: with no title, Create is off and the dialog stays open.
     expect(
@@ -653,28 +659,163 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Library New on the Boards tab opens a menu (W67.A2-32)', (
+  testWidgets('Library menu follows Research and remembers the chosen kind', (
     tester,
   ) async {
-    await _mountToday(tester, const Size(400, 800));
-    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(2);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Boards'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Boards'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('library-new')));
-    await tester.pumpAndSettle();
-    final sheet = find.byType(BottomSheet);
+    final home = await _mountToday(tester, const Size(360, 800));
+    Future<void> go(int destination) async {
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(barIndex(destination));
+      await tester.pumpAndSettle();
+    }
+
+    await go(2);
+    await _selectLibraryTab(tester, 'Audio');
+    expect(find.text('No recordings yet'), findsOneWidget);
     expect(
-      find.descendant(of: sheet, matching: find.text('New whiteboard')),
+      find.text('Recordings you make or import show here.'),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: sheet, matching: find.text('New page')),
-      findsOneWidget,
+    expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
+    expect(find.text('Record'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('Import file'), findsNothing);
+    await go(0);
+    await go(2);
+    expect(find.widgetWithText(TextButton, 'Audio'), findsOneWidget);
+    for (final research in [true, false]) {
+      if (!research) {
+        home.workspace.enabledExtensions.value = <String>{};
+        home.workspace.notifyListeners();
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      final items = tester
+          .widgetList<MenuItemButton>(find.byType(MenuItemButton))
+          .toList();
+      expect(items.map((item) => (item.child as Text).data), [
+        'Notes',
+        if (research) 'Articles',
+        'Screenshots',
+        'Tasks',
+        'Calendar',
+        'Audio',
+        'Boards',
+      ]);
+      for (final item in items) {
+        expect(item.leadingIcon, isA<Icon>());
+        if (item.key == const ValueKey('library-kind-Audio')) {
+          expect((item.trailingIcon as Icon).icon, Icons.check);
+        } else {
+          expect(item.trailingIcon, isNull);
+        }
+      }
+      await tester.tap(find.byKey(const ValueKey('library-kind-Audio')));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final (kind, label, value) in [
+    ('Articles', 'Save link', 'https://example.org/river'),
+    ('Tasks', 'New task', 'Pack the tent'),
+    ('Calendar', 'New event', 'River walk'),
+  ]) {
+    testWidgets('Library $label saves from $kind', (tester) async {
+      final home = await _mountToday(tester, const Size(400, 800));
+      final storage = home.workspace.vault.storage as _GatedStorage;
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(barIndex(2));
+      await tester.pumpAndSettle();
+      await _selectLibraryTab(tester, kind);
+      await tester.tap(find.widgetWithText(FloatingActionButton, label));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('library-add-text')), value);
+      await tester.pump();
+      await tester.tap(
+        find.widgetWithText(FilledButton, kind == 'Articles' ? 'Save' : 'Add'),
+      );
+      await tester.pumpAndSettle();
+      if (kind == 'Articles') {
+        expect(await storage.exists(SharedArticle.parse(value)!.path), isTrue);
+      } else {
+        final paths = storage._files.keys.where(
+          (path) =>
+              path.endsWith('.typ') &&
+              (kind != 'Tasks' || path.startsWith('daily/')),
+        );
+        expect(
+          paths.map((path) => utf8.decode(storage._files[path]!)),
+          contains(contains(value)),
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('Screenshots Import saves a picture and its page', (
+    tester,
+  ) async {
+    final original = FilePickerPlatform.instance;
+    final picker = _PicturePicker();
+    FilePickerPlatform.instance = picker;
+    addTearDown(() => FilePickerPlatform.instance = original);
+    final home = await _mountToday(tester, const Size(360, 800));
+    tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .onDestinationSelected!(barIndex(2));
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Screenshots');
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Import'));
+    await tester.pumpAndSettle();
+    expect(picker.requested, FileType.image);
+    final storage = home.workspace.vault.storage as _GatedStorage;
+    final page = storage._files.keys.singleWhere(
+      (path) => path.startsWith('screenshots/') && path.endsWith('.typ'),
     );
+    final source = await storage.readText(page);
+    expect(source, contains('kind: "screenshot"'));
+    expect(source, contains('River map'));
+    final asset = storage._files.keys.singleWhere(
+      (path) => path.startsWith('assets/screenshots/') && path.endsWith('.png'),
+    );
+    expect(source, contains(asset));
+    expect(await storage.readBytes(asset), picker.picture.bytes);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Boards creates a whiteboard and keeps GitHub and Notes', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .onDestinationSelected!(barIndex(2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-more')), findsNothing);
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
+    await tester.pumpAndSettle();
+    expect(find.text('New page'), findsOneWidget);
+    expect(find.text('New person or place'), findsOneWidget);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Boards');
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('New GitHub project board'), findsOneWidget);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'New board'));
+    await tester.pumpAndSettle();
+    final storage = home.workspace.vault.storage as _GatedStorage;
+    expect(
+      storage._files.keys.where((p) => p.endsWith('.board.json')),
+      hasLength(1),
+    );
+    expect(find.text('Whiteboard'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -685,10 +826,10 @@ void main() {
     final button = find.byKey(const ValueKey('library-new'));
     expect(button, findsNothing);
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(1);
+    nav.onDestinationSelected!(0);
     await tester.pumpAndSettle();
     expect(button, findsNothing);
-    nav.onDestinationSelected!(2);
+    nav.onDestinationSelected!(1);
     await tester.pumpAndSettle();
     expect(button, findsOneWidget);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -696,7 +837,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(button, findsNothing);
     tester.view.resetViewInsets();
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(button, findsNothing);
     expect(home.primaryDestination, 3);
@@ -726,7 +867,7 @@ void main() {
     );
     home.workspace.notifyListeners();
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(2);
+    nav.onDestinationSelected!(1);
     await tester.pumpAndSettle();
     final last = find.text('Library row 29');
     await tester.scrollUntilVisible(
@@ -755,7 +896,7 @@ void main() {
       final home = await _mountToday(tester, const Size(480, 800));
       tester
           .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(2);
+          .onDestinationSelected!(1);
       await tester.pumpAndSettle();
       await _selectLibraryTab(tester, tab);
       await tester.binding.handlePopRoute();
@@ -823,7 +964,7 @@ void main() {
     await tester.pumpAndSettle();
     tester
         .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(2);
+        .onDestinationSelected!(1);
     await tester.pumpAndSettle();
     expect(
       tester
@@ -850,14 +991,14 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  for (final destination in [1, 2]) {
+  for (final destination in [0, 2]) {
     testWidgets('note editor system back restores list $destination', (
       tester,
     ) async {
       final home = await _mountToday(tester, const Size(400, 800));
       tester
           .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(destination);
+          .onDestinationSelected!(barIndex(destination));
       await tester.pumpAndSettle();
       if (destination == 2) {
         await _selectLibraryTab(tester, 'Tasks');
@@ -871,17 +1012,19 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(home.mode, 'normal');
+      expect(find.byType(JournalFeed), findsNothing);
       final hadBackArrow = find.byType(BackButton).evaluate().isNotEmpty;
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(home.mode, destination == 2 ? 'library' : 'journal');
+      expect(home.mode, destination == 2 ? 'library' : 'normal');
+      expect(
+        find.byType(JournalFeed),
+        destination == 2 ? findsNothing : findsOneWidget,
+      );
       expect(hadBackArrow, isTrue);
       expect(home.primaryDestination, destination);
       if (destination == 2) {
-        expect(
-          DefaultTabController.of(tester.element(find.byType(TabBar))).index,
-          3,
-        );
+        expect(find.widgetWithText(TextButton, 'Tasks'), findsOneWidget);
       }
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -894,7 +1037,7 @@ void main() {
     final home = await _mountToday(tester, const Size(400, 800));
     tester
         .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(2);
+        .onDestinationSelected!(1);
     await tester.pumpAndSettle();
     await _selectLibraryTab(tester, 'Articles');
     tester
@@ -907,10 +1050,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(home.mode, 'library');
     expect(hadBackArrow, isTrue);
-    expect(
-      DefaultTabController.of(tester.element(find.byType(TabBar))).index,
-      1,
-    );
+    expect(find.widgetWithText(TextButton, 'Articles'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -918,7 +1058,7 @@ void main() {
     tester,
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     tester
         .widget<KnowledgeScreen>(find.byType(KnowledgeScreen))
@@ -939,7 +1079,7 @@ void main() {
     tester,
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     final storage = home.workspace.vault.storage as _GatedStorage;
     storage.failWrites = true;
@@ -978,7 +1118,7 @@ void main() {
     final home = await _mountToday(tester, const Size(1100, 800));
     expect(find.byType(NavigationRail), findsOneWidget);
     await _prepareSearchResult(home);
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byWidgetPredicate(
@@ -1234,7 +1374,7 @@ void main() {
     expect(incoming, findsOneWidget);
     tester
         .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(2);
+        .onDestinationSelected!(1);
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -1257,11 +1397,7 @@ void main() {
         'daily/${d.year}/${d.month.toString().padLeft(2, '0')}/'
         '${d.year}-${d.month.toString().padLeft(2, '0')}-'
         '${d.day.toString().padLeft(2, '0')}.typ';
-    await tester.fling(
-      find.byType(CompactDateTitle),
-      const Offset(-200, 0),
-      800,
-    );
+    await tester.fling(find.byType(JournalHeading), const Offset(-200, 0), 800);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(home.workspace.note, path(next));
@@ -1281,11 +1417,13 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(360, 800));
     final title = find.byType(CompactDateTitle);
-    final today = tester.getRect(title);
+    final today = tester.getRect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Journal')),
+    );
     expect(find.byTooltip('Previous day'), findsNothing);
     expect(find.byTooltip('Next day'), findsNothing);
     await _prepareSearchResult(home);
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byWidgetPredicate(
@@ -1310,7 +1448,7 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(370, 890));
     await _prepareSearchResult(home);
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byWidgetPredicate(
@@ -1351,7 +1489,7 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
     await _prepareSearchResult(home);
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     final searchField = find.byWidgetPredicate(
       (widget) =>
@@ -1380,28 +1518,28 @@ void main() {
 
   testWidgets('macOS rail destinations have no back arrow', (tester) async {
     await _mountToday(tester, const Size(1100, 800));
-    for (final destination in [0, 1, 2]) {
+    for (final destination in [0, 2]) {
       tester
           .widget<NavigationRail>(find.byType(NavigationRail))
-          .onDestinationSelected!(destination);
+          .onDestinationSelected!(barIndex(destination));
       await tester.pumpAndSettle();
       expect(find.byType(BackButton), findsNothing);
     }
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  for (final origin in [0, 1, 2]) {
+  for (final origin in [0, 2]) {
     testWidgets('Graph system back restores destination $origin', (
       tester,
     ) async {
       final home = await _mountToday(tester, const Size(400, 800));
       final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
       if (origin != 0) {
-        nav.onDestinationSelected!(origin);
+        nav.onDestinationSelected!(barIndex(origin));
         await tester.pumpAndSettle();
       }
       final originalMode = home.mode;
-      nav.onDestinationSelected!(4);
+      nav.onDestinationSelected!(3);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graph').last);
       await tester.pumpAndSettle();
@@ -1434,9 +1572,9 @@ void main() {
   testWidgets('More closes to its origin on system back', (tester) async {
     final home = await _mountToday(tester, const Size(400, 800));
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(2);
+    nav.onDestinationSelected!(1);
     await tester.pumpAndSettle();
-    nav.onDestinationSelected!(4);
+    nav.onDestinationSelected!(3);
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -1446,21 +1584,22 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Context shows a back arrow and closes on system back', (
+  testWidgets('Linked pages shows a back arrow and closes on system back', (
     tester,
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(4);
+    await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Context'));
+    // The Journal's day is kept: no Delete here.
+    expect(find.text('Share as PDF'), findsOneWidget);
+    expect(find.text('Delete page…'), findsNothing);
+    await tester.tap(find.text('Linked pages'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Context'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Linked pages'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Context'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Linked pages'), findsNothing);
     expect(home.primaryDestination, 0);
     await tester.pumpWidget(const SizedBox());
   });
@@ -1513,7 +1652,7 @@ void main() {
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
     await _selectLibraryTab(tester, 'Audio');
-    tester.widget<AudioShelf>(find.byType(AudioShelf)).onRecord();
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
     await tester.pumpAndSettle();
     // Deliver the completed take at the recorder/UI boundary without a mic.
     Navigator.of(tester.element(find.byType(BottomSheet))).pop(
@@ -1553,10 +1692,17 @@ void main() {
       expect(rail.scrollable, isTrue);
       expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 48);
       expect(tester.takeException(), isNull);
-      rail.onDestinationSelected!(1);
+      rail.onDestinationSelected!(0);
       await tester.pumpAndSettle();
       expect(
-        tester.getRect(find.byType(CompactDateTitle)).left,
+        tester
+            .getRect(
+              find.descendant(
+                of: find.byType(AppBar),
+                matching: find.text('Journal'),
+              ),
+            )
+            .left,
         closeTo(tester.getRect(find.byType(WorkSurface)).left + 16, 1),
       );
       final library = find.descendant(
@@ -1603,7 +1749,7 @@ void main() {
     },
   );
 
-  for (final destination in [0, 1, 2, 3]) {
+  for (final destination in [0, 2, 3]) {
     testWidgets('destination $destination responds before a delayed save', (
       tester,
     ) async {
@@ -1617,23 +1763,11 @@ void main() {
       final release = Completer<void>();
       storage.writeGate = release.future;
       final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      if (destination == 3) {
-        // Search opens from the top bar now, not a nav item.
-        await tester.tap(find.byKey(const Key('page-header-search')));
-      } else {
-        nav.onDestinationSelected!(destination);
-      }
+      nav.onDestinationSelected!(barIndex(destination));
       await tester.pump();
       expect(storage.blockedWrites, greaterThan(0));
       expect(home.primaryDestination, destination);
-      expect(
-        home.mode,
-        destination == 1
-            ? 'journal'
-            : destination == 2
-            ? 'library'
-            : 'normal',
-      );
+      expect(home.mode, destination == 2 ? 'library' : 'normal');
       expect(home.workspace.note, 'notes/current.typ');
       expect(home.sourceController.text, 'Unsaved edit');
       if (destination == 3) {
@@ -1668,12 +1802,12 @@ void main() {
     expect(home.primaryDestination, 0);
     nav.onDestinationSelected!(1);
     await tester.pump();
-    expect(home.primaryDestination, 1);
-    expect(home.mode, 'journal');
+    expect(home.primaryDestination, 2);
+    expect(home.mode, 'library');
     release.complete();
     await tester.pumpAndSettle();
-    expect(home.primaryDestination, 1);
-    expect(home.mode, 'journal');
+    expect(home.primaryDestination, 2);
+    expect(home.mode, 'library');
     expect(home.workspace.note, 'notes/current.typ');
     expect(home.sourceController.text, 'Unsaved edit');
     await tester.pumpWidget(const SizedBox());
@@ -1692,7 +1826,7 @@ void main() {
     storage.gatedReadPath = '_system/saved-searches.json';
     storage.readGate = release.future;
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(storage.blockedReads, 1);
@@ -1702,7 +1836,7 @@ void main() {
       tester.element(find.byType(HomeScreen, skipOffstage: false)),
     ).pop();
     await tester.pumpAndSettle();
-    nav.onDestinationSelected!(2);
+    nav.onDestinationSelected!(1);
     await tester.pump();
     release.complete();
     await tester.pumpAndSettle();
@@ -1942,4 +2076,47 @@ class _GatedStorage extends VaultStorage {
           ),
     ];
   }
+}
+
+final class _PicturePicker extends FilePickerPlatform {
+  final picture = _Picture();
+  FileType? requested;
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    requested = type;
+    return [picture];
+  }
+}
+
+final class _Picture extends PlatformFile {
+  final bytes = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  );
+  @override
+  String get name => 'River map.png';
+  @override
+  Uri get uri => Uri.parse('content://pictures/river');
+  @override
+  XFile get xFile => XFile.fromData(bytes, name: name);
+  @override
+  int lengthSync() => bytes.length;
+  @override
+  Future<int> length() async => bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
 }

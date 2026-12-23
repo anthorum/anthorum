@@ -80,8 +80,6 @@ class LinksPanel extends StatelessWidget {
     child: ListView(
       padding: const EdgeInsets.all(kSpace12),
       children: [
-        Text('Context', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: kSpace8),
         Text(current ?? '-', maxLines: 2, overflow: TextOverflow.ellipsis),
         TextButton.icon(
           onPressed: current == null ? null : onEditMetadata,

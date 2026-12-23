@@ -220,7 +220,7 @@ void main() {
     final textValues = digest.texts.map((text) => text.text).toList();
 
     expect(textValues.first, 'Roster · 4');
-    expect(textValues.indexOf('Header'), lessThan(textValues.indexOf('Team A')));
+    expect(textValues.indexOf('Team A'), lessThan(textValues.indexOf('Header')));
     expect(digest.repeats['Record'], 4);
   });
 }

@@ -517,7 +517,10 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Screenshots'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('list-display')));
     await tester.pumpAndSettle();

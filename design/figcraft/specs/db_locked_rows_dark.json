@@ -12,34 +12,8 @@
    "v": "Storage \u00b7 12",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_column"
-     ],
-     "sel": 0,
-     "w": "fill"
-    }
    ]
   }
  ],
@@ -67,89 +41,152 @@
    "gap": 0,
    "c": [
     {
-     "t": "recordcard",
-     "title": "Reagent fridge A",
-     "lock": true,
-     "style": "notion",
-     "fields": [
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Location",
-       "kind": "text",
-       "v": "Cold room 2",
-       "greyed": true,
-       "lock": false
+       "t": "avatar",
+       "size": 40,
+       "icon": "inventory_2"
       },
       {
-       "label": "Type",
-       "kind": "select",
-       "v": "Fridge",
-       "greyed": true,
-       "lock": false
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Reagent fridge A",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Cold room 2 \u00b7 Fridge",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
       },
       {
-       "label": "Setpoint",
-       "kind": "text",
-       "v": "4 C",
-       "greyed": true,
-       "lock": false
+       "t": "icon",
+       "v": "lock",
+       "size": "small",
+       "color": "onSurfaceVariant"
       }
      ]
     },
     {
-     "t": "recordcard",
-     "title": "Sample freezer B",
-     "lock": true,
-     "style": "notion",
-     "fields": [
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Location",
-       "kind": "text",
-       "v": "Cold room 2",
-       "greyed": true,
-       "lock": false
+       "t": "avatar",
+       "size": 40,
+       "icon": "inventory_2"
       },
       {
-       "label": "Type",
-       "kind": "select",
-       "v": "Freezer",
-       "greyed": true,
-       "lock": false
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Sample freezer B",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Cold room 2 \u00b7 Freezer",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
       },
       {
-       "label": "Setpoint",
-       "kind": "text",
-       "v": "-20 C",
-       "greyed": true,
-       "lock": false
+       "t": "icon",
+       "v": "lock",
+       "size": "small",
+       "color": "onSurfaceVariant"
       }
      ]
     },
     {
-     "t": "recordcard",
-     "title": "Shelf unit C",
-     "lock": true,
-     "style": "notion",
-     "fields": [
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Location",
-       "kind": "text",
-       "v": "Prep lab",
-       "greyed": true,
-       "lock": false
+       "t": "avatar",
+       "size": 40,
+       "icon": "inventory_2"
       },
       {
-       "label": "Type",
-       "kind": "select",
-       "v": "Shelf",
-       "greyed": true,
-       "lock": false
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Shelf unit C",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Prep lab \u00b7 Shelf",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
       },
       {
-       "label": "Setpoint",
-       "kind": "text",
-       "v": "Ambient",
-       "greyed": true,
-       "lock": false
+       "t": "icon",
+       "v": "lock",
+       "size": "small",
+       "color": "onSurfaceVariant"
       }
      ]
     }

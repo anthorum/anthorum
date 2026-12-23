@@ -7,7 +7,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Library",
+   "v": "Search",
    "actions": [
     "more_time"
    ],
@@ -15,171 +15,37 @@
   },
   {
    "t": "row",
-   "name": "Section tabs",
-   "clip": true,
-   "w": "fill",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s4",
    "c": [
     {
-     "t": "col",
-     "name": "Tab/All",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "All",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "text",
+     "v": "Notes",
+     "style": "titleMedium",
+     "w": "hug"
     },
     {
-     "t": "col",
-     "name": "Tab/Notes",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Notes",
-       "style": "titleSmall",
-       "color": "primary",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "primary",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "icon",
+     "v": "arrow_drop_down"
     },
     {
-     "t": "col",
-     "name": "Tab/Articles",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Articles",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "box",
+     "bg": "none",
+     "w": "fill",
+     "h": 1
     },
     {
-     "t": "col",
-     "name": "Tab/Screenshots",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Screenshots",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
-    },
-    {
-     "t": "col",
-     "name": "Tab/Tasks",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Tasks",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
-    },
-    {
-     "t": "col",
-     "name": "Tab/Audio",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Audio",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "iconbtn",
+     "v": "view_list",
+     "name": "List view, switch to Tree"
     }
    ]
   },
@@ -196,11 +62,6 @@
      "t": "searchfield",
      "v": "winter",
      "w": "fill"
-    },
-    {
-     "t": "iconbtn",
-     "v": "view_list",
-     "name": "List view, switch to Tree"
     }
    ],
    "cross": "center",
@@ -264,7 +125,7 @@
  "bottom": [
   {
    "t": "bottomnav",
-   "sel": "Library"
+   "sel": "Search"
   }
  ]
 }

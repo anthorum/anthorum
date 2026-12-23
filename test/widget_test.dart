@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/kind_registry.dart';
@@ -34,7 +35,8 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
-import 'package:anthorum/widgets/ds/app_section.dart';
+import 'package:anthorum/favorites.dart';
+import 'package:anthorum/table/list_shell.dart' show ListAction;
 import 'package:anthorum/widgets/ds/app_tile.dart';
 import 'package:anthorum/widgets/task_clock.dart';
 import 'package:anthorum/widgets/virtual_plain_editor.dart';
@@ -42,6 +44,7 @@ import 'package:anthorum/widgets/idea_hub.dart';
 import 'package:anthorum/widgets/task_row.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
+import 'support/main_places.dart';
 import 'support/settle.dart';
 
 class _StartupHttp extends HttpOverrides {
@@ -137,11 +140,19 @@ Future<(_FailingStorage, dynamic)> _mountTaskTimers(
   home.primaryDestination = 2;
   home.workspace.notifyListeners();
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Tasks').first);
+  await tester.tap(find.byKey(const Key('kind-menu')));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Tasks').first);
+  await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
   await tester.pumpAndSettle();
   return (storage, home);
+}
+
+/// From the Library to the page that is open behind it.
+Future<void> _showOpenPage(WidgetTester tester, dynamic home) async {
+  expect(find.byTooltip('Page actions'), findsNothing);
+  home.mode = 'normal';
+  home.workspace.notifyListeners();
+  await tester.pumpAndSettle();
 }
 
 Future<void> _tapTaskTimer(
@@ -577,7 +588,7 @@ void main() {
       home.workspace.notifyListeners();
       await tester.pumpAndSettle();
       if (fromSearch) {
-        await tester.tap(find.byKey(const Key('page-header-search')));
+        await tester.tap(mainPlace('Search'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.widgetWithText(
@@ -807,39 +818,36 @@ void main() {
     },
   );
 
-  testWidgets(
-    'cancelled vault setup offers Open notes instead of an editor',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
-      );
-      await tester.pumpAndSettle();
-      final dynamic home = tester.state(find.byType(HomeScreen));
-      home.workspace.close('Choose a vault folder to continue');
-      await tester.pumpAndSettle();
-      expect(find.byType(AnthorumRichEditor), findsNothing);
-      expect(find.byType(TextField), findsNothing);
-      expect(find.text('No notes are open'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Open notes'),
-            )
-            .onPressed,
-        isNotNull,
-      );
-      home.workspace.vault = Vault.withStorage(_FailingStorage());
-      home.workspace.index = const VaultIndex(
-        notesByPath: {},
-        backlinksByTarget: {},
-      );
-      home.workspace.replaceNote('notes/a.typ', 'Writable note');
-      await tester.pumpAndSettle();
-      expect(find.byType(AnthorumRichEditor), findsOneWidget);
-      expect(find.text('Open notes'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('cancelled vault setup offers Open notes instead of an editor', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.close('Choose a vault folder to continue');
+    await tester.pumpAndSettle();
+    expect(find.byType(AnthorumRichEditor), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('No notes are open'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Open notes'))
+          .onPressed,
+      isNotNull,
+    );
+    home.workspace.vault = Vault.withStorage(_FailingStorage());
+    home.workspace.index = const VaultIndex(
+      notesByPath: {},
+      backlinksByTarget: {},
+    );
+    home.workspace.replaceNote('notes/a.typ', 'Writable note');
+    await tester.pumpAndSettle();
+    expect(find.byType(AnthorumRichEditor), findsOneWidget);
+    expect(find.text('Open notes'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('typing across long-note thresholds keeps editor and focus', (
     tester,
@@ -881,34 +889,40 @@ void main() {
   });
 
   testWidgets(
-    'More shows only Switch, Create, This note and Views with a note open',
+    'More has no page actions; the open page and the Library have theirs',
     (tester) async {
-      await _mountTaskTimers(tester);
+      final (_, home) = await _mountTaskTimers(tester);
+      await _showOpenPage(tester, home);
       await tester.tap(find.text('More').last);
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widgetList<AppSection>(find.byType(AppSection))
-            .map((s) => s.title),
-        ['Switch', 'Create', 'This page', 'Views'],
+      List<String> tiles() => [
+        for (final t in tester.widgetList<AppTile>(find.byType(AppTile)))
+          t.title,
+      ];
+      // Review and Processing come with AI helpers; Problems is in
+      // Settings > Maintenance (persona audit F-020).
+      expect(tiles(), ['Graph', 'Vaults', 'Settings']);
+      final divider = find.descendant(
+        of: find.byType(AppSheet),
+        matching: find.byType(Divider),
       );
+      expect(divider, findsOneWidget);
       expect(
-        tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-        [
-          'Vaults',
-          'Settings',
-          'New page',
-          'New person or place',
-          'Add to favorites',
-          'Context',
-          'Share as PDF',
-          'Delete page…',
-          // Review and Processing come with AI helpers; Problems is in
-          // Settings > Maintenance (persona audit F-020).
-          'Graph',
-        ],
+        tester.getTopLeft(divider).dy,
+        inInclusiveRange(
+          tester.getTopLeft(find.widgetWithText(AppTile, 'Graph')).dy,
+          tester.getTopLeft(find.widgetWithText(AppTile, 'Vaults')).dy,
+        ),
       );
       for (final label in [
+        'New page',
+        'New person or place',
+        'New document',
+        'Add to favorites',
+        'Linked pages',
+        'Context',
+        'Share as PDF',
+        'Delete page…',
         'Audio',
         'Maintenance',
         'Rebuild index',
@@ -926,7 +940,60 @@ void main() {
           findsNothing,
         );
       }
-      expect(find.text('New page'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(AppSheet))).pop();
+      await tester.pumpAndSettle();
+
+      // With extensions: their entries stand between Processing and Vaults.
+      home.workspace.enabledExtensions.value = {
+        'ai',
+        'scan',
+        'news',
+        'family',
+        'research',
+      };
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('More').last);
+      await tester.pumpAndSettle();
+      expect(tiles(), [
+        'Graph',
+        'Review',
+        'Processing',
+        'Digitisation',
+        'News desk',
+        'Channels',
+        'Family tree',
+        'Vaults',
+        'Settings',
+      ]);
+      Navigator.of(tester.element(find.byType(AppSheet))).pop();
+      await tester.pumpAndSettle();
+
+      List<String> menu() => [
+        for (final item in tester.widgetList<PopupMenuItem<ListAction>>(
+          find.byType(PopupMenuItem<ListAction>),
+        ))
+          item.value!.label,
+      ];
+      // The page: a star in its app bar, the rest in the ⋮ next to it.
+      expect(find.byTooltip('Add to favorites'), findsOneWidget);
+      await tester.tap(find.byTooltip('Page actions'));
+      await tester.pumpAndSettle();
+      expect(menu(), ['Linked pages', 'Share as PDF', 'Delete page…']);
+      await tester.tapAt(const Offset(200, 500));
+      await tester.pumpAndSettle();
+
+      // Making something new: the Library's button.
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Page actions'), findsNothing);
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('library-kind-Notes')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('library-new')));
+      await tester.pumpAndSettle();
+
+      expect(menu(), ['New page', 'New person or place', 'New document']);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
       expect(
@@ -936,6 +1003,23 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('the star in the app bar adds and removes a favorite', (
+    tester,
+  ) async {
+    final (storage, home) = await _mountTaskTimers(tester);
+    await _showOpenPage(tester, home);
+    await tester.tap(find.byTooltip('Add to favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Added to favorites'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(await FavoritesStore(storage).load(), hasLength(1));
+    await tester.tap(find.byTooltip('Remove from favorites'));
+    await tester.pumpAndSettle();
+    expect(await FavoritesStore(storage).load(), isEmpty);
+    expect(find.byTooltip('Add to favorites'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   test('Delete page… is offered for regular pages only (AU.4)', () {
     expect(canDeletePage('notes/a.typ'), isTrue);
@@ -948,13 +1032,12 @@ void main() {
     expect(canDeletePage('notes/data.csv'), isFalse);
   });
 
-  testWidgets('More › Delete page… removes the open page after a confirm', (
+  testWidgets('⋮ › Delete page… removes the open page after a confirm', (
     tester,
   ) async {
     final (storage, home) = await _mountTaskTimers(tester);
-    await tester.tap(find.text('More').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Delete page…'));
+    await _showOpenPage(tester, home);
+    await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete page…'));
     await tester.pumpAndSettle();
@@ -1005,20 +1088,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('More hides This note when no note is open', (tester) async {
+  testWidgets('no page actions when no note is open', (tester) async {
     await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
+    expect(find.byTooltip('Page actions'), findsNothing);
+    expect(find.byTooltip('Add to favorites'), findsNothing);
     await tester.tap(find.byType(NavigationDestination).last);
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widgetList<AppSection>(find.byType(AppSection))
-          .map((s) => s.title),
-      ['Switch', 'Create', 'Views'],
-    );
-    expect(
       tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-      ['Vaults', 'Settings', 'New page', 'New person or place', 'Graph'],
+      ['Graph', 'Vaults', 'Settings'],
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -1979,7 +2058,7 @@ void main() {
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
     home.workspace.index = null;
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
     expect(home.workspace.index, isNull);
@@ -1996,7 +2075,7 @@ void main() {
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
     home.workspace.index = null;
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'coldtag');
     await tester.pump(const Duration(milliseconds: 400));
@@ -2034,7 +2113,7 @@ void main() {
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     final route = tester.widget<KnowledgeScreen>(find.byType(KnowledgeScreen));
     expect(route.vectorSearch, isNotNull);
@@ -2062,15 +2141,16 @@ void main() {
     // fallback title shows here.
     expect(find.text('TyLog'), findsNothing);
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Today')),
+      find.descendant(of: find.byType(AppBar), matching: find.text('Journal')),
       findsOneWidget,
     );
     expect(find.text('Save'), findsNothing);
     expect(find.byTooltip('Save'), findsNothing);
     expect(find.byTooltip('Graph'), findsNothing);
-    // Search is a top-bar icon now (part of Library), not a nav item.
-    expect(find.text('Search'), findsNothing);
-    expect(find.byKey(const Key('page-header-search')), findsOneWidget);
+    // Search is a main place, so the top bar has no icon for it.
+    expect(find.text('Search'), findsOneWidget);
+    expect(mainPlace('Search'), findsOneWidget);
+    expect(find.byKey(const Key('page-header-search')), findsNothing);
     expect(find.byTooltip('Read or edit'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
@@ -2147,8 +2227,7 @@ void main() {
 
     await tester.tap(find.byType(NavigationDestination).last);
     await tester.pumpAndSettle();
-    // Settings is now the second item in the More sheet (right after
-    // Vaults), so it's visible without scrolling.
+    // Settings is the last item in the More sheet, right after Vaults.
     final settings = find.widgetWithText(ListTile, 'Settings');
     await tester.ensureVisible(settings);
     await tester.tap(settings);
@@ -2528,15 +2607,16 @@ void main() {
 
     await tester.tap(find.text('Library').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Articles'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
-    // The + of the list, and the button of the empty list.
-    expect(find.byTooltip('Import Markdown articles'), findsOneWidget);
-    expect(
-      find.widgetWithText(FilledButton, 'Import Markdown articles'),
-      findsOneWidget,
-    );
+    expect(find.text('Save link'), findsOneWidget);
+    expect(find.text('Import Markdown articles'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Import Markdown articles'), findsOneWidget);
   });
 
   testWidgets('sync status opens the full dashboard', (tester) async {
@@ -2966,7 +3046,8 @@ void main() {
     storage.gateNextExists = true;
     await tester.tap(
       find.byWidgetPredicate(
-        (widget) => widget is NavigationDestination && widget.label == 'Today',
+        (widget) =>
+            widget is NavigationDestination && widget.label == 'Journal',
       ),
     );
     await tester.pump();
@@ -3282,7 +3363,7 @@ void main() {
       final Future<void> rebuild = controller.rebuildIndex();
       await tester.pump();
       expect(controller.rebuilding, isTrue);
-      await tester.tap(find.byKey(const Key('page-header-search')));
+      await tester.tap(mainPlace('Search'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
@@ -3451,7 +3532,9 @@ void main() {
   });
 
   // The Library header (W55.M9) shows search and more only, so it has no capture button.
-  for (final destination in ['graph', 'normal', 'source', 'split', 'journal']) {
+  // From the Journal itself: 'the Journal heading has the capture button' in
+  // journal_place_test.dart.
+  for (final destination in ['graph', 'normal', 'source', 'split']) {
     testWidgets('clock captures today from $destination', (tester) async {
       final storage = _FailingStorage();
       final vault = Vault.withStorage(storage);
@@ -3592,7 +3675,9 @@ void main() {
         home.mode = 'library';
         home.workspace.notifyListeners();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Articles'));
+        await tester.tap(find.byKey(const Key('kind-menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
         await tester.pumpAndSettle();
         expect(find.text('Shared title'), findsOneWidget);
         expect(
@@ -3897,10 +3982,7 @@ void main() {
     await tester.tap(find.byTooltip('Add to note'));
     await tester.pumpAndSettle();
 
-    final menu = find.descendant(
-      of: find.byType(AppSheet),
-      matching: find.byType(CustomScrollView),
-    );
+    final menu = find.byType(AddToNoteSheet);
     expect(menu, findsOneWidget);
     expect(find.text('Add to note'), findsOneWidget);
     expect(find.text('Insert'), findsOneWidget);
@@ -3933,10 +4015,13 @@ void main() {
       await tester.scrollUntilVisible(
         item,
         100,
-        scrollable: find.descendant(
-          of: menu,
-          matching: find.byType(Scrollable),
-        ),
+        scrollable: find
+            .descendant(
+              of: menu,
+              // The tile grids inside do not scroll by themselves.
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
       expect(item, findsOneWidget);
@@ -4055,6 +4140,8 @@ void main() {
     expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
     // Problems opens from More now; Search has no section menu.
     expect(find.byTooltip('Knowledge sections'), findsNothing);
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
     for (final shelf in ['All', 'Notes', 'Articles', 'Screenshots', 'Tasks']) {
       expect(find.byKey(ValueKey('search-kind-$shelf')), findsOneWidget);
     }
@@ -4068,8 +4155,8 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: _knowledgeScreen()));
 
-    // One tab row: the Library shelves (All first).
-    expect(find.byType(TabBar), findsOneWidget);
+    // One kind menu, starting on All.
+    expect(find.byKey(const Key('kind-menu')), findsOneWidget);
     expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

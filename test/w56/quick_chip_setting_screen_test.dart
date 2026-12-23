@@ -188,7 +188,7 @@ void main() {
     await tester.pumpAndSettle();
     await _closeSheet(tester);
     expect(controller.quickFilter, isNull);
-    expect(find.byType(RecordCard), findsNWidgets(3));
+    expect(find.byType(RecordRow), findsNWidgets(3));
   });
 
   testWidgets(
