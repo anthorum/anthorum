@@ -106,6 +106,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.20",
+  text: "Linux without a password store",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -1603,6 +1611,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.47",
   text: "Editor error \"RangeError\" on the computer: find it with the next log",
   status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FS.1",
+  text: "A simple first start",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )

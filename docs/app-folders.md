@@ -1,8 +1,8 @@
 # Where Anthorum keeps files
 
 On a computer Anthorum works like a portable app: everything lives in **one
-Anthorum folder** that the person picks on the first start (default
-`Documents/Anthorum`). Copying that folder is a full backup; putting it on
+Anthorum folder** (`Documents/Anthorum` unless the person
+changes it on the first start). Copying that folder is a full backup; putting it on
 another computer and choosing it there restores everything. Phones keep the
 system's own folders.
 
@@ -13,10 +13,22 @@ Anthorum/
   Vault/         the first vault (other vaults can live anywhere)
 ```
 
-The first-start sheet (`lib/widgets/anthorum_home_sheet.dart`, frame
-`anthorum_home`) offers Documents › Anthorum, another folder (Anthorum makes
-its `Anthorum` folder there), or an existing vault (settings still go in
-Documents › Anthorum). A new vault then asks what it is for.
+The start page (`lib/widgets/start_page.dart`, frames `start_page`,
+`start_page_desktop`, `start_existing_sheet`) is the first thing a new person
+sees, on every device:
+
+- **Start writing** makes an empty first vault and opens today's page: `Vault/`
+  in the Anthorum folder on a computer, a vault in app storage on a phone. It
+  asks nothing about vaults, folders or extensions; extensions stay off until
+  Settings › Extensions turns them on.
+- **I already use Anthorum** asks where the notes are: on another device (opens
+  Add device), in Nextcloud (opens the sign-in) or in a folder on this device
+  (a vault, or a copied Anthorum folder with its `System/`; not on iPhone).
+- On a computer one line says where everything is saved, with **Change** for
+  another place (Anthorum makes its `Anthorum` folder there).
+
+Closing a folder picker returns to the page, and nothing is written before a
+choice. A phone shows the page again when its last vault is gone.
 
 What stays outside the Anthorum folder, and why:
 
@@ -40,7 +52,7 @@ Code: `AppPaths` in `packages/anthorum_core/lib/src/app_paths.dart` (and
 `tool/app_paths.py` for the Python workers) resolves the folders;
 `lib/anthorum_home.dart` points Flutter's app-support and cache folders into
 `System`, so plugins that store files follow, and holds back app-state writes
-until the first-start choice is made: every app-support or cache path request,
+until the choice on the start page is made: every app-support or cache path request,
 the database's included, waits for it. A `System` folder that holds only
 `tylog.db` files does not count as chosen (0.43.0 opened the database early);
 `adoptPreviousSupport` then puts such an early database aside when the old
@@ -132,7 +144,7 @@ memory); `lib/folder_secrets.dart` ties the lock to the app's secure storage.
 
 | Old | New |
 |---|---|
-| OS app-support folder (`%APPDATA%\org.anthorum\Anthorum`, `~/Library/Application Support/org.anthorum.app`, `~/.local/share/org.anthorum.app`) | `System/` after the first-start choice (machine-only files stay); app-local vault paths in `vaults.json` follow |
+| OS app-support folder (`%APPDATA%\org.anthorum\Anthorum`, `~/Library/Application Support/org.anthorum.app`, `~/.local/share/org.anthorum.app`) | `System/` after the start page (machine-only files stay); app-local vault paths in `vaults.json` follow |
 | `Documents/vaults.json` | `System/vaults.json` |
 | `org.tylog.tylog` / `%APPDATA%\org.tylog\TyLog` | renamed first (`lib/legacy_data.dart`), then as above |
 | `~/.tylog/keys.json` | machine folder `keys.json` |

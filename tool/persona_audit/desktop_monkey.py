@@ -37,7 +37,7 @@ copy = desktop.TestCopy(exe, str(work / "home"), str(work / "vault"), size=(1280
 
 
 def ready():
-    """Seconds from start until the vault is open ("Opening vault..." gone and something pressable)."""
+    """Seconds from start until the vault is open ("Opening your notes..." gone and something pressable)."""
     t = time.time()
     copy.launch()
     while time.time() - t < 60:
@@ -46,7 +46,7 @@ def ready():
         except SystemExit:
             labels = []
         said = " ".join(l for l, *_ in labels)
-        if labels and "Opening vault" not in said and any(c for *_, c, _ in labels):
+        if labels and "Opening your notes" not in said and any(c for *_, c, _ in labels):
             return time.time() - t
         time.sleep(0.2)
     return None

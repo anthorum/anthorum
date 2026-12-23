@@ -1,9 +1,9 @@
 {
- "name": "First-start folder \u00b7 Light",
+ "name": "First start, notes elsewhere \u00b7 Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
- "source": "lib/widgets/anthorum_home_sheet.dart",
- "slot": 86,
+ "source": "lib/widgets/start_page.dart",
+ "slot": 76,
  "top": [],
  "body": [],
  "overlay": [
@@ -33,7 +33,7 @@
     "c": [
      {
       "t": "sheet",
-      "title": "Where should Anthorum keep everything?",
+      "title": "Where are your notes?",
       "gap": 0,
       "c": [
        {
@@ -48,21 +48,21 @@
         "c": [
          {
           "t": "tile",
-          "lead": "folder_outlined",
-          "title": "Documents \u203a Anthorum",
-          "sub": "Settings, backups and your first vault in one folder"
+          "lead": "devices_outlined",
+          "title": "On my other device",
+          "sub": "Connect the two with a code"
          },
          {
           "t": "tile",
-          "lead": "drive_folder_upload_outlined",
-          "title": "Choose another folder",
-          "sub": "Anthorum makes its folder there"
+          "lead": "cloud_outlined",
+          "title": "In Nextcloud",
+          "sub": "Sign in and download them"
          },
          {
           "t": "tile",
           "lead": "folder_open_outlined",
-          "title": "Open an existing vault",
-          "sub": "Settings still go in Documents \u203a Anthorum"
+          "title": "In a folder on this device",
+          "sub": "For example a copy or a backup"
          }
         ]
        }

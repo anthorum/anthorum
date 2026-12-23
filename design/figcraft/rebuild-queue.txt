@@ -48,6 +48,14 @@ repo_map_page_dark.json	stale
 repo_map_page_light.json	stale
 repo_map_page_note_dark.json	stale
 repo_map_page_note_light.json	stale
+start_error_reports_dark.json	missing
+start_error_reports_light.json	missing
+start_existing_sheet_dark.json	missing
+start_existing_sheet_light.json	missing
+start_page_dark.json	missing
+start_page_desktop_dark.json	missing
+start_page_desktop_light.json	missing
+start_page_light.json	missing
 sync_dashboard_paired_cloud_dark.json	missing
 sync_dashboard_paired_cloud_light.json	missing
 sync_overview_page_dark.json	stale
