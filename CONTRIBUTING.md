@@ -28,4 +28,4 @@ make test        # test-core plus the Typst package tests
 
 ## Versions
 
-`make release KIND=minor` when the release has something new, `KIND=patch` for fixes only, `KIND=major` only when TyLog is declared ready for people other than the author. Every build also adds 1 to `+N`.
+`make release KIND=minor` when the release has something new, `KIND=patch` for fixes only, `KIND=major` only when Anthorum is declared ready for people other than the author. Every build also adds 1 to `+N`.

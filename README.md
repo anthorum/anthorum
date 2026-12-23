@@ -1,6 +1,6 @@
 # Anthorum
 
-Anthorum is a local-first, Typst-first journal and research workspace for Android, macOS and Windows (a single self-updating `.exe`). Android vaults live in app storage or a user-selected folder with persisted Storage Access Framework permission; optional sync uses Nextcloud or any WebDAV server. Notes, projects, articles, tasks, dates, citations, attachments, and reports remain ordinary `.typ` files. Whole Logseq and Obsidian vaults can be migrated in-app (Settings → Import): pages, journals, tasks, wikilinks, and assets convert into native Anthorum notes. JSON carries settings, sync state, conflict records, diagnostics, rebuildable indexes, and durable revision envelopes in `_system/revisions`. Private SQLite stores note projections, revisions, annotations, and search data; successful note-file writes survive projection failures (see [save recovery](USER_MANUAL.md#backup-and-troubleshooting)). An iOS host is included for iPad testing; iOS is not yet a release platform.
+Anthorum is a local-first, Typst-first journal and research workspace for Android, macOS, Windows (a single self-updating `.exe`) and Linux. Android vaults live in app storage or a user-selected folder with persisted Storage Access Framework permission; optional sync uses Nextcloud or any WebDAV server. Notes, projects, articles, tasks, dates, citations, attachments, and reports remain ordinary `.typ` files. Whole Logseq and Obsidian vaults can be migrated in-app (Settings > Maintenance > Import vault): pages, journals, tasks, wikilinks, and assets convert into native Anthorum notes. JSON carries settings, sync state, conflict records, diagnostics, rebuildable indexes, and durable revision envelopes in `_system/revisions`. Private SQLite stores note projections, revisions, annotations, and search data; successful note-file writes survive projection failures (see [save recovery](USER_MANUAL.md#backup-and-troubleshooting)). An iOS host is included for iPad testing; iOS is not yet a release platform.
 
 Anthorum was called TyLog until version 0.41. It has a new app ID, so install it by hand once: on desktop it takes over TyLog's local data on first start (quit TyLog first); on phones it installs beside TyLog, so sync TyLog, then open the same vault folder in Anthorum and sign in to Nextcloud again. Vaults and notes are unchanged, and notes still use the `tylog` Typst package.
 
@@ -29,7 +29,7 @@ Download from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases)
 ## Features
 
 - Typed tasks: TODO / [] / /todo, status and priority commands, typed dates in English, Russian and Portuguese, repeats and editable chips.
-- Doing runs the timer; Today, Tasks, Journal, Calendar, Search and saved queries share one task row.
+- Doing runs the timer; the Agenda, Tasks, Journal, Calendar, Search and saved queries share one task row.
 - Image blocks with size, alignment and move controls; crop saves a new asset and keeps the original.
 - Optional offline semantic search uses an explicitly downloaded model; generated answers are outside the app.
 - The Journal opens on today's page, ready to write, with the older days as rows below; a day opens in place, its events behind a collapsed Agenda line.
@@ -46,17 +46,18 @@ The current version is declared in `pubspec.yaml`; changes per release are in th
 - **Read:** reading view with adjustable typography and night mode.
 - **Preview:** compiled Typst on one continuous screen-wide page, refitted on resize or rotation.
 - **Source:** edit the note's Typst source.
+- **Split:** source and output side by side.
 
-PDF export uses Settings → **PDF page size**: A4 (default), Letter, A5, or
+PDF export uses Settings > General > **PDF page size**: A4 (default), Letter, A5, or
 Legal. This applies to note sharing and report PDFs. Unmodified managed themes
 upgrade automatically; a customized `_system/theme.typ` is not overwritten
 and keeps its own layout unless adapted to the preview/export inputs.
 
 On macOS, Windows and Linux, closing the window keeps Anthorum running in the
 menu bar or tray (sync, vault watcher, AI processing); quit from the tray
-icon. Settings → **Start at login** starts it there at login, with no window.
+icon. Settings > General > **Start at login** starts it there at login, with no window.
 
-On phones, Settings → **Battery mode** (Automatic by default: with the power
+On phones, Settings > General > **Battery mode** (Automatic by default: with the power
 saver on, or at 20% or less unplugged; or Always, Never) makes the app's checks
 lighter: the index reads changed notes from their text without compiling them
 (they are compiled once battery mode ends), the split preview waits 2 s after
@@ -88,7 +89,7 @@ The complete release gates are:
 make verify
 ```
 
-Linux is compile-tested on release tags.
+Linux is built and published on release tags, like the other platforms.
 
 ## License
 

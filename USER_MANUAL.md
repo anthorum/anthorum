@@ -1,4 +1,4 @@
-# Anthorum v5 user handbook (0.20.1)
+# Anthorum user handbook
 
 ## Vault format
 
@@ -17,11 +17,11 @@ _system/export.typ
 _system/bibliography.yml
 _index/index.json
 _index/search-index.json.gz
-.tylog/settings.json
-.tylog/sync_state.json
+.anthorum/settings.json
+.anthorum/sync_state.json
 ```
 
-`_index` is rebuildable. `.tylog` contains operational state. Do not move an old vault into this layout: v5 refuses old schemas without modifying them. Create a new vault and preferably a new empty Nextcloud remote folder.
+`_index` is rebuildable. `.anthorum` contains operational state (it was `.tylog` before the rename; the app moves it once). Do not move an old vault into this layout: v5 refuses old schemas without modifying them. Create a new vault and preferably a new empty Nextcloud remote folder.
 
 ## Typst interface
 
@@ -50,29 +50,33 @@ Projects and articles are ordinary notes with `kind: "project"` or `kind: "artic
 
 ## Core and extensions
 
-A new vault shows the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
+A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
 
-A new vault asks once what it is for: Journal only, Family (family tree), Research (papers and citations), Archive (scanning paper into collections), Lab (lab loans and scanning) or Everything. Closing the question keeps Journal only. A shared family tree switches on Family tree in its own space when you open it.
+The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **I already use Anthorum** brings your notes: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
 Settings > Extensions lists everything installed in one place: the extensions as switches, then your packs (lessons, shared trees, class materials). Browse extensions, at the top of that list, shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
 
 ## Workspace
 
-Anthorum opens on Today. Today contains quick capture, due tasks, referenced dates, recent notes, backlinks, and inbox notes.
+Anthorum opens on the Journal: today's page is at the top, ready to write, and the older days follow below it, newest first. Tap a day's arrow to read it there, or its title to open its page. Under today's page a row of buttons opens what there is for the day: Agenda, Reading, Incoming and the pages that link to it.
 
-The bottom bar has Today, Journal, Library and More. In Library, tap the name below the heading (for example **Notes ▾**) to switch lists. A check marks the current list. Library remembers it when you leave and return. The buttons beside the name change the layout and display. Filter chips sit below them.
+The four main places are Journal, Library, Search and More: a bar at the bottom on a phone, a rail at the side in a wide window. ⌘K (Ctrl+K on Windows and Linux) opens Search. In Library, tap the name below the heading (for example **Notes ▾**) to switch lists. A check marks the current list. Library remembers it when you leave and return.
 
 | List | Floating button | In the ⋮ menu |
 | --- | --- | --- |
-| Notes | **New page** uses the selected kind chip | New person or place |
+| Notes | **New** opens a menu: New page (uses the selected kind chip), New person or place, New document (Research enabled) | |
 | Articles (Research enabled) | **Save link** queues a web article | Import Markdown articles |
-| Screenshots | **Import** picks a picture | |
+| Screenshots | **Import** picks pictures | |
 | Tasks | **New task** adds a task to today’s page | |
 | Calendar | **New event** starts on the selected day | |
 | Audio | **Record** starts a recording | Import file |
 | Boards | **New board** opens a whiteboard | New GitHub project board when available |
 
-To make a page from any list, open More > New page or switch to Notes. Search is part of Library: the search icon in the top bar of Today, Journal and Library opens it. Search finds notes, tasks and attachments across every shelf; the kind menu narrows results to Notes, Articles, Screenshots, Tasks or Audio, and Back returns to where you opened it. Problems opens from Settings → Maintenance. Review (suggestions) and Processing (OCR, transcription, article jobs) are in More → Views with AI helpers on; Today's Incoming sheet and the Processing badge open them anyway. Graph opens from More → Views and offers six maps: Territory, Topics, Network, Neighbourhood, Timeline and Structure. Territory packs the vault into zoomable cells — community, then tag, then note — sized by note count; zooming or tapping a cell reveals the level below, and tapping a note cell opens the note. Topics shows the 40 busiest topics. Network shows the best-connected notes and the topics that join at least two of them. Neighbourhood shows the notes around the open note. Structure shows the notes that are part of something, as a tree from the whole down to its parts. The Colour menu colours notes by Topic, Kind, Origin or Recency. The Filters sheet hides notes by origin and kind, shows or hides suggested links, and can show only unlinked notes; on Timeline it also sets the Window (7, 30, 45 or 90 days) and on Neighbourhood the Depth (1 to 3 hops). **Scope** at the top of Filters narrows every map to one Document (its folder, for example the thesis) or one mounted space, plus the notes they link with (the papers a chapter cites, the decisions that link to it); Whole vault shows everything. Map search dims what does not match and hides nothing. A view (map, colour, filters, scope, window and depth) can be saved from the views menu and applied later. Android uses bottom navigation; macOS uses a navigation rail.
+Every list works the same way. The row above it holds a view menu (Cards, Table or Board), search, quick filter chips and **Filter and group**, where you combine filters, sort, group and keep the result with **Save as view**. The chosen view is kept on this device; saved views sync. One quick chip is on at a time. Hold a card or a row for its actions (right click on a computer).
+
+More holds Graph, then Review and Processing (with AI helpers on), the entries of your extensions, Vaults and Settings. What belongs to the open page is at the top of the page: the star for favorites, and ⋮ with Linked pages, Share as PDF and Delete page… On a narrow phone the star can be in ⋮ too.
+
+Search finds notes, tasks and attachments across every shelf; the kind menu narrows results to Notes, Articles, Screenshots, Tasks or Audio, and Back returns to where you opened it. Problems opens from Settings → Maintenance. Review (suggestions) and Processing (OCR, transcription, article jobs) are in More with AI helpers on; Incoming under today's page and the Processing badge open them anyway. Graph opens from More and offers six maps: Territory, Topics, Network, Neighbourhood, Timeline and Structure. Territory packs the vault into zoomable cells — community, then tag, then note — sized by note count; zooming or tapping a cell reveals the level below, and tapping a note cell opens the note. Topics shows the 40 busiest topics. Network shows the best-connected notes and the topics that join at least two of them. Neighbourhood shows the notes around the open note. Structure shows the notes that are part of something, as a tree from the whole down to its parts. The Colour menu colours notes by Topic, Kind, Origin or Recency. The Filters sheet hides notes by origin and kind, shows or hides suggested links, and can show only unlinked notes; on Timeline it also sets the Window (7, 30, 45 or 90 days) and on Neighbourhood the Depth (1 to 3 hops). **Scope** at the top of Filters narrows every map to one Document (its folder, for example the thesis) or one mounted space, plus the notes they link with (the papers a chapter cites, the decisions that link to it); Whole vault shows everything. Map search dims what does not match and hides nothing. A view (map, colour, filters, scope, window and depth) can be saved from the views menu and applied later.
 
 **Review duplicate pages**
 
@@ -82,13 +86,13 @@ Tap **Merge 2 pages** (the count varies) to review the page to keep, the pages t
 
 Choose **Not duplicates** to hide just that set in this vault.
 
-Android and macOS are the release platforms. The included iOS host supports development checks on iPad. A physical iPad run requires selecting an Apple development team in `ios/Runner.xcworkspace`, allowing Xcode to register and provision the device, and trusting the development certificate on the iPad. An iPad simulator does not require signing.
+Android, macOS, Windows and Linux are the release platforms. The included iOS host supports development checks on iPad. A physical iPad run requires selecting an Apple development team in `ios/Runner.xcworkspace`, allowing Xcode to register and provision the device, and trusting the development certificate on the iPad. An iPad simulator does not require signing.
 
-Journal lists existing journal pages only, newest first. A day with events has one collapsed Agenda line; expand it to see the events. Events alone do not add empty days or a Coming up card.
+Below today, the Journal lists existing journal pages only. A day with events has one collapsed Agenda line; expand it to see the events. Events alone do not add empty days or a Coming up card.
 
-The title bar shows the day; tap it to open the calendar and pick another day. A back arrow returns from another day to where you were.
+The calendar button at the top of the Journal picks another day. On an opened day the title shows its date; tap it for the calendar. A back arrow returns to where you were.
 
-Journal and opened notes show clean, styled blocks by default. Tap a line or block to edit only its exact Typst source; the rest of the document stays covered. Edits autosave atomically. The top view button cycles Editor → Preview → Source → Editor; Split editor remains available for source and output together.
+Journal and opened notes show clean, styled blocks by default. Tap a line or block to edit only its exact Typst source; the rest of the document stays covered. Edits autosave atomically. The **Read or edit** button at the top chooses Edit, Read, Preview, Source, or Split for source and output together.
 
 ### Lists
 
@@ -105,7 +109,7 @@ A picked tag or link is followed by a space, so the next # or @ works right away
 
 The clock button adds a `- HH:MM` list item to today's page, above the app-written `== Reading` section, so it never joins the reading list. Finishing an article adds `- Read: <title>` there; rating adds stars, and trashing it adds 🗑 with the article's source link, so a deleted article can still be found by searching.
 
-More → New person or place creates a person, place, organization, software (an app, program or online service, like Nextcloud) or any kind you type (typed kinds are offered next time). The fields follow the kind: email for people and organizations, address for places and organizations, and a link or map URL for every kind. Links and emails are tappable in the entity card.
+Library > Notes > New > New person or place creates a person, place, organization, software (an app, program or online service, like Nextcloud) or any kind you type (typed kinds are offered next time). The fields follow the kind: email for people and organizations, address for places and organizations, and a link or map URL for every kind. Links and emails are tappable in the entity card.
 
 Graph → Timeline shows the articles you opened or finished, each joined to the day it was added, the day you last opened it, and the day you finished it (Opened and Finished filters). The Window in the Filters sheet sets how many recent days with activity it shows. On a phone it is a list, newest day first, each article on its own line with its added / opened / finished dates.
 
@@ -118,26 +122,24 @@ A search result opens the note scrolled to the first match, which is highlighted
 ### Tables
 
 Open a CSV attachment, or tap a table in a note, to see it full screen.
-Choose List or Grid to change the view.
+Choose Cards or Table to change the view.
 Search, filter chips and sort work on the whole table.
-Tap a row to open its page. Tap a field to copy it. Long-press a row to copy the whole row.
-Tables open read-only.
-The Edit switch turns on editing: dropdowns, tags, dates and checkboxes.
-With Edit on, add or delete rows and columns.
-Changes save when you leave the row. Undo reverts the last change.
+Tap the first cell of a row to open the record; tap another cell to change it in place: text, dropdowns, tags, dates and checkboxes. Long-press a row to copy it.
+In a CSV table, **New** adds a row, **Delete row** is in the opened row, and a long press on a column's name (or ⋮ > Columns…) adds, renames or deletes columns.
+Undo reverts the last change. A lock marks what the app fills in or what is read-only.
 
-Entity tables: in Library > Notes, pick a kind chip (for example, person) and tap Table. On an entity page, open Contains and tap the table icon next to a kind. Columns are the kind's fields from the kind registry, plus other fields those notes have. Title and Tags are read-only. With Edit on, a change writes only that note's field. Add row creates a new entity note. Rows are not deleted from the table; delete a note on its own page.
+Entity tables: in Library > Notes, pick a kind chip (for example, People) and tap the table icon (Open database). On an entity page, open Contains and tap the table icon next to a kind. Columns are the kind's fields from the kind registry, plus other fields those notes have. Title and Tags are read-only. A change writes only that note's field. New creates a new entity note. Rows are not deleted from the table; delete a note on its own page.
 Saving rewrites only the rows you changed.
 If the file changed on another device, choose Keep both (your version is saved as a copy), Keep editing or Discard my edits.
 New table: In this note or Data table (creates a CSV file).
-To table: select two or more lines that share a separator (`|`, Tab, `;`, `:` or `,`), then right-click › Make table (phone: selection menu or Magic › Table). Pick the separator, turn on "First line is header" if needed, and Insert; the table replaces the selected lines.
+To table: select two or more lines that share a separator (`|`, Tab, `;`, `:` or `,`), then right-click › Make table (phone: selection menu or Add to note › Table). Pick the separator, turn on "First line is header" if needed, and Insert; the table replaces the selected lines.
 Tables in articles, course packs and the thesis are read-only.
 Tables with a header row or bold text also open read-only; edit their source to change them.
 
 ## Favorites and Recent
 
-Star a note: More > This note > Add to favorites. Tap again to remove it.
-Item actions: tap a row or card to open it; ⋮ holds the rest, and long-press opens the same menu (nothing is deleted by a long-press). Entity headers keep Timeline, Board and Fill info visible; Loans, Family tree, Edit details and Calendar are in ⋮. Review cards show one main button with Skip line and Not a loan in ⋮.
+Star a note: tap the star at the top of the page (or ⋮ > Add to favorites on a narrow phone). Tap again to remove it.
+Item actions: tap a row or card to open it; ⋮ holds the rest, and long-press opens the same menu (nothing is deleted by a long-press). Entity headers keep Details and Timeline visible; Add parent, Board, Fill info, Loans, Family tree, Add picture, Edit details and Add to Google Calendar are in their menu. Review cards show one main button with Skip line and Not a loan in ⋮.
 
 Library > Notes shows a Favorites chip (starred notes, newest first) and a Recent chip (notes you opened lately).
 Favorites sync with the vault in `_system/favorites.json`.
@@ -152,7 +154,7 @@ Fold state is kept on this device only (`fold_state.json` in the app's private s
 
 ## Agenda
 
-Today's Agenda lists the day's events from all your calendars in time order: start and end time on the left, the room under the title, past events dimmed, and the event running now tinted. A dot on the thin line at the left moves through the day to show where you are. Tap an event to open it. Overdue and due tasks follow below.
+The Agenda button under today's page lists the day's events from all your calendars in time order: start and end time on the left, the room under the title, past events dimmed, and the event running now tinted. A dot on the thin line at the left moves through the day to show where you are. Tap an event to open it. Overdue and due tasks follow below.
 
 ## Tasks
 
@@ -164,7 +166,7 @@ Use `/a` for high priority, `/b` for normal, `/c` for low, or `/urgent`. `/due` 
 
 Priority, due and scheduled dates, repeat and tracked time appear beside the task. Tap a priority, date or repeat chip to change it in the same popup. Doing starts the timer; leaving Doing stops it. Starting another task returns the previous one to Todo. The running pill shows the task and elapsed time; its Stop button returns the task to Todo.
 
-Today, Tasks, Journal, Calendar, Search and saved queries use the same task row, with checkbox, long-press status menu and chips. Tap its text to open the note. The All filter includes cancelled tasks and older completed tasks.
+The Agenda, Tasks, Journal, Calendar, Search and saved queries use the same task row, with checkbox, long-press status menu and chips. Tap its text to open the note. Library > Tasks groups them by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
 
 ### Lab loans
 
@@ -176,7 +178,7 @@ Outside a task, `/` also offers the commands of your extensions, each with a lin
 
 ### Digitisation: scan paper into collections
 
-Switch on Settings > Extensions > Digitisation, best in a vault of its own (for example "Archive"), paired with the lab PC on the Devices page, so the photos travel by P2P and never through a cloud. More > Digitisation lists your collections; + makes one (Loan forms, read field by field on the PC, or Any paper). In a collection, the scanner button opens the camera: the page outline is found live and the page is taken when it holds still (the capture button at the top picks By hand, Auto capture, or Hands-free; the big button takes it by hand). Hands-free is for a phone on a stand: after a page is taken, the check screen saves it by itself after 3 or 5 seconds while you change the sheet; touch the screen to stop the countdown and fix the corners. The magnifier at the top steps the zoom (1×, 2×, 3×); on a phone with a telephoto lens the phone moves to that lens at its optical level, so you can hold it higher, out of its own shadow. Check the corners, drag one if it is off, then save; the next page follows. On a desktop, Import photos does the same with photo files. Each scan keeps the photo as taken and the flat colour page. The contrast button shows a black-and-white view with stronger contrast, only for reading and print. A scan reads "Waiting for the reader" until the PC has read it, then "Read, check it": open it, fix the fields (one item per line, `2 × Arduino`), and mark it reviewed, or skip it (not a form, duplicate, unreadable). Check next opens the first scan to check, and Mark reviewed or Skip moves on to the next one. The top of a collection counts its scans by state and, for loan forms, how often the reader was right: a field you change shows Corrected and is counted. On a wide window the page sits on the left at full height and the fields on the right; zoom the page with the mouse wheel, a pinch or a double click. The button on the page puts it above the text instead (and back), and the line between them drags to give the page more or less room; this device remembers both, for screenshots too. The arrows at the top (or Alt+Left and Alt+Right) move to the previous or next scan without marking anything. The buttons on the page fit it (page, width, height, 100%, the written part only, or centred), turn it a quarter, and pin the view so the next scan opens with the same zoom, crop and turn; while zoomed, a small copy in the corner shows where you are, and a tap there moves you. Keys: Alt+0, W, H, 1, T, C for the fits, Alt+R turn, Alt+P pin, Alt+B black and white. Each scan shows when its photo was taken. The PC sends reviewed scans to the lab archive as text. Another paper form gets its own collection: scan the empty form first, and the PC drafts the form's fields from it; the collection then shows that scan as "Empty form", and review shows one input per field (a list, such as equipment, takes one item per line). Table opens the collection as a table (one row per form, a column per field) to sort, filter and group.
+Switch on Settings > Extensions > Digitisation, best in a vault of its own (for example "Archive"), paired with the lab PC on the Devices page, so the photos travel by P2P and never through a cloud. More > Digitisation lists your collections; + makes one (Loan forms, read field by field on the PC, or Any paper). In a collection, the scanner button opens the camera: the page outline is found live and the page is taken when it holds still (the capture button at the top picks By hand, Auto capture, or Hands-free; the big button takes it by hand). Hands-free is for a phone on a stand: after a page is taken, the check screen saves it by itself after 3 or 5 seconds while you change the sheet; touch the screen to stop the countdown and fix the corners. The magnifier at the top steps the zoom (1×, 2×, 3×); on a phone with a telephoto lens the phone moves to that lens at its optical level, so you can hold it higher, out of its own shadow. Check the corners, drag one if it is off, then save; the next page follows. On a desktop, Import photos does the same with photo files. Each scan keeps the photo as taken and the flat colour page. The contrast button shows a black-and-white view with stronger contrast, only for reading and print. A scan reads "Waiting for the reader" until the PC has read it, then "Read, check it": open it, fix the fields (one item per line, `2 × Arduino`), and mark it reviewed, or skip it (not a form, duplicate, unreadable). Check next opens the first scan to check, and Mark reviewed or Skip moves on to the next one. The top of a collection counts its scans by state and, for loan forms, how often the reader was right: a field you change shows Corrected and is counted. On a wide window the page sits on the left at full height and the fields on the right; zoom the page with the mouse wheel, a pinch or a double click. The button on the page puts it above the text instead (and back), and the line between them drags to give the page more or less room; this device remembers both, for screenshots too. The arrows at the top (or Alt+Left and Alt+Right) move to the previous or next scan without marking anything. The buttons on the page fit it (page, width, height, 100%, the written part only, or centred), turn it a quarter, and pin the view so the next scan opens with the same zoom, crop and turn; while zoomed, a small copy in the corner shows where you are, and a tap there moves you. Keys: Alt+0, W, H, 1, T, C for the fits, Alt+R turn, Alt+P pin, Alt+B black and white. Each scan shows when its photo was taken. The PC sends reviewed scans to the lab archive as text. Another paper form gets its own collection: scan the empty form first, and the PC drafts the form's fields from it; the collection then shows that scan as "Empty form", and review shows one input per field (a list, such as equipment, takes one item per line). The collection is a list like those in Library: cards, a table (one row per form, a column per field) or a board, with chips such as To check and Reviewed, search, Filter and group, and saved views.
 
 For GitHub issues, name the project and pick `/bug` or `/featurerequest` (`/feature` for short): `Anthorum /bug crash when saving a table` becomes `Anthorum @fixit crash when saving a table`, an issue card on Anthorum's board that Send to GitHub files with the `bug` label (`enhancement` for feature requests).
 
@@ -202,11 +204,11 @@ Install `anthorum-android.apk` from the latest release once. After that Anthorum
 
 ## Import a Logseq or Obsidian vault
 
-Settings → "Import Logseq/Obsidian vault" converts a whole vault folder into Anthorum notes. The dialect is auto-detected (`.obsidian/` → Obsidian, `logseq/` or `journals/` → Logseq; otherwise Anthorum asks). Pages become `notes/`, journals become `daily/YYYY/MM/`, Logseq TODO bullets become real Anthorum tasks, wikilinks become note references (`[[Target|Alias]]` keeps the alias as display text), and referenced images/files are copied into `assets/logseq/` or `assets/obsidian/`. A report lists conversions, skipped empty files, copied assets, and unresolved links — those become create-on-tap targets. On Android, pick the source folder when prompted; access is one-shot and not retained.
+Settings > Maintenance > Import vault converts a whole vault folder into Anthorum notes. The dialect is auto-detected (`.obsidian/` → Obsidian, `logseq/` or `journals/` → Logseq; otherwise Anthorum asks). Pages become `notes/`, journals become `daily/YYYY/MM/`, Logseq TODO bullets become real Anthorum tasks, wikilinks become note references (`[[Target|Alias]]` keeps the alias as display text), and referenced images/files are copied into `assets/logseq/` or `assets/obsidian/`. A report lists conversions, skipped empty files, copied assets, and unresolved links — those become create-on-tap targets. On Android, pick the source folder when prompted; access is one-shot and not retained.
 
-## Magic
+## Add to note
 
-The persistent Magic button and `/` palette can insert or transform:
+The **Add to note** button and the `/` palette can insert or transform (every choice shows at once: tiles on a phone, a list with search on a large window):
 
 - note link/create, tag, task, date, and project
 - citation and attachment
@@ -223,7 +225,7 @@ A Typst project is a folder listed in `_system/settings/typst-projects.json` (fo
 
 **Group work.** Vaults → **New group space** starts a vault you edit together with classmates. Open **Shares** there to **Invite** someone (the whole space as a file to send them any way you like) and to **Send changes** after you edit. When a classmate sends you their changes, open the file with Vaults → **Open shared file**: each change is applied once, even if it reaches you twice. If you both changed the same file, both versions are kept; Shares lists them under **Kept both**, where you keep yours or take theirs.
 
-Each project entry is a **Document** you hand in. It can name its citation style (`apa` is APA 7) and bibliography, which the build hands to the template, so `main.typ` no longer needs to hard-code them. A **Final** build checks that every `@key` you cite has a bibliography entry and tells you which ones are missing. Templates live in the vault's `templates/` folder (for example `templates/iade/`), one folder per template with a `template.json`. **More → New document** (with the Research extension on) lists them, including templates that extensions ship. Pick one and name the document: Anthorum copies the template into `projects/<name>/`, registers it as a Document and opens its main file.
+Each project entry is a **Document** you hand in. It can name its citation style (`apa` is APA 7) and bibliography, which the build hands to the template, so `main.typ` no longer needs to hard-code them. A **Final** build checks that every `@key` you cite has a bibliography entry and tells you which ones are missing. Templates live in the vault's `templates/` folder (for example `templates/iade/`), one folder per template with a `template.json`. **Library > Notes > New > New document** (with the Research extension on) lists them, including templates that extensions ship. Pick one and name the document: Anthorum copies the template into `projects/<name>/`, registers it as a Document and opens its main file.
 
 Each bibliography entry has a paper page (kind **Paper**) with the PDF attached and the **My thoughts** and **Marked passages** sections. Notes that link to the paper show above it as **Thoughts elsewhere**.
 
@@ -235,7 +237,7 @@ Tapping `@key` or `#cite(<key>)` opens the paper page with that citekey, or offe
 
 **Draft note** is offered through **Add to note** in a chapter: it inserts `#draft[...]` and the template import it needs, shows as a chip that you tap to edit, and stays hidden in the final build.
 
-In a chapter or the main file, **More → Document** shows the Document: its deadline and days left, the word count, the chapters in the order the main file includes them (with each chapter's words; a file under `chapters/` the main file does not include yet is listed last), and an **Inbox** of lines from your daily pages tagged with the Document's name or folder (`#thesis`), newest day first. Tap a chapter or an Inbox line to open it. **Build PDF** there builds the whole thesis as **Draft** (draft notes shown) or **Final** (hidden), writing `outputs/thesis/thesis-draft.pdf` or `outputs/thesis/thesis-final.pdf` and opening it.
+In a chapter or the main file, **⋮ > Document** at the top of the page shows the Document: its deadline and days left, the word count, the chapters in the order the main file includes them (with each chapter's words; a file under `chapters/` the main file does not include yet is listed last), and an **Inbox** of lines from your daily pages tagged with the Document's name or folder (`#thesis`), newest day first. Tap a chapter or an Inbox line to open it. **Build PDF** there builds the whole thesis as **Draft** (draft notes shown) or **Final** (hidden), writing `outputs/thesis/thesis-draft.pdf` or `outputs/thesis/thesis-final.pdf` and opening it.
 
 ## Review: highlight, comment, tag, entity
 
@@ -294,7 +296,7 @@ Choose Anthorum under Settings > Apps > Default apps > Digital assistant app, th
 
 Settings > AI > Screenshots (OCR) sets when screenshots are read: only when you ask, right after a screenshot is added, or every day at a set time. The setting syncs, so you can change it on any device; the Mac running the OCR scripts applies it within a minute (a phone shows "Runs on your Mac; changes apply there after sync"). A Mac that runs both the on-the-fly watcher and the daily catch-up shows "On schedule".
 
-**Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. Today shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
+**Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. The Agenda shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
 
 On the Mac, choose the folder that holds the scripts (default `~/Nextcloud/InstantUpload/Screenshots`); this setting stays on that Mac. `uv` is found in Homebrew, `/usr/local/bin`, `~/.local/bin` or `~/.cargo/bin`. The status line shows the last run and the pipeline's health, or "Screenshot scripts not found in <folder>".
 
@@ -316,23 +318,23 @@ Desktop-managed Nextcloud folders continue to work. Embedded sync is configured 
 - **Nextcloud:** server URL, then browser sign-in (or login and an app password), and the remote folder.
 - **WebDAV (any server):** the full WebDAV URL of the vault folder, a login and a password (for example Synology, a Hetzner Storage Box, or `rclone serve webdav`). The URL must use https (plain http only for the same machine). Large files are sent in one upload, and every sync lists the whole folder, because plain WebDAV servers do not mark parent folders as changed.
 
-On first launch, Android requires a user-selected device folder and retains access through Android's Storage Access Framework. The selected folder is the authoritative vault and remains outside Anthorum's private app container. Existing private vaults are copied and hash-verified before switching; the original is retained as a recovery backup. Nextcloud setup also asks for the remote folder, and nested paths such as `Research/TyLog` are created one segment at a time. Server, login, password, and folder drafts are saved in Anthorum's private app storage as they are entered, so switching to a password manager does not clear the form.
+On Android a new vault is made in app storage. A vault can also live in a folder you pick (Vaults > Add or create vault > External folder, slower); Anthorum keeps access to it through Android's Storage Access Framework, and that folder is then the vault itself. Nextcloud setup also asks for the remote folder, and nested paths such as `Research/TyLog` are created one segment at a time. Server, login, password, and folder drafts are saved in Anthorum's private app storage as they are entered, so switching to a password manager does not clear the form.
 
-Anthorum syncs durable v5 roots: `daily`, `notes`, `projects`, `articles`, `assets`, `outputs`, `scans` and `collections` (Digitisation), and `_system` (which includes saved searches in `_system/saved-searches.json`). It excludes `_index`, `.tylog` operational state, temporary files, and conflict snapshots. Autosave completes before sync. Since 0.12.1, typing during an upload does not create a conflict against this device's own earlier revision. Checksums, conditional uploads/deletions, atomic transfers, polling, and repair are retained.
+Anthorum syncs durable v5 roots: `daily`, `notes`, `projects`, `articles`, `assets`, `outputs`, `scans` and `collections` (Digitisation), and `_system` (which includes saved searches in `_system/saved-searches.json`). It excludes `_index`, `.anthorum` operational state, temporary files, and conflict snapshots. Autosave completes before sync. Since 0.12.1, typing during an upload does not create a conflict against this device's own earlier revision. Checksums, conditional uploads/deletions, atomic transfers, polling, and repair are retained.
 
-Uploads count as confirmed only after the server lists the file again. A missing unconfirmed upload is retried, and incomplete folder listings are rejected. Before sync replaces or deletes unconfirmed local content, it keeps a local copy under `.tylog/undo/sync-…`, except system files and revision records. Sync copies are kept for 30 days and are not synced.
+Uploads count as confirmed only after the server lists the file again. A missing unconfirmed upload is retried, and incomplete folder listings are rejected. Before sync replaces or deletes unconfirmed local content, it keeps a local copy under `.anthorum/undo/sync-…`, except system files and revision records. Sync copies are kept for 30 days and are not synced.
 
 The Sync dashboard shows the complete bounded diagnostic log, transfer/deletion totals, storage access, and unresolved conflicts. A text conflict shows the page in order, with the lines only one copy has as ticked blocks: Keep both saves everything, untick a block to leave it out, or choose Edit the text myself. When both devices changed the same title, date or task, this device's value is used and the other one stays right below it as a comment (`// title: "…" (from Nextcloud)`), and a result that would not open as a page is not saved. Binary and delete-versus-edit conflicts ask which side to keep and say what is lost. Sync never overwrites a version whose remote ETag changed during resolution.
 
 On Windows, files whose names Windows cannot use are skipped on this computer and listed on the Sync screen; they stay on the server.
 
-Settings > Devices is the sync dashboard. The card on top is the activity area: what syncs right now with its progress (for example "Family tree · Syncing 40/113"), any failure, this device's name, and how many paired devices are online. Below it, a phone shows a Devices / Vaults switch with one card per row; a computer or tablet in landscape shows devices and vaults side by side as card grids. A device card says whether the device is online now and how ("on this network", "direct" over the internet, "via relay" through a server), or when it last synced, plus its tags and the vaults it gets. A vault card says whether it syncs now, when it last synced, and with which devices. Tap a card to open it. A device's page lists the vaults it gets and does not get, and has Sync now (open vault), Give a vault, Rename (only on this device), Pause syncing (in every vault, until you resume), Remove device (unpairs it everywhere, after a confirmation) and its tags such as "family". A vault's page lists its devices, Add device (open vault) and Pause syncing for that vault. The + button at the top (Add device) opens pairing for the open vault: show or scan a one-time code. Every vault with paired devices syncs while Anthorum runs on both devices, whether the vault is open or not: closed vaults sync every 2 minutes on a computer and every 5 minutes on a phone or tablet (only while Anthorum is in front), and the index of a closed vault catches up when you open it. No internet is needed when both devices are on the same router (for example the PC on a cable and the phone on Wi-Fi): pairing uses the code, and afterwards the devices find each other on the network by themselves. To give a vault to a whole group, pick its tag in the row above the cards and tap Give a vault to it: each tagged device that is already paired in some vault gets an offer over that pairing (no new code), shown as a card on that device; Accept adds the vault in app storage and starts syncing it, Decline adds nothing.
+Settings > Devices and backup > Devices is the sync dashboard. The card on top is the activity area: what syncs right now with its progress (for example "Family tree · Syncing 40/113"), any failure, this device's name, and how many paired devices are online. Below it, a phone shows a Devices / Vaults switch with one card per row; a computer or tablet in landscape shows devices and vaults side by side as card grids. A device card says whether the device is online now and how ("on this network", "direct" over the internet, "via relay" through a server), or when it last synced, plus its tags and the vaults it gets. A vault card says whether it syncs now, when it last synced, and with which devices. Tap a card to open it. A device's page lists the vaults it gets and does not get, and has Sync now (open vault), Give a vault, Rename (only on this device), Pause syncing (in every vault, until you resume), Remove device (unpairs it everywhere, after a confirmation) and its tags such as "family". A vault's page lists its devices, Add device (open vault) and Pause syncing for that vault. The + button at the top (Add device) opens pairing for the open vault: it shows a one-time QR code at once, with a button to scan the other device's code and **Type or paste a code** for the rest. Every vault with paired devices syncs while Anthorum runs on both devices, whether the vault is open or not: closed vaults sync every 2 minutes on a computer and every 5 minutes on a phone or tablet (only while Anthorum is in front), and the index of a closed vault catches up when you open it. No internet is needed when both devices are on the same router (for example the PC on a cable and the phone on Wi-Fi): pairing uses the code, and afterwards the devices find each other on the network by themselves. To give a vault to a whole group, pick its tag in the row above the cards and tap Give a vault to it: each tagged device that is already paired in some vault gets an offer over that pairing (no new code), shown as a card on that device; Accept adds the vault in app storage and starts syncing it, Decline adds nothing.
 
 ## Backup and troubleshooting
 
 Back up the complete vault, including durable `_system/revisions` envelopes. Note content remains authoritative in Typst files; private SQLite also stores annotations, revisions, and projections. Use portable export for database-owned records. `_index` can be deleted and rebuilt.
 
-If text looks lost, back up the vault and `.tylog/undo` before further edits or sync. Check the note in Source, then inspect the local undo copies and Sync dashboard conflicts. Sync copies keep the original vault path under `.tylog/undo/sync-…`; copy recovered text into the note after reviewing it. Headerless journal pages are repaired with their text kept and an undo copy taken first. These copies are a safety net, not a complete version history.
+If text looks lost, back up the vault and `.anthorum/undo` before further edits or sync. Check the note in Source, then inspect the local undo copies and Sync dashboard conflicts. Sync copies keep the original vault path under `.anthorum/undo/sync-…`; copy recovered text into the note after reviewing it. Headerless journal pages are repaired with their text kept and an undo copy taken first. These copies are a safety net, not a complete version history.
 
 A failed database/index save leaves your note file on disk and reports an error; retry the save or rebuild the index. If metadata, search, or backlinks appear stale, choose Rebuild index. A damaged search index file in `_index` is detected, deleted and rebuilt on its own. If Preview fails, switch to Source and fix the reported Typst range. If folder permission is revoked, reselect the vault when prompted. If sync fails, open the Sync dashboard, inspect the failed stage, and verify HTTPS, credentials, and remote folder permissions.
 

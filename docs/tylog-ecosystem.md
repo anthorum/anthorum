@@ -90,35 +90,21 @@ indexing, sync and conflicts, search, validation, and task reconciliation.
 and view state. No additional state-management package or speculative service
 layer is involved.
 
-## Repository CLI
+## Command line
 
-The first CLI is intentionally repository-local. Run it from the core package:
+The desktop app installs the CLI as the terminal command `anthorum`
+([app folders](app-folders.md)); a separate download is on GitHub Releases
+([MCP server](mcp.md), Install without the repo). Every command with its
+options is in [commands.md](commands.md), also at
+[anthorum.org/commands](https://anthorum.org/commands/). From a checkout, run
+it from the core package:
 
 ```sh
 cd packages/anthorum_core
-dart run bin/anthorum.dart mcp <vault>
-dart run bin/anthorum.dart init [vault=.]
-dart run bin/anthorum.dart import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
-dart run bin/anthorum.dart index [vault=.] [--force]
-dart run bin/anthorum.dart cluster <vault>
-dart run bin/anthorum.dart doctor [vault=.]
-dart run bin/anthorum.dart vault-health <vault>
-dart run bin/anthorum.dart dedupe <vault> [--apply]
-dart run bin/anthorum.dart migrate-mentions <vault> [--apply]
-dart run bin/anthorum.dart repair-merges <vault> [--apply] [--only PATH]
-dart run bin/anthorum.dart export <file.typ> [output.pdf]
-dart run bin/anthorum.dart show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
-dart run bin/anthorum.dart lsp [--stdio] [--syntax-only]
-dart run bin/anthorum.dart preview <file.typ> [--port N] [--no-open]
-dart run bin/anthorum.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
-dart run bin/anthorum.dart pack-validate <file.tylogpack>
-dart run bin/anthorum.dart eval-links --vault <dir> --gold <file.jsonl> [--ontology]
-dart run bin/anthorum.dart eval-links --vault <dir> --sample N --out <file.jsonl>
-dart run bin/anthorum.dart export-domain --vault <dir> --id <domain|core> --out <dir> [--class <kind>]
-dart run bin/anthorum.dart slm-readiness --vault <dir>
+dart run bin/anthorum.dart --help
 ```
 
-`bin/anthorum.dart --help` prints the authoritative list (`_usage`). It and
+`anthorum --help` prints the authoritative list. It and
 `init` also point to the [tylog Typst package](https://typst.app/universe/package/tylog):
 vault notes keep importing the vendored facade (offline compile, vault
 theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
@@ -149,8 +135,7 @@ theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
   by default.
 
 `index` and `doctor` fall back safely when a document fails to compile. A
-missing Typst executable is reported as a clear operational error. Standalone
-CLI packaging is deferred until this interface has proven stable.
+missing Typst executable is reported as a clear operational error.
 
 ## Verification
 
@@ -174,8 +159,7 @@ including both release builds.
 
 Private SQLite projections, annotations, and durable revision envelopes already ship; note-file authority and projection retry are described in [PLAN](../PLAN.md#persistence-and-retrieval).
 
-Package registry support in the embedded runtime, app relocation,
-filesystem watchers, servers, plugins, and other P2 platform work are
-deliberately deferred. (A scoped Rust core does ship today:
+Code plugins are deliberately left out; extensions are data packs
+([extension packs](extension-packs.md)). (A scoped Rust core does ship today:
 `anthorum_import_core` handles import conversion behind the `typst_flutter`
 bridge; indexing and validation remain Dart in `anthorum_core`.)
