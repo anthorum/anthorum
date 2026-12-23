@@ -247,11 +247,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
     late final Future<void> operation;
-    operation = wait.then((_) {
+    operation = wait.then((_) async {
       final mount = _pushMountFor(path);
-      return mount == null
+      await (mount == null
           ? _writeNote(opened, path, value)
-          : _withMountLock(mount.id, () => _writeNote(opened, path, value));
+          : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
+      if (identical(vault, opened)) recentWrites.add(path, value);
     });
     _noteWrites[path] = operation;
     unawaited(

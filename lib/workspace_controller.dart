@@ -55,6 +55,7 @@ import 'github/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'olt/olt_client.dart';
+import 'retrieval/recent_writes.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show ShareSpaceRecord, isSharedPath, readShareSpace;
 import 'package:anthorum_core/anthorum_core.dart'
@@ -602,6 +603,9 @@ class WorkspaceController extends ChangeNotifier {
   PkmsSearchIndex searchIndex = PkmsSearchIndex.empty();
   bool searchReady = false;
   int searchRevision = 0;
+
+  /// What was written since the last scan, so Search finds it at once.
+  final recentWrites = RecentWrites();
   PkmsValidationReport? validation;
   SyncResult? lastSync;
   List<SyncConflict> syncConflicts = const [];

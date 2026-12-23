@@ -4,6 +4,28 @@ import 'package:anthorum/retrieval/hybrid_search.dart';
 import 'package:anthorum_core/search_index.dart';
 
 void main() {
+  test('names that hold the words come before long journal days', () {
+    PkmsSearchResult r(String id, String title, int score) => PkmsSearchResult(
+      id: id,
+      path: '$id.typ',
+      title: title,
+      kind: 'note',
+      tags: const [],
+      score: score,
+    );
+    final article = r('articles/tips', 'Winter garden tips', 2);
+    final other = r('notes/other', 'The garden in winter', 1);
+    final fresh = r('daily/today', '2026-10-22', 0);
+    final merged = mergeKeywordResults(
+      [for (var i = 0; i < 40; i++) r('daily/$i', 'Day $i', 50 - i)],
+      [article, other],
+      recent: [fresh],
+      query: 'Winter garden',
+    );
+    expect(merged.take(3), [article, other, fresh]);
+    expect(merged.length, 43);
+  });
+
   test('resolves a long locator and title without splitting semicolons', () {
     const path = 'articles/long;title.typ';
     expect(

@@ -141,29 +141,51 @@ List<PkmsSearchResult> mergeHybridSearchResults({
   // within each group.
   final needle = query.trim().toLowerCase();
   if (needle.isEmpty) return List.unmodifiable(merged.take(limit));
-  int group(PkmsSearchResult r) {
-    final title = r.title.toLowerCase();
-    if (title == needle ||
-        r.id.toLowerCase() == needle ||
-        r.matchedAlias?.toLowerCase() == needle) {
-      return 0;
-    }
-    if (title.startsWith(needle)) return 1;
-    if (title.contains(needle)) return 2;
-    return 3;
-  }
-
   return List.unmodifiable(
     [
-      for (var g = 0; g < 4; g++) ...merged.where((r) => group(r) == g),
+      for (var g = 0; g < 4; g++)
+        ...merged.where((r) => _nameGroup(r, needle) == g),
     ].take(limit),
   );
 }
 
-/// The SQLite projection can lag synced files; keep live-vault keyword hits.
+/// How well the name of [r] fits [needle] (lower case): 0 the name itself,
+/// 1 begins with it, 2 holds it or all its words, 3 found in the text only.
+int _nameGroup(PkmsSearchResult r, String needle) {
+  final title = r.title.toLowerCase();
+  if (title == needle ||
+      r.id.toLowerCase() == needle ||
+      r.matchedAlias?.toLowerCase() == needle) {
+    return 0;
+  }
+  if (title.startsWith(needle)) return 1;
+  return needle.split(RegExp(r'\s+')).every(title.contains) ? 2 : 3;
+}
+
+/// The SQLite projection can lag synced files; keep live-vault keyword hits,
+/// and [recent] ones: pages written since the last scan.
+///
+/// Names that match [query] go first. The scores of the two lists count
+/// different things (a rank, words in the text), so ordering by them alone
+/// put long journal days above the page named like the query.
 List<PkmsSearchResult> mergeKeywordResults(
   Iterable<PkmsSearchResult> projected,
-  Iterable<PkmsSearchResult> live,
-) => {
-  for (final hit in [...projected, ...live]) hit.path: hit,
-}.values.toList()..sort((a, b) => b.score.compareTo(a.score));
+  Iterable<PkmsSearchResult> live, {
+  Iterable<PkmsSearchResult> recent = const [],
+  String query = '',
+}) {
+  final byPath = {
+    for (final hit in [...projected, ...live]) hit.path: hit,
+  };
+  final fresh = [for (final hit in recent) byPath.remove(hit.path) ?? hit];
+  final merged = [
+    ...fresh,
+    ...byPath.values.toList()..sort((a, b) => b.score.compareTo(a.score)),
+  ];
+  final needle = query.trim().toLowerCase();
+  if (needle.isEmpty) return merged;
+  return [
+    for (var g = 0; g < 4; g++)
+      ...merged.where((r) => _nameGroup(r, needle) == g),
+  ];
+}
