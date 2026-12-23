@@ -403,7 +403,10 @@ class ButtonWalk {
           page.done[step] = 'earlier run';
           continue;
         }
-        final before = _results[(t.name, how)] ?? const <String>[];
+        // Without a name nobody can tell whether it is the same button.
+        final before = t.label.isEmpty
+            ? const <String>[]
+            : _results[(t.name, how)] ?? const <String>[];
         if (!repeats && before.length >= 2 && before.last == before.first) {
           page.done[step] = 'same as elsewhere';
           continue;
