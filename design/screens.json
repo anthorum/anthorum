@@ -836,6 +836,18 @@
       "status": "covered",
       "test": "test/design/sync_frames_test.dart"
     },
+    "sync_conflict_deleted": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_resolve_all_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "page_changed_dialog": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
     "incoming_topic_changes": {
       "status": "covered",
       "test": "test/design/incoming_topic_frames_test.dart"
@@ -1348,7 +1360,7 @@
     }
   },
   "baseline": {
-    "covered": 157,
+    "covered": 160,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1391,8 +1403,11 @@
       "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
       "sync_devices_page": "1b7c599fdbdbcaafe17507e71d6b1e112882a4aa57d6c4b8c5473c40a10c4c5c",
-      "sync_conflict_resolve": "b82e08c8b76d4f260781ae8db4c73b235d5231aa08cb07e8ae39f71f4805bd89",
-      "sync_conflict_resolve_peer": "480d184417bd357cd14eb8f86b9093996a106a05df2859e1772aadbeaa8aed9b",
+      "sync_conflict_resolve": "d566ab8fee73cb08de8e9076056dce5e3a9cf2e3626150bcff323bed3394257f",
+      "sync_conflict_resolve_peer": "574262f77bcc11a8069535a6b36c0fa9a88a275d02b83f900ba5d91e1bb0b18c",
+      "sync_conflict_deleted": "c54f61a1d2cee2a3e07e50f7dbfa38b49a503834dd2d8faf27e6e01cb4533cff",
+      "sync_resolve_all_sheet": "750ff2f20fa8d12d37b3b1f5cc1aba81724e3e48ea50e7b9968d6af4025ee7ff",
+      "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0",
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
       "incoming_new_page_type": "c96d3ce7d3e17e0c0450d8194d9c6edfcf4c8d3458505c52ab0703198b2fe58e",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",

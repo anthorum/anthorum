@@ -307,6 +307,54 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('resolve all lists its files and offers a review first', (
+    tester,
+  ) async {
+    SyncConflictResolution? applied;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => _data(
+            syncing: false,
+            conflicts: [
+              for (final name in 'ABCDEFG'.split(''))
+                _conflict('notes/$name.typ'),
+            ],
+          ),
+          onSync: () async {},
+          onConfigure: () async => true,
+          onResolve: (_) async {},
+          onResolveAll: (choice) async => applied = choice,
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Resolve all 7'));
+    await tester.pumpAndSettle();
+
+    for (final name in 'ABCDE'.split('')) {
+      expect(find.textContaining('$name · '), findsOneWidget);
+    }
+    expect(find.textContaining('F · '), findsNothing);
+    expect(find.text('and 2 more'), findsOneWidget);
+    expect(find.text('What was changed on Nextcloud is lost'), findsOneWidget);
+    expect(
+      find.text('What was changed on this device is lost'),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text('Review one by one')).dy,
+      lessThan(tester.getTopLeft(find.text("Keep this device's version")).dy),
+    );
+
+    await tester.tap(find.text('Review one by one'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resolve 7 conflicts'), findsNothing);
+    expect(applied, isNull);
+  });
+
   testWidgets('a bulk resolve marks every row it covers', (tester) async {
     // A batch is N network writes. Without this the whole list sits unchanged
     // for all of them - the same "dead button" the single-row case had.

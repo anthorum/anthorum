@@ -292,51 +292,27 @@ extension _SyncFlow on _HomeScreenState {
           ? null
           : await v.storage.readBytes(conflict.remoteSnapshot!),
     );
-    final localText = conflict.isText && localBytes != null
-        ? utf8.decode(localBytes, allowMalformed: true)
-        : null;
-    final remoteText = conflict.isText && remoteBytes != null
-        ? utf8.decode(remoteBytes, allowMalformed: true)
-        : null;
     if (!mounted) return;
-    final shape = conflictShape(local: localText, remote: remoteText);
-    // Null preselects nothing, forcing an explicit choice wherever a default
-    // could discard the other side. See defaultResolution.
-    final selected = ValueNotifier<SyncConflictResolution?>(
-      defaultResolution(shape),
-    );
-    // The editor starts on the preselected side, so it shows what a save keeps.
-    final merged = TextEditingController(
-      text:
-          (selected.value == SyncConflictResolution.keepRemote
-              ? remoteText
-              : localText) ??
-          '',
-    );
-    final save = await showDialog<bool>(
+    final decision = await showDialog<ConflictDecision>(
       context: context,
       builder: (context) => SyncConflictDialog(
         path: conflict.path,
-        shape: shape,
-        selected: selected,
-        merged: merged,
-        localText: localText,
-        remoteText: remoteText,
+        localText: conflict.isText ? conflictText(localBytes) : null,
+        remoteText: conflict.isText ? conflictText(remoteBytes) : null,
         localBytes: localBytes?.length,
         remoteBytes: remoteBytes?.length,
         remoteExists: conflict.remoteExists,
+        localTime: conflict.localModified,
+        remoteTime: conflict.remoteModified,
         remoteName: _conflictRemoteName(conflict.peerId),
       ),
     );
-    final resolution = selected.value;
-    if (save == true && resolution != null) {
+    if (decision != null) {
       try {
         await workspace.resolveConflict(
           conflict,
-          resolution,
-          mergedText: resolution == SyncConflictResolution.merge
-              ? merged.text
-              : null,
+          decision.resolution,
+          mergedText: decision.text,
         );
       } catch (error) {
         if (mounted) _rebuild(() => syncError = friendlySyncError(error));
@@ -362,11 +338,11 @@ extension _SyncFlow on _HomeScreenState {
         ? await appLogFile.readAsString()
         : 'No app errors recorded.\n';
     final text = redactHomePaths(
-        'Anthorum ${await appVersion()}\n'
-        'Platform: ${Platform.operatingSystem}\n'
-        '$state== sync_trace.jsonl\n$trace\n== app_log.jsonl\n$appLog',
-        Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'],
-      );
+      'Anthorum ${await appVersion()}\n'
+      'Platform: ${Platform.operatingSystem}\n'
+      '$state== sync_trace.jsonl\n$trace\n== app_log.jsonl\n$appLog',
+      Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'],
+    );
     if (!mounted) return;
     // A phone clipboard cannot carry half a megabyte usefully (#45).
     final box = context.findRenderObject() as RenderBox?;

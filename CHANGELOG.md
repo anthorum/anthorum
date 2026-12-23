@@ -26,6 +26,9 @@ their history is in the commit log and the GitHub release notes.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
 - Tasks are grouped by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
 - Audio: Import and Record are under the + button.
+- Sync conflicts: when a page changed in two places, one screen shows it in order with the lines only one copy has. Everything is kept unless you untick it, and "Keep both" saves the lines of both. When one side was deleted, or the file is not text, each choice says what is lost.
+- Sync conflicts: "Resolve all" lists the files it covers and offers "Review one by one" first.
+- Tables: when the file changed on another device, the choices are "Keep both", "Keep editing" and "Discard my edits".
 - A screenshot suggestion with a date but no time becomes an all-day event in the calendar instead of a task in the screenshot's page.
 
 ### Fixed

@@ -153,7 +153,8 @@
     ],
     "SyncConflictDialog": [
       "sync_conflict_resolve",
-      "sync_conflict_resolve_peer"
+      "sync_conflict_resolve_peer",
+      "sync_conflict_deleted"
     ],
     "SyncStoragePage": [
       "settings_sync_storage"
@@ -234,7 +235,8 @@
     ],
     "SyncDashboardScreen": [
       "sync_dashboard_page",
-      "sync_dashboard_paired_cloud"
+      "sync_dashboard_paired_cloud",
+      "sync_resolve_all_sheet"
     ],
     "SyncDevicePage": [
       "sync_device_page"

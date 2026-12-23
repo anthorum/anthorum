@@ -1,42 +1,47 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/constants.dart';
+
 /// What the user chose after a save was refused because the file changed.
 enum ConflictChoice { reload, copy }
 
-/// Asks what to do with a refused save; null means Cancel.
-/// [canCopy] adds `Save as copy` (the screen can open the copy).
+/// Asks what to do with a refused save; null means Keep editing.
+/// [canCopy] adds Keep both (the screen can open the copy).
 Future<ConflictChoice?> showConflictDialog(
   BuildContext context, {
   required bool canCopy,
 }) => showDialog<ConflictChoice>(
   context: context,
   builder: (context) => AlertDialog(
-    title: const Text('File changed on another device'),
+    title: const Text('This page changed on another device'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Reload drops your unsaved edits.'),
-        // Two actions at most: Reload is the primary one unless a copy is offered.
-        if (canCopy)
-          TextButton(
-            onPressed: () => Navigator.pop(context, ConflictChoice.reload),
-            child: const Text('Reload'),
+        const Text('Your edits here are not saved yet.'),
+        const SizedBox(height: kSpace16),
+        if (canCopy) ...[
+          FilledButton(
+            onPressed: () => Navigator.pop(context, ConflictChoice.copy),
+            child: const Text('Keep both'),
           ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Keep editing'),
+          ),
+        ] else
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Keep editing'),
+          ),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
+          onPressed: () => Navigator.pop(context, ConflictChoice.reload),
+          child: const Text('Discard my edits'),
+        ),
       ],
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(
-          context,
-          canCopy ? ConflictChoice.copy : ConflictChoice.reload,
-        ),
-        child: Text(canCopy ? 'Save as copy' : 'Reload'),
-      ),
-    ],
   ),
 );

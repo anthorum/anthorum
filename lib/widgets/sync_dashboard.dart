@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'app_icons.dart';
 import 'background_sync_notice.dart';
 import '../nextcloud_sync.dart';
+import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/vault_hint.dart';
 import '../vault_registry.dart';
 import 'constants.dart';
+import 'date_format.dart';
 import 'loading.dart';
 import 'snack.dart';
 import 'sync_status.dart';
@@ -180,6 +182,15 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     }
   }
 
+  /// The newest change on either side, else when the conflict was found.
+  static DateTime _changedAt(SyncConflict conflict) {
+    final local = conflict.localModified, remote = conflict.remoteModified;
+    if (local == null || remote == null) {
+      return local ?? remote ?? conflict.createdAt;
+    }
+    return local.isAfter(remote) ? local : remote;
+  }
+
   /// Asks which side wins, then hands the whole batch to the caller.
   ///
   /// Deliberately not a default: applying "keep this device" across a backlog
@@ -191,25 +202,31 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     required bool cloudReady,
   }) async {
     final count = conflicts.length;
+    const listed = 5;
+    final remote = cloudReady ? 'Nextcloud' : 'the other device';
     final choice = await showAppSheet<SyncConflictResolution>(
       context,
+      isScrollControlled: true,
       builder: (sheet) => AppSheet(
         title: 'Resolve $count conflicts',
         children: [
-          ListTile(
-            subtitle: const Text(
-              'One choice, applied to every file listed below.',
+          for (final conflict in conflicts.take(listed))
+            Text(
+              '${conflictPageName(conflict.path)} · '
+              '${shortStamp(_changedAt(conflict).toIso8601String())}',
             ),
+          if (count > listed) Text('and ${count - listed} more'),
+          const SizedBox(height: kSpace8),
+          ListTile(
+            leading: const Icon(AppIcons.checkNext),
+            title: const Text('Review one by one'),
+            subtitle: const Text('Nothing is lost: you see both versions'),
+            onTap: () => Navigator.pop(sheet),
           ),
-          const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.smartphone),
             title: const Text("Keep this device's version"),
-            subtitle: Text(
-              cloudReady
-                  ? 'Uploads each local copy to Nextcloud'
-                  : 'Sends each local copy to the other device',
-            ),
+            subtitle: Text('What was changed on $remote is lost'),
             onTap: () => Navigator.pop(sheet, SyncConflictResolution.keepLocal),
           ),
           ListTile(
@@ -219,7 +236,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                   ? "Keep Nextcloud's version"
                   : "Keep the other device's version",
             ),
-            subtitle: const Text('Overwrites each local copy'),
+            subtitle: const Text('What was changed on this device is lost'),
             onTap: () =>
                 Navigator.pop(sheet, SyncConflictResolution.keepRemote),
           ),

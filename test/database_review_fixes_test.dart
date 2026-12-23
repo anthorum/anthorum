@@ -361,7 +361,7 @@ void main() {
     expect(find.byType(TableHost), findsNothing);
   });
 
-  testWidgets('table host shows the copy after Save as copy', (tester) async {
+  testWidgets('table host shows the copy after Keep both', (tester) async {
     final source = _HostSource();
     await tester.pumpWidget(
       MaterialApp(
@@ -378,7 +378,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     Navigator.of(tester.element(find.byType(BottomSheet).last)).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save as copy'));
+    await tester.tap(find.text('Keep both'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(find.byKey(const Key('database-title'))).data,
