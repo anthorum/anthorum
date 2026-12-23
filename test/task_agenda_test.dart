@@ -73,6 +73,10 @@ void main() {
     );
     expect(when(task('due', due: today)), 'Today');
     expect(when(task('daily', path: 'daily/today.typ')), 'Today');
+    expect(
+      when(task('dated', due: '2026-10-06', path: 'daily/today.typ')),
+      'Next 14 days',
+    );
     expect(when(task('scheduled', scheduled: '2026-10-01')), 'Today');
     expect(when(task('tomorrow', due: '2026-10-06')), 'Next 14 days');
     expect(when(task('edge', due: '2026-10-19')), 'Next 14 days');

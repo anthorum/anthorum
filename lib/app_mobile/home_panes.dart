@@ -973,12 +973,26 @@ extension _HomePanes on _HomeScreenState {
         : headerPacks == null
         ? 'checking'
         : noteLockReason(currentNote, headerPacks);
+    final headerPicker = relationPickerFor(
+      notes: () => index?.notes ?? const [],
+      external: () => oltEntityNotes(_oltCache),
+      ontology: kindOntology,
+      createNote: (title, kind) => _writeEntityNote(title, kind),
+    );
     documentContent = Column(
       children: [
         if (isEntity)
           EntityHeader(
             note: currentNote,
             onAddParent: _addParent,
+            onAddFamilyParent:
+                currentNote.kind == 'person' &&
+                    headerLock == null &&
+                    workspace.shows(Surface.entityFamilyTree)
+                ? () => unawaited(
+                    _addFamilyParent(currentNote, headerColumns, headerPicker),
+                  )
+                : null,
             columns: headerColumns,
             lockedReason: headerLock,
             familyTree:
@@ -1015,12 +1029,7 @@ extension _HomePanes on _HomeScreenState {
                   ? null
                   : (id: linked.id, title: linked.title);
             },
-            pickRelation: relationPickerFor(
-              notes: () => index?.notes ?? const [],
-              external: () => oltEntityNotes(_oltCache),
-              ontology: kindOntology,
-              createNote: (title, kind) => _writeEntityNote(title, kind),
-            ),
+            pickRelation: headerPicker,
             onPropertyChanged: (key, text) {
               if (headerLock != null) {
                 showSnack(context, 'This record is locked.');

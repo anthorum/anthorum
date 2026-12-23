@@ -66,6 +66,7 @@ import 'package:anthorum_core/table.dart'
         TableColumn,
         ViewLayout,
         columnsForKind,
+        linkAdded,
         loadTypstTable,
         patchTypstCellText,
         tableReadOnlyPath,
@@ -209,6 +210,7 @@ import 'package:anthorum_core/search_index.dart';
 import 'table/create_table.dart';
 import 'table/entity_table_source.dart'
     show EntityTableSource, installedPackPaths;
+import 'table/record_peek.dart' show PickRelation;
 import 'table/relation_picker.dart' show relationPickerFor;
 import 'table/list_shell.dart' show ListAction, ListActionsButton;
 import 'table/table_entry.dart';

@@ -697,6 +697,33 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Search from Notes looks in articles too when Notes holds them', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    Future<String?> kindFrom(Set<String> extensions) async {
+      home.workspace.enabledExtensions.value = extensions;
+      home.workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(1);
+      await tester.pumpAndSettle();
+      await tester.tap(mainPlace('Search'));
+      await tester.pumpAndSettle();
+      final kind = tester
+          .widget<KnowledgeScreen>(find.byType(KnowledgeScreen))
+          .initialKind;
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      return kind;
+    }
+
+    expect(await kindFrom({'research'}), 'Notes');
+    expect(await kindFrom({}), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Library New creates a note page', (tester) async {
     final home = await _mountToday(tester, const Size(400, 800));
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
