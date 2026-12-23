@@ -114,6 +114,7 @@ extension _WorkspaceIndex on WorkspaceController {
           await reloadMounts(rescan: false);
           if (!_owns(opened, generation) || cancelRebuild) break;
         }
+        final written = recentWrites.stamp;
         await _scanOnce(
           opened,
           generation: generation,
@@ -123,6 +124,9 @@ extension _WorkspaceIndex on WorkspaceController {
           onProgress: onProgress,
           onStages: (stages) => scanStages = stages,
         );
+        if (!cancelRebuild && _owns(opened, generation)) {
+          recentWrites.forgetUntil(written);
+        }
         repeat = true;
       } while (_rescanQueued && _owns(opened, generation));
     } finally {

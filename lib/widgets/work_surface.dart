@@ -30,15 +30,20 @@ import 'today_sheet.dart';
 export 'task_agenda.dart' show isTaskInTodayAgenda, isTaskOverdue;
 
 class WorkSurface extends StatelessWidget {
-  const WorkSurface({super.key, required this.child});
+  const WorkSurface({super.key, required this.child, this.gutter = true});
 
   final Widget child;
+
+  /// Off for the Library: its lists reach the edges and bring their own gutter.
+  final bool gutter;
 
   @override
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).colorScheme.surface,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(kSpace16, kSpace8, kSpace16, kSpace16),
+      padding: gutter
+          ? const EdgeInsets.fromLTRB(kSpace16, kSpace8, kSpace16, kSpace16)
+          : EdgeInsets.zero,
       child: child,
     ),
   );

@@ -1,0 +1,74 @@
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/search_index.dart';
+
+/// Pages written since the last scan began, searched from memory.
+///
+/// In a very large vault the scan that puts an edit in the search index ends
+/// more than a minute later: until then this finds what was just written.
+class RecentWrites {
+  /// A bulk import must not keep a second copy of the vault in memory.
+  static const maxPages = 100;
+
+  final _pages = <String, ({int stamp, String source})>{};
+  int _stamp = 0;
+
+  /// Give this to [forgetUntil] when a scan that began now has ended.
+  int get stamp => _stamp;
+
+  void add(String path, String? source) {
+    _pages.remove(path);
+    if (source == null || !path.endsWith('.typ')) return;
+    _pages[path] = (stamp: ++_stamp, source: source);
+    if (_pages.length > maxPages) _pages.remove(_pages.keys.first);
+  }
+
+  void forgetUntil(int stamp) =>
+      _pages.removeWhere((_, page) => page.stamp <= stamp);
+
+  void clear() => _pages.clear();
+
+  /// Pages where each word of [query] begins a word, newest first.
+  List<PkmsSearchResult> search(String query, {String? tag, String? status}) {
+    if (_pages.isEmpty || query.trim().isEmpty) return const [];
+    final variants = [
+      for (final variant in transliterationVariants(query)) _words(variant),
+    ]..removeWhere((words) => words.isEmpty);
+    final hits = <PkmsSearchResult>[];
+    for (final MapEntry(key: path, value: page)
+        in _pages.entries.toList().reversed) {
+      final note = scanNote(path, page.source);
+      if (tag != null && !note.tags.contains(tag)) continue;
+      if (status != null && note.properties['status'] != status) continue;
+      final words = _words(
+        '${note.title} ${note.aliases.join(' ')} ${note.tags.join(' ')} '
+        '${page.source}',
+      );
+      final found = variants.any(
+        (wanted) => wanted.every(
+          (word) => words.any((candidate) => candidate.startsWith(word)),
+        ),
+      );
+      if (!found) continue;
+      hits.add(
+        PkmsSearchResult(
+          id: note.id,
+          path: path,
+          title: note.title,
+          kind: note.kind,
+          tags: note.tags,
+          score: 0,
+          matchedIn: SearchMatch.text,
+        ),
+      );
+    }
+    return hits;
+  }
+
+  static Set<String> _words(String text) => {
+    for (final match in RegExp(
+      r'[\p{L}\p{N}]+',
+      unicode: true,
+    ).allMatches(text.toLowerCase()))
+      match.group(0)!,
+  };
+}

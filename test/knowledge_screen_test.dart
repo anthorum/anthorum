@@ -20,6 +20,27 @@ PkmsProblem _broken(String subject, String target) => PkmsProblem(
 );
 
 void main() {
+  testWidgets('no matches during a scan says that more may show', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => const [],
+          indexing: () => true,
+          problems: const [],
+          onOpenNote: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Tea');
+    await tester.pumpAndSettle();
+    expect(find.text('No matches'), findsOneWidget);
+    expect(find.textContaining('still being read'), findsOneWidget);
+  });
+
   testWidgets('an empty search lists recently opened notes first', (
     tester,
   ) async {

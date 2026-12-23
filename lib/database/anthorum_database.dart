@@ -1337,7 +1337,7 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       JOIN nodes ON nodes.id = node_search_fts.node_id
       WHERE node_search_fts MATCH ?
         AND json_extract(nodes.attributes_json, '\$.deletedAtMs') IS NULL
-      ORDER BY rank
+      ORDER BY bm25(node_search_fts, 0.0, 10.0, 1.0, 1.0)
       LIMIT ?
       ''',
       variables: [Variable.withString(terms), Variable.withInt(limit)],

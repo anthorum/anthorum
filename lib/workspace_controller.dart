@@ -55,6 +55,7 @@ import 'github/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'olt/olt_client.dart';
+import 'retrieval/recent_writes.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show ShareSpaceRecord, isSharedPath, readShareSpace;
 import 'package:anthorum_core/anthorum_core.dart'
@@ -602,6 +603,9 @@ class WorkspaceController extends ChangeNotifier {
   PkmsSearchIndex searchIndex = PkmsSearchIndex.empty();
   bool searchReady = false;
   int searchRevision = 0;
+
+  /// What was written since the last scan, so Search finds it at once.
+  final recentWrites = RecentWrites();
   PkmsValidationReport? validation;
   SyncResult? lastSync;
   List<SyncConflict> syncConflicts = const [];
@@ -648,7 +652,10 @@ class WorkspaceController extends ChangeNotifier {
   bool _indexing = false;
   bool _indexPending = false;
   bool _indexFailed = false;
-  bool get awaitingIndex => vault != null && index == null && !_indexFailed;
+
+  /// Nothing is known yet: a vault is opening, or waits for its first scan.
+  bool get awaitingIndex =>
+      (vault != null || _indexPending) && index == null && !_indexFailed;
 
   bool get indexing =>
       _indexPending ||
@@ -1160,6 +1167,19 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> waitForMutationRefresh() async {
     final refresh = _mutationRefreshFuture;
     if (refresh != null) await refresh;
+  }
+
+  /// Shows a task that was just written, before the scan that finds it: that
+  /// one takes over a minute in a very large vault.
+  void showNewTask(TaskRef task) {
+    final shown = index?.tasks;
+    if (shown == null ||
+        shown.any((t) => t.id == task.id && t.notePath == task.notePath)) {
+      return;
+    }
+    shown.add(task);
+    indexRevision++;
+    notifyListeners();
   }
 
   /// [always] runs the scan even when the editor-revision guard says nothing

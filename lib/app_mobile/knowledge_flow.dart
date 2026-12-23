@@ -15,6 +15,10 @@ extension _KnowledgeFlow on _HomeScreenState {
     _rebuild(() => primaryDestination = 3);
     final searchStore = SavedSearchStore(v.storage);
     var savedSearches = <SavedSearch>[];
+    // A big vault that has just opened answers this read late: Search is
+    // there before it, and saving waits for it.
+    final presets = searchStore.load();
+    final presetsLoaded = ValueNotifier<bool>(false);
     final ready = ValueNotifier<bool>(false);
     final navigator = Navigator.of(context);
     late final PageRoute<void> route;
@@ -36,7 +40,7 @@ extension _KnowledgeFlow on _HomeScreenState {
         valueListenable: ready,
         builder: (_, loaded, _) => loaded
             ? ListenableBuilder(
-                listenable: workspace,
+                listenable: Listenable.merge([workspace, presetsLoaded]),
                 builder: (_, _) {
                   final ix =
                       index ??
@@ -116,6 +120,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                     searchReady: () =>
                         workspace.searchReady || workspace.index != null,
                     searchRevision: () => workspace.searchRevision,
+                    indexing: () => workspace.indexing,
                     // Checked per query: the controller may finish installing or
                     // indexing while the search screen is open.
                     vectorSearch: (query) async =>
@@ -136,6 +141,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                     },
                     savedSearches: savedSearches,
                     onSaveSearch: (search) async {
+                      await presets;
                       final next = [
                         ...savedSearches.where((s) => s.name != search.name),
                         search,
@@ -145,6 +151,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                       _queueCloudSync();
                     },
                     onDeleteSearch: (search) async {
+                      await presets;
                       final next = savedSearches
                           .where((s) => s.name != search.name)
                           .toList();
@@ -208,11 +215,12 @@ extension _KnowledgeFlow on _HomeScreenState {
       if (!current()) return;
       // Builds the vector index off the UI isolate while the user types.
       unawaited(_ensureSemanticController().then((_) => _semantic?.warmUp()));
-      final loaded = await searchStore.load();
-      if (!current()) return;
-      savedSearches = loaded;
       ready.value = true;
       unawaited(workspace.refreshIndex());
+      final loaded = await presets;
+      if (!current()) return;
+      savedSearches = loaded;
+      presetsLoaded.value = true;
     }
 
     unawaited(prepare());
@@ -231,7 +239,10 @@ extension _KnowledgeFlow on _HomeScreenState {
       }
     }
     // The outgoing route still listens during its reverse transition.
-    route.completed.then((_) => ready.dispose());
+    route.completed.then((_) {
+      ready.dispose();
+      presetsLoaded.dispose();
+    });
   }
 
   /// The Problems-screen view: everything except sync conflicts (which route to

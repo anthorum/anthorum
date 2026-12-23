@@ -217,7 +217,7 @@ void main() {
         await tester.pumpAndSettle();
         if (field == 'due' || field == 'scheduled') {
           expect(
-            tester.getTopLeft(find.text('today / завтра / +3d')).dx,
+            tester.getTopLeft(find.text('today / tomorrow / +3d')).dx,
             tester.getTopLeft(find.text('none')).dx,
           );
         }

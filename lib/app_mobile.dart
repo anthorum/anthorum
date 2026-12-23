@@ -3663,9 +3663,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (mode == 'read') {
       if (currentNote?.kind == 'screenshot' && !_editScreenshot) {
-        return _screenshotView(
-          currentNote!,
-          onBack: _backViews.isEmpty ? _showEditor : _back,
+        final leave = _backViews.isEmpty ? _showEditor : _back;
+        // Android's Back does what the arrow does, not leave the app.
+        return PopScope<void>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) leave();
+          },
+          child: _screenshotView(currentNote!, onBack: leave),
         );
       }
       var savedProgress = 0.0;
@@ -3904,6 +3909,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onChanged: _queueAutosave,
         monospace: true,
         readOnly: workspace.noteIsExtension,
+        onInsert: _showMagicMenu,
       ),
       'split' => () {
         final stacked = MediaQuery.sizeOf(context).width < 600;
@@ -3917,6 +3923,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onChanged: _queueAutosave,
                 monospace: true,
                 readOnly: workspace.noteIsExtension,
+                onInsert: _showMagicMenu,
               ),
             ),
             if (stacked)
@@ -4210,6 +4217,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // the top; the transient pills float at the bottom, clear of the kind menu.
     final typing = keyboardUp;
     final workArea = WorkSurface(
+      gutter: mode != 'library',
       child: Stack(
         children: [
           Positioned.fill(child: bodyContent),

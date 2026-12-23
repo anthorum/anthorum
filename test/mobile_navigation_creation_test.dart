@@ -419,6 +419,13 @@ void main() {
     expect(find.byType(ScreenshotView), findsOneWidget);
     expect(find.byType(AnthorumRichEditor), findsNothing);
 
+    // Android's Back goes where the arrow goes, it does not leave the app.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(ScreenshotView), findsNothing);
+    tester.widget<TodayPage>(find.byType(TodayPage)).onOpenPath(screenshotPath);
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byTooltip('Edit'));
     await tester.pumpAndSettle();
     expect(find.byType(AnthorumRichEditor), findsOneWidget);
@@ -755,6 +762,63 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('the calendar in the Library fits a 360 dp phone', (
+    tester,
+  ) async {
+    await _mountToday(tester, const Size(360, 800));
+    tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .onDestinationSelected!(barIndex(2));
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Calendar');
+    expect(tester.getRect(find.text('Su')).right, lessThan(360));
+    final month = find.ancestor(
+      of: find.text('Su'),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(
+      tester
+          .state<ScrollableState>(
+            find.descendant(of: month, matching: find.byType(Scrollable)).first,
+          )
+          .position
+          .maxScrollExtent,
+      0,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a new task shows before the scan that finds it', (tester) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    home.workspace.index = VaultIndex(
+      notesByPath: {},
+      backlinksByTarget: {},
+      tasks: [],
+    );
+    tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .onDestinationSelected!(barIndex(2));
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Tasks');
+    final storage = home.workspace.vault.storage as _GatedStorage;
+    final release = Completer<void>();
+    storage.listGate = release.future;
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'New task'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('library-add-text')),
+      'Pack the tent',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Pack the tent'), findsOneWidget);
+    release.complete();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('Screenshots Import saves a picture and its page', (
     tester,
@@ -1832,6 +1896,8 @@ void main() {
     expect(storage.blockedReads, 1);
     expect(home.primaryDestination, 3);
     expect(find.widgetWithText(AppBar, 'Search'), findsOneWidget);
+    // The field is there at once: no bare spinner.
+    expect(find.byType(KnowledgeScreen), findsOneWidget);
     Navigator.of(
       tester.element(find.byType(HomeScreen, skipOffstage: false)),
     ).pop();

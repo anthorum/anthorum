@@ -122,6 +122,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.22",
+  text: "Very large vaults (measured on the P30 with 51,686 files, 36,184 notes, 2026-12-23)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(

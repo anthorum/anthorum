@@ -81,7 +81,7 @@ class TaskFieldList extends StatelessWidget {
             controller: input,
             focusNode: focus,
             decoration: InputDecoration(
-              hintText: 'today / завтра / +3d',
+              hintText: 'today / tomorrow / +3d',
               suffixIcon: IconButton(
                 tooltip: 'Calendar',
                 onPressed: onCalendar,

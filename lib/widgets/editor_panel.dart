@@ -8,12 +8,16 @@ class Editor extends StatefulWidget {
     required this.onChanged,
     this.monospace = false,
     this.readOnly = false,
+    this.onInsert,
   });
 
   final TextEditingController controller;
   final VoidCallback onChanged;
   final bool monospace;
   final bool readOnly;
+
+  /// Opens "Add to note", first in the row of signs as in the note editor.
+  final VoidCallback? onInsert;
 
   @override
   State<Editor> createState() => EditorState();
@@ -100,23 +104,53 @@ class EditorState extends State<Editor> {
                   top: false,
                   child: SizedBox(
                     height: 48,
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: kSpace8),
-                      scrollDirection: Axis.horizontal,
+                    child: Row(
                       children: [
-                        _DockButton('=', 'Heading', () => _linePrefix('= ')),
-                        _DockButton('*', 'Bold', () => _replace('*', '*')),
-                        _DockButton('_', 'Emphasis', () => _replace('_', '_')),
-                        _DockButton(r'$', 'Math', () => _replace(r'$', r'$')),
-                        _DockButton(
-                          '#',
-                          'Function or tag',
-                          () => _replace('#', ''),
-                        ),
-                        _DockButton(
-                          '+',
-                          'New block',
-                          () => _replace('\n- ', ''),
+                        if (widget.onInsert case final onInsert?)
+                          IconButton(
+                            tooltip: 'Add to note',
+                            onPressed: onInsert,
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: kSpace8,
+                            ),
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              _DockButton(
+                                '=',
+                                'Heading',
+                                () => _linePrefix('= '),
+                              ),
+                              _DockButton(
+                                '*',
+                                'Bold',
+                                () => _replace('*', '*'),
+                              ),
+                              _DockButton(
+                                '_',
+                                'Emphasis',
+                                () => _replace('_', '_'),
+                              ),
+                              _DockButton(
+                                r'$',
+                                'Math',
+                                () => _replace(r'$', r'$'),
+                              ),
+                              _DockButton(
+                                '#',
+                                'Function or tag',
+                                () => _replace('#', ''),
+                              ),
+                              _DockButton(
+                                '+',
+                                'New block',
+                                () => _replace('\n- ', ''),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
