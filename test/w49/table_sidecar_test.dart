@@ -52,7 +52,8 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, 'Sort: none');
     await _tap(tester, 'Last name');
-    await _tap(tester, 'Descending');
+    await tester.tap(find.byTooltip('Sort descending'));
+    await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(source.saveSettingsCalls, hasLength(1));
