@@ -27,6 +27,10 @@ abstract class WalkApp {
   /// The names of the page classes on screen, outermost first.
   List<String> pages(WidgetController tester) => const [];
 
+  /// True for a page that lists the user's own things (notes, tasks): a few
+  /// of them are pressed. Elsewhere each row can do something else.
+  bool listsContent(String kind) => false;
+
   /// Null when the text just typed is where it belongs, else what is wrong.
   Future<String?> typed(
     WidgetController tester,
@@ -161,6 +165,9 @@ class ButtonWalk {
   final checks = <String, String?>{};
   final _queue = Queue<WalkPage>();
   final _results = <(String, Press), List<String>>{};
+
+  /// What the things in content lists did, by page class and shape.
+  final _content = <String, List<String>>{};
   final _clock = Stopwatch();
   var presses = 0;
   var replays = 0;
@@ -434,6 +441,12 @@ class ButtonWalk {
     caseSensitive: false,
   );
 
+  /// What a press did, without the tab or title of the page it opened.
+  static String _sort(String result) => result.split('|').first;
+
+  List<String> _things(WalkPage page, WalkTarget t, Press how) =>
+      _content['${_sort(page.kind)}|${t.shape}|${how.name}'] ??= [];
+
   /// The next press on this page: taps, then typing, which changes the page,
   /// then what deletes it.
   (WalkTarget, Press)? _next(WalkPage page, _Screen screen) {
@@ -458,9 +471,20 @@ class ButtonWalk {
         final before = t.label.isEmpty
             ? const <String>[]
             : _results[(t.name, how)] ?? const <String>[];
-        if (!repeats && before.length >= 2 && before.last == before.first) {
+        if (!repeats &&
+            before.length >= 2 &&
+            _sort(before.last) == _sort(before.first)) {
           page.done[step] = 'same as elsewhere';
           continue;
+        }
+        if (app.listsContent(page.kind)) {
+          final things = _things(page, t, how);
+          final old = things.length - 3;
+          if (old >= 2 &&
+              things.skip(old).every(things.take(old).toSet().contains)) {
+            page.done[step] = 'row like the others';
+            continue;
+          }
         }
         // Rows that all open the same kind of page are content; a settings
         // list, where each row does something else, is pressed row by row.
@@ -514,6 +538,9 @@ class ButtonWalk {
       }
       page.done[step] = outcome;
       (_results[(target.name, how)] ??= []).add(outcome);
+      if (app.listsContent(page.kind)) {
+        _things(page, target, how).add(_sort(outcome));
+      }
       if (target.row) {
         (page.rows['${target.shape}|${how.name}'] ??= []).add(outcome);
       }
@@ -533,10 +560,12 @@ class ButtonWalk {
         if (!await _open(page)) return _leave(page);
         scrolls = 0;
       } else if (!identical(to, page)) {
+        // A new page is done while it is open: the way back to it may be gone
+        // later (a day that was unfolded, a note that was deleted).
         if (to == null && page.path.length < maxDepth) {
-          _queue.add(_pageOf(after, [...page.path, step]));
+          await _finish(_pageOf(after, [...page.path, step]));
         }
-        await _back();
+        if (!identical(_known(_look()), page)) await _back();
         if (!identical(_known(_look()), page)) {
           if (!await _open(page)) return _leave(page);
           scrolls = 0;
@@ -561,6 +590,7 @@ class ButtonWalk {
           'event': 'press',
           'id': id(page.kind, (target.key, how)),
           'label': target.label,
+          'ms': _clock.elapsedMilliseconds,
         }),
       );
     }

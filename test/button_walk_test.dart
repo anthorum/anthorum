@@ -41,6 +41,33 @@ class _BrokenCheck extends _Small {
       throw StateError('broken check');
 }
 
+class _Things extends _Small {
+  _Things(super.pressed);
+
+  @override
+  bool listsContent(String kind) => true;
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Column(
+            children: [
+              for (final name in 'Ash Elm Fir Oak Yew Box Bay Fig'.split(' '))
+                SizedBox(
+                  width: 120,
+                  child: TextButton(
+                    onPressed: () => pressed.add(name),
+                    child: Text(name),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+}
+
 class _First extends StatelessWidget {
   const _First(this.pressed);
 
@@ -160,6 +187,12 @@ void main() {
       ],
     );
     expect(pressed, {'typed', 'far down'});
+  });
+
+  testWidgets('presses a few of many things in a content list', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Things.new);
+    expect(pressed, hasLength(5));
+    expect(report['missing'], isEmpty);
   });
 
   testWidgets('a broken check does not stop the walk', (tester) async {

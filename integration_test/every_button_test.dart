@@ -193,6 +193,14 @@ class _Anthorum extends WalkApp {
           _vault?.path;
 
   @override
+  bool listsContent(String kind) => _lists.hasMatch(kind);
+
+  static final _lists = RegExp(
+    r'^[^|]*(DatabaseScreen|KnowledgeScreen|EntityRelationships)\|'
+    r'|^HomeScreen\|(Agenda|Journal)',
+  );
+
+  @override
   List<String> pages(WidgetController _) {
     final found = <String>[];
     void visit(Element element) {
@@ -239,7 +247,8 @@ class _Anthorum extends WalkApp {
   /// of 23 December 2026), Undo, and Search.
   @override
   Future<Map<String, String?>> check(ButtonWalk walk) async {
-    final results = <String, String?>{};
+    // Kept there at once: a later check that breaks doesn't lose them.
+    final results = walk.checks;
     final linked = [
       for (final note in _home.workspace.index.notes)
         if (note.kind != 'daily' &&
@@ -284,6 +293,17 @@ class _Anthorum extends WalkApp {
     }
     await walk.settle();
     await tester.tap(mainPlace('Search'));
+    // Search shows its field when its first data is there.
+    for (
+      var i = 0;
+      i < 100 && find.byType(EditableText).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    if (find.byType(EditableText).evaluate().isEmpty) {
+      return results..['search'] = 'no field after 5 seconds';
+    }
     await walk.settle();
     final title =
         _home.workspace.index.notes
