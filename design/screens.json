@@ -1415,10 +1415,14 @@
     "library_new_menu": {
       "status": "covered",
       "test": "test/design/shell_menu_frames_test.dart"
+    },
+    "scan_collection_table": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 177,
+    "covered": 178,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1489,8 +1493,8 @@
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
       "settings_extensions": "eddc1ebbe53eb2869b020249aeaf066777971203aa93cadbc15f637b73ac043a",
       "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
-      "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
-      "scan_collection": "f5a3344e7e295359dab7fd732fd5c0c413cabb331ed9f61e69377692ff79b865",
+      "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
+      "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
       "scan_capture": "bd32972b8262f2608d4f9818a65e610a859ec1b68b626212bca7be43afe29431",
       "scan_page_check": "d73d2f1ec3f33aa2f5861fdf79b5b4b5428d498b92a6bbbe1485f2e6a556000e",
       "scan_review": "465e4d5220605b4254bcb6ce4d1322fef240be69e891586eb4d38cb2d5713f28",
@@ -1544,8 +1548,8 @@
       "page_delete_dialog": "723828166976e1541663c648d83032f125aafc76137e06da374a2ceae641cd81",
       "library_delete_dialog": "d0c06f8b620165ad19b34e66bbfcf66dfb7f8cdbbab9f3e0aca45a907cb81dbc",
       "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296",
-      "scan_collection_menu": "5f9d727f06ceefec05ca19bca3ba0d9ebb53b8286ce07cf8380e304a0e1c4a25",
-      "scan_collection_removed": "257363f27a4d493e9ef5719af5737c7d4a27ce8a88d2c75e4de031c4bfab62c3",
+      "scan_collection_menu": "5dbf1fdeb04333b167654c9077b70534d8472981482c92ddb011b5324c2670ba",
+      "scan_collection_removed": "815f36de0a5e3b853640d2ef488e891c67bc44f7cd002ee6122f1994162c484a",
       "task_options_menu": "af616d605134e9bbc196a6ac33af2c774c9827abd7ebb5a0fd64f12490af3b05",
       "task_removed": "3c32599bf33e0111a32ffeb88cbab503d7aabe0a6fd7579181eea4e3f363d2f7",
       "news_peek_removed": "e8841ad8faf1cae1bdf589dfd094b50534780cfbc4371768a8956432ebb6084a",
@@ -1598,7 +1602,8 @@
       "library_task_dialog": "66b12502a39d64a926bec15326a015344393319732443418cde7bde8f136892b",
       "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
       "note_page_menu": "1558a900e84bc08666b3503142e9a5815d239ff1f97bdd7c7e981723176bfc3a",
-      "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b"
+      "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
+      "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07"
     }
   }
 }

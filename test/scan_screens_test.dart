@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/scan/scan_screens.dart';
+import 'package:anthorum/widgets/ds/library_toolbar.dart';
 import 'package:anthorum/widgets/picture_split.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
@@ -216,6 +217,9 @@ void main() {
   testWidgets('Check next walks the scans to check, black and white stays on', (
     tester,
   ) async {
+    Key chip(String stage) => Key('quick-chip-status=$stage');
+    int? count(String stage) =>
+        tester.widget<LibraryFilterChip>(find.byKey(chip(stage))).count;
     late Directory root;
     late ScanArchive archive;
     late ScanCollection forms;
@@ -256,9 +260,10 @@ void main() {
     );
     await settleUntil(
       tester,
-      () => find.text('3 scans · 1 new · 2 read').evaluate().isNotEmpty,
+      () => find.byKey(chip('To check')).evaluate().isNotEmpty,
     );
-    expect(find.text('3 scans · 1 new · 2 read'), findsOneWidget);
+    expect(count('Waiting'), 1);
+    expect(count('To check'), 2);
     await tester.pump(const Duration(seconds: 1)); // the FAB scales in
     await tester.tap(find.text('Check next'));
     await settleUntil(
@@ -307,14 +312,106 @@ void main() {
     await tester.tap(find.byTooltip('Mark reviewed'));
     await settleUntil(
       tester,
-      () => find.text('3 scans · 1 new · 2 reviewed').evaluate().isNotEmpty,
+      () => find.byKey(chip('Reviewed')).evaluate().isNotEmpty,
     );
-    expect(find.text('3 scans · 1 new · 2 reviewed'), findsOneWidget);
+    expect(count('Waiting'), 1);
+    expect(count('Reviewed'), 2);
+    expect(find.byKey(chip('To check')), findsNothing);
     expect(
       find.text('Reader right on 0% of fields (2 checked) · 2 with no fix'),
       findsNothing,
       reason: 'empty reader fields are not counted',
     );
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets('a collection is a list: chips, table, search, view kept', (
+    tester,
+  ) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    var clock = DateTime(2026, 12, 15, 10);
+    final kept = <String, String>{};
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-list');
+      archive = ScanArchive(
+        LocalVaultStorage(Directory('${root.path}/vault')),
+        clock: () => clock,
+      );
+      forms = await archive.createCollection('Forms');
+      final page = Uint8List.fromList([1, 2, 3]);
+      for (final source in ['waiting.jpg', 'checked.jpg']) {
+        clock = clock.subtract(const Duration(minutes: 1));
+        final scan = await archive.addScan(
+          forms,
+          original: page,
+          page: page,
+          source: source,
+        );
+        if (source == 'waiting.jpg') continue;
+        await archive.review(
+          scan,
+          fields: {
+            'name': 'Ana Example',
+            'course': 'Games',
+            'lines': [
+              {'text': 'Arduino Uno', 'qty': 2},
+            ],
+          },
+        );
+      }
+    });
+    Future<void> open() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DigitisationScreen(
+            storage: archive.storage,
+            host: ScanListHost(prefs: () => kept, onPrefsChanged: kept.addAll),
+          ),
+        ),
+      );
+      await settleUntil(tester, () => find.text('Forms').evaluate().isNotEmpty);
+      await tester.tap(find.text('Forms'));
+      await settleUntil(
+        tester,
+        () => find.text('Ana Example').evaluate().isNotEmpty,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text('waiting.jpg'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('quick-chip-status=Reviewed')));
+    await tester.pumpAndSettle();
+    expect(find.text('waiting.jpg'), findsNothing);
+    expect(find.text('Ana Example'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('database-chip-all')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'arduino');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('waiting.jpg'), findsNothing);
+    expect(find.text('Ana Example'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close search'));
+    await tester.pumpAndSettle();
+    expect(find.text('waiting.jpg'), findsOneWidget);
+
+    // The table opens inside the collection, and the next visit starts there.
+    await tester.tap(find.byKey(const Key('list-layout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Forms'), findsOneWidget);
+    expect(find.byKey(const Key('list-cards')), findsNothing);
+    await open();
+    expect(find.byKey(const Key('list-cards')), findsNothing);
+    expect(find.text('Ana Example'), findsWidgets);
+
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => deleteTempDir(root));
   });

@@ -34,7 +34,8 @@
       "scan_capture"
     ],
     "CollectionScreen": [
-      "scan_collection"
+      "scan_collection",
+      "scan_collection_table"
     ],
     "CommandsPage": [
       "settings_commands"

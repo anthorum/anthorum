@@ -52,6 +52,9 @@ class ContentSource<T> implements TableSource {
 
   @override
   Future<TableData> load() async {
+    // Asked for while the list builds, which still draws the rows it has: the
+    // items may only change together with them, or a deleted one is missed.
+    await null;
     loaded = List.of(items);
     _loadedFields = List.of(fields);
     _rows = [

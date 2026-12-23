@@ -14,6 +14,15 @@ extension _HomePanes on _HomeScreenState {
     for (final r in await workspace.searchNotes(query, limit: 1000)) r.path,
   };
 
+  void _keepShelfPrefs(Map<String, String> prefs) {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    // Merge against the live map: a shelf sends only its own keys.
+    unawaited(registry.updateShelfPrefs({...registry.shelfPrefs, ...prefs}));
+    // A tab built again later reads them from here.
+    _redraw();
+  }
+
   LibraryView _libraryPane(Vault? v, CommunityMap? communities) => LibraryView(
     addTarget: _libraryAddTarget,
     onSaveLink: () => unawaited(_saveLink()),
@@ -60,14 +69,7 @@ extension _HomePanes on _HomeScreenState {
     onSetRelevance: _setRelevance,
     noteToCluster: communities?.noteToCluster ?? const {},
     shelfPrefs: vaultRegistry?.shelfPrefs ?? const {},
-    onShelfPrefsChanged: (prefs) {
-      final registry = vaultRegistry;
-      if (registry == null) return;
-      // Merge against the live map: a shelf sends only its own keys.
-      unawaited(registry.updateShelfPrefs({...registry.shelfPrefs, ...prefs}));
-      // A tab built again later reads them from here.
-      _redraw();
-    },
+    onShelfPrefsChanged: _keepShelfPrefs,
     audioShelf: _audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
     onCreateEntity: () => unawaited(_createEntity()),

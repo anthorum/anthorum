@@ -246,7 +246,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "51"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "52"),
 )
 
 #tylog.task(
@@ -285,7 +285,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9"),
 )
 
 #tylog.task(
@@ -1665,6 +1665,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "RC.88",
+  text: "A small visual report of any table's current slice",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -2206,6 +2214,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.16",
   text: "Before something new is built, the picky designer asks the owner one hard question at a time and saves the...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "RC.89",
+  text: "The repo map lists dead code",
   status: "todo",
   tags: ("g11",),
 )

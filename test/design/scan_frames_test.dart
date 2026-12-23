@@ -213,6 +213,33 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('scan_collection_table ${brightness.name} frame', (
+      tester,
+    ) async {
+      await pump(tester, brightness, const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: CollectionScreen(
+            archive: archive,
+            collection: forms,
+            pickPhotos: () async => const [],
+            cameraFactory: _FakeCamera.new,
+          ),
+        ),
+      );
+      await _settle(
+        tester,
+        () => find.text('Waiting for the reader').evaluate().isNotEmpty,
+      );
+      await tester.tap(find.byKey(const Key('list-layout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Table'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'scan_collection_table', brightness);
+      await finish(tester);
+    });
+
     testWidgets('scan_collection_menu and _removed ${brightness.name} frames', (
       tester,
     ) async {
