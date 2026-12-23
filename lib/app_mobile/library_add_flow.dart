@@ -54,10 +54,11 @@ extension _LibraryAddFlow on _HomeScreenState {
       } else {
         // Nothing was written today yet: the page starts with this task.
         await v.storage.createDirectory(day.substring(0, day.lastIndexOf('/')));
-        await v.storage.writeText(day, apply(emptyDailyTemplate(day)!));
+        final page = apply(emptyDailyTemplate(day)!);
+        await v.storage.writeText(day, page);
         await workspace.persistCreatedNote(day);
+        workspace.showWrittenTasks(day, page);
       }
-      workspace.showNewTask(TaskRef(id: id, notePath: day, text: text));
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       if (mounted) showSnack(context, 'Task added to today\'s page');
     } catch (error) {

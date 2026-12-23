@@ -252,7 +252,9 @@ extension _WorkspaceNoteIo on WorkspaceController {
       await (mount == null
           ? _writeNote(opened, path, value)
           : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
-      if (identical(vault, opened)) recentWrites.add(path, value);
+      if (!identical(vault, opened)) return;
+      recentWrites.add(path, value);
+      if (path.endsWith('.typ')) showWrittenTasks(path, value ?? '');
     });
     _noteWrites[path] = operation;
     unawaited(
