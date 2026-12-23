@@ -491,13 +491,13 @@ void main() {
       ),
     );
     expect(find.byTooltip('Processing · 2'), findsOneWidget);
-    await tester.tap(find.byType(ActionChip));
+    await tester.tap(find.byType(IconButton));
     expect(opened, isTrue);
     storage.job('articles', 'a', {'status': 'done'});
     storage.job('transcripts', 'b', {'status': 'done'});
     await jobs.refresh(storage);
     await tester.pumpAndSettle();
-    expect(find.byType(ActionChip), findsNothing);
+    expect(find.byType(IconButton), findsNothing);
   });
 
   test('a stale load cannot replace the next vault snapshot', () async {

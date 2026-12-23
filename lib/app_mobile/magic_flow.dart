@@ -722,7 +722,9 @@ extension _MagicFlow on _HomeScreenState {
           if (!await richController.createTaskLine() && mounted) {
             showSnack(
               context,
-              'Put the cursor on a line of text or a list to make a task.',
+              richController.onTaskLine
+                  ? 'This line is a task already.'
+                  : 'Put the cursor on a line of text or a list to make a task.',
             );
           }
         } else {

@@ -13,8 +13,9 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(
   Widget? content,
   SnackBarAction? action,
   Duration? duration,
-  // Flutter keeps a snack with an action until dismissed; false lets it go.
-  bool? persist,
+  // Flutter keeps a snack with an action until dismissed. Here each one goes
+  // by itself, as it covers the buttons below it; true keeps it.
+  bool persist = false,
   // Floats the snack this far above the bottom edge, clear of a button there.
   double? bottomInset,
 }) {
@@ -49,7 +50,6 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
     context,
     message,
     action: SnackBarAction(label: 'Undo', onPressed: onUndo),
-    persist: false,
     duration: duration,
     bottomInset: bottomInset,
   );

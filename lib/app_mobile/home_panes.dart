@@ -703,7 +703,11 @@ extension _HomePanes on _HomeScreenState {
                 titleWidget: journal
                     ? Padding(
                         padding: EdgeInsets.only(left: wideNavigation ? 25 : 0),
-                        child: const Text('Journal'),
+                        // Never cut: a narrow phone with every button shown.
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Journal'),
+                        ),
                       )
                     : mode == 'library' || mode == 'database'
                     ? const Text('Library')

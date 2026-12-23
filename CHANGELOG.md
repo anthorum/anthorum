@@ -70,6 +70,11 @@ their history is in the commit log and the GitHub release notes.
 - Android: "Move to app storage" keeps the paired devices of the vault.
 - Saving a task on a board no longer waits for the vault to be read. Two changes in a table always go to the row you changed. An event with a badly written date no longer breaks the Journal.
 - Linked pages: tapping a link closes the list, so you see the page. "Add parent" keeps a name written next to a link. Changing links, lists or pictures in a page's details keeps what was added a moment before, also in a very large vault.
+- Android: when the system stops the app in the middle of a save, the vault opens at the next start, and a note caught in that moment comes back before a sync can take it for deleted.
+- When another program changes the page you are typing on, both texts are kept and shown as a conflict.
+- An invite for live updates and an Add device code can be open at the same time.
+- Messages with a button, such as "Queued", go away by themselves. The Journal's title is never cut. The box of a task on a page is easier to hit.
+- Sync: WebDAV is called WebDAV when you connect it.
 - Lists: a changed record is saved as soon as the app goes out of view, not only when its sheet closes.
 - Tables: a longer tag is no longer cut next to a short one while there is room.
 - Large vaults: the list of all files is kept in small blocks instead of one very large one, and the server's file list is handed over as text. The Mac app crashed several times in December because parts of that list got damaged in memory. A test copy with this change ran 8.5 hours without a crash; without it, the copy crashed after 2 h 47 min.

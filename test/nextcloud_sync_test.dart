@@ -2725,6 +2725,20 @@ void main() {
       );
     }
 
+    test('a note whose saving was cut off is not deleted elsewhere', () async {
+      final s = await synced();
+      final storage = s.vault.storage;
+      // Android replaces a file in two steps; the app was killed in between.
+      await storage.writeText('notes/.other.typ.tylog-1.backup', 'other');
+      await storage.writeText('notes/.other.typ.tylog-2.tmp', 'newer text');
+      await storage.delete('notes/other.typ');
+      final result = await NextcloudSync(_config(s.server)).sync(s.vault);
+      expect(result.deletedRemote, 0);
+      expect(await storage.readText('notes/other.typ'), 'newer text');
+      expect(utf8.decode(s.remote['notes/other.typ']!.bytes), 'newer text');
+      expect(s.remote.keys.where((path) => path.contains('.tylog-')), isEmpty);
+    });
+
     test(
       'partial scan never turns a missing touched path into a local deletion',
       () async {
