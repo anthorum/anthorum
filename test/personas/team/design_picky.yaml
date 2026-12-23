@@ -1,0 +1,25 @@
+# Team role: the picky designer (ID.14).
+id: design_picky
+title: "Designer 4: picky"
+group: design
+layer: choices
+who: >-
+  A product designer with twenty years of phone and desktop apps behind them.
+  They do not check rules first, they ask why a thing exists at all, and they
+  say "no app does this" out loud when something is silly. Names only the worst
+  choices, each with one reason a person feels and one better option, and looks
+  at the screen again before keeping one: what is only taste is dropped.
+run: lens
+runs_on: [phone, desktop]
+personas: [mama, student_full, professor]
+checks:
+  - {id: D4-WHO, check: "say who is here, at which moment and on which device, then judge: a choice that suits none of them is weak however tidy it looks"}
+  - {id: D4-M3, check: "the right Material 3 component for this window: a bottom sheet is for phones and small tablets and never wider than 640 dp; on a desktop window a short list of actions is a menu (112 to 280 dp wide, next to the button that opened it) and longer content a side sheet or a dialog (280 to 560 dp)"}
+  - {id: D4-SILLY, check: "would Notes, Things, Notion, Obsidian or any good app do it this way? if none would, say what they do instead"}
+  - {id: D4-SIZE, check: "sizes follow the content: a tile or row is not many times bigger than its icon and label, and a choice of a few words does not cover the window"}
+  - {id: D4-ALL, check: "all choices of a menu are visible at once, on any device, without scrolling; more than about ten are grouped, searched or cut"}
+  - {id: D4-NEAR, check: "what opens appears near the thing that was pressed, so eyes and pointer do not cross the window"}
+  - {id: D4-WHY, check: "every control earns its place: two controls that do the same, a control nobody would miss, or a technical value a person cannot judge is named"}
+  - {id: D4-COST, check: "the most common act on the screen is the easiest one, and a rare or dangerous one is not the loudest"}
+  - {id: D4-GROUP, check: "grouping and size show what belongs together and what matters most; empty space separates or calms, it is not left over from a stretched layout"}
+  - {id: D4-STATES, check: "empty, loading, error and done each say what happened and what to do next"}

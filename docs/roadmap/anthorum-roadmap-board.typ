@@ -83,6 +83,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "ID.17",
+  text: "Seven more weak designs (2026-12-23, all menus at phone and Mac size)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
   id: "ID.18",
   text: "Full Material 3 alignment",
   status: "todo",
@@ -2146,13 +2154,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.14",
   text: "Picky designer",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-23",
   due: "2026-12-23",
   tags: ("g11",),
   properties: (
     "done-when": "On our screens it names the 3 weakest design choices with a better option each, and before something new it asks one hard question at a time and saves the answers as proposed decisions",
   ),
+)
+
+#tylog.task(
+  id: "ID.16",
+  text: "Before something new is built, the picky designer asks the owner one hard question at a time and saves the...",
+  status: "todo",
+  tags: ("g11",),
 )
 
 == Later: parked, no date
