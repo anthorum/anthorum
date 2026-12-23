@@ -125,6 +125,15 @@ void main() {
       conflictRemoteName(peerId: null, cloudReady: true, peers: peers),
       'Nextcloud',
     );
+    expect(
+      conflictRemoteName(
+        peerId: null,
+        cloudReady: true,
+        peers: peers,
+        webDav: true,
+      ),
+      'the server',
+    );
     // An untagged record on a device-only vault came from its one device.
     expect(
       conflictRemoteName(

@@ -461,6 +461,17 @@ class _BoardsTabState extends State<BoardsTab> {
   );
 }
 
+/// Asked on Back when the last change of a board could not be written.
+Future<bool> confirmLeavingUnsavedBoard(BuildContext context) =>
+    showConfirmDialog(
+      context,
+      title: 'Leave without saving?',
+      message: 'The board could not be saved. Your last change will be lost.',
+      cancelLabel: 'Stay',
+      confirmLabel: 'Leave without saving',
+      destructive: true,
+    );
+
 Future<void> openEntityWhiteboard(
   BuildContext context, {
   required VaultStorage storage,
@@ -1121,16 +1132,7 @@ class _WhiteboardState extends State<Whiteboard> {
       await writes;
       if (!mounted) return;
       if (saveFailed) {
-        final discard = await showConfirmDialog(
-          context,
-          title: 'Leave without saving?',
-          message:
-              'The board could not be saved. Your last change will be lost.',
-          cancelLabel: 'Stay',
-          confirmLabel: 'Leave without saving',
-          destructive: true,
-        );
-        if (!discard || !mounted) {
+        if (!await confirmLeavingUnsavedBoard(context) || !mounted) {
           leaving = false;
           return;
         }
