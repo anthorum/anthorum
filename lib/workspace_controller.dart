@@ -83,6 +83,7 @@ import 'scanner.dart';
 import 'settings_path.dart';
 import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
+import 'unsaved_text.dart';
 import 'anthorum_assets.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
@@ -126,6 +127,7 @@ class WorkspaceController extends ChangeNotifier {
     bool? useForegroundService,
     this.githubClientFactory,
     this.mountCacheDirectory,
+    this.unsavedFolder,
     this.hasOltSession,
   }) : _reconcileTasks = reconcileTasks ?? taskScheduler.reconcile,
        _now = now ?? DateTime.now,
@@ -138,6 +140,9 @@ class WorkspaceController extends ChangeNotifier {
 
   final GitHubClient Function(String?)? githubClientFactory;
   final Directory? mountCacheDirectory;
+
+  /// Where [keepUnsaved] writes; the app's own folder when null.
+  final Directory? unsavedFolder;
 
   /// Whether this device holds an OpenLabTwin sign-in. A vault that has not
   /// chosen yet turns OpenLabTwin on when it does, so a lab user keeps it
@@ -791,6 +796,27 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<bool> save({bool syncAfter = true}) => _save(syncAfter: syncAfter);
+
+  UnsavedTextStore? _unsaved;
+  int? _unsavedRevision;
+
+  /// Call this when the app goes out of view, before the save: it may be
+  /// closed before the vault takes the text. The next start brings it back.
+  void keepUnsaved() {
+    final path = note;
+    final vaultId = entry?.id;
+    if (!dirty || path == null || vaultId == null || noteIsExtension) return;
+    try {
+      _unsaved?.keep(vaultId, (
+        path: path,
+        text: _textToSave(path),
+        known: [...?_knownOnDisk[path]],
+      ));
+      _unsavedRevision = editRevision;
+    } on FileSystemException {
+      // The save goes on as usual.
+    }
+  }
 
   Future<String> materializeEvent(String path) {
     final event = feedEvents.where((e) => e.path == path).firstOrNull;

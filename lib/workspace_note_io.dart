@@ -1,6 +1,16 @@
 part of 'workspace_controller.dart';
 
 extension _WorkspaceNoteIo on WorkspaceController {
+  /// The open page's text, with its header on a day that had none yet.
+  String _textToSave(String path) {
+    final template = emptyDailyTemplate(path);
+    return template != null &&
+            source.trim().isNotEmpty &&
+            !source.contains(noteHeaderMarker)
+        ? '$template$source'
+        : source;
+  }
+
   Future<bool> _save({bool syncAfter = true}) async {
     _autosave?.cancel();
     final opened = vault;
@@ -15,13 +25,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       return true;
     }
     final revision = editRevision;
-    final template = emptyDailyTemplate(path);
-    final value =
-        template != null &&
-            source.trim().isNotEmpty &&
-            !source.contains(noteHeaderMarker)
-        ? '$template$source'
-        : source;
+    final value = _textToSave(path);
     final generation = _vaultGeneration;
     if (!dirty &&
         isPristineStarterNote(path, value) &&
@@ -56,6 +60,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       if (!_owns(opened, generation)) return false;
       _lastSavedSource = value;
       _lastSavedPath = path;
+      _dropUnsaved(path, revision);
       if (revision == editRevision && path == note) {
         source = value;
         savedRevision = revision;
@@ -319,6 +324,47 @@ extension _WorkspaceNoteIo on WorkspaceController {
           .onError((_, _) {}),
     );
     return operation;
+  }
+
+  void _dropUnsaved(String path, int revision) {
+    final kept = _unsavedRevision;
+    final vaultId = entry?.id;
+    if (kept == null || kept > revision || vaultId == null) return;
+    try {
+      _unsaved?.drop(vaultId, path);
+      _unsavedRevision = null;
+    } on FileSystemException {
+      // The next start finds the same text in the page and drops it.
+    }
+  }
+
+  /// Writes what [WorkspaceController.keepUnsaved] left when the app was closed
+  /// before its save. A page changed meanwhile goes to the conflict screen.
+  Future<void> _bringBackUnsaved(Vault opened, String vaultId) async {
+    try {
+      _unsaved ??= UnsavedTextStore(
+        unsavedFolder ??
+            Directory(
+              '${(await getApplicationSupportDirectory()).path}/unsaved',
+            ),
+      );
+    } catch (_) {
+      return;
+    }
+    for (final (file, page) in await _unsaved!.left(vaultId)) {
+      if (!identical(vault, opened)) return;
+      final (:path, :text, :known) = page;
+      final healed = selfHealAutoEntities(text);
+      final disk = await opened.storage.exists(path)
+          ? await opened.storage.readText(path)
+          : null;
+      if (disk == null ||
+          !{text, healed, withAnthorumImport(path, healed)}.contains(disk)) {
+        _knownOnDisk[path] = {...known};
+        await _persistNote(opened, path, text, keepForeign: true);
+      }
+      await file.delete();
+    }
   }
 
   /// Another program changed the page while it was being typed in: both texts

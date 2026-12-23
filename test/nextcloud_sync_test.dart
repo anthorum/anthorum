@@ -3800,6 +3800,40 @@ void main() {
     },
   );
 
+  test('a server address without a folder syncs, archive or not', () async {
+    final remote = <String, _MutableRemoteFile>{
+      '_system/tylog.typ': _remoteText('helper'),
+      for (var index = 0; index < 40; index++)
+        'articles/$index.typ': _remoteText('article $index'),
+    };
+    final metrics = _WebDavMetrics();
+    final server = await _mutableWebDavServer(
+      remote,
+      serveArchive: true,
+      metrics: metrics,
+      root: '/',
+    );
+    final dir = await Directory.systemTemp.createTemp('anthorum_bare_root_');
+    final vault = Vault(dir);
+    addTearDown(() async {
+      await server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+    await vault.ensureCreated();
+    final sync = NextcloudSync(
+      NextcloudConfig(
+        serverUrl: 'http://${server.address.address}:${server.port}/',
+        username: 'alice',
+        password: 'secret',
+        kind: 'webdav',
+      ),
+    );
+    await sync.sync(vault, initialMode: InitialSyncMode.downloadRemote);
+
+    expect(metrics.archiveGets, 1);
+    expect(await vault.storage.readText('articles/39.typ'), 'article 39');
+  });
+
   test('legacy state upgrades and a different remote resets cursors', () async {
     final server = await _webDavServer(remoteContent: 'remote note');
     final dir = await Directory.systemTemp.createTemp('anthorum_state_remote_');

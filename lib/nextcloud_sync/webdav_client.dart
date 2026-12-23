@@ -779,7 +779,10 @@ extension _WebDavClient on NextcloudSync {
           HttpHeaders.authorizationHeader,
           'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
         );
-        request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum WebDAV sync');
+        request.headers.set(
+          HttpHeaders.userAgentHeader,
+          'Anthorum WebDAV sync',
+        );
         return request;
       } on SocketException {
         if (attempt >= NextcloudSync.connectionRetryDelays.length) rethrow;

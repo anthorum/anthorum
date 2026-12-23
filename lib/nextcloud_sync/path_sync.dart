@@ -140,14 +140,16 @@ extension _PathSync on NextcloudSync {
       final out = <String, ArchiveFile>{};
       final root = config.rootUri.pathSegments
           .where((part) => part.isNotEmpty)
-          .last;
+          .lastOrNull;
+      // A server whose address is the vault itself has no folder to strip.
+      if (stripRoot && root == null) return null;
       for (final file in archive.files) {
         if (file.isSymbolicLink || file.name.contains('\\')) return null;
         if (file.isDirectory) continue;
         var path = file.name;
         if (stripRoot) {
           if (!path.startsWith('$root/')) return null;
-          path = path.substring(root.length + 1);
+          path = path.substring(root!.length + 1);
         }
         try {
           validateVaultPath(path);
