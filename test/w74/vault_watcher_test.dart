@@ -305,6 +305,27 @@ void main() {
         expect(unsaved().listSync(), isEmpty);
       });
 
+      test('a second change keeps the first one in the conflict', () async {
+        await open();
+        final path = controller.note!;
+        final file = File('${root.path}/$path');
+        controller.edit(_note('today', 'before'));
+        await controller.save(syncAfter: false);
+        for (final (mine, other) in [('one', 'first'), ('two', 'second')]) {
+          controller.edit(_note('today', mine));
+          await file.writeAsString(_note('today', 'the $other change'));
+          await controller.save(syncAfter: false);
+        }
+        final conflict = controller.syncConflicts.single;
+        final kept = await controller.vault!.storage.readText(
+          conflict.remoteSnapshot!,
+        );
+        expect(kept, contains('the first change'));
+        expect(kept, contains('the second change'));
+        expect('#show: tylog.note'.allMatches(kept), hasLength(1));
+        expect(await file.readAsString(), contains('two'));
+      });
+
       test('that conflict is decided without a server', () async {
         for (final (resolution, merged, expected) in [
           (SyncConflictResolution.keepLocal, null, 'the last word'),
