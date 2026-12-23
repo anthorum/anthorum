@@ -141,7 +141,6 @@ def run(args):
         adb("push", str(args.seed), f"{BOX}/seed")
         adb("push", str(ROOT / "design/screen_inventory.json"), f"{BOX}/screen_inventory.json")
         hand_over(False)
-        adb("logcat", "-c")
         start()
         size, changed, died = -1, time.time(), 0
         while True:
@@ -156,7 +155,7 @@ def run(args):
             if alive and time.time() - changed < SILENT:
                 continue
             died += 1
-            (out / f"logcat-{died}.txt").write_text(adb("logcat", "-d", check=False), encoding="utf-8")
+            (out / f"logcat-{died}.txt").write_text(adb("logcat", "-d", "-t", "3000", check=False), encoding="utf-8")
             print(f"the app {'hangs' if alive else 'died'} after {len(rows)} lines; starting it again", flush=True)
             if died > MAX_DEATHS or not rows:
                 break
@@ -169,7 +168,7 @@ def run(args):
             adb("shell", "settings", "put", "system", "screen_off_timeout", screen, check=False)
         if args.put_back:
             adb("install", "-r", str(args.put_back))
-    (out / "logcat.txt").write_text(adb("logcat", "-d", "-s", "flutter", check=False), encoding="utf-8")
+    (out / "logcat.txt").write_text(adb("logcat", "-d", "-t", "20000", "-s", "flutter", check=False), encoding="utf-8")
     if {p: installed(p) for p in REAL} != before or own and installed(PKG) != own:
         print("WARNING: an app was installed anew during the run")
     report(args)
