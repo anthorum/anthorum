@@ -41,6 +41,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
   BuildContext context,
   String message,
   VoidCallback onUndo, {
+  Duration? duration,
   double? bottomInset,
 }) {
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -49,6 +50,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
     message,
     action: SnackBarAction(label: 'Undo', onPressed: onUndo),
     persist: false,
+    duration: duration,
     bottomInset: bottomInset,
   );
 }
