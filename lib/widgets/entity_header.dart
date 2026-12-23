@@ -274,6 +274,7 @@ class EntityHeader extends StatefulWidget {
     this.onSetPictures,
     this.columns,
     this.onPropertyChanged,
+    this.onListChanged,
     this.lockedReason,
     this.resolveLink,
     this.pickRelation,
@@ -314,6 +315,10 @@ class EntityHeader extends StatefulWidget {
   final Future<Uint8List?> Function(String path)? imageResolver;
   final List<TableColumn>? columns;
   final void Function(String key, String text)? onPropertyChanged;
+
+  /// Called instead of [onPropertyChanged] for links and several values,
+  /// also with what the field showed before.
+  final void Function(String key, String before, String after)? onListChanged;
   final String? lockedReason;
   final ResolveLink? resolveLink;
   final PickRelation? pickRelation;
@@ -649,6 +654,13 @@ class _EntityHeaderState extends State<EntityHeader> {
                       : lockReasonText(widget.lockedReason!),
                   onChanged: (index, text) =>
                       widget.onPropertyChanged?.call(columns[index].name, text),
+                  onListChanged: widget.onListChanged == null
+                      ? null
+                      : (index, before, after) => widget.onListChanged!(
+                          columns[index].name,
+                          before,
+                          after,
+                        ),
                 )
               else if (expanded)
                 for (final entry in properties)

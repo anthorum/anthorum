@@ -2421,7 +2421,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           picturesField,
           {
             ...paths,
-            ...picturePaths(person.properties[picturesField]),
+            // From the page itself: the index can be older.
+            ...picturePaths(
+              scanNote(person.path, source).properties[picturesField],
+            ),
           }.join(', '),
         ),
       );
