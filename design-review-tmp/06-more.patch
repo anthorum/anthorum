@@ -1,0 +1,3386 @@
+From 772a101be97e95539237d7054f86d940545e2586 Mon Sep 17 00:00:00 2001
+From: BerlogaBob <berloga.bob@gmail.com>
+Date: Wed, 23 Dec 2026 01:46:32 +0000
+Subject: [PATCH] More: five entries, page actions on the page
+
+Finding 6. Written by claude.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+---
+ .maestro/03_create_page.yaml                  |   5 +-
+ .maestro/personas/student_full/01_export.yaml |   2 +-
+ CHANGELOG.md                                  |   1 +
+ design/figcraft/rebuild-queue.txt             |  10 +
+ .../specs/db_reverse_list_sheet_dark.json     |   4 +-
+ .../specs/db_reverse_list_sheet_light.json    |   4 +-
+ .../figcraft/specs/library_new_menu_dark.json |  97 ++++
+ .../specs/library_new_menu_light.json         |  97 ++++
+ .../figcraft/specs/main_entity_page_dark.json |   5 +-
+ .../specs/main_entity_page_light.json         |   5 +-
+ .../specs/main_entity_page_reverse_dark.json  |   5 +-
+ .../specs/main_entity_page_reverse_light.json |   5 +-
+ design/figcraft/specs/main_journal_dark.json  |   2 +-
+ design/figcraft/specs/main_journal_light.json |   2 +-
+ .../specs/main_journal_wide_dark.json         |   2 +-
+ .../specs/main_journal_wide_light.json        |   2 +-
+ .../figcraft/specs/main_more_sheet_dark.json  | 438 ++----------------
+ .../figcraft/specs/main_more_sheet_light.json | 438 ++----------------
+ .../figcraft/specs/main_note_page_dark.json   |   4 +-
+ .../figcraft/specs/main_note_page_light.json  |   4 +-
+ .../figcraft/specs/note_page_menu_dark.json   |  68 +++
+ .../figcraft/specs/note_page_menu_light.json  |  68 +++
+ design/screen_inventory.json                  |   4 +-
+ design/screens.json                           |  25 +-
+ docs/design-system.md                         |  15 +-
+ docs/vault-format.md                          |   2 +-
+ lib/app_mobile.dart                           | 275 +++++------
+ lib/app_mobile/home_panes.dart                |  71 ++-
+ lib/app_mobile/knowledge_flow.dart            |   3 +-
+ lib/surfaces.dart                             |  48 +-
+ lib/table/list_shell.dart                     |  57 +--
+ lib/widgets/ds/page_header.dart               |  41 +-
+ lib/widgets/links_panel.dart                  |   2 -
+ lib/widgets/note_list.dart                    |  10 +-
+ lib/widgets/work_surface.dart                 |   5 +
+ test/design/frames_ratchet_test.dart          |   4 +-
+ test/design/shell_menu_frames_test.dart       | 218 +++++++++
+ test/features/index.yaml                      |   4 +-
+ test/features/library.yaml                    |  15 +
+ test/features/notes.yaml                      |  13 +-
+ test/mobile_navigation_creation_test.dart     |  22 +-
+ test/navigation_part_link_test.dart           | 113 +++--
+ test/personas/mama.yaml                       |   3 +-
+ test/unified_notes_test.dart                  |   4 +-
+ test/widget_test.dart                         | 148 ++++--
+ 45 files changed, 1222 insertions(+), 1148 deletions(-)
+ create mode 100644 design/figcraft/specs/library_new_menu_dark.json
+ create mode 100644 design/figcraft/specs/library_new_menu_light.json
+ create mode 100644 design/figcraft/specs/note_page_menu_dark.json
+ create mode 100644 design/figcraft/specs/note_page_menu_light.json
+ create mode 100644 test/design/shell_menu_frames_test.dart
+
+diff --git a/.maestro/03_create_page.yaml b/.maestro/03_create_page.yaml
+index b5480e9c..65e6a2cf 100644
+--- a/.maestro/03_create_page.yaml
++++ b/.maestro/03_create_page.yaml
+@@ -1,5 +1,5 @@
+ # Journey: create a page, write in it, find it in Library > Notes > Recent.
+-# The phone UI has no delete for pages: remove notes/<TITLE>.typ from the test vault after the run.
++# Leaves the page behind: remove notes/<TITLE>.typ from the test vault after the run.
+ appId: org.anthorum.app.profiletest
+ name: 03_create_page
+ tags: [audit]
+@@ -9,7 +9,8 @@ env:
+ - extendedWaitUntil:
+     visible: "(?s).*Tab [1-4] of 4"
+     timeout: 20000
+-- tapOn: "(?s)More.*Tab 4 of 4"
++- tapOn: "(?s)Library.*Tab 2 of 4"
++- tapOn: "New"
+ - tapOn: "New page"
+ - inputText: ${TITLE}
+ - tapOn: "Create"
+diff --git a/.maestro/personas/student_full/01_export.yaml b/.maestro/personas/student_full/01_export.yaml
+index 83b15052..a5bdbb77 100644
+--- a/.maestro/personas/student_full/01_export.yaml
++++ b/.maestro/personas/student_full/01_export.yaml
+@@ -9,7 +9,7 @@ tags: [persona, student_full]
+ - tapOn: "(?s)Search.*Tab 3 of [0-9]"
+ - inputText: "Design history"
+ - tapOn: "(?s)Design history class.*"
+-- tapOn: "(?s)More.*Tab [0-9] of [0-9]"
++- tapOn: "Page actions"
+ - takeScreenshot: student_full_01_more
+ - tapOn: "Share as PDF"
+ - extendedWaitUntil:
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5f67d625..d27cf726 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
+ - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
+ - `anthorum --help` is in groups, with every command explained.
+ - The app opens on the Journal: today's page is at the top, ready to write, and the older days follow below it. Tap a day's arrow to read it there, or its title to open its page. Today is no longer a button of its own, and Search has one: the four main places are Journal, Library, Search and More. ⌘K (Ctrl+K on Windows and Linux) opens Search.
++- More is short: Graph, Review, Processing and your extensions, then Vaults and Settings. The star for favorites, Linked pages (it was called Context), Share as PDF and Delete page… are now at the top of the page itself, behind the star and the ⋮ button. New page, New person or place and New document are under New in the Library.
+ - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
+ - Tasks are grouped by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
+ - Audio: Import and Record are under the + button.
+diff --git a/design/figcraft/rebuild-queue.txt b/design/figcraft/rebuild-queue.txt
+index faff8fe3..655a0e5a 100644
+--- a/design/figcraft/rebuild-queue.txt
++++ b/design/figcraft/rebuild-queue.txt
+@@ -12,6 +12,8 @@ board_table_dark.json	missing
+ board_table_desktop_dark.json	missing
+ board_table_desktop_light.json	missing
+ board_table_light.json	missing
++db_reverse_list_sheet_dark.json	stale
++db_reverse_list_sheet_light.json	stale
+ filter_choices_sheet_dark.json	missing
+ filter_choices_sheet_light.json	missing
+ gantt_board_dark.json	missing
+@@ -32,6 +34,8 @@ library_audio_dark.json	missing
+ library_audio_light.json	missing
+ library_delete_dialog_dark.json	missing
+ library_delete_dialog_light.json	missing
++library_new_menu_dark.json	missing
++library_new_menu_light.json	missing
+ library_screenshots_dark.json	missing
+ library_screenshots_light.json	missing
+ library_screenshots_table_dark.json	missing
+@@ -54,6 +58,12 @@ main_library_search_dark.json	stale
+ main_library_search_light.json	stale
+ main_library_sections_dark.json	stale
+ main_library_sections_light.json	stale
++main_more_sheet_dark.json	stale
++main_more_sheet_light.json	stale
++main_note_page_dark.json	stale
++main_note_page_light.json	stale
++note_page_menu_dark.json	missing
++note_page_menu_light.json	missing
+ pick_link_target_sheet_dark.json	missing
+ pick_link_target_sheet_light.json	missing
+ repo_map_page_dark.json	stale
+diff --git a/design/figcraft/specs/db_reverse_list_sheet_dark.json b/design/figcraft/specs/db_reverse_list_sheet_dark.json
+index 0153f517..0dab23ec 100644
+--- a/design/figcraft/specs/db_reverse_list_sheet_dark.json
++++ b/design/figcraft/specs/db_reverse_list_sheet_dark.json
+@@ -12,10 +12,10 @@
+    "sub": "Organization",
+    "titleStyle": "titleMedium",
+    "actions": [
+-    "more_time",
+     "edit",
+     "cloud_done",
+-    "search"
++    "star_border",
++    "more_vert"
+    ]
+   }
+  ],
+diff --git a/design/figcraft/specs/db_reverse_list_sheet_light.json b/design/figcraft/specs/db_reverse_list_sheet_light.json
+index ffd59271..06a4fa39 100644
+--- a/design/figcraft/specs/db_reverse_list_sheet_light.json
++++ b/design/figcraft/specs/db_reverse_list_sheet_light.json
+@@ -12,10 +12,10 @@
+    "sub": "Organization",
+    "titleStyle": "titleMedium",
+    "actions": [
+-    "more_time",
+     "edit",
+     "cloud_done",
+-    "search"
++    "star_border",
++    "more_vert"
+    ]
+   }
+  ],
+diff --git a/design/figcraft/specs/library_new_menu_dark.json b/design/figcraft/specs/library_new_menu_dark.json
+new file mode 100644
+index 00000000..86c66ca1
+--- /dev/null
++++ b/design/figcraft/specs/library_new_menu_dark.json
+@@ -0,0 +1,97 @@
++{
++ "name": "Library new menu · Dark",
++ "page": "Main pages",
++ "mode": "dark",
++ "source": "lib/app_mobile/home_panes.dart _showNewMenu + lib/app_mobile.dart _newActions (New document comes with Research)",
++ "slot": 143,
++ "top": [
++  {"t": "appbar", "v": "Library"},
++  {
++   "t": "row",
++   "name": "Section tabs",
++   "clip": true,
++   "w": "fill",
++   "c": [
++    {
++     "t": "col", "name": "Tab/Notes", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Notes", "style": "titleSmall", "color": "primary", "w": "hug"},
++      {"t": "box", "bg": "primary", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    },
++    {
++     "t": "col", "name": "Tab/Articles", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Articles", "style": "titleSmall", "color": "onSurfaceVariant", "w": "hug"},
++      {"t": "box", "bg": "none", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    },
++    {
++     "t": "col", "name": "Tab/Screenshots", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Screenshots", "style": "titleSmall", "color": "onSurfaceVariant", "w": "hug"},
++      {"t": "box", "bg": "none", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    },
++    {
++     "t": "col", "name": "Tab/Tasks", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Tasks", "style": "titleSmall", "color": "onSurfaceVariant", "w": "hug"},
++      {"t": "box", "bg": "none", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    }
++   ]
++  }
++ ],
++ "body": [
++  {
++   "t": "col",
++   "c": [
++    {"t": "tile", "lead": "person", "title": "Mara Voss", "sub": "person", "trail": ["more_horiz"], "pad": ["s8", "s16"], "radius": 0},
++    {"t": "divider"},
++    {"t": "tile", "lead": "description", "title": "Reading list", "trail": ["more_horiz"], "pad": ["s8", "s16"], "radius": 0}
++   ]
++  }
++ ],
++ "bottom": [
++  {"t": "bottomnav", "sel": "Library"}
++ ],
++ "overlay": [
++  {"x": 240, "y": 648, "node": {"t": "row", "name": "New button", "c": [{"t": "fab", "icon": "add", "v": "New"}]}},
++  {
++   "x": 120,
++   "y": 480,
++   "node": {
++    "t": "col",
++    "name": "New menu",
++    "w": 224,
++    "bg": "surfaceContainer",
++    "radius": "extraSmall",
++    "pad": ["s8", 0],
++    "c": [
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "note_add", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "New page", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "person_add_alt", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "New person or place", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "description", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "New document", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     }
++    ]
++   }
++  }
++ ]
++}
+diff --git a/design/figcraft/specs/library_new_menu_light.json b/design/figcraft/specs/library_new_menu_light.json
+new file mode 100644
+index 00000000..8968e9eb
+--- /dev/null
++++ b/design/figcraft/specs/library_new_menu_light.json
+@@ -0,0 +1,97 @@
++{
++ "name": "Library new menu · Light",
++ "page": "Main pages",
++ "mode": "light",
++ "source": "lib/app_mobile/home_panes.dart _showNewMenu + lib/app_mobile.dart _newActions (New document comes with Research)",
++ "slot": 142,
++ "top": [
++  {"t": "appbar", "v": "Library"},
++  {
++   "t": "row",
++   "name": "Section tabs",
++   "clip": true,
++   "w": "fill",
++   "c": [
++    {
++     "t": "col", "name": "Tab/Notes", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Notes", "style": "titleSmall", "color": "primary", "w": "hug"},
++      {"t": "box", "bg": "primary", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    },
++    {
++     "t": "col", "name": "Tab/Articles", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Articles", "style": "titleSmall", "color": "onSurfaceVariant", "w": "hug"},
++      {"t": "box", "bg": "none", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    },
++    {
++     "t": "col", "name": "Tab/Screenshots", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Screenshots", "style": "titleSmall", "color": "onSurfaceVariant", "w": "hug"},
++      {"t": "box", "bg": "none", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    },
++    {
++     "t": "col", "name": "Tab/Tasks", "h": "tap", "main": "center", "cross": "center", "pad": [0, "s16"],
++     "c": [
++      {"t": "text", "v": "Tasks", "style": "titleSmall", "color": "onSurfaceVariant", "w": "hug"},
++      {"t": "box", "bg": "none", "w": "fill", "h": 3, "name": "Indicator"}
++     ]
++    }
++   ]
++  }
++ ],
++ "body": [
++  {
++   "t": "col",
++   "c": [
++    {"t": "tile", "lead": "person", "title": "Mara Voss", "sub": "person", "trail": ["more_horiz"], "pad": ["s8", "s16"], "radius": 0},
++    {"t": "divider"},
++    {"t": "tile", "lead": "description", "title": "Reading list", "trail": ["more_horiz"], "pad": ["s8", "s16"], "radius": 0}
++   ]
++  }
++ ],
++ "bottom": [
++  {"t": "bottomnav", "sel": "Library"}
++ ],
++ "overlay": [
++  {"x": 240, "y": 648, "node": {"t": "row", "name": "New button", "c": [{"t": "fab", "icon": "add", "v": "New"}]}},
++  {
++   "x": 120,
++   "y": 480,
++   "node": {
++    "t": "col",
++    "name": "New menu",
++    "w": 224,
++    "bg": "surfaceContainer",
++    "radius": "extraSmall",
++    "pad": ["s8", 0],
++    "c": [
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "note_add", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "New page", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "person_add_alt", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "New person or place", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "description", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "New document", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     }
++    ]
++   }
++  }
++ ]
++}
+diff --git a/design/figcraft/specs/main_entity_page_dark.json b/design/figcraft/specs/main_entity_page_dark.json
+index 4e521616..8631e70c 100644
+--- a/design/figcraft/specs/main_entity_page_dark.json
++++ b/design/figcraft/specs/main_entity_page_dark.json
+@@ -12,9 +12,10 @@
+    "sub": "Person",
+    "titleStyle": "titleMedium",
+    "actions": [
+-    "more_time",
+     "edit",
+-    "cloud_done"
++    "cloud_done",
++    "star_border",
++    "more_vert"
+    ]
+   },
+   {
+diff --git a/design/figcraft/specs/main_entity_page_light.json b/design/figcraft/specs/main_entity_page_light.json
+index 1704ec2a..2efde375 100644
+--- a/design/figcraft/specs/main_entity_page_light.json
++++ b/design/figcraft/specs/main_entity_page_light.json
+@@ -12,9 +12,10 @@
+    "sub": "Person",
+    "titleStyle": "titleMedium",
+    "actions": [
+-    "more_time",
+     "edit",
+-    "cloud_done"
++    "cloud_done",
++    "star_border",
++    "more_vert"
+    ]
+   },
+   {
+diff --git a/design/figcraft/specs/main_entity_page_reverse_dark.json b/design/figcraft/specs/main_entity_page_reverse_dark.json
+index 061b9aa8..67c52183 100644
+--- a/design/figcraft/specs/main_entity_page_reverse_dark.json
++++ b/design/figcraft/specs/main_entity_page_reverse_dark.json
+@@ -12,9 +12,10 @@
+    "sub": "Organization",
+    "titleStyle": "titleMedium",
+    "actions": [
+-    "more_time",
+     "edit",
+-    "cloud_done"
++    "cloud_done",
++    "star_border",
++    "more_vert"
+    ]
+   }
+  ],
+diff --git a/design/figcraft/specs/main_entity_page_reverse_light.json b/design/figcraft/specs/main_entity_page_reverse_light.json
+index 3ebb883c..73546198 100644
+--- a/design/figcraft/specs/main_entity_page_reverse_light.json
++++ b/design/figcraft/specs/main_entity_page_reverse_light.json
+@@ -12,9 +12,10 @@
+    "sub": "Organization",
+    "titleStyle": "titleMedium",
+    "actions": [
+-    "more_time",
+     "edit",
+-    "cloud_done"
++    "cloud_done",
++    "star_border",
++    "more_vert"
+    ]
+   }
+  ],
+diff --git a/design/figcraft/specs/main_journal_dark.json b/design/figcraft/specs/main_journal_dark.json
+index d1aa6b03..114953bf 100644
+--- a/design/figcraft/specs/main_journal_dark.json
++++ b/design/figcraft/specs/main_journal_dark.json
+@@ -5,7 +5,7 @@
+  "source": "lib/app_mobile/home_panes.dart + lib/widgets/journal_feed.dart (today first, older days below)",
+  "slot": 3,
+  "top": [
+-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit"]}
++  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit", "more_vert"]}
+  ],
+  "body": [
+   {
+diff --git a/design/figcraft/specs/main_journal_light.json b/design/figcraft/specs/main_journal_light.json
+index 8f679c74..6474bd89 100644
+--- a/design/figcraft/specs/main_journal_light.json
++++ b/design/figcraft/specs/main_journal_light.json
+@@ -5,7 +5,7 @@
+  "source": "lib/app_mobile/home_panes.dart + lib/widgets/journal_feed.dart (today first, older days below)",
+  "slot": 2,
+  "top": [
+-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit"]}
++  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit", "more_vert"]}
+  ],
+  "body": [
+   {
+diff --git a/design/figcraft/specs/main_journal_wide_dark.json b/design/figcraft/specs/main_journal_wide_dark.json
+index 9ddc7ce8..03f10b1a 100644
+--- a/design/figcraft/specs/main_journal_wide_dark.json
++++ b/design/figcraft/specs/main_journal_wide_dark.json
+@@ -6,7 +6,7 @@
+  "source": "lib/app_mobile/home_panes.dart + lib/widgets/primary_nav.dart (rail, page at most 820 wide)",
+  "slot": 139,
+  "top": [
+-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit"]}
++  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit", "more_vert"]}
+  ],
+  "body": [
+   {
+diff --git a/design/figcraft/specs/main_journal_wide_light.json b/design/figcraft/specs/main_journal_wide_light.json
+index 88dd264a..c789d350 100644
+--- a/design/figcraft/specs/main_journal_wide_light.json
++++ b/design/figcraft/specs/main_journal_wide_light.json
+@@ -6,7 +6,7 @@
+  "source": "lib/app_mobile/home_panes.dart + lib/widgets/primary_nav.dart (rail, page at most 820 wide)",
+  "slot": 138,
+  "top": [
+-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit"]}
++  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit", "more_vert"]}
+  ],
+  "body": [
+   {
+diff --git a/design/figcraft/specs/main_more_sheet_dark.json b/design/figcraft/specs/main_more_sheet_dark.json
+index e022efad..8457b5f0 100644
+--- a/design/figcraft/specs/main_more_sheet_dark.json
++++ b/design/figcraft/specs/main_more_sheet_dark.json
+@@ -1,379 +1,70 @@
+ {
+- "name": "More sheet \u00b7 Dark",
++ "name": "More sheet · Dark",
+  "page": "Main pages",
+  "mode": "dark",
+- "source": "design/figcraft frame main_more_sheet",
++ "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Vaults, Settings)",
+  "slot": 11,
+  "top": [
+-  {
+-   "t": "appbar",
+-   "v": "Tue, 1 Dec",
+-   "actions": [
+-    {
+-     "t": "row",
+-     "name": "Processing badge",
+-     "h": "tap",
+-     "cross": "center",
+-     "pad": [
+-      0,
+-      "s4"
+-     ],
+-     "c": [
+-      {
+-       "t": "badge",
+-       "v": "2",
+-       "bg": "tertiaryContainer",
+-       "color": "onTertiaryContainer"
+-      }
+-     ]
+-    },
+-    "schedule",
+-    "visibility",
+-    "sync"
+-   ]
+-  }
++  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "offline_pin", "edit", "more_vert"]}
+  ],
+  "body": [
+   {
+    "t": "col",
+-   "name": "Agenda",
++   "name": "Today",
+    "c": [
+     {
+      "t": "row",
+-     "name": "Agenda header",
+-     "h": "tap",
+-     "pad": [
+-      0,
+-      "s16"
+-     ],
+-     "cross": "center",
+-     "c": [
+-      {
+-       "t": "text",
+-       "v": "Agenda",
+-       "style": "titleSmall",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "3 tasks \u00b7 2 events",
+-       "style": "bodySmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      },
+-      {
+-       "t": "icon",
+-       "v": "expand_less",
+-       "size": "small",
+-       "color": "onSurfaceVariant"
+-      }
+-     ],
+-     "gap": "s8"
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
+-     "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "checkbox",
+-         "on": false
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Send the reading list to Teo",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "due today",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
+-     "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "checkbox",
+-         "on": false
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Review indexing notes",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "due today",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
+-     "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "icon",
+-         "v": "event",
+-         "size": "small",
+-         "color": "onSurfaceVariant"
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Planning sync, 10:00",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "Calendar",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
++     "name": "Today heading",
++     "minH": "tap",
+      "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
++     "pad": [0, 0, 0, "editorInset"],
+      "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "icon",
+-         "v": "event",
+-         "size": "small",
+-         "color": "onSurfaceVariant"
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Lunch with Mara, 12:30",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "Calendar",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
++      {"t": "text", "v": "Today · Tue 1 Dec", "style": "titleMedium", "color": "onSurface", "w": "fill"},
++      {"t": "iconbtn", "v": "more_time", "name": "Add a line with the time"}
+      ]
+     },
+     {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
++     "t": "col",
++     "name": "Page text",
++     "minH": 96,
++     "pad": ["s4", "editorInset", "s24", "editorInset"],
+      "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "icon",
+-         "v": "menu_book",
+-         "size": "small",
+-         "color": "onSurfaceVariant"
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Continue: Links as first-class data",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "p. 34",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
++      {"t": "text", "v": "Write something…", "style": "bodyLarge", "color": "onSurfaceVariant"}
+      ]
+     },
+-    {
+-     "t": "divider"
+-    }
++    {"t": "divider"}
+    ]
+   },
+   {
+    "t": "col",
+-   "gap": "s12",
+-   "pad": [
+-    "s16",
+-    "editorInset",
+-    "s16",
+-    "editorInset"
+-   ],
++   "name": "Day",
+    "c": [
+-    {
+-     "t": "text",
+-     "v": "Morning notes",
+-     "style": "titleMedium",
+-     "color": "onSurface"
+-    },
+-    {
+-     "t": "text",
+-     "v": "Planning sync moved to 10:00. Bring the indexing numbers and the open questions about backlinks.",
+-     "style": "bodyLarge",
+-     "color": "onSurface"
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 32,
+-     "c": [
+-      {
+-       "t": "checkbox",
+-       "on": true
+-      },
+-      {
+-       "t": "text",
+-       "v": "Draft agenda for the sync",
+-       "style": "bodyLarge",
+-       "color": "onSurfaceVariant",
+-       "w": "fill"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 32,
+-     "c": [
+-      {
+-       "t": "checkbox",
+-       "on": false
+-      },
+-      {
+-       "t": "text",
+-       "v": "Send the reading list to Teo",
+-       "style": "bodyLarge",
+-       "color": "onSurface",
+-       "w": "fill"
+-      }
+-     ]
+-    },
+     {
+      "t": "row",
+-     "gap": "s12",
+      "cross": "center",
+-     "minH": 32,
++     "pad": [0, 0, 0, "editorInset"],
+      "c": [
+       {
+-       "t": "checkbox",
+-       "on": false
++       "t": "col",
++       "w": "fill",
++       "pad": ["s8", 0],
++       "c": [
++        {"t": "text", "v": "Mon 30 Nov", "style": "titleSmall", "color": "onSurface"},
++        {"t": "text", "v": "Walk by the harbour.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
++       ]
+       },
+-      {
+-       "t": "text",
+-       "v": "Review indexing notes",
+-       "style": "bodyLarge",
+-       "color": "onSurface",
+-       "w": "fill"
+-      }
++      {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+      ]
+     },
+-    {
+-     "t": "text",
+-     "v": "Idea: show how many notes link to a person right on the person page, not only in the graph.",
+-     "style": "bodyLarge",
+-     "color": "onSurface"
+-    }
++    {"t": "divider"}
+    ]
+   }
+  ],
+  "bottom": [
+-  {
+-   "t": "bottomnav",
+-   "sel": "More"
+-  }
++  {"t": "bottomnav", "sel": "Journal"}
+  ],
+  "overlay": [
+-  {
+-   "x": 0,
+-   "y": 0,
+-   "node": {
+-    "t": "box",
+-    "bg": "scrim",
+-    "w": 360,
+-    "h": 800,
+-    "opacity": 0.32,
+-    "name": "Scrim"
+-   }
+-  },
++  {"x": 0, "y": 0, "node": {"t": "box", "bg": "scrim", "w": 360, "h": 800, "opacity": 0.32, "name": "Scrim"}},
+   {
+    "x": 0,
+    "y": 0,
+@@ -390,71 +81,14 @@
+       "title": "More",
+       "gap": 0,
+       "c": [
+-       {
+-        "t": "section",
+-        "v": "Switch",
+-        "divider": false
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "inventory_2",
+-        "title": "Vaults",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "settings",
+-        "title": "Settings",
+-        "minH": 48
+-       },
+-       {
+-        "t": "section",
+-        "v": "Create"
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "note_add",
+-        "title": "New page",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "person_add",
+-        "title": "New person or place",
+-        "minH": 48
+-       },
+-       {
+-        "t": "section",
+-        "v": "This page"
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "star_border",
+-        "title": "Add to favorites",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "hub",
+-        "title": "Context",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "picture_as_pdf",
+-        "title": "Share as PDF",
+-        "minH": 48
+-       },
+-       {
+-        "t": "section",
+-        "v": "Views"
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "share",
+-        "title": "Graph",
+-        "minH": 48
+-       }
++       {"t": "tile", "lead": "account_tree", "title": "Graph", "minH": 48},
++       {"t": "tile", "lead": "rate_review", "title": "Review", "minH": 48},
++       {"t": "tile", "lead": "hourglass_top", "title": "Processing", "minH": 48},
++       {"t": "tile", "lead": "newspaper", "title": "News desk", "minH": 48},
++       {"t": "tile", "lead": "cell_tower", "title": "Channels", "minH": 48},
++       {"t": "divider"},
++       {"t": "tile", "lead": "folder", "title": "Vaults", "minH": 48},
++       {"t": "tile", "lead": "settings", "title": "Settings", "minH": 48}
+       ]
+      }
+     ]
+diff --git a/design/figcraft/specs/main_more_sheet_light.json b/design/figcraft/specs/main_more_sheet_light.json
+index 3f827755..01c954e8 100644
+--- a/design/figcraft/specs/main_more_sheet_light.json
++++ b/design/figcraft/specs/main_more_sheet_light.json
+@@ -1,379 +1,70 @@
+ {
+- "name": "More sheet \u00b7 Light",
++ "name": "More sheet · Light",
+  "page": "Main pages",
+  "mode": "light",
+- "source": "design/figcraft frame main_more_sheet",
++ "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Vaults, Settings)",
+  "slot": 10,
+  "top": [
+-  {
+-   "t": "appbar",
+-   "v": "Tue, 1 Dec",
+-   "actions": [
+-    {
+-     "t": "row",
+-     "name": "Processing badge",
+-     "h": "tap",
+-     "cross": "center",
+-     "pad": [
+-      0,
+-      "s4"
+-     ],
+-     "c": [
+-      {
+-       "t": "badge",
+-       "v": "2",
+-       "bg": "tertiaryContainer",
+-       "color": "onTertiaryContainer"
+-      }
+-     ]
+-    },
+-    "schedule",
+-    "visibility",
+-    "sync"
+-   ]
+-  }
++  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "offline_pin", "edit", "more_vert"]}
+  ],
+  "body": [
+   {
+    "t": "col",
+-   "name": "Agenda",
++   "name": "Today",
+    "c": [
+     {
+      "t": "row",
+-     "name": "Agenda header",
+-     "h": "tap",
+-     "pad": [
+-      0,
+-      "s16"
+-     ],
+-     "cross": "center",
+-     "c": [
+-      {
+-       "t": "text",
+-       "v": "Agenda",
+-       "style": "titleSmall",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "3 tasks \u00b7 2 events",
+-       "style": "bodySmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      },
+-      {
+-       "t": "icon",
+-       "v": "expand_less",
+-       "size": "small",
+-       "color": "onSurfaceVariant"
+-      }
+-     ],
+-     "gap": "s8"
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
+-     "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "checkbox",
+-         "on": false
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Send the reading list to Teo",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "due today",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
+-     "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "checkbox",
+-         "on": false
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Review indexing notes",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "due today",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
+-     "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "icon",
+-         "v": "event",
+-         "size": "small",
+-         "color": "onSurfaceVariant"
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Planning sync, 10:00",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "Calendar",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
++     "name": "Today heading",
++     "minH": "tap",
+      "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
++     "pad": [0, 0, 0, "editorInset"],
+      "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "icon",
+-         "v": "event",
+-         "size": "small",
+-         "color": "onSurfaceVariant"
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Lunch with Mara, 12:30",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "Calendar",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
++      {"t": "text", "v": "Today · Tue 1 Dec", "style": "titleMedium", "color": "onSurface", "w": "fill"},
++      {"t": "iconbtn", "v": "more_time", "name": "Add a line with the time"}
+      ]
+     },
+     {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 40,
+-     "pad": [
+-      "s4",
+-      "s16"
+-     ],
++     "t": "col",
++     "name": "Page text",
++     "minH": 96,
++     "pad": ["s4", "editorInset", "s24", "editorInset"],
+      "c": [
+-      {
+-       "t": "row",
+-       "w": 24,
+-       "main": "center",
+-       "c": [
+-        {
+-         "t": "icon",
+-         "v": "menu_book",
+-         "size": "small",
+-         "color": "onSurfaceVariant"
+-        }
+-       ]
+-      },
+-      {
+-       "t": "text",
+-       "v": "Continue: Links as first-class data",
+-       "style": "bodyMedium",
+-       "color": "onSurface",
+-       "w": "fill"
+-      },
+-      {
+-       "t": "text",
+-       "v": "p. 34",
+-       "style": "labelSmall",
+-       "color": "onSurfaceVariant",
+-       "w": "hug"
+-      }
++      {"t": "text", "v": "Write something…", "style": "bodyLarge", "color": "onSurfaceVariant"}
+      ]
+     },
+-    {
+-     "t": "divider"
+-    }
++    {"t": "divider"}
+    ]
+   },
+   {
+    "t": "col",
+-   "gap": "s12",
+-   "pad": [
+-    "s16",
+-    "editorInset",
+-    "s16",
+-    "editorInset"
+-   ],
++   "name": "Day",
+    "c": [
+-    {
+-     "t": "text",
+-     "v": "Morning notes",
+-     "style": "titleMedium",
+-     "color": "onSurface"
+-    },
+-    {
+-     "t": "text",
+-     "v": "Planning sync moved to 10:00. Bring the indexing numbers and the open questions about backlinks.",
+-     "style": "bodyLarge",
+-     "color": "onSurface"
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 32,
+-     "c": [
+-      {
+-       "t": "checkbox",
+-       "on": true
+-      },
+-      {
+-       "t": "text",
+-       "v": "Draft agenda for the sync",
+-       "style": "bodyLarge",
+-       "color": "onSurfaceVariant",
+-       "w": "fill"
+-      }
+-     ]
+-    },
+-    {
+-     "t": "row",
+-     "gap": "s12",
+-     "cross": "center",
+-     "minH": 32,
+-     "c": [
+-      {
+-       "t": "checkbox",
+-       "on": false
+-      },
+-      {
+-       "t": "text",
+-       "v": "Send the reading list to Teo",
+-       "style": "bodyLarge",
+-       "color": "onSurface",
+-       "w": "fill"
+-      }
+-     ]
+-    },
+     {
+      "t": "row",
+-     "gap": "s12",
+      "cross": "center",
+-     "minH": 32,
++     "pad": [0, 0, 0, "editorInset"],
+      "c": [
+       {
+-       "t": "checkbox",
+-       "on": false
++       "t": "col",
++       "w": "fill",
++       "pad": ["s8", 0],
++       "c": [
++        {"t": "text", "v": "Mon 30 Nov", "style": "titleSmall", "color": "onSurface"},
++        {"t": "text", "v": "Walk by the harbour.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
++       ]
+       },
+-      {
+-       "t": "text",
+-       "v": "Review indexing notes",
+-       "style": "bodyLarge",
+-       "color": "onSurface",
+-       "w": "fill"
+-      }
++      {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+      ]
+     },
+-    {
+-     "t": "text",
+-     "v": "Idea: show how many notes link to a person right on the person page, not only in the graph.",
+-     "style": "bodyLarge",
+-     "color": "onSurface"
+-    }
++    {"t": "divider"}
+    ]
+   }
+  ],
+  "bottom": [
+-  {
+-   "t": "bottomnav",
+-   "sel": "More"
+-  }
++  {"t": "bottomnav", "sel": "Journal"}
+  ],
+  "overlay": [
+-  {
+-   "x": 0,
+-   "y": 0,
+-   "node": {
+-    "t": "box",
+-    "bg": "scrim",
+-    "w": 360,
+-    "h": 800,
+-    "opacity": 0.32,
+-    "name": "Scrim"
+-   }
+-  },
++  {"x": 0, "y": 0, "node": {"t": "box", "bg": "scrim", "w": 360, "h": 800, "opacity": 0.32, "name": "Scrim"}},
+   {
+    "x": 0,
+    "y": 0,
+@@ -390,71 +81,14 @@
+       "title": "More",
+       "gap": 0,
+       "c": [
+-       {
+-        "t": "section",
+-        "v": "Switch",
+-        "divider": false
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "inventory_2",
+-        "title": "Vaults",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "settings",
+-        "title": "Settings",
+-        "minH": 48
+-       },
+-       {
+-        "t": "section",
+-        "v": "Create"
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "note_add",
+-        "title": "New page",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "person_add",
+-        "title": "New person or place",
+-        "minH": 48
+-       },
+-       {
+-        "t": "section",
+-        "v": "This page"
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "star_border",
+-        "title": "Add to favorites",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "hub",
+-        "title": "Context",
+-        "minH": 48
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "picture_as_pdf",
+-        "title": "Share as PDF",
+-        "minH": 48
+-       },
+-       {
+-        "t": "section",
+-        "v": "Views"
+-       },
+-       {
+-        "t": "tile",
+-        "lead": "share",
+-        "title": "Graph",
+-        "minH": 48
+-       }
++       {"t": "tile", "lead": "account_tree", "title": "Graph", "minH": 48},
++       {"t": "tile", "lead": "rate_review", "title": "Review", "minH": 48},
++       {"t": "tile", "lead": "hourglass_top", "title": "Processing", "minH": 48},
++       {"t": "tile", "lead": "newspaper", "title": "News desk", "minH": 48},
++       {"t": "tile", "lead": "cell_tower", "title": "Channels", "minH": 48},
++       {"t": "divider"},
++       {"t": "tile", "lead": "folder", "title": "Vaults", "minH": 48},
++       {"t": "tile", "lead": "settings", "title": "Settings", "minH": 48}
+       ]
+      }
+     ]
+diff --git a/design/figcraft/specs/main_note_page_dark.json b/design/figcraft/specs/main_note_page_dark.json
+index a520a016..dbabfb36 100644
+--- a/design/figcraft/specs/main_note_page_dark.json
++++ b/design/figcraft/specs/main_note_page_dark.json
+@@ -11,7 +11,9 @@
+    "v": "Reading list",
+    "dot": true,
+    "actions": [
+-    "visibility",
++    "edit",
++    "cloud_done",
++    "star_border",
+     "more_vert"
+    ]
+   }
+diff --git a/design/figcraft/specs/main_note_page_light.json b/design/figcraft/specs/main_note_page_light.json
+index 3dd7224a..89c58c6c 100644
+--- a/design/figcraft/specs/main_note_page_light.json
++++ b/design/figcraft/specs/main_note_page_light.json
+@@ -11,7 +11,9 @@
+    "v": "Reading list",
+    "dot": true,
+    "actions": [
+-    "visibility",
++    "edit",
++    "cloud_done",
++    "star_border",
+     "more_vert"
+    ]
+   }
+diff --git a/design/figcraft/specs/note_page_menu_dark.json b/design/figcraft/specs/note_page_menu_dark.json
+new file mode 100644
+index 00000000..b49a53bc
+--- /dev/null
++++ b/design/figcraft/specs/note_page_menu_dark.json
+@@ -0,0 +1,68 @@
++{
++ "name": "Note page menu · Dark",
++ "page": "Main pages",
++ "mode": "dark",
++ "source": "lib/app_mobile/home_panes.dart (star and page menu) + lib/app_mobile.dart _pageActions",
++ "slot": 141,
++ "top": [
++  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "offline_pin", "star_border", "more_vert"]}
++ ],
++ "body": [
++  {
++   "t": "col",
++   "name": "Page text",
++   "gap": "s12",
++   "pad": ["s8", "editorInset", "s24", "editorInset"],
++   "c": [
++    {"t": "text", "v": "Three papers to read before the indexing review.", "style": "bodyLarge", "color": "onSurface"}
++   ]
++  }
++ ],
++ "bottom": [
++  {"t": "bottomnav", "sel": "Library"}
++ ],
++ "overlay": [
++  {
++   "x": 72,
++   "y": 32,
++   "node": {
++    "t": "col",
++    "name": "Page menu",
++    "w": 280,
++    "bg": "surfaceContainer",
++    "radius": "extraSmall",
++    "pad": ["s8", 0],
++    "c": [
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "link", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "Linked pages", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "ios_share", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "Share as PDF", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "more_time", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "Add a line with the time", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "delete_outline", "size": "base", "color": "error"},
++       {"t": "text", "v": "Delete page…", "style": "labelLarge", "color": "error", "w": "fill"}
++      ]
++     }
++    ]
++   }
++  }
++ ]
++}
+diff --git a/design/figcraft/specs/note_page_menu_light.json b/design/figcraft/specs/note_page_menu_light.json
+new file mode 100644
+index 00000000..56ced49d
+--- /dev/null
++++ b/design/figcraft/specs/note_page_menu_light.json
+@@ -0,0 +1,68 @@
++{
++ "name": "Note page menu · Light",
++ "page": "Main pages",
++ "mode": "light",
++ "source": "lib/app_mobile/home_panes.dart (star and page menu) + lib/app_mobile.dart _pageActions",
++ "slot": 140,
++ "top": [
++  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "offline_pin", "star_border", "more_vert"]}
++ ],
++ "body": [
++  {
++   "t": "col",
++   "name": "Page text",
++   "gap": "s12",
++   "pad": ["s8", "editorInset", "s24", "editorInset"],
++   "c": [
++    {"t": "text", "v": "Three papers to read before the indexing review.", "style": "bodyLarge", "color": "onSurface"}
++   ]
++  }
++ ],
++ "bottom": [
++  {"t": "bottomnav", "sel": "Library"}
++ ],
++ "overlay": [
++  {
++   "x": 72,
++   "y": 32,
++   "node": {
++    "t": "col",
++    "name": "Page menu",
++    "w": 280,
++    "bg": "surfaceContainer",
++    "radius": "extraSmall",
++    "pad": ["s8", 0],
++    "c": [
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "link", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "Linked pages", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "ios_share", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "Share as PDF", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "more_time", "size": "base", "color": "onSurfaceVariant"},
++       {"t": "text", "v": "Add a line with the time", "style": "labelLarge", "color": "onSurface", "w": "fill"}
++      ]
++     },
++     {
++      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
++      "c": [
++       {"t": "icon", "v": "delete_outline", "size": "base", "color": "error"},
++       {"t": "text", "v": "Delete page…", "style": "labelLarge", "color": "error", "w": "fill"}
++      ]
++     }
++    ]
++   }
++  }
++ ]
++}
+diff --git a/design/screen_inventory.json b/design/screen_inventory.json
+index 3f1dc91b..a55fd7c4 100644
+--- a/design/screen_inventory.json
++++ b/design/screen_inventory.json
+@@ -85,7 +85,9 @@
+       "main_journal_wide",
+       "main_library_sections",
+       "main_library_search",
+-      "main_more_sheet"
++      "main_more_sheet",
++      "note_page_menu",
++      "library_new_menu"
+     ],
+     "JoinShareDialog": [
+       "share_join"
+diff --git a/design/screens.json b/design/screens.json
+index 6473bcd0..782683c8 100644
+--- a/design/screens.json
++++ b/design/screens.json
+@@ -717,8 +717,16 @@
+       "reason": "needs the whole app shell; compared by eye at the release pass"
+     },
+     "main_more_sheet": {
+-      "status": "manual",
+-      "reason": "needs the whole app shell; compared by eye at the release pass"
++      "status": "covered",
++      "test": "test/design/shell_menu_frames_test.dart"
++    },
++    "note_page_menu": {
++      "status": "covered",
++      "test": "test/design/shell_menu_frames_test.dart"
++    },
++    "library_new_menu": {
++      "status": "covered",
++      "test": "test/design/shell_menu_frames_test.dart"
+     },
+     "main_note_page": {
+       "status": "manual",
+@@ -1348,8 +1356,8 @@
+     }
+   },
+   "baseline": {
+-    "covered": 159,
+-    "manual": 15,
++    "covered": 162,
++    "manual": 14,
+     "drift": 263,
+     "hashes": {
+       "db_add_field": "8d7de8fa80c5c25c99ff21946af87e032954f7636630247f589f833689ea6f3c",
+@@ -1369,7 +1377,7 @@
+       "db_people_grid_desktop_chips": "9bd6ead03c382c16f7fd8566c864148c872667eec67ca1313b26eb6bf49612d9",
+       "db_relation_picker_desktop": "49fb352b7f7834e83e4f0f80de573eaa51eb57593fd8106f0969578cd6dcb9c5",
+       "db_relation_picker_phone": "ed3cfa143035a29a714c82adb3f8ecb62525acfeeb107b488206e10bc2596d9c",
+-      "db_reverse_list_sheet": "bcd46f9a59ed68e8b8d613e5f1063056313eb909b85ba02ed8bb787fbaf03f17",
++      "db_reverse_list_sheet": "689e2eddc9bbd206d39a9d38ff8494f17b303f7820c6d120116b8c5a12be9dde",
+       "db_saved_undo": "81c37c495416c0c2242ebd6e8bcc1159bdfc2891fedef49406a756a223419054",
+       "db_typst_cards": "864860dec33b25a1da9b64304e70e5b3a26b6bd306518cba50ec1f2dded05ac9",
+       "db_typst_footer": "21bd013811b3bfa38ef58051c256b876d95b082d34c29449ff3f9c0303c78a84",
+@@ -1377,8 +1385,11 @@
+       "db_merged_row_snackbar": "450700047f585e833d918175e90f91a978ce6f862fbd67293cf11fc4ef025df1",
+       "db_typst_refused_dialog": "543a8e93bad5f9746c9b9979151ef330f34191ed323f8956fd0b76fe21e5d248",
+       "db_typst_rich_cell": "9ca27abacf234343e6f7ac63a994d31221b01a453ab6b11d5d6b4a1cc5e5c8d0",
+-      "main_journal": "769622d7a21920498e72755ac94c5a4deb292049a1bccc06a4643035bdb78a64",
+-      "main_journal_wide": "229e9a07e699ce796022b7d26009c3721d81c05e79ae97f8b2642691dd04d21d",
++      "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
++      "main_journal_wide": "1db9c883b958c02dbd1ce474a10f93af872ac2e87567c63ed1aa81d4edbdab52",
++      "main_more_sheet": "11c0f6587ff11e5ec94c381b756ed3959a4fe9047c493cf4a76eac36b513bca5",
++      "note_page_menu": "1558a900e84bc08666b3503142e9a5815d239ff1f97bdd7c7e981723176bfc3a",
++      "library_new_menu": "ec8428e8ccfd55170986a7689da648ee4df51649fae1360ce20d22be6c75d6c7",
+       "graph_structure": "99ce1488753323325127ca8105d9ba00a0f2e0ff7209e11e74cb6601f15f096e",
+       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",
+       "graph_local_depth": "45289905af8a4fc88fac011124c2eb71869d736717ff15f5318dc734bfa6a186",
+diff --git a/docs/design-system.md b/docs/design-system.md
+index 3171c330..5d43d989 100644
+--- a/docs/design-system.md
++++ b/docs/design-system.md
+@@ -367,7 +367,8 @@ cut-off chip or tab reads as "scroll for more". It ignores taps.
+ ### `PageHeader`
+ The top bar of every main page: optional icon, title with an optional ` · count`
+ (or a `titleWidget`), then `actions`, an optional search icon and an optional
+-more icon. The shell passes its existing action widgets in `actions`. It wraps
++more icon. The shell passes its existing action widgets in `actions`, and
++`titleSpacing: 0` on a phone, where four buttons leave the title little room. It wraps
+ one `AppBar`, so a page never builds a second top bar. A page with the main bar
+ or rail sets no search icon: Search is one of the main places.
+ 
+@@ -378,6 +379,18 @@ with the older days as rows under it (`JournalHeading`, `JournalFeed`), at most
+ 820 wide. A stored or old place number goes through `placeOf`. Frames:
+ `main_journal`, `main_journal_wide`.
+ 
++Three places for actions, so each has one home:
++
++| Action | Where | Frame |
++|---|---|---|
++| Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
++| Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Share as PDF and the rest, Delete page… last | `note_page_menu` |
++| Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
++
++Under 600 dp the title comes first: "Add a line with the time" moves into the ⋮.
++The Journal keeps favorites in its ⋮, a long page on a phone does too. Every
++entry is listed in `lib/surfaces.dart` with a budget for its place.
++
+ ## Adding something new
+ 
+ 1. Look for an existing component first.
+diff --git a/docs/vault-format.md b/docs/vault-format.md
+index 1cb4bac8..b656db44 100644
+--- a/docs/vault-format.md
++++ b/docs/vault-format.md
+@@ -450,7 +450,7 @@ project's `.typ` files (labels the files define, comments and raw text left
+ out) against the BibTeX keys of the Document's bibliography; missing keys
+ show after the build (`checkProjectCitations`, `lib/thesis/project_build.dart`).
+ 
+-The Document page (More → Document, DV.4) reads only: chapters are the main
++The Document page (the ⋮ of an open page → Document, DV.4) reads only: chapters are the main
+ file's `#include` lines in order, then `.typ` files under a `chapters` folder
+ it does not include; words leave out code lines, comments, raw blocks, labels
+ and references (`typstWordCount`); the Inbox is every line of a daily page
+diff --git a/lib/app_mobile.dart b/lib/app_mobile.dart
+index 83d7f89e..0bb5d312 100644
+--- a/lib/app_mobile.dart
++++ b/lib/app_mobile.dart
+@@ -207,6 +207,8 @@ import 'table/create_table.dart';
+ import 'table/entity_table_source.dart'
+     show EntityTableSource, installedPackPaths;
+ import 'table/relation_picker.dart' show relationPickerFor;
++import 'table/list_shell.dart'
++    show ListAction, ListActionsButton, listActionItems;
+ import 'table/table_entry.dart';
+ import 'table/to_table_sheet.dart';
+ import 'table/database_controller.dart';
+@@ -285,7 +287,6 @@ import 'widgets/ds/app_search_field.dart';
+ import 'widgets/ds/app_sheet.dart';
+ import 'widgets/link_part_sheet.dart';
+ import 'widgets/slm_card.dart';
+-import 'widgets/ds/app_section.dart';
+ import 'widgets/ds/app_tile.dart';
+ import 'widgets/nextcloud_connect_dialog.dart';
+ import 'widgets/snack.dart';
+@@ -717,7 +718,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+   int _searchRevealGeneration = 0;
+ 
+   /// Test seam for the asynchronous export path; the production entry point is
+-  /// the Share as PDF item in the More menu.
++  /// the Share as PDF item in the page's ⋮ menu.
+   @visibleForTesting
+   Future<void> sharePdfForTesting() => _sharePdf();
+   // Map, lens and filters of the graph pane (see graph_flow.dart).
+@@ -3242,8 +3243,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+   }
+ 
+   int _destinationGeneration = 0;
+-  // Latest shell links panel, so Search's More tab opens the same sheet.
+-  Widget? _shellLinksPanel;
+ 
+   Future<void> _showToday() async {
+     if (!mounted) return;
+@@ -3312,10 +3311,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+     return true;
+   }
+ 
+-  Future<void> _showMoreMenu(Widget linksPanel) async {
++  /// What does not belong to one page: the views of the whole vault and of the
++  /// extensions, then the vault itself. A page's own actions are in its app
++  /// bar ([_pageActions]), making something new is in the Library
++  /// ([_newActions]).
++  Future<void> _showMoreMenu() async {
+     final action = await showAppSheet<_ShellAction>(
+       context,
+       isScrollControlled: true,
++      // A few short rows: not the whole width of a computer's window.
++      constraints: BoxConstraints(
++        maxWidth: 640,
++        maxHeight:
++            MediaQuery.sizeOf(context).height -
++            MediaQuery.viewPaddingOf(context).top,
++      ),
+       builder: (context) {
+         Widget tile(_ShellAction action, IconData icon, String title) =>
+             AppTile(
+@@ -3326,116 +3336,140 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+         return AppSheet(
+           title: 'More',
+           children: [
+-            AppSection(
+-              title: 'Switch',
+-              divider: false,
+-              children: [
+-                tile(_ShellAction.vaults, AppIcons.folder, 'Vaults'),
+-                tile(_ShellAction.settings, AppIcons.settings, 'Settings'),
+-              ],
+-            ),
+-            AppSection(
+-              title: 'Create',
+-              children: [
+-                tile(_ShellAction.newPage, Icons.note_add_outlined, 'New page'),
+-                tile(
+-                  _ShellAction.newEntity,
+-                  Icons.person_add_alt,
+-                  'New person or place',
+-                ),
+-                if (workspace.shows(Surface.moreNewDocument))
+-                  tile(
+-                    _ShellAction.newDocument,
+-                    Icons.description_outlined,
+-                    'New document',
+-                  ),
+-              ],
+-            ),
+-            if (vault != null && note != null)
+-              AppSection(
+-                title: 'This page',
+-                children: [
+-                  if (_currentNoteRef() case final current?)
+-                    tile(
+-                      _ShellAction.favorite,
+-                      _favoriteIds.contains(current.id)
+-                          ? Icons.star
+-                          : Icons.star_outline,
+-                      _favoriteIds.contains(current.id)
+-                          ? 'Remove from favorites'
+-                          : 'Add to favorites',
+-                    ),
+-                  tile(_ShellAction.backlinks, AppIcons.link, 'Context'),
+-                  if (_currentNoteRef()?.title.contains('/') == true)
+-                    tile(
+-                      _ShellAction.namespace,
+-                      Icons.account_tree_outlined,
+-                      'Convert namespace',
+-                    ),
+-                  tile(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
+-                  if (_projectPreview?.path == note &&
+-                      workspace.shows(Surface.moreBuildPdf))
+-                    tile(
+-                      _ShellAction.buildProject,
+-                      Icons.description_outlined,
+-                      'Document',
+-                    ),
+-                  // Pages had no delete on the phone, only articles and
+-                  // screenshots did (AU.4). Daily pages are kept.
+-                  if (_currentNoteRef() case final current?
+-                      when canDeletePage(current.path))
+-                    tile(
+-                      _ShellAction.deletePage,
+-                      AppIcons.delete,
+-                      'Delete page…',
+-                    ),
+-                ],
+-              ),
+-            AppSection(
+-              title: 'Views',
+-              children: [
+-                tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
+-                if (vault != null && workspace.shows(Surface.moreDigitisation))
+-                  tile(
+-                    _ShellAction.digitisation,
+-                    AppIcons.scan,
+-                    'Digitisation',
+-                  ),
+-                if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
+-                  // Channels share the News desk switch (Surface.moreChannels).
+-
+-                  tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
+-                  tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
+-                ],
+-                // Two taps to the tree from anywhere (persona F-004).
+-                if (vault != null && workspace.shows(Surface.moreFamilyTree))
+-                  tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
+-                // Repairs and Small models live in this sheet; Today only
+-                // links it on days with incoming items (FR device pass).
+-                if (vault != null && workspace.shows(Surface.moreReview))
+-                  tile(
+-                    _ShellAction.review,
+-                    Icons.rate_review_outlined,
+-                    'Review',
+-                  ),
+-                if (vault != null && workspace.shows(Surface.moreProcessing))
+-                  tile(
+-                    _ShellAction.processing,
+-                    Icons.hourglass_top,
+-                    'Processing',
+-                  ),
+-                // Problems live in Settings > Maintenance (persona audit
+-                // F-020: one place, fewer More entries).
+-              ],
+-            ),
++            tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
++            // Repairs and Small models live in this sheet; Today only links
++            // it on days with incoming items (FR device pass).
++            if (vault != null && workspace.shows(Surface.moreReview))
++              tile(_ShellAction.review, Icons.rate_review_outlined, 'Review'),
++            if (vault != null && workspace.shows(Surface.moreProcessing))
++              tile(_ShellAction.processing, Icons.hourglass_top, 'Processing'),
++            if (vault != null && workspace.shows(Surface.moreDigitisation))
++              tile(_ShellAction.digitisation, AppIcons.scan, 'Digitisation'),
++            if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
++              // Channels share the News desk switch (Surface.moreChannels).
++              tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
++              tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
++            ],
++            // Two taps to the tree from anywhere (persona F-004).
++            if (vault != null && workspace.shows(Surface.moreFamilyTree))
++              tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
++            // Problems live in Settings > Maintenance (persona audit F-020:
++            // one place, fewer More entries).
++            const Divider(height: kSpace16),
++            tile(_ShellAction.vaults, AppIcons.folder, 'Vaults'),
++            tile(_ShellAction.settings, AppIcons.settings, 'Settings'),
+           ],
+         );
+       },
+     );
+     if (action == null) return;
+-    await _runShellAction(action, linksPanel);
++    await _runShellAction(action);
+   }
+ 
++  /// The ⋮ of the open page. [favorite] and [capture] hold the two actions
++  /// that have a button of their own where the app bar has room for it.
++  List<ListAction> _pageActions(
++    Widget linksPanel, {
++    required bool favorite,
++    required bool capture,
++  }) {
++    final current = _currentNoteRef();
++    ListAction item(
++      _ShellAction action,
++      IconData icon,
++      String label, {
++      bool destructive = false,
++    }) => ListAction(
++      label,
++      icon,
++      () => unawaited(_runShellAction(action)),
++      destructive: destructive,
++    );
++    return [
++      ListAction(
++        'Linked pages',
++        AppIcons.link,
++        () => unawaited(_showLinkedPages(linksPanel)),
++      ),
++      item(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
++      if (favorite && current != null)
++        item(
++          _ShellAction.favorite,
++          _isFavorite(current) ? Icons.star : Icons.star_outline,
++          _favoriteLabel(current),
++        ),
++      if (capture)
++        ListAction(
++          'Add a line with the time',
++          Icons.more_time,
++          () => unawaited(_captureTimestamp()),
++        ),
++      if (_projectPreview?.path == note &&
++          workspace.shows(Surface.pageDocument))
++        item(_ShellAction.buildProject, Icons.description_outlined, 'Document'),
++      if (current?.title.contains('/') == true)
++        item(
++          _ShellAction.namespace,
++          Icons.account_tree_outlined,
++          'Convert namespace',
++        ),
++      // Pages had no delete on the phone, only articles and screenshots did
++      // (AU.4). Daily pages are kept.
++      if (current != null && canDeletePage(current.path))
++        item(
++          _ShellAction.deletePage,
++          AppIcons.delete,
++          'Delete page…',
++          destructive: true,
++        ),
++    ];
++  }
++
++  bool _isFavorite(NoteRef page) => _favoriteIds.contains(page.id);
++
++  String _favoriteLabel(NoteRef? page) => page != null && _isFavorite(page)
++      ? 'Remove from favorites'
++      : 'Add to favorites';
++
++  /// What New in the Library makes.
++  List<ListAction> _newActions() => [
++    ListAction(
++      'New page',
++      Icons.note_add_outlined,
++      () => unawaited(_newPage()),
++    ),
++    ListAction(
++      'New person or place',
++      Icons.person_add_alt,
++      () => unawaited(_createEntity()),
++    ),
++    if (workspace.shows(Surface.createDocument))
++      ListAction(
++        'New document',
++        Icons.description_outlined,
++        () => unawaited(_newDocument()),
++      ),
++  ];
++
++  Future<void> _showLinkedPages(Widget linksPanel) => showDialog<void>(
++    context: context,
++    builder: (_) => Dialog.fullscreen(
++      child: Scaffold(
++        appBar: AppBar(title: const Text('Linked pages')),
++        body: SafeArea(
++          child: Align(
++            alignment: Alignment.topCenter,
++            child: ConstrainedBox(
++              // As wide as a page's text.
++              constraints: const BoxConstraints(maxWidth: 820),
++              child: linksPanel,
++            ),
++          ),
++        ),
++      ),
++    ),
++  );
++
+   Future<List<Uint8List>> _pickScanPhotos() async {
+     final picked = await FilePicker.pickFiles(type: FileType.image);
+     return [for (final file in picked) await file.readAsBytes()];
+@@ -3492,7 +3526,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+     );
+   }
+ 
+-  Future<void> _runShellAction(_ShellAction action, Widget linksPanel) async {
++  Future<void> _runShellAction(_ShellAction action) async {
+     switch (action) {
+       case _ShellAction.newsDesk || _ShellAction.channels:
+         await _openNewsDesk(
+@@ -3522,12 +3556,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+         );
+       case _ShellAction.vaults:
+         _showVaults();
+-      case _ShellAction.newPage:
+-        await _newPage();
+-      case _ShellAction.newEntity:
+-        await _createEntity();
+-      case _ShellAction.newDocument:
+-        await _newDocument();
+       case _ShellAction.familyTree:
+         await _openFamilyTree();
+       case _ShellAction.graph:
+@@ -3535,16 +3563,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+       case _ShellAction.split:
+         sourceController.text = _currentSource();
+         _enterView('split');
+-      case _ShellAction.backlinks:
+-        await showDialog<void>(
+-          context: context,
+-          builder: (_) => Dialog.fullscreen(
+-            child: Scaffold(
+-              appBar: AppBar(title: const Text('Context')),
+-              body: SafeArea(child: linksPanel),
+-            ),
+-          ),
+-        );
+       case _ShellAction.favorite:
+         final v = vault;
+         final favoriteNote = _currentNoteRef();
+@@ -3738,7 +3756,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+       onOpenFile: _openAttachment,
+       onEditMetadata: _editCurrentMetadata,
+     );
+-    _shellLinksPanel = linksPanel;
+     final documentModes = const {
+       'normal',
+       'read',
+@@ -4301,7 +4318,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+   );
+ }
+ 
+-/// Whether More › Delete page… is offered for [path]: regular pages only.
++/// Whether the page's ⋮ offers Delete page… for [path]: regular pages only.
+ /// Daily pages, app files and the protected thesis folder are kept; articles
+ /// and screenshots have their own delete in the Library.
+ bool canDeletePage(String path) =>
+@@ -4322,14 +4339,10 @@ enum _ShellAction {
+   namespace,
+   processing,
+   vaults,
+-  newPage,
+-  newEntity,
+-  newDocument,
+   sharePdf,
+   buildProject,
+   graph,
+   split,
+-  backlinks,
+   settings,
+   review,
+ }
+diff --git a/lib/app_mobile/home_panes.dart b/lib/app_mobile/home_panes.dart
+index 468e1908..372c58e4 100644
+--- a/lib/app_mobile/home_panes.dart
++++ b/lib/app_mobile/home_panes.dart
+@@ -39,6 +39,25 @@ extension _HomePanes on _HomeScreenState {
+     },
+   );
+ 
++  /// The menu of New in the Library, over the button that [button] belongs to.
++  Future<void> _showNewMenu(BuildContext button) async {
++    final actions = _newActions();
++    final overlay =
++        Navigator.of(button).overlay!.context.findRenderObject()! as RenderBox;
++    final box = button.findRenderObject()! as RenderBox;
++    final at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
++    final height = actions.length * kMinTapTarget + kSpace24;
++    final chosen = await showMenu<ListAction>(
++      context: button,
++      position: RelativeRect.fromRect(
++        Rect.fromLTWH(at.left, at.top - height, at.width, 0),
++        Offset.zero & overlay.size,
++      ),
++      items: listActionItems(button, actions),
++    );
++    chosen?.onSelected();
++  }
++
+   /// Same index as global Search, so a tab finds what Search finds.
+   Future<Set<String>> _searchPaths(String query) async => {
+     for (final r in await workspace.searchNotes(query, limit: 1000)) r.path,
+@@ -94,6 +113,9 @@ extension _HomePanes on _HomeScreenState {
+     audioShelf: _audioShelf,
+     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
+     onCreateEntity: () => unawaited(_createEntity()),
++    onCreateDocument: workspace.shows(Surface.createDocument)
++        ? () => unawaited(_newDocument())
++        : null,
+     onOpenKindTable: (kind) => unawaited(_openEntityKindTable(kind)),
+     onImportMarkdownArticles: _importMarkdownArticles,
+     onReadPath: _readPath,
+@@ -651,6 +673,15 @@ extension _HomePanes on _HomeScreenState {
+         Theme.of(context).platform == TargetPlatform.macOS ||
+         Theme.of(context).platform == TargetPlatform.windows ||
+         Theme.of(context).platform == TargetPlatform.linux;
++    // What belongs to the open page sits in its app bar. On a phone the title
++    // keeps its room: the line with the time moves into the ⋮, and the star
++    // too where Undo and Redo (long pages) or the date (Journal) stand.
++    final page = v != null && note != null && documentModes.contains(mode);
++    final currentNote = _currentNoteRef();
++    final narrow = MediaQuery.sizeOf(context).width < 600;
++    final captureInMenu = page && narrow && !journal;
++    final starInMenu =
++        journal || (narrow && mode == 'normal' && _usePlainLongEditor);
+     final syncButton = ListenableBuilder(
+       listenable: Listenable.merge([
+         workspace,
+@@ -691,6 +722,8 @@ extension _HomePanes on _HomeScreenState {
+             ? null
+             : PageHeader(
+                 compact: compactHeight,
++                // Four buttons on a phone: the title takes the gaps too.
++                titleSpacing: narrow ? 0 : null,
+                 // No header Search or More: both are places in the nav bar
+                 // (W66.N17 for More).
+                 // The slot is always there, so the title never jumps when the
+@@ -780,7 +813,8 @@ extension _HomePanes on _HomeScreenState {
+                     onOpen: () => unawaited(_showProcessing()),
+                   ),
+                   // The Journal has these beside its heading.
+-                  if (mode != 'library' && !journal) _captureButton(),
++                  if (mode != 'library' && !journal && !captureInMenu)
++                    _captureButton(),
+                   if (journal)
+                     IconButton(
+                       tooltip: 'Choose journal date',
+@@ -805,9 +839,7 @@ extension _HomePanes on _HomeScreenState {
+                       }),
+                       onSelected: (value) {
+                         if (value == 'split') {
+-                          unawaited(
+-                            _runShellAction(_ShellAction.split, linksPanel),
+-                          );
++                          unawaited(_runShellAction(_ShellAction.split));
+                         } else {
+                           _setEditorMode(value);
+                         }
+@@ -835,6 +867,31 @@ extension _HomePanes on _HomeScreenState {
+                       ],
+                     ),
+                   if (!journal) syncButton,
++                  if (page && !starInMenu)
++                    IconButton(
++                      tooltip: _favoriteLabel(currentNote),
++                      isSelected:
++                          currentNote != null && _isFavorite(currentNote),
++                      icon: const Icon(Icons.star_outline),
++                      selectedIcon: const Icon(Icons.star),
++                      onPressed: currentNote == null
++                          ? null
++                          : () => unawaited(
++                              _runShellAction(_ShellAction.favorite),
++                            ),
++                    ),
++                  if (page)
++                    ListActionsButton(
++                      key: const ValueKey('page-actions'),
++                      tooltip: 'Page actions',
++                      // Upright: the lying dots are More in the main bar.
++                      icon: const Icon(AppIcons.overflowVertical, size: kIcon),
++                      actions: () => _pageActions(
++                        linksPanel,
++                        favorite: starInMenu,
++                        capture: captureInMenu,
++                      ),
++                    ),
+                 ],
+               ),
+         floatingActionButton:
+@@ -859,7 +916,7 @@ extension _HomePanes on _HomeScreenState {
+                       heroTag: null,
+                       onPressed: onBoards
+                           ? () => unawaited(_showNewBoardMenu())
+-                          : () => unawaited(_newPage()),
++                          : () => unawaited(_showNewMenu(context)),
+                       icon: const Icon(Icons.add),
+                       label: const Text('New'),
+                     ),
+@@ -871,7 +928,7 @@ extension _HomePanes on _HomeScreenState {
+                 selectedIndex: primaryDestination,
+                 onSelected: (destination) {
+                   if (destination == 4) {
+-                    unawaited(_showMoreMenu(linksPanel));
++                    unawaited(_showMoreMenu());
+                   } else {
+                     unawaited(_selectDestination(destination));
+                   }
+@@ -884,7 +941,7 @@ extension _HomePanes on _HomeScreenState {
+                     selectedIndex: primaryDestination,
+                     onSelected: (destination) {
+                       if (destination == 4) {
+-                        unawaited(_showMoreMenu(linksPanel));
++                        unawaited(_showMoreMenu());
+                       } else {
+                         unawaited(_selectDestination(destination));
+                       }
+diff --git a/lib/app_mobile/knowledge_flow.dart b/lib/app_mobile/knowledge_flow.dart
+index 504ff4e7..6bae0ae0 100644
+--- a/lib/app_mobile/knowledge_flow.dart
++++ b/lib/app_mobile/knowledge_flow.dart
+@@ -21,8 +21,7 @@ extension _KnowledgeFlow on _HomeScreenState {
+     void navigate(int destination) {
+       if (destination == 3) return;
+       if (destination == 4) {
+-        final panel = _shellLinksPanel;
+-        if (panel != null) unawaited(_showMoreMenu(panel));
++        unawaited(_showMoreMenu());
+         return;
+       }
+       if (route.isActive) navigator.removeRoute(route);
+diff --git a/lib/surfaces.dart b/lib/surfaces.dart
+index 05760294..1ec4cac9 100644
+--- a/lib/surfaces.dart
++++ b/lib/surfaces.dart
+@@ -1,4 +1,4 @@
+-/// Every menu entry, Library tab, Settings group, entity-page action and
++/// Every menu entry, Library tab, Settings group, page and entity action and
+ /// Today block a person sees, with its owner: core (`null`) or a first-party
+ /// extension id from `optionalBuiltInExtensions` (CX.1, decision 0057,
+ /// docs/plans/2026-12-15-core-extensions-plan.md).
+@@ -8,13 +8,23 @@
+ /// first glance cannot quietly grow back. A new entry must be added here.
+ library;
+ 
+-enum SurfacePlace { libraryTab, more, settingsGroup, entityAction, today }
++enum SurfacePlace {
++  libraryTab,
++  more,
++  page,
++  create,
++  settingsGroup,
++  entityAction,
++  today,
++}
+ 
+ /// How many core entries each place may hold. Raising a number is a design
+ /// decision: say why in the commit.
+ const coreBudget = {
+   SurfacePlace.libraryTab: 6,
+-  SurfacePlace.more: 13,
++  SurfacePlace.more: 3,
++  SurfacePlace.page: 5,
++  SurfacePlace.create: 2,
+   SurfacePlace.settingsGroup: 6,
+   SurfacePlace.entityAction: 5,
+   SurfacePlace.today: 2,
+@@ -31,25 +41,29 @@ enum Surface {
+   libraryBoards(SurfacePlace.libraryTab, 'Boards'),
+ 
+   // More sheet.
+-  moreVaults(SurfacePlace.more, 'Vaults'),
+-  moreSettings(SurfacePlace.more, 'Settings'),
+-  moreNewPage(SurfacePlace.more, 'New page'),
+-  moreNewEntity(SurfacePlace.more, 'New person or place'),
+-  moreFavorite(SurfacePlace.more, 'Add to favorites'),
+-  moreContext(SurfacePlace.more, 'Context'),
+-  moreNamespace(SurfacePlace.more, 'Convert namespace'),
+-  moreSharePdf(SurfacePlace.more, 'Share as PDF'),
+-  moreBuildPdf(SurfacePlace.more, 'Document', 'research'),
+-  moreNewDocument(SurfacePlace.more, 'New document', 'research'),
+-  moreDeletePage(SurfacePlace.more, 'Delete page…'),
+   moreGraph(SurfacePlace.more, 'Graph'),
++  // Suggestions and OCR or transcription jobs come from AI helpers.
++  moreReview(SurfacePlace.more, 'Review', 'ai'),
++  moreProcessing(SurfacePlace.more, 'Processing', 'ai'),
+   moreDigitisation(SurfacePlace.more, 'Digitisation', 'scan'),
+   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
+   moreChannels(SurfacePlace.more, 'Channels', 'news'),
+   moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
+-  // Suggestions and OCR or transcription jobs come from AI helpers.
+-  moreReview(SurfacePlace.more, 'Review', 'ai'),
+-  moreProcessing(SurfacePlace.more, 'Processing', 'ai'),
++  moreVaults(SurfacePlace.more, 'Vaults'),
++  moreSettings(SurfacePlace.more, 'Settings'),
++
++  // App bar of the open page: the star and the ⋮ menu.
++  pageFavorite(SurfacePlace.page, 'Add to favorites'),
++  pageLinkedPages(SurfacePlace.page, 'Linked pages'),
++  pageSharePdf(SurfacePlace.page, 'Share as PDF'),
++  pageDocument(SurfacePlace.page, 'Document', 'research'),
++  pageNamespace(SurfacePlace.page, 'Convert namespace'),
++  pageDelete(SurfacePlace.page, 'Delete page…'),
++
++  // New in the Library.
++  createPage(SurfacePlace.create, 'New page'),
++  createEntity(SurfacePlace.create, 'New person or place'),
++  createDocument(SurfacePlace.create, 'New document', 'research'),
+ 
+   // Settings groups.
+   settingsGeneral(SurfacePlace.settingsGroup, 'General'),
+diff --git a/lib/table/list_shell.dart b/lib/table/list_shell.dart
+index cd2be055..e9e49a76 100644
+--- a/lib/table/list_shell.dart
++++ b/lib/table/list_shell.dart
+@@ -78,6 +78,36 @@ class ListShell {
+   final Widget Function(BuildContext context) empty;
+ }
+ 
++/// The rows of a menu of actions, for every menu made of [ListAction]s.
++List<PopupMenuEntry<ListAction>> listActionItems(
++  BuildContext context,
++  List<ListAction> actions,
++) {
++  final error = Theme.of(context).colorScheme.error;
++  return [
++    for (final action in actions)
++      PopupMenuItem(
++        value: action,
++        child: Row(
++          children: [
++            Icon(
++              action.selected ? Icons.check : action.icon,
++              size: kIcon,
++              color: action.destructive ? error : null,
++            ),
++            const SizedBox(width: kSpace12),
++            Flexible(
++              child: Text(
++                action.label,
++                style: action.destructive ? TextStyle(color: error) : null,
++              ),
++            ),
++          ],
++        ),
++      ),
++  ];
++}
++
+ /// The menu button of a card.
+ class ListActionsButton extends StatelessWidget {
+   const ListActionsButton({
+@@ -99,32 +129,7 @@ class ListActionsButton extends StatelessWidget {
+     icon: icon,
+     style: style,
+     onSelected: (action) => action.onSelected(),
+-    itemBuilder: (context) => [
+-      for (final action in actions())
+-        PopupMenuItem(
+-          value: action,
+-          child: Row(
+-            children: [
+-              Icon(
+-                action.selected ? Icons.check : action.icon,
+-                size: kIcon,
+-                color: action.destructive
+-                    ? Theme.of(context).colorScheme.error
+-                    : null,
+-              ),
+-              const SizedBox(width: kSpace12),
+-              Flexible(
+-                child: Text(
+-                  action.label,
+-                  style: action.destructive
+-                      ? TextStyle(color: Theme.of(context).colorScheme.error)
+-                      : null,
+-                ),
+-              ),
+-            ],
+-          ),
+-        ),
+-    ],
++    itemBuilder: (context) => listActionItems(context, actions()),
+   );
+ }
+ 
+diff --git a/lib/widgets/ds/page_header.dart b/lib/widgets/ds/page_header.dart
+index 73d4bd5b..94b6c209 100644
+--- a/lib/widgets/ds/page_header.dart
++++ b/lib/widgets/ds/page_header.dart
+@@ -17,6 +17,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
+     this.onMore,
+     this.actions = const [],
+     this.compact = false,
++    this.titleSpacing,
+   });
+ 
+   final String? title;
+@@ -30,6 +31,9 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
+   final List<Widget> actions;
+   final bool compact;
+ 
++  /// The gap on both sides of the title; null is the app bar's own.
++  final double? titleSpacing;
++
+   double get _height => compact ? kMinTapTarget : kToolbarHeight;
+ 
+   @override
+@@ -37,27 +41,34 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
+ 
+   @override
+   Widget build(BuildContext context) {
+-    assert((title == null) != (titleWidget == null),
+-        'set exactly one of title and titleWidget');
++    assert(
++      (title == null) != (titleWidget == null),
++      'set exactly one of title and titleWidget',
++    );
+     return AppBar(
+       toolbarHeight: _height,
+       automaticallyImplyLeading: false,
+       leading: leading,
+       centerTitle: false,
+-      title: titleWidget ??
+-          Row(mainAxisSize: MainAxisSize.min, children: [
+-            if (icon != null) ...[
+-              Icon(icon, size: kIcon),
+-              const SizedBox(width: kSpace8),
+-            ],
+-            Flexible(
+-              child: Text(
+-                count == null ? title! : '$title · $count',
+-                maxLines: 1,
+-                overflow: TextOverflow.ellipsis,
++      titleSpacing: titleSpacing,
++      title:
++          titleWidget ??
++          Row(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              if (icon != null) ...[
++                Icon(icon, size: kIcon),
++                const SizedBox(width: kSpace8),
++              ],
++              Flexible(
++                child: Text(
++                  count == null ? title! : '$title · $count',
++                  maxLines: 1,
++                  overflow: TextOverflow.ellipsis,
++                ),
+               ),
+-            ),
+-          ]),
++            ],
++          ),
+       actions: [
+         ...actions,
+         if (onSearch != null)
+diff --git a/lib/widgets/links_panel.dart b/lib/widgets/links_panel.dart
+index 18b18408..7d019072 100644
+--- a/lib/widgets/links_panel.dart
++++ b/lib/widgets/links_panel.dart
+@@ -80,8 +80,6 @@ class LinksPanel extends StatelessWidget {
+     child: ListView(
+       padding: const EdgeInsets.all(kSpace12),
+       children: [
+-        Text('Context', style: Theme.of(context).textTheme.titleMedium),
+-        const SizedBox(height: kSpace8),
+         Text(current ?? '-', maxLines: 2, overflow: TextOverflow.ellipsis),
+         TextButton.icon(
+           onPressed: current == null ? null : onEditMetadata,
+diff --git a/lib/widgets/note_list.dart b/lib/widgets/note_list.dart
+index 38419654..1b23c2bd 100644
+--- a/lib/widgets/note_list.dart
++++ b/lib/widgets/note_list.dart
+@@ -26,6 +26,7 @@ class NoteList extends StatefulWidget {
+     required this.onOpenPath,
+     required this.onCreateNote,
+     required this.onCreateEntity,
++    this.onCreateDocument,
+     required this.shelfPrefs,
+     required this.onShelfPrefsChanged,
+     required this.onOpenKindTable,
+@@ -47,6 +48,9 @@ class NoteList extends StatefulWidget {
+   final ValueChanged<String> onOpenPath;
+   final ValueChanged<String> onCreateNote;
+   final VoidCallback onCreateEntity;
++
++  /// Null hides New document (it comes with the Research extension).
++  final VoidCallback? onCreateDocument;
+   final Map<String, String> shelfPrefs;
+   final ValueChanged<Map<String, String>>? onShelfPrefsChanged;
+   final ValueChanged<String>? onOpenKindTable;
+@@ -69,7 +73,7 @@ class _NoteListState extends State<NoteList> {
+   static const _name = 'notes';
+   static const _home = DatabaseView(id: 'all', name: 'All');
+ 
+-  /// The kind of the chosen chip, for "New note" and "Open database".
++  /// The kind of the chosen chip, for "New page" and "Open database".
+   String? _kind;
+ 
+   static String _kindLabel(String kind) {
+@@ -218,7 +222,7 @@ class _NoteListState extends State<NoteList> {
+       actionsOf: _actions,
+       addActions: [
+         ListAction(
+-          'New note',
++          'New page',
+           Icons.note_add_outlined,
+           () => widget.onCreateNote(_kind ?? 'note'),
+         ),
+@@ -227,6 +231,8 @@ class _NoteListState extends State<NoteList> {
+           Icons.person_add_alt,
+           widget.onCreateEntity,
+         ),
++        if (widget.onCreateDocument case final create?)
++          ListAction('New document', Icons.description_outlined, create),
+       ],
+       tree: (context, shown) => ListView(
+         padding: const EdgeInsets.only(bottom: kFabClearance),
+diff --git a/lib/widgets/work_surface.dart b/lib/widgets/work_surface.dart
+index c685d320..f7d45e03 100644
+--- a/lib/widgets/work_surface.dart
++++ b/lib/widgets/work_surface.dart
+@@ -289,6 +289,7 @@ class LibraryView extends StatelessWidget {
+     required this.onSetRelevance,
+     required this.onCreateNote,
+     required this.onCreateEntity,
++    this.onCreateDocument,
+     required this.onImportMarkdownArticles,
+     required this.onReadPath,
+     required this.onDeleteArticle,
+@@ -355,6 +356,9 @@ class LibraryView extends StatelessWidget {
+   final Future<void> Function(NoteRef note, String relevance) onSetRelevance;
+   final ValueChanged<String> onCreateNote;
+   final VoidCallback onCreateEntity;
++
++  /// Null hides New document (it comes with the Research extension).
++  final VoidCallback? onCreateDocument;
+   final Future<void> Function() onImportMarkdownArticles;
+   final ValueChanged<String> onReadPath;
+   final Future<void> Function(NoteRef note) onDeleteArticle;
+@@ -440,6 +444,7 @@ class LibraryView extends StatelessWidget {
+                           : onOpenPath(path),
+                       onCreateNote: onCreateNote,
+                       onCreateEntity: onCreateEntity,
++                      onCreateDocument: onCreateDocument,
+                       shelfPrefs: shelfPrefs,
+                       onShelfPrefsChanged: onShelfPrefsChanged,
+                       onOpenKindTable: onOpenKindTable,
+diff --git a/test/design/frames_ratchet_test.dart b/test/design/frames_ratchet_test.dart
+index eabb46f8..8b362563 100644
+--- a/test/design/frames_ratchet_test.dart
++++ b/test/design/frames_ratchet_test.dart
+@@ -46,9 +46,9 @@ void main() {
+     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
+     expect(
+       specHashes,
+-      hasLength(176),
++      hasLength(178),
+     ); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the Incoming decisions frame (AMS.5) + 6 Digitisation frames (DS.4) + 2 News desk peeks + the Update available dialog + 6 family tree view frames (FV.3) + 4 sharing frames (SH.6) + 3 live-share frames (SH.12) + the board print sheet + the reading review marks frame (RT.6) + the review sheet (RT.4) + the purpose sheet and Browse and detail pages (CX.6, CX.7) + the New document sheet (DV.2) + the Document sheet (DV.4) + News desk editing + the desktop scan review and its stacked layout (DS.16, DS.17) + the AI setup share sheet (AIP.4) + the sync overview page and device sheet (SO.1) + the graph Scope filter (PG.1) + the Library search empty-tab frame (J-004) + one extension's own page (EXT.5) + the first-start folder sheet (AF.6) + 8 removal Undo and ask frames (RM.1) + 7 wave 2 removal frames (RM.2) + the pair confirm sheet + the tag view, give-vault and offer sheets (SO.2) + the Keep Anthorum syncing dialog (SN.1) + the devices dashboard rework: vaults, wide, device page, vault page, rename dialog, minus the device sheet (SO.4) + the Gantt board phone and wide frames (GR.5) + the library delete ask (RM.3) + the pick link target sheet (GF.6) + the graph Views menu (GF.7)
+-    expect(frames, hasLength(176));
++    expect(frames, hasLength(178));
+     for (final name in planned) {
+       expect(
+         (frames[name] as Map)['status'],
+diff --git a/test/design/shell_menu_frames_test.dart b/test/design/shell_menu_frames_test.dart
+new file mode 100644
+index 00000000..0adfa17c
+--- /dev/null
++++ b/test/design/shell_menu_frames_test.dart
+@@ -0,0 +1,218 @@
++// frame: main_more_sheet
++// frame: note_page_menu
++// frame: library_new_menu
++//
++// The menus of the app's own bars, over the whole app. With RENDER_DIR set it
++// also saves PNGs with real fonts.
++import 'dart:convert';
++import 'dart:io';
++import 'dart:ui' as ui;
++
++import 'package:anthorum/models.dart';
++import 'package:anthorum/widgets/date_format.dart';
++import 'package:anthorum/widgets/ds/ds.dart';
++import 'package:flutter/rendering.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:material_ui/material_ui.dart';
++
++import '../support/journal_vault.dart';
++import '../support/main_places.dart';
++import 'support/frame_digest.dart';
++import 'support/screen_compare.dart';
++
++final _renderDir = Platform.environment['RENDER_DIR'];
++
++const _list = NoteRef(
++  id: 'reading-list',
++  path: 'notes/reading-list.typ',
++  title: 'Reading list',
++  outgoingLinks: [],
++);
++const _mara = NoteRef(
++  id: 'mara-voss',
++  path: 'notes/mara-voss.typ',
++  title: 'Mara Voss',
++  kind: 'person',
++  outgoingLinks: [],
++);
++
++Future<dynamic> _open(WidgetTester tester, Size size, Brightness mode) async {
++  if (_renderDir != null) {
++    await tester.runAsync(() async {
++      final cache =
++          '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
++      Future<ByteData> bytes(String name) async =>
++          ByteData.sublistView(File('$cache/$name').readAsBytesSync());
++      await (FontLoader('Roboto')
++            ..addFont(bytes('Roboto-Regular.ttf'))
++            ..addFont(bytes('Roboto-Medium.ttf')))
++          .load();
++      await (FontLoader(
++        'MaterialIcons',
++      )..addFont(bytes('MaterialIcons-Regular.otf'))).load();
++    });
++  }
++  final (home, storage) = await openJournal(
++    tester,
++    size: size,
++    theme: anthorumTheme(mode),
++    days: {1: 'Walk by the harbour.\n'},
++  );
++  await storage.writeText(
++    _list.path,
++    'Three papers to read before the indexing review.\n',
++  );
++  await storage.writeText(_mara.path, '');
++  home.workspace.index = VaultIndex(
++    notesByPath: {
++      ...(home.workspace.index as VaultIndex).notesByPath,
++      _list.path: _list,
++      _mara.path: _mara,
++    },
++    backlinksByTarget: const {},
++  );
++  home.workspace.enabledExtensions.value = {'ai', 'news', 'research'};
++  home.workspace.notifyListeners();
++  await tester.pumpAndSettle();
++  return home;
++}
++
++Future<void> _openList(WidgetTester tester, dynamic home) async {
++  home.workspace.replaceNote(
++    _list.path,
++    'Three papers to read before the indexing review.',
++  );
++  home.primaryDestination = 2;
++  home.workspace.notifyListeners();
++  await tester.pumpAndSettle();
++}
++
++Future<void> _save(WidgetTester tester, String name) async {
++  if (_renderDir == null) return;
++  await tester.runAsync(() async {
++    // The whole view, with the menus over the page.
++    final view = tester.binding.renderViews.first;
++    final layer = view.debugLayer! as OffsetLayer;
++    final image = await layer.toImage(Offset.zero & view.size);
++    final png = await image.toByteData(format: ui.ImageByteFormat.png);
++    File('$_renderDir/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
++  });
++}
++
++void _expectFrame(
++  WidgetTester tester,
++  String frame,
++  Brightness mode, {
++  Set<String> underMenu = const {},
++}) {
++  final text = File('design/figcraft/specs/${frame}_${mode.name}.json')
++      .readAsStringSync()
++      .replaceAll('Tue 1 Dec', compactHumanDate(daysAgo(0)))
++      .replaceAll('Mon 30 Nov', compactHumanDate(daysAgo(1)));
++  final digest = frameDigest((jsonDecode(text) as Map).cast<String, Object?>());
++  // A frame draws the floating button in its overlay; on the screen it is part
++  // of the page under the menu, so it is checked by itself.
++  for (final label in underMenu) {
++    digest.overlayTexts.removeWhere((text) => text.text == label);
++    expect(
++      find.descendant(
++        of: find.byType(FloatingActionButton),
++        matching: find.text(label),
++      ),
++      findsOneWidget,
++    );
++  }
++  final result = compareScreen(tester, digest, brightness: mode);
++  expect(result.ok, isTrue, reason: '$frame ${mode.name}: $result');
++}
++
++void main() {
++  const phone = Size(360, 800), mac = Size(1440, 900);
++  for (final mode in Brightness.values) {
++    testWidgets('main_more_sheet ${mode.name} frame', (tester) async {
++      await _open(tester, phone, mode);
++      await tester.tap(mainPlace('More'));
++      await tester.pumpAndSettle();
++      await _save(tester, 'main_more_sheet_${mode.name}');
++      _expectFrame(tester, 'main_more_sheet', mode);
++      await tester.pumpWidget(const SizedBox());
++    });
++
++    testWidgets('note_page_menu ${mode.name} frame', (tester) async {
++      final home = await _open(tester, phone, mode);
++      await _openList(tester, home);
++      await tester.tap(find.byTooltip('Page actions'));
++      await tester.pumpAndSettle();
++      await _save(tester, 'note_page_menu_${mode.name}');
++      _expectFrame(tester, 'note_page_menu', mode);
++      await tester.pumpWidget(const SizedBox());
++    });
++
++    testWidgets('library_new_menu ${mode.name} frame', (tester) async {
++      await _open(tester, phone, mode);
++      await tester.tap(mainPlace('Library'));
++      await tester.pumpAndSettle();
++      final button = find.byKey(const ValueKey('library-new'));
++      final at = tester.getRect(button);
++      await tester.tap(button);
++      await tester.pumpAndSettle();
++      await _save(tester, 'library_new_menu_${mode.name}');
++      _expectFrame(tester, 'library_new_menu', mode, underMenu: const {'New'});
++      // The menu opens over the button, not on it.
++      expect(
++        tester.getRect(find.text('New document')).bottom,
++        lessThan(at.top),
++      );
++      await tester.pumpWidget(const SizedBox());
++    });
++  }
++
++  testWidgets('on a Mac window the menus stay narrow and the bar has it all', (
++    tester,
++  ) async {
++    final home = await _open(tester, mac, Brightness.light);
++    await tester.tap(mainPlace('More'));
++    await tester.pumpAndSettle();
++    await _save(tester, 'mac_more');
++    expect(tester.getSize(find.byType(AppSheet)).width, lessThanOrEqualTo(640));
++    Navigator.of(tester.element(find.byType(AppSheet))).pop();
++    await tester.pumpAndSettle();
++    await tester.tap(mainPlace('Library'));
++    await tester.pumpAndSettle();
++    await tester.tap(find.byKey(const ValueKey('library-new')));
++    await tester.pumpAndSettle();
++    await _save(tester, 'mac_new');
++    expect(find.text('New page'), findsOneWidget);
++    await tester.tapAt(const Offset(700, 20));
++    await tester.pumpAndSettle();
++    await _openList(tester, home);
++    await tester.pumpAndSettle();
++    home.mode = 'normal';
++    home.workspace.notifyListeners();
++    await tester.pumpAndSettle();
++    for (final tip in [
++      'Add a line with the time',
++      'Read or edit',
++      'Add to favorites',
++      'Page actions',
++    ]) {
++      expect(
++        find.descendant(of: find.byType(AppBar), matching: find.byTooltip(tip)),
++        findsOneWidget,
++        reason: tip,
++      );
++    }
++    await tester.tap(find.byTooltip('Page actions'));
++    await tester.pumpAndSettle();
++    await _save(tester, 'mac_page');
++    // It has its own button here.
++    expect(find.text('Add a line with the time'), findsNothing);
++    await tester.tap(find.text('Linked pages'));
++    await tester.pumpAndSettle();
++    await _save(tester, 'mac_linked');
++    expect(find.widgetWithText(AppBar, 'Linked pages'), findsOneWidget);
++    expect(tester.getSize(find.byType(ListView).last).width, 820);
++    await tester.pumpWidget(const SizedBox());
++  });
++}
+diff --git a/test/features/index.yaml b/test/features/index.yaml
+index 3bbe5981..5ed07f05 100644
+--- a/test/features/index.yaml
++++ b/test/features/index.yaml
+@@ -5,8 +5,8 @@ features:
+   - {id: devices, title: "Devices (peer-to-peer sync)", mapped: true}
+   - {id: vaults, title: "Vaults: create, open, rename, remove", frames: [vaults_sheet, first_run_purpose, anthorum_home], mapped: true}
+   - {id: journal, title: "Journal: today and earlier days", frames: [main_journal, main_journal_wide, today_a_sheet, today_b_dock, today_c_agenda], mapped: true}
+-  - {id: notes, title: "Notes and editing", frames: [main_note_page, note_editing_dock, note_editing_more, new_document_sheet], mapped: true}
+-  - {id: library, title: "Library and search", frames: [main_library_sections, main_library_search, library_search_elsewhere], mapped: true}
++  - {id: notes, title: "Notes and editing", frames: [main_note_page, note_page_menu, note_editing_dock, note_editing_more, new_document_sheet], mapped: true}
++  - {id: library, title: "Library and search", frames: [main_library_sections, library_new_menu, main_library_search, library_search_elsewhere], mapped: true}
+   - {id: entities, title: "Entity pages and links", frames: [main_entity_page, main_entity_page_reverse], mapped: true}
+   - {id: databases, title: "Databases: rows, fields, views", frames: [main_library_databases, db_add_field, db_peek_sheet, db_display_sheet, db_board, db_bulk_bar], mapped: true}
+   - {id: nextcloud, title: "Nextcloud sync", frames: [settings_sync_storage, nextcloud_connect, sync_dashboard_page], mapped: true}
+diff --git a/test/features/library.yaml b/test/features/library.yaml
+index b9035a4a..1720536b 100644
+--- a/test/features/library.yaml
++++ b/test/features/library.yaml
+@@ -40,6 +40,21 @@ flows:
+     why: "a person adds something new from where they are, not only after opening a section"
+     expect: "New"
+     on: [main_library_sections]
++  - id: LIB-ADD-PAGE
++    verb: add
++    why: "a plain page is what people make most, so it is the first choice"
++    expect: "New page"
++    on: [library_new_menu]
++  - id: LIB-ADD-PERSON
++    verb: add
++    why: "a person or a place has a page too, made from the same button"
++    expect: "New person or place"
++    on: [library_new_menu]
++  - id: LIB-ADD-DOCUMENT
++    verb: add
++    why: "a document from a template starts where every other new thing starts"
++    expect: "New document"
++    on: [library_new_menu]
+   - id: LIB-SEARCH-OPEN
+     verb: act
+     why: "searching is the main way in; it must be reachable from the library itself"
+diff --git a/test/features/notes.yaml b/test/features/notes.yaml
+index b81abcf8..ed31cb7f 100644
+--- a/test/features/notes.yaml
++++ b/test/features/notes.yaml
+@@ -99,7 +99,17 @@ flows:
+     verb: remove
+     why: "a note you no longer need must be deletable from where you read it"
+     expect: "Delete page…"
+-    on: [main_note_page]
++    on: [note_page_menu]
++  - id: NOTES-LINKED-PAGES
++    verb: view
++    why: "what this page links to, and what links here, belongs to the page, not to a menu of the whole app"
++    expect: "Linked pages"
++    on: [note_page_menu]
++  - id: NOTES-SHARE-PDF
++    verb: act
++    why: "sending what you are reading should start where you read it"
++    expect: "Share as PDF"
++    on: [note_page_menu]
+   - id: NOTES-REMOVE-ASK
+     verb: undo
+     why: "deleting drops the text; it asks first or offers Undo right after"
+@@ -124,6 +134,5 @@ known_gaps:
+   NOTES-INDENT: unframed
+   NOTES-BULLETS: unframed
+   NOTES-UNDO: unframed
+-  NOTES-REMOVE: unframed
+   NOTES-EMPTY: unframed
+   NOTES-ERROR: unframed
+diff --git a/test/mobile_navigation_creation_test.dart b/test/mobile_navigation_creation_test.dart
+index 39c56bdc..73d0532c 100644
+--- a/test/mobile_navigation_creation_test.dart
++++ b/test/mobile_navigation_creation_test.dart
+@@ -639,6 +639,13 @@ void main() {
+     );
+     await tester.tap(button);
+     await tester.pumpAndSettle();
++    await tester.tap(
++      find.descendant(
++        of: find.byWidgetPredicate((w) => w is PopupMenuItem),
++        matching: find.text('New page'),
++      ),
++    );
++    await tester.pumpAndSettle();
+     // AU.5: with no title, Create is off and the dialog stays open.
+     expect(
+       tester
+@@ -1456,21 +1463,22 @@ void main() {
+     await tester.pumpWidget(const SizedBox());
+   });
+ 
+-  testWidgets('Context shows a back arrow and closes on system back', (
++  testWidgets('Linked pages shows a back arrow and closes on system back', (
+     tester,
+   ) async {
+     final home = await _mountToday(tester, const Size(400, 800));
+-    tester
+-        .widget<NavigationBar>(find.byType(NavigationBar))
+-        .onDestinationSelected!(3);
++    await tester.tap(find.byTooltip('Page actions'));
+     await tester.pumpAndSettle();
+-    await tester.tap(find.text('Context'));
++    // The Journal's day is kept: no Delete here.
++    expect(find.text('Share as PDF'), findsOneWidget);
++    expect(find.text('Delete page…'), findsNothing);
++    await tester.tap(find.text('Linked pages'));
+     await tester.pumpAndSettle();
+-    expect(find.widgetWithText(AppBar, 'Context'), findsOneWidget);
++    expect(find.widgetWithText(AppBar, 'Linked pages'), findsOneWidget);
+     expect(find.byType(BackButton), findsOneWidget);
+     await tester.binding.handlePopRoute();
+     await tester.pumpAndSettle();
+-    expect(find.widgetWithText(AppBar, 'Context'), findsNothing);
++    expect(find.widgetWithText(AppBar, 'Linked pages'), findsNothing);
+     expect(home.primaryDestination, 0);
+     await tester.pumpWidget(const SizedBox());
+   });
+diff --git a/test/navigation_part_link_test.dart b/test/navigation_part_link_test.dart
+index 725429d9..122e168f 100644
+--- a/test/navigation_part_link_test.dart
++++ b/test/navigation_part_link_test.dart
+@@ -329,69 +329,68 @@ void main() {
+     await tester.pumpWidget(const SizedBox());
+   });
+ 
+-  testWidgets('More offers the Document, then Build PDF, only in a project', (
+-    tester,
+-  ) async {
+-    final home = await _mount(tester);
+-    Future<void> settle() async {
+-      for (var i = 0; i < 40; i++) {
+-        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+-        await tester.pump(const Duration(milliseconds: 50));
++  testWidgets(
++    'the page menu offers the Document, then Build PDF, only in a project',
++    (tester) async {
++      final home = await _mount(tester);
++      Future<void> settle() async {
++        for (var i = 0; i < 40; i++) {
++          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
++          await tester.pump(const Duration(milliseconds: 50));
++        }
+       }
+-    }
+-
+-    await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
+-    // No Document must appear here, so there is no state to wait for.
+-    await settle();
+-    await tester.tap(find.text('More').last);
+-    await tester.pumpAndSettle();
+-    expect(find.text('Share as PDF'), findsOneWidget);
+-    expect(find.text('Document'), findsNothing);
+-    // The More sheet can reach the top of the screen; close it directly.
+-    Navigator.of(tester.element(find.text('Share as PDF'))).pop();
+-    await tester.pumpAndSettle();
+ 
+-    await _open(
+-      tester,
+-      home,
+-      '#tylog.ref-note("projects/thesis/thesis/chapters/01-intro")[x]',
+-    );
+-    await settle();
+-    // The project loads with real IO after the chapter opens; until it has,
+-    // the menu has no Document.
+-    for (var i = 0; ; i++) {
+-      await tester.tap(find.text('More').last);
++      await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
++      // No Document must appear here, so there is no state to wait for.
++      await settle();
++      await tester.tap(find.byTooltip('Page actions'));
+       await tester.pumpAndSettle();
+-      if (find.text('Document').evaluate().isNotEmpty || i == 100) break;
+-      // The More sheet can reach the top of the screen; close it directly.
++      expect(find.text('Share as PDF'), findsOneWidget);
++      expect(find.text('Document'), findsNothing);
+       Navigator.of(tester.element(find.text('Share as PDF'))).pop();
+       await tester.pumpAndSettle();
+-      await tester.runAsync(
+-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
++
++      await _open(
++        tester,
++        home,
++        '#tylog.ref-note("projects/thesis/thesis/chapters/01-intro")[x]',
+       );
+-    }
+-    await tester.tap(find.text('Document'));
+-    // The sheet reads the project's files and daily pages with real IO.
+-    await settleUntil(
+-      tester,
+-      () => find.text('Chapters').evaluate().isNotEmpty,
+-      pump: const Duration(milliseconds: 50),
+-    );
+-    expect(find.text('Chapters'), findsOneWidget);
+-    expect(find.text('Inbox'), findsOneWidget);
+-    // The sheet is still sliding in: let it land before tapping inside it.
+-    await tester.pumpAndSettle();
+-    await tester.tap(find.text('Build PDF'));
+-    await settleUntil(
+-      tester,
+-      () => find.text('Final').evaluate().isNotEmpty,
+-      pump: const Duration(milliseconds: 50),
+-    );
+-    await tester.pumpAndSettle();
+-    expect(find.text('Draft'), findsOneWidget);
+-    expect(find.text('Final'), findsOneWidget);
+-    await tester.pumpWidget(const SizedBox());
+-  });
++      await settle();
++      // The project loads with real IO after the chapter opens; until it has,
++      // the menu has no Document.
++      for (var i = 0; ; i++) {
++        await tester.tap(find.byTooltip('Page actions'));
++        await tester.pumpAndSettle();
++        if (find.text('Document').evaluate().isNotEmpty || i == 100) break;
++        Navigator.of(tester.element(find.text('Share as PDF'))).pop();
++        await tester.pumpAndSettle();
++        await tester.runAsync(
++          () => Future<void>.delayed(const Duration(milliseconds: 50)),
++        );
++      }
++      await tester.tap(find.text('Document'));
++      // The sheet reads the project's files and daily pages with real IO.
++      await settleUntil(
++        tester,
++        () => find.text('Chapters').evaluate().isNotEmpty,
++        pump: const Duration(milliseconds: 50),
++      );
++      expect(find.text('Chapters'), findsOneWidget);
++      expect(find.text('Inbox'), findsOneWidget);
++      // The sheet is still sliding in: let it land before tapping inside it.
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('Build PDF'));
++      await settleUntil(
++        tester,
++        () => find.text('Final').evaluate().isNotEmpty,
++        pump: const Duration(milliseconds: 50),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('Draft'), findsOneWidget);
++      expect(find.text('Final'), findsOneWidget);
++      await tester.pumpWidget(const SizedBox());
++    },
++  );
+ 
+   testWidgets('a draft note shows as a chip; tapping it edits the text', (
+     tester,
+diff --git a/test/personas/mama.yaml b/test/personas/mama.yaml
+index 1631fd34..401ef77f 100644
+--- a/test/personas/mama.yaml
++++ b/test/personas/mama.yaml
+@@ -33,5 +33,4 @@ lens: >-
+   a developer or an AI that she would never use?
+ # Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
+ # Remove a line when it is fixed; the test fails until you do.
+-known_findings:
+-  - 'budget more_entries: 9 > 6'
++known_findings: []
+diff --git a/test/unified_notes_test.dart b/test/unified_notes_test.dart
+index bb99ed20..c7c82e2f 100644
+--- a/test/unified_notes_test.dart
++++ b/test/unified_notes_test.dart
+@@ -70,7 +70,7 @@ void main() {
+     expect(find.text('Projects'), findsNothing);
+     expect(find.text('Entities'), findsNothing);
+     // …and their contents live in the default Notes list.
+-    expect(find.text('New note'), findsNothing);
++    expect(find.text('New page'), findsNothing);
+     expect(find.text('New person or place'), findsNothing);
+     expect(find.text('plain-note'), findsOneWidget);
+     expect(find.text('the-project'), findsOneWidget);
+@@ -98,7 +98,7 @@ void main() {
+   testWidgets('empty Notes keeps note and entity creation', (tester) async {
+     await tester.pumpWidget(surface(empty: true));
+     await tester.pumpAndSettle();
+-    expect(find.text('New note'), findsOneWidget);
++    expect(find.text('New page'), findsOneWidget);
+     expect(find.text('New person or place'), findsOneWidget);
+     expect(find.text('No notes yet'), findsOneWidget);
+   });
+diff --git a/test/widget_test.dart b/test/widget_test.dart
+index 1332dc59..8f4c80ac 100644
+--- a/test/widget_test.dart
++++ b/test/widget_test.dart
+@@ -34,7 +34,8 @@ import 'package:anthorum/vault.dart';
+ import 'package:anthorum/vault_storage.dart';
+ import 'package:anthorum/widgets/work_surface.dart';
+ import 'package:anthorum/widgets/ds/app_sheet.dart';
+-import 'package:anthorum/widgets/ds/app_section.dart';
++import 'package:anthorum/favorites.dart';
++import 'package:anthorum/table/list_shell.dart' show ListAction;
+ import 'package:anthorum/widgets/ds/app_tile.dart';
+ import 'package:anthorum/widgets/task_clock.dart';
+ import 'package:anthorum/widgets/virtual_plain_editor.dart';
+@@ -145,6 +146,14 @@ Future<(_FailingStorage, dynamic)> _mountTaskTimers(
+   return (storage, home);
+ }
+ 
++/// From the Library to the page that is open behind it.
++Future<void> _showOpenPage(WidgetTester tester, dynamic home) async {
++  expect(find.byTooltip('Page actions'), findsNothing);
++  home.mode = 'normal';
++  home.workspace.notifyListeners();
++  await tester.pumpAndSettle();
++}
++
+ Future<void> _tapTaskTimer(
+   WidgetTester tester,
+   String id,
+@@ -882,34 +891,40 @@ void main() {
+   });
+ 
+   testWidgets(
+-    'More shows only Switch, Create, This note and Views with a note open',
++    'More has no page actions; the open page and the Library have theirs',
+     (tester) async {
+-      await _mountTaskTimers(tester);
++      final (_, home) = await _mountTaskTimers(tester);
++      await _showOpenPage(tester, home);
+       await tester.tap(find.text('More').last);
+       await tester.pumpAndSettle();
+-      expect(
+-        tester
+-            .widgetList<AppSection>(find.byType(AppSection))
+-            .map((s) => s.title),
+-        ['Switch', 'Create', 'This page', 'Views'],
++      List<String> tiles() => [
++        for (final t in tester.widgetList<AppTile>(find.byType(AppTile)))
++          t.title,
++      ];
++      // Review and Processing come with AI helpers; Problems is in
++      // Settings > Maintenance (persona audit F-020).
++      expect(tiles(), ['Graph', 'Vaults', 'Settings']);
++      final divider = find.descendant(
++        of: find.byType(AppSheet),
++        matching: find.byType(Divider),
+       );
++      expect(divider, findsOneWidget);
+       expect(
+-        tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
+-        [
+-          'Vaults',
+-          'Settings',
+-          'New page',
+-          'New person or place',
+-          'Add to favorites',
+-          'Context',
+-          'Share as PDF',
+-          'Delete page…',
+-          // Review and Processing come with AI helpers; Problems is in
+-          // Settings > Maintenance (persona audit F-020).
+-          'Graph',
+-        ],
++        tester.getTopLeft(divider).dy,
++        inInclusiveRange(
++          tester.getTopLeft(find.widgetWithText(AppTile, 'Graph')).dy,
++          tester.getTopLeft(find.widgetWithText(AppTile, 'Vaults')).dy,
++        ),
+       );
+       for (final label in [
++        'New page',
++        'New person or place',
++        'New document',
++        'Add to favorites',
++        'Linked pages',
++        'Context',
++        'Share as PDF',
++        'Delete page…',
+         'Audio',
+         'Maintenance',
+         'Rebuild index',
+@@ -927,7 +942,55 @@ void main() {
+           findsNothing,
+         );
+       }
+-      expect(find.text('New page'), findsOneWidget);
++      Navigator.of(tester.element(find.byType(AppSheet))).pop();
++      await tester.pumpAndSettle();
++
++      // With extensions: their entries stand between Processing and Vaults.
++      home.workspace.enabledExtensions.value = {
++        'ai',
++        'scan',
++        'news',
++        'family',
++        'research',
++      };
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('More').last);
++      await tester.pumpAndSettle();
++      expect(tiles(), [
++        'Graph',
++        'Review',
++        'Processing',
++        'Digitisation',
++        'News desk',
++        'Channels',
++        'Family tree',
++        'Vaults',
++        'Settings',
++      ]);
++      Navigator.of(tester.element(find.byType(AppSheet))).pop();
++      await tester.pumpAndSettle();
++
++      List<String> menu() => [
++        for (final item in tester.widgetList<PopupMenuItem<ListAction>>(
++          find.byType(PopupMenuItem<ListAction>),
++        ))
++          item.value!.label,
++      ];
++      // The page: a star in its app bar, the rest in the ⋮ next to it.
++      expect(find.byTooltip('Add to favorites'), findsOneWidget);
++      await tester.tap(find.byTooltip('Page actions'));
++      await tester.pumpAndSettle();
++      expect(menu(), ['Linked pages', 'Share as PDF', 'Delete page…']);
++      await tester.tapAt(const Offset(200, 500));
++      await tester.pumpAndSettle();
++
++      // Making something new: the Library's button.
++      await tester.tap(find.text('Library'));
++      await tester.pumpAndSettle();
++      expect(find.byTooltip('Page actions'), findsNothing);
++      await tester.tap(find.byKey(const ValueKey('library-new')));
++      await tester.pumpAndSettle();
++      expect(menu(), ['New page', 'New person or place', 'New document']);
+       await tester.tap(find.text('New person or place'));
+       await tester.pumpAndSettle();
+       expect(
+@@ -938,6 +1001,23 @@ void main() {
+     },
+   );
+ 
++  testWidgets('the star in the app bar adds and removes a favorite', (
++    tester,
++  ) async {
++    final (storage, home) = await _mountTaskTimers(tester);
++    await _showOpenPage(tester, home);
++    await tester.tap(find.byTooltip('Add to favorites'));
++    await tester.pumpAndSettle();
++    expect(find.text('Added to favorites'), findsOneWidget);
++    expect(find.byIcon(Icons.star), findsOneWidget);
++    expect(await FavoritesStore(storage).load(), hasLength(1));
++    await tester.tap(find.byTooltip('Remove from favorites'));
++    await tester.pumpAndSettle();
++    expect(await FavoritesStore(storage).load(), isEmpty);
++    expect(find.byTooltip('Add to favorites'), findsOneWidget);
++    await tester.pumpWidget(const SizedBox());
++  });
++
+   test('Delete page… is offered for regular pages only (AU.4)', () {
+     expect(canDeletePage('notes/a.typ'), isTrue);
+     expect(canDeletePage('projects/tylog/plan.typ'), isTrue);
+@@ -949,13 +1029,12 @@ void main() {
+     expect(canDeletePage('notes/data.csv'), isFalse);
+   });
+ 
+-  testWidgets('More › Delete page… removes the open page after a confirm', (
++  testWidgets('⋮ › Delete page… removes the open page after a confirm', (
+     tester,
+   ) async {
+     final (storage, home) = await _mountTaskTimers(tester);
+-    await tester.tap(find.text('More').last);
+-    await tester.pumpAndSettle();
+-    await tester.ensureVisible(find.text('Delete page…'));
++    await _showOpenPage(tester, home);
++    await tester.tap(find.byTooltip('Page actions'));
+     await tester.pumpAndSettle();
+     await tester.tap(find.text('Delete page…'));
+     await tester.pumpAndSettle();
+@@ -1006,20 +1085,16 @@ void main() {
+     await tester.pumpWidget(const SizedBox());
+   });
+ 
+-  testWidgets('More hides This note when no note is open', (tester) async {
++  testWidgets('no page actions when no note is open', (tester) async {
+     await tester.pumpWidget(const AnthorumApp());
+     await tester.pumpAndSettle();
++    expect(find.byTooltip('Page actions'), findsNothing);
++    expect(find.byTooltip('Add to favorites'), findsNothing);
+     await tester.tap(find.byType(NavigationDestination).last);
+     await tester.pumpAndSettle();
+-    expect(
+-      tester
+-          .widgetList<AppSection>(find.byType(AppSection))
+-          .map((s) => s.title),
+-      ['Switch', 'Create', 'Views'],
+-    );
+     expect(
+       tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
+-      ['Vaults', 'Settings', 'New page', 'New person or place', 'Graph'],
++      ['Graph', 'Vaults', 'Settings'],
+     );
+     await tester.pumpWidget(const SizedBox());
+   });
+@@ -2149,8 +2224,7 @@ void main() {
+ 
+     await tester.tap(find.byType(NavigationDestination).last);
+     await tester.pumpAndSettle();
+-    // Settings is now the second item in the More sheet (right after
+-    // Vaults), so it's visible without scrolling.
++    // Settings is the last item in the More sheet, right after Vaults.
+     final settings = find.widgetWithText(ListTile, 'Settings');
+     await tester.ensureVisible(settings);
+     await tester.tap(settings);
+-- 
+2.54.0 (Apple Git-157)
+
