@@ -9,6 +9,8 @@ import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show loadDecisions, redirectDecisionSource;
 
+import 'support/temp_dir.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -43,7 +45,7 @@ void main() {
 
   test('a deleted note leaves the index before the scan ends', () async {
     final root = await Directory.systemTemp.createTemp('delete-at-once-');
-    addTearDown(() => root.delete(recursive: true));
+    addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     final vault = Vault.withStorage(storage);
     await vault.ensureCreated();
@@ -87,6 +89,7 @@ void main() {
     await storage.writeText('notes/gone.typ', 'Back\n');
     await controller.persistCreatedNote('notes/gone.typ');
     await controller.refreshIndex(always: true);
+    await controller.waitForMutationRefresh();
     expect(controller.index!.notesByPath, contains('notes/gone.typ'));
   });
 }
