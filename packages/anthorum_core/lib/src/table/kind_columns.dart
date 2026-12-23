@@ -1,3 +1,4 @@
+import '../diagram/family_notes.dart' show familyFields;
 import '../models.dart';
 import '../ontology.dart';
 import 'column_types.dart';
@@ -94,6 +95,8 @@ List<TableColumn> columnsForKind(
     }
   }
   for (final key in values.keys.toList()..sort()) {
+    // Family links can predate the family ontology.
+    final family = kind == 'person' && familyFields.contains(key);
     final items = values[key]!;
     final multiple = items.any((value) => value is List);
     var type = multiple
@@ -116,9 +119,10 @@ List<TableColumn> columnsForKind(
     columns.add(
       TableColumn(
         key,
-        type,
+        family ? ColumnType.entity : type,
         label: readableFieldName(key),
-        multiple: multiple,
+        range: family ? 'person' : null,
+        multiple: family ? key != 'spouse' : multiple,
         readOnly: ontology.isManaged(kind, key),
         managed: ontology.isManaged(kind, key),
       ),

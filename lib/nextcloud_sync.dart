@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:anthorum_core/image_identity.dart';
 import 'package:anthorum_core/safe_file_name.dart';
+import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
 import 'package:anthorum_core/sync_paths.dart' as sync_paths;
 import 'package:anthorum_core/maintenance.dart';
 import 'package:archive/archive_io.dart';
@@ -19,6 +20,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'nextcloud_sync/chunked_upload.dart';
+import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nextcloud_sync/nfc.dart';
 import 'vault.dart';

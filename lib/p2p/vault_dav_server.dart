@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show dropMaxBytes, encodeDropResults;
@@ -442,7 +443,9 @@ class VaultDavServer {
       body.write(_folderResponse(path));
       if (depth != '0') {
         final entries = await storage.list(path: base, recursive: depth != '1');
-        for (final entry in entries) {
+        // The peer takes a missing file for a deleted one.
+        final recovered = await recoverStrandedWrites(storage, entries);
+        for (final entry in entries.followedBy(recovered)) {
           if (entry.isDirectory) {
             if (_visibleFolder(entry.path)) {
               body.write(_folderResponse(entry.path));

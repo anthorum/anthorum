@@ -43,7 +43,9 @@ class P2pNode {
   String? _nodeId;
   StreamSubscription<native.PairedPeer>? _pairedEvents;
   Future<void>? _starting;
-  P2pVaultHost? _codeOwner;
+
+  /// The vault each open pairing code is for.
+  final _codeOwners = <String, P2pVaultHost>{};
 
   /// Why P2P is off on this device, or null while it runs.
   String? unavailable;
@@ -65,7 +67,7 @@ class P2pNode {
   Future<void> detach(P2pVaultHost host) async {
     if (!identical(_hosts[host.vaultId], host)) return;
     _hosts.remove(host.vaultId);
-    if (identical(_codeOwner, host)) _codeOwner = null;
+    _codeOwners.removeWhere((_, owner) => identical(owner, host));
     if (_hosts.isEmpty) {
       await _stop();
     } else if (running) {
@@ -84,7 +86,7 @@ class P2pNode {
   /// A one-time pairing code; the device that uses it is paired with [owner].
   Future<String> pairingCode(P2pVaultHost owner) async {
     final code = await native.p2pPairingCode();
-    _codeOwner = owner;
+    _codeOwners[code] = owner;
     return code;
   }
 
@@ -149,8 +151,7 @@ class P2pNode {
         _deviceName(),
       );
       _pairedEvents = native.p2pPairedEvents().listen((peer) {
-        final owner = _codeOwner;
-        _codeOwner = null;
+        final owner = _codeOwners.remove(peer.code);
         if (owner != null) unawaited(owner.paired(peer));
       });
       unavailable = null;

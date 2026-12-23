@@ -41,6 +41,28 @@ void main() {
   });
 
   test(
+    'a state file caught in the middle of its replacing is put back',
+    () async {
+      final state = await storage.readText(_statePath);
+      await storage.delete(_statePath);
+      // The stop left the old file aside and the new one complete.
+      await storage.writeText(
+        '.anthorum/.sync_state.json.tylog-1.backup',
+        '{"cursors":{}}',
+      );
+      await storage.writeText('.anthorum/.sync_state.json.tylog-2.tmp', state);
+
+      final loaded = await loadSyncStateForTesting(sync, vault);
+      expect(loaded.cursors, hasLength(3));
+      expect(await storage.readText(_statePath), state);
+      expect(
+        (await storage.list(path: '.anthorum')).map((entry) => entry.path),
+        isNot(contains(contains('.tylog-'))),
+      );
+    },
+  );
+
+  test(
     'caches reads, isolates maps, reloads changes and keeps saves',
     () async {
       final first = await loadSyncStateForTesting(sync, vault);

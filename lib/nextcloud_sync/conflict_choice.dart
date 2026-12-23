@@ -69,18 +69,21 @@ bool mergeBreaksJson(
   return !parses(text) && parses(local) && parses(remote);
 }
 
-/// What the conflict dialog calls the other side: Nextcloud, or the paired
+/// What the conflict dialog calls the other side: Nextcloud (or "the
+/// server" when [webDav]: a plain WebDAV server), or the paired
 /// device the record names. An untagged record on a vault without Nextcloud
 /// came from its one paired device. [peers] maps node ids to device names.
 String conflictRemoteName({
   required String? peerId,
   required bool cloudReady,
   required Map<String, String> peers,
+  bool webDav = false,
 }) {
   final id =
       peerId ?? (!cloudReady && peers.length == 1 ? peers.keys.single : null);
   if (id == null) {
-    return cloudReady || peers.isEmpty ? 'Nextcloud' : 'the other device';
+    if (!cloudReady && peers.isNotEmpty) return 'the other device';
+    return webDav ? 'the server' : 'Nextcloud';
   }
   return peers[id] ?? 'the other device';
 }

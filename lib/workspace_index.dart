@@ -192,6 +192,10 @@ extension _WorkspaceIndex on WorkspaceController {
       // Vault closed (or swapped) under us — the events belong to nothing now.
       if (!_owns(opened, generation)) return;
       switch (event) {
+        case CachedTasksEvent(:final tasks):
+          _openingTasks = tasks;
+          recentWrites.writtenAfter(0).forEach(showWrittenTasks);
+          notifyListeners();
         case IndexProgressEvent(:final complete, :final total):
           if (onProgress != null) {
             onProgress(complete, total);
@@ -213,7 +217,10 @@ extension _WorkspaceIndex on WorkspaceController {
           // must never gate the notes the UI needs (Journal, Library, Today).
           // _retainIndex builds linkResolver too; communities arrive below.
           this.index = _retainIndex(index);
+          _openingTasks = [];
           if (fromCache) {
+            // The saved index predates even writes made before this scan began.
+            recentWrites.writtenAfter(0).forEach(showWrittenTasks);
             notifyListeners();
             break;
           }

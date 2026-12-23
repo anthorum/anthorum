@@ -28,13 +28,13 @@ class ProcessingBadge extends StatelessWidget {
     listenable: jobs,
     builder: (context, _) => jobs.activeCount == 0
         ? const SizedBox.shrink()
-        : Tooltip(
-            message: 'Processing · ${jobs.activeCount}',
-            child: ActionChip(
-              avatar: const Icon(Icons.hourglass_top, size: kIconSmall),
+        : IconButton(
+            tooltip: 'Processing · ${jobs.activeCount}',
+            icon: Badge(
               label: Text('${jobs.activeCount}'),
-              onPressed: onOpen,
+              child: const Icon(Icons.hourglass_top),
             ),
+            onPressed: onOpen,
           ),
   );
 }

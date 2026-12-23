@@ -130,6 +130,12 @@ class SafBridge(
     // User-initiated reads (audio playback, settings) must not queue behind an index
     // pass's thousands of reads or a sync writer on the fair storageLock.
     private val priorityExecutor = Executors.newFixedThreadPool(2)
+
+    // What the person just typed must not queue behind a sync's writes: the app
+    // may be closed seconds after it is left. It still takes the storageLock,
+    // and never overtakes a queued write to the same file.
+    private val urgentWriteExecutor = Executors.newSingleThreadExecutor()
+    private val queuedWrites = ConcurrentHashMap<String, Int>()
     private val heldSyncLocks = mutableMapOf<String, Semaphore>()
 
     // ...but a mutation must still never be *observed* half-done, which is
@@ -364,7 +370,7 @@ class SafBridge(
             result.notImplemented()
             return
         }
-        runStorage(result, call.method in mutatingMethods) {
+        runStorage(result, call, call.method in mutatingMethods) {
             val tree = Uri.parse(call.argument<String>("uri") ?: error("Missing tree URI"))
             when (call.method) {
                 // A cached uri can outlive its document, so existence is
@@ -456,13 +462,28 @@ class SafBridge(
 
     private fun runStorage(
         result: MethodChannel.Result,
+        call: MethodCall,
         mutating: Boolean,
         work: () -> Any?,
     ) {
         val lock = if (mutating) storageLock.writeLock() else storageLock.readLock()
-        (if (mutating) writeExecutor else readExecutor).execute {
+        val urgent = call.argument<Boolean>("urgent") == true
+        val target = "${call.argument<String>("uri")}\n${call.argument<String>("path")}"
+        val executor = when {
+            !mutating -> if (urgent) priorityExecutor else readExecutor
+            urgent && !queuedWrites.containsKey(target) -> urgentWriteExecutor
+            else -> writeExecutor
+        }
+        if (executor === writeExecutor) queuedWrites.merge(target, 1, Int::plus)
+        executor.execute {
             try {
-                val value = lock.withLock { work() }
+                val value = try {
+                    lock.withLock { work() }
+                } finally {
+                    if (executor === writeExecutor) {
+                        queuedWrites.computeIfPresent(target) { _, n -> if (n > 1) n - 1 else null }
+                    }
+                }
                 postMain {
                     if (value is OpenRequest) {
                         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -529,6 +550,7 @@ class SafBridge(
         mainHandler.removeCallbacksAndMessages(null)
         readExecutor.shutdownNow()
         writeExecutor.shutdownNow()
+        urgentWriteExecutor.shutdownNow()
         // Deliberately not clearing uriCache: it is shared across engines now,
         // so the background engine finishing its work would otherwise throw
         // away the UI engine's warm cache and force a cold child-cursor walk

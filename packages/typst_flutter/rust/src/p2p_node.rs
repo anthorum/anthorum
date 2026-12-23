@@ -299,6 +299,7 @@ fn same_secret(a: &[u8; 16], b: &[u8; 16]) -> bool {
 
 struct PendingPair {
     secret: [u8; 16],
+    code: String,
     expires: Instant,
     used: bool,
 }
@@ -572,12 +573,14 @@ impl Node {
         let mut pending = self.shared.pending.lock().unwrap();
         let now = Instant::now();
         pending.retain(|p| !p.used && p.expires > now);
+        let code = encode_code(&addr, &secret);
         pending.push(PendingPair {
             secret,
+            code: code.clone(),
             expires: now + PAIR_TTL,
             used: false,
         });
-        Ok(encode_code(&addr, &secret))
+        Ok(code)
     }
 
     pub(crate) async fn pair(&self, code: &str) -> Result<PairedPeer, PeerError> {
@@ -616,6 +619,7 @@ impl Node {
         Ok(PairedPeer {
             node_id: id.to_string(),
             name: text(&header, "name").unwrap_or_default(),
+            code: code.to_string(),
         })
     }
 }
@@ -639,13 +643,13 @@ async fn serve_pair(sh: Arc<Shared>, conn: Connection, peer: EndpointId) -> Resu
                 Some(p) if p.expires <= Instant::now() => Err("Pairing code expired"),
                 Some(p) => {
                     p.used = true;
-                    Ok(())
+                    Ok(p.code.clone())
                 }
             }
         }
     };
     match verdict {
-        Ok(()) => {
+        Ok(code) => {
             sh.paired.lock().unwrap().insert(peer);
             sh.learn_addr(&conn);
             let my_name = sh.name.lock().unwrap().clone();
@@ -655,6 +659,7 @@ async fn serve_pair(sh: Arc<Shared>, conn: Connection, peer: EndpointId) -> Resu
                 emit(PairedPeer {
                     node_id: peer.to_string(),
                     name: text(&header, "name").unwrap_or_default(),
+                    code,
                 });
             }
         }

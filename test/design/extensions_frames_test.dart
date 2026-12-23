@@ -257,8 +257,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('extension-remove')));
       await _settle(
         tester,
-        () => !workspace.enabledExtensions.value.contains('family'),
+        // The message comes once the settings file is written.
+        () =>
+            !workspace.enabledExtensions.value.contains('family') &&
+            find.text('Undo').evaluate().isNotEmpty,
       );
+      // First frame of the message, then its way in.
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(workspace.enabledExtensions.value, isNot(contains('family')));
       final result = compareScreen(

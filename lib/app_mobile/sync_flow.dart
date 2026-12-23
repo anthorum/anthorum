@@ -236,6 +236,7 @@ extension _SyncFlow on _HomeScreenState {
   String _conflictRemoteName(String? peerId) => conflictRemoteName(
     peerId: peerId,
     cloudReady: cloud?.isReady ?? false,
+    webDav: cloud?.isWebDav ?? false,
     peers: {
       for (final peer in vaultRegistry?.active.peers ?? const <PeerEntry>[])
         peer.nodeId: peer.name,
@@ -248,9 +249,7 @@ extension _SyncFlow on _HomeScreenState {
     final pending = workspace.syncConflicts.length;
     if (pending == 0) return;
     final keepingLocal = resolution == SyncConflictResolution.keepLocal;
-    final remote = cloud?.isReady ?? false
-        ? 'Nextcloud'
-        : _conflictRemoteName(null);
+    final remote = _conflictRemoteName(null);
     final confirmed = await showConfirmDialog(
       context,
       title: 'Resolve $pending conflicts?',
@@ -305,7 +304,9 @@ extension _SyncFlow on _HomeScreenState {
         readsAsPage: (text) => typstReadsPage(v.storage, conflict.path, text),
         localTime: conflict.localModified,
         remoteTime: conflict.remoteModified,
-        remoteName: _conflictRemoteName(conflict.peerId),
+        remoteName: conflict.local
+            ? 'another app or device'
+            : _conflictRemoteName(conflict.peerId),
       ),
     );
     if (decision != null) {

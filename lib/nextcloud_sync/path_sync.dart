@@ -140,14 +140,16 @@ extension _PathSync on NextcloudSync {
       final out = <String, ArchiveFile>{};
       final root = config.rootUri.pathSegments
           .where((part) => part.isNotEmpty)
-          .last;
+          .lastOrNull;
+      // A server whose address is the vault itself has no folder to strip.
+      if (stripRoot && root == null) return null;
       for (final file in archive.files) {
         if (file.isSymbolicLink || file.name.contains('\\')) return null;
         if (file.isDirectory) continue;
         var path = file.name;
         if (stripRoot) {
           if (!path.startsWith('$root/')) return null;
-          path = path.substring(root.length + 1);
+          path = path.substring(root!.length + 1);
         }
         try {
           validateVaultPath(path);
@@ -201,7 +203,10 @@ extension _PathSync on NextcloudSync {
     ({List<VaultStorageEntry> raw, Map<String, VaultStorageEntry> syncable})
   >
   _localFiles(VaultStorage storage) async {
-    final raw = await storage.list(recursive: true);
+    var raw = await storage.list(recursive: true);
+    // A write cut off by a killed app is no deletion.
+    final recovered = await recoverStrandedWrites(storage, raw);
+    if (recovered.isNotEmpty) raw = [...raw, ...recovered];
     final syncable = <String, VaultStorageEntry>{};
     for (final entity in raw) {
       if (entity.isDirectory || entity.path.endsWith('.tmp')) continue;
@@ -388,7 +393,10 @@ extension _PathSync on NextcloudSync {
     Uint8List? revisionRemoteBytes;
     String? revisionRemoteEtag;
     var adoptRemoteConflict = false;
-    if (unresolvedConflict != null && localExists && remoteExists) {
+    if (unresolvedConflict != null &&
+        !unresolvedConflict.local &&
+        localExists &&
+        remoteExists) {
       final captured = await _captureRemote(
         path,
         archive: archive,
@@ -565,7 +573,9 @@ extension _PathSync on NextcloudSync {
       // whenever the remote moves again — permanently, since nothing here
       // ever refreshed it. Catch up the record so the guard can pass once
       // the user reviews the current remote content.
-      if (remoteFile != null) {
+      if (unresolvedConflict.local) {
+        // Nothing of it came from the server.
+      } else if (remoteFile != null) {
         if (NextcloudSync._normEtag(remoteFile.etag) !=
             NextcloudSync._normEtag(unresolvedConflict.remoteEtag)) {
           await _refreshConflictRemote(
@@ -1169,7 +1179,10 @@ extension _PathSync on NextcloudSync {
     final nextRemote = uploadedRemoteTime ?? remoteTime;
     var updateCursor = false;
     SyncCursor? cursor;
-    if (action != SyncAction.conflict) {
+    // A conflict on this device keeps the old cursor: with a new one the text
+    // the person chooses would count as sent already.
+    if (action != SyncAction.conflict &&
+        !(unresolvedConflict?.local ?? false)) {
       final nextRemoteExists =
           action != SyncAction.deleteRemote &&
           (remoteExists || action == SyncAction.upload);

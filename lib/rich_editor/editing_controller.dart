@@ -1294,6 +1294,14 @@ class AnthorumEditingController extends TextEditingController {
     }, selectionOffset: () => offset);
   }
 
+  /// Whether the cursor stands on a line that is a task already.
+  bool get onTaskLine {
+    if (!selection.isValid) return false;
+    final hit = document._blockAt(selection.extentOffset, preferPrevious: true);
+    return hit != null &&
+        document.blocks[hit.index].style == AnthorumBlockStyle.taskLine;
+  }
+
   /// Makes a task of the caret's line; its bullet or number goes. False when
   /// that line can't be one (a heading, a table, a task already).
   Future<bool> createTaskLine({

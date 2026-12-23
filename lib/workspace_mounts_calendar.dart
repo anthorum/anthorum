@@ -116,13 +116,15 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final generation = _vaultGeneration;
     final operation = _settingsWriteTail.then((_) async {
       if (!_owns(opened, generation)) return;
-      final settings =
-          jsonDecode(await opened.storage.readText(Vault.settingsPath))
-              as Map<String, dynamic>;
+      final before = await opened.storage.readText(Vault.settingsPath);
+      final settings = jsonDecode(before) as Map<String, dynamic>;
       if (!_owns(opened, generation)) return;
       await transform(settings);
       if (!_owns(opened, generation)) return;
-      await opened.storage.writeText(Vault.settingsPath, jsonEncode(settings));
+      final after = jsonEncode(settings);
+      // Each write is a moment in which an app that is killed loses the file.
+      if (after == before) return;
+      await opened.storage.writeText(Vault.settingsPath, after);
     });
     _settingsWriteTail = operation.then<void>((_) {}, onError: (_, _) {});
     return operation;

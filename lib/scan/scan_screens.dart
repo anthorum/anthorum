@@ -107,8 +107,9 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
 
   Future<void> _load() async {
     final list = <ScanShelf>[];
-    for (final collection in await archive.collections()) {
-      list.add((collection, await archive.counts(collection.id)));
+    for (final collection in await archive.collections(now: true)) {
+      final scans = await archive.scans(collection.id, now: true);
+      list.add((collection, scanCounts(scans), scans));
     }
     if (mounted) setState(() => _collections = list);
   }
@@ -130,13 +131,17 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
     }
   }
 
-  Future<void> _open(ScanCollection collection) async {
+  Future<void> _open(
+    ScanCollection collection, [
+    List<ScanRecord>? scans,
+  ]) async {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => CollectionScreen(
           archive: archive,
           collection: collection,
+          initialScans: scans,
           pickPhotos: widget.pickPhotos,
           cameraFactory: widget.cameraFactory,
           host: widget.host,
@@ -187,13 +192,13 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
                 items: collections,
                 fields: scanCollectionFields(),
                 pathOf: (shelf) => scanCollectionNotePath(shelf.$1.id),
-                onOpen: (shelf) => _open(shelf.$1),
+                onOpen: (shelf) => _open(shelf.$1, shelf.$3),
                 chipFields: const ['type'],
                 cardOf: (context, shelf) => ContentCard(
                   leading: Icon(_collectionIcon(shelf.$1)),
                   title: shelf.$1.name,
                   subtitle: scanCountsLine(shelf.$2),
-                  onOpen: () => _open(shelf.$1),
+                  onOpen: () => _open(shelf.$1, shelf.$3),
                 ),
                 pictureOf: (shelf) =>
                     Icon(_collectionIcon(shelf.$1), size: kIcon),
@@ -333,6 +338,7 @@ class CollectionScreen extends StatefulWidget {
     super.key,
     required this.archive,
     required this.collection,
+    this.initialScans,
     this.pickPhotos,
     this.cameraFactory,
     this.host = const ScanListHost(),
@@ -340,6 +346,7 @@ class CollectionScreen extends StatefulWidget {
 
   final ScanArchive archive;
   final ScanCollection collection;
+  final List<ScanRecord>? initialScans;
   final Future<List<Uint8List>> Function()? pickPhotos;
   final ScanCamera Function()? cameraFactory;
   final ScanListHost host;
@@ -355,6 +362,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
   @override
   void initState() {
     super.initState();
+    // The shelf just read these for its counts. Paint them while refreshing
+    // changes made by the reader since then.
+    _scans = widget.initialScans;
     unawaited(_load());
   }
 
@@ -372,7 +382,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final turn = ++_turn;
     _reading = true;
     try {
-      final scans = await widget.archive.scans(widget.collection.id);
+      final scans = await widget.archive.scans(widget.collection.id, now: true);
       if (mounted && turn == _turn) setState(() => _scans = scans);
     } finally {
       if (turn == _turn) _reading = false;

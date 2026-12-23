@@ -15,7 +15,53 @@ import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
 import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
+/// Files wait in the queue behind a sync that does not end; only the reads
+/// for a waiting person get through, as on Android.
+class _SyncingStorage extends LocalVaultStorage {
+  _SyncingStorage(super.root);
+
+  @override
+  Future<Uint8List> readBytes(String path) => Completer<Uint8List>().future;
+  @override
+  Future<bool> exists(String path) => Completer<bool>().future;
+  @override
+  Future<List<VaultStorageEntry>> list({
+    String path = '',
+    bool recursive = false,
+  }) => Completer<List<VaultStorageEntry>>().future;
+  @override
+  Future<Uint8List> readBytesNow(String path) => super.readBytes(path);
+  @override
+  Future<bool> existsNow(String path) => super.exists(path);
+  @override
+  Future<List<VaultStorageEntry>> listNow({String path = ''}) =>
+      super.list(path: path);
+}
+
 void main() {
+  testWidgets('Digitisation opens while a sync holds the vault', (
+    tester,
+  ) async {
+    late Directory root;
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-sync');
+      final archive = ScanArchive(LocalVaultStorage(root));
+      final forms = await archive.createCollection('Forms');
+      final page = Uint8List.fromList([1, 2, 3]);
+      await archive.addScan(forms, original: page, page: page, source: 'a.jpg');
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: DigitisationScreen(storage: _SyncingStorage(root))),
+    );
+    await settleUntil(tester, () => find.text('Forms').evaluate().isNotEmpty);
+    await tester.tap(find.text('Forms'));
+    await tester.pumpAndSettle();
+    await settleUntil(tester, () => find.text('a.jpg').evaluate().isNotEmpty);
+    expect(find.text('a.jpg'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => root.delete(recursive: true));
+  });
+
   test('item lines round trip', () {
     final lines = linesFromText(
       '2 × Arduino Uno\n3x jumpers\n\nUSB cable\n0 broken',
@@ -376,6 +422,10 @@ void main() {
       );
       await settleUntil(tester, () => find.text('Forms').evaluate().isNotEmpty);
       await tester.tap(find.text('Forms'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      // The shelf already read the records. No more file I/O before paint.
+      expect(find.text('Ana Example'), findsWidgets);
       await settleUntil(
         tester,
         () => find.text('Ana Example').evaluate().isNotEmpty,

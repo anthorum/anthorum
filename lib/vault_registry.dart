@@ -688,8 +688,30 @@ class VaultRegistry {
   }
 
   Future<void> select(VaultEntry entry) async {
-    activeId = entry.id;
+    _activate(entry.id);
     await save();
+  }
+
+  /// A list's filter names kinds, tags and people of the vault it was set in:
+  /// in another vault it would hide everything.
+  void _activate(String id) {
+    if (id == activeId) return;
+    activeId = id;
+    shelfPrefs = {
+      for (final MapEntry(:key, :value) in shelfPrefs.entries)
+        key: key.startsWith('list.') && key.endsWith('.view')
+            ? _withoutFilter(value)
+            : value,
+    };
+  }
+
+  static String _withoutFilter(String view) {
+    try {
+      final json = jsonDecode(view);
+      return json is Map ? jsonEncode({...json}..remove('filter')) : view;
+    } on FormatException {
+      return view;
+    }
   }
 
   Future<void> completeOnboarding() async {
@@ -946,7 +968,7 @@ class VaultRegistry {
     }
     entries.removeWhere((item) => item.id == entry.id);
     if (activeId == entry.id) {
-      activeId = entries.isNotEmpty ? entries.first.id : '';
+      _activate(entries.isNotEmpty ? entries.first.id : '');
     }
     await save();
   }
