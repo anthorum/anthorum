@@ -29,4 +29,4 @@ Start with a journal and add only what you need: [extensions](/extensions/) such
 
 ## Coming from Logseq or Obsidian?
 
-Settings > Maintenance > Import vault moves a whole vault over: pages, journals, tasks, wikilinks and assets become native Anthorum notes.
+Settings > Maintenance > Import vault moves a whole vault over: pages, journals, tasks, wikilinks and assets become native Anthorum notes. [How to move in](/extensions/move-in/).
