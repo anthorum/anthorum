@@ -210,6 +210,7 @@ class ModulePack {
 /// case-insensitive disk can't turn another spelling into `_system/`.
 bool _vaultPackAllows(String path) {
   if (!isSafeVaultPath(path)) return false;
+  if (path.split('/').any((part) => part.startsWith('.'))) return false;
   final top = path
       .split('/')
       .first
@@ -220,6 +221,7 @@ bool _vaultPackAllows(String path) {
   return path.startsWith('_system/databases/') ||
       path.startsWith('_system/templates/') ||
       const {
+        '_system/bibliography.yml',
         '_system/favorites.json',
         '_system/saved-searches.json',
         '_system/settings/extensions.json',
@@ -520,8 +522,7 @@ Future<ModuleInstallResult> uninstallModule(
 
 List<AiPieceChange> _aiChanges(Object? record) => [
   if (record is Map && record['aiSettings'] is List)
-    for (final c in record['aiSettings'] as List)
-      ?AiPieceChange.fromJson(c),
+    for (final c in record['aiSettings'] as List) ?AiPieceChange.fromJson(c),
 ];
 
 /// Built-ins in pack [id]'s record: `turnedOn` (what its install switched

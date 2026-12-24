@@ -23,6 +23,10 @@ features:
 
 The logo is three muses turning around one head: **Mneme** (memory), **Melete** (reflection) and **Aoide** (song, making something new). Remember, connect, reflect.
 
+## Extensions
+
+Start with a journal and add only what you need: [extensions](/extensions/) such as a family tree or digitisation of paper. They come from the open [Anthorum market](https://github.com/anthorum/market), and you can [make your own](/extensions/make/).
+
 ## Coming from Logseq or Obsidian?
 
 Settings > Maintenance > Import vault moves a whole vault over: pages, journals, tasks, wikilinks and assets become native Anthorum notes.

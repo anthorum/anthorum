@@ -20,6 +20,8 @@ import 'package:anthorum_core/anthorum_core.dart'
     show AppPaths, adoptLegacyVaultState, writeSampleVault;
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        appSatisfies,
+        RegistryEntry,
         EnrichArticleTag,
         HealRecord,
         enrichArticleTags,

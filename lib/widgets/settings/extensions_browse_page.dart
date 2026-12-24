@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         RegistryEntry,
+        extensionMarketPath,
+        extensionMarketRepo,
         extensionRegistryPath,
-        extensionRegistryRepo,
         listInstalledModules,
+        mergeRegistries,
         parseExtensionRegistry,
         searchExtensionRegistry,
         uninstallModule,
@@ -38,32 +40,49 @@ const extensionIcons = <String, IconData>{
 IconData _iconOf(RegistryEntry entry) =>
     extensionIcons[entry.id] ?? Icons.extension_outlined;
 
-/// The registry the app ships with, then the live one from GitHub (CX.7).
-/// The live file wins once it loads; a failed fetch keeps the shipped copy.
+/// The built-in extensions the app ships with, then the same with the market's
+/// packs and vaults added (RC.25). A failed fetch keeps the shipped list.
 Stream<List<RegistryEntry>> loadExtensionRegistry(
   WorkspaceController? workspace,
 ) async* {
+  var shipped = withAllBuiltins(const []);
   try {
-    yield withAllBuiltins(
+    shipped = withAllBuiltins(
       parseExtensionRegistry(
         await rootBundle.loadString(extensionRegistryPath),
       ),
     );
   } catch (_) {
-    yield withAllBuiltins(const []);
+    // The names and summaries in the code are enough.
   }
+  yield shipped;
   if (workspace == null) return;
   try {
     final client = await workspace.githubClient();
     final file = await client.getContent(
-      extensionRegistryRepo,
-      extensionRegistryPath,
+      extensionMarketRepo,
+      extensionMarketPath,
       'main',
     );
-    yield withAllBuiltins(parseExtensionRegistry(utf8.decode(file.bytes)));
+    yield mergeRegistries(
+      shipped,
+      parseExtensionRegistry(utf8.decode(file.bytes)),
+    );
   } catch (_) {
     // Offline or rate-limited: the shipped copy stays.
   }
+}
+
+/// Categories in the order they are listed: where to start, then what anyone
+/// may want, then what is for a lab, a news desk or a developer.
+List<String> browseCategories(Iterable<RegistryEntry> entries) {
+  const last = {'Lab', 'News', 'Developer'};
+  final all = {for (final e in entries) e.category};
+  return [
+    ...all.where((c) => c == 'Start here'),
+    ...all.where((c) => c != 'Start here' && !last.contains(c)),
+    ...all.where(last.contains),
+  ];
 }
 
 /// Settings > Extensions > Browse: every extension on offer, by category,
@@ -81,8 +100,8 @@ class ExtensionsBrowsePage extends StatefulWidget {
   /// The entries to list; defaults to [loadExtensionRegistry].
   final Stream<List<RegistryEntry>>? registry;
 
-  /// Downloads and installs a pack from `owner/repo`'s latest release.
-  final Future<void> Function(String repo)? onInstallPack;
+  /// Downloads a listed pack and installs it, or opens a listed vault.
+  final Future<void> Function(RegistryEntry entry)? onInstallPack;
 
   @override
   State<ExtensionsBrowsePage> createState() => _ExtensionsBrowsePageState();
@@ -128,7 +147,7 @@ class _ExtensionsBrowsePageState extends State<ExtensionsBrowsePage> {
       builder: (context, _) {
         final enabled = workspace?.enabledExtensions.value ?? const {};
         final shown = searchExtensionRegistry(_entries, _query);
-        final categories = {for (final e in shown) e.category}.toList();
+        final categories = browseCategories(shown);
         return SettingsPage(
           title: 'Browse extensions',
           children: [
@@ -203,7 +222,7 @@ class ExtensionDetailPage extends StatefulWidget {
   final RegistryEntry entry;
   final WorkspaceController? workspace;
   final bool packInstalled;
-  final Future<void> Function(String repo)? onInstallPack;
+  final Future<void> Function(RegistryEntry entry)? onInstallPack;
 
   @override
   State<ExtensionDetailPage> createState() => _ExtensionDetailPageState();
@@ -229,7 +248,7 @@ class _ExtensionDetailPageState extends State<ExtensionDetailPage> {
     if (entry.isBuiltin) {
       await widget.workspace!.setExtensionEnabled(entry.id, true);
     } else {
-      await widget.onInstallPack!(entry.repo!);
+      await widget.onInstallPack!(entry);
     }
   });
 
@@ -286,6 +305,7 @@ class _ExtensionDetailPageState extends State<ExtensionDetailPage> {
               subtitle: [
                 if (entry.author.isNotEmpty) entry.author,
                 entry.isBuiltin ? 'Built in' : entry.repo!,
+                ?entry.version,
               ].join(' · '),
               flat: true,
             ),
@@ -312,7 +332,7 @@ class _ExtensionDetailPageState extends State<ExtensionDetailPage> {
                   : FilledButton(
                       key: const ValueKey('extension-install'),
                       onPressed: canAct ? _install : null,
-                      child: const Text('Install'),
+                      child: Text(entry.isVault ? 'Open' : 'Install'),
                     ),
             ),
             if (entry.adds.isNotEmpty)

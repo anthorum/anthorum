@@ -313,9 +313,9 @@ extension _SettingsFlow on _HomeScreenState {
                     _closeSettings(context);
                     await _updateModule(module);
                   },
-                  onInstallPack: (repo) async {
+                  onInstallPack: (entry) async {
                     _closeSettings(context);
-                    await _installGitHubPack(repo);
+                    await _installRegistryPack(entry);
                   },
                   // Sheets open over Settings, so Back returns there instead
                   // of dropping the whole Settings stack (AU.3).
