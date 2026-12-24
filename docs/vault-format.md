@@ -52,6 +52,7 @@ Common user data paths:
 | `projects/<name>.typ` | Project pages; the `projects/` path alone does not define the note kind. |
 | `articles/`, `research/`, `ideas/`, `events/` | Common note groupings; article and other producers may choose a different safe path. |
 | `assets/` | Images, audio, PDFs, and other attached bytes. |
+| `boards/<id>.board.json` | Boards and whiteboards (see Boards). |
 | `outputs/` | Generated reports and export files. |
 
 Paths and filenames are not identities. A note's `id` is its stable identity;
@@ -481,6 +482,41 @@ findings, each with a vault-relative `path` and a `code` such as
 `typst-compile-error`. The compile cursor is operational state, not a finding.
 Reports are dated snapshots; the latest filename is not a replacement for
 the individual source notes.
+
+## Boards
+
+A board is one JSON object in `boards/<id>.board.json`. A writer keeps every
+key it does not know, on the board and on each thing in it. A whiteboard has
+`cards`, `frames`, `edges` and `viewport`, and `strokes` once something is
+drawn; a board without strokes needs no `strokes` key.
+
+```json
+"strokes": [
+  {
+    "id": "s1",
+    "tool": "pen",
+    "color": "#d32f2f",
+    "width": 3,
+    "points": [[10, 20, 0.4], [14.5, 22, 0.6]],
+    "dash": true,
+    "group": "g1",
+    "locked": true
+  }
+]
+```
+
+| Key | Meaning |
+| --- | --- |
+| `tool` | `pen` or `highlighter`. |
+| `color` | Colour of the line; left out for the default. |
+| `width` | Line width in board units. |
+| `points` | `[x, y, pressure]` in board units, pressure from 0 to 1 (0.5 if unknown). |
+| `dash` | `true` for a dashed line, otherwise left out. |
+| `group` | Cards and strokes with the same value belong together. Also on a card. |
+| `locked` | `true`: not to be changed or erased, otherwise left out. Also on a card. |
+
+Card and stroke ids are unique within a board, across both lists. Erasing a
+part of a stroke can leave several strokes: the first keeps the id.
 
 ## Compatibility and ownership summary
 

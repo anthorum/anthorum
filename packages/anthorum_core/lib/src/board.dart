@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import 'board_ink.dart';
 import 'models.dart';
 import 'storage.dart';
 
@@ -50,10 +51,16 @@ class BoardCard {
     this.h = 120,
     this.color,
     this.frame,
+    this.group,
+    this.locked = false,
     this.extra = const {},
   });
   final String id, type;
   final String? ref, text, color, frame;
+
+  /// Things with the same group belong together.
+  final String? group;
+  final bool locked;
   final num x, y, w, h;
   final Map<String, Object?> extra;
 
@@ -68,7 +75,12 @@ class BoardCard {
     h: json['h'] as num? ?? 120,
     color: json['color'] as String?,
     frame: json['frame'] as String?,
+    group: json['group'] is String ? json['group'] as String : null,
+    locked: json['locked'] == true,
     extra: _extra(json, {
+      // A value of another shape stays in [extra], to be written back.
+      if (json['group'] is String) 'group',
+      if (json['locked'] == true) 'locked',
       'id',
       'type',
       'ref',
@@ -93,8 +105,22 @@ class BoardCard {
     'h': h,
     'color': color,
     'frame': frame,
+    if (group != null) 'group': group,
+    if (locked) 'locked': true,
   };
-  BoardCard copyWith({num? x, num? y, num? w, num? h}) => BoardCard(
+  BoardCard copyWith({num? x, num? y, num? w, num? h}) =>
+      _with(x: x, y: y, w: w, h: h, group: group, locked: locked);
+  BoardCard withGroup(String? group) => _with(group: group, locked: locked);
+  BoardCard withLocked(bool locked) => _with(group: group, locked: locked);
+
+  BoardCard _with({
+    num? x,
+    num? y,
+    num? w,
+    num? h,
+    required String? group,
+    required bool locked,
+  }) => BoardCard(
     id: id,
     type: type,
     ref: ref,
@@ -105,6 +131,8 @@ class BoardCard {
     h: h ?? this.h,
     color: color,
     frame: frame,
+    group: group,
+    locked: locked,
     extra: extra,
   );
 }
@@ -206,7 +234,10 @@ class Board {
     this.frames = const [],
     this.edges = const [],
     this.viewport = const BoardViewport(),
+    this.strokes = const [],
   }) : schema = schema ?? (layout == 'free' ? 2 : 1);
+
+  final List<BoardStroke> strokes;
 
   final int schema;
   final List<BoardCard> cards;
@@ -239,7 +270,16 @@ class Board {
     final scope = json['scope'];
     final columns = json['columns'];
     final order = json['order'];
+    final ink = json['strokes'];
+    // An empty or foreign value stays in [extra], so it is written back as is.
+    final hasInk = ink is List && ink.isNotEmpty && ink.every((v) => v is Map);
     return Board(
+      strokes: hasInk
+          ? [
+              for (final v in ink)
+                BoardStroke.fromJson(Map<String, Object?>.from(v as Map)),
+            ]
+          : const [],
       schema: json['schema'] as int? ?? 1,
       cards: (json['cards'] as List? ?? [])
           .map((v) => BoardCard.fromJson(Map<String, Object?>.from(v as Map)))
@@ -274,7 +314,8 @@ class Board {
           : {},
       extra: {
         for (final entry in json.entries)
-          if (!known.contains(entry.key)) entry.key: entry.value,
+          if (!known.contains(entry.key) && !(hasInk && entry.key == 'strokes'))
+            entry.key: entry.value,
       },
     );
   }
@@ -295,6 +336,7 @@ class Board {
       'edges': edges.map((e) => e.toJson()).toList(),
       'viewport': viewport.toJson(),
     },
+    if (strokes.isNotEmpty) 'strokes': [for (final s in strokes) s.toJson()],
   };
 
   Board moveCardToColumn(String cardId, String toColumn, {int? index}) {
@@ -307,7 +349,15 @@ class Board {
     return _copy(order: next);
   }
 
+  /// The same board with other cards or strokes; everything else is kept.
+  Board copyWith({
+    List<BoardCard>? cards,
+    List<BoardStroke>? strokes,
+    int? schema,
+  }) => _copy(cards: cards, strokes: strokes, schema: schema);
+
   Board _copy({
+    List<BoardStroke>? strokes,
     List<BoardCard>? cards,
     List<BoardFrame>? frames,
     List<BoardEdge>? edges,
@@ -327,6 +377,7 @@ class Board {
     frames: frames ?? this.frames,
     edges: edges ?? this.edges,
     viewport: viewport,
+    strokes: strokes ?? this.strokes,
   );
 
   Board addCard(BoardCard card) => _copy(cards: [...cards, card], schema: 2);

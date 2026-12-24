@@ -128,7 +128,7 @@ extension BoardArrange on Board {
 
   List<BoardCard> _movable(Set<String> ids) => [
     for (final c in cards)
-      if (ids.contains(c.id) && c.extra['locked'] != true) c,
+      if (ids.contains(c.id) && !c.locked) c,
   ];
 
   Board _replace(List<BoardCard> moved) {

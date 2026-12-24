@@ -9,7 +9,7 @@ BoardCard card(String id, num x, num y, num w, num h, {bool locked = false}) =>
       y: y,
       w: w,
       h: h,
-      extra: locked ? const {'locked': true} : const {},
+      locked: locked,
     );
 
 // Three boxes of different sizes and a locked one far outside them.
