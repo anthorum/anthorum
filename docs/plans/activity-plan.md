@@ -4391,6 +4391,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
 - [ ] `idea` ID.47 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
 - [ ] `idea` ID.48 Books and documents as pages: import EPUB, FB2, MOBI, PDF and similar files into native Typst pages that reflow cleanly, then work with them like other documents (highlights, notes, links, search). An imported book and its highlights (ID.44) end up on the same page (owner 2026-12-24)
+- [ ] `idea` ID.49 Party queue: guests scan a code and add YouTube links, the host's computer plays them, the list stays in the journal. YouTube only: Spotify's developer policy bars mixing with another service, and Spotify Jam covers Spotify. Example to look at: github.com/motz0815/songup (AGPL-3.0). YouTube's own rules are not checked yet (owner 2026-12-24)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
