@@ -32,10 +32,6 @@
     },
     {
      "t": "iconbtn",
-     "v": "calendar_month"
-    },
-    {
-     "t": "iconbtn",
      "v": "home"
     },
     {
@@ -580,6 +576,19 @@
     },
     {
      "t": "text",
+     "v": "* 1954",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      109,
+      26
+     ]
+    },
+    {
+     "t": "text",
      "v": "Reed Ann",
      "style": "titleSmall",
      "color": "onSurface",
@@ -589,6 +598,19 @@
      "abs": [
       199,
       41
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1982",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      199,
+      48
      ]
     },
     {
@@ -606,6 +628,19 @@
     },
     {
      "t": "text",
+     "v": "* 1956",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      109,
+      66
+     ]
+    },
+    {
+     "t": "text",
      "v": "Reed Tom",
      "style": "titleSmall",
      "color": "onSurface",
@@ -619,6 +654,19 @@
     },
     {
      "t": "text",
+     "v": "* 1980",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      199,
+      88
+     ]
+    },
+    {
+     "t": "text",
      "v": "Reed Jane",
      "style": "titleSmall",
      "color": "onSurface",
@@ -628,6 +676,19 @@
      "abs": [
       109,
       101
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1952",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      109,
+      107
      ]
     },
     {
@@ -671,6 +732,19 @@
     },
     {
      "t": "text",
+     "v": "* 2019",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      289,
+      141
+     ]
+    },
+    {
+     "t": "text",
      "v": "Hart May",
      "style": "titleSmall",
      "color": "onSurface",
@@ -680,6 +754,32 @@
      "abs": [
       19,
       146
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1950",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      109,
+      147
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1931",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      19,
+      153
      ]
     },
     {
@@ -697,6 +797,19 @@
     },
     {
      "t": "text",
+     "v": "* 1984",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      199,
+      162
+     ]
+    },
+    {
+     "t": "text",
      "v": "Moss Lily",
      "style": "titleSmall",
      "color": "onSurface",
@@ -710,6 +823,19 @@
     },
     {
      "t": "text",
+     "v": "* 2010",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      289,
+      182
+     ]
+    },
+    {
+     "t": "text",
      "v": "Moss Max",
      "style": "titleSmall",
      "color": "onSurface",
@@ -719,6 +845,19 @@
      "abs": [
       199,
       195
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1983",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      199,
+      202
      ]
     },
     {
@@ -749,6 +888,32 @@
     },
     {
      "t": "text",
+     "v": "* 1959",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      109,
+      240
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1991",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      199,
+      243
+     ]
+    },
+    {
+     "t": "text",
      "v": "Hart Sam",
      "style": "titleSmall",
      "color": "onSurface",
@@ -771,6 +936,32 @@
      "abs": [
       109,
       273
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1988",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      199,
+      277
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1961",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 52,
+     "maxLines": 1,
+     "abs": [
+      109,
+      280
      ]
     }
    ]

@@ -31,10 +31,6 @@
      "v": "south"
     },
     {
-     "t": "iconbtn",
-     "v": "calendar_month"
-    },
-    {
      "t": "row",
      "name": "Chip",
      "h": 32,
@@ -290,6 +286,19 @@
     },
     {
      "t": "text",
+     "v": "* 1931",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8.4,
+     "w": 112,
+     "maxLines": 1,
+     "abs": [
+      23,
+      37
+     ]
+    },
+    {
+     "t": "text",
      "v": "Hart Rose",
      "style": "titleSmall",
      "color": "onSurface",
@@ -316,6 +325,32 @@
     },
     {
      "t": "text",
+     "v": "* 1956",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8.4,
+     "w": 112,
+     "maxLines": 1,
+     "abs": [
+      23,
+      166
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1954",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8.4,
+     "w": 112,
+     "maxLines": 1,
+     "abs": [
+      205,
+      166
+     ]
+    },
+    {
+     "t": "text",
      "v": "Reed Ann",
      "style": "titleSmall",
      "color": "onSurface",
@@ -338,6 +373,32 @@
      "abs": [
       296,
       281
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1982",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8.4,
+     "w": 112,
+     "maxLines": 1,
+     "abs": [
+      114,
+      295
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1980",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8.4,
+     "w": 112,
+     "maxLines": 1,
+     "abs": [
+      296,
+      295
      ]
     }
    ]

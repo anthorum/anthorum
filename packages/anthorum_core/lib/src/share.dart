@@ -448,6 +448,22 @@ const _limitedKeep = {
   'born',
 };
 
+/// [value] with every date outside a link cut to its year.
+Object? _yearsOnly(Object? value) => switch (value) {
+  final String s => s.splitMapJoin(
+    RegExp(r'\[\[[^\]]*\]\]'),
+    onNonMatch: (words) => words.replaceAllMapped(
+      RegExp(r'\b(\d{4})-\d{2}(?:-\d{2})?\b'),
+      (m) => m[1]!,
+    ),
+  ),
+  final List<Object?> list => [for (final item in list) _yearsOnly(item)],
+  final Map<Object?, Object?> map => {
+    for (final e in map.entries) '${e.key}': _yearsOnly(e.value),
+  },
+  _ => value,
+};
+
 /// Builds the package. [builtAt] becomes the manifest time and every ZIP
 /// entry's time, so equal input gives equal bytes.
 Future<SharePackage> buildSharePackage(
@@ -471,6 +487,15 @@ Future<SharePackage> buildSharePackage(
 
   for (final note in plan.notes) {
     var text = await storage.readText(note.path);
+    // First, so that the links below are still cut out of these fields.
+    if (limited.contains(note.path)) {
+      for (final key in const ['adoptive_parents', 'partners']) {
+        final value = note.properties[key];
+        if (value == null || record.dropFields.contains(key)) continue;
+        final years = _yearsOnly(value);
+        if ('$years' != '$value') text = replaceNoteProperty(text, key, years);
+      }
+    }
     // Links to notes outside the share become their label text.
     final links = <String>[];
     for (final call in locateTypstCalls(

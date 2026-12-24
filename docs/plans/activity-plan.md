@@ -3575,6 +3575,14 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 - [x] FV.6 (P30) the whole tree opens too small to read, in the top third of the screen: open on Focus for the person instead. Done: opens focused on its own person at zoom 0.7 or more when the fitted tree would be smaller; a saved readable zoom is kept
 - [ ] `later` FV.7 (P30) the Surname filter lists words that are not surnames (Муж, Андрей, Анна, Галина)
 
+Owner, 2026-12-24: the tree has no birth name, no later names (marriage, second marriage, adoption), no standard symbols; wants year lines like a DAW ruler, dates on cards on or off, and the Gantt reused if possible. Research: [2026-12-24-family-names-and-time.md](../research/2026-12-24-family-names-and-time.md). Not in 0.49.0.
+
+- [x] `G2` FV.8 A person's names over time: page property `names`, each with a reason (birth, married, adopted, changed, also known as) and a year; `sex`; the year of an adoption in `adoptive_parents`; done-when: `familyOf` returns them and a shared tree hides them for living people like `born`; files: packages/anthorum_core/lib/src/diagram/family_notes.dart, packages/anthorum_core/lib/src/diagram/family_pack.dart, packages/anthorum_core/lib/src/share.dart
+- [x] `G2` FV.9 Cards show birth name, dates and the standard symbols, each can be hidden; an adopted person's card has brackets, a couple's line the married or divorced sign; done-when: three switches change the cards on screen and in print; files: lib/widgets/whiteboard.dart, lib/widgets/family_tree_view.dart
+- [x] `G2` FV.10 Year lines through the tree: dotted, across or down with the tree's direction, with a year ruler that stays on screen and thins out with the zoom; done-when: Years shows them in both directions; files: lib/widgets/whiteboard.dart, lib/widgets/family_year_ruler.dart
+- [x] `G2` FV.11 Life lines: the family as a Gantt, one bar per life whose name changes where the person's name changed, with marriages, divorces, births and adoptions at their exact years; done-when: the toolbar opens it, it follows focus and filters, a tap opens the person; files: lib/widgets/family_life_lines.dart, packages/anthorum_core/lib/src/diagram/family_life_lines.dart
+- [ ] `G2` FV.12 A phone check of FV.8 to FV.11 on the real tree (frames and manual are done); done-when: checked on the P30; files: docs/plans/2026-12-24-family-names-and-time.md
+
 ## News desk extension (2026-12-14)
 
 Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [docs/modules/workers/news-desk.md](../modules/workers/news-desk.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
@@ -4114,7 +4122,7 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
 - [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
 - [ ] `G5` SR.7 introducer: a paired device shares the devices it knows (step 3)
-- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later
+- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later (built as section DD; Jobs is DV.7)
 - [ ] `G5` SR.9 links across vaults: `@` finds items of a connected archive vault, a read-only link with the saved title (step 5)
 - [ ] `later` SR.10 vault checker: compare note and file counts across devices
 - [ ] `later` SR.11 merge two vaults
@@ -4349,6 +4357,16 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.32 Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed: long page titles are cut to a few letters on a phone; "Create person Sam" is listed above the existing Sam Reed; a finished task still shows its date in red; a search result can show table code; the shared PDF has the file's name instead of the page's title; callouts show `*Note*` with its stars while editing. The command line still says "Typst metadata query failed" for a page with a citation; the app no longer does. Enter after a task, with the new task left empty, puts two red errors in Problems. Fixed 2026-12-24 (PR 439 and the one after it).
 - [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
 - [ ] `idea` ID.31 Disk space: find duplicate files too; needs the content of large files of the same size to be read (left out of RC.90)
+- [ ] `idea` ID.36 Market: starter sets as packs with made-up content: Recipes and meal plan with a shopping list, Trip plan, Books and films log, Home papers (warranties, manuals); no app code (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.37 Market: AI in one tap, setup packs "Local AI (Ollama)" and "Claude" (the AI setup pack kind exists, the market lists none) (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.38 Market and website: show "Move in from Obsidian or Logseq" as an entry, so a visitor sees the import before trying the app (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.39 Save from the web: a browser button for the desktop, and the phone share keeps the whole article text, into Incoming (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.40 Calendar in and out: subscribe to an .ics address and publish the own calendar as one (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.41 Flashcards: review lines marked as cards, spaced over days; first user is the Portuguese course pack (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.42 Habits: a daily tick list with a year heatmap, as a pack plus one chart (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.43 Feeds (RSS) as a second job of the news bot: items go into their own read-only vault, keep copies one into own notes (with EV.2); no reader screen (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.44 Highlights: Kindle clippings and reader exports become a book page with the marked passages (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.45 Makers: a "Maker notebook" pack (project page, parts list, pin table, wiring) first; later an Arduino library that sends readings to a small worker, which writes records with a chart (with LAN.4) (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
@@ -4364,3 +4382,21 @@ The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file sy
 
 - [ ] `G4` STU.1 Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and somebody at the PC)
 - [ ] `G4` STU.2 Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and check sync and one local AI job
+
+## Devices dashboard at Syncthing's level (DD) (2026-12-24)
+
+Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improve it, a full copy of the tools and features but in our way, with the good ideas of the earlier comparison. Research: `docs/research/2026-12-24-syncthing-dashboard.md`. Plan: `docs/plans/2026-12-24-devices-dashboard-plan.md`. DD.1 to DD.6 don't change how sync works; DD.7 to DD.12 wait for the notes conversion and RC.1.
+
+- [ ] `G5` DD.1 History of synced files: what came, what went, from which device, kept on this device
+- [ ] `G5` DD.2 Dashboard says what needs you: one honest state, connection and data apart, failures of closed vaults
+- [ ] `G5` DD.3 Activity page: every synced change, filtered by device and kind
+- [ ] `G5` DD.4 Device and vault pages: files waiting, number and size of files, device ID, last seen
+- [ ] `G5` DD.5 Older versions: see and restore the copies sync keeps for 30 days
+- [ ] `G5` DD.6 Dashboard together: wiring, frames, manual, check on phone and Mac
+- [ ] `G5` DD.7 Direction per vault and device: both ways, only send, only receive (after RC.1)
+- [ ] `G5` DD.8 Choose what a device keeps: whole vault, no large files, or picked folders (after RC.1)
+- [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1)
+- [ ] `G5` DD.10 Accept vaults from a trusted device without asking, off by default (after RC.1, with SR.7)
+- [ ] `G5` DD.11 Devices tell each other name, app version, free space and vault name (after RC.1)
+- [ ] `G5` DD.12 How this device can be reached: network, internet, relay, Windows firewall hint (after RC.1)
+- [ ] `later` DD.13 A device that stores an encrypted copy it cannot read
