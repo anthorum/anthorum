@@ -40,6 +40,18 @@ anthorum cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
 
 Says how the groups of notes changed between two saved days.
 
+### rename-helper
+
+```text
+anthorum rename-helper <vault> [--to tylog|anthorum] [--backup <dir>]
+```
+
+Counts the notes that call the Typst helper by its old name `tylog`, or with `--backup` renames it to `anthorum` in all of them, after copying each original to the backup folder.
+
+`--to tylog` renames it back.
+
+Quit the app first. Every device needs 0.49.1 or later: older ones cannot read the renamed notes.
+
 ### clean-legacy
 
 ```text
@@ -111,7 +123,7 @@ Prints how often and how long each piece of equipment was lent.
 ### share-build
 
 ```text
-anthorum share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
+anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
 ```
 
 Builds a share file from a share record of the vault; `--dry-run` lists what would go in.
@@ -119,7 +131,7 @@ Builds a share file from a share record of the vault; `--dry-run` lists what wou
 ### share-open
 
 ```text
-anthorum share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]
+anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P]
 ```
 
 Opens a share file into a shared-space folder; files you changed there are kept.
@@ -127,7 +139,7 @@ Opens a share file into a shared-space folder; files you changed there are kept.
 ### review-build
 
 ```text
-anthorum review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>
+anthorum review-build <space-dir> <out.anthorumreview> <reviewer name> <reviewer-id>
 ```
 
 Packs your review notes from a shared space to send to the owner.
@@ -135,7 +147,7 @@ Packs your review notes from a shared space to send to the owner.
 ### review-open
 
 ```text
-anthorum review-open <file.tylogreview> <vault>
+anthorum review-open <file.anthorumreview> <vault>
 ```
 
 Adds a reviewer's notes to the owner's vault under `notes/reviews/`.
@@ -143,7 +155,7 @@ Adds a reviewer's notes to the owner's vault under `notes/reviews/`.
 ### group-sync-build
 
 ```text
-anthorum group-sync-build <space-dir> <member-id> <out.tylogsync>
+anthorum group-sync-build <space-dir> <member-id> <out.anthorumsync>
 ```
 
 Packs a member's edits in a group space.
@@ -151,7 +163,7 @@ Packs a member's edits in a group space.
 ### group-sync-open
 
 ```text
-anthorum group-sync-open <file.tylogsync> <space-dir>
+anthorum group-sync-open <file.anthorumsync> <space-dir>
 ```
 
 Applies those edits to a group space; where both sides edited, both copies are kept.
@@ -261,7 +273,7 @@ Writes one field of the ontology as files: its items, your decisions about them 
 ### pack-build
 
 ```text
-anthorum pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
+anthorum pack-build --vault <dir> --spec <file.json> --out <file.anthorumpack> [--dry-run]
 ```
 
 Builds a pack from the notes that the spec file selects; `--dry-run` lists them instead of writing.
@@ -269,7 +281,7 @@ Builds a pack from the notes that the spec file selects; `--dry-run` lists them 
 ### pack-validate
 
 ```text
-anthorum pack-validate <file.tylogpack>
+anthorum pack-validate <file.anthorumpack>
 ```
 
 Checks a pack's manifest, hashes, paths and imports.
@@ -277,7 +289,7 @@ Checks a pack's manifest, hashes, paths and imports.
 ### pack-vault
 
 ```text
-anthorum pack-vault <folder> <id> <name> <version> <out.tylogpack> [--requires-app ">=x.y.z"] [--description text]
+anthorum pack-vault <folder> <id> <name> <version> <out.anthorumpack> [--requires-app ">=x.y.z"] [--description text]
 ```
 
 Builds a vault pack, a pack that is a whole vault, from a folder; dotfiles are left out.
@@ -285,7 +297,7 @@ Builds a vault pack, a pack that is a whole vault, from a folder; dotfiles are l
 ### ai-pack
 
 ```text
-anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]
+anthorum ai-pack <vault> <id> <name> <out.anthorumpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]
 ```
 
 Shares AI settings (server addresses and task routing, never keys) as a pack.

@@ -1,3 +1,4 @@
+import 'helper_name.dart';
 import 'scanner.dart';
 import 'values.dart';
 
@@ -19,18 +20,13 @@ String starterNoteSource({
   String? date,
   List<String> tags = const [],
 }) =>
-    '''#import "/_system/tylog.typ" as tylog
+    '''#import "/_system/$helperName.typ" as $helperName
 
 ${serializeNoteHeader(NoteMetadataDraft(id: id, title: title, kind: kind, date: date, tags: tags))}
 
 = ${escapeMarkup(title)}
 
 ''';
-
-/// The line every Anthorum-written note carries. Its absence means the file was
-/// never a structured note — an empty buffer saved over a path, or foreign
-/// content that has not been converted.
-const noteHeaderMarker = '#show: tylog.note';
 
 /// The starter daily page for `daily/YYYY/MM/YYYY-MM-DD.typ`, or null for any
 /// other path.

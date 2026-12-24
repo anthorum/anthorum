@@ -53,7 +53,7 @@ Future<VaultEntry> createGroupVault(
   return entry;
 }
 
-/// What opening a `.tylogsync` did.
+/// What opening a `.anthorumsync` did.
 class OpenedGroupBundle {
   const OpenedGroupBundle(this.entry, this.joined, this.result);
   final VaultEntry entry;
@@ -63,7 +63,7 @@ class OpenedGroupBundle {
   final GroupApplyResult? result;
 }
 
-/// Applies a `.tylogsync` to its group space, or joins the space from an
+/// Applies a `.anthorumsync` to its group space, or joins the space from an
 /// invite (in a new app-storage vault, as [you]). Throws [StateError] for
 /// changes of a space this device has not joined.
 Future<OpenedGroupBundle> openGroupBundle(

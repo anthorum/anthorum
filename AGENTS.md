@@ -2,7 +2,7 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 
 ## Working rules
 
-- Don't wait for green: after opening your PR, turn auto-merge on and end the turn (cloud: `gh api -X PUT repos/berlogabob/TypstSeq/pulls/N/ccr/auto_merge -f merge_method=merge`; Mac: `gh pr merge N --auto --merge`). GitHub merges when `test` passes; come back for a failure or a conflict (a conflicting PR gets no CI), then report. Checks already green: merge it yourself. A real-device check is needed: no auto-merge, ask. Auto mode blocks a merge: ask once, cite this rule.
+- Don't wait for green: after opening your PR, turn auto-merge on and end the turn (cloud: `gh api -X PUT repos/anthorum/anthorum/pulls/N/ccr/auto_merge -f merge_method=merge`; Mac: `gh pr merge N --auto --merge`). GitHub merges when `test` passes; come back for a failure or a conflict (a conflicting PR gets no CI), then report. Checks already green: merge it yourself. A real-device check is needed: no auto-merge, ask. Auto mode blocks a merge: ask once, cite this rule.
 - Run tests, analyze and builds as `tool/quiet.sh <command>`: a pass prints its last lines, a failure prints in full, the whole output goes to a file.
 - No release per small fix; release per goal. Inside a scope the owner set, merge, push and tag without more approval (post a readiness table first, as information).
 - Public repository: no real family or student data, journal-trained model weights or secrets. Made-up names in tests.
@@ -36,7 +36,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 ## Decisions
 
 - `tool/explore.sh --recall "words"` searches the decisions the owner accepted; labels say whether the cited file changed since. They are private: never copy them into this repository, a pull request or a commit message.
-- With the vault at hand, `anthorum facts <vault> export <folder> --repo berlogabob/TypstSeq` refreshes the copy that cloud sessions read.
+- With the vault at hand, `anthorum facts <vault> export <folder> --repo berlogabob/TypstSeq` (the id the vault knows) refreshes the copy that cloud sessions read.
 
 ## Before you change things
 

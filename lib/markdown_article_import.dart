@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
@@ -172,7 +173,7 @@ Future<MarkdownArticleDraft> buildMarkdownArticleDraft({
     properties: properties,
     sourceHash: sourceHash,
     typstSource:
-        '#import "/_system/tylog.typ" as tylog\n\n$header\n\n${nativeResult.typst}',
+        '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n${renameHelperCalls(nativeResult.typst, to: helperName).text}',
     diagnostics: diagnostics,
   );
 }
@@ -329,9 +330,7 @@ Future<String> nextMarkdownArticlePath(
   VaultStorage storage,
   String title,
 ) async {
-  final safe = safeNoteFileName(
-    title.trim().replaceAll(RegExp(r'\s+'), ' '),
-  );
+  final safe = safeNoteFileName(title.trim().replaceAll(RegExp(r'\s+'), ' '));
   final base = safe.isEmpty ? 'Imported article' : safe;
   var path = 'articles/$base.typ';
   var suffix = 2;

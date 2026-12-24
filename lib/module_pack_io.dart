@@ -7,7 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 export 'package:anthorum_core/anthorum_core.dart'
     show ModulePack, installModule, moduleRecordPath, uninstallModule;
 
-/// Reads and verifies a `.tylogpack` zip. Throws [FormatException].
+/// Reads and verifies a `.anthorumpack` zip. Throws [FormatException].
 Future<ModulePack> readModulePack(File file) async {
   return readModulePackBytes(await file.readAsBytes());
 }
@@ -17,7 +17,7 @@ ModulePack readModulePackBytes(List<int> bytes) {
   try {
     zip = ZipDecoder().decodeBytes(bytes);
   } catch (_) {
-    throw const FormatException('Not a valid .tylogpack archive');
+    throw const FormatException('Not a valid .anthorumpack archive');
   }
   return ModulePack.parse({
     for (final entry in zip.files)

@@ -7,7 +7,7 @@ import 'package:anthorum/desktop_updater.dart';
 
 void main() {
   const stableDigestUrl =
-      'https://github.com/berlogabob/TypstSeq/releases/latest/download/'
+      'https://github.com/anthorum/anthorum/releases/latest/download/'
       'Anthorum-macos.zip.sha256';
   final digest = sha256.convert(utf8.encode('downloaded bytes')).toString();
 

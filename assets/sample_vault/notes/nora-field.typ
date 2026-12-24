@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "nora-field",
   title: "Nora Field",
   kind: "person",
@@ -10,4 +10,4 @@
 
 = Nora Field
 
-Plans the #tylog.ref-note("spring-planting")[Spring planting]. Prefers tea.
+Plans the #anthorum.ref-note("spring-planting")[Spring planting]. Prefers tea.

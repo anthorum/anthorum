@@ -14,6 +14,7 @@ import 'package:crypto/crypto.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'enrich_alias.dart';
+import 'helper_name.dart';
 import 'loan.dart';
 import 'models.dart';
 import 'ontology.dart';
@@ -259,11 +260,10 @@ Future<int> bundleEnrichRecords(VaultStorage storage) async {
 
 /// Must equal `content_sha` in tool/enrich_worker.py, including legacy blocks.
 String enrichContentSha(String source) {
-  return sha256
-      .convert(
-        utf8.encode('${source.replaceFirst(RegExp(r'[ \t\r\n]+$'), '')}\n'),
-      )
-      .toString();
+  final text = withOldHelperName(
+    source,
+  ).replaceFirst(RegExp(r'[ \t\r\n]+$'), '');
+  return sha256.convert(utf8.encode('$text\n')).toString();
 }
 
 /// Moves the mentions file of [notePath] along with an edit the user made:
@@ -1229,7 +1229,10 @@ bool _isSelfLink(EnrichDecision decision, List<String> lines) {
   return target != null &&
       n > 0 &&
       n <= lines.length &&
-      lines[n - 1].contains('#tylog.ref-note(${typstString(target.id)})');
+      helperNames.any(
+        (name) =>
+            lines[n - 1].contains('#$name.ref-note(${typstString(target.id)})'),
+      );
 }
 
 /// Removes our block (marker, heading, link and tag items) and keeps
@@ -1243,7 +1246,9 @@ String stripAutoEntities(String source) {
       .substring(0, marker.start)
       .replaceFirst(RegExp(r'[\r\n]+$'), '');
   final lines = source.substring(marker.end).split('\n');
-  final ours = RegExp(r'^\s*(?:[-+*]\s*)?#tylog\.(?:ref-note|tag)\(');
+  final ours = RegExp(
+    r'^\s*(?:[-+*]\s*)?#(?:tylog|anthorum)\.(?:ref-note|tag)\(',
+  );
   var i = 0;
   if (i < lines.length && RegExp(r'^\s*=+\s').hasMatch(lines[i])) i++;
   while (i < lines.length &&
@@ -1282,7 +1287,7 @@ String selfHealAutoEntities(String source) {
     if (inBlock && RegExp(r'^\s*=+\s').hasMatch(line)) inBlock = false;
     if (inBlock) {
       final tagMatches = RegExp(
-        r'#tylog\.tag\("((?:\\.|[^"\\])*)"\)',
+        r'#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)',
       ).allMatches(line);
       if (tagMatches.isNotEmpty) {
         tags.addAll(
@@ -1294,7 +1299,7 @@ String selfHealAutoEntities(String source) {
         continue;
       }
       final link = RegExp(
-        r'^\s*[-+*]\s+(#tylog\.ref-note\(.*)$',
+        r'^\s*[-+*]\s+(#(?:tylog|anthorum)\.ref-note\(.*)$',
       ).firstMatch(line);
       if (link != null) {
         kept.add(link.group(1)!);
@@ -1313,7 +1318,7 @@ String selfHealAutoEntities(String source) {
 List<(int, int)> _refLabelRanges(String line) {
   final out = <(int, int)>[];
   for (final m in RegExp(
-    r'#tylog\.ref-note\((?:\\.|[^)])*\)\[',
+    r'#(?:tylog|anthorum)\.ref-note\((?:\\.|[^)])*\)\[',
   ).allMatches(line)) {
     var depth = 1;
     var i = m.end;
@@ -1398,12 +1403,12 @@ String linkMentionInline(String source, EnrichMention mention, NoteRef target) {
       RegExp(r'(?<!\\)"').allMatches(before).length.isOdd) {
     return source;
   }
-  if (before.contains('#tylog.') &&
-      before.lastIndexOf('#tylog.') > before.lastIndexOf(']')) {
+  final call = before.lastIndexOf(RegExp(r'#(?:tylog|anthorum)\.'));
+  if (call >= 0 && call > before.lastIndexOf(']')) {
     return source;
   }
   lines[i] =
-      '$before#tylog.ref-note(${typstString(target.id)})'
+      '$before#${helperNameIn(source)}.ref-note(${typstString(target.id)})'
       '[${line.substring(at, at + mention.surface.length)}]${line.substring(at + mention.surface.length)}';
   return lines.join('\n');
 }
@@ -1412,7 +1417,10 @@ String linkMentionInline(String source, EnrichMention mention, NoteRef target) {
 /// undo of [linkMentionInline]. A call with another id, with extra arguments
 /// (`label:`), or inside backticks is left alone; every other byte is kept.
 String unlinkRefNote(String source, String targetId) {
-  final prefix = '#tylog.ref-note(${typstString(targetId)})[';
+  final prefixes = [
+    for (final name in helperNames)
+      '#$name.ref-note(${typstString(targetId)})[',
+  ];
   var changed = false;
 
   String unlinkLine(String line) {
@@ -1435,8 +1443,11 @@ String unlinkRefNote(String source, String targetId) {
         }
         out.write(line.substring(i, end));
         i = end;
-      } else if (codeTicks == 0 && line.startsWith(prefix, i)) {
-        final start = i + prefix.length;
+      } else if (codeTicks == 0 &&
+          prefixes.any((prefix) => line.startsWith(prefix, i))) {
+        final start =
+            i +
+            prefixes.firstWhere((prefix) => line.startsWith(prefix, i)).length;
         var depth = 1;
         var ticks = 0;
         var end = start;
@@ -1492,7 +1503,7 @@ String enrichMarkerEntity(String markerId) => 'marker:$markerId';
 /// ledger stores, so the worker can show rejected lines as counter-examples.
 String enrichPlainLine(String line) => line
     .replaceAllMapped(
-      RegExp(r'#tylog\.[\w-]+\([^)]*\)(\[([^\]]*)\])?'),
+      RegExp(r'#(?:tylog|anthorum)\.[\w-]+\([^)]*\)(\[([^\]]*)\])?'),
       (m) => m.group(2) ?? '',
     )
     .replaceFirst(RegExp(r'^\s*(?:\\-|[-+*]|\d+\.)\s+'), '')
@@ -1582,7 +1593,7 @@ String markLine(String source, int line, NoteRef marker) {
     unicode: true,
   ).firstMatch(text.substring(prefix));
   final link =
-      '#tylog.ref-note(${typstString(marker.id)})'
+      '#$helperName.ref-note(${typstString(marker.id)})'
       '[${escapeMarkup(marker.title)}]';
   lines[line - 1] = typed == null
       ? '${text.substring(0, prefix)}$link ${text.substring(prefix)}'
@@ -1598,5 +1609,7 @@ bool enrichLinkedOnLine(EnrichMention mention, List<String> lines) =>
     mention.line >= 1 &&
     mention.line <= lines.length &&
     RegExp(
-      r'#tylog\.ref-note\([^)]*\)\[' + RegExp.escape(mention.surface) + r'\]',
+      r'#(?:tylog|anthorum)\.ref-note\([^)]*\)\[' +
+          RegExp.escape(mention.surface) +
+          r'\]',
     ).hasMatch(lines[mention.line - 1]);

@@ -9,14 +9,14 @@ void main() {
     final sub = requests.changes.listen((_) => fired++);
     addTearDown(sub.cancel);
     requests.add([
-      '/a/Family.tylogshare',
+      '/a/Family.anthorumshare',
       '--flag',
       '',
-      '/a/Family.tylogshare',
+      '/a/Family.anthorumshare',
     ]);
     await Future<void>.delayed(Duration.zero);
     expect(fired, 1);
-    expect(requests.take(), ['/a/Family.tylogshare']);
+    expect(requests.take(), ['/a/Family.anthorumshare']);
     expect(requests.take(), isEmpty);
   });
 
@@ -28,10 +28,15 @@ void main() {
     expect(windowsOpenInbox({}), isNull);
   });
 
-  test('the registry file opens .tylogshare with the launcher', () {
+  test('the registry file opens .anthorumshare with the launcher', () {
     final reg = windowsShareTypeRegistry(r'C:\Tools\Anthorum-windows.exe');
     expect(reg, startsWith('Windows Registry Editor Version 5.00\r\n'));
-    expect(reg, contains(r'[HKEY_CURRENT_USER\Software\Classes\.tylogshare]'));
+    for (final type in ['anthorumshare', 'tylogshare']) {
+      expect(
+        reg,
+        contains('[HKEY_CURRENT_USER\\Software\\Classes\\.$type]'),
+      );
+    }
     expect(reg, contains('@="Anthorum"'));
     expect(reg, contains(r'@="\"C:\\Tools\\Anthorum-windows.exe\" \"%1\""'));
   });

@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "planting-day",
   title: "Planting day",
   kind: "event",
@@ -10,4 +10,4 @@
 
 = Planting day
 
-Everyone brings gloves. We meet at the shed of #tylog.ref-note("mill-lane-garden")[Mill Lane Garden].
+Everyone brings gloves. We meet at the shed of #anthorum.ref-note("mill-lane-garden")[Mill Lane Garden].

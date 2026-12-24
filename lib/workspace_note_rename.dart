@@ -198,7 +198,7 @@ String _renameReferences(
   String? labelTitle,
 }) {
   final firstArgument = RegExp(
-    r'^#tylog\.ref-note\s*\(\s*("((?:\\.|[^"\\])*)")',
+    r'^#(?:tylog|anthorum)\.ref-note\s*\(\s*("((?:\\.|[^"\\])*)")',
   );
   for (final call in locateTypstCalls(
     source,

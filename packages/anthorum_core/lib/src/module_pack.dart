@@ -12,7 +12,7 @@ import 'short_commands.dart' show parseShortCommands;
 import 'storage.dart';
 import 'validation.dart' show isSafeVaultPath;
 
-/// A data-only content pack (`*.tylogpack`, a zip): `manifest.json`, notes
+/// A data-only content pack (`*.anthorumpack`, a zip): `manifest.json`, notes
 /// under `notes/`, files under `assets/`, and optionally `ontology.json`, the
 /// pack's domain ontology (see ontology.dart). Nothing in a pack executes.
 ///

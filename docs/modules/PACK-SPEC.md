@@ -1,8 +1,8 @@
-# Anthorum Module Pack (`.tylogpack`) v1
+# Anthorum Module Pack (`.anthorumpack`) v1
 
 A data-only zip. Nothing in a pack executes. Implementation:
 `packages/anthorum_core/lib/src/module_pack.dart`; app flow: Settings > Maintenance > Modules
-(`lib/app_mobile/module_flow.dart`). Reference pack: [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt) `tools/pack.py`.
+(`lib/app_mobile/module_flow.dart`). Reference pack: [course-pt-pt](https://github.com/anthorum/course-pt-pt) `tools/pack.py`.
 
 ## Layout
 ```
@@ -36,7 +36,7 @@ paths and texts and are filled in when the vault is made. Under
 under `_index/` or in a folder that starts with a dot, so a download can't bring AI servers, mounts, sync settings,
 jobs or worker files.
 
-Build: `anthorum pack-vault <folder> <id> <name> <version> <out.tylogpack>
+Build: `anthorum pack-vault <folder> <id> <name> <version> <out.anthorumpack>
 [--requires-app ">=x.y.z"] [--description text]`. The same input gives the same
 bytes; dotfiles and links are left out.
 
@@ -49,17 +49,17 @@ bytes; dotfiles and links are left out.
 
 ## Tokens in notes (resolved at install)
 - `{{id}}` pack id (use in attachment paths: `assets/modules/{{id}}/audio/a.mp3`)
-- `{{due:N}}` user start date + N days, ISO. Put it in `#tylog.task(due: ...)`
+- `{{due:N}}` user start date + N days, ISO. Put it in `#anthorum.task(due: ...)`
   so the lesson shows in the agenda and calendar. Packs carry offsets, never dates.
 
 ## Rules for authors
 - Notes must be self-contained: the in-app Typst compile has only
-  `_system/tylog.typ`, so no custom `#import` or layout macros.
-- Audio: `#tylog.attachment("<path>", kind: "audio")[label]`.
+  `_system/anthorum.typ` (and `_system/tylog.typ`, its old name), so no custom `#import` or layout macros.
+- Audio: `#anthorum.attachment("<path>", kind: "audio")[label]`.
 - Optional waveform sidecars sit beside audio: `assets/audio/a.mp3.peaks`.
   Include them in `files` with their own hash. Content is ASCII hex, two
   characters per bucket, 200 buckets (400 characters). The app reads them
   before decoding audio, falls back if missing/invalid, and never writes them.
 - Stable note/task ids; never reuse an id across packs.
 - Upgrade/uninstall only touch files still identical to what was installed.
-- Validate: `dart run packages/anthorum_core/bin/anthorum.dart pack-validate x.tylogpack`
+- Validate: `dart run packages/anthorum_core/bin/anthorum.dart pack-validate x.anthorumpack`

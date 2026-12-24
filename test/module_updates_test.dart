@@ -96,7 +96,7 @@ void main() {
       version: '1.2.0',
       github: 'owner/repo',
     );
-    const assets = [(name: 'course.tylogpack', url: 'asset')];
+    const assets = [(name: 'course.anthorumpack', url: 'asset')];
     for (final bytes in [
       packBytes(id: 'other'),
       packBytes(version: '1.2.0'),
@@ -126,7 +126,7 @@ void main() {
       version: '1.2.0',
       github: 'owner/repo',
     );
-    const assets = [(name: 'course.tylogpack', url: 'asset')];
+    const assets = [(name: 'course.anthorumpack', url: 'asset')];
     for (final tag in ['v1.2.0', 'v1.1.0']) {
       final client = FakeClient(tag, assets, packBytes());
       expect(await checkModuleUpdate(client, module), isNull);
@@ -154,7 +154,7 @@ void main() {
           }),
         );
         final client = FakeClient('v1.10.0', [
-          (name: 'course.tylogpack', url: 'asset'),
+          (name: 'course.anthorumpack', url: 'asset'),
         ], packBytes());
         final pack = await downloadGitHubModule(client, 'owner/repo');
         await installModule(

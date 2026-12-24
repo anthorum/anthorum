@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import 'helper_name.dart';
 import 'storage.dart';
 import 'values.dart';
 
@@ -60,9 +61,11 @@ PageFormatFinding? modelFixFinding(
       fix.contains('\u0000')) {
     return null;
   }
-  const header = '#show: tylog.note.with(';
-  if (original.split('\n').any((line) => line.startsWith(header)) ||
-      fix.split('\n').any((line) => line.startsWith(header))) {
+  final header = RegExp(
+    r'^#show: (?:tylog|anthorum)\.note\.with\(',
+    multiLine: true,
+  );
+  if (header.hasMatch(original) || header.hasMatch(fix)) {
     return null;
   }
   for (final token in [
@@ -270,7 +273,7 @@ List<PageFormatFinding> pageFormatFindings(
         'markdown-task',
         i,
         i + 1,
-        '${task[1]}- #tylog.task(id: ${typstString(id)}, '
+        '${task[1]}- #$helperName.task(id: ${typstString(id)}, '
             'text: ${typstString(text)}, status: "$status")',
       );
       i++;
@@ -439,7 +442,7 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
       edit(
         match.start,
         match.end,
-        '#tylog.ref-note(${typstString(id)})[$name]',
+        '#$helperName.ref-note(${typstString(id)})[$name]',
         'markdown-inline',
       );
     }
@@ -452,7 +455,7 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
   }
   if (linkResolves != null && suggestTarget != null) {
     for (final match in RegExp(
-      r'#tylog\.ref-note\(\s*"((?:\\.|[^"\\])*)"',
+      r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',
     ).allMatches(raw)) {
       final target = match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
       if (linkResolves(target)) continue;

@@ -6,6 +6,7 @@ import '../safe_file_name.dart';
 import 'daily_note.dart';
 import 'heal_detect.dart';
 import 'heal_record.dart';
+import 'helper_name.dart';
 import 'models.dart';
 import 'scanner.dart';
 import 'preview_server.dart';
@@ -499,7 +500,7 @@ class AnthorumLanguageServer {
       if (note.path == path) continue;
       final text = refOpen != null
           ? note.id
-          : '#tylog.ref-note(${typstString(note.id)})'
+          : '#${helperNameIn(source)}.ref-note(${typstString(note.id)})'
                 '[${escapeMarkup(note.title)}]';
       items.add({
         'label': note.title,
@@ -938,7 +939,9 @@ class _Link {
   final int targetStart, targetEnd;
 }
 
-final _refTarget = RegExp(r'^#tylog\.ref-note\(\s*"((?:\\.|[^"\\])*)"');
+final _refTarget = RegExp(
+  r'^#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',
+);
 
 List<_Link> _refLinks(String source) => [
   for (final call in locateTypstCalls(source, names: const {'tylog.ref-note'}))

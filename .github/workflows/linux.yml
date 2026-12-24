@@ -85,13 +85,13 @@ jobs:
           ln -s anthorum AppDir/AppRun
           # The runner sets the program name (WM_CLASS) to the application ID,
           # so the desktop entry and icon use it too and docks match the window.
-          printf '[Desktop Entry]\nName=Anthorum\nComment=Local-first journal and research notes\nExec=anthorum %f\nIcon=org.anthorum.app\nType=Application\nCategories=Office;\nMimeType=application/x-tylogshare;\nStartupWMClass=org.anthorum.app\n' > AppDir/org.anthorum.app.desktop
+          printf '[Desktop Entry]\nName=Anthorum\nComment=Local-first journal and research notes\nExec=anthorum %f\nIcon=org.anthorum.app\nType=Application\nCategories=Office;\nMimeType=application/x-anthorumshare;\nStartupWMClass=org.anthorum.app\n' > AppDir/org.anthorum.app.desktop
           mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp AppDir/org.anthorum.app.desktop AppDir/usr/share/applications/
-          # .tylogshare files (docs/sharing.md); desktop tools that integrate the
+          # .anthorumshare files (docs/sharing.md); desktop tools that integrate the
           # AppImage (AppImageLauncher, appimaged) register this type.
           mkdir -p AppDir/usr/share/mime/packages
-          printf '<?xml version="1.0"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="application/x-tylogshare">\n    <comment>Anthorum share</comment>\n    <glob pattern="*.tylogshare"/>\n  </mime-type>\n</mime-info>\n' > AppDir/usr/share/mime/packages/org.anthorum.app.xml
+          printf '<?xml version="1.0"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="application/x-anthorumshare">\n    <comment>Anthorum share</comment>\n    <glob pattern="*.anthorumshare"/>\n    <glob pattern="*.tylogshare"/>\n  </mime-type>\n</mime-info>\n' > AppDir/usr/share/mime/packages/org.anthorum.app.xml
           cp linux/runner/resources/anthorum.png AppDir/org.anthorum.app.png
           cp linux/runner/resources/anthorum.png AppDir/usr/share/icons/hicolor/256x256/apps/org.anthorum.app.png
           ln -s org.anthorum.app.png AppDir/.DirIcon

@@ -3675,7 +3675,7 @@ void main() {
     await settleUntil(
       tester,
       () =>
-          '${home.richController.document.toSource()}'.contains('#tylog.task('),
+          '${home.richController.document.toSource()}'.contains('#anthorum.task('),
     );
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -3683,7 +3683,7 @@ void main() {
         '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-'
         '${tomorrow.day.toString().padLeft(2, '0')}';
     final String source = home.richController.document.toSource();
-    expect(source, contains('#tylog.task('));
+    expect(source, contains('#anthorum.task('));
     expect(source, contains('text: "Essay on Bauhaus"'));
     expect(source, contains('due: "$day"'));
     expect(source, isNot(contains('due tomorrow')));

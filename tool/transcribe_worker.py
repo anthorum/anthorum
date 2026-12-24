@@ -1247,11 +1247,11 @@ def sweep(vault, now, state, force=False):
 
     for note in sorted((vault / "notes").glob("Audio *.typ")):
         text = note.read_text(encoding="utf-8")
-        header = re.search(r'#show:\s*tylog\.note\.with\(((?:"(?:\\.|[^"\\])*"|[^")])*)\)',
+        header = re.search(r'#show:\s*(?:tylog|anthorum)\.note\.with\(((?:"(?:\\.|[^"\\])*"|[^")])*)\)',
                            text, re.DOTALL)
         if not header or not re.search(r'\bkind:\s*"audio"', header.group(1)):
             continue
-        attachment = re.search(r'#tylog\.attachment\(\s*"((?:\\.|[^"\\])*)"\s*,\s*kind:\s*"audio"\s*\)', text)
+        attachment = re.search(r'#(?:tylog|anthorum)\.attachment\(\s*"((?:\\.|[^"\\])*)"\s*,\s*kind:\s*"audio"\s*\)', text)
         if not attachment:
             continue
         audio = re.sub(r"\\(.)", r"\1", attachment.group(1)).lstrip("/")
