@@ -4388,6 +4388,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.44 Highlights: Kindle clippings and reader exports become a book page with the marked passages (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
 - [ ] `idea` ID.45 Makers: a "Maker notebook" pack (project page, parts list, pin table, wiring) first; later an Arduino library that sends readings to a small worker, which writes records with a chart (with LAN.4) (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
 - [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
+- [ ] `idea` ID.47 `tool/worker.py` does not see that Claude is at its limit when the message reads "hit your 5-hour limit", so it does not go on to Codex by itself; its `LIMIT` pattern needs that wording (found 2026-12-24 while building WB, faster development)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
