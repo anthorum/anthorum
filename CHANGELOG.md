@@ -40,13 +40,14 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Clearer words and fewer dead ends, found by the role tests. Pairing without a camera leads to the field for the code; "Signed out" on an OpenLabTwin page and "No AI server yet" lead to the place where you fix it. Error texts, health checks, loans and empty tables speak in plain words. Text in dialogs is no longer cut with large letters, small icons are easier to hit, and more fields and switches have a name for screen readers.
-- Every sheet and the journal's date calendar have a Close button on the phone too.
 - A vault whose settings file is damaged, or that was copied without its hidden `.anthorum` folder, opens again with its notes. Before, a computer opened a new empty vault beside it, as if every note was gone. The damaged file is kept as `.anthorum/settings.damaged.json`.
 - One note with damaged characters no longer stops the index of the whole vault. The note stays in the list with its readable text, and its file is not changed.
 - A vault whose notes were converted to the new name (`anthorum rename-helper`) no longer asks about notes that Nextcloud got newer versions of under the old name: the edit is kept, under one name.
 - When two devices added to the same note, the joined note could stay on one device: Nextcloud refused it without a word, and the next edit from the other device replaced it. It is sent now, and notes that 0.49.1 left behind go out with the next sync.
 - A note with an open sync conflict that is renamed or moved outside the app keeps both texts. Before, the conflict disappeared and the next edit from the other device replaced the text on this one.
 - Sync with a paired device and Nextcloud: when a note was different in all three places and the conflict with the device was still open, a newer copy from Nextcloud could replace the text on this device without asking. Now it asks.
+- More > Family tree shows relatives added later. It used to keep a copy from its first opening. Cards you moved or added in that copy are kept: open the person's page and choose Board in its menu.
+- The journal's date calendar has a Close button, and a tap on the handle of a sheet closes it.
 - A note index that waits to be saved is saved on time. Now and then it waited up to an hour, so the next start read those notes again.
 
 ## 0.49.1+235

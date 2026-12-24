@@ -289,6 +289,7 @@ import 'widgets/date_format.dart';
 import 'widgets/note_picker_sheet.dart';
 import 'widgets/share_from_sheet.dart';
 import 'widgets/entity_header.dart';
+import 'widgets/family_tree_view.dart' show isFamilyBoard;
 import 'widgets/loan_list.dart';
 import 'widgets/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
@@ -3348,13 +3349,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     try {
-      final board = await openFamilyTreeBoard(
-        FamilyTreeHost(
-          storage: v.storage,
-          index: i,
-          deviceId: vaultRegistry?.deviceId ?? 'unknown',
-        ),
-      );
+      final board = await openFamilyTreeBoard(_familyTreeHost(v, i));
       if (!mounted) return;
       if (board == null) {
         showSnack(

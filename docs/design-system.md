@@ -97,8 +97,9 @@ Every bottom sheet opens with `showAppSheet` and returns an `AppSheet`.
 | `children` | `List<Widget>` | Default constructor; scrolls when tall. |
 | `AppSheet.body(child:)` | `Widget` | A child that scrolls or flexes itself. |
 
-Every dismissible sheet has a Close button at the end of its title row, so the
-drag handle is never the only way out. The sheet adds it by itself.
+As in Material 3, a sheet has no X on a phone: a swipe, a tap outside, Back or a
+tap on the drag handle (48 dp, read out as "Close") closes it. On a desktop the
+sheet adds a Close button to its title row.
 
 `showAppSheet` options: `isScrollControlled` (text fields, tall sheets),
 `isDismissible`, `enableDrag`, `constraints`, and `bare` for the one sheet that

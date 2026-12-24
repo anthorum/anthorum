@@ -74,6 +74,26 @@
     "why": "an internal id as subtitle",
     "date": "2026-12-24"
   },
+  "M-CLOSE|AiSetupShareSheet|sheet": {
+    "verdict": "false",
+    "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|FamilyFilterSheet|sheet": {
+    "verdict": "false",
+    "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|ListActionsSheet|sheet": {
+    "verdict": "false",
+    "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|_DiagramSheet|sheet": {
+    "verdict": "false",
+    "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",
+    "date": "2026-12-24"
+  },
   "M-CONTRAST|DatabaseScreen|small-greenhouse": {
     "verdict": "false",
     "why": "a small window lies over it",

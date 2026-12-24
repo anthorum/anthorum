@@ -110,6 +110,16 @@ extension _HomePanes on _HomeScreenState {
     _redraw();
   }
 
+  FamilyTreeHost _familyTreeHost(Vault v, VaultIndex index) => FamilyTreeHost(
+    storage: v.storage,
+    index: index,
+    deviceId: vaultRegistry?.deviceId ?? 'unknown',
+    onOpenPath: (board, path) => unawaited(_openFromBoard(board, path)),
+    onAddPicture: _addPersonPicture,
+    prefs: () => vaultRegistry?.shelfPrefs ?? const {},
+    onPrefs: _keepShelfPrefs,
+  );
+
   void _openBoardScreen(BuildContext context, Board board) {
     final v = vault;
     if (v == null) return;
@@ -128,6 +138,18 @@ extension _HomePanes on _HomeScreenState {
     }
     final boardIndex =
         index ?? const VaultIndex(notesByPath: {}, backlinksByTarget: {});
+    // The person's board would copy the tree once into a file of its own and
+    // then keep showing that copy, whatever changes in the family.
+    if (board.id.startsWith('family-') && isFamilyBoard(board)) {
+      Navigator.of(context).push(
+        familyTreeRoute(
+          _familyTreeHost(v, boardIndex),
+          board,
+          imageResolver: _readAsset,
+        ),
+      );
+      return;
+    }
     final entityId = board.scopeEntity ?? board.id;
     final entity =
         boardIndex.notes.where((note) => note.id == entityId).firstOrNull ??
@@ -1087,16 +1109,7 @@ extension _HomePanes on _HomeScreenState {
                     index == null ||
                     !workspace.shows(Surface.entityFamilyTree)
                 ? null
-                : FamilyTreeHost(
-                    storage: v.storage,
-                    index: index!,
-                    deviceId: vaultRegistry?.deviceId ?? 'unknown',
-                    onOpenPath: (board, path) =>
-                        unawaited(_openFromBoard(board, path)),
-                    onAddPicture: _addPersonPicture,
-                    prefs: () => vaultRegistry?.shelfPrefs ?? const {},
-                    onPrefs: _keepShelfPrefs,
-                  ),
+                : _familyTreeHost(v, index!),
             onAddPicture: headerLock == null
                 ? () => _addPersonPicture(currentNote)
                 : null,
