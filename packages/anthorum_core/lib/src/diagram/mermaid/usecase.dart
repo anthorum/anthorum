@@ -327,8 +327,8 @@ Board mermaidUseCaseBoard(
     final lines = _rowsOf(n.text);
     n.w = math.max(120, 9.0 * _longest(n.text) + 24);
     n.h = n.actor
-        ? math.max(64, 28 + 18.0 * lines)
-        : (lines == 1 ? 56 : 28 + 18.0 * lines);
+        ? math.max(48, 14 + 18.0 * lines)
+        : (lines == 1 ? 44 : 28 + 18.0 * lines);
   }
 
   final actors = all.where((n) => n.actor).toList();

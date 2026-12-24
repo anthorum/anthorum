@@ -25,14 +25,14 @@ void main() {
   test('one slice is a full circle; showData and percentages in legend', () {
     final out = mermaidChartTypst('pie showData title Whole\n"Only" : 42.5');
     expect(out, contains('circle(radius: 100pt'));
-    expect(out, contains('Only — 100.00% (42.5)'));
+    expect(out, contains('Only: 100.0% (42.5)'));
   });
   test('tiny slices retain individual legible legend rows', () {
     final out = mermaidChartTypst(
       'pie\n"Large" : 9999\n"Small" : .1\n"Tiny" : .01',
     );
-    expect(out, contains('Small —'));
-    expect(out, contains('Tiny —'));
+    expect(out, contains('Small:'));
+    expect(out, contains('Tiny:'));
     expect(out, isNot(contains('(9999.0)')));
     expect('polygon('.allMatches(out), hasLength(3));
   });
@@ -44,7 +44,7 @@ void main() {
       out,
       contains(
         typstStringLiteral(
-          'Ação Русский # \$ * "ok"\na\nb\nc <x> & ; — 33.33%',
+          'Ação Русский # \$ * "ok"\na\nb\nc <x> & ;: 33.3%',
         ),
       ),
     );
@@ -55,7 +55,7 @@ void main() {
     );
     expect(out, contains('rect(width:'));
     expect(out, contains('line(end:'));
-    expect(out, contains('-1.00000'));
+    expect(out, contains('-1'));
   });
   test('quoted commas and escaped quotes in categories and series', () {
     final out = mermaidChartTypst(r'''xychart
@@ -69,7 +69,7 @@ line "Série" [1,2]''');
     final out = mermaidChartTypst(
       'pie\n%% comment\nstyle A red\nclassDef red fill:red\nclass A red\n:::red\nclick A url\nlinkStyle 0 red\naccTitle: Accessible\naccDescr: Description\n"A" : 1',
     );
-    expect(out, contains('100.00%'));
+    expect(out, contains('100.0%'));
   });
   final refused = <String>[
     'pie\n"A" : 0',

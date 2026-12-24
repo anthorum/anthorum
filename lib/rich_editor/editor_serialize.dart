@@ -180,7 +180,7 @@ AnthorumBlock _blockFrom(
 );
 
 /// A paragraph line that begins with a Typst block marker (`= ` heading,
-/// `- `/`+ ` list, `N. ` enum, or a whole-line `$…$` equation) is a *paragraph*
+/// `- `/`+ ` list, `N. ` enum) is a *paragraph*
 /// here, not that construct — but serialized verbatim it would re-parse as the
 /// other kind, so `toSource` validation fails and the edit silently reverts
 /// (the "can't press Enter / paste a list" bug). Escaping the first char keeps
@@ -205,20 +205,15 @@ String _serializeListLine(String line) {
 /// Indented markers count too: block classification skips leading whitespace,
 /// so `  - x` re-parses as a list just as `- x` does.
 final _leadingBlockMarker = RegExp(r'^([ \t]*)(?:=+ |[-+] |\d+\. )');
-final _leadingEquation = RegExp(r'^([ \t]*)\$.*\$$');
-String _escapeParagraphMarkers(String content) => content
-    .split('\n')
-    .map((line) {
-      final marker =
-          _leadingBlockMarker.firstMatch(line) ??
-          _leadingEquation.firstMatch(line);
+String _escapeParagraphMarkers(String content) =>
+    mapLinesOutsideMath(content, (line) {
+      final marker = _leadingBlockMarker.firstMatch(line);
       // The escape goes *after* the indent — a leading `\ ` is a non-breaking
       // space in Typst, not an escaped marker.
       return marker == null
           ? line
           : '${marker[1]}\\${line.substring(marker[1]!.length)}';
-    })
-    .join('\n');
+    });
 
 String _serializeBlock(AnthorumBlock block) {
   if (block.isProtected) return block.originalSource;
@@ -229,7 +224,7 @@ String _serializeBlock(AnthorumBlock block) {
     // block's style, so a `+` item inside a mostly-`-` block survives instead
     // of being rewritten as a bullet.
     AnthorumBlockStyle.bulletList || AnthorumBlockStyle.numberedList =>
-      content.split('\n').map(_serializeListLine).join('\n'),
+      mapLinesOutsideMath(content, _serializeListLine),
     AnthorumBlockStyle.paragraph => _escapeParagraphMarkers(content),
     AnthorumBlockStyle.protected => block.originalSource,
     AnthorumBlockStyle.taskLine => replaceTaskText(
@@ -296,20 +291,18 @@ String _canonicalNewlines(String s) =>
     s.replaceAll(RegExp(r'\n{3,}'), '\n\n').replaceFirst(RegExp(r'\n+$'), '');
 
 bool _sameProtectedSources(AnthorumDocument a, AnthorumDocument b) {
-  final aSources = [
-    for (final block in a.blocks)
-      if (block.isProtected) block.originalSource,
-    for (final block in a.blocks)
-      for (final part in block.parts)
-        if (part.isAtom) part.source,
+  // In reading order: a formula left alone on its line moves from a part of
+  // the paragraph to a block of its own, and is still the same formula.
+  List<String?> sources(AnthorumDocument document) => [
+    for (final block in document.blocks)
+      if (block.isProtected)
+        block.originalSource
+      else
+        for (final part in block.parts)
+          if (part.isAtom) part.source,
   ];
-  final bSources = [
-    for (final block in b.blocks)
-      if (block.isProtected) block.originalSource,
-    for (final block in b.blocks)
-      for (final part in block.parts)
-        if (part.isAtom) part.source,
-  ];
+  final aSources = sources(a);
+  final bSources = sources(b);
   return aSources.length == bSources.length &&
       List.generate(
         aSources.length,

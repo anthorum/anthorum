@@ -35,11 +35,9 @@ int _longest(String text) =>
 
 int _rows(String text) => '\n'.allMatches(text).length + 1;
 
-double _labelWidth(String text) =>
-    text.isEmpty ? 0 : 8.0 * _longest(text) + 16;
+double _labelWidth(String text) => text.isEmpty ? 0 : 8.0 * _longest(text) + 16;
 
-double _noteHeight(String text) =>
-    _rows(text) == 1 ? 56 : 28 + 18.0 * _rows(text);
+double _noteHeight(String text) => 18 + 18.0 * _rows(text);
 
 class _Participant {
   _Participant(this.name, this.index) : label = name;
@@ -53,7 +51,8 @@ class _Participant {
   bool created = false;
   double w = 120, h = 56;
 
-  String get text => kind == null ? label : '«$kind»\n$label';
+  String get text =>
+      (kind == null ? label : '«$kind» $label').replaceAll('\n', ' ');
 }
 
 sealed class _Item {}
@@ -160,8 +159,8 @@ _Sequence _parse(String text) {
       continue;
     }
     if (RegExp(
-          r'^(?:accTitle|accDescr)\s*:|^(?:style|classDef|class|click|linkStyle|links|link|properties|details)\s+(?![-<])',
-        ).hasMatch(line)) {
+      r'^(?:accTitle|accDescr)\s*:|^(?:style|classDef|class|click|linkStyle|links|link|properties|details)\s+(?![-<])',
+    ).hasMatch(line)) {
       continue;
     }
 
@@ -176,8 +175,9 @@ _Sequence _parse(String text) {
       if (key.isEmpty) fail();
       final p = out.participants.putIfAbsent(
         key,
-        () => _Participant(key, out.participants.length)
-          ..label = sequenceMermaidText(key),
+        () =>
+            _Participant(key, out.participants.length)
+              ..label = sequenceMermaidText(key),
       );
       return p;
     }
@@ -192,9 +192,9 @@ _Sequence _parse(String text) {
       final settings = match.group(2);
       String? setting(String key) => settings == null
           ? null
-          : RegExp('["\']?$key["\']?\\s*:\\s*["\']([^"\']*)["\']')
-                .firstMatch(settings)
-                ?.group(1);
+          : RegExp(
+              '["\']?$key["\']?\\s*:\\s*["\']([^"\']*)["\']',
+            ).firstMatch(settings)?.group(1);
       final alias = match.group(3) ?? setting('alias');
       if (alias != null) p.label = sequenceMermaidText(alias);
       p.kind = kind == 'actor' ? 'actor' : setting('type');
@@ -425,7 +425,7 @@ Board mermaidSequenceBoard(
     final p = order[i];
     p.index = i;
     p.w = math.max(120, 9.0 * _longest(p.text) + 24);
-    p.h = _rows(p.text) == 1 ? 56 : 28 + 18.0 * _rows(p.text);
+    p.h = 28;
   }
   for (var b = 0; b < diagram.boxes.length; b++) {
     final members = order.where((p) => p.box == b).toList();
@@ -516,14 +516,14 @@ Board mermaidSequenceBoard(
     cards.add(
       BoardCard(
         id: cardId,
-        type: 'note',
+        type: 'record',
         text: p.text,
         x: x[p.index] - p.w / 2,
         y: top,
         w: p.w,
         h: p.h,
         frame: frame,
-        extra: {if (p.kind == 'actor') 'shape': 'round'},
+        extra: const {'rows': <String>[], 'sections': <int>[]},
       ),
     );
     anchors[p] = [(cardId, top + p.h)];
@@ -623,6 +623,7 @@ Board mermaidSequenceBoard(
             y: y + 4,
             w: w,
             h: h,
+            color: '#fff3b0',
             frame: frame,
           ),
         );
@@ -643,10 +644,7 @@ Board mermaidSequenceBoard(
         if (created) {
           head(m.to, at - m.to.h / 2, frame);
           b = 'p${m.to.index}';
-          block?.cover(
-            x[m.to.index] - m.to.w / 2,
-            x[m.to.index] + m.to.w / 2,
-          );
+          block?.cover(x[m.to.index] - m.to.w / 2, x[m.to.index] + m.to.w / 2);
         } else {
           b = point(x[m.to.index], at + drop, frame);
           anchors[m.to]!.add((b, at + drop));
@@ -701,7 +699,17 @@ Board mermaidSequenceBoard(
   // Life lines, interrupted where a note or a card lies across them.
   final solid = [
     for (final card in cards)
-      if (card.type == 'note') card,
+      if (card.type == 'note' || card.type == 'record') card,
+    // The words of a frame (`alt ok`) stand clear of the lines too.
+    for (final f in frames.nonNulls)
+      BoardCard(
+        id: '',
+        type: 'text',
+        x: f.x,
+        y: f.y + 10,
+        w: 6.5 * f.title.length + 12,
+        h: 4,
+      ),
   ];
   for (final p in order) {
     final line = anchors[p];

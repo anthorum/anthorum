@@ -503,16 +503,17 @@ Board mermaidGanttBoard(
         _ => '%Y-%m-%d',
       };
   final labels = [for (final t in ticks) _format(t, pattern)];
-  double textWidth(String s) => 9.0 * s.length + 24;
+  double textWidth(String s) => 7.5 * s.length + 20;
   final labelW = labels.map(textWidth).reduce(math.max);
 
   const left = 32.0;
-  const chart = 900.0;
+  // Narrow enough to print in one piece in the text of a page.
+  const chart = 640.0;
   // Names beside a bar may use this much more before they go to its left.
-  const limit = left + chart + 200;
-  const rowH = 40.0;
-  const pitch = 48.0;
-  const header0 = 52.0;
+  const limit = left + chart + 160;
+  const rowH = 28.0;
+  const pitch = 36.0;
+  const header0 = 40.0;
   final first = ticks.first.millisecondsSinceEpoch;
   final span = ticks.last.millisecondsSinceEpoch - first;
   double xOf(DateTime d) =>
@@ -552,6 +553,10 @@ Board mermaidGanttBoard(
     String? frame,
     Map<String, Object?> extra = const {},
   }) {
+    // Names and dates print without a box, level with the bar's own text.
+    if (type == 'text') {
+      (top, h, extra) = (top + 6, h - 8, const {'plain': true});
+    }
     cards.add(
       BoardCard(
         id: cardId,
@@ -594,7 +599,7 @@ Board mermaidGanttBoard(
         ? _active
         : _blue;
     if (t.tags.contains('milestone')) {
-      const size = 40.0;
+      const size = 28.0;
       final x = xOf(at(t)) - size / 2;
       card(
         't$i',
@@ -709,15 +714,14 @@ Board mermaidGanttBoard(
     v++;
   }
 
-  // Axis: a label centred on its line, left out where it would touch the last.
+  // Axis: a label starts at its line, left out where it would touch the last.
   var labelEnd = double.negativeInfinity;
   for (var i = 0; i < ticks.length; i++) {
     final x = xOf(ticks[i]);
     vertical('g$i', x, 'dotted');
-    final start = x - labelW / 2;
-    if (start < labelEnd + 8) continue;
-    card('a$i', 'text', labels[i], start, 0, labelW, rowH);
-    labelEnd = start + labelW;
+    if (x < labelEnd + 8) continue;
+    card('a$i', 'text', labels[i], x, 0, labelW, rowH);
+    labelEnd = x + labelW;
   }
 
   for (final (index, top, end) in framePlaces) {

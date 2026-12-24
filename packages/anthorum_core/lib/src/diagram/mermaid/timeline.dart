@@ -41,7 +41,7 @@ typedef _Period = ({String text, List<String> events, int section});
       }
     }
   }
-  return (w, lines == 1 ? 56 : 24.0 + 20 * lines);
+  return (w, lines == 1 ? 36 : 16.0 + 20 * lines);
 }
 
 /// A row of periods with their events (`timeline`) as a board.

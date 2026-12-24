@@ -29,7 +29,12 @@ void main() {
   setUpAll(() async {
     if (_out != null) await _font();
   });
-  for (final MapEntry(key: name, value: source) in {...allMermaidSamples, ...journeySamples}.entries) {
+  for (final MapEntry(key: name, value: source) in {
+    ...allMermaidSamples,
+    ...journeySamples,
+    ...umlSamples,
+    ...axisSamples,
+  }.entries) {
     testWidgets('render $name', skip: _out == null, (tester) async {
       tester.view.physicalSize = const Size(1080, 1500);
       tester.view.devicePixelRatio = 2;
@@ -38,7 +43,7 @@ void main() {
         () => Directory.systemTemp.createTemp('audit'),
       ))!;
       addTearDown(() => deleteTempDir(dir));
-      final board = mermaidBoard(parseMermaid(source), id: name, title: name);
+      final board = mermaidTextBoard(source, id: name, title: name);
       final key = GlobalKey();
       await tester.pumpWidget(
         RepaintBoundary(

@@ -133,7 +133,7 @@ void main() {
       final right = board.cards
           .map((c) => c.x + c.w)
           .reduce((a, b) => a > b ? a : b);
-      expect(right, inInclusiveRange(900, 1200));
+      expect(right, inInclusiveRange(640, 900));
       expect(_axis(board).length, inInclusiveRange(4, 12));
     });
   }

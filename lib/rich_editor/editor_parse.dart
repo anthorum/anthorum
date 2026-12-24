@@ -78,17 +78,14 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
     // the serializer adds a marker back to exactly the lines that had one.
     // Previously the marker was optional on both sides, so every wrapped line
     // grew a bullet it never had (6152 lines across 457 imported notes).
-    body = source
-        .split('\n')
-        .map((line) {
-          final marker = _listMarker.firstMatch(line);
-          if (marker == null) return line;
-          final indent = marker.group(1)!;
-          final content = line.substring(marker.end);
-          final ordered = marker.group(2) == '+' || marker.group(3) != null;
-          return ordered ? '$indent${number++}. $content' : '$indent• $content';
-        })
-        .join('\n');
+    body = mapLinesOutsideMath(source, (line) {
+      final marker = _listMarker.firstMatch(line);
+      if (marker == null) return line;
+      final indent = marker.group(1)!;
+      final content = line.substring(marker.end);
+      final ordered = marker.group(2) == '+' || marker.group(3) != null;
+      return ordered ? '$indent${number++}. $content' : '$indent• $content';
+    });
   }
   final parts = _parseInline(body);
   if (parts == null) {
@@ -184,12 +181,35 @@ List<AnthorumInline>? _parseInline(
       i += 2;
       continue;
     }
-    final styled = <(String, AnthorumInlineStyle Function(AnthorumInlineStyle))>[
-      ('#strong[', (s) => s.copyWith(bold: true)),
-      ('#emph[', (s) => s.copyWith(italic: true)),
-      ('#strike[', (s) => s.copyWith(strike: true)),
-      ('#underline[', (s) => s.copyWith(underline: true)),
-    ];
+    // A formula is one part: nothing in it is markup (`_` is an index).
+    if (source.startsWith(r'$$', i)) {
+      plain.write(r'$$');
+      i += 2;
+      continue;
+    }
+    if (source.codeUnitAt(i) == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) {
+        final raw = source.substring(i, end);
+        flush();
+        parts.add(
+          AnthorumInline.atom(
+            source: raw,
+            label: mathText(raw),
+            id: 'atom-${source.hashCode}-${atom++}',
+          ),
+        );
+        i = end;
+        continue;
+      }
+    }
+    final styled =
+        <(String, AnthorumInlineStyle Function(AnthorumInlineStyle))>[
+          ('#strong[', (s) => s.copyWith(bold: true)),
+          ('#emph[', (s) => s.copyWith(italic: true)),
+          ('#strike[', (s) => s.copyWith(strike: true)),
+          ('#underline[', (s) => s.copyWith(underline: true)),
+        ];
     var consumedStyle = false;
     for (final entry in styled) {
       if (!source.startsWith(entry.$1, i)) continue;
@@ -514,6 +534,11 @@ int? _squareEnd(String source, int open) {
       i++;
       continue;
     }
+    if (source.codeUnitAt(i) == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) i = end - 1;
+      continue;
+    }
     if (source.codeUnitAt(i) == 91) depth++;
     if (source.codeUnitAt(i) == 93 && --depth == 0) return i + 1;
   }
@@ -521,11 +546,16 @@ int? _squareEnd(String source, int open) {
 }
 
 int _unescapedIndexOf(String source, String value, int start) {
-  var index = source.indexOf(value, start);
-  while (index >= 0 && index > 0 && source.codeUnitAt(index - 1) == 92) {
-    index = source.indexOf(value, index + 1);
+  for (var i = start; i < source.length; i++) {
+    if (source[i] == value) return i;
+    if (source.codeUnitAt(i) == 92) {
+      i++;
+    } else if (source.codeUnitAt(i) == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) i = end - 1;
+    }
   }
-  return index;
+  return -1;
 }
 
 /// Exclusive end of a balanced, string-aware `(...)` group starting at

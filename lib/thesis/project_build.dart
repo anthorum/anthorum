@@ -1,7 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show CiteCheck, TypstProject, VaultStorage, checkCitations;
+    show
+        CiteCheck,
+        TypstProject,
+        VaultStorage,
+        checkCitations,
+        withMermaidDrawings;
 
 import '../bibliography.dart' show bibtexKeys;
 
@@ -15,17 +20,19 @@ String projectDir(TypstProject project) {
 }
 
 /// The vault path of a file the compiler [requested] under [dir], or null
-/// when it is empty or would leave the project.
+/// when it is empty or would leave the project. A Typst package is read from
+/// the vault's own `_system/packages`, which all projects share.
 String? projectFilePath(String dir, String requested) {
   final rel = requested.replaceFirst(RegExp(r'^/+'), '');
   final segments = rel.split('/');
   if (rel.isEmpty || segments.any((s) => s.isEmpty || s == '.' || s == '..')) {
     return null;
   }
-  return '$dir/$rel';
+  return rel.startsWith('_system/packages/') ? rel : '$dir/$rel';
 }
 
-/// Compiles [project]'s main file (draft, or final with `final=true`) and
+/// Compiles [project]'s main file (draft, or final with `final=true`), with
+/// the Mermaid diagrams of every chapter drawn, and
 /// writes `outputs/<name>/<name>-draft.pdf` / `-final.pdf`.
 Future<({String path, Uint8List bytes, int pages})> buildTypstProject(
   VaultStorage storage,
@@ -35,7 +42,10 @@ Future<({String path, Uint8List bytes, int pages})> buildTypstProject(
   final dir = projectDir(project);
   final compiled = await compilePdfLoadingRequested(
     storage,
-    await storage.readText('${project.root}/${project.main}'),
+    withMermaidDrawings(
+      await storage.readText('${project.root}/${project.main}'),
+    ),
+    prepare: withMermaidDrawings,
     inputs: {
       'final': '$finalBuild',
       // DV.3: the Document's style and bibliography, for templates that read

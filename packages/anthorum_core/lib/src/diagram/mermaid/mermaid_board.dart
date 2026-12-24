@@ -291,8 +291,10 @@ Board _umlBoard(
         (w, h, outline) = (40, 40, 'diamond');
       case 'note':
         color = _noteColor;
+        h = 16.0 + 20 * lines.length;
       case 'round':
-        outline = 'round';
+        outline = 'stadium';
+        if (lines.length < 2) h = 40;
     }
     return BoardCard(
       id: node.id,

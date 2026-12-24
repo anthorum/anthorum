@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:anthorum_core/anthorum_core.dart' show TypstProject, VaultStorage;
+import 'package:anthorum_core/anthorum_core.dart'
+    show TypstProject, VaultStorage, withMermaidDrawings;
 
 import 'project_build.dart';
 
@@ -36,7 +38,7 @@ String projectPreviewSource(String mainSource, String rel) {
 
 /// Every file under [project]'s main directory, keyed by its path relative
 /// to that directory (bare and with a leading `/`), for a synchronous
-/// preview compile. Skips `build/`, `.git/` and files over 4 MB.
+/// preview compile, with Mermaid diagrams drawn. Skips `build/`, `.git/` and files over 4 MB.
 Future<Map<String, Uint8List>> loadProjectFiles(
   VaultStorage storage,
   TypstProject project,
@@ -48,7 +50,10 @@ Future<Map<String, Uint8List>> loadProjectFiles(
     final rel = entry.path.substring(dir.length + 1);
     if (rel.split('/').any((s) => s == 'build' || s == '.git')) continue;
     try {
-      final bytes = await storage.readBytes(entry.path);
+      final read = await storage.readBytes(entry.path);
+      final bytes = rel.endsWith('.typ')
+          ? utf8.encode(withMermaidDrawings(utf8.decode(read)))
+          : read;
       files[rel] = bytes;
       files['/$rel'] = bytes;
     } catch (_) {

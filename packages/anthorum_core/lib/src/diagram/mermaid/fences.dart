@@ -1,12 +1,13 @@
 import 'dart:convert';
 
+import '../../board.dart';
 import '../../models.dart';
 import '../board_print.dart';
 import '../family_layout.dart';
 import '../family_notes.dart';
 import '../board_source.dart';
 import 'flowchart.dart';
-import 'mermaid_board.dart';
+import 'chart.dart';
 import 'parse.dart';
 
 typedef MermaidFence = ({int index, String body, int endOffset});
@@ -79,22 +80,69 @@ String linkBoardUnderFence(String text, int fenceIndex, String link) {
 String boardLinkLine(String id, String title) =>
     '#link("board:$id")[Board: $title]'; // shortcut: id/title are [A-Za-z0-9 -] by construction, no escaping
 
-/// [source] with each top-level ```` ```mermaid ```` fence replaced by its
-/// drawing (laid out like the board it converts to), for the preview and
-/// the note's PDF; the stored note keeps the Mermaid text. A fence that does
-/// not parse stays as text.
-/// A note's diagrams as drawings for print and preview: each ```mermaid
-/// fence, and, when [notes] is given, each ```family fence naming a person
-/// (`[[person-id]]` or the bare id) becomes that person's family tree. A
-/// fence that doesn't parse, or names no known person, stays as it is.
+/// Types that lose their meaning when they are cut into blocks over pages, as
+/// a big flowchart is: a message has to stay on its life lines.
+const _inOnePiece = {
+  'classDiagram',
+  'classDiagram-v2',
+  'stateDiagram',
+  'stateDiagram-v2',
+  'sequenceDiagram',
+  'usecase',
+  'usecase-beta',
+  'gantt',
+  'timeline',
+};
+
+/// [drawing] of [board] made to fit the text width and page in one piece, as
+/// long as its text stays readable (half size, about 5 pt); else [drawing].
+String _scaled(Board board, String drawing) {
+  final boxes = [
+    for (final c in board.cards) (c.x, c.y, c.w, c.h),
+    for (final f in board.frames) (f.x, f.y, f.w, f.h),
+  ];
+  if (boxes.isEmpty) return drawing;
+  num edge(num Function((num, num, num, num)) of, bool most) =>
+      boxes.map(of).reduce((a, b) => (a > b) == most ? a : b);
+  final w = edge((b) => b.$1 + b.$3, true) - edge((b) => b.$1, false);
+  final h = edge((b) => b.$2 + b.$4, true) - edge((b) => b.$2, false);
+  if (w <= 0 || h <= 0) return drawing;
+  final call = drawing.substring(1);
+  final whole = call.replaceFirst(RegExp(r'page: none\)$'), 'page: "whole")');
+  return '#layout(size => {\n'
+      '  let room = if size.height.to-absolute() < 1e5pt { 0.85 * size.height / 1pt } else { 1e5 }\n'
+      '  let fit = calc.min(1, size.width / 1pt / $w, room / $h)\n'
+      '  if fit < 0.5 { $call } else {\n'
+      '    let drawn = $whole\n'
+      '    let part = fit * ${w}pt / measure(drawn).width\n'
+      '    block(breakable: false, pad(left: (size.width - fit * ${w}pt) / 2, '
+      'scale(part * 100%, origin: top + left, reflow: true, drawn)))\n'
+      '  }\n'
+      '})';
+}
+
+/// Why a Mermaid text was not drawn, in words for the person who wrote it.
+String mermaidProblem(MermaidParseError error) => switch (error.message) {
+  'unsupported diagram' =>
+    'This Mermaid type can\'t be drawn yet: ${error.text.split(RegExp(r'[\s:;]')).first}',
+  'empty' => 'This Mermaid diagram is empty.',
+  _ => 'Not drawn: Mermaid line ${error.line} is not clear: ${error.text}',
+};
+
+/// [source] with its diagrams as drawings, for the preview and the PDF (the
+/// stored note keeps its text): each ```mermaid fence, laid out like the board
+/// it converts to, and, when [notes] is given, each ```family fence naming a
+/// person (`[[person-id]]` or the bare id) as that person's family tree. A
+/// Mermaid fence that can't be drawn stays, with a line under it that says
+/// why; a family fence that names no known person stays as it is.
 String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
   final fence = RegExp(
     r'^```(mermaid|family)[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$',
     multiLine: true,
   );
-  var replaced = false;
+  var usesPackage = false;
   String draw(Map<String, Object?> data) {
-    replaced = true;
+    usesPackage = true;
     return '#tylog-board(json(bytes(${typstStringLiteral(jsonEncode(data))})), page: none)';
   }
 
@@ -117,12 +165,26 @@ String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
       return draw({...data, 'title': '${title(id)} family tree'});
     }
     try {
-      final board = mermaidBoard(parseMermaid(body));
-      return draw(boardDiagramData(board, titleOf: (ref) => ref));
-    } on MermaidParseError {
-      return match.group(0)!;
+      final head = mermaidHeader(body);
+      if (isMermaidChart(head.kind)) {
+        return mermaidChartTypst(head.text, title: head.title ?? '');
+      }
+      final board = mermaidTextBoard(body);
+      final data = boardDiagramData(board, titleOf: (ref) => ref);
+      final own = board.title == 'Mermaid' ? '' : board.title;
+      final drawing = draw({...data, 'title': own});
+      final heading = own.isEmpty
+          ? ''
+          : '#align(center, strong(${typstStringLiteral(own)}))\n';
+      return _inOnePiece.contains(head.kind)
+          ? '$heading${_scaled(board, drawing)}'
+          : '$heading$drawing';
+    } on MermaidParseError catch (error) {
+      return '${match.group(0)!}\n'
+          '#text(size: 0.8em, fill: luma(110), '
+          '${typstStringLiteral(mermaidProblem(error))})';
     }
   });
-  if (!replaced) return source;
+  if (!usesPackage) return transformed;
   return '#import "@preview/anthorum-diagram:0.1.0": board as tylog-board\n$transformed';
 }

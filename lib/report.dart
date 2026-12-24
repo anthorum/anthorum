@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -115,6 +116,7 @@ exportReportPdfStorage(
 /// Compiles [source] to PDF, loading only the files the compiler asks for:
 /// each requested path goes through [resolve] to a vault path in [storage]
 /// (default: the path itself, validated). [resolve] may throw to refuse one.
+/// [prepare] may change a loaded `.typ` text before it is compiled.
 Future<
   ({
     Uint8List bytes,
@@ -129,6 +131,7 @@ compilePdfLoadingRequested(
   String source, {
   Map<String, String>? inputs,
   String Function(String requested)? resolve,
+  String Function(String text)? prepare,
 }) async {
   final virtual = <String, Uint8List>{};
   final loadedPaths = <String>{};
@@ -176,7 +179,12 @@ compilePdfLoadingRequested(
               throw StateError('file does not exist');
             }
             final bytes = await storage.readBytes(vaultPath);
-            virtual[path] = bytes;
+            virtual[path] =
+                prepare != null &&
+                    vaultPath.endsWith('.typ') &&
+                    !vaultPath.startsWith('_system/')
+                ? utf8.encode(prepare(utf8.decode(bytes)))
+                : bytes;
             loadedPaths.add(vaultPath);
             loadedBytes += bytes.length;
           } catch (cause) {

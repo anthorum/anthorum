@@ -27,9 +27,7 @@ export 'mindmap.dart';
     if (end > 0) {
       for (var i = start; i <= end; i++) {
         final match = RegExp(r'^title:\s*(.+)$').firstMatch(lines[i].trim());
-        title ??= match
-            ?.group(1)!
-            .replaceAll(RegExp(r'''^["']|["']$'''), '');
+        title ??= match?.group(1)!.replaceAll(RegExp(r'''^["']|["']$'''), '');
         lines[i] = '';
       }
     }
@@ -70,13 +68,15 @@ MermaidDiagram parseMermaid(String text) {
   };
 }
 
-/// Any Mermaid text that can be a board, laid out.
+/// Any Mermaid text that can be a board, laid out. Without a [title] the
+/// board takes the one in the text's settings block.
 Board mermaidTextBoard(
   String text, {
   String id = 'mermaid',
   String title = 'Mermaid',
 }) {
   final head = mermaidHeader(text);
+  if (title == 'Mermaid') title = head.title ?? title;
   final draw = switch (head.kind) {
     'sequenceDiagram' => mermaidSequenceBoard,
     'usecase' || 'usecase-beta' => mermaidUseCaseBoard,
