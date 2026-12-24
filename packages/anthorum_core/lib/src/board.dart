@@ -274,10 +274,13 @@ class Board {
     // An empty or foreign value stays in [extra], so it is written back as is.
     final hasInk = ink is List && ink.isNotEmpty && ink.every((v) => v is Map);
     return Board(
+      // A stroke left with no point (all of them damaged) is not kept.
       strokes: hasInk
           ? [
               for (final v in ink)
-                BoardStroke.fromJson(Map<String, Object?>.from(v as Map)),
+                if (BoardStroke.fromJson(_stringKeys(v as Map))
+                    case final stroke when stroke.points.isNotEmpty)
+                  stroke,
             ]
           : const [],
       schema: json['schema'] as int? ?? 1,
@@ -446,6 +449,12 @@ class Board {
     ];
   }
 }
+
+/// [map] with its keys as text; a key that is no text is left out.
+Map<String, Object?> _stringKeys(Map<Object?, Object?> map) => {
+  for (final MapEntry(:key, :value) in map.entries)
+    if (key is String) key: value,
+};
 
 String boardPath(String id) => 'boards/$id.board.json';
 

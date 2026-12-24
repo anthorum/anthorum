@@ -512,10 +512,13 @@ drawn; a board without strokes needs no `strokes` key.
 | `tool` | `pen` or `highlighter`. |
 | `color` | Colour of the line; left out for the default. |
 | `width` | Line width in board units. |
-| `points` | `[x, y, pressure]` in board units, pressure from 0 to 1 (0.5 if unknown). |
+| `points` | `[x, y, pressure]` in board units, pressure from 0 to 1 (0.5 if unknown). A reader skips a point that is not two or three numbers, and a stroke left with no point. |
 | `dash` | `true` for a dashed line, otherwise left out. |
 | `group` | Cards and strokes with the same value belong together. Also on a card. |
-| `locked` | `true`: not to be changed or erased, otherwise left out. Also on a card. |
+| `locked` | `true`: not to be moved, resized, coloured, grouped, erased or deleted until unlocked; otherwise left out. Also on a card. |
+
+A value of the wrong type (a `group` that is no text, a `locked` that is not
+`true`, a `palette` that is no list) reads as if it were not there.
 
 Card and stroke ids are unique within a board, across both lists. Erasing a
 part of a stroke can leave several strokes: the first keeps the id.

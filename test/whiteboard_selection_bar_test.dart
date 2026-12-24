@@ -207,6 +207,119 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   });
 
+  Offset onScreen(WidgetTester tester, dynamic state, Offset boardPoint) =>
+      tester.getTopLeft(find.byType(InteractiveViewer)) +
+      MatrixUtils.transformPoint(
+        (state.transform as TransformationController).value,
+        boardPoint + const Offset(50000, 50000),
+      );
+
+  const line = BoardStroke(
+    id: 's',
+    points: [InkPoint(400, 96, 0.5), InkPoint(480, 176, 0.5)],
+  );
+
+  testWidgets('a locked card and stroke stay when deleted, coloured or '
+      'grouped, and one snack says so', (tester) async {
+    final state = await pump(
+      tester,
+      board: three.copyWith(strokes: const [line]).setLocked({'c', 's'}, true),
+    );
+    Board board() => state.board as Board;
+    state.selectAll();
+    await tester.pump();
+    await choose(tester, 'colour', 'colour-red');
+    expect(board().cards.map((c) => c.color), ['#e53935', '#e53935', null]);
+    expect(board().strokes.single.color, isNull);
+    await choose(tester, 'group', 'group-make');
+    expect(board().cards.last.group, isNull);
+    expect(board().strokes.single.group, isNull);
+    expect(board().cards.first.group, isNotNull);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(board().cards.map((c) => c.id), ['c']);
+    expect(board().strokes.single.id, 's');
+    expect(find.text('Removed 2 cards, 2 locked items stay'), findsOneWidget);
+    // What stayed is still selected: Unlock is one step away.
+    expect(state.selection.every, {'c', 's'});
+
+    final before = board();
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(encodeBoard(board()), encodeBoard(before));
+
+    await choose(tester, 'lock', 'lock-off');
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(board().cards, isEmpty);
+    expect(board().strokes, isEmpty);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a Shift drag box and a tap select a pen stroke, which then '
+      'moves, takes a colour and goes', (tester) async {
+    final state = await pump(
+      tester,
+      board: three.copyWith(strokes: const [line]),
+    );
+    Board board() => state.board as Board;
+    // The box only touches the stroke's bounds.
+    final from = onScreen(tester, state, const Offset(520, 60));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await drag(tester, from, const Offset(-60, 60));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(state.selection.strokes, {'s'});
+    expect(state.selection.cards, isEmpty);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(state.selection.isEmpty, isTrue);
+
+    // A tap beside the line does nothing; one on it selects it.
+    await tester.tapAt(onScreen(tester, state, const Offset(470, 110)));
+    await tester.pump();
+    expect(state.selection.isEmpty, isTrue);
+    await tester.tapAt(onScreen(tester, state, const Offset(442, 136)));
+    await tester.pump();
+    expect(state.selection.strokes, {'s'});
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tap(card('a'));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(state.selection.every, {'a', 's'});
+    await tester.tapAt(onScreen(tester, state, const Offset(442, 136)));
+    await tester.pump();
+    expect(state.selection.every, {'s'});
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(board().strokes.single.points.first.x, 408);
+    // A drag that starts on the selected stroke moves it.
+    await drag(
+      tester,
+      onScreen(tester, state, const Offset(448, 136)),
+      const Offset(80, 0),
+    );
+    expect(board().strokes.single.points.first.x, 488);
+    expect(xs(state), [40, 96, 152]);
+    state.undo();
+    await tester.pump();
+    expect(board().strokes.single.points.first.x, 408);
+
+    await choose(tester, 'colour', 'colour-blue');
+    expect(board().strokes.single.color, '#1e88e5');
+    await tester.tap(find.byTooltip('Duplicate selection'));
+    await tester.pump();
+    expect(board().strokes, hasLength(2));
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(board().strokes.single.id, 's');
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('Select all takes frames and strokes; delete and undo', (
     tester,
   ) async {

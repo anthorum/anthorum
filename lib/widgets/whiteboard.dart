@@ -638,6 +638,11 @@ class _WhiteboardState extends State<Whiteboard>
   final canvasFocus = FocusNode();
   Offset dragPosition = Offset.zero;
   Set<String> frameCardIds = {};
+  Set<String> frameStrokeIds = {};
+
+  /// A drag over empty board began on a selected stroke: it moves the
+  /// selection instead of drawing a box.
+  bool _strokeDrag = false;
   Size size = Size.zero;
 
   /// A generated family tree (FV.2): the vault's family of the scope person,
@@ -1015,6 +1020,32 @@ class _WhiteboardState extends State<Whiteboard>
           ? selection.toggle(id, board)
           : selection.only(id, board),
     );
+  }
+
+  /// A tap on the board outside every card: on a pen stroke (no tool on) it
+  /// selects the stroke, elsewhere it lets go of the selection.
+  void _tapBoard(Offset global) {
+    final box = viewerKey.currentContext?.findRenderObject() as RenderBox?;
+    final hit =
+        box == null || pen.on || colors.on || connecting || family != null
+        ? null
+        : strokeAt(
+            board,
+            transform.toScene(box.globalToLocal(global)) -
+                const Offset(origin, origin),
+            6 / transform.value.getMaxScaleOnAxis(),
+          );
+    if (hit == null && selection.isEmpty) return;
+    canvasFocus.requestFocus();
+    setState(() {
+      if (hit == null) {
+        selection.clear();
+      } else if (selection.more || _adding) {
+        selection.toggleStroke(hit, board);
+      } else {
+        selection.onlyStroke(hit, board);
+      }
+    });
   }
 
   @override
@@ -1470,8 +1501,22 @@ class _WhiteboardState extends State<Whiteboard>
   void delete() {
     if (selection.isEmpty) return;
     final before = board;
-    final (gone, goneEdge) = (selection.every, selection.edge);
-    final onlyCards = gone.length == selection.cards.length;
+    // A locked card or stroke stays, and stays selected.
+    final locked = lockedBoardItems(board, selection.every);
+    final (gone, goneEdge) = (
+      selection.every.difference(locked),
+      selection.edge,
+    );
+    final stay = switch (locked.length) {
+      0 => null,
+      1 => '1 locked item stays',
+      final n => '$n locked items stay',
+    };
+    if (gone.isEmpty && goneEdge == null) {
+      if (stay != null) showSnack(context, stay);
+      return;
+    }
+    final onlyCards = gone.every(selection.cards.contains);
     final what = switch (gone.length) {
       0 => 'link',
       1 => onlyCards ? 'card' : 'item',
@@ -1487,9 +1532,15 @@ class _WhiteboardState extends State<Whiteboard>
         ],
       });
     }
-    setState(selection.clear);
+    setState(() {
+      selection.clear();
+      if (locked.isNotEmpty) selection.take(next, locked);
+    });
     change(next);
-    showUndoSnack(context, 'Removed $what', () {
+    showUndoSnack(context, [
+      'Removed $what',
+      ?stay,
+    ].join(', '), () {
       if (!mounted) return;
       final now = board;
       final cards = {for (final card in now.cards) card.id};
@@ -1651,11 +1702,21 @@ class _WhiteboardState extends State<Whiteboard>
     // A copied picture or picture file first; else text, as before.
     if (await pasteBoardPictures(context, addPictures) || !mounted) return;
     final value = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-    if (!mounted || value == null || value.isEmpty) return;
-    // Copied cards come back as cards, in the middle of the view.
+    if (!mounted) return;
+    // Copied cards, pen lines and frames come back as copies, in the middle
+    // of the view. They need no text on the system clipboard: only other
+    // text copied since then goes before them.
     final clip = BoardClip.copied;
-    if (clip != null && clip.text == value) {
-      _addClip(clip, centre - clip.bounds.center);
+    final none = value == null || value.isEmpty;
+    if (clip != null && !clip.isEmpty && (none || clip.text == value)) {
+      final by = centre - clip.bounds.center;
+      // Never exactly on top of what was copied.
+      _addClip(
+        clip,
+        by.dx.abs() < 4 && by.dy.abs() < 4 ? const Offset(24, 24) : by,
+      );
+    } else if (none) {
+      return;
     } else if (validUrl(value.trim())) {
       addCard('url', ref: value.trim());
     } else {
@@ -2548,7 +2609,10 @@ class _WhiteboardState extends State<Whiteboard>
     ),
     body: GestureDetector(
       // A tap on the empty canvas lets go of the selection.
-      onTap: selection.isEmpty ? null : () => setState(selection.clear),
+      // On a pen stroke it selects the stroke.
+      onTapUp: selection.isEmpty && board.strokes.isEmpty
+          ? null
+          : (d) => _tapBoard(d.globalPosition),
       excludeFromSemantics: true,
       child: Stack(
         fit: StackFit.expand,
@@ -2593,6 +2657,7 @@ class _WhiteboardState extends State<Whiteboard>
           LogicalKeyboardKey.keyA => selectAll,
           LogicalKeyboardKey.keyF => () => viewAction('view:find'),
           LogicalKeyboardKey.keyZ => keys.isShiftPressed ? redo : undo,
+          LogicalKeyboardKey.keyY => redo,
           _ => null,
         };
         if (run != null) {
@@ -2689,25 +2754,59 @@ class _WhiteboardState extends State<Whiteboard>
           // more, it draws a box instead. Cards, frame titles and handles are
           // deeper and win their own drags.
           child: BoardBoxGesture(
-            wanted: () =>
-                selection.more || HardwareKeyboard.instance.isShiftPressed,
+            wanted: (at) {
+              _strokeDrag = false;
+              if (selection.more || HardwareKeyboard.instance.isShiftPressed) {
+                return true;
+              }
+              if (pen.on || colors.on || selection.strokes.isEmpty) {
+                return false;
+              }
+              // A drag that starts on a selected stroke moves the selection.
+              final hit = strokeAt(
+                board,
+                at - const Offset(origin, origin),
+                6 / transform.value.getMaxScaleOnAxis(),
+              );
+              return _strokeDrag = selection.strokes.contains(hit);
+            },
             onDown: (at) => _marqueeDown = at - const Offset(origin, origin),
             onStart: () {
               canvasFocus.requestFocus();
+              if (_strokeDrag) return _startDrag();
               final more = selection.more;
-              final kept = more || _adding ? {...selection.cards} : <String>{};
+              final kept = more || _adding ? selection.every : <String>{};
               setState(() {
                 selection.clear();
                 selection.more = more;
                 marquee = BoardMarquee(_marqueeDown, kept);
               });
             },
-            onUpdate: (at) => setState(() {
-              marquee!.to = at - const Offset(origin, origin);
-              selection.all(marquee!.pick(board));
-              selection.expand(board);
-            }),
-            onEnd: () => setState(() => marquee = null),
+            onUpdate: (at) {
+              if (_strokeDrag) {
+                setState(
+                  () => board = moveBoardItems(
+                    board,
+                    _dragFrom!,
+                    selection,
+                    at - const Offset(origin, origin) - _marqueeDown,
+                  ),
+                );
+                return scheduleSave();
+              }
+              setState(() {
+                marquee!.to = at - const Offset(origin, origin);
+                selection.take(board, marquee!.pick(board));
+                selection.expand(board);
+              });
+            },
+            onEnd: () {
+              if (_strokeDrag) {
+                _strokeDrag = false;
+                return _endDrag();
+              }
+              setState(() => marquee = null);
+            },
             child: SizedBox(
             width: 100000,
             height: 100000,
@@ -2763,15 +2862,21 @@ class _WhiteboardState extends State<Whiteboard>
                           frame.y.toDouble(),
                         );
                         frameCardIds = frameMembers(board, frame);
+                        frameStrokeIds = frameStrokes(board, frame);
                       },
                       onDragUpdate: (delta) {
                         dragPosition += delta;
                         setState(
-                          () => board = board.moveFrame(
+                          () => board = moveFrameStrokes(
+                            board.moveFrame(
+                              frame.id,
+                              dragPosition.dx,
+                              dragPosition.dy,
+                              cardIds: frameCardIds,
+                            ),
+                            _dragFrom!,
                             frame.id,
-                            dragPosition.dx,
-                            dragPosition.dy,
-                            cardIds: frameCardIds,
+                            frameStrokeIds,
                           ),
                         );
                         scheduleSave();

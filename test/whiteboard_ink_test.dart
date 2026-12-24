@@ -138,8 +138,9 @@ void main() {
       const Offset(200, 200),
       kind: PointerDeviceKind.mouse,
     );
-    await gesture.moveBy(const Offset(50, 40));
-    await gesture.moveBy(const Offset(50, -40));
+    // Nearly straight: the hold makes it one line.
+    await gesture.moveBy(const Offset(50, 3));
+    await gesture.moveBy(const Offset(50, -3));
     await tester.pump(const Duration(milliseconds: 700));
     await gesture.up();
     await tester.pump();
@@ -162,6 +163,111 @@ void main() {
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();
       expect(shown(tester).strokes, hasLength(left));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await close(tester);
+  });
+
+  testWidgets('a rest in the middle of a curve keeps the curve', (
+    tester,
+  ) async {
+    await open(tester, empty);
+    await penOn(tester);
+    final gesture = await tester.startGesture(
+      const Offset(200, 200),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(50, 40));
+    await gesture.moveBy(const Offset(50, -40));
+    await tester.pump(const Duration(milliseconds: 700));
+    await gesture.moveBy(const Offset(40, 40));
+    await gesture.up();
+    await tester.pump();
+    expect(shown(tester).strokes.single.points, hasLength(4));
+    await tester.pump(const Duration(seconds: 1));
+    await close(tester);
+  });
+
+  testWidgets('pen on, no stylus: a second finger drops the line and the two '
+      'zoom the board', (tester) async {
+    await open(tester, empty);
+    await penOn(tester);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    final transform = state.transform as TransformationController;
+    final before = transform.value.getMaxScaleOnAxis();
+    final moved = transform.value.clone();
+
+    final first = await tester.startGesture(
+      const Offset(120, 300),
+      kind: PointerDeviceKind.touch,
+    );
+    await first.moveBy(const Offset(20, 0));
+    final second = await tester.startGesture(
+      const Offset(240, 300),
+      kind: PointerDeviceKind.touch,
+    );
+    await second.moveBy(const Offset(60, 0));
+    await first.moveBy(const Offset(-60, 0));
+    await tester.pump();
+    expect(transform.value.getMaxScaleOnAxis(), greaterThan(before * 1.5));
+    // The first finger alone goes on moving the board, and draws nothing.
+    await second.up();
+    final zoomed = transform.value.clone();
+    await first.moveBy(const Offset(0, 40));
+    await first.up();
+    await tester.pump();
+    expect(transform.value, isNot(zoomed));
+    expect(transform.value, isNot(moved));
+    expect(shown(tester).strokes, isEmpty);
+    expect(state.canUndo, isFalse);
+
+    // One finger draws as before.
+    await draw(tester, const Offset(120, 300), const [
+      Offset(40, 0),
+    ], kind: PointerDeviceKind.touch);
+    expect(shown(tester).strokes, hasLength(1));
+    await tester.pump(const Duration(seconds: 1));
+    await close(tester);
+  });
+
+  testWidgets('the eraser leaves a locked stroke', (tester) async {
+    await open(
+      tester,
+      empty.copyWith(
+        strokes: const [
+          BoardStroke(
+            id: 'kept',
+            points: [InkPoint(100, 100), InkPoint(300, 100)],
+            locked: true,
+          ),
+          BoardStroke(
+            id: 'free',
+            points: [InkPoint(100, 140), InkPoint(300, 140)],
+          ),
+        ],
+      ),
+    );
+    await penOn(tester);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    final at =
+        tester.getTopLeft(find.byType(InteractiveViewer)) +
+        MatrixUtils.transformPoint(
+          (state.transform as TransformationController).value,
+          const Offset(50200, 50080),
+        );
+    for (final tool in ['ink-eraser', null]) {
+      if (tool != null) {
+        await tester.tap(find.byKey(Key(tool)));
+        await tester.pump();
+      } else {
+        await tester.tap(find.byKey(const Key('ink-tool')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Erase part of a stroke'));
+        await tester.pumpAndSettle();
+      }
+      await draw(tester, at, const [Offset(0, 40), Offset(0, 40)]);
+      expect(shown(tester).strokes.map((s) => s.id), ['kept']);
+      expect(shown(tester).strokes.single.points, hasLength(2));
     }
     await tester.pump(const Duration(seconds: 1));
     await close(tester);

@@ -35,6 +35,7 @@ void main() {
   Future<dynamic> open(
     WidgetTester tester, {
     List<BoardCard> cards = const [],
+    List<BoardStroke> strokes = const [],
     BoardFrame frame = _frame,
     Size size = const Size(1000, 700),
     Brightness brightness = Brightness.light,
@@ -52,6 +53,7 @@ void main() {
             title: title,
             layout: 'free',
             cards: cards,
+            strokes: strokes,
             frames: [frame],
             // Not the never viewed view, so the board is not moved to fit.
             viewport: const BoardViewport(x: 1),
@@ -128,6 +130,47 @@ void main() {
     await drag(tester, 'board-card-a', const Offset(-480, 0));
     expect(board().cards.single.frame, isNull);
     await finish(tester);
+  });
+
+  testWidgets('a frame takes the pen strokes inside it along; deleting it '
+      'keeps them', (tester) async {
+    final state = await open(
+      tester,
+      strokes: const [
+        BoardStroke(id: 'in', points: [InkPoint(450, 200), InkPoint(600, 300)]),
+        BoardStroke(
+          id: 'held',
+          points: [InkPoint(450, 220), InkPoint(600, 320)],
+          locked: true,
+        ),
+        // Half outside: it is not the frame's.
+        BoardStroke(
+          id: 'out',
+          points: [InkPoint(350, 200), InkPoint(450, 300)],
+        ),
+      ],
+    );
+    Board board() => state.board as Board;
+    List<num> ys(String id) => [
+      for (final p in board().strokes.firstWhere((s) => s.id == id).points) p.y,
+    ];
+
+    await drag(tester, 'frame-f', const Offset(0, 160));
+    final by = board().frames.single.y - 100;
+    expect(by, greaterThan(100));
+    expect(ys('in'), [200 + by, 300 + by]);
+    expect(ys('held'), [220, 320]);
+    expect(ys('out'), [200, 300]);
+    state.undo();
+    await tester.pump();
+    expect(ys('in'), [200, 300]);
+    expect(board().frames.single.y, 100);
+
+    await choose(tester, 'Delete frame');
+    expect(board().frames, isEmpty);
+    expect(board().strokes, hasLength(3));
+    await finish(tester);
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('deleting a frame keeps its cards, and Undo puts it back', (

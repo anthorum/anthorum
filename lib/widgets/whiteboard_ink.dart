@@ -176,6 +176,13 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   static const _hold = Duration(milliseconds: 600);
 
   int? _pointer;
+
+  /// The stroke in progress is drawn by a finger: a second finger ends it.
+  bool _touch = false;
+
+  /// The fingers that move and zoom the board after a pinch began, until all
+  /// are up, and where each is.
+  final _fingers = <int, Offset>{};
   InkBrush _brush = const InkBrush();
   final _points = <InkPoint>[];
   bool _straight = false;
@@ -197,7 +204,13 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   double get _scale => widget.transform.value.getMaxScaleOnAxis();
 
   bool _accepts(PointerDownEvent e) {
-    if (!widget.enabled || _pointer != null) return false;
+    if (!widget.enabled) return false;
+    // A second finger while one draws, and any finger while they pinch.
+    if (e.kind == PointerDeviceKind.touch &&
+        (_fingers.isNotEmpty || (_pointer != null && _touch))) {
+      return true;
+    }
+    if (_pointer != null || _fingers.isNotEmpty) return false;
     return switch (e.kind) {
       PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => true,
       PointerDeviceKind.mouse => widget.pen.on && e.buttons == kPrimaryButton,
@@ -220,6 +233,17 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
 
   void _down(PointerDownEvent e) {
     widget.focus?.requestFocus();
+    if (_fingers.isNotEmpty || _pointer != null) {
+      // Two fingers move and zoom the board: what the first one drew or
+      // erased so far is dropped, with nothing to undo.
+      setState(() {
+        if (_pointer case final first?) _fingers[first] = _last;
+        _reset();
+        _fingers[e.pointer] = e.localPosition;
+      });
+      return;
+    }
+    _touch = e.kind == PointerDeviceKind.touch;
     _pointer = e.pointer;
     var brush = widget.pen.brush;
     if (e.kind == PointerDeviceKind.stylus ||
@@ -248,8 +272,59 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   void _startHold() {
     _timer?.cancel();
     _timer = Timer(_hold, () {
-      if (_points.length > 1) setState(_straighten);
+      if (_points.length > 1 && _nearlyStraight) setState(_straighten);
     });
+  }
+
+  /// Whether every point so far lies close to the line from the first to the
+  /// last: within 6% of its length, and at least 6 px on the screen. A hold
+  /// in the middle of a curve must not flatten it.
+  bool get _nearlyStraight {
+    final a = _points.first, b = _points.last;
+    final dx = (b.x - a.x).toDouble(), dy = (b.y - a.y).toDouble();
+    final length = math.sqrt(dx * dx + dy * dy);
+    final near = math.max(6 / _scale, length * 0.06);
+    for (final p in _points) {
+      final px = (p.x - a.x).toDouble(), py = (p.y - a.y).toDouble();
+      final t = length == 0
+          ? 0.0
+          : ((px * dx + py * dy) / (length * length)).clamp(0.0, 1.0);
+      final ex = px - dx * t, ey = py - dy * t;
+      if (math.sqrt(ex * ex + ey * ey) > near) return false;
+    }
+    return true;
+  }
+
+  /// Moves and zooms the board with the fingers of a pinch, as the viewer
+  /// under this surface does when no pen is on.
+  void _pinch(PointerEvent e) {
+    if (e is PointerUpEvent || e is PointerCancelEvent) {
+      _fingers.remove(e.pointer);
+      return;
+    }
+    if (e is! PointerMoveEvent) return;
+    Offset middle() =>
+        _fingers.values.reduce((a, b) => a + b) / _fingers.length.toDouble();
+    double spread(Offset from) =>
+        _fingers.values.fold(0.0, (sum, at) => sum + (at - from).distance);
+    final before = middle(), wide = spread(before);
+    _fingers[e.pointer] = e.localPosition;
+    final after = middle(), now = spread(after);
+    final matrix = widget.transform.value;
+    final scale = matrix.getMaxScaleOnAxis();
+    // The viewer's own limits.
+    final next = wide < 1 || now < 1
+        ? scale
+        : (scale * now / wide).clamp(0.1, 4.0);
+    final by = next / scale;
+    final at = matrix.getTranslation();
+    // What was under the middle of the fingers stays under it.
+    widget.transform.value = Matrix4.diagonal3Values(next, next, 1)
+      ..setTranslationRaw(
+        after.dx - (before.dx - at.x) * by,
+        after.dy - (before.dy - at.y) * by,
+        0,
+      );
   }
 
   void _straighten() {
@@ -258,6 +333,7 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   }
 
   void _event(PointerEvent e) {
+    if (_fingers.containsKey(e.pointer)) return _pinch(e);
     if (e.pointer != _pointer) return;
     if (e is PointerMoveEvent) {
       setState(() {

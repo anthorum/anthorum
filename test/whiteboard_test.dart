@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/whiteboard_selection.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -1342,5 +1343,84 @@ Body
     await chord(tester, LogicalKeyboardKey.keyA);
     expect(state.selection.cards, hasLength(6));
     await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('a copied drawing or frame alone pastes as a copy; Ctrl+Y '
+      'redoes', (tester) async {
+    // A clipboard that keeps no text at all: the clip is the board's own.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(
+          board: const Board(
+            id: 'sketch',
+            title: 'Sketch',
+            layout: 'free',
+            strokes: [
+              BoardStroke(
+                id: 's',
+                points: [InkPoint(40, 40), InkPoint(120, 80)],
+              ),
+            ],
+          ),
+          storage: storage,
+          index: null,
+        ),
+      ),
+    );
+    await tester.pump();
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    Board board() => state.board as Board;
+
+    await chord(tester, LogicalKeyboardKey.keyA);
+    await chord(tester, LogicalKeyboardKey.keyC);
+    await chord(tester, LogicalKeyboardKey.keyV);
+    await tester.pump();
+    expect(board().strokes, hasLength(2));
+    final copy = board().strokes.last;
+    expect(copy.points.first.x, isNot(40));
+    expect(copy.points.last.x - copy.points.first.x, 80);
+    expect(state.selection.strokes, {copy.id});
+    // One step back, and Ctrl+Y forward again.
+    await chord(tester, LogicalKeyboardKey.keyZ);
+    expect(board().strokes, hasLength(1));
+    expect(state.canUndo, isFalse);
+    await chord(tester, LogicalKeyboardKey.keyY);
+    expect(board().strokes, hasLength(2));
+
+    // A frame alone.
+    state.change(
+      Board.fromJson({
+        ...const Board(id: 'sketch', title: 'Sketch', layout: 'free').toJson(),
+        'frames': [
+          const BoardFrame(
+            id: 'f',
+            title: 'Room',
+            x: 0,
+            y: 0,
+            w: 320,
+            h: 240,
+          ).toJson(),
+        ],
+      }),
+    );
+    await tester.pump();
+    await chord(tester, LogicalKeyboardKey.keyA);
+    await chord(tester, LogicalKeyboardKey.keyC);
+    await chord(tester, LogicalKeyboardKey.keyV);
+    await tester.pump();
+    expect(board().frames.map((f) => f.title), ['Room', 'Room']);
+    expect(state.selection.frames, {board().frames.last.id});
+    BoardClip.copied = null;
+    await tester.pump(const Duration(seconds: 2));
   });
 }
