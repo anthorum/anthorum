@@ -754,6 +754,7 @@ class WorkspaceController extends ChangeNotifier {
       await worker.flushSearch();
     } else if (opened != null) {
       await _activeScan;
+      await opened.maintenance.flushIndex();
       await opened.maintenance.flushSearch();
     }
   }
@@ -1855,6 +1856,7 @@ class WorkspaceController extends ChangeNotifier {
       ?_mutationRefreshFuture,
       for (final sync in _syncFlights) sync.then((_) {}),
     ]);
+    await vault?.maintenance.flushIndex();
     await vault?.maintenance.flushSearch();
   }
 

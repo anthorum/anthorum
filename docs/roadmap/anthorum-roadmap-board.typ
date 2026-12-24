@@ -101,7 +101,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.19",
   text: "Check all extension guides",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
@@ -341,7 +341,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "6"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
 )
 
 #tylog.task(
@@ -2376,6 +2376,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.36",
   text: "One test package for Anthorum and FlowGroove",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "RC.89.2",
+  text: "Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (anthorum...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "RC.89.3",
+  text: "Code atlas",
   status: "todo",
   tags: ("g11",),
 )

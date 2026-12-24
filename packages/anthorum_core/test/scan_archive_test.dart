@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -18,7 +19,10 @@ void main() {
     now = DateTime(2026, 12, 14, 19, 30, 5);
     archive = ScanArchive(storage, clock: () => now, random: Random(1));
   });
-  tearDown(() => dir.delete(recursive: true));
+  tearDown(() async {
+    await archive.summariesSaved;
+    await dir.delete(recursive: true);
+  });
 
   final original = Uint8List.fromList([1, 2, 3]);
   final page = Uint8List.fromList([4, 5]);
@@ -225,6 +229,91 @@ void main() {
     },
   );
 
+  test('an unchanged collection opens without reading a record', () async {
+    final c = await archive.createCollection('Forms');
+    final a = await archive.addScan(c, original: original, page: page);
+    final b = await archive.addScan(c, original: original, page: page);
+    final counting = _CountingStorage(dir);
+    var reader = ScanArchive(counting);
+    Future<Map<String, String>> open() async {
+      counting.reads.clear();
+      final scans = await reader.scans(c.id);
+      await reader.summariesSaved;
+      return {for (final s in scans) s.id: s.status.label};
+    }
+
+    List<String> records() => [
+      for (final path in counting.reads)
+        if (path.endsWith('/scan.json')) path,
+    ];
+
+    expect(await open(), {a.id: 'new', b.id: 'new'});
+    expect(records(), hasLength(2));
+    reader = ScanArchive(counting); // the app was started again
+    expect(await open(), {a.id: 'new', b.id: 'new'});
+    expect(records(), isEmpty);
+
+    // A new reading shows with no record read; a deleted one goes.
+    final reading = scanReadingPath(c.id, a.id);
+    await storage.writeText(reading, '{}');
+    expect(await open(), {a.id: 'read', b.id: 'new'});
+    expect(records(), isEmpty);
+    await storage.delete(reading);
+    expect(await open(), {a.id: 'new', b.id: 'new'});
+
+    // A record changed elsewhere, a new scan, a deleted scan.
+    await archive.setSkip(a, 'not a form');
+    await open();
+    expect(records(), [scanRecordPath(c.id, a.id)]);
+    expect(
+      (await reader.scans(c.id)).map((s) => s.skip),
+      contains('not a form'),
+    );
+    await reader.summariesSaved;
+    final added = await archive.addScan(c, original: original, page: page);
+    expect((await open()).keys, {a.id, b.id, added.id});
+    expect(records(), [scanRecordPath(c.id, added.id)]);
+    await archive.deleteScan(b);
+    expect((await open()).keys, {a.id, added.id});
+    expect(records(), isEmpty);
+
+    // A missing or damaged summary is built again.
+    for (final damage in [
+      () => storage.delete(scanSummaryPath(c.id)),
+      () => storage.writeText(scanSummaryPath(c.id), '{broken'),
+      () => storage.writeText(
+        scanSummaryPath(c.id),
+        '{"version": 1, "scans": []}',
+      ),
+    ]) {
+      await damage();
+      expect((await open()).keys, {a.id, added.id});
+      expect(records(), hasLength(2));
+      await open();
+      expect(records(), isEmpty);
+    }
+  });
+
+  test('the newest summary is the one left on disk', () async {
+    final c = await archive.createCollection('Forms');
+    final a = await archive.addScan(c, original: original, page: page);
+    final slow = _SlowSummaryStorage(dir);
+    final reader = ScanArchive(slow);
+    await reader.scans(c.id); // its summary write is held
+    final b = await archive.addScan(c, original: original, page: page);
+    await reader.scans(c.id);
+    var saved = false;
+    final done = reader.summariesSaved.then((_) => saved = true);
+    // Time for a second write to overtake the held one.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(saved, isFalse);
+    slow.gate.complete();
+    await done;
+    final summary =
+        jsonDecode(await storage.readText(scanSummaryPath(c.id))) as Map;
+    expect((summary['scans'] as Map).keys, unorderedEquals([a.id, b.id]));
+  });
+
   test('note text is escaped', () {
     final record = ScanRecord(
       id: '20261214-193005-00ab',
@@ -345,6 +434,35 @@ void main() {
       expect(fixes.changed, ['equipamento']);
     },
   );
+}
+
+class _CountingStorage extends LocalVaultStorage {
+  _CountingStorage(super.root);
+
+  final reads = <String>[];
+
+  @override
+  Future<Uint8List> readBytes(String path) {
+    reads.add(path);
+    return super.readBytes(path);
+  }
+}
+
+/// The first summary write waits for [gate].
+class _SlowSummaryStorage extends LocalVaultStorage {
+  _SlowSummaryStorage(super.root);
+
+  final gate = Completer<void>();
+  var _held = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (!_held && path.startsWith('.anthorum/scan-summaries/')) {
+      _held = true;
+      await gate.future;
+    }
+    await super.writeBytes(path, bytes);
+  }
 }
 
 /// Refuses to delete [keep] and to write [full].

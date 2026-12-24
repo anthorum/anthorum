@@ -72,19 +72,21 @@ _parsePropfindBody(
   // whenever anything beneath it changes, which is what makes the
   // no-change shortcut in sync() safe to rely on.
   String? rootEtag;
-  for (final match in RegExp(
-    r'<[^:>]*:?response[^>]*>(.*?)</[^:>]*:?response>',
-    dotAll: true,
-  ).allMatches(args.body)) {
-    final block = match.group(1)!;
+  // The entry being read: where each wanted tag's content starts, and the
+  // values closed so far (the first of each name wins).
+  final starts = <String, int>{};
+  final values = <String, String>{};
+  var collection = false;
+  ({String hash, bool lowercase})? checksum;
+
+  void addEntry() {
     try {
-      final hrefValue = _xmlValue(block, 'href');
+      final hrefValue = values['href'];
       if (hrefValue == null) {
         throw const FormatException('missing href');
       }
       final href = Uri.decodeComponent(hrefValue);
-      if (href.endsWith('/') ||
-          RegExp(r'<[^:>]*:?collection\b').hasMatch(block)) {
+      if (href.endsWith('/') || collection) {
         final folder = _isRootHrefFor(href, args.rootPath)
             ? ''
             : _relativeRemotePathFor(href, args.rootPath);
@@ -92,15 +94,15 @@ _parsePropfindBody(
           folders[folder.endsWith('/') || folder.isEmpty
               ? folder
               : '$folder/'] = NextcloudSync._normEtag(
-            _xmlValue(block, 'getetag'),
+            values['getetag'],
           );
         }
         if (rootEtag == null && _isRootHrefFor(href, args.rootPath)) {
-          rootEtag = _xmlValue(block, 'getetag');
+          rootEtag = values['getetag'];
         }
-        continue;
+        return;
       }
-      final modifiedValue = _xmlValue(block, 'getlastmodified');
+      final modifiedValue = values['getlastmodified'];
       if (modifiedValue == null) {
         throw const FormatException('missing getlastmodified');
       }
@@ -111,7 +113,7 @@ _parsePropfindBody(
       if (path.contains(_listingSep)) {
         throw const FormatException('path contains NUL');
       }
-      final lengthValue = _xmlValue(block, 'getcontentlength');
+      final lengthValue = values['getcontentlength'];
       final length = lengthValue == null ? null : int.tryParse(lengthValue);
       if (lengthValue != null && length == null) {
         throw const FormatException('invalid getcontentlength');
@@ -119,13 +121,12 @@ _parsePropfindBody(
       final syncInternal =
           isSyncInternalPath(path) || !isSyncableVaultPath(path);
       if (args.includeNonSyncable || !syncInternal) {
-        final checksum = _xmlSha256Info(block);
         if (files.containsKey(path)) {
           throw const FormatException('remote paths have the same NFC name');
         }
         files[path] = _RemoteFile(
           modified: HttpDate.parse(modifiedValue),
-          etag: _xmlValue(block, 'getetag'),
+          etag: values['getetag'],
           length: length,
           sha256: checksum?.hash,
           sha256Lowercase: checksum?.lowercase ?? false,
@@ -139,14 +140,86 @@ _parsePropfindBody(
       throw HttpException('PROPFIND invalid file metadata: $message');
     }
   }
-  if (RegExp(r'<(?!/)[^:>]*:?response\b').allMatches(args.body).length !=
-      RegExp(r'</[^:>]*:?response\s*>').allMatches(args.body).length) {
+
+  // One walk over the tags, by local name: a regular expression per entry
+  // made large listings slow.
+  final body = args.body;
+  var opened = 0;
+  var closed = 0;
+  var inEntry = false;
+  int? checksumStart;
+  for (var lt = body.indexOf('<'); lt >= 0; lt = body.indexOf('<', lt + 1)) {
+    final gt = body.indexOf('>', lt + 1);
+    final end = gt < 0 ? body.length : gt;
+    final closing = body.startsWith('/', lt + 1);
+    var nameStart = lt + (closing ? 2 : 1);
+    var nameEnd = nameStart;
+    var prefixed = false;
+    while (nameEnd < end) {
+      final char = body.codeUnitAt(nameEnd);
+      // Space, line ends, '/' and '<' end a tag name.
+      if (char <= 0x20 || char == 0x2f || char == 0x3c) break;
+      nameEnd++;
+      if (char == 0x3a && !prefixed) {
+        prefixed = true;
+        nameStart = nameEnd;
+      }
+    }
+    final name = body.substring(nameStart, nameEnd);
+    if (gt < 0) {
+      // A cut-off body: an unfinished opening tag still counts.
+      if (!closing && name == 'response') opened++;
+      continue;
+    }
+    final textStart = checksumStart;
+    checksumStart = null;
+    if (!closing) {
+      if (name == 'response') {
+        opened++;
+        if (!inEntry) {
+          inEntry = true;
+          starts.clear();
+          values.clear();
+          collection = false;
+          checksum = null;
+        }
+      } else if (name == 'collection') {
+        collection = true;
+      } else if (name.toLowerCase() == 'checksum') {
+        checksumStart = gt + 1;
+      } else if (name == 'href' ||
+          name == 'getetag' ||
+          name == 'getlastmodified' ||
+          name == 'getcontentlength') {
+        starts.putIfAbsent(name, () => gt + 1);
+      }
+    } else if (name == 'response') {
+      if (body.substring(nameEnd, gt).trim().isEmpty) closed++;
+      if (nameEnd == gt && inEntry) {
+        inEntry = false;
+        addEntry();
+      }
+    } else if (nameEnd == gt) {
+      final start = starts[name];
+      if (start != null) {
+        values[name] ??= _xmlText(body.substring(start, lt));
+      } else if (textStart != null && name.toLowerCase() == 'checksum') {
+        checksum ??= _sha256Checksum(body.substring(textStart, lt));
+      }
+    }
+  }
+  if (opened != closed) {
     throw const HttpException('PROPFIND incomplete response entries');
   }
   return (files: files, rootEtag: rootEtag, folders: folders);
 }
 
 const _listingSep = '\u0000';
+
+@visibleForTesting
+({String files, String folders, String? rootEtag}) parsePropfindTextForTesting(
+  ({String body, String rootPath, bool includeNonSyncable}) args,
+) => _parsePropfindText(args);
 
 /// [_parsePropfindBody] for compute(): the result crosses the isolate boundary
 /// as text, like the local listing. Handing over one object per vault file is a
@@ -252,33 +325,25 @@ String? _xmlValue(String xml, String name) {
     '<[^:>]*:?$name[^>]*>(.*?)</[^:>]*:?$name>',
     dotAll: true,
   ).firstMatch(xml);
-  return match
-      ?.group(1)
-      ?.replaceAll('&quot;', '"')
-      .replaceAll('&amp;', '&')
-      .trim();
+  return match == null ? null : _xmlText(match.group(1)!);
 }
 
-/// Parses the `oc:checksums` PROPFIND block, returning both the hash and
-/// whether its `sha256:` type prefix was stored in lowercase — Nextcloud
-/// Desktop only recognizes the uppercase `SHA256:` type and otherwise refuses
-/// to sync the file, which is what files this app PUT before the header case
-/// fix look like server-side.
-({String hash, bool lowercase})? _xmlSha256Info(String xml) {
-  for (final match in RegExp(
-    r'<[^:>]*:?checksum[^>]*>\s*([^<]+)\s*</[^:>]*:?checksum>',
-    caseSensitive: false,
-  ).allMatches(xml)) {
-    final value = match.group(1)!.trim();
-    if (value.toLowerCase().startsWith('sha256:')) {
-      final colon = value.indexOf(':');
-      return (
-        hash: value.substring(colon + 1).toLowerCase(),
-        lowercase: value.substring(0, colon) == 'sha256',
-      );
-    }
-  }
-  return null;
+String _xmlText(String raw) =>
+    raw.replaceAll('&quot;', '"').replaceAll('&amp;', '&').trim();
+
+/// Parses one `oc:checksum` value, returning both the hash and whether its
+/// `sha256:` type prefix was stored in lowercase — Nextcloud Desktop only
+/// recognizes the uppercase `SHA256:` type and otherwise refuses to sync the
+/// file, which is what files this app PUT before the header case fix look like
+/// server-side.
+({String hash, bool lowercase})? _sha256Checksum(String text) {
+  final value = text.trim();
+  if (!value.toLowerCase().startsWith('sha256:')) return null;
+  final colon = value.indexOf(':');
+  return (
+    hash: value.substring(colon + 1).toLowerCase(),
+    lowercase: value.substring(0, colon) == 'sha256',
+  );
 }
 
 class _RemoteFile {
