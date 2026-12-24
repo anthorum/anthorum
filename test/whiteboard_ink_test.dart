@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/whiteboard_ink.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
@@ -23,16 +24,10 @@ void main() {
   });
   tearDown(() => deleteTempDir(dir));
 
-  const empty = Board(
-    id: 'ink',
-    title: 'Sketch',
-    layout: 'free',
-    cards: [],
-  );
+  const empty = Board(id: 'ink', title: 'Sketch', layout: 'free', cards: []);
 
-  Board saved() => parseBoard(
-    File('${dir.path}/${boardPath(empty.id)}').readAsStringSync(),
-  );
+  Board saved() =>
+      parseBoard(File('${dir.path}/${boardPath(empty.id)}').readAsStringSync());
 
   Future<void> open(
     WidgetTester tester,
@@ -118,8 +113,9 @@ void main() {
       kind: PointerDeviceKind.stylus,
     );
     await pen.moveBy(const Offset(30, 0));
-    final transform = (tester.state(find.byType(Whiteboard)) as dynamic)
-        .transform as TransformationController;
+    final transform =
+        (tester.state(find.byType(Whiteboard)) as dynamic).transform
+            as TransformationController;
     final before = transform.value.clone();
     await draw(tester, const Offset(500, 400), const [
       Offset(40, 0),
@@ -168,6 +164,47 @@ void main() {
       expect(shown(tester).strokes, hasLength(left));
     }
     await tester.pump(const Duration(seconds: 1));
+    await close(tester);
+  });
+
+  testWidgets('the bar: the eraser in one tap, every button with a tooltip', (
+    tester,
+  ) async {
+    await open(tester, empty, size: const Size(360, 800));
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Draw'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final bar = tester.widget<BoardInkBar>(find.byType(BoardInkBar));
+    expect(find.byTooltip('Tool: Pen'), findsOneWidget);
+    expect(find.byTooltip('Colour: Ink'), findsOneWidget);
+    expect(find.byTooltip('Width: Thin'), findsOneWidget);
+    expect(find.byTooltip('Saved pens'), findsOneWidget);
+    expect(find.byTooltip('Stop drawing'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('ink-eraser')));
+    await tester.pump();
+    expect(bar.pen.brush.tool, 'eraser');
+    expect(find.byTooltip('Tool: Eraser'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ink-eraser')));
+    await tester.pump();
+    expect(bar.pen.brush.tool, 'pen');
+
+    // A highlighter with no colour of its own shows its yellow, not the ink.
+    bar.pen.brush = bar.pen.pens[1];
+    bar.onChanged();
+    await tester.pump();
+    final dot = tester.widget<DecoratedBox>(
+      find.byKey(const Key('ink-colour-dot')),
+    );
+    expect(
+      (dot.decoration as BoxDecoration).color,
+      isNot(anthorumColorScheme(Brightness.light).onSurface),
+    );
+    // One row inside a phone's width.
+    expect(tester.getSize(find.byType(BoardInkBar)).width, lessThan(360));
+    expect(tester.getSize(find.byType(BoardInkBar)).height, lessThan(80));
     await close(tester);
   });
 

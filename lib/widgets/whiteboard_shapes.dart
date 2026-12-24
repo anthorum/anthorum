@@ -4,6 +4,8 @@
 /// (`#rrggbb`) and `strokeWidth` (0 is none).
 library;
 
+import 'dart:math' as math;
+
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +18,7 @@ const boardShapes = [
   ('rect', 'Rectangle', Icons.rectangle_outlined),
   ('ellipse', 'Ellipse', Icons.circle_outlined),
   ('triangle', 'Triangle', Icons.change_history),
-  ('diamond', 'Diamond', Icons.diamond_outlined),
+  ('diamond', 'Diamond', Icons.crop_square),
 ];
 
 bool isBoardShape(BoardCard card) {
@@ -61,7 +63,10 @@ class BoardShapeSheet extends StatelessWidget {
       for (final (id, label, icon) in boardShapes)
         ListTile(
           key: ValueKey('board-shape-$id'),
-          leading: Icon(icon),
+          // The icon set's diamond is a gem; a square on its corner is the shape.
+          leading: id == 'diamond'
+              ? Transform.rotate(angle: math.pi / 4, child: Icon(icon))
+              : Icon(icon),
           title: Text(label),
           onTap: () => Navigator.pop(context, id),
         ),
@@ -78,8 +83,8 @@ Path _outline(String shape, Rect r) => switch (shape) {
   'ellipse' => Path()..addOval(r),
   'triangle' =>
     Path()..addPolygon([r.topCenter, r.bottomRight, r.bottomLeft], true),
-  'diamond' => Path()
-    ..addPolygon([
+  'diamond' =>
+    Path()..addPolygon([
       r.topCenter,
       r.centerRight,
       r.bottomCenter,
@@ -89,15 +94,27 @@ Path _outline(String shape, Rect r) => switch (shape) {
 };
 
 class _ShapePainter extends CustomPainter {
-  _ShapePainter(this.shape, this.fill, this.stroke, this.width);
+  _ShapePainter(this.shape, this.fill, this.stroke, this.width, this.box);
 
   final String shape;
   final Color fill, stroke;
   final double width;
 
+  /// Set on a selected shape that leaves its corners empty: its box is drawn,
+  /// so the resize handle sits on a corner one can see.
+  final Color? box;
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = _outline(shape, Offset.zero & size);
+    if (box case final box?) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..color = box
+          ..style = PaintingStyle.stroke,
+      );
+    }
     canvas.drawPath(path, Paint()..color = fill);
     if (width > 0) {
       canvas.drawPath(
@@ -115,7 +132,8 @@ class _ShapePainter extends CustomPainter {
       old.shape != shape ||
       old.fill != fill ||
       old.stroke != stroke ||
-      old.width != width;
+      old.width != width ||
+      old.box != box;
 }
 
 Color? _colour(Object? hex) =>
@@ -131,9 +149,13 @@ class BoardShapeView extends StatelessWidget {
     required this.card,
     required this.fill,
     required this.child,
+    this.selected = false,
   });
 
   final BoardCard card;
+
+  /// Draws the outline in the selection's colour.
+  final bool selected;
 
   /// The card's tint or the selection colour; null is the plain surface.
   final Color? fill;
@@ -143,6 +165,7 @@ class BoardShapeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final width = card.extra['strokeWidth'];
+    final mark = boardSelectionSide(context);
     return Padding(
       // A card's own margin, so arrows and handles sit as on other cards.
       padding: const EdgeInsets.all(kSpace4),
@@ -151,8 +174,15 @@ class BoardShapeView extends StatelessWidget {
         painter: _ShapePainter(
           cardShape(card)!,
           fill ?? scheme.surfaceContainerLow,
-          _colour(card.extra['stroke']) ?? scheme.outline,
-          width is num ? width.toDouble() : 1,
+          selected
+              ? mark.color
+              : _colour(card.extra['stroke']) ?? scheme.outline,
+          selected
+              ? mark.width
+              : width is num
+              ? width.toDouble()
+              : 1,
+          selected && cardShape(card) == 'diamond' ? scheme.outline : null,
         ),
         child: child,
       ),
@@ -167,10 +197,7 @@ Board outlineShapes(Board board, Set<String> ids, String key, Object? value) =>
       cards: [
         for (final c in board.cards)
           if (ids.contains(c.id) && !c.locked && isBoardShape(c))
-            BoardCard.fromJson({
-              ...c.toJson()..remove(key),
-              key: ?value,
-            })
+            BoardCard.fromJson({...c.toJson()..remove(key), key: ?value})
           else
             c,
       ],

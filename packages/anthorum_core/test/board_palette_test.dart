@@ -56,6 +56,34 @@ void main() {
     },
   );
 
+  test('four flat bands asked for three give only colours of the picture', () {
+    const bands = [0xd94f30, 0x2a6f97, 0xf2c14e, 0x4a7c59];
+    final rgba = stripes(80, 20, bands);
+    final colours = paletteFromPixels(rgba, 80, 20, 3);
+    expect(colours, hasLength(3));
+    expect(colours.toSet(), hasLength(3));
+    expect(const [
+      '#d94f30',
+      '#2a6f97',
+      '#f2c14e',
+      '#4a7c59',
+    ], containsAll(colours));
+    // Unequal bands too: the wider colour of a part stands for it.
+    final uneven = stripes(50, 4, [
+      0xd94f30,
+      0xd94f30,
+      0x2a6f97,
+      0xf2c14e,
+      0x4a7c59,
+    ]);
+    expect(const [
+      '#d94f30',
+      '#2a6f97',
+      '#f2c14e',
+      '#4a7c59',
+    ], containsAll(paletteFromPixels(uneven, 50, 4, 2)));
+  });
+
   test('every count the app offers gives that many colours', () {
     final rgba = Uint8List(64 * 64 * 4);
     for (var i = 0; i < 64 * 64; i++) {

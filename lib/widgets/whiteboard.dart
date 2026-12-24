@@ -2889,7 +2889,9 @@ class _WhiteboardState extends State<Whiteboard>
                                       context,
                                     ).colorScheme.secondaryContainer
                                   : cardTint(context, card),
-                              shape: card.extra['focus'] == true
+                              shape: selection.contains(card.id)
+                                  ? selectedCardOutline(context, card)
+                                  : card.extra['focus'] == true
                                   ? familyFocusOutline(context)
                                   : cardOutline(context, card),
                               child: Stack(
@@ -2956,9 +2958,28 @@ class _WhiteboardState extends State<Whiteboard>
                                     ),
                                   // On a small card the handle would cover the
                                   // text, so it waits until the card is chosen.
+                                  if (card.locked)
+                                    Positioned(
+                                      right: kSpace4,
+                                      bottom: kSpace4,
+                                      child: Icon(
+                                        Icons.lock_outline,
+                                        key: ValueKey('lock-${card.id}'),
+                                        size: kIconInline,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                        semanticLabel: 'Locked',
+                                      ),
+                                    ),
+                                  // A diamond leaves its corners empty: its
+                                  // handle shows with its box, when chosen.
                                   if (!card.locked &&
                                       (selection.contains(card.id) ||
-                                          math.min(card.w, card.h) >= 50))
+                                          (math.min(card.w, card.h) >= 50 &&
+                                              !(isBoardShape(card) &&
+                                                  cardShape(card) ==
+                                                      'diamond'))))
                                     Positioned(
                                       right: 0,
                                       bottom: 0,
@@ -2993,6 +3014,22 @@ class _WhiteboardState extends State<Whiteboard>
                               ),
                             ),
                           ),
+                        ),
+                      ),
+                    ),
+                  ),
+                for (final MapEntry(key: group, value: box)
+                    in selectedGroupBoxes(displayBoard, selection).entries)
+                  Positioned.fromRect(
+                    rect: box.shift(const Offset(origin, origin)).inflate(8),
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        key: ValueKey('board-group-$group'),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          borderRadius: BorderRadius.circular(kRadiusMedium),
                         ),
                       ),
                     ),
@@ -3035,6 +3072,7 @@ class _WhiteboardState extends State<Whiteboard>
                 origin: origin,
                 focus: canvasFocus,
                 enabled: family == null && !colors.on,
+                selected: selection.strokes,
                 onChange: change,
                 onClose: () => setState(pen.toggle),
                 child: BoardPictureDrop(
@@ -3065,7 +3103,12 @@ class _WhiteboardState extends State<Whiteboard>
 
   Widget _bracketed(BoardCard card, Widget child) =>
       isBoardShape(card) && child is Card
-      ? BoardShapeView(card: card, fill: child.color, child: child.child!)
+      ? BoardShapeView(
+          card: card,
+          fill: child.color,
+          selected: selection.contains(card.id),
+          child: child.child!,
+        )
       : card.extra['adopted'] == true
       ? CustomPaint(
           key: ValueKey('family-adopted-${card.id}'),
@@ -3244,6 +3287,18 @@ ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
     ),
     _ => null,
   };
+}
+
+/// The outline of a selected card: its own shape with the selection's line.
+ShapeBorder selectedCardOutline(BuildContext context, BoardCard card) {
+  final side = boardSelectionSide(context);
+  final shape = cardOutline(context, card);
+  return shape is OutlinedBorder
+      ? shape.copyWith(side: side)
+      : RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(kRadiusMedium),
+          side: side,
+        );
 }
 
 /// Print and export layouts for a board: the whole board on one page (A4, A3,

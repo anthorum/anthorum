@@ -8,15 +8,15 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - Whiteboard: select several cards (Shift or Ctrl click, a mouse drag over empty board, a long press and Select more, or Select all) and move, delete, duplicate, copy and paste them together. Undo and redo for every change of the board.
-- Whiteboard: one bar for the selection aligns, spreads, sizes, tidies, groups, orders, locks and colours it. Select all takes frames and pen lines too. A mouse drag on empty board moves the board again; hold Shift to draw a selection box.
-- Whiteboard: pen, highlighter and eraser (whole stroke or a part), colours, three widths, dashes, three saved pens, Shift or a long hold for a straight line. A stylus draws while a finger moves the board. Strokes undo and print.
+- Whiteboard: one bar for the selection aligns, spreads, sizes, tidies, groups, orders, locks and colours it. Select all takes frames and pen lines too. A mouse drag on empty board moves the board again; hold Shift to draw a selection box. What is selected has a clear outline, a locked card shows a small lock, and a selected group has one box around it.
+- Whiteboard: pen, highlighter and eraser (whole stroke or a part), colours, three widths, dashes, three saved pens, Shift or a long hold for a straight line. A stylus draws while a finger moves the board. Strokes undo and print. The pen's bar shows the tool, colour and width in use, with the eraser one tap away; a highlighter keeps its colour on a dark board.
 - Whiteboard: shapes (rectangle, ellipse, triangle, diamond) with text inside, the card colours and an outline chosen by hand; arrows start and end at their edge, also in print.
 - Whiteboard: tap a frame's title to rename, colour or delete it (its cards stay), and drag its corner to resize it. A card dropped into a frame joins it and moves with it; one dragged out leaves.
 - Whiteboard: "Image from file" takes several pictures at once and lays them side by side, each in its own proportions. A new Picture menu on the selection makes a picture grey, flips it or crops it; the picture file stays whole. "Tidy by name" and "Tidy by order added" sort the selected cards.
 - Whiteboard: Paste (Ctrl or Cmd+V, or the Paste button) takes a copied picture or copied picture files. On a computer, picture files dragged from another app land where they are dropped, several at once, side by side. One Undo takes them away.
 - Whiteboard: Find on the board, Fit to screen, Zoom to selection and Export as picture (PNG, with pen lines). A board link on its own line in a note shows a small picture that opens the board.
 - Whiteboard: Pick colour (the droplet, next to Draw) reads the colour under a tap from anything on the board, pictures too, shows its hex value and keeps it in the board's palette (newest first, at most 24, saved with the board). A palette colour can be copied, given to the selection or the pen, or removed.
-- Whiteboard: Picture > Palette… makes 3, 4, 5, 6 or 8 colours from a picture and adds them to the board's palette or puts them on the board as a row of colour cards with their hex values.
+- Whiteboard: Picture > Palette… makes 3, 4, 5, 6 or 8 colours from a picture and adds them to the board's palette or puts them on the board as a row of colour cards with their hex values. Each is a colour the picture really has.
 
 ## 0.49.1+235
 

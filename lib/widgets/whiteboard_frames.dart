@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'constants.dart';
 import 'snack.dart';
+import 'whiteboard_selection.dart';
 
 /// The colours a frame can have, stored as `#rrggbb` like a card's.
 const frameColours = {
@@ -211,7 +212,10 @@ class BoardFrameView extends StatelessWidget {
     );
   }
 
-  Future<void> _menu(BuildContext context, Offset at) async {
+  /// Opens the menu under the title [context] draws, which stays readable.
+  Future<void> _menu(BuildContext context) async {
+    final title = context.findRenderObject()! as RenderBox;
+    final at = title.localToGlobal(title.size.bottomLeft(Offset.zero));
     final choice = await _pick(context, at, const [
       PopupMenuItem(value: 'rename', child: Text('Rename frame')),
       PopupMenuItem(value: 'colour', child: Text('Frame colour')),
@@ -258,13 +262,17 @@ class BoardFrameView extends StatelessWidget {
     final colour = _colourOf(frame);
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(
-          color: selected ? scheme.primary : colour ?? scheme.outline,
-        ),
+        border: Border.all(color: colour ?? scheme.outline),
         color: (colour ?? scheme.surfaceContainerHighest).withValues(
           alpha: colour == null ? 0.3 : 0.16,
         ),
       ),
+      // Over the frame's own line, so nothing in it moves.
+      foregroundDecoration: selected
+          ? BoxDecoration(
+              border: Border.fromBorderSide(boardSelectionSide(context)),
+            )
+          : null,
       child: Stack(
         children: [
           Align(
@@ -272,16 +280,18 @@ class BoardFrameView extends StatelessWidget {
             child: Semantics(
               button: true,
               label: 'Frame ${frame.title}',
-              child: GestureDetector(
-                key: ValueKey('frame-${frame.id}'),
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => _menu(context, d.globalPosition),
-                onPanStart: (_) => onDragStart(),
-                onPanUpdate: (d) => onDragUpdate(d.delta / scale()),
-                onPanEnd: (_) => onDragEnd(),
-                child: Padding(
-                  padding: const EdgeInsets.all(kSpace8),
-                  child: Text(frame.title),
+              child: Builder(
+                builder: (title) => GestureDetector(
+                  key: ValueKey('frame-${frame.id}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _menu(title),
+                  onPanStart: (_) => onDragStart(),
+                  onPanUpdate: (d) => onDragUpdate(d.delta / scale()),
+                  onPanEnd: (_) => onDragEnd(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(kSpace8),
+                    child: Text(frame.title),
+                  ),
                 ),
               ),
             ),

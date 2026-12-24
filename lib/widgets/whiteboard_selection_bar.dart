@@ -312,7 +312,7 @@ class BoardSelectionBar extends StatelessWidget {
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= _wideBar;
             final [more, ...edit] = boardSelectionActions(host);
-            return Card(
+            return BoardBar(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -368,6 +368,8 @@ class BoardSelectionBar extends StatelessWidget {
       key: key,
       tooltip: action.tooltip,
       icon: Icon(icon),
+      // Below its button, which stays in sight.
+      position: PopupMenuPosition.under,
       onSelected: (entry) => entry.onPressed?.call(),
       itemBuilder: (_) => [
         for (final entry in action.menu)

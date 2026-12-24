@@ -104,6 +104,50 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   });
 
+  testWidgets('selected: a primary outline; locked: a lock; a group: one box', (
+    tester,
+  ) async {
+    final state = await pump(
+      tester,
+      board: three.setLocked({'c'}, true).groupItems({'a', 'b'}),
+    );
+    final primary = anthorumColorScheme(Brightness.light).primary;
+    BorderSide? side(String id) {
+      final shape = tester
+          .widget<Card>(
+            find.descendant(of: card(id), matching: find.byType(Card)),
+          )
+          .shape;
+      return shape is OutlinedBorder ? shape.side : null;
+    }
+
+    expect(side('a')?.color, isNot(primary));
+    expect(find.byKey(const ValueKey('lock-c')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lock-a')), findsNothing);
+    expect(find.byKey(const ValueKey('resize-c')), findsNothing);
+
+    // One of a group selects both, with one box around them.
+    await tester.tap(card('a'));
+    await tester.pump();
+    expect(side('a'), BorderSide(color: primary, width: 2));
+    expect(side('b'), BorderSide(color: primary, width: 2));
+    final group = (state.board as Board).cards.first.group;
+    final box = tester.getRect(find.byKey(ValueKey('board-group-$group')));
+    expect(box.contains(tester.getRect(card('a')).topLeft), isTrue);
+    expect(box.contains(tester.getRect(card('b')).bottomRight), isTrue);
+
+    // A menu of the bar opens under its button.
+    state.selection.bar = true;
+    await tester.pump();
+    final button = tester.getRect(key('align'));
+    await tester.tap(key('align'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(key('align-left')).top,
+      greaterThanOrEqualTo(button.bottom),
+    );
+  });
+
   testWidgets('a mouse drag moves the board, Shift drag draws a box', (
     tester,
   ) async {

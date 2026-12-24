@@ -4,6 +4,33 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
+import 'constants.dart';
+
+/// The surface of a bar that floats over a board (selection, pen, find): it
+/// stands out from a light and a dark board alike.
+class BoardBar extends StatelessWidget {
+  const BoardBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: kElevation2,
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(kRadiusMedium),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The outline of a selected card, shape, frame or stroke.
+BorderSide boardSelectionSide(BuildContext context) =>
+    BorderSide(color: Theme.of(context).colorScheme.primary, width: 2);
 
 /// What is selected on a board: any number of cards, strokes and frames, or
 /// one link.

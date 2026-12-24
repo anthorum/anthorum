@@ -67,7 +67,8 @@ List<String> _colours(Iterable<Object?> values) {
 }
 
 /// The [count] colours that say most about a picture of [width] by [height]
-/// pixels, given as [rgba] bytes: median cut, the colour covering most of the
+/// pixels, given as [rgba] bytes: median cut, then the commonest colour of
+/// each part (a colour the picture has), the part covering most of the
 /// picture first. Fully transparent pixels do not count, and a large picture
 /// is read at about 20,000 evenly spread pixels. A picture with fewer
 /// different colours than [count] gives fewer.
@@ -160,14 +161,27 @@ class _Box {
     return [_Box(sorted.sublist(0, cut)), _Box(sorted.sublist(cut))];
   }
 
+  /// A colour the picture has: the commonest here, counted with five bits
+  /// for each of red, green and blue, as the mean of the pixels counted
+  /// together. The mean of the whole box could be a colour between two.
   String get colour {
+    int bucket(int p) => p & 0xf8f8f8;
+    final counts = <int, int>{};
+    var most = bucket(pixels.first);
+    for (final p in pixels) {
+      final n = counts[bucket(p)] = (counts[bucket(p)] ?? 0) + 1;
+      if (n > counts[most]! || (n == counts[most] && bucket(p) < most)) {
+        most = bucket(p);
+      }
+    }
     var r = 0, g = 0, b = 0;
     for (final p in pixels) {
+      if (bucket(p) != most) continue;
       r += p >> 16 & 255;
       g += p >> 8 & 255;
       b += p & 255;
     }
-    final n = pixels.length;
+    final n = counts[most]!;
     final rgb = (r / n).round() << 16 | (g / n).round() << 8 | (b / n).round();
     return '#${rgb.toRadixString(16).padLeft(6, '0')}';
   }
