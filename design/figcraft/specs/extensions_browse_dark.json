@@ -55,6 +55,16 @@
      ]
     },
     {
+     "t": "tile",
+     "name": "Save from the web",
+     "lead": "language_outlined",
+     "title": "Save from the web",
+     "sub": "Keep the whole text of a web page",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
      "t": "section",
      "v": "Learning"
     },

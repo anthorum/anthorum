@@ -14,5 +14,7 @@ settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
 settings_maintenance_dark.json	stale
 settings_maintenance_light.json	stale
+sync_dashboard_paired_cloud_dark.json	stale
+sync_dashboard_paired_cloud_light.json	stale
 w64_family_life_lines_dark.json	stale
 w64_family_life_lines_light.json	stale

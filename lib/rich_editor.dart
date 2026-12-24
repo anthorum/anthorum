@@ -31,6 +31,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';
+import 'live/live_text.dart' show movedValue;
 import 'table/to_table_sheet.dart';
 import 'processing_jobs.dart';
 import 'widgets/failed_article_row.dart';

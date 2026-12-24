@@ -15,6 +15,7 @@ const optionalBuiltInExtensions = {
   'family': 'Family tree',
   'research': 'Research',
   'flashcards': 'Flashcards',
+  'web': 'Save from the web',
   'ai': 'AI helpers',
   'dev': 'Developer',
 };
@@ -27,6 +28,7 @@ const builtInExtensionSummaries = {
   'family': 'Family tree views on people',
   'research': 'Papers, citations, articles, PDF builds',
   'flashcards': 'Learn words and facts, spaced over days',
+  'web': 'Keep the whole text of a web page',
   'ai': 'Fill info, suggestions, transcription, OCR',
   'dev': 'GitHub sources, repo maps, agent memory',
 };
