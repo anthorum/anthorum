@@ -15,6 +15,7 @@ Presses every button of the app in this folder (settings: button_walk.json).
   dart run button_walk report <out-dir>           write the report again
 
   --minutes 10            stop after that time (then the run is not full)
+  --shots                 a picture and measurements of every new page
   --repeats               press known buttons (a tab) on every page again
   --against <out-dir>     say what is new since that run
   --pages A,B --from <out-dir>   only these page classes of an earlier run
@@ -32,7 +33,7 @@ Future<void> main(List<String> arguments) async {
   final options = <String, List<String>>{};
   for (var i = 0; i < arguments.length; i++) {
     final word = arguments[i];
-    if (const {'--repeats', '--rest'}.contains(word)) {
+    if (const {'--repeats', '--rest', '--shots'}.contains(word)) {
       options[word] = [];
     } else if (word.startsWith('--')) {
       if (++i == arguments.length) _stop('$word needs a value');
@@ -43,7 +44,7 @@ Future<void> main(List<String> arguments) async {
   }
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
-    '--apk', '--put-back', '--rest',
+    '--apk', '--put-back', '--rest', '--shots',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -132,6 +133,7 @@ Map<String, Object?> _config(
     if (options['--minutes'] case [..., final value])
       'minutes': num.tryParse(value) ?? _stop('--minutes $value'),
     'repeats': options.containsKey('--repeats'),
+    'shots': options.containsKey('--shots'),
     'starts': ?starts,
     'finished': ?finished,
     'pageClasses': _pageClasses(settings).toList(),
@@ -149,6 +151,8 @@ Future<void> _withoutPhone(
   out.createSync(recursive: true);
   final results = File('${out.path}/results.jsonl');
   if (results.existsSync()) results.deleteSync();
+  final shots = Directory('${out.path}/shots');
+  if (shots.existsSync()) shots.deleteSync(recursive: true);
   final log = File('${out.path}/flutter.log')..writeAsStringSync('');
   for (var start = 0; start < _maxStarts; start++) {
     final before = readEvents(results).length;

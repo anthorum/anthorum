@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'results.dart';
+import 'shots.dart';
 import 'walk.dart';
 
 /// The folder of a run without a phone, from `dart run button_walk test`; null
@@ -34,7 +36,24 @@ Future<Map<String, Object?>> walkIn(
   final minutes = config['minutes'] as num?;
   app.pageClasses = {...?(config['pageClasses'] as List?)?.cast<String>()};
   app.words = {...?(config['words'] as List?)?.cast<String>()};
+  // Written through at once: the last line survives a crash of the app.
+  void write(String line) => sink
+    ..writeStringSync('$line\n')
+    ..flushSync();
+  final banner = WidgetsApp.debugAllowBannerOverride;
   try {
+    Shots? shots;
+    if (config['shots'] == true) {
+      shots = Shots(
+        tester,
+        Directory('${box.path}/shots'),
+        pageClasses: app.pageClasses,
+        log: write,
+      );
+      WidgetsApp.debugAllowBannerOverride = false;
+      // Before the app is laid out, so that no button moves later.
+      await shots.loadFonts();
+    }
     return await ButtonWalk(
       tester,
       app,
@@ -55,13 +74,12 @@ Future<Map<String, Object?>> walkIn(
               (step[0] as String, Press.values.byName(step[1] as String)),
           ],
       ],
-      // Written through at once: the last line survives a crash of the app.
-      log: (line) => sink
-        ..writeStringSync('$line\n')
-        ..flushSync(),
+      log: write,
+      onPage: shots?.take,
     ).run();
   } finally {
     sink.closeSync();
+    WidgetsApp.debugAllowBannerOverride = banner;
     semantics.dispose();
     tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
   }
