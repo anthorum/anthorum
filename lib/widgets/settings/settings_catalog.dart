@@ -131,6 +131,22 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     extension: 'dev',
   ),
   SettingsSearchEntry(
+    title: 'Books and PDFs',
+    keywords: 'epub fb2 mobi azw3 pdf import convert reflow ebook',
+    path: 'Extensions › Books and PDFs',
+    routeName: '$kSettingsRoute/page',
+    builder: _books,
+    extension: 'books',
+  ),
+  SettingsSearchEntry(
+    title: 'Book highlights',
+    keywords: 'kindle clippings koreader readwise import books quotes',
+    path: 'Extensions › Book highlights',
+    routeName: '$kSettingsRoute/page',
+    builder: _highlights,
+    extension: 'highlights',
+  ),
+  SettingsSearchEntry(
     title: 'Servers',
     keywords: 'connections worker status ai',
     path: 'AI › Servers',
@@ -188,11 +204,15 @@ Widget _extensions(
   workspace: s.workspace,
   onUpdateModule: s.onUpdateModule,
   onInstallPack: s.onInstallPack,
+  onImportHighlights: s.onImportHighlights,
+  onImportBook: s.onImportBook,
 );
 Widget _extensionPage(SettingsSheet s, String id) => ExtensionsPage(
   workspace: s.workspace,
   onUpdateModule: s.onUpdateModule,
   onInstallPack: s.onInstallPack,
+  onImportHighlights: s.onImportHighlights,
+  onImportBook: s.onImportBook,
   only: id,
 );
 Widget _olt(
@@ -200,6 +220,16 @@ Widget _olt(
   ValueChanged<String>? onPaperChanged,
   ValueChanged<ThemeMode>? onThemeChanged,
 }) => _extensionPage(s, 'olt');
+Widget _books(
+  SettingsSheet s, {
+  ValueChanged<String>? onPaperChanged,
+  ValueChanged<ThemeMode>? onThemeChanged,
+}) => _extensionPage(s, 'books');
+Widget _highlights(
+  SettingsSheet s, {
+  ValueChanged<String>? onPaperChanged,
+  ValueChanged<ThemeMode>? onThemeChanged,
+}) => _extensionPage(s, 'highlights');
 Widget _news(
   SettingsSheet s, {
   ValueChanged<String>? onPaperChanged,

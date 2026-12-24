@@ -51,6 +51,7 @@ Positions are in points from the top left, y downwards.
 | `nodes` | `id`, `x`, `y`, `w`, `h` | `title`, `body`, `color` (`"#RRGGBB"`), `shape`, `outline`, `rows`, `sections` |
 | `edges` | `from`, `to` (node ids) | `label`, `head`, `tail`, `style`, `via`, `label-at` |
 | `frames` | `id`, `x`, `y`, `w`, `h` | `title` |
+| `strokes` | `x`, `y`, `w`, `h`, `points` (`[x, y]`), `width`, `color`, `highlight`, `dash` | |
 
 - `shape`: `card` (default), `record` (a title and `rows`, with a line above
   each row index in `sections`), `person`, `text` (no border) or `point`

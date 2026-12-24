@@ -1,0 +1,600 @@
+/// Pen, highlighter and eraser of a whiteboard (WB.5). A stylus always draws;
+/// a finger or the mouse draws while the pen tool is on.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perfect_freehand/perfect_freehand.dart';
+
+import 'app_icons.dart';
+import 'constants.dart';
+
+/// What the pen does now. [level] is one of [widths].
+class InkBrush {
+  const InkBrush({this.tool = 'pen', this.level = 2, this.color, this.dash = false});
+
+  factory InkBrush.fromJson(Map<String, Object?> json) => InkBrush(
+    tool: json['tool'] as String? ?? 'pen',
+    level: json['level'] as int? ?? 2,
+    color: json['color'] as String?,
+    dash: json['dash'] == true,
+  );
+
+  /// `pen`, `highlighter`, `eraser` (whole strokes) or `cut` (part of one).
+  final String tool;
+  final int level;
+
+  /// `#rrggbb`; null is the theme's own ink (yellow for the highlighter).
+  final String? color;
+  final bool dash;
+
+  static const widths = {2: 'Thin', 4: 'Medium', 8: 'Thick'};
+  static const tools = {
+    'pen': ('Pen', AppIcons.edit),
+    'highlighter': ('Highlighter', Icons.border_color),
+    'eraser': ('Eraser', Icons.auto_fix_normal),
+    'cut': ('Erase part of a stroke', Icons.content_cut),
+  };
+  static const colors = <String?, String>{
+    null: 'Ink',
+    '#d32f2f': 'Red',
+    '#ef6c00': 'Orange',
+    '#fbc02d': 'Yellow',
+    '#2e7d32': 'Green',
+    '#1976d2': 'Blue',
+    '#7b1fa2': 'Purple',
+  };
+
+  bool get erases => tool == 'eraser' || tool == 'cut';
+
+  /// The width of a stroke in board units.
+  int get width => tool == 'highlighter' ? level * 6 : level;
+
+  String get label => [
+    tools[tool]?.$1 ?? tool,
+    colors[color] ?? color,
+    widths[level] ?? '$level',
+    if (dash) 'dashed',
+  ].join(', ');
+
+  InkBrush copyWith({
+    String? tool,
+    int? level,
+    String? Function()? color,
+    bool? dash,
+  }) => InkBrush(
+    tool: tool ?? this.tool,
+    level: level ?? this.level,
+    color: color == null ? this.color : color(),
+    dash: dash ?? this.dash,
+  );
+
+  Map<String, Object?> toJson() => {
+    'tool': tool,
+    'level': level,
+    if (color != null) 'color': color,
+    if (dash) 'dash': true,
+  };
+}
+
+/// The pen of one open board: on or off, its brush and three saved pens.
+class BoardPen {
+  BoardPen(Map<String, String> prefs, [this.onPrefs]) {
+    try {
+      final saved = jsonDecode(prefs[_key] ?? '') as List;
+      for (var i = 0; i < pens.length && i < saved.length; i++) {
+        pens[i] = InkBrush.fromJson((saved[i] as Map).cast<String, Object?>());
+      }
+    } on Object {
+      // No or unreadable saved pens: the three defaults.
+    }
+    brush = pens.first;
+  }
+
+  static const _key = 'board.ink.pens';
+
+  final ValueChanged<Map<String, String>>? onPrefs;
+  final pens = [
+    const InkBrush(),
+    const InkBrush(tool: 'highlighter', level: 4),
+    const InkBrush(level: 4, color: '#d32f2f'),
+  ];
+  late InkBrush brush;
+  bool on = false;
+
+  /// Once a stylus was used, a finger moves the board instead of drawing.
+  bool stylusSeen = false;
+
+  void toggle() => on = !on;
+
+  void save(int slot) {
+    pens[slot] = brush;
+    onPrefs?.call({
+      _key: jsonEncode([for (final pen in pens) pen.toJson()]),
+    });
+  }
+}
+
+Color? _parse(String? hex) =>
+    hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)
+    ? null
+    : Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
+
+/// Draws the strokes over [child] (the board's viewer), takes the pointers
+/// that draw and shows the pen's bar.
+class BoardInkSurface extends StatefulWidget {
+  const BoardInkSurface({
+    super.key,
+    required this.pen,
+    required this.board,
+    required this.transform,
+    required this.origin,
+    required this.onChange,
+    required this.onClose,
+    required this.child,
+    this.focus,
+    this.enabled = true,
+  });
+
+  final BoardPen pen;
+  final Board board;
+  final TransformationController transform;
+
+  /// Where the board's zero lies on the viewer's canvas, on both axes.
+  final double origin;
+  final ValueChanged<Board> onChange;
+  final VoidCallback onClose;
+  final FocusNode? focus;
+
+  /// False on a generated board: strokes show, nothing draws.
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<BoardInkSurface> createState() => _BoardInkSurfaceState();
+}
+
+class _BoardInkSurfaceState extends State<BoardInkSurface> {
+  static const _hold = Duration(milliseconds: 600);
+
+  int? _pointer;
+  InkBrush _brush = const InkBrush();
+  final _points = <InkPoint>[];
+  bool _straight = false;
+
+  /// The board while the eraser is down: one step to undo when it lifts.
+  Board? _erased;
+  Offset _last = Offset.zero, _rest = Offset.zero;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Offset _scene(Offset local) =>
+      widget.transform.toScene(local) - Offset(widget.origin, widget.origin);
+
+  double get _scale => widget.transform.value.getMaxScaleOnAxis();
+
+  bool _accepts(PointerDownEvent e) {
+    if (!widget.enabled || _pointer != null) return false;
+    return switch (e.kind) {
+      PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => true,
+      PointerDeviceKind.mouse =>
+        widget.pen.on && e.buttons == kPrimaryButton,
+      PointerDeviceKind.touch => widget.pen.on && !widget.pen.stylusSeen,
+      _ => false,
+    };
+  }
+
+  InkPoint _point(PointerEvent e) {
+    final at = _scene(e.localPosition);
+    final stylus =
+        e.kind == PointerDeviceKind.stylus && e.pressureMax > e.pressureMin;
+    final pressure = stylus
+        ? ((e.pressure - e.pressureMin) / (e.pressureMax - e.pressureMin))
+              .clamp(0.0, 1.0)
+        : 0.5;
+    num round(double v) => (v * 100).round() / 100;
+    return InkPoint(round(at.dx), round(at.dy), round(pressure));
+  }
+
+  void _down(PointerDownEvent e) {
+    widget.focus?.requestFocus();
+    _pointer = e.pointer;
+    var brush = widget.pen.brush;
+    if (e.kind == PointerDeviceKind.stylus ||
+        e.kind == PointerDeviceKind.invertedStylus) {
+      widget.pen.stylusSeen = true;
+    }
+    if (e.kind == PointerDeviceKind.invertedStylus && !brush.erases) {
+      brush = brush.copyWith(tool: 'eraser');
+    }
+    _brush = brush;
+    _straight = false;
+    _last = _rest = e.localPosition;
+    setState(() {
+      if (brush.erases) {
+        _erased = widget.board;
+        _erase(e.localPosition, e.localPosition);
+      } else {
+        _points
+          ..clear()
+          ..add(_point(e));
+        _startHold();
+      }
+    });
+  }
+
+  void _startHold() {
+    _timer?.cancel();
+    _timer = Timer(_hold, () {
+      if (_points.length > 1) setState(_straighten);
+    });
+  }
+
+  void _straighten() {
+    _straight = true;
+    _points.removeRange(1, _points.length - 1);
+  }
+
+  void _event(PointerEvent e) {
+    if (e.pointer != _pointer) return;
+    if (e is PointerMoveEvent) {
+      setState(() {
+        if (_brush.erases) {
+          _erase(_last, e.localPosition);
+        } else {
+          final point = _point(e);
+          if (_straight && _points.length > 1) _points.removeLast();
+          _points.add(point);
+          if (HardwareKeyboard.instance.isShiftPressed && !_straight) {
+            _straighten();
+          }
+          // A pointer that rests makes the line straight.
+          if (!_straight && (e.localPosition - _rest).distance > 4) {
+            _rest = e.localPosition;
+            _startHold();
+          }
+        }
+        _last = e.localPosition;
+      });
+    } else if (e is PointerUpEvent) {
+      _finish();
+    } else if (e is PointerCancelEvent) {
+      setState(_reset);
+    }
+  }
+
+  void _erase(Offset from, Offset to) {
+    final radius = _brush.level * 4 / _scale;
+    final a = _scene(from), b = _scene(to);
+    final steps = math.max(1, ((b - a).distance * 2 / radius).ceil());
+    var next = _erased!;
+    for (var i = 0; i <= steps; i++) {
+      final at = Offset.lerp(a, b, i / steps)!;
+      if (_brush.tool == 'cut') {
+        next = next.eraseInk(at.dx, at.dy, radius);
+        continue;
+      }
+      for (final stroke in next.strokes) {
+        final touched = next.eraseInk(at.dx, at.dy, radius, ids: {stroke.id});
+        if (!identical(touched, next)) next = next.removeStroke(stroke.id);
+      }
+    }
+    _erased = next;
+  }
+
+  void _finish() {
+    final board = widget.board;
+    Board? next;
+    if (_brush.erases) {
+      if (!identical(_erased!.strokes, board.strokes)) {
+        next = board.copyWith(strokes: _erased!.strokes, schema: 2);
+      }
+    } else if (_points.isNotEmpty) {
+      // A copy: thinPoints hands a short list back as it is, and it is cleared.
+      final points = thinPoints(List.of(_points), tolerance: 0.5 / _scale);
+      next = board.addStroke(_stroke(points));
+    }
+    setState(_reset);
+    if (next != null) widget.onChange(next);
+  }
+
+  void _reset() {
+    _timer?.cancel();
+    _pointer = null;
+    _erased = null;
+    _points.clear();
+  }
+
+  BoardStroke _stroke(List<InkPoint> points) => BoardStroke(
+    id: 'ink-${DateTime.now().microsecondsSinceEpoch}',
+    tool: _brush.tool,
+    color: _brush.color,
+    width: _brush.width,
+    dash: _brush.dash,
+    points: points,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final strokes = [
+      ...(_erased ?? widget.board).strokes,
+      if (_points.isNotEmpty) _stroke(List.of(_points)),
+    ];
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RawGestureDetector(
+          behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
+          gestures: {
+            _InkRecognizer:
+                GestureRecognizerFactoryWithHandlers<_InkRecognizer>(
+                  _InkRecognizer.new,
+                  (recognizer) => recognizer
+                    ..accepts = _accepts
+                    ..onDown = _down
+                    ..onEvent = _event,
+                ),
+          },
+          child: widget.child,
+        ),
+        if (strokes.isNotEmpty)
+          IgnorePointer(
+            child: ClipRect(
+              child: CustomPaint(
+                key: const Key('board-ink'),
+                painter: _InkPainter(
+                  strokes,
+                  widget.transform,
+                  widget.origin,
+                  Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        if (widget.pen.on && widget.enabled)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: BoardInkBar(
+              pen: widget.pen,
+              onChanged: () => setState(() {}),
+              onClose: widget.onClose,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Wins its pointer at once, so nothing under it moves while it draws. Other
+/// pointers stay with the board: a finger pans while a stylus draws.
+class _InkRecognizer extends OneSequenceGestureRecognizer {
+  late bool Function(PointerDownEvent) accepts;
+  late void Function(PointerDownEvent) onDown;
+  late void Function(PointerEvent) onEvent;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      accepts(event) && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+    onDown(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is! PointerDownEvent) onEvent(event);
+    stopTrackingIfPointerNoLongerDown(event);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'board ink';
+}
+
+/// One row: what the pen is, its colour, its width, the saved pens.
+class BoardInkBar extends StatelessWidget {
+  const BoardInkBar({
+    super.key,
+    required this.pen,
+    required this.onChanged,
+    required this.onClose,
+  });
+
+  final BoardPen pen;
+  final VoidCallback onChanged, onClose;
+
+  void _set(InkBrush brush) {
+    pen.brush = brush;
+    onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final brush = pen.brush;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.all(kSpace8),
+      // A tap on the bar itself is not a tap on the empty board.
+      child: GestureDetector(
+        onTap: () {},
+        excludeFromSemantics: true,
+        child: Card(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PopupMenuButton<String>(
+                key: const Key('ink-tool'),
+                tooltip: 'Pen, highlighter or eraser',
+                icon: Icon(InkBrush.tools[brush.tool]?.$2 ?? AppIcons.edit),
+                onSelected: (tool) => _set(brush.copyWith(tool: tool)),
+                itemBuilder: (_) => [
+                  for (final MapEntry(key: id, value: (name, _))
+                      in InkBrush.tools.entries)
+                    CheckedPopupMenuItem(
+                      value: id,
+                      checked: brush.tool == id,
+                      child: Text(name),
+                    ),
+                ],
+              ),
+              PopupMenuButton<String>(
+                key: const Key('ink-colour'),
+                tooltip: 'Colour',
+                icon: Icon(Icons.circle, color: _parse(brush.color) ?? ink),
+                // An empty value stands for the theme's ink.
+                onSelected: (hex) => _set(
+                  brush.copyWith(color: () => hex.isEmpty ? null : hex),
+                ),
+                itemBuilder: (_) => [
+                  for (final MapEntry(key: hex, value: name)
+                      in InkBrush.colors.entries)
+                    CheckedPopupMenuItem(
+                      value: hex ?? '',
+                      checked: brush.color == hex,
+                      child: Text(name),
+                    ),
+                ],
+              ),
+              PopupMenuButton<int>(
+                key: const Key('ink-width'),
+                tooltip: 'Width and dashes',
+                icon: const Icon(Icons.line_weight),
+                // Zero is the dashed line's switch.
+                onSelected: (level) => _set(
+                  level == 0
+                      ? brush.copyWith(dash: !brush.dash)
+                      : brush.copyWith(level: level),
+                ),
+                itemBuilder: (_) => [
+                  for (final MapEntry(key: level, value: name)
+                      in InkBrush.widths.entries)
+                    CheckedPopupMenuItem(
+                      value: level,
+                      checked: brush.level == level,
+                      child: Text(name),
+                    ),
+                  const PopupMenuDivider(),
+                  CheckedPopupMenuItem(
+                    value: 0,
+                    checked: brush.dash,
+                    child: const Text('Dashed line'),
+                  ),
+                ],
+              ),
+              PopupMenuButton<int>(
+                key: const Key('ink-pens'),
+                tooltip: 'Saved pens',
+                icon: const Icon(Icons.bookmarks_outlined),
+                // Below zero: keep the brush as that pen.
+                onSelected: (i) {
+                  if (i < 0) {
+                    pen.save(-i - 1);
+                    onChanged();
+                  } else {
+                    _set(pen.pens[i]);
+                  }
+                },
+                itemBuilder: (_) => [
+                  for (var i = 0; i < pen.pens.length; i++)
+                    PopupMenuItem(
+                      value: i,
+                      child: Text('${i + 1}. ${pen.pens[i].label}'),
+                    ),
+                  const PopupMenuDivider(),
+                  for (var i = 0; i < pen.pens.length; i++)
+                    PopupMenuItem(
+                      value: -i - 1,
+                      child: Text('Save as pen ${i + 1}'),
+                    ),
+                ],
+              ),
+              IconButton(
+                key: const Key('ink-close'),
+                tooltip: 'Stop drawing',
+                onPressed: onClose,
+                icon: const Icon(AppIcons.close),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InkPainter extends CustomPainter {
+  _InkPainter(this.strokes, this.transform, this.origin, this.ink)
+    : super(repaint: transform);
+
+  final List<BoardStroke> strokes;
+  final TransformationController transform;
+  final double origin;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.transform(transform.value.storage);
+    canvas.translate(origin, origin);
+    for (final stroke in strokes) {
+      if (stroke.points.isEmpty) continue;
+      final highlight = stroke.tool == 'highlighter';
+      var color =
+          _parse(stroke.color) ??
+          (highlight ? _parse('#fbc02d')! : ink);
+      if (highlight) color = color.withValues(alpha: 0.35);
+      final width = stroke.width.toDouble();
+      final paint = Paint()..color = color;
+      if (stroke.dash) {
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeCap = StrokeCap.round;
+        final line = Path()
+          ..addPolygon([
+            for (final p in stroke.points)
+              Offset(p.x.toDouble(), p.y.toDouble()),
+          ], false);
+        for (final metric in line.computeMetrics()) {
+          for (var at = 0.0; at < metric.length; at += width * 5) {
+            canvas.drawPath(metric.extractPath(at, at + width * 3), paint);
+          }
+        }
+        continue;
+      }
+      final outline = getStroke(
+        [
+          for (final p in stroke.points)
+            PointVector(p.x.toDouble(), p.y.toDouble(), p.pressure.toDouble()),
+        ],
+        options: StrokeOptions(
+          size: width,
+          thinning: highlight ? 0 : 0.5,
+          streamline: 0.3,
+          simulatePressure: false,
+          isComplete: true,
+        ),
+      );
+      canvas.drawPath(Path()..addPolygon(outline, true), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _InkPainter oldDelegate) => true;
+}

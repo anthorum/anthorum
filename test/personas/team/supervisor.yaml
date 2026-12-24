@@ -12,8 +12,8 @@ run: lens
 runs_on: [phone, desktop]
 personas: [student_full]
 checks:
-  - {id: SV-READ, check: "a thesis document or article reads as a document: title, headings and page flow visible, no editor clutter in reading mode"}
-  - {id: SV-SOURCE, check: "citations and references are visible and lead to their source"}
-  - {id: SV-COMMENT, check: "a reader can find how to leave a comment or note on a passage without learning the app"}
-  - {id: SV-EXPORT, check: "export or share as PDF is easy to find from the document"}
-  - {id: SV-CLUTTER, check: "no lab, developer or family menus on the reading path"}
+  - {id: SV-READ, check: "only when the page shows a thesis document or article to read: it reads as a document with title, headings and page flow. Broken: markup, code signs or editing tools stand where the reader expects finished text"}
+  - {id: SV-SOURCE, check: "only when the text of a thesis or article states a fact from elsewhere: a citation is visible and leads to its source. Broken: the claim has no mark, or no reference to follow"}
+  - {id: SV-COMMENT, check: "only when the page shows a student's work for someone else to review: a visible control lets them comment. Broken: nothing on the screen says comment, note or feedback"}
+  - {id: SV-EXPORT, check: "only when the page is a whole thesis document or article: export or share as PDF is easy to find. Broken: no button or menu on the screen could lead to it. Other pages do not count"}
+  - {id: SV-CLUTTER, check: "only when the page is for reading a document: no lab, developer or family menus are on it. Broken: an entry to tools that have nothing to do with reading"}

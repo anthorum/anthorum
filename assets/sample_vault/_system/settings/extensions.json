@@ -1,6 +1,7 @@
 {
   "enabled": {
     "family": true,
+    "flashcards": true,
     "research": true
   },
   "inferred": 1

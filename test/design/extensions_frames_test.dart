@@ -58,7 +58,7 @@ void main() {
   ]) {
     for (final brightness in Brightness.values) {
       testWidgets('$frame ${brightness.name} frame', (tester) async {
-        // Tall: the list shows seven extensions and a pack (CX.2).
+        // Tall: the list shows nine extensions and a pack (CX.2).
         tester.view.physicalSize = const Size(360, 1400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -191,7 +191,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets('extensions_browse ${brightness.name} frame', (tester) async {
-      tester.view.physicalSize = const Size(360, 1100);
+      tester.view.physicalSize = const Size(360, 1300);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final (root, workspace) = await openWorkspace(tester);

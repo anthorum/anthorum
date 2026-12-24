@@ -72,13 +72,25 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 
 `--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request.
 
+`agents:sonnet` is for an agent that runs the command and has helpers of its own: the questions are written into a folder (`REVIEW_DESK`), one `<id>.md` with its picture and its rules file, and the run ends as "waiting". Give each helper about 20 ids, never both pages of a trial pair, and let it write `<id>.json`; the same command then picks the answers up (`daily <folder> --again` for a day). With `--questions 40` a page is one request.
+
+`--model` takes a list, cheapest first: `--model ollama:gemma4:12b,claude:sonnet`. Each question goes to the first model of the list that the trial trusts for it; a question nobody is trusted for is not asked, and counted. Without a `trial.json` everything goes to the first. A model that is at its limit or not running leaves the run not finished; the others' findings are still reported. `roles.md` says pages, requests, seconds and pages from memory per model.
+
+`--questions 4,12` sets questions per request in model order (one number applies to all, default 12); trust uses the trial count, and `trial --pages 40` prints a quick trial without saving it.
+
+The trial of 24 December 2026, 38 questions on 152 pages: Sonnet found 73 of 76 planted faults, accused none of the 76 good twins and is trusted for 33 questions; Gemma 4 12B found 64, accused 28 and is trusted for 4. The planted faults are clear ones: a real page is harder.
+
+A question is trusted when every planted fault of it is found, no good twin is accused, and it is named on at most 1 good page of the other pairs ("Elsewhere" in the trial's table). `trial` asks each model of a list only what those before it are not trusted for (`--all`: every question), and keeps the results of other models in `trial.json`.
+
+`trial <out>` writes `trial.json` into `<out>`. `roles` and `daily` look for it in the folder of the run, then in each folder above it up to 3 levels, there also in a subfolder `trial*` (the newest first). `roles.md` names the file used. Without one, the package's own `trial/trial.json` counts. After a change of a question's wording run the trial again.
+
 Roles are YAML files with `run: lens`, in the package's `roles/` and in the app's folders, named in `button_walk.json`:
 
 ```json
 "roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "a notes app"}
 ```
 
-A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted. Put `trial.json` in the folder of the runs, and the questions that failed the trial of that model are not asked (`not asked` in the numbers).
+A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted.
 
 The trial's pages are built in `trial/pages.dart`, two pairs for each question that is asked. After a change, photograph them again: `TRIAL_OUT=trial flutter test test/trial_pages_test.dart` (or `--dart-define=TRIAL_OUT=trial`).
 

@@ -66,6 +66,44 @@
     },
     {
      "t": "section",
+     "v": "Learning"
+    },
+    {
+     "t": "tile",
+     "name": "Flashcards",
+     "lead": "style_outlined",
+     "title": "Flashcards",
+     "sub": "Learn words and facts, spaced over days",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Reading"
+    },
+    {
+     "t": "tile",
+     "name": "Books and PDFs",
+     "lead": "auto_stories_outlined",
+     "title": "Books and PDFs",
+     "sub": "Turn e-books and PDFs into pages",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Book highlights",
+     "lead": "format_quote_outlined",
+     "title": "Book highlights",
+     "sub": "Marked passages from Kindle and others",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
      "v": "AI"
     },
     {

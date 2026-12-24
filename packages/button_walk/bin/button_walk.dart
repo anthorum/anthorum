@@ -29,7 +29,10 @@ Presses every button of the app in this folder (settings: button_walk.json).
   --give name=<path>      phone: hand this file or folder to the test
   --apk <file>            phone: this test app instead of the one just built
   --put-back <file>       phone: install this app at the end
-  --model ollama:gemma4:12b   who reviews, or claude:sonnet
+  --model ollama:gemma4:12b   who reviews, claude:sonnet or
+                         agents:sonnet; a list with commas, cheapest first
+  --again                daily: go on with the review of the last day, no walk
+  --all                  trial: ask every model every question
   --questions 12          most questions in one request''';
 
 const _maxStarts = 20;
@@ -41,7 +44,13 @@ Future<void> main(List<String> arguments) async {
   final options = <String, List<String>>{};
   for (var i = 0; i < arguments.length; i++) {
     final word = arguments[i];
-    if (const {'--repeats', '--rest', '--shots'}.contains(word)) {
+    if (const {
+      '--repeats',
+      '--rest',
+      '--shots',
+      '--all',
+      '--again',
+    }.contains(word)) {
       options[word] = [];
     } else if (word.startsWith('--')) {
       if (++i == arguments.length) _stop('$word needs a value');
@@ -52,7 +61,8 @@ Future<void> main(List<String> arguments) async {
   }
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
-    '--apk', '--put-back', '--rest', '--shots', '--model', '--questions',
+    '--apk', '--put-back', '--rest', '--shots', '--model', '--questions', //
+    '--all', '--again',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -266,19 +276,32 @@ void _report(
   stdout.write(text);
 }
 
-Reviewer _reviewer(Map<String, List<String>> options) {
+List<Reviewer> _reviewers(Map<String, List<String>> options) {
+  final names = options['--model']?.last ?? 'ollama:gemma4:12b';
   try {
-    return Reviewer.of(options['--model']?.last ?? 'ollama:gemma4:12b');
+    return [
+      for (final name in {...names.split(',')}) Reviewer.of(name.trim()),
+    ];
   } on FormatException catch (error) {
     _stop(error.message);
   }
 }
 
-int _questions(Map<String, List<String>> options) {
-  final value = options['--questions']?.last ?? '12';
-  final number = int.tryParse(value);
-  if (number == null || number < 1) _stop('--questions $value');
-  return number;
+Map<String, int>? _questions(
+  Map<String, List<String>> options,
+  List<Reviewer> reviewers,
+) {
+  final value = options['--questions']?.last;
+  if (value == null) return null;
+  final numbers = value.split(',').map(int.tryParse).toList();
+  if ((numbers.length != 1 && numbers.length != reviewers.length) ||
+      numbers.any((n) => n == null || n < 1)) {
+    _stop('--questions $value');
+  }
+  return {
+    for (var i = 0; i < reviewers.length; i++)
+      reviewers[i].name: numbers[numbers.length == 1 ? 0 : i]!,
+  };
 }
 
 Future<RoleBook> _book(Map<String, Object?> settings) async {
@@ -298,16 +321,19 @@ Future<void> _roles(
   Map<String, Object?> settings, {
   Directory? against,
 }) async {
-  final reviewer = _reviewer(options);
-  if (reviewer.uploads && isPrivate(out)) {
+  final reviewers = _reviewers(options);
+  if (reviewers.any((r) => r.uploads) && isPrivate(out)) {
     _stop('${out.path} shows real notes: local models only');
   }
   final report = await reviewRun(
     out,
     book: await _book(settings),
-    reviewer: reviewer,
+    reviewers: reviewers,
     against: against,
-    questions: _questions(options),
+    questionCounts: _questions(options, reviewers),
+    shipped: File.fromUri(
+      (await packageRoles())!.uri.resolve('../trial/trial.json'),
+    ),
   );
   if (report == null) {
     stderr.writeln('No pictures in ${out.path}/shots');
@@ -323,15 +349,23 @@ Future<void> _trial(
   Map<String, List<String>> options,
   Map<String, Object?> settings,
 ) async {
+  final reviewers = _reviewers(options);
   final roles = await packageRoles();
   final pages = File.fromUri(roles!.uri.resolve('../trial/trial.jsonl'));
   if (!pages.existsSync()) _stop('no ${pages.path}');
+  final limitText = options['--pages']?.last;
+  final limit = limitText == null ? null : int.tryParse(limitText);
+  if (limitText != null && (limit == null || limit < 1)) {
+    _stop('--pages must be a positive number');
+  }
   final trial = await runTrial(
     out,
     pages: pages,
     book: await _book(settings),
-    reviewer: _reviewer(options),
-    questions: _questions(options),
+    reviewers: reviewers,
+    questionCounts: _questions(options, reviewers),
+    all: options.containsKey('--all'),
+    pageLimit: limit,
   );
   stdout.write(trialText(trial));
   if (trial['finished'] != true) exitCode = 1;
@@ -345,16 +379,21 @@ Future<void> _daily(
   final test = settings['test'] as String?;
   if (test == null) _stop('button_walk.json has no "test"');
   // A wrong --model or no roles stops before the long walk.
-  _reviewer(options);
-  _questions(options);
+  final reviewers = _reviewers(options);
+  _questions(options, reviewers);
   await _book(settings);
-  final today = newDayFolder(runs, DateTime.now());
+  final again = options.containsKey('--again');
+  final last = dayFolders(runs).lastOrNull;
+  if (again && last == null) _stop('no day in ${runs.path}');
+  final today = again ? last! : newDayFolder(runs, DateTime.now());
   final before = lastFinished(runs, today);
-  await _withoutPhone(today, test, {
-    ..._config(options, settings),
-    'shots': true,
-  });
-  _report(today.path, options, settings);
+  if (!again) {
+    await _withoutPhone(today, test, {
+      ..._config(options, settings),
+      'shots': true,
+    });
+    _report(today.path, options, settings);
+  }
   await _roles(today, options, settings, against: before);
   final text = dailyText(today, before);
   File('${today.path}/daily.md').writeAsStringSync(text);

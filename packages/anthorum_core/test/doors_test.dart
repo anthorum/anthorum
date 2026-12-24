@@ -50,6 +50,13 @@ final List<Feature> features = [
     mcp: 'search',
   ),
   _feature(
+    'flashcards',
+    files: ['flashcards.dart'],
+    maps: ['flashcards'],
+    noCli: 'a person answers on the screen; cards are lines of a page',
+    noMcp: 'a person answers on the screen; cards are lines of a page',
+  ),
+  _feature(
     'lists, saved views and pictures',
     files: [
       'pictures.dart',
@@ -273,6 +280,8 @@ final List<Feature> features = [
     'boards and diagrams',
     files: [
       'board.dart',
+      'board_arrange.dart',
+      'board_ink.dart',
       'diagram/board_print.dart',
       'diagram/board_source.dart',
       'diagram/edge_style.dart',
@@ -383,6 +392,29 @@ final List<Feature> features = [
     'loans',
     files: ['loan.dart', 'loan_accept.dart', 'loan_due.dart'],
     cli: 'loans',
+    noMcp: _missing,
+  ),
+  _feature(
+    'book import',
+    files: [
+      'books/book_pages.dart',
+      'books/book_source.dart',
+      'books/epub.dart',
+      'books/fb2.dart',
+      'books/markup.dart',
+      'books/mobi.dart',
+      'books/pdf_reflow.dart',
+      'books/read_book.dart',
+    ],
+    maps: ['extensions'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'book highlights',
+    files: ['highlights_import.dart'],
+    maps: ['extensions'],
+    noCli: _missing,
     noMcp: _missing,
   ),
   _feature(

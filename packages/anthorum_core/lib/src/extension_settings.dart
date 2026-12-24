@@ -14,7 +14,10 @@ const optionalBuiltInExtensions = {
   'news': 'News desk',
   'family': 'Family tree',
   'research': 'Research',
+  'flashcards': 'Flashcards',
   'web': 'Save from the web',
+  'books': 'Books and PDFs',
+  'highlights': 'Book highlights',
   'ai': 'AI helpers',
   'dev': 'Developer',
 };
@@ -26,7 +29,10 @@ const builtInExtensionSummaries = {
   'news': 'Decide a news bot\'s drafts and channels',
   'family': 'Family tree views on people',
   'research': 'Papers, citations, articles, PDF builds',
+  'flashcards': 'Learn words and facts, spaced over days',
   'web': 'Keep the whole text of a web page',
+  'books': 'Turn e-books and PDFs into pages',
+  'highlights': 'Marked passages from Kindle and others',
   'ai': 'Fill info, suggestions, transcription, OCR',
   'dev': 'GitHub sources, repo maps, agent memory',
 };

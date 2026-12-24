@@ -23,7 +23,10 @@ final _leaves = RegExp(
 );
 
 /// Icons are text in a font of their own.
-final _icons = RegExp('[\uE000-\uF8FF\uFFFC\\s]');
+final _icons = RegExp(
+  '[\uE000-\uF8FF\uFFFC\u{F0000}-\u{10FFFD}\\s]',
+  unicode: true,
+);
 
 typedef _Element = ({
   String label,
@@ -209,9 +212,14 @@ class Shots {
         }
         await settleFrames(tester);
       }
+      // An open menu keeps the colours it was opened with.
       final fresh = [
         for (final f in seen.faults)
-          if (!known.contains('${f.check}|${f.label}')) f,
+          if (!known.contains('${f.check}|${f.label}') &&
+              !(variant == 'dark' &&
+                  _surface()?.kind == 'menu' &&
+                  f.check == 'M-CONTRAST'))
+            f,
       ];
       if (fresh.isEmpty) {
         seen.image.dispose();
@@ -543,18 +551,26 @@ class Shots {
       final n = at(rect.intersect(window).center);
       if (n == null) return;
       final label = text.length > 60 ? text.substring(0, 60) : text;
-      if (box.didExceedMaxLines ||
-          !box.softWrap &&
-              box.getMaxIntrinsicWidth(double.infinity) >
-                  box.size.width + 0.5 ||
-          _clipped(box, rect)) {
+      // A map that can be moved cuts nothing off for good.
+      var interactive = false;
+      element.visitAncestorElements((ancestor) {
+        if (ancestor.widget is InteractiveViewer) interactive = true;
+        return !interactive;
+      });
+      if (!interactive &&
+          (box.didExceedMaxLines ||
+              !box.softWrap &&
+                  box.getMaxIntrinsicWidth(double.infinity) >
+                      box.size.width + 0.5 ||
+              _clipped(box, rect))) {
         fault('M-CUT', n, label, 'text is cut');
       }
       // Contrast, from the pixels of the picture.
       if (!elements[n - 1].enabled ||
           !window.inflate(0.5).contains(rect.topLeft) ||
           !window.inflate(0.5).contains(rect.bottomRight) ||
-          cutOff(rect)) {
+          cutOff(rect) ||
+          _outsideClip(box, _written(box, rect))) {
         return;
       }
       // Only where the words are: in a wide paragraph they are too few to see.
@@ -609,7 +625,13 @@ class Shots {
       'dialog' => 560,
       _ => 280,
     };
-    if (rect.width > widest + 0.5) {
+    // The list of a field is as wide as the field.
+    var dropdown = false;
+    _onstage(top, (e) {
+      final name = '${e.widget.runtimeType}'.split('<').first;
+      if (name == '_DropdownMenu' || name == 'DropdownMenu') dropdown = true;
+    });
+    if (!dropdown && rect.width > widest + 0.5) {
       fault('M-WIDE', null, kind, '${rect.width.round()} wide, over $widest');
     }
     return faults;
@@ -691,10 +713,7 @@ class Shots {
   /// The part of [rect] that the text of [box] takes.
   static Rect _written(RenderParagraph box, Rect rect) {
     final lines = box.getBoxesForSelection(
-      TextSelection(
-        baseOffset: 0,
-        extentOffset: box.text.toPlainText().length,
-      ),
+      TextSelection(baseOffset: 0, extentOffset: box.text.toPlainText().length),
     );
     if (lines.isEmpty) return rect;
     final words = lines
@@ -704,6 +723,22 @@ class Shots {
       box.getTransformTo(null),
       words,
     ).intersect(rect);
+  }
+
+  /// Partly behind the edge of a list or another clip: other pixels are there.
+  static bool _outsideClip(RenderBox box, Rect rect) {
+    RenderObject child = box;
+    for (var up = box.parent; up != null; child = up, up = up.parent) {
+      final clip = up.describeApproximatePaintClip(child);
+      if (clip == null) continue;
+      final transform = up.getTransformTo(null);
+      final bounds = MatrixUtils.transformRect(transform, clip).inflate(0.5);
+      if (!bounds.contains(rect.topLeft) ||
+          !bounds.contains(rect.bottomRight)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Wider than a clip around it. A list that scrolls sideways does not count.

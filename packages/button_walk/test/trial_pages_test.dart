@@ -54,9 +54,7 @@ void main() {
           overlay: pair.overlay,
         );
         final shot =
-            jsonDecode(
-                  File('${work.path}/shots.jsonl').readAsLinesSync().last,
-                )
+            jsonDecode(File('${work.path}/shots.jsonl').readAsLinesSync().last)
                 as Map<String, Object?>;
         File(
           '${work.path}/${shot['picture']}',

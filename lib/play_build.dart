@@ -4,3 +4,10 @@
 /// without them; `android/app/src/play/AndroidManifest.xml` drops the matching
 /// permissions.
 const playBuild = bool.fromEnvironment('ANTHORUM_PLAY');
+
+/// Extensions the first testers on Google Play don't get yet.
+const _notOnPlay = {'highlights'};
+
+/// Whether this build lists the built-in extension [id].
+bool extensionOffered(String id, {bool play = playBuild}) =>
+    !play || !_notOnPlay.contains(id);

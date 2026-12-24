@@ -14,6 +14,7 @@ import 'widgets/group_sheet.dart';
 import 'group_spaces.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
+import 'widgets/flashcards_screen.dart';
 import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/helper_name.dart';
@@ -191,6 +192,7 @@ import 'package:anthorum_core/validation.dart';
 import 'platform_file_actions.dart';
 import 'processing_jobs.dart';
 import 'widgets/processing_screen.dart';
+import 'pdf/pdf_convert.dart';
 import 'pdf/pdf_reader_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
@@ -218,6 +220,18 @@ import 'github/github_client.dart' show GitHubClient;
 
 import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
 
+import 'package:anthorum_core/book_import.dart'
+    show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
+import 'package:pdfrx/pdfrx.dart' show PdfDocument;
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        HighlightedBook,
+        addHighlights,
+        bookPage,
+        highlightsSeenPath,
+        parseHighlights,
+        readHighlightsSeen,
+        writeHighlightsSeen;
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
@@ -403,6 +417,8 @@ part 'app_mobile/enrich_flow.dart';
 part 'app_mobile/incoming_flow.dart';
 part 'app_mobile/article_links_flow.dart';
 part 'app_mobile/audio_flow.dart';
+part 'app_mobile/book_import_flow.dart';
+part 'app_mobile/highlights_flow.dart';
 part 'app_mobile/markdown_import_flow.dart';
 part 'app_mobile/module_flow.dart';
 part 'app_mobile/vault_import_flow.dart';
@@ -3558,6 +3574,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               // Two taps to the tree from anywhere (persona F-004).
               if (vault != null && workspace.shows(Surface.moreFamilyTree))
                 tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
+              if (vault != null && workspace.shows(Surface.moreFlashcards))
+                tile(
+                  _ShellAction.flashcards,
+                  AppIcons.flashcards,
+                  'Flashcards',
+                ),
               // Problems live in Settings > Maintenance (persona audit F-020:
               // one place, fewer More entries).
               const Divider(height: kSpace16),
@@ -3762,6 +3784,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _showVaults();
       case _ShellAction.familyTree:
         await _openFamilyTree();
+      case _ShellAction.flashcards:
+        final v = vault;
+        if (v == null) return;
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FlashcardsScreen(
+              storage: v.storage,
+              notes: index?.notes ?? const [],
+              device: vaultRegistry?.deviceId ?? 'unknown',
+              onOpenPage: (path) {
+                Navigator.pop(context);
+                unawaited(_openPath(path));
+              },
+            ),
+          ),
+        );
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -4552,6 +4591,7 @@ bool canDeletePage(String path) =>
 
 enum _ShellAction {
   familyTree,
+  flashcards,
   digitisation,
   newsDesk,
   channels,

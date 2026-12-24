@@ -1,0 +1,390 @@
+{
+  "models": {
+    "agents:sonnet": {
+      "finished": true,
+      "questions": 40,
+      "checks": {
+        "B1-START": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 1,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "B1-FIRST": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "B1-QUIT": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "B2-NOISE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 1,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "B3-SPEED": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 1,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "B3-BULK": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "B3-DEPTH": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D2-STACK": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D2-CONTENT": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D2-WIDE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 4,
+          "trusted": true
+        },
+        "D2-DENSE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 4,
+          "trusted": true
+        },
+        "D2-THUMB": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 68,
+          "trusted": true
+        },
+        "D4-WHO": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D4-SILLY": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 1,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D4-SIZE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D4-WHY": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D4-COST": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D4-GROUP": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D4-STATES": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D3-PLAIN": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 3,
+          "elsewhereAsked": 74,
+          "trusted": false
+        },
+        "D3-ERROR": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "D3-GESTURE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 4,
+          "trusted": true
+        },
+        "PR-TOLD": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 2,
+          "elsewhereAsked": 74,
+          "trusted": false
+        },
+        "PR-AI": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "PR-SHARE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "PR-SECRET": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "Q2-SAVED": {
+          "planted": 2,
+          "found": 1,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 1,
+          "elsewhereAsked": 74,
+          "trusted": false
+        },
+        "Q2-CONFLICT": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "Q2-STATE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "Q1-EMPTY": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "Q1-LONG": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "Q1-DUP": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "Q3-LANG": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "SV-READ": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "SV-SOURCE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        },
+        "SV-COMMENT": {
+          "planted": 2,
+          "found": 1,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": false
+        },
+        "SV-EXPORT": {
+          "planted": 2,
+          "found": 1,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 2,
+          "elsewhereAsked": 74,
+          "trusted": false
+        },
+        "SV-CLUTTER": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 74,
+          "trusted": true
+        }
+      }
+    }
+  }
+}

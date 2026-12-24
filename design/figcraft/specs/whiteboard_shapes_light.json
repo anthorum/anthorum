@@ -1,0 +1,49 @@
+{
+ "name": "Board shape sheet · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/whiteboard_shapes.dart",
+ "slot": 160,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {"t": "box", "bg": "scrim", "w": 360, "h": 800, "opacity": 0.32, "name": "Scrim"}
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Add a shape",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [0, "s16", "s16", "s16"],
+        "gap": 0,
+        "c": [
+         {"t": "tile", "lead": "rectangle_outlined", "title": "Rectangle"},
+         {"t": "tile", "lead": "circle_outlined", "title": "Ellipse"},
+         {"t": "tile", "lead": "change_history", "title": "Triangle"},
+         {"t": "tile", "lead": "diamond_outlined", "title": "Diamond"}
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
