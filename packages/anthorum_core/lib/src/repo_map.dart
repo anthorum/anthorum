@@ -718,24 +718,38 @@ const repoMapMaxFileBytes = 5 * 1024 * 1024;
 /// Reads a checked-out repository (or an extension's mount cache) for
 /// [buildRepoMap], leaving out generated folders and files over
 /// [repoMapMaxFileBytes]. Returns the files and how many were too big.
+///
+/// A folder inside it with its own `.git` is another checkout (a work tree, a
+/// submodule), not part of this repository. Folders left out are not entered:
+/// 31 work trees under one checkout made this read run for minutes.
 Future<(Map<String, List<int>>, int)> readRepoDirectory(Directory root) async {
   final files = <String, List<int>>{};
   var tooBig = 0;
   final prefix = root.absolute.path.length + 1;
-  await for (final entry in root.absolute.list(
-    recursive: true,
-    followLinks: false,
-  )) {
-    if (entry is! File) continue;
-    final path = entry.path
-        .substring(prefix)
-        .replaceAll(Platform.pathSeparator, '/');
-    if (repoMapSkips(path)) continue;
-    if (await entry.length() > repoMapMaxFileBytes) {
-      tooBig++;
-      continue;
+  final folders = [root.absolute];
+  while (folders.isNotEmpty) {
+    final entries = await folders
+        .removeLast()
+        .list(followLinks: false)
+        .toList();
+    for (final entry in entries) {
+      final path = entry.path
+          .substring(prefix)
+          .replaceAll(Platform.pathSeparator, '/');
+      if (repoMapSkips(path)) continue;
+      if (entry is Directory) {
+        final git = '${entry.path}${Platform.pathSeparator}.git';
+        if (await FileSystemEntity.type(git) == FileSystemEntityType.notFound) {
+          folders.add(entry);
+        }
+      } else if (entry is File) {
+        if (await entry.length() > repoMapMaxFileBytes) {
+          tooBig++;
+        } else {
+          files[path] = await entry.readAsBytes();
+        }
+      }
     }
-    files[path] = await entry.readAsBytes();
   }
   return (files, tooBig);
 }
