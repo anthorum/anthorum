@@ -20,6 +20,11 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
     },
+    "kind": {
+      "enum": ["module", "vault"],
+      "default": "module",
+      "description": "vault: the pack is a whole vault, with files under vault/"
+    },
     "name": {
       "type": "string"
     },
@@ -112,6 +117,31 @@
       "description": "One line each on what the pack may touch, shown in Browse"
     }
   },
+  "if": {
+    "required": ["kind"],
+    "properties": { "kind": { "const": "vault" } }
+  },
+  "then": {
+    "not": { "required": ["commands"] },
+    "properties": {
+      "files": {
+        "items": {
+          "properties": {
+            "path": {
+              "pattern": "^vault/(?!_index(/|$))(?!_system(?!/(databases/|templates/|favorites\\.json$|saved-searches\\.json$|settings/extensions\\.json$))(/|$)).+$"
+            }
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "files": {
+        "items": { "properties": { "path": { "not": { "pattern": "^vault/" } } } }
+      }
+    }
+  },
   "$defs": {
     "file": {
       "type": "object",
@@ -123,7 +153,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "pattern": "^((notes|assets)/.+|ontology\\.json|settings/ai\\.json)$"
+          "pattern": "^((notes|assets)/.+|ontology\\.json|settings/ai\\.json|vault/.+)$"
         },
         "sha256": {
           "type": "string",

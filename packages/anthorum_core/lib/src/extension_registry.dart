@@ -9,9 +9,15 @@ import 'extension_settings.dart'
 const extensionRegistryRepo = 'berlogabob/TypstSeq';
 const extensionRegistryPath = 'registry/index.json';
 
+/// The market: a second registry in its own repository, for vault and other
+/// packs ([mergeRegistries]).
+const extensionMarketRepo = 'berlogabob/anthorum-market';
+const extensionMarketPath = 'index.json';
+
 /// One extension on offer: a first-party extension (`kind: builtin`,
 /// installed by switching it on) or a `.tylogpack` published as a GitHub
-/// release (`kind: pack`, installed from [repo]'s latest release).
+/// release: `kind: pack` (installed from [repo]'s [tag] or latest release) or
+/// `kind: vault`, a pack that is a whole vault.
 class RegistryEntry {
   const RegistryEntry({
     required this.id,
@@ -23,11 +29,14 @@ class RegistryEntry {
     this.repo,
     this.adds = const [],
     this.permissions = const [],
+    this.tag,
+    this.version,
+    this.sha256,
   });
 
   final String id, kind, name, summary, category, author;
 
-  /// `owner/repo` whose latest release carries the `.tylogpack` (packs only).
+  /// `owner/repo` whose release carries the `.tylogpack` (not built-ins).
   final String? repo;
 
   /// Where it shows up once installed, one line each.
@@ -36,11 +45,19 @@ class RegistryEntry {
   /// What it may touch, one line each.
   final List<String> permissions;
 
+  /// The release holding the pack, the pack's version and the asset's digest:
+  /// always set for a vault, optional for a pack.
+  final String? tag, version, sha256;
+
   bool get isBuiltin => kind == 'builtin';
+  bool get isVault => kind == 'vault';
 }
 
 final _repoPattern = RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$');
 final _idPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
+
+final _tagPattern = RegExp(r'^[A-Za-z0-9._-]+$');
+final _sha256Pattern = RegExp(r'^[0-9a-f]{64}$');
 
 List<String> _lines(Object? value) => [
   if (value is List)
@@ -72,8 +89,20 @@ List<RegistryEntry> parseExtensionRegistry(String text) {
     final repo = raw['repo'];
     if (kind == 'builtin') {
       if (!optionalBuiltInExtensions.containsKey(id)) continue;
-    } else if (kind == 'pack') {
+    } else if (kind == 'pack' || kind == 'vault') {
       if (repo is! String || !_repoPattern.hasMatch(repo)) continue;
+      // A vault needs all three; a pack may leave any out, never garble one.
+      bool ok(String key, bool Function(String) valid) {
+        final value = raw[key];
+        if (value == null) return kind == 'pack';
+        return value is String && valid(value);
+      }
+
+      if (!ok('tag', _tagPattern.hasMatch) ||
+          !ok('version', (v) => v.trim().isNotEmpty) ||
+          !ok('sha256', _sha256Pattern.hasMatch)) {
+        continue;
+      }
     } else {
       continue;
     }
@@ -92,13 +121,30 @@ List<RegistryEntry> parseExtensionRegistry(String text) {
         summary: text('summary', builtInExtensionSummaries[id] ?? ''),
         category: text('category', 'Other'),
         author: text('author', ''),
-        repo: kind == 'pack' ? repo as String : null,
+        repo: kind == 'builtin' ? null : repo as String,
+        tag: kind == 'builtin' ? null : raw['tag'] as String?,
+        version: kind == 'builtin' ? null : raw['version'] as String?,
+        sha256: kind == 'builtin' ? null : raw['sha256'] as String?,
         adds: _lines(raw['adds']),
         permissions: _lines(raw['permissions']),
       ),
     );
   }
   return entries;
+}
+
+/// [shipped] first, then the [market] entries whose id is free. The market's
+/// built-ins are dropped, so it can never replace or add one.
+List<RegistryEntry> mergeRegistries(
+  List<RegistryEntry> shipped,
+  List<RegistryEntry> market,
+) {
+  final taken = {for (final e in shipped) e.id};
+  return [
+    ...shipped,
+    for (final e in market)
+      if (!e.isBuiltin && taken.add(e.id)) e,
+  ];
 }
 
 /// Every built-in, even one the registry file leaves out, so Browse always

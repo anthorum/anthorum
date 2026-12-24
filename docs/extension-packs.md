@@ -56,6 +56,13 @@ scripts, app code, or arbitrary vault paths. Upgrade and uninstall only replace
 or remove files that still match the prior installed bytes; user edits and
 unowned pre-existing files are kept.
 
+### Vault packs
+
+A manifest with `"kind": "vault"` (default `module`) is a whole vault: its files
+sit under `vault/<vault path>`, it has no `commands`, and it is never installed
+into an existing vault. Allowed paths and `anthorum pack-vault`:
+[modules/PACK-SPEC.md](modules/PACK-SPEC.md) (Vault packs).
+
 ### Requires
 
 Optional `requires` names what the pack needs: `app` (a version range string,
@@ -177,6 +184,15 @@ GitHub contents API when Browse opens, so it works offline too. Schema 1:
 `requires`). An entry with an unknown `kind`, a bad `id` or `repo`, or a
 built-in id this app does not know is skipped, so one broken entry never
 empties Browse. To list a pack, open a pull request that adds one entry.
+
+A `pack` entry may also give `tag` (the release to take instead of the latest),
+`version` and `sha256` (lowercase hex of the `.tylogpack`). A `vault` entry
+names a vault pack and must give `repo`, `tag`, `version` and `sha256`. A
+download whose checksum, id or kind differs from its entry is refused.
+
+The market is a second list of the same schema, `index.json` in
+`berlogabob/anthorum-market`. The core can merge it after the shipped list: it
+adds only ids that are free and never a `builtin`. The app does not read it yet.
 
 ## Mounts
 
