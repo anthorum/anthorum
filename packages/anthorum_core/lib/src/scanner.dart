@@ -177,6 +177,17 @@ abstract interface class BaseFilesInspector {
   Future<void> setBaseFiles(Map<String, Uint8List> files);
 }
 
+/// The support files of the last scan, kept by a long-lived caller so the next
+/// one reads only those whose size or mtime moved, and hands the base layer to
+/// the same [BaseFilesInspector] again only when its contents differ.
+class SupportFilesCache {
+  Map<String, Uint8List> _files = const {};
+  Map<String, String> _stamps = const {};
+
+  /// The inspector that holds [_files], if one does.
+  Object? _installedIn;
+}
+
 /// Upper bound for a single note's metadata query. A pathological document
 /// can make the Typst compile spin forever (device-verified: one synced
 /// article froze the whole scan, and with it index + search, until app
@@ -477,6 +488,7 @@ Future<VaultIndex> scanVaultStorage(
   bool Function()? isCancelled,
   bool syntaxOnly = false,
   NoteClaimsCache? claimsCache,
+  SupportFilesCache? supportFiles,
 }) async {
   stageMillis?['support-files'] = 0;
   stageMillis?['support-publish'] = 0;
@@ -809,14 +821,24 @@ Future<VaultIndex> scanVaultStorage(
         inspectionFiles = const <String, Uint8List>{};
       } else {
         final supportTimer = Stopwatch()..start();
-        final shared = await _inspectionFiles(storage, entries: entries);
+        final cache = supportFiles ?? SupportFilesCache();
+        final shared = await _inspectionFiles(
+          storage,
+          cache,
+          entries: entries,
+          stale: stale,
+          force: force,
+        );
         stageMillis?['support-files'] = supportTimer.elapsedMilliseconds;
         supportTimer.reset();
         inspectionKeys = shared.keys.toSet();
         final inspector = activeInspector;
         if (inspector is BaseFilesInspector) {
           try {
-            await (inspector as BaseFilesInspector).setBaseFiles(shared);
+            if (!identical(cache._installedIn, inspector)) {
+              await (inspector as BaseFilesInspector).setBaseFiles(shared);
+              cache._installedIn = inspector;
+            }
             // Base layer installed engine-side; notes carry no files.
             inspectionFiles = const <String, Uint8List>{};
           } catch (_) {
@@ -907,6 +929,8 @@ Future<VaultIndex> scanVaultStorage(
               await (activeInspector as RecoverableInspector).recover();
             } catch (_) {
               activeInspector = null;
+              // The rebuilt engine may hold no base layer.
+              supportFiles?._installedIn = null;
             }
           } else {
             activeInspector = null;
@@ -1111,11 +1135,16 @@ bool _isCompileInput(String path) {
   return true;
 }
 
+/// Returns the map [cache] already holds when nothing in it changed.
 Future<Map<String, Uint8List>> _inspectionFiles(
-  VaultStorage storage, {
+  VaultStorage storage,
+  SupportFilesCache cache, {
   List<VaultStorageEntry>? entries,
+  Set<String> stale = const {},
+  bool force = false,
 }) async {
   final files = <String, Uint8List>{};
+  final stamps = <String, String>{};
   for (final entry in entries ?? await storage.list(recursive: true)) {
     if (entry.isDirectory ||
         _strandedWrite.hasMatch(entry.path.split('/').last) ||
@@ -1161,10 +1190,33 @@ Future<Map<String, Uint8List>> _inspectionFiles(
     // 850 MB of them on the live vault — held twice (Dart map + engine VFS)
     // OOM-killed the app on device, and reading them through SAF was a
     // minute of stall before the first query could run.
+    // No mtime or size means no proof the bytes are the same: read again.
+    final modified = entry.modified;
+    final stamp = modified == null || entry.size == null
+        ? null
+        : '${modified.microsecondsSinceEpoch}:${entry.size}';
+    final kept =
+        !force &&
+            stamp != null &&
+            !stale.contains(entry.path) &&
+            cache._stamps[entry.path] == stamp
+        ? cache._files[entry.path]
+        : null;
     files[entry.path] =
-        imagePlaceholder(entry.path) ?? await storage.readBytes(entry.path);
+        kept ??
+        imagePlaceholder(entry.path) ??
+        await storage.readBytes(entry.path);
+    if (stamp != null) stamps[entry.path] = stamp;
   }
-  return files;
+  cache._stamps = stamps;
+  // Kept and placeholder bytes are the same objects as before, so this sees
+  // only new, deleted and re-read files.
+  if (files.length == cache._files.length &&
+      files.entries.every((e) => identical(cache._files[e.key], e.value))) {
+    return cache._files;
+  }
+  cache._installedIn = null;
+  return cache._files = files;
 }
 
 /// [base] plus placeholders for whatever images [source] references and the
