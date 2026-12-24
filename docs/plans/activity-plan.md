@@ -4151,7 +4151,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.12 A short brief at the start of a session (`tool/brief.py`): current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
 - [x] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`, or `tool/explore.sh --remember` in the cloud); the limit of 20 waiting proposals stays, since the owner decided 18 in one evening
 - [x] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
-- [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
+- [x] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
 - [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
 - [x] `G11` FAST.19 Hand work to cheaper workers with one command: `tool/worker.py` sends a brief to the owner's personal Claude, then Codex, or the local model; it checks, commits and pushes to the thread's branch (`docs/dev/workers.md`, plan `docs/plans/2026-12-22-token-saving-plan.md`)
 - [x] `G11` FAST.20 CI gets ffmpeg without the Ubuntu mirror: a slow mirror failed the `tools` job on 22 December

@@ -36,9 +36,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 ## Decisions
 
 - `tool/explore.sh --recall "words"` searches the decisions the owner accepted; labels say whether the cited file changed since. They are private: never copy them into this repository, a pull request or a commit message.
-- When a fix needed a second try (a red CI you caused, a revert, a wrong assumption), propose one decision before you finish: MCP `remember` where the vault is reachable, else `tool/explore.sh --remember "what we learned" --reason "why" --cite path --source "PR 123"`.
-- At most one per pull request, only what a later session can't see from the code. The owner accepts or rejects it.
-- With the vault at hand: `anthorum facts <vault> import <folder>` brings those proposals to Incoming, and `facts <vault> export <folder> --repo berlogabob/TypstSeq` refreshes the copy that cloud sessions read.
+- With the vault at hand, `anthorum facts <vault> export <folder> --repo berlogabob/TypstSeq` refreshes the copy that cloud sessions read.
 
 ## Before you change things
 
@@ -61,5 +59,4 @@ Cloud session without Flutter: `bash tool/cloud_setup.sh` once.
 Code questions (callers, impact, declarations, type uses, imports): `tool/explore.sh <name | path | path#decl>` before grep.
 - Decisions about the files you change, and the map's answer to a name you search, show up by themselves (`tool/nearby.py`: hooks on the Mac, `tool/quiet.sh` everywhere). Follow the decisions; they are private.
 - `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
-- Before a push: `tool/explore.sh --tests` lists reached tests (stdout: root; stderr: packages). `all` = every test; empty = none, do not run bare `flutter test`.
 - Text, literals, design JSON and widget internals: use grep.

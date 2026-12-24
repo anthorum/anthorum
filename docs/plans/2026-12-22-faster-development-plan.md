@@ -61,6 +61,8 @@ So what sessions must think of is not used, and what they run anyway is. Therefo
 - **FAST.29** Claude and Codex workers read the vault, tried on the Mac with both.
 - **FAST.25** A reminder at 150,000 tokens and every 50,000 after it.
 
+Taken out of `AGENTS.md`, the code stays (`tool/explore.sh` prints how): listing the tests for a change, used once, and proposing a decision after a second try, used 0 times. The local model had 1 of 32 runs; it stays, as the owner asked for it.
+
 Not solved: a session started from the phone or the cloud on the Mac did not get the start brief, while one started in the terminal does. The reason is not known, so hooks may not run there; `tool/quiet.sh` does. In four cloud threads, 23% of the tokens of the last steps went into waking up for checks that needed nothing.
 
 ## Choices made (the owner can change any)
