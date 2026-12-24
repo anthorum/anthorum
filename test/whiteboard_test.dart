@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/whiteboard_selection.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -1342,5 +1343,399 @@ Body
     await chord(tester, LogicalKeyboardKey.keyA);
     expect(state.selection.cards, hasLength(6));
     await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('a copied drawing or frame alone pastes as a copy; Ctrl+Y '
+      'redoes', (tester) async {
+    // A clipboard that keeps no text at all: the clip is the board's own.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(
+          board: const Board(
+            id: 'sketch',
+            title: 'Sketch',
+            layout: 'free',
+            strokes: [
+              BoardStroke(
+                id: 's',
+                points: [InkPoint(40, 40), InkPoint(120, 80)],
+              ),
+            ],
+          ),
+          storage: storage,
+          index: null,
+        ),
+      ),
+    );
+    await tester.pump();
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    Board board() => state.board as Board;
+
+    await chord(tester, LogicalKeyboardKey.keyA);
+    await chord(tester, LogicalKeyboardKey.keyC);
+    await chord(tester, LogicalKeyboardKey.keyV);
+    await tester.pump();
+    expect(board().strokes, hasLength(2));
+    final copy = board().strokes.last;
+    expect(copy.points.first.x, isNot(40));
+    expect(copy.points.last.x - copy.points.first.x, 80);
+    expect(state.selection.strokes, {copy.id});
+    // One step back, and Ctrl+Y forward again.
+    await chord(tester, LogicalKeyboardKey.keyZ);
+    expect(board().strokes, hasLength(1));
+    expect(state.canUndo, isFalse);
+    await chord(tester, LogicalKeyboardKey.keyY);
+    expect(board().strokes, hasLength(2));
+
+    // A frame alone.
+    state.change(
+      Board.fromJson({
+        ...const Board(id: 'sketch', title: 'Sketch', layout: 'free').toJson(),
+        'frames': [
+          const BoardFrame(
+            id: 'f',
+            title: 'Room',
+            x: 0,
+            y: 0,
+            w: 320,
+            h: 240,
+          ).toJson(),
+        ],
+      }),
+    );
+    await tester.pump();
+    await chord(tester, LogicalKeyboardKey.keyA);
+    await chord(tester, LogicalKeyboardKey.keyC);
+    await chord(tester, LogicalKeyboardKey.keyV);
+    await tester.pump();
+    expect(board().frames.map((f) => f.title), ['Room', 'Room']);
+    expect(state.selection.frames, {board().frames.last.id});
+    BoardClip.copied = null;
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  // Role tests 2026-12-24: what a screen reader and a finger meet.
+  const told = Board(
+    id: 'told',
+    title: 'Told',
+    layout: 'free',
+    cards: [
+      BoardCard(
+        id: '1700000000000001',
+        type: 'text',
+        x: 0,
+        y: 0,
+        w: 120,
+        h: 80,
+      ),
+      BoardCard(
+        id: '1700000000000002',
+        type: 'text',
+        text: 'Near',
+        x: 138,
+        y: 0,
+        w: 120,
+        h: 80,
+      ),
+      BoardCard(
+        id: '1700000000000003',
+        type: 'url',
+        ref: 'https://example.org/a/rather/long/address/of/a/page',
+        x: 0,
+        y: 100,
+        w: 200,
+        h: 56,
+      ),
+    ],
+    edges: [
+      BoardEdge(id: 'e', from: '1700000000000001', to: '1700000000000002'),
+    ],
+  );
+
+  testWidgets('no card id is read out, and a short link is 48 dp to tap', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(board: told, storage: storage, index: null),
+      ),
+    );
+    await tester.pump();
+    // The low link card does not overflow.
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel(RegExp(r'\d{6,}')), findsNothing);
+    expect(find.bySemanticsLabel('text card Untitled'), findsOneWidget);
+    expect(find.bySemanticsLabel('Link from Untitled to Near'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('edge-e'))),
+      const Size(48, 48),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('the text fields of a board have a name', (tester) async {
+    final handle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(1100, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(board: told, storage: storage, index: null),
+      ),
+    );
+    await tester.pump();
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    for (final title in ['Text', 'Link', 'Frame title']) {
+      state.prompt(title);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        tester.getSemantics(find.byType(TextFormField)),
+        isSemantics(isTextField: true, label: title),
+        reason: title,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    await tester.tap(find.byTooltip('Find and share'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Find on board'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      tester.getSemantics(find.byKey(const Key('board-find-field'))),
+      isSemantics(isTextField: true, label: 'Find on board'),
+    );
+    handle.dispose();
+  });
+
+  // Faults a tester reproduced, 2026-12-24.
+  const fixes = Board(
+    id: 'fixes',
+    title: 'Fixes',
+    layout: 'free',
+    cards: [BoardCard(id: 'a', type: 'text', text: 'A', x: 80, y: 160)],
+  );
+
+  Board fixed() =>
+      parseBoard(File('${dir.path}/${boardPath('fixes')}').readAsStringSync());
+
+  Future<dynamic> openPushed(WidgetTester tester, Board board) async {
+    await tester.runAsync(() => writeBoard(storage, board));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      Whiteboard(board: board, storage: storage, index: null),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    await settleUntil(tester, () => state.fileExists == true);
+    return state;
+  }
+
+  Future<void> gone(WidgetTester tester) async {
+    await settleUntil(
+      tester,
+      () => find.byType(Whiteboard).evaluate().isEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(find.byType(Whiteboard), findsNothing);
+  }
+
+  testWidgets('Back in the middle of a pen stroke saves the stroke', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openPushed(tester, fixes);
+    await tester.tap(find.byTooltip('Draw'));
+    await tester.pump();
+    final pen = await tester.startGesture(
+      const Offset(300, 300),
+      kind: PointerDeviceKind.mouse,
+    );
+    await pen.moveBy(const Offset(40, 30));
+    await pen.moveBy(const Offset(40, -30));
+    await tester.binding.handlePopRoute();
+    await gone(tester);
+    await pen.up();
+    await settleUntil(tester, () => fixed().strokes.isNotEmpty);
+    expect(fixed().strokes.single.points, hasLength(3));
+  });
+
+  testWidgets('Undo of a removed frame after Back puts it in the saved board', (
+    tester,
+  ) async {
+    final board = Board.fromJson({
+      ...fixes.toJson(),
+      'viewport': const BoardViewport(x: 1).toJson(),
+      'frames': [
+        const BoardFrame(
+          id: 'f',
+          title: 'Room',
+          x: 400,
+          y: 100,
+          w: 300,
+          h: 200,
+        ).toJson(),
+      ],
+    });
+    await openPushed(tester, board);
+    await tester.tap(find.byKey(const ValueKey('frame-f')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete frame'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await gone(tester);
+    await tester.pumpAndSettle();
+    expect(fixed().frames, isEmpty);
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await settleUntil(tester, () => fixed().frames.isNotEmpty);
+    expect(fixed().frames.single.title, 'Room');
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('Undo of a card deleted while dragged puts it where it was', (
+    tester,
+  ) async {
+    final state = await openPushed(tester, fixes);
+    Board board() => state.board as Board;
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('board-card-a'))),
+      kind: PointerDeviceKind.mouse,
+    );
+    await drag.moveBy(const Offset(80, 40));
+    await drag.moveBy(const Offset(80, 40));
+    await tester.pump();
+    final start = (80, 160);
+    expect(board().cards.single.x, greaterThan(80));
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(board().cards, isEmpty);
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect((board().cards.single.x, board().cards.single.y), start);
+    // Back over the delete and its undo: the card never was elsewhere.
+    state.undo();
+    state.undo();
+    await tester.pump();
+    expect((board().cards.single.x, board().cards.single.y), start);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the first view fits frames and pen strokes, as Fit to screen', (
+    tester,
+  ) async {
+    final board = Board.fromJson({
+      ...fixes.toJson(),
+      'frames': [
+        const BoardFrame(
+          id: 'f',
+          title: 'Room',
+          x: 40,
+          y: -200,
+          w: 300,
+          h: 200,
+        ).toJson(),
+      ],
+      'strokes': [
+        const BoardStroke(
+          id: 's',
+          points: [InkPoint(100, 100), InkPoint(1200, 100)],
+        ).toJson(),
+      ],
+    });
+    await openPushed(tester, board);
+    final view = tester.getRect(find.byType(InteractiveViewer));
+    final title = tester.getRect(find.byKey(const ValueKey('frame-f')));
+    expect(view.contains(title.topLeft), isTrue, reason: '$title in $view');
+    final transform =
+        (tester.state(find.byType(Whiteboard)) as dynamic).transform
+            as TransformationController;
+    final end = MatrixUtils.transformPoint(
+      transform.value,
+      const Offset(51200, 50100),
+    );
+    expect(end.dx, lessThanOrEqualTo(view.width));
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a locked text card does not open to edit', (tester) async {
+    final state = await openPushed(tester, fixes.setLocked({'a'}, true));
+    await tester.tap(find.byKey(const ValueKey('board-card-a')));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.text('1 locked item stays'), findsOneWidget);
+    expect((state.board as Board).cards.single.text, 'A');
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a tap on a pen stroke over a card selects the stroke', (
+    tester,
+  ) async {
+    final state = await openPushed(
+      tester,
+      fixes.copyWith(
+        strokes: const [
+          BoardStroke(
+            id: 's',
+            points: [InkPoint(60, 200), InkPoint(400, 200)],
+          ),
+        ],
+      ),
+    );
+    final at =
+        tester.getTopLeft(find.byType(InteractiveViewer)) +
+        MatrixUtils.transformPoint(
+          (state.transform as TransformationController).value,
+          const Offset(50200, 50203),
+        );
+    await tester.tapAt(at);
+    await tester.pump();
+    expect(state.selection.strokes, {'s'});
+    expect(state.selection.cards, isEmpty);
+    // Away from the line the card is what was tapped.
+    await tester.tapAt(at + const Offset(0, 30));
+    await tester.pump();
+    expect(state.selection.cards, {'a'});
+    expect(state.selection.strokes, isEmpty);
+    await tester.pump(const Duration(seconds: 2));
   });
 }

@@ -1,0 +1,262 @@
+{
+ "name": "Whiteboard palette from a picture · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "slot": 917,
+ "source": "lib/widgets/whiteboard_colors.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Mood board",
+   "actions": [
+    "undo",
+    "redo",
+    "add",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 688,
+   "pad": "s8",
+   "gap": "s24",
+   "c": [
+    {
+     "t": "row",
+     "main": "center",
+     "w": "fill",
+     "c": [
+      {
+       "t": "card",
+       "dir": "h",
+       "name": "Selection bar",
+       "pad": "s4",
+       "cross": "center",
+       "c": [
+        {
+         "t": "button",
+         "kind": "text",
+         "v": "Select more"
+        },
+        {
+         "t": "iconbtn",
+         "v": "layers_outlined"
+        },
+        {
+         "t": "iconbtn",
+         "v": "palette_outlined"
+        },
+        {
+         "t": "iconbtn",
+         "v": "image_outlined"
+        },
+        {
+         "t": "iconbtn",
+         "v": "more_horiz"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Picture card",
+     "w": 240,
+     "h": 120,
+     "bg": "secondaryContainer",
+     "c": []
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Palette",
+      "sub": "The main colours of this picture.",
+      "gap": "s16",
+      "c": [
+       {
+        "t": "segmented",
+        "items": [
+         "3",
+         "4",
+         "5",
+         "6",
+         "8"
+        ],
+        "sel": 2
+       },
+       {
+        "t": "col",
+        "name": "Colours",
+        "gap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "row",
+          "gap": "s8",
+          "c": [
+           {
+            "t": "col",
+            "name": "Colour",
+            "gap": "s4",
+            "c": [
+             {
+              "t": "box",
+              "w": 76,
+              "h": 48,
+              "bg": "primary",
+              "radius": "small",
+              "border": "outlineVariant"
+             },
+             {
+              "t": "text",
+              "v": "#1e88e5",
+              "style": "bodySmall"
+             }
+            ]
+           },
+           {
+            "t": "col",
+            "name": "Colour",
+            "gap": "s4",
+            "c": [
+             {
+              "t": "box",
+              "w": 76,
+              "h": 48,
+              "bg": "tertiary",
+              "radius": "small",
+              "border": "outlineVariant"
+             },
+             {
+              "t": "text",
+              "v": "#fdd835",
+              "style": "bodySmall"
+             }
+            ]
+           },
+           {
+            "t": "col",
+            "name": "Colour",
+            "gap": "s4",
+            "c": [
+             {
+              "t": "box",
+              "w": 76,
+              "h": 48,
+              "bg": "error",
+              "radius": "small",
+              "border": "outlineVariant"
+             },
+             {
+              "t": "text",
+              "v": "#e53935",
+              "style": "bodySmall"
+             }
+            ]
+           },
+           {
+            "t": "col",
+            "name": "Colour",
+            "gap": "s4",
+            "c": [
+             {
+              "t": "box",
+              "w": 76,
+              "h": 48,
+              "bg": "secondary",
+              "radius": "small",
+              "border": "outlineVariant"
+             },
+             {
+              "t": "text",
+              "v": "#43a047",
+              "style": "bodySmall"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "gap": "s8",
+          "c": [
+           {
+            "t": "col",
+            "name": "Colour",
+            "gap": "s4",
+            "c": [
+             {
+              "t": "box",
+              "w": 76,
+              "h": 48,
+              "bg": "outline",
+              "radius": "small",
+              "border": "outlineVariant"
+             },
+             {
+              "t": "text",
+              "v": "#8e24aa",
+              "style": "bodySmall"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "main": "end",
+        "w": "fill",
+        "gap": "s8",
+        "c": [
+         {
+          "t": "button",
+          "v": "Add to palette",
+          "kind": "outlined"
+         },
+         {
+          "t": "button",
+          "v": "Put on the board",
+          "kind": "filled"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,11 +1,17 @@
+import 'dart:io' show File, Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
+import 'package:pasteboard/pasteboard.dart';
 
 import 'constants.dart';
 import 'ds/app_sheet.dart';
+import 'snack.dart';
+import 'whiteboard_colors.dart';
 import 'whiteboard_selection.dart';
 
 /// Reference pictures on a board, as in PureRef: many added at once and laid
@@ -28,7 +34,9 @@ const _side = 240.0;
 const _least = 0.1;
 
 /// The pixel size of a PNG, JPEG, GIF, BMP or WebP picture, read from its
-/// first bytes without decoding it; null for anything else.
+/// first bytes without decoding it; null for anything else. A JPEG that its
+/// EXIF orientation turns on its side (a phone photo taken upright) gives the
+/// size it is shown in.
 Size? pictureSize(Uint8List bytes) {
   final data = ByteData.sublistView(bytes);
   final n = bytes.length;
@@ -79,6 +87,7 @@ Size? pictureSize(Uint8List bytes) {
   if (starts(const [0xFF, 0xD8])) {
     // The frame header (SOF0 to SOF15, but not the tables C4, C8 and CC).
     var at = 2;
+    var turned = false;
     while (at + 9 < n) {
       if (bytes[at] != 0xFF) return null;
       final marker = bytes[at + 1];
@@ -91,9 +100,40 @@ Size? pictureSize(Uint8List bytes) {
           marker != 0xC4 &&
           marker != 0xC8 &&
           marker != 0xCC) {
-        return size(data.getUint16(at + 7), data.getUint16(at + 5));
+        final w = data.getUint16(at + 7), h = data.getUint16(at + 5);
+        return turned ? size(h, w) : size(w, h);
       }
-      at += 2 + data.getUint16(at + 2);
+      final length = data.getUint16(at + 2);
+      if (marker == 0xE1 &&
+          starts(const [0x45, 0x78, 0x69, 0x66, 0, 0], at + 4)) {
+        final end = math.min(n, at + 2 + length);
+        final orientation = _exifOrientation(data, at + 10, end);
+        turned = orientation != null && orientation >= 5 && orientation <= 8;
+      }
+      at += 2 + length;
+    }
+  }
+  return null;
+}
+
+/// The EXIF orientation (tag 0x0112, 1 to 8) of the TIFF block from [start]
+/// to [end]; null when it has none.
+int? _exifOrientation(ByteData data, int start, int end) {
+  if (start + 8 > end) return null;
+  final order = switch (data.getUint16(start)) {
+    0x4949 => Endian.little,
+    0x4D4D => Endian.big,
+    _ => null,
+  };
+  if (order == null) return null;
+  final dir = start + data.getUint32(start + 4, order);
+  if (dir < start || dir + 2 > end) return null;
+  final count = data.getUint16(dir, order);
+  for (var i = 0; i < count; i++) {
+    final entry = dir + 2 + i * 12;
+    if (entry + 12 > end) return null;
+    if (data.getUint16(entry, order) == 0x0112) {
+      return data.getUint16(entry + 8, order);
     }
   }
   return null;
@@ -118,6 +158,209 @@ Future<List<StoredPicture>> storePictures(
     ));
   }
   return stored;
+}
+
+/// The file endings that are taken as pictures from a paste or a drop.
+const boardPictureEndings = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'};
+
+bool _pictureName(String name) {
+  final dot = name.lastIndexOf('.');
+  return dot >= 0 &&
+      boardPictureEndings.contains(name.substring(dot + 1).toLowerCase());
+}
+
+/// The ending for picture bytes that came with no name; null when the bytes
+/// are no picture a board shows.
+String? _pictureEnding(Uint8List bytes) {
+  if (pictureSize(bytes) == null) return null;
+  return switch (bytes[0]) {
+    0x89 => 'png',
+    0x47 => 'gif',
+    0x42 => 'bmp',
+    0x52 => 'webp',
+    _ => 'jpg',
+  };
+}
+
+/// A file dropped on the board: its name, and how to read it.
+typedef DroppedFile = ({String name, Future<Uint8List> Function() read});
+
+/// Reads [files]: those that could be read, and how many could not. One
+/// file that is gone or locked does not lose the others.
+Future<(List<PictureFile>, int)> readPictureFiles(
+  Iterable<DroppedFile> files,
+) async {
+  final read = <PictureFile>[];
+  var failed = 0;
+  for (final file in files) {
+    try {
+      read.add((name: file.name, bytes: await file.read()));
+    } catch (_) {
+      failed++;
+    }
+  }
+  return (read, failed);
+}
+
+/// Says once how many pictures could not be read; nothing for none.
+void showUnreadPictures(BuildContext context, int failed) {
+  if (failed == 0 || !context.mounted) return;
+  showSnack(
+    context,
+    failed == 1
+        ? '1 picture could not be read.'
+        : '$failed pictures could not be read.',
+  );
+}
+
+/// Where pasted and dropped pictures come from: the clipboard and drop
+/// plugins. A test puts its own in [current], as the plugins need a real
+/// window.
+class BoardPictureSource {
+  const BoardPictureSource({
+    this.image = _clipboardImage,
+    this.files = _clipboardFiles,
+    this.target = _dropTarget,
+  });
+
+  /// The picture on the clipboard, if it holds one.
+  final Future<Uint8List?> Function() image;
+
+  /// The paths of the files on the clipboard (copied in a file manager).
+  final Future<List<String>> Function() files;
+
+  /// Wraps the board so that files dropped on it reach `onDrop`, with the
+  /// place in the wrapped widget's own coordinates.
+  final Widget Function(
+    Widget child,
+    void Function(List<DroppedFile> files, Offset at) onDrop,
+  )
+  target;
+
+  static BoardPictureSource current = const BoardPictureSource();
+
+  // In a widget test the plugin never answers, so the clipboard is empty
+  // there unless the test puts its own source in.
+  static final _test = Platform.environment.containsKey('FLUTTER_TEST');
+  static Future<Uint8List?> _clipboardImage() async =>
+      _test ? null : await Pasteboard.image;
+  static Future<List<String>> _clipboardFiles() async =>
+      _test ? const [] : await Pasteboard.files();
+
+  static Widget _dropTarget(
+    Widget child,
+    void Function(List<DroppedFile> files, Offset at) onDrop,
+  ) => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => DropTarget(
+      onDragDone: (drop) => onDrop([
+        for (final file in drop.files)
+          (name: file.name, read: file.readAsBytes),
+      ], drop.localPosition),
+      child: child,
+    ),
+    _ => child,
+  };
+}
+
+/// The pictures on the clipboard, and how many of its files could not be
+/// read: copied picture files, else a copied picture. With [text] (the
+/// clipboard's plain text) that says something, a copied picture is left for
+/// the text: a spreadsheet or an editor offers a picture of the copied text
+/// too. Empty when it holds neither, or cannot be read.
+Future<(List<PictureFile>, int)> clipboardPictures({String? text}) async {
+  final source = BoardPictureSource.current;
+  try {
+    final files = await source.files();
+    if (files.isNotEmpty) {
+      // Copied files that are no pictures: their icon is not wanted either.
+      return await readPictureFiles([
+        for (final path in files)
+          if (_pictureName(path))
+            (
+              name: path.split(RegExp(r'[/\\]')).last,
+              read: File(path).readAsBytes,
+            ),
+      ]);
+    }
+    if (text != null && text.trim().isNotEmpty) {
+      return (const <PictureFile>[], 0);
+    }
+    final bytes = await source.image();
+    final ending = bytes == null ? null : _pictureEnding(bytes);
+    return (
+      <PictureFile>[
+        if (ending != null) (name: 'Pasted picture.$ending', bytes: bytes!),
+      ],
+      0,
+    );
+  } catch (_) {
+    // No clipboard on this platform.
+    return (const <PictureFile>[], 0);
+  }
+}
+
+/// Hands the pictures on the clipboard to [add] (the board's one way to add
+/// pictures); false when there are none, so the caller pastes [text] (the
+/// clipboard's plain text) instead. Text goes before a copied picture, but
+/// not before copied picture files.
+Future<bool> pasteBoardPictures(
+  BuildContext context,
+  Future<void> Function(List<PictureFile> files) add, {
+  String? text,
+}) async {
+  final (pictures, failed) = await clipboardPictures(text: text);
+  if (context.mounted) showUnreadPictures(context, failed);
+  if (pictures.isEmpty) return failed > 0;
+  try {
+    await add(pictures);
+  } catch (e) {
+    if (context.mounted) showSnack(context, 'Could not paste picture: $e');
+  }
+  return true;
+}
+
+/// Hands the pictures among the dropped [files] to [add]; says once when
+/// some of them are no pictures, or could not be read.
+Future<void> dropBoardPictures(
+  BuildContext context,
+  List<DroppedFile> files,
+  Future<void> Function(List<PictureFile> files) add,
+) async {
+  try {
+    final named = [
+      for (final file in files)
+        if (_pictureName(file.name)) file,
+    ];
+    final (pictures, failed) = await readPictureFiles(named);
+    if (!context.mounted) return;
+    if (failed > 0) {
+      showUnreadPictures(context, failed);
+    } else if (named.length < files.length) {
+      showSnack(context, 'Only pictures can be dropped on a board.');
+    }
+    if (pictures.isNotEmpty) await add(pictures);
+  } catch (e) {
+    if (context.mounted) showSnack(context, 'Could not add pictures: $e');
+  }
+}
+
+/// The board's canvas as a place to drop picture files (desktop).
+class BoardPictureDrop extends StatelessWidget {
+  const BoardPictureDrop({
+    super.key,
+    required this.onDrop,
+    required this.child,
+  });
+
+  /// The dropped files and where they landed, in [child]'s coordinates.
+  final void Function(List<DroppedFile> files, Offset at) onDrop;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      BoardPictureSource.current.target(child, onDrop);
 }
 
 /// [board] with a card for each of [pictures], in the picture's proportions,
@@ -219,6 +462,22 @@ BigInt? _made(String id) =>
     BigInt.tryParse(RegExp(r'^\d+').stringMatch(id) ?? '');
 
 bool isPicture(BoardCard card) => card.type == 'asset' && card.ref != null;
+
+/// The file name of a picture card as the user knows it: the name it came
+/// with, else the last part of its path. A path that is only the hash the
+/// vault stores it under gives nothing, as it says nothing to a reader.
+String pictureName(BoardCard card) {
+  final name = card.extra['name'];
+  if (name is String && name.trim().isNotEmpty) return name.trim();
+  final file = (card.ref ?? '').split('/').last;
+  final dot = file.lastIndexOf('.');
+  final stem = (dot < 0 ? file : file.substring(0, dot)).replaceFirst(
+    RegExp(r'(^|[-_.])[0-9a-f]{8,64}$'),
+    '',
+  );
+  return stem.isEmpty ? '' : '$stem${dot < 0 ? '' : file.substring(dot)}';
+}
+
 bool pictureGrey(BoardCard card) => card.extra['grey'] == true;
 bool pictureFlip(BoardCard card) => card.extra['flip'] == true;
 
@@ -297,7 +556,8 @@ Rect shownCrop(BoardCard card) {
       : crop;
 }
 
-const _greyMatrix = ColorFilter.matrix(<double>[
+/// Grey by luminance, as a grey picture card shows.
+const pictureGreyFilter = ColorFilter.matrix(<double>[
   0.2126, 0.7152, 0.0722, 0, 0, //
   0.2126, 0.7152, 0.0722, 0, 0, //
   0.2126, 0.7152, 0.0722, 0, 0, //
@@ -333,7 +593,7 @@ Widget pictureLook(BoardCard card, Widget image) {
   if (pictureGrey(card)) {
     look = ColorFiltered(
       key: ValueKey('picture-grey-${card.id}'),
-      colorFilter: _greyMatrix,
+      colorFilter: pictureGreyFilter,
       child: look,
     );
   }
@@ -409,6 +669,8 @@ List<BoardSelectionAction> boardPictureActions(
             );
           }
         }),
+        if (pictures.length == 1 && ids.length == 1)
+          boardPaletteAction(host, context, pictures.single),
       ],
     ),
   ];

@@ -64,33 +64,32 @@ class BoardCard {
   final num x, y, w, h;
   final Map<String, Object?> extra;
 
+  // A value of the wrong type reads as the field's default: one damaged card
+  // must not hide the whole board.
   factory BoardCard.fromJson(Map<String, Object?> json) => BoardCard(
-    id: json['id'] as String? ?? '',
-    type: json['type'] as String? ?? 'text',
-    ref: json['ref'] as String?,
-    text: json['text'] as String?,
-    x: json['x'] as num? ?? 0,
-    y: json['y'] as num? ?? 0,
-    w: json['w'] as num? ?? 240,
-    h: json['h'] as num? ?? 120,
-    color: json['color'] as String?,
-    frame: json['frame'] as String?,
-    group: json['group'] is String ? json['group'] as String : null,
+    id: _text(json['id']) ?? '',
+    type: _text(json['type']) ?? 'text',
+    ref: _text(json['ref']),
+    text: _text(json['text']),
+    x: _number(json['x']) ?? 0,
+    y: _number(json['y']) ?? 0,
+    w: _number(json['w']) ?? 240,
+    h: _number(json['h']) ?? 120,
+    color: _text(json['color']),
+    frame: _text(json['frame']),
+    group: _text(json['group']),
     locked: json['locked'] == true,
     extra: _extra(json, {
       // A value of another shape stays in [extra], to be written back.
-      if (json['group'] is String) 'group',
+      for (final key in const ['ref', 'text', 'color', 'frame', 'group'])
+        if (json[key] is String || json[key] == null) key,
       if (json['locked'] == true) 'locked',
       'id',
       'type',
-      'ref',
-      'text',
       'x',
       'y',
       'w',
       'h',
-      'color',
-      'frame',
     }),
   );
   Map<String, Object?> toJson() => {
@@ -103,8 +102,8 @@ class BoardCard {
     'y': y,
     'w': w,
     'h': h,
-    'color': color,
-    'frame': frame,
+    if (color != null || !extra.containsKey('color')) 'color': color,
+    if (frame != null || !extra.containsKey('frame')) 'frame': frame,
     if (group != null) 'group': group,
     if (locked) 'locked': true,
   };
@@ -151,12 +150,12 @@ class BoardFrame {
   final num x, y, w, h;
   final Map<String, Object?> extra;
   factory BoardFrame.fromJson(Map<String, Object?> json) => BoardFrame(
-    id: json['id'] as String? ?? '',
-    title: json['title'] as String? ?? '',
-    x: json['x'] as num? ?? 0,
-    y: json['y'] as num? ?? 0,
-    w: json['w'] as num? ?? 0,
-    h: json['h'] as num? ?? 0,
+    id: _text(json['id']) ?? '',
+    title: _text(json['title']) ?? '',
+    x: _number(json['x']) ?? 0,
+    y: _number(json['y']) ?? 0,
+    w: _number(json['w']) ?? 0,
+    h: _number(json['h']) ?? 0,
     extra: _extra(json, {'id', 'title', 'x', 'y', 'w', 'h'}),
   );
   Map<String, Object?> toJson() => {
@@ -216,6 +215,10 @@ class BoardViewport {
   Map<String, Object?> toJson() => {...extra, 'x': x, 'y': y, 'zoom': zoom};
 }
 
+String? _text(Object? value) => value is String ? value : null;
+
+num? _number(Object? value) => value is num ? value : null;
+
 Map<String, Object?> _extra(Map<String, Object?> json, Set<String> known) =>
     Map.of(json)..removeWhere((key, _) => known.contains(key));
 
@@ -274,10 +277,13 @@ class Board {
     // An empty or foreign value stays in [extra], so it is written back as is.
     final hasInk = ink is List && ink.isNotEmpty && ink.every((v) => v is Map);
     return Board(
+      // A stroke left with no point (all of them damaged) is not kept.
       strokes: hasInk
           ? [
               for (final v in ink)
-                BoardStroke.fromJson(Map<String, Object?>.from(v as Map)),
+                if (BoardStroke.fromJson(_stringKeys(v as Map))
+                    case final stroke when stroke.points.isNotEmpty)
+                  stroke,
             ]
           : const [],
       schema: json['schema'] as int? ?? 1,
@@ -446,6 +452,12 @@ class Board {
     ];
   }
 }
+
+/// [map] with its keys as text; a key that is no text is left out.
+Map<String, Object?> _stringKeys(Map<Object?, Object?> map) => {
+  for (final MapEntry(:key, :value) in map.entries)
+    if (key is String) key: value,
+};
 
 String boardPath(String id) => 'boards/$id.board.json';
 

@@ -114,4 +114,24 @@ void main() {
     expect(ids(back), ['b', 'c', 'a', 'l']);
     expectLocked(back);
   });
+
+  test('arranging keeps pen strokes and unknown keys', () {
+    final drawn = Board.fromJson({...board.toJson(), 'made-by': 'a newer app'})
+        .addStroke(
+          const BoardStroke(id: 's', points: [InkPoint(0, 0), InkPoint(9, 9)]),
+        );
+    final results = {
+      'align': drawn.alignCards(all, BoardAlign.left),
+      'distribute': drawn.distributeCards(all),
+      'same size': drawn.sameSizeCards(all),
+      'tidy': drawn.tidyCards(all),
+      'stack': drawn.stackCards(all),
+      'front': drawn.bringToFront({'a'}),
+      'back': drawn.sendToBack({'c'}),
+    };
+    for (final MapEntry(:key, :value) in results.entries) {
+      expect(value.strokes, hasLength(1), reason: key);
+      expect(value.toJson()['made-by'], 'a newer app', reason: key);
+    }
+  });
 }

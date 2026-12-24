@@ -53,6 +53,26 @@ Rect? boardBounds(Board board, [Set<String>? ids]) {
   return clip.bounds;
 }
 
+/// The box around each group that has a selected card or stroke, by group id:
+/// drawn as one outline, so a group shows as one thing.
+Map<String, Rect> selectedGroupBoxes(Board board, BoardSelection selection) {
+  final groups = {
+    for (final c in board.cards)
+      if (selection.cards.contains(c.id)) ?c.group,
+    for (final s in board.strokes)
+      if (selection.strokes.contains(s.id)) ?s.group,
+  };
+  return {
+    for (final group in groups)
+      group: ?boardBounds(board, {
+        for (final c in board.cards)
+          if (c.group == group) c.id,
+        for (final s in board.strokes)
+          if (s.group == group) s.id,
+      }),
+  };
+}
+
 /// The view that shows [bounds] (board units) in the middle of [view].
 Matrix4 boardViewOf(
   Rect bounds,
@@ -147,7 +167,7 @@ class _BoardFindBarState extends State<BoardFindBar> {
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
         },
-        child: Card(
+        child: BoardBar(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: kPickerPopoverWidth),
             child: Padding(

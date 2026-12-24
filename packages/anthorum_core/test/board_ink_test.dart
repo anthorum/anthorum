@@ -141,4 +141,45 @@ void main() {
     expect(b.strokes.map((s) => s.group), [null, null, null]);
     expect(identical(b.groupItems({'s'}), b), isTrue);
   });
+
+  test('a damaged point, palette, group or lock does not hide the board', () {
+    final read = parseBoard('''
+{"schema": 2, "id": "b", "title": "Plan", "layout": "free",
+ "palette": {"red": 1},
+ "cards": [{"id": "c", "type": "text", "group": 7, "locked": "yes"}],
+ "strokes": [
+  {"id": "s", "points": [[1], [2, 3], "x", [4, "y"], [5, 6, "hard"], null,
+    [7, 8, 0.9]], "group": ["g"], "locked": 1, "width": "wide", "tool": 3},
+  {"id": "gone", "points": [[1]]},
+  {"id": "none", "points": "many"},
+  {"id": "t", "points": [[0, 0], [9, 9]]}
+ ]}''');
+    expect(read.cards.single.id, 'c');
+    expect((read.cards.single.group, read.cards.single.locked), (null, false));
+    expect(read.palette, isEmpty);
+    expect(read.strokes.map((s) => s.id), ['s', 't']);
+    final s = read.strokes.first;
+    expect(
+      [for (final p in s.points) p.toJson()],
+      [
+        [2, 3, 0.5],
+        [5, 6, 0.5],
+        [7, 8, 0.9],
+      ],
+    );
+    expect((s.group, s.locked, s.width, s.tool), (null, false, 2, 'pen'));
+    expect(() => encodeBoard(read), returnsNormally);
+  });
+
+  test('a locked card or stroke is not grouped and keeps its group', () {
+    var b = board([line('s'), line('t', locked: true)]);
+    // Only one thing is free: no group.
+    expect(identical(b.groupItems({'c', 't'}), b), isTrue);
+    b = b.groupItems({'c', 's', 't'});
+    expect(b.cards.single.group, 'g1');
+    expect(b.strokes.map((s) => s.group), ['g1', null]);
+    b = b.setLocked({'s'}, true).ungroupItems({'c', 's'});
+    expect(b.cards.single.group, isNull);
+    expect(b.strokes.first.group, 'g1');
+  });
 }
