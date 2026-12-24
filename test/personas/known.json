@@ -1,0 +1,332 @@
+{
+  "D2-THUMB|PageCheckScreen|Save page": {
+    "verdict": "real",
+    "why": "finishes the task, only in the top bar",
+    "date": "2026-12-24"
+  },
+  "D2-THUMB|ScanReviewScreen|Mark reviewed": {
+    "verdict": "real",
+    "why": "finishes the task, only in the top bar",
+    "date": "2026-12-24"
+  },
+  "D3-ERROR|DiskSpacePage|Couldn't open _system: the note could not be loaded": {
+    "verdict": "real",
+    "why": "an internal folder name, no next step",
+    "date": "2026-12-24"
+  },
+  "D3-ERROR|EntityRelationships|This legacy or dynamic header could not be verified by Typst": {
+    "verdict": "real",
+    "why": "technical words",
+    "date": "2026-12-24"
+  },
+  "D3-ERROR|HomeScreen|Alert": {
+    "verdict": "real",
+    "why": "no reason and no next step",
+    "date": "2026-12-24"
+  },
+  "D3-ERROR|KnowledgeScreen|Could not update extensions: FormatException: Enter owner/re": {
+    "verdict": "real",
+    "why": "a raw error text",
+    "date": "2026-12-24"
+  },
+  "D3-ERROR|_DuplicatesPage|Couldn't open _system: the note could not be loaded": {
+    "verdict": "real",
+    "why": "an internal folder name, no next step",
+    "date": "2026-12-24"
+  },
+  "D3-ERROR|_PairingScanner|The camera is not available (permissionDenied). Paste the co": {
+    "verdict": "real",
+    "why": "a code name, and no field to paste into",
+    "date": "2026-12-24"
+  },
+  "D4-SILLY|HomeScreen|All tasks →": {
+    "verdict": "false",
+    "why": "the arrow is missing in the test's font only",
+    "date": "2026-12-24"
+  },
+  "D4-SILLY|KnowledgeScreen|today / tomorrow / +d": {
+    "verdict": "real",
+    "why": "the date field lies over the calendar",
+    "date": "2026-12-24"
+  },
+  "D4-STATES|DatabaseScreen|Nothing matches here yet.": {
+    "verdict": "false",
+    "why": "the search field with its clear button is right above",
+    "date": "2026-12-24"
+  },
+  "D4-STATES|ExternalEntityPage|Signed out · offline since -- :": {
+    "verdict": "real",
+    "why": "signed out, and no way to sign in",
+    "date": "2026-12-24"
+  },
+  "D4-STATES|PdfReaderScreen|stairs.pdf": {
+    "verdict": "false",
+    "why": "the test has no PDF engine; the page shows on a phone",
+    "date": "2026-12-24"
+  },
+  "D4-STATES||Add a server above to choose where this runs": {
+    "verdict": "real",
+    "why": "nothing is above, and no button",
+    "date": "2026-12-24"
+  },
+  "D4-WHO|EnrichReview|Track loan": {
+    "verdict": "real",
+    "why": "the raw command is shown",
+    "date": "2026-12-24"
+  },
+  "D4-WHO|HealthReportPage|broken-link": {
+    "verdict": "real",
+    "why": "codes instead of words",
+    "date": "2026-12-24"
+  },
+  "D4-WHO|HomeScreen|Garden tour : · Glass House screenshots///shot-": {
+    "verdict": "real",
+    "why": "a file path",
+    "date": "2026-12-24"
+  },
+  "D4-WHO|KnowledgeScreen|Typst metadata was unavailable; using legacy parsing.  not": {
+    "verdict": "real",
+    "why": "names a parser, not what is wrong",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|EntityRelationships|One per line, key:: value. alias::, tags:: and part of:: tak": {
+    "verdict": "real",
+    "why": "markup as help, and cut",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|EntityRelationships|notes/ines-moreau.typ": {
+    "verdict": "real",
+    "why": "a file path",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|HomeScreen|Default": {
+    "verdict": "real",
+    "why": "two choices with the same dot",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|HomeScreen|Typst help": {
+    "verdict": "real",
+    "why": "names a tool, not what it does",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|P2pScratchPage|Create ticket": {
+    "verdict": "false",
+    "why": "a developer page, hidden from people",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|SyncDashboardScreen|Every button App storage Permission and safe writes verified": {
+    "verdict": "false",
+    "why": "Every button is the name of the vault in the test",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|SyncDashboardScreen|Nextcloud not configured Local folder remains available offl": {
+    "verdict": "real",
+    "why": "three ways to the same setup on one page",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|Whiteboard|": {
+    "verdict": "real",
+    "why": "bare numbers",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|Whiteboard|Fill info requested. The draft appears in Incoming when the": {
+    "verdict": "real",
+    "why": "speaks of a worker",
+    "date": "2026-12-24"
+  },
+  "D4-WHY|Whiteboard|Winter garden concert shot-shot-a-": {
+    "verdict": "real",
+    "why": "an internal id as subtitle",
+    "date": "2026-12-24"
+  },
+  "D4-WHY||Server Default (worker config)": {
+    "verdict": "real",
+    "why": "worker config and model codes",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|AiSetupShareSheet|sheet": {
+    "verdict": "real",
+    "why": "only a drag handle",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|FamilyFilterSheet|sheet": {
+    "verdict": "real",
+    "why": "only a drag handle",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|HomeScreen|dialog": {
+    "verdict": "real",
+    "why": "a calendar without a way out",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|ListActionsSheet|sheet": {
+    "verdict": "real",
+    "why": "only a drag handle",
+    "date": "2026-12-24"
+  },
+  "M-CLOSE|_DiagramSheet|sheet": {
+    "verdict": "real",
+    "why": "only a drag handle",
+    "date": "2026-12-24"
+  },
+  "M-CONTRAST|DatabaseScreen|small-greenhouse": {
+    "verdict": "false",
+    "why": "a small window lies over it",
+    "date": "2026-12-24"
+  },
+  "M-CONTRAST|KnowledgeScreen|-.ma": {
+    "verdict": "false",
+    "why": "scrolled out of view",
+    "date": "2026-12-24"
+  },
+  "M-CONTRAST|NextcloudConnectDialog|WebDAV (any server)": {
+    "verdict": "false",
+    "why": "an open menu keeps its light colours",
+    "date": "2026-12-24"
+  },
+  "M-CONTRAST|TaskEditSheet|December": {
+    "verdict": "real",
+    "why": "4.2 grey on the date picker",
+    "date": "2026-12-24"
+  },
+  "M-CONTRAST|_DisplayBody|Sort: Drafted at, Z to A": {
+    "verdict": "false",
+    "why": "below the edge of the list",
+    "date": "2026-12-24"
+  },
+  "M-CUT|DiskSpacePage|packages": {
+    "verdict": "false",
+    "why": "a map that can be moved",
+    "date": "2026-12-24"
+  },
+  "M-CUT|EntityRelationships|Small greenhouse": {
+    "verdict": "real",
+    "why": "the title is cut with large text",
+    "date": "2026-12-24"
+  },
+  "M-CUT|NextcloudConnectDialog|Password or app password": {
+    "verdict": "real",
+    "why": "the label is cut",
+    "date": "2026-12-24"
+  },
+  "M-CUT|OpenSharePassphraseDialog|That passphrase does not open it": {
+    "verdict": "real",
+    "why": "the error is cut with large text",
+    "date": "2026-12-24"
+  },
+  "M-CUT|SyncConflictDialog|--, two versions": {
+    "verdict": "real",
+    "why": "the title is cut with large text",
+    "date": "2026-12-24"
+  },
+  "M-MENU|_DisplayBody|menu": {
+    "verdict": "real",
+    "why": "11 entries",
+    "date": "2026-12-24"
+  },
+  "M-NAME|ExtensionsPage|button": {
+    "verdict": "real",
+    "why": "a screen reader says nothing",
+    "date": "2026-12-24"
+  },
+  "M-NAME|GitHubSignIn|button": {
+    "verdict": "real",
+    "why": "a screen reader says nothing",
+    "date": "2026-12-24"
+  },
+  "M-NAME|PdfReaderScreen|field": {
+    "verdict": "real",
+    "why": "a screen reader says nothing",
+    "date": "2026-12-24"
+  },
+  "M-NAME|SyncConflictDialog|field": {
+    "verdict": "real",
+    "why": "a screen reader says nothing",
+    "date": "2026-12-24"
+  },
+  "M-NAME|Whiteboard|field": {
+    "verdict": "real",
+    "why": "a screen reader says nothing",
+    "date": "2026-12-24"
+  },
+  "M-SIZE|AtlasBar|A short history of stairs ( problems)": {
+    "verdict": "real",
+    "why": "dots of 5 by 5",
+    "date": "2026-12-24"
+  },
+  "M-SIZE|KindIconPicker|person": {
+    "verdict": "real",
+    "why": "39 by 39",
+    "date": "2026-12-24"
+  },
+  "M-SIZE|KnowledgeScreen|, Thursday, December , , Today": {
+    "verdict": "real",
+    "why": "under 48",
+    "date": "2026-12-24"
+  },
+  "M-SIZE|TaskEditSheet|, Thursday, December , , Today": {
+    "verdict": "real",
+    "why": "under 48",
+    "date": "2026-12-24"
+  },
+  "M-SIZE|Whiteboard|Link from Paul Moreau to Rosa Moreau": {
+    "verdict": "real",
+    "why": "a line 18 high",
+    "date": "2026-12-24"
+  },
+  "M-WIDE||menu": {
+    "verdict": "false",
+    "why": "a dropdown list as wide as its field",
+    "date": "2026-12-24"
+  },
+  "M-WORD||backlinks": {
+    "verdict": "real",
+    "why": "a word that a beginner does not know",
+    "date": "2026-12-24"
+  },
+  "M-WORD||database": {
+    "verdict": "real",
+    "why": "a word that a beginner does not know",
+    "date": "2026-12-24"
+  },
+  "M-WORD||index": {
+    "verdict": "real",
+    "why": "a word that a beginner does not know",
+    "date": "2026-12-24"
+  },
+  "M-WORD||typst": {
+    "verdict": "real",
+    "why": "a word that a beginner does not know",
+    "date": "2026-12-24"
+  },
+  "M-WORD||vault": {
+    "verdict": "real",
+    "why": "a word that a beginner does not know",
+    "date": "2026-12-24"
+  },
+  "PR-AI|ExtensionDetailPage|Can Sends the text you choose to the AI service you set up": {
+    "verdict": "false",
+    "why": "the AI service is one the person set up; the page says that text is sent there",
+    "date": "2026-12-24"
+  },
+  "PR-AI|ExtensionsPage|Extension On Fill info, suggestions, transcription, OCR": {
+    "verdict": "real",
+    "why": "does not say where the text goes",
+    "date": "2026-12-24"
+  },
+  "Q1-EMPTY|DatabaseScreen|Nothing matches here yet.": {
+    "verdict": "real",
+    "why": "does not say what goes here",
+    "date": "2026-12-24"
+  },
+  "Q1-LONG|EntityRelationships|Contains ·": {
+    "verdict": "real",
+    "why": "the chip is cut by the button beside it",
+    "date": "2026-12-24"
+  },
+  "Q1-LONG|_CalendarEditor|Google Calendar > Settings > your calendar > Integrate calen": {
+    "verdict": "real",
+    "why": "the help is cut and touches the next field",
+    "date": "2026-12-24"
+  }
+}
