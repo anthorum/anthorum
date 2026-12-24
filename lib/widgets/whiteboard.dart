@@ -38,6 +38,8 @@ import 'ds/app_empty_state.dart';
 import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
+import 'whiteboard_export.dart';
+import 'whiteboard_find.dart';
 import 'whiteboard_frames.dart';
 import 'whiteboard_history.dart';
 import 'whiteboard_ink.dart';
@@ -628,6 +630,7 @@ class _WhiteboardState extends State<Whiteboard>
   BoardMarquee? marquee;
   Offset _marqueeDown = Offset.zero;
   bool connecting = false;
+  bool finding = false;
   final viewerKey = GlobalKey();
   final canvasFocus = FocusNode();
   Offset dragPosition = Offset.zero;
@@ -1332,6 +1335,51 @@ class _WhiteboardState extends State<Whiteboard>
     canvasFocus.dispose();
     familyTableRows?.dispose();
     super.dispose();
+  }
+
+  /// The entries of [boardViewItems] (WB.8).
+  void viewAction(String value) {
+    switch (value) {
+      case 'view:find':
+        setState(() => finding = true);
+      case 'view:fit':
+        showBounds(boardBounds(shownBoard));
+      case 'view:zoom':
+        showBounds(boardBounds(board, selection.every), maxZoom: 2);
+      case 'view:picture':
+        unawaited(
+          exportBoardPicture(
+            context,
+            shownBoard,
+            titleOf: cardTitle,
+            readPicture: imageContent,
+          ),
+        );
+    }
+  }
+
+  void showBounds(Rect? bounds, {double maxZoom = 1}) {
+    if (bounds == null || size.isEmpty) return;
+    transform.value = boardViewOf(
+      bounds,
+      size,
+      origin: origin,
+      maxZoom: maxZoom,
+    );
+  }
+
+  void showFound(String id) {
+    final card = board.cards.firstWhere((c) => c.id == id);
+    setState(() => selection.only(id));
+    showBounds(
+      Rect.fromLTWH(
+        card.x.toDouble(),
+        card.y.toDouble(),
+        card.w.toDouble(),
+        card.h.toDouble(),
+      ),
+      maxZoom: math.max(readableZoom, transform.value.getMaxScaleOnAxis()),
+    );
   }
 
   Future<void> printBoard() async {
@@ -2354,6 +2402,16 @@ class _WhiteboardState extends State<Whiteboard>
             icon: const Icon(Icons.open_in_new),
           ),
         if (!phone)
+          PopupMenuButton<String>(
+            tooltip: 'Find and share',
+            icon: const Icon(Icons.search),
+            onSelected: viewAction,
+            itemBuilder: (_) => boardViewItems(
+              hasItems: _hasItems,
+              hasSelection: selection.every.isNotEmpty,
+            ),
+          ),
+        if (!phone)
           IconButton(
             key: const ValueKey('board-print'),
             tooltip: 'Print or export PDF',
@@ -2379,8 +2437,10 @@ class _WhiteboardState extends State<Whiteboard>
                   selectAll();
                 case 'Draw':
                   setState(pen.toggle);
-                default:
+                case 'Delete':
                   delete();
+                default:
+                  viewAction(v);
               }
             },
             itemBuilder: (_) => [
@@ -2420,6 +2480,10 @@ class _WhiteboardState extends State<Whiteboard>
                 enabled: !selection.isEmpty,
                 child: const Text('Delete selected card'),
               ),
+              ...boardViewItems(
+                hasItems: _hasItems,
+                hasSelection: selection.every.isNotEmpty,
+              ),
             ],
           )
         else
@@ -2446,6 +2510,18 @@ class _WhiteboardState extends State<Whiteboard>
           if (edgeBar() case final bar?) Positioned.fill(child: bar),
           if (selection.showBar)
             Positioned.fill(child: BoardSelectionBar(host: this)),
+          if (finding)
+            Positioned.fill(
+              child: BoardFindBar(
+                board: shownBoard,
+                titleOf: cardTitle,
+                onShow: showFound,
+                onClose: () {
+                  setState(() => finding = false);
+                  canvasFocus.requestFocus();
+                },
+              ),
+            ),
         ],
       ),
     ),
@@ -2463,6 +2539,7 @@ class _WhiteboardState extends State<Whiteboard>
           LogicalKeyboardKey.keyV => paste,
           LogicalKeyboardKey.keyC => copySelected,
           LogicalKeyboardKey.keyA => selectAll,
+          LogicalKeyboardKey.keyF => () => viewAction('view:find'),
           LogicalKeyboardKey.keyZ => keys.isShiftPressed ? redo : undo,
           _ => null,
         };

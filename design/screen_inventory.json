@@ -183,6 +183,7 @@
       "vaults_sheet"
     ],
     "Whiteboard": [
+      "whiteboard_find",
       "whiteboard_ink",
       "w64_whiteboard",
       "w64_whiteboard_desktop",

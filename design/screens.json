@@ -802,6 +802,10 @@
       "status": "covered",
       "test": "test/w64/whiteboard_print_test.dart"
     },
+    "whiteboard_find": {
+      "status": "covered",
+      "test": "test/whiteboard_find_test.dart"
+    },
     "whiteboard_ink": {
       "status": "covered",
       "test": "test/whiteboard_ink_test.dart"
