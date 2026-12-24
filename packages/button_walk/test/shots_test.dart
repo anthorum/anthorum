@@ -137,14 +137,18 @@ void main() {
   setUp(() => folder = Directory.systemTemp.createTempSync('shots'));
   tearDown(() => folder.deleteSync(recursive: true));
 
-  Future<Map<String, Object?>> shoot(WidgetTester tester, Widget page) async {
+  Future<Map<String, Object?>> shoot(
+    WidgetTester tester,
+    Widget page, {
+    Finder? open,
+  }) async {
     final semantics = tester.ensureSemantics();
     final log = <String>[];
     final shots = Shots(tester, folder, log: log.add);
     await shots.loadFonts();
     await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
     tester.takeException(); // the page that overflows says so
-    for (final open in [find.text('Open'), find.byTooltip('More')]) {
+    for (final open in [find.text('Open'), find.byTooltip('More'), ?open]) {
       if (open.evaluate().isNotEmpty) await tester.tap(open);
     }
     await tester.pumpAndSettle();
@@ -258,9 +262,111 @@ void main() {
   });
 
   testWidgets('supplementary private-use glyphs are icons', (tester) async {
-    final shot = await shoot(tester, _page(const Text('\u{F0000}')));
+    final shot = await shoot(
+      tester,
+      _page(
+        const Text('\u{F0000}', style: TextStyle(color: Color(0xFFDDDDDD))),
+      ),
+    );
     expect(checks(shot), isNot(contains('M-CONTRAST')));
     expect(checks(shot), isNot(contains('M-CUT')));
+  });
+
+  testWidgets('a dropdown list is as wide as its field', (tester) async {
+    final shot = await shoot(
+      tester,
+      _page(
+        SizedBox(
+          width: 340,
+          child: DropdownButton<int>(
+            isExpanded: true,
+            value: 0,
+            onChanged: (_) {},
+            items: [
+              for (var i = 0; i < 3; i++)
+                DropdownMenuItem(value: i, child: Text('Entry $i')),
+            ],
+          ),
+        ),
+      ),
+      open: find.byType(DropdownButton<int>),
+    );
+    expect(checks(shot), isNot(contains('M-WIDE')));
+  });
+
+  testWidgets('an open menu is not judged in the dark', (tester) async {
+    // It keeps the light surface it was opened with.
+    final shot = await shoot(
+      tester,
+      _page(
+        PopupMenuButton<int>(
+          tooltip: 'More',
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 0,
+              child: Builder(
+                builder: (context) => Text(
+                  'Entry',
+                  style: TextStyle(
+                    color:
+                        MediaQuery.platformBrightnessOf(context) ==
+                            Brightness.dark
+                        ? const Color(0xFFDDDDDD)
+                        : const Color(0xFF000000),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(checks(shot), isNot(contains('M-CONTRAST')));
+  });
+
+  testWidgets('a map that can be moved cuts no text', (tester) async {
+    final shot = await shoot(
+      tester,
+      _page(
+        SizedBox(
+          width: 200,
+          height: 60,
+          child: InteractiveViewer(
+            constrained: false,
+            child: const Text('A long name beyond the edge of the map'),
+          ),
+        ),
+      ),
+    );
+    expect(checks(shot), isNot(contains('M-CUT')));
+  });
+
+  testWidgets('text half behind a clip has no contrast of its own', (
+    tester,
+  ) async {
+    final shot = await shoot(
+      tester,
+      _page(
+        ClipRect(
+          child: SizedBox(
+            width: 200,
+            height: 20,
+            child: OverflowBox(
+              maxHeight: 60,
+              alignment: Alignment.topLeft,
+              child: Transform.translate(
+                offset: const Offset(0, 8),
+                child: const Text(
+                  'Pale words',
+                  style: TextStyle(color: Color(0xFFDDDDDD)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(checks(shot), isNot(contains('M-CONTRAST')));
   });
 
   testWidgets('selectable text is a text, not a field', (tester) async {
