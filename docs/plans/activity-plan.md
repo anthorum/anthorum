@@ -4118,7 +4118,7 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [x] `G8` FS.1 A simple first start: one page with "Start writing" and "I already use Anthorum", no question about vaults, folders or extensions (owner 2026-12-23; replaces the purpose picker CX.6 and the first-start folder sheet AF.6; `lib/widgets/start_page.dart`)
 - [ ] `G8` GP.2 Automatic error reports from testers: the test version asks once on first launch, then collects as much as it can by itself: crashes, errors, freezes, the last screens and buttons, failed syncs, slow starts and screens, app and phone details, and the vault's size as numbers. Never notes, typed text, file names or secrets. A short tester code in Settings tells whose report it is. No Telegram features (owner 2026-12-23, planned for the same day; part of GP.1; the app already keeps a local error log, W62.I4a)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
-- [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories and the vault rewrite (needs the owner's yes; the vault rewrite only after testing, maybe in 2027, owner 2026-12-24)
+- [ ] `G8` RN.1 rename leftovers: sibling repositories and the vault rewrite (the app's repository is MV.3; needs the owner's yes; the vault rewrite only after testing, maybe in 2027, owner 2026-12-24)
 - [ ] `G8` RN.2 `@preview/anthorum` on Typst Universe, so the new name can be shared: source `typst/anthorum`, done when typst/packages has merged it (owner 2026-12-24)
 
 ## App files never ask in sync (AC) (2026-12-22)
@@ -4284,6 +4284,16 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.87 The digital archive (Digitisation) on the one list system: collections and scans open with cards, table and board, chips by status, search, filter, sort, group and saved views, without leaving the archive (owner 2026-12-23, for 0.48.0)
 - [ ] `G8` RC.88 A small visual report of any table's current slice: archive, family tree, people, screenshots; charts the app already has, such as counts per group, a timeline and places on a map (owner 2026-12-23, after 0.48.0; starts from ID.4)
 - [ ] `G11` RC.89 The repo map lists dead code: functions, classes and files that nothing calls or imports, and those only tests use, each with a reason it may still be needed (owner 2026-12-23, after 0.48.0; `tool/explore.sh --dead`, feeds RC.34)
+
+## Move to the anthorum organization (MV) (2026-12-24)
+
+Owner 2026-12-24: the app and the Portuguese course go to the GitHub organization `anthorum`, where the market is, "so all will be in one place". Plan only until the owner says go: nothing is transferred or renamed before that. Plan: vault note `20261224-move-to-anthorum`. The course goes first, as a rehearsal. Quiet moment for the app: no open pull request, no release in progress.
+
+- [ ] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
+- [ ] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
+- [ ] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
+- [ ] `G8` MV.4 Same day: new addresses and checks (one pull request: `lib/desktop_updater.dart`, `extension_registry.dart`, `tool/roadmap_sync.py`, `Makefile`, `site/`, README, guides, tests, both `typst.toml`, the market's `tutorial.yml`; Pages source, domain and HTTPS of anthorum.org; the rule "main: test must pass" and auto-merge still on; a signed trial run of `play.yml`; `git remote set-url` on the Mac; the project's repository list; after MV.3)
+- [ ] `G8` MV.5 The first release from the new address reaches an installed 0.48.0 on Mac and phone through the old address (device check; after MV.4)
 
 ## Ideas (ID) (2026-12-22)
 
