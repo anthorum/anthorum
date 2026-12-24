@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- "Add to today", scheduling an item for a day, a review task, the reading log and a board task's line in the Journal now work when nothing was written on that day yet. Before, they were lost.
 - Devices: a screen reader reads the "New tag" field by its own name, and its tap opens the field.
 - On a new Mac the first start no longer waits on "Opening your notes…" until you answer whether Anthorum may show notifications.
 - Long press on a line of a screenshot's text copies it again when the screenshot fills the screen.
