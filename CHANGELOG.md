@@ -5,6 +5,8 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.49.0+234
+
 ### Added
 
 - A page can draw a chart from a table in the vault: `csv("/assets/data/…")` in a page's Typst code now works in Preview and in Share as PDF, and follows changes in the table.
