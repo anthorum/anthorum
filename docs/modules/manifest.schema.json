@@ -128,7 +128,7 @@
         "items": {
           "properties": {
             "path": {
-              "pattern": "^vault/(?!_index(/|$))(?!_system(?!/(databases/|templates/|favorites\\.json$|saved-searches\\.json$|settings/extensions\\.json$))(/|$)).+$"
+              "pattern": "^vault/(?!\\.)(?!.*/\\.)(?!_index(/|$))(?!_system(?!/(databases/|templates/|bibliography\\.yml$|favorites\\.json$|saved-searches\\.json$|settings/extensions\\.json$))(/|$)).+$"
             }
           }
         }

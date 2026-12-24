@@ -29,10 +29,11 @@ other value rejects the pack.
 ## Vault packs (`"kind": "vault"`)
 A whole vault, to be opened as its own; it is never installed into an existing
 one. Every file is `vault/<vault path>`, and a module pack may not use `vault/`.
-No `commands`. Bytes are kept as they are: no tokens are resolved. Under
-`_system/` only `databases/**`, `templates/**`, `favorites.json`,
-`saved-searches.json` and `settings/extensions.json` are allowed, and nothing
-under `_index/`, so a download can't bring AI servers, mounts, sync settings,
+No `commands`. The date tokens of [../sample-vault.md](../sample-vault.md) work in
+paths and texts and are filled in when the vault is made. Under
+`_system/` only `databases/**`, `templates/**`, `bibliography.yml`,
+`favorites.json`, `saved-searches.json` and `settings/extensions.json` are allowed, and nothing
+under `_index/` or in a folder that starts with a dot, so a download can't bring AI servers, mounts, sync settings,
 jobs or worker files.
 
 Build: `anthorum pack-vault <folder> <id> <name> <version> <out.tylogpack>

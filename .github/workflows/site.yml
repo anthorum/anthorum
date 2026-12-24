@@ -5,9 +5,13 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/roadmap/**", "docs/commands.md", "CHANGELOG.md", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/roadmap/**", "registry/**", "docs/commands.md", "CHANGELOG.md", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", "docs/roadmap/**", "docs/commands.md", "CHANGELOG.md", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/roadmap/**", "registry/**", "docs/commands.md", "CHANGELOG.md", ".github/workflows/site.yml"]
+  # The Extensions page follows the market's list, which lives in another
+  # repository: build once a day, after the market's own daily run.
+  schedule:
+    - cron: '41 6 * * *'
   workflow_dispatch:
 
 permissions:
