@@ -691,10 +691,7 @@ class Shots {
   /// The part of [rect] that the text of [box] takes.
   static Rect _written(RenderParagraph box, Rect rect) {
     final lines = box.getBoxesForSelection(
-      TextSelection(
-        baseOffset: 0,
-        extentOffset: box.text.toPlainText().length,
-      ),
+      TextSelection(baseOffset: 0, extentOffset: box.text.toPlainText().length),
     );
     if (lines.isEmpty) return rect;
     final words = lines
