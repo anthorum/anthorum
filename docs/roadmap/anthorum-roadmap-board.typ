@@ -149,7 +149,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.25",
   text: "Small faults left over from the full P30 round (2026-12-23)",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
@@ -157,7 +157,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.26",
   text: "Two small faults seen while making the sample vault (2026-12-24, Linux)",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
@@ -178,6 +178,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.29",
+  text: "Defence sessions: results of the IADE counter in the app",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -190,7 +198,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "19"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
 )
 
 #tylog.task(
@@ -333,7 +341,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "6"),
 )
 
 #tylog.task(
@@ -459,35 +467,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.86",
   text: "A note write can fail while the vault is scanned",
-  status: "todo",
-  tags: ("g1",),
-)
-
-#tylog.task(
-  id: "SR.3g",
-  text: "support files are read again only when they changed (owner 2026-12-24, before 0.49.0",
-  status: "todo",
-  tags: ("g1",),
-)
-
-#tylog.task(
-  id: "SR.3h",
-  text: "the server's file list is read in one pass (owner 2026-12-24, before 0.49.0). Done when",
-  status: "todo",
-  tags: ("g1",),
-)
-
-#tylog.task(
-  id: "SR.3i",
-  text: "the index files are saved less often (owner 2026-12-24, before 0.49.0",
-  status: "todo",
-  tags: ("g1",),
-)
-
-#tylog.task(
-  id: "SR.3j",
-  text: "a scan collection opens from one listing and a saved summary (owner 2026-12-24, before 0.49.0",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -2183,7 +2163,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.15",
   text: "Measure again and remove what did not help",
-  status: "todo",
+  status: "done",
   scheduled: "2027-01-10",
   due: "2027-01-10",
   dependencies: (),
@@ -2253,7 +2233,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.24",
   text: "Answers are kept",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   scheduled: "2027-01-08",
   due: "2027-01-08",
@@ -2266,7 +2246,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.25",
   text: "Short threads",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "Threads end below 150,000 tokens of conversation",
@@ -2304,7 +2284,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.29",
   text: "Workers get Anthorum's tools",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "A worker answers from the vault without text pasted into its brief",
@@ -2389,6 +2369,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.89",
   text: "The repo map lists dead code",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.36",
+  text: "One test package for Anthorum and FlowGroove",
   status: "todo",
   tags: ("g11",),
 )
@@ -3422,6 +3409,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WEB.6",
   text: "Visitor counter on anthorum.org with GoatCounter (no cookies)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.30",
+  text: "Think through: a Nextcloud app for Typst files, and maybe a vault, on the web",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),

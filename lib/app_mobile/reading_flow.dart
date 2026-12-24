@@ -278,10 +278,49 @@ extension _ReadingFlow on _HomeScreenState {
       if (mounted) showSnack(context, 'Could not delete ${ref.title}: $error');
       return;
     }
+    if (ref.kind == 'screenshot') {
+      if (screenshotAssetPath(ref) case final picture?) {
+        unawaited(_dropPicture(v, picture));
+      }
+    }
     if (logDeleted && ref.kind == 'article') {
       await _logReading(ref.title, verb: 'Deleted');
     }
     if (mounted) showSnack(context, 'Deleted ${ref.title}');
+  }
+
+  /// Deletes the picture of a deleted screenshot when nothing else shows it.
+  /// Several deletes in a row share one look through the pages.
+  Future<void> _dropPicture(Vault opened, String picture) async {
+    if (!identical(_picturesVault, opened)) {
+      _picturesVault = opened;
+      _picturesToDrop.clear();
+    }
+    _picturesToDrop.add(picture);
+    if (_droppingPictures) return;
+    _droppingPictures = true;
+    try {
+      while (_picturesToDrop.isNotEmpty) {
+        final storage = _picturesVault!.storage;
+        final batch = {..._picturesToDrop};
+        _picturesToDrop.clear();
+        // Text typed but not saved yet can show the picture too.
+        batch.removeWhere(
+          (path) =>
+              _currentSource().contains(path.split('/').last.split('.').first),
+        );
+        await deleteUnusedPictures(
+          storage,
+          batch,
+          stillWanted: () => mounted && identical(vault?.storage, storage),
+        );
+      }
+    } catch (error) {
+      // The file only takes space; the screenshot itself is gone.
+      debugPrint('Could not delete an unused picture: $error');
+    } finally {
+      _droppingPictures = false;
+    }
   }
 
   Future<void> _rateArticle(String path, String value) async {

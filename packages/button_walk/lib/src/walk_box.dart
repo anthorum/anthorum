@@ -1,0 +1,64 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'results.dart';
+import 'walk.dart';
+
+/// The folder of a run without a phone, from `dart run button_walk test`; null
+/// in a plain `flutter test`, where the walk is left out.
+Directory? walkFolder() {
+  final path = Platform.environment['BUTTON_WALK'];
+  return path == null ? null : Directory(path);
+}
+
+/// Walks as config.json in [box] says and writes results.jsonl beside it. A
+/// run that is started again goes on after the press that ended the last one.
+Future<Map<String, Object?>> walkIn(
+  Directory box,
+  WidgetTester tester,
+  WalkApp app,
+) async {
+  final config =
+      jsonDecode(File('${box.path}/config.json').readAsStringSync()) as Map;
+  final results = File('${box.path}/results.jsonl');
+  final resume = config['resume'] == true && results.existsSync();
+  final earlier = resume ? readEvents(results) : const <Event>[];
+  final sink = results.openSync(
+    mode: resume ? FileMode.append : FileMode.write,
+  );
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  final semantics = tester.ensureSemantics();
+  final minutes = config['minutes'] as num?;
+  app.pageClasses = {...?(config['pageClasses'] as List?)?.cast<String>()};
+  try {
+    return await ButtonWalk(
+      tester,
+      app,
+      limit: minutes == null ? null : Duration(seconds: (minutes * 60).round()),
+      checkFirst: !resume,
+      repeats: config['repeats'] == true,
+      finished: pressedIds(earlier),
+      starts: [
+        for (final path
+            in resume
+                ? openPages(earlier)
+                : config['starts'] as List? ?? const [])
+          [
+            for (final step in path as List)
+              (step[0] as String, Press.values.byName(step[1] as String)),
+          ],
+      ],
+      // Written through at once: the last line survives a crash of the app.
+      log: (line) => sink
+        ..writeStringSync('$line\n')
+        ..flushSync(),
+    ).run();
+  } finally {
+    sink.closeSync();
+    semantics.dispose();
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+  }
+}

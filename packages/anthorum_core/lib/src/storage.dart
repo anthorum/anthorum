@@ -31,6 +31,11 @@ Future<void> writeFileAtomic(File file, List<int> bytes) async {
     try {
       await temporary.rename(file.path);
       return;
+    } on PathNotFoundException {
+      // Something outside this write took the temporary file (seen once in CI,
+      // the cause is unknown): write it again, unless the folder went with it.
+      if (attempt == 2 || !await file.parent.exists()) rethrow;
+      await temporary.writeAsBytes(bytes, flush: true);
     } on FileSystemException {
       // Windows refuses to replace a file that another handle still has open
       // (a reader mid-read, a scanner); that clears within milliseconds.

@@ -25,6 +25,10 @@ Safety rules that look like "nothing happens" but are on purpose:
 
 - **A conflicted file is left alone.** Until you resolve it, Anthorum skips that file
   (the rest keeps syncing) and overwrites neither side.
+- **A bot's file never asks.** Files in `notes/records/` that the same bot wrote on both
+  sides take the Nextcloud copy; between two devices without a server, the newer one.
+  A conflict with a paired device also ends when a newer Nextcloud copy arrives and you
+  changed nothing here.
 - **Deletions need proof.** A file missing on one side is deleted on the other only
   when the sync history proves it existed and was removed there. Otherwise it is
   restored.

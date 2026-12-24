@@ -60,8 +60,8 @@ Future<bool> confirmDeleteLibraryItem(
   title: 'Delete ${screenshot ? 'screenshot' : title}?',
   message: screenshot
       // Another page or a whiteboard may show the picture.
-      ? '"$title" will be removed from the vault. Its picture file stays in '
-            'the vault folder, under assets.'
+      ? '"$title" and its picture will be removed from the vault. The picture '
+            'stays if a page or a whiteboard shows it.'
       : '"$title" will be removed from the vault. There is no recovery.',
   confirmLabel: 'Delete',
   destructive: true,
