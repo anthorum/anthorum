@@ -117,6 +117,9 @@ class BoardPen {
   /// What the eraser's button goes back to.
   String drawTool = 'pen';
 
+  /// Ends and keeps the stroke in progress, before the board is left.
+  VoidCallback? finishStroke;
+
   /// Once a stylus was used, a finger moves the board instead of drawing.
   bool stylusSeen = false;
 
@@ -193,7 +196,18 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   Timer? _timer;
 
   @override
+  void initState() {
+    super.initState();
+    widget.pen.finishStroke = _finishNow;
+  }
+
+  void _finishNow() {
+    if (_pointer != null) _finish();
+  }
+
+  @override
   void dispose() {
+    if (widget.pen.finishStroke == _finishNow) widget.pen.finishStroke = null;
     _timer?.cancel();
     super.dispose();
   }

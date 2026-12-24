@@ -1525,4 +1525,217 @@ Body
     );
     handle.dispose();
   });
+
+  // Faults a tester reproduced, 2026-12-24.
+  const fixes = Board(
+    id: 'fixes',
+    title: 'Fixes',
+    layout: 'free',
+    cards: [BoardCard(id: 'a', type: 'text', text: 'A', x: 80, y: 160)],
+  );
+
+  Board fixed() =>
+      parseBoard(File('${dir.path}/${boardPath('fixes')}').readAsStringSync());
+
+  Future<dynamic> openPushed(WidgetTester tester, Board board) async {
+    await tester.runAsync(() => writeBoard(storage, board));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      Whiteboard(board: board, storage: storage, index: null),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    await settleUntil(tester, () => state.fileExists == true);
+    return state;
+  }
+
+  Future<void> gone(WidgetTester tester) async {
+    await settleUntil(
+      tester,
+      () => find.byType(Whiteboard).evaluate().isEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(find.byType(Whiteboard), findsNothing);
+  }
+
+  testWidgets('Back in the middle of a pen stroke saves the stroke', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openPushed(tester, fixes);
+    await tester.tap(find.byTooltip('Draw'));
+    await tester.pump();
+    final pen = await tester.startGesture(
+      const Offset(300, 300),
+      kind: PointerDeviceKind.mouse,
+    );
+    await pen.moveBy(const Offset(40, 30));
+    await pen.moveBy(const Offset(40, -30));
+    await tester.binding.handlePopRoute();
+    await gone(tester);
+    await pen.up();
+    await settleUntil(tester, () => fixed().strokes.isNotEmpty);
+    expect(fixed().strokes.single.points, hasLength(3));
+  });
+
+  testWidgets('Undo of a removed frame after Back puts it in the saved board', (
+    tester,
+  ) async {
+    final board = Board.fromJson({
+      ...fixes.toJson(),
+      'viewport': const BoardViewport(x: 1).toJson(),
+      'frames': [
+        const BoardFrame(
+          id: 'f',
+          title: 'Room',
+          x: 400,
+          y: 100,
+          w: 300,
+          h: 200,
+        ).toJson(),
+      ],
+    });
+    await openPushed(tester, board);
+    await tester.tap(find.byKey(const ValueKey('frame-f')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete frame'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await gone(tester);
+    await tester.pumpAndSettle();
+    expect(fixed().frames, isEmpty);
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await settleUntil(tester, () => fixed().frames.isNotEmpty);
+    expect(fixed().frames.single.title, 'Room');
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('Undo of a card deleted while dragged puts it where it was', (
+    tester,
+  ) async {
+    final state = await openPushed(tester, fixes);
+    Board board() => state.board as Board;
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('board-card-a'))),
+      kind: PointerDeviceKind.mouse,
+    );
+    await drag.moveBy(const Offset(80, 40));
+    await drag.moveBy(const Offset(80, 40));
+    await tester.pump();
+    final start = (80, 160);
+    expect(board().cards.single.x, greaterThan(80));
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(board().cards, isEmpty);
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect((board().cards.single.x, board().cards.single.y), start);
+    // Back over the delete and its undo: the card never was elsewhere.
+    state.undo();
+    state.undo();
+    await tester.pump();
+    expect((board().cards.single.x, board().cards.single.y), start);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the first view fits frames and pen strokes, as Fit to screen', (
+    tester,
+  ) async {
+    final board = Board.fromJson({
+      ...fixes.toJson(),
+      'frames': [
+        const BoardFrame(
+          id: 'f',
+          title: 'Room',
+          x: 40,
+          y: -200,
+          w: 300,
+          h: 200,
+        ).toJson(),
+      ],
+      'strokes': [
+        const BoardStroke(
+          id: 's',
+          points: [InkPoint(100, 100), InkPoint(1200, 100)],
+        ).toJson(),
+      ],
+    });
+    await openPushed(tester, board);
+    final view = tester.getRect(find.byType(InteractiveViewer));
+    final title = tester.getRect(find.byKey(const ValueKey('frame-f')));
+    expect(view.contains(title.topLeft), isTrue, reason: '$title in $view');
+    final transform =
+        (tester.state(find.byType(Whiteboard)) as dynamic).transform
+            as TransformationController;
+    final end = MatrixUtils.transformPoint(
+      transform.value,
+      const Offset(51200, 50100),
+    );
+    expect(end.dx, lessThanOrEqualTo(view.width));
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a locked text card does not open to edit', (tester) async {
+    final state = await openPushed(tester, fixes.setLocked({'a'}, true));
+    await tester.tap(find.byKey(const ValueKey('board-card-a')));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.text('1 locked item stays'), findsOneWidget);
+    expect((state.board as Board).cards.single.text, 'A');
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a tap on a pen stroke over a card selects the stroke', (
+    tester,
+  ) async {
+    final state = await openPushed(
+      tester,
+      fixes.copyWith(
+        strokes: const [
+          BoardStroke(
+            id: 's',
+            points: [InkPoint(60, 200), InkPoint(400, 200)],
+          ),
+        ],
+      ),
+    );
+    final at =
+        tester.getTopLeft(find.byType(InteractiveViewer)) +
+        MatrixUtils.transformPoint(
+          (state.transform as TransformationController).value,
+          const Offset(50200, 50203),
+        );
+    await tester.tapAt(at);
+    await tester.pump();
+    expect(state.selection.strokes, {'s'});
+    expect(state.selection.cards, isEmpty);
+    // Away from the line the card is what was tapped.
+    await tester.tapAt(at + const Offset(0, 30));
+    await tester.pump();
+    expect(state.selection.cards, {'a'});
+    expect(state.selection.strokes, isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+  });
 }
