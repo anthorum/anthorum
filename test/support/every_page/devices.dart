@@ -172,7 +172,9 @@ SyncOverview _overview() {
     tags: const {
       'tablet': ['family'],
     },
-    pending: const {'laptop': 2},
+    pending: const {
+      'journal': {'laptop': 2},
+    },
     offers: [
       PendingVaultOffer(
         from: 'tablet',

@@ -19,14 +19,10 @@ import 'support/screen_compare.dart';
 
 /// The sync overview (Settings > Devices) and its device sheet against their
 /// FigCraft frames: three vaults, three devices, one tagged `family`.
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
+Map<String, Object?> _spec(String frame, Brightness brightness) => (jsonDecode(
+  File('design/figcraft/specs/${frame}_${brightness.name}.json')
+      .readAsStringSync(),
+) as Map).cast<String, Object?>();
 
 final _offer = PendingVaultOffer(
   from: 'mac',
@@ -96,7 +92,9 @@ SyncOverview overview({
     tags: const {
       'mama': ['family'],
     },
-    pending: const {'pixel': 2},
+    pending: const {
+      'journal': {'pixel': 2},
+    },
     offers: offers,
     pausedDevices: pausedDevices,
   );
@@ -362,14 +360,10 @@ void main() {
       await tester.pumpAndSettle();
       // Two columns of card grids: reading order crosses the columns, so
       // the cards' texts are matched without order.
-      final cards =
-          (jsonDecode(
-                    File(
-                      'design/figcraft/specs/sync_overview_wide_${brightness.name}.json',
-                    ).readAsStringSync(),
-                  )
-                  as Map)
-              .cast<String, Object?>();
+      final cards = (jsonDecode(
+        File('design/figcraft/specs/sync_overview_wide_${brightness.name}.json')
+            .readAsStringSync(),
+      ) as Map).cast<String, Object?>();
       _check(
         tester,
         'sync_overview_wide',
