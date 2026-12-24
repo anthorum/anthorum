@@ -189,6 +189,11 @@
     "why": "4.2 grey on the date picker",
     "date": "2026-12-24"
   },
+  "M-CONTRAST|TriageMissingPagesScreen|notes/Plans.typ": {
+    "verdict": "real",
+    "why": "only when the phone turns dark while the page is open",
+    "date": "2026-12-24"
+  },
   "M-CONTRAST|_DisplayBody|Sort: Drafted at, Z to A": {
     "verdict": "false",
     "why": "below the edge of the list",
