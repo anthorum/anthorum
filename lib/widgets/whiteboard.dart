@@ -2450,7 +2450,7 @@ class _WhiteboardState extends State<Whiteboard> {
                           opacity: card.extra['faded'] == true ? 0.3 : 1,
                           child: Card(
                             // Words beside a bar in a plan have no box.
-                            elevation: isPlainText(card) ? 0 : null,
+                            elevation: isPlainText(card) ? kElevation0 : null,
                             margin: isPlainText(card) ? EdgeInsets.zero : null,
                             color: selected == card.id
                                 ? Theme.of(
