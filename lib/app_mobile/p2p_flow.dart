@@ -133,7 +133,7 @@ extension _P2pFlow on _HomeScreenState {
           activity: SyncActivity.instance,
           attention: (data) => syncAttention(
             data,
-            failed: {if (syncError case final error?) registry.activeId: error},
+            failed: {registry.activeId: ?syncError},
             conflicts: {registry.activeId: syncConflicts.length},
             skippedNames: lastSync?.skippedPaths ?? const [],
             storageHealthy: storageHealthy ?? true,

@@ -41,6 +41,10 @@ const _longUnseen = Duration(days: 7);
 /// Time a new pairing has for its first sync.
 const _firstSync = Duration(hours: 1);
 
+/// [text] with a full stop, so that another sentence can follow.
+String _sentence(String text) =>
+    RegExp(r'[.!?]$').hasMatch(text) ? text : '$text.';
+
 /// What needs the owner on the dashboard, in the order of
 /// [SyncAttentionKind]. [failed] and [conflicts] are keyed by vault id;
 /// failures with a device come from [data] itself. [skippedNames] and
@@ -87,7 +91,7 @@ List<SyncAttention> syncAttention(
         SyncAttention(
           kind: SyncAttentionKind.failed,
           title: '${vault.name} did not sync with ${device.name}',
-          detail: '$error Tap to see the device.',
+          detail: '${_sentence(error)} Tap to see the device.',
           vaultId: vault.id,
           nodeId: device.nodeId,
         ),
@@ -99,7 +103,7 @@ List<SyncAttention> syncAttention(
         SyncAttention(
           kind: SyncAttentionKind.failed,
           title: '${vault.name} did not sync',
-          detail: '$error Tap to see the vault.',
+          detail: '${_sentence(error)} Tap to see the vault.',
           vaultId: vault.id,
         ),
       );

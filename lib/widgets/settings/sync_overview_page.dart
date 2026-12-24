@@ -155,11 +155,15 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     final load = ++_loads;
     final data = await widget.load();
     // A later reload has the newer data.
-    if (!mounted || (load != _loads && !probe)) return;
-    setState(() {
-      _data = data;
-      if (_tag != null && !data.tags.contains(_tag)) _tag = null;
-    });
+    if (!mounted) return;
+    if (load == _loads) {
+      setState(() {
+        _data = data;
+        if (_tag != null && !data.tags.contains(_tag)) _tag = null;
+      });
+    } else if (!probe) {
+      return;
+    }
     final check = _actions.probe;
     if (!probe || check == null) return;
     for (final device in data.devices) {
