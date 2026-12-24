@@ -100,6 +100,40 @@ class _Filters extends _Small {
   }
 }
 
+/// A menu whose choices do nothing but close it; the page behind it is named
+/// after what was opened before.
+class _Behind extends _Small {
+  _Behind(super.pressed);
+
+  var _opened = 0;
+
+  @override
+  List<String> pages(WidgetController tester) => [
+    'First',
+    if (_opened == 1 && find.text('One').evaluate().isNotEmpty) 'Old',
+  ];
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Center(
+              child: PopupMenuButton<String>(
+                onOpened: () => _opened++,
+                onSelected: pressed.add,
+                itemBuilder: (_) => [
+                  for (final name in ['One', 'Two', 'Three'])
+                    PopupMenuItem(value: name, child: Text(name)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// The first press takes the second button away for good.
 class _Vanishing extends _Small {
   _Vanishing(super.pressed);
@@ -806,6 +840,15 @@ void main() {
       containsAll([for (var i = 0; i < 9; i++) 'c${_letters(i)}']),
     );
     expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('knows a menu again whatever page lies behind it', (
+    tester,
+  ) async {
+    final (report, pressed, lines) = await walk(tester, app: _Behind.new);
+    expect(pressed, {'One', 'Two', 'Three'});
+    expect(report['missing'], isEmpty);
+    expect(lines.where((line) => line['event'] == 'unreached'), isEmpty);
   });
 
   testWidgets('says why a button was never pressed', (tester) async {

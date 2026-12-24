@@ -549,7 +549,10 @@ class ButtonWalk {
     WalkPage? best;
     var score = 0.5;
     for (final page in [...pages, ?expected]) {
-      if (page.base != screen.base) continue;
+      if (page.base != screen.base &&
+          !(identical(page, expected) && _over(page.base, screen.base))) {
+        continue;
+      }
       for (final view in page.views) {
         final both = view.union(screen.controls).length;
         final same = both == 0
@@ -564,16 +567,23 @@ class ButtonWalk {
     return best;
   }
 
+  /// The same menu or dialog, whatever page lies behind it: that depends on
+  /// what was opened before.
+  static bool _over(String a, String b) {
+    final [one, two] = [a.indexOf('|over:'), b.indexOf('|over:')];
+    return one >= 0 && two >= 0 && a.substring(one) == b.substring(two);
+  }
+
   /// True when [page] is on screen after its way was played back. From a
   /// [fresh] start the way decides: a page of the same kind that looks
   /// different by now (another day) is still this page.
   bool _arrived(WalkPage page, {required bool fresh}) {
     final screen = _look();
+    if (identical(_known(screen, page), page)) return true;
     if (screen.base != page.base) {
       _lost = 'the way ended on ${screen.kind}';
       return false;
     }
-    if (identical(_known(screen, page), page)) return true;
     if (fresh) {
       page.views.add(screen.controls);
     } else {
