@@ -24,6 +24,7 @@ import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nextcloud_sync/nfc.dart';
 import 'p2p/sync_history.dart';
+import 'sync_versions.dart' show keptOnDelete;
 import 'vault.dart';
 import 'vault_storage.dart';
 

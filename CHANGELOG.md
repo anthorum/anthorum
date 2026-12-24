@@ -11,7 +11,7 @@ their history is in the commit log and the GitHub release notes.
 - Devices > Activity (the clock at the top): every file that sync received, sent, renamed or deleted, when, and with which device or Nextcloud. It lists what happens from this version on.
 - A device's page shows the files that wait for it, its Activity, its ID to copy, how it is connected, when it was last seen and since when it is paired. Sync now works for every vault, not only the open one.
 - A vault's page shows how many files it has and their size, the files that wait, Sync now, Activity, Open folder on a computer, and files skipped because of their name.
-- Older versions, on a vault's page: see and restore the copy that sync kept before it replaced or deleted a file. Copies stay 30 days on this device; Restore can be undone.
+- Older versions, on a vault's page: see and restore the copy that sync kept on this device. It keeps one when another device deletes a file (up to 10 MB), and when it replaces text that was changed here. Copies stay 30 days; Restore can be undone.
 - Choosing one side of a sync conflict, or a mix of both, keeps the dropped text in Older versions for 30 days. Before, it was gone.
 - Typing together: when two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It works on one router with the internet off. It is off until you turn it on on both devices: Sync, Typing together.
 - Flashcards, an extension: give a page the tag `flashcards` and write lines such as `obrigado :: thank you`. More > Flashcards shows today's cards one by one; a card you knew comes back after a longer time, a forgotten one the same day. `:::` makes a card for each direction. Answers are kept in the vault, so all your devices follow one schedule. The tutorial has a page to try it.
@@ -43,7 +43,14 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - A person's or thing's page with Details open keeps room for its text when the keyboard is up; Details scroll. Before, they ran off the screen.
+- Two versions of a page: while you edit the text yourself, the page says that the text below is what is kept. It spoke of unticking lines, which are not shown there.
+- GitHub sign-in without a connection says so in plain words.
 - Whiteboard: when a board can't be printed, the message is short and always on the screen, as every long message now is.
+- A book or web page with a chapter named "1. Something" no longer shows "1\. Something" in links and lists.
+- A PDF that can't be opened says so in plain words. Before, it filled the screen with a developer's error text.
+- Settings > Extensions > Browse says when the market can't be reached and when a search finds nothing. Before, the packs were missing without a word.
+- Installing a pack first shows what it brings, and an AI setup names its servers there. Before, that text was cut off after a few words. A start day is asked only when the pack has dates.
+- Settings > Calendars points to the right page, Devices and backup.
 - Books and PDFs: a broken picture, an odd footnote or slashes in the text no longer stop a page from opening. Importing a book again keeps chapters you have edited, and a short first chapter is no longer left out.
 - Your calendar for Google and Outlook: tasks tagged `Private` with a capital, and tasks on a page the app has not read yet, stay out. A repeating task with a time shows its next date, and one odd date or repeat no longer spoils the file.
 - Ticking a repeating task whose list of done days was written by hand, without a comma at its end, no longer breaks the page.

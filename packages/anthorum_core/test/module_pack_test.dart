@@ -345,6 +345,13 @@ void main() {
     expect(await storage.readText('projects/p1/edited.typ'), 'mine');
   });
 
+  test('only a pack that counts days from its start has dates', () {
+    ModulePack pack(String note) =>
+        ModulePack.parse(archive({'notes/1.typ': note}));
+    expect(pack('due: "{{due:3}}"').hasDates, isTrue);
+    expect(pack('id {{id}}, due soon').hasDates, isFalse);
+  });
+
   test(
     'reschedule surgically shifts open tasks even in edited notes',
     () async {

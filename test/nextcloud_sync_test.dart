@@ -12,10 +12,12 @@ import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/revision_publisher.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/nextcloud_sync/chunked_upload.dart';
+import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -281,7 +283,10 @@ void main() {
     await sync(phone);
     await sync(phone);
     final phoneVault = Vault(phone);
-    expect(await phoneVault.storage.readText('notes/n3.typ'), old('n3', 'text\n'));
+    expect(
+      await phoneVault.storage.readText('notes/n3.typ'),
+      old('n3', 'text\n'),
+    );
 
     // Edited on the phone and already on the server before the Mac syncs.
     await phoneVault.storage.writeText(
@@ -289,10 +294,7 @@ void main() {
       old('n3', 'text\n- phone #tylog.tag("a")\n'),
     );
     await sync(phone);
-    await renameVaultHelper(
-      mac,
-      backup: Directory('${mac.path}-backup'),
-    );
+    await renameVaultHelper(mac, backup: Directory('${mac.path}-backup'));
     addTearDown(() => deleteTempDir(Directory('${mac.path}-backup')));
     // Edited on the phone, offline while the Mac uploads.
     await phoneVault.storage.writeText(
@@ -1895,7 +1897,9 @@ void main() {
             await vault.storage.readBytes(entry.path),
       ];
       expect(snapshots, contains(orderedEquals(unsynced)));
-      expect(snapshots, isNot(contains(orderedEquals(other))));
+      // The delete keeps a copy too, for Older versions, and only one: the
+      // deferred run above took none.
+      expect(snapshots.where((b) => listEquals(b, other)), hasLength(1));
     },
   );
 
@@ -2036,17 +2040,23 @@ void main() {
     });
 
     test(
-      'confirmed local bytes need no undo copy on download or delete',
+      'confirmed local bytes need no undo copy on download, only on delete',
       () async {
         final s = await synced();
         const path = 'notes/other.typ';
         s.remote[path] = _remoteText('peer replacement');
         final download = await NextcloudSync(_config(s.server)).sync(s.vault);
         expect(download.downloaded, 1);
+        expect(await s.vault.storage.exists('.anthorum/undo'), isFalse);
         s.remote.remove(path);
         final deletion = await NextcloudSync(_config(s.server)).sync(s.vault);
         expect(deletion.deletedLocal, 1);
-        expect(await s.vault.storage.exists('.anthorum/undo'), isFalse);
+        final kept = await listSyncVersions(s.vault.storage);
+        expect(kept.single.path, path);
+        expect(
+          await s.vault.storage.readText(kept.single.copyPath),
+          'peer replacement',
+        );
       },
     );
 

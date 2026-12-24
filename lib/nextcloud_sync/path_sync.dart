@@ -1146,7 +1146,16 @@ extension _PathSync on NextcloudSync {
         throw const SyncDeferred();
       }
       action = SyncAction.deleteLocal;
-      await _snapshotBeforeReplacement(vault.storage, path, previous: previous);
+      // The other device may have dropped text it never showed anyone (0.49.1
+      // renaming a note with an open conflict), and then this is the last copy:
+      // keep it although the server had it once. Large files are not read
+      // into memory for that.
+      final keepCopy = (localStat?.size ?? keptOnDelete + 1) <= keptOnDelete;
+      await _snapshotBeforeReplacement(
+        vault.storage,
+        path,
+        previous: keepCopy ? null : previous,
+      );
       await vault.storage.delete(path);
       _recordLocalContentChange(path);
       deletedLocal++;

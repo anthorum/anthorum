@@ -15,6 +15,7 @@ import 'package:anthorum/widgets/settings_sheet.dart' show kSettingsRoute;
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        RegistryEntry,
         Mount,
         MountSource,
         mergeRegistries,
@@ -188,6 +189,30 @@ void main() {
       await deleteTempDir(root);
     });
   }
+
+  testWidgets('Browse says when the market or a match is missing', (
+    tester,
+  ) async {
+    final (root, workspace) = await openWorkspace(tester);
+    Stream<List<RegistryEntry>> offline() async* {
+      yield registry;
+      throw const SocketException('no network');
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExtensionsBrowsePage(workspace: workspace, registry: offline()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("The market can't be reached"), findsOneWidget);
+    expect(find.text('Family tree'), findsOneWidget);
+    expect(find.text('No matches'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'zzzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No matches'), findsOneWidget);
+    await closeWorkspace(tester, root, workspace);
+  });
 
   for (final brightness in Brightness.values) {
     testWidgets('extensions_browse ${brightness.name} frame', (tester) async {
