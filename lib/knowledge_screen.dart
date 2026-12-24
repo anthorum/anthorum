@@ -182,8 +182,16 @@ class KnowledgeScreen extends StatefulWidget {
 class _KnowledgeScreenState extends State<KnowledgeScreen> {
   late bool _tree = widget.shelfPrefs['knowledge.view'] == 'tree';
   late KnowledgeView view = widget.initialView;
-  late String query = widget.initialQuery;
-  String? selectedTag;
+
+  /// `#garden` as the first query is that tag, the way a tapped tag opens it.
+  late String? selectedTag = widget.initialQuery.startsWith('#')
+      ? widget.initialQuery.substring(1)
+      : null;
+  late String query = selectedTag == null ? widget.initialQuery : '';
+
+  /// What Back opens Search with again.
+  String get _keptQuery =>
+      query.isEmpty && selectedTag != null ? '#$selectedTag' : query;
   String? selectedStatus;
   String? _activePreset;
   final _searchController = TextEditingController();
@@ -911,7 +919,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                 selectedTag != null ||
                 selectedStatus != null,
             onOpen: (path) {
-              widget.onOpenSearchNote?.call(path, query) ??
+              widget.onOpenSearchNote?.call(path, _keptQuery) ??
                   widget.onOpenNote(path);
             },
           );
@@ -1030,7 +1038,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             onSetStatus: widget.onSetTaskStatus,
             onSetField: widget.onSetTaskField,
             onOpenPath: (path) {
-              widget.onOpenSearchNote?.call(path, query) ??
+              widget.onOpenSearchNote?.call(path, _keptQuery) ??
                   widget.onOpenNote(path);
             },
           );
@@ -1048,7 +1056,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             onTap: result.kind == 'file'
                 ? null
                 : () {
-                    widget.onOpenSearchNote?.call(result.path, query) ??
+                    widget.onOpenSearchNote?.call(result.path, _keptQuery) ??
                         widget.onOpenNote(result.path);
                   },
           ),

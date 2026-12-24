@@ -26,7 +26,7 @@ Cards or table, search, filter chips, and *Filter and group* for the rest. What 
 
 == The graph
 
-More, then Graph, shows all pages as a map. Timeline shows them in time.
+More, then Graph, shows all pages as a map. Timeline shows the articles you read, day by day.
 
 == Try it
 

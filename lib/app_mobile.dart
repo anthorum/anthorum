@@ -817,7 +817,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           String? searchQuery,
           // Shown again over the view: the page was opened out of it.
           Board? board,
-          // The page the board was opened over.
+          // The page the board or the next page was opened over.
           String? note,
         })
       >[];
@@ -875,6 +875,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     KnowledgeView? knowledge,
     String? searchQuery,
     bool today = false,
+    String? page,
   }) {
     _backViews.add((
       mode: today ? 'today' : mode,
@@ -883,7 +884,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       knowledge: knowledge,
       searchQuery: searchQuery,
       board: null,
-      note: null,
+      note: page,
     ));
   }
 

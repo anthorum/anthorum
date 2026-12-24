@@ -106,7 +106,7 @@ flowchart TD
 
 == The map of your sources
 
-Every page is a dot in the graph, and a paper is a page too. Open More, then Graph, and find this lesson: the papers it cites hang next to it. Structure shows the pages as a tree, and Timeline shows what you read and when.
+Every page is a dot in the graph, and a paper is a page too. Open More, then Graph, and find this lesson: the papers it cites hang next to it. Structure shows the pages as a tree, and Timeline shows the articles you read, day by day.
 
 == Try it
 

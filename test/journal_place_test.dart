@@ -246,6 +246,41 @@ void main() {
     },
   );
 
+  testWidgets('back from a linked page is the page with the link', (
+    tester,
+  ) async {
+    final (home, storage) = await _journal(tester);
+    await storage.writeText('notes/next.typ', '= Next\n');
+    tester
+        .widget<JournalFeed>(find.byType(JournalFeed))
+        .onOpenPath('notes/plan.typ');
+    await tester.pumpAndSettle();
+    unawaited(
+      home.openReferenceForTesting('#tylog.ref-note("next")[Next]')
+          as Future<void>,
+    );
+    await tester.pumpAndSettle();
+    expect(home.workspace.note, 'notes/next.typ');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(home.workspace.note, 'notes/plan.typ');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(JournalFeed), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a tapped tag shows the pages with it', (tester) async {
+    final (home, _) = await _journal(tester);
+    unawaited(
+      home.openReferenceForTesting('#tylog.tag("garden")') as Future<void>,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('#garden'), findsWidgets);
+    expect(find.text('Edit Typst block'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a link to today on the Journal stays on the Journal', (
     tester,
   ) async {

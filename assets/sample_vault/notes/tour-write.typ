@@ -14,7 +14,7 @@ Tap a line to edit it. What you type is saved by itself.
 
 == Text
 
-Words can be *bold*, _italic_, #strike[crossed out], #highlight[highlighted] or `code`. A web address becomes a #link("https://typst.app/docs")[link].
+Double-tap a word to select it, then tap *B* below. Words can be *bold*, _italic_, #strike[crossed out], #highlight[highlighted] or `code`. A web address becomes a #link("https://typst.app/docs")[link].
 
 == Lists
 

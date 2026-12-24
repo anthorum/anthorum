@@ -19,6 +19,12 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - A formula wider than a phone's screen is made smaller in Preview. Before, both ends were cut off.
+- `TODO` and a space make a task in a list line too, not only on an empty line.
+- A tap on a tag shows the pages with that tag. Before, it opened the tag's code.
+- Back from a page opened by a link returns to the page with the link. Before, it went to the Journal.
+- Bold or italic switched on before typing shows as on in the toolbar, and no longer carries over to the next page you open.
+- Graph, Timeline says what it shows when nothing was read yet, instead of "Graph is empty".
+- Problems no longer lists the page that keeps an article's highlights and comments.
 - Graph: a page that cites a paper is joined to that paper's page. Before, the paper's page stood alone and the citation was a second dot.
 - In the editor, a full stop or colon after a citation is no longer part of it, and a figure shows its caption instead of a piece of its code.
 - Sync: a file written by a bot (news channels, news items) no longer stops on "both copies changed" between two paired devices; the bot's newest version from Nextcloud settles it, also for conflicts already waiting. A conflict with a paired device no longer keeps a newer Nextcloud copy of that file out.
