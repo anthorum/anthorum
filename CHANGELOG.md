@@ -66,6 +66,7 @@ their history is in the commit log and the GitHub release notes.
 - Writing beside a formula no longer damages it. Before, `$a_1 + b_1$` could be saved with its indices turned into italic text, and a line of a long formula that starts with `=`, `+` or `-` became a heading or a list.
 - A long page title is readable on a phone: it takes a second line, and the star is in the page's ⋮ menu. On a long page Undo and Redo show up in the bar with your first edit.
 - Linking or searching for a page or person lists the ones you have first; "Create" stands last. Enter takes the first match.
+- Reading a page with a drawn figure, such as a chart, shows the figure's caption. Before, it could show a piece of its code.
 - A finished or cancelled task no longer shows its date in red, also not on the Timeline.
 - A page shared as PDF has the page's title as its file name.
 

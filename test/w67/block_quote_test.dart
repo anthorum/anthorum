@@ -79,6 +79,31 @@ void main() {
     expect(shown, contains('A garden is slow. — Mara Voss'));
   });
 
+  testWidgets('Read shows the caption of a drawn figure', (tester) async {
+    final c = AnthorumEditingController(
+      source:
+          '#figure(\n  box({\n    for n in range(3) { text(7pt)[#n] }\n  }),\n'
+          '  caption: [Petal width, in cm],\n)',
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
+    addTearDown(c.dispose);
+    late String shown;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            shown = c.readTextSpan(context).toPlainText();
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(shown, contains('Figure: Petal width, in cm'));
+    expect(shown, isNot(contains('#n')));
+  });
+
   test('a callout shows its words without marks while editing', () {
     final document = AnthorumDocument.parse(
       '${kBlockSnippets['note']}\n\n${kBlockSnippets['tip']}',

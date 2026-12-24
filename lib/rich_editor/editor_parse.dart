@@ -419,7 +419,10 @@ String? _audioAtomPath(String source) {
 ///
 /// The source of a quote follows its words after a dash, as Typst prints it.
 String _atomBody(String source) {
-  final open = callBodyStart(source) ?? source.indexOf('[');
+  final start = callBodyStart(source);
+  // Its first bracket belongs to the drawing's code, such as an axis label.
+  if (start == null && source.startsWith('#figure(')) return _atomLabel(source);
+  final open = start ?? source.indexOf('[');
   if (open < 0) return source;
   final close = _squareEnd(source, open);
   if (close == null) return source;
