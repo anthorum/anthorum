@@ -69,6 +69,35 @@ Future<void> _buildInitialIndex(_MarkerStorage storage) async {
 }
 
 void main() {
+  test('a stop in the middle of a write does not stop later scans', () async {
+    final root = await _root();
+    addTearDown(() => root.delete(recursive: true));
+    final storage = _MarkerStorage(root);
+    await _buildInitialIndex(storage);
+    final folder = Directory('${root.path}/$indexDirtyPath')
+      ..createSync(recursive: true);
+    // Its temporary file, and a marker whose text never reached the disk.
+    File(
+      '${folder.path}/.tylog-1798131071244733128621.tmp',
+    ).writeAsStringSync('');
+    File('${folder.path}/1-2.json').writeAsStringSync('');
+    // Same size and time as before: only a forced read sees the new text.
+    final note = File('${root.path}/$_notePath');
+    final stamp = note.lastModifiedSync();
+    note
+      ..writeAsStringSync('= New\n')
+      ..setLastModifiedSync(stamp);
+    final maintenance = VaultMaintenance(storage, publishDonor: false);
+    await maintenance
+        .run(validate: false, buildSearch: false, sweep: false)
+        .toList();
+    expect(
+      maintenance.lastBuiltIndex!.notesByPath[_notePath]!.contentHash,
+      await storage.hash(_notePath),
+    );
+    expect(File('${folder.path}/1-2.json').existsSync(), isFalse);
+  });
+
   test(
     'a listed marker that is gone is skipped and changed note is indexed',
     () async {
