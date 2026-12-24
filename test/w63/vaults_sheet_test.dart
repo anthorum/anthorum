@@ -85,8 +85,11 @@ void main() {
     await tester.tap(find.byTooltip('Vault actions').at(0));
     await tester.pumpAndSettle();
     expect(find.text('Move to app storage'), findsNothing);
-    await tester.tapAt(Offset.zero);
+    await tester.tapAt(Offset.zero); // closes the menu
     await tester.pumpAndSettle();
+    await tester.tapAt(Offset.zero); // closes the sheet
+    await tester.pumpAndSettle();
+    expect(find.byType(VaultsSheet), findsNothing);
 
     final calls = await _pump(tester, move: false);
     await tester.tap(find.byTooltip('Vault actions').at(0));
