@@ -4388,6 +4388,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `G7` ID.44 Highlights: Kindle clippings and reader exports become a book page with the marked passages. done-when: a test imports a made-up `My Clippings.txt` into one page per book. files: new `packages/anthorum_core/lib/src/highlights_import.dart`, `lib/reading_log.dart` (owner 2026-12-24: "lets do all 10"; vault note 20261224-new-extensions-for-the-market)
 - [ ] `G7` ID.45 Makers: a "Maker notebook" pack (project page, parts list, pin table, wiring) first; later an Arduino library that sends readings to a small worker, which writes records with a chart (with LAN.4). done-when: the pack is listed in the market; the library part gets its own task when the feeds worker (ID.43) is in. files: market `packs/maker-notebook/` (owner 2026-12-24: "lets do all 10"; vault note 20261224-new-extensions-for-the-market)
 - [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
+- [ ] `idea` ID.47 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
@@ -4396,6 +4397,19 @@ A side quest from the owner and a test of the app with real people's pages: a cr
 - [x] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
 - [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members were told on 2026-12-22 and can ask to be removed (owner 2026-12-22; after CB.1 goes well; starts only after the group's owner agrees; first compare the changed prompt with the pages checked by hand; the bot also fetches profile pictures where a member's privacy settings allow it, because exports never have them: check Telegram's current bot rules first)
 - [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
+
+## LV. Typing together in one note (2026-12-24)
+
+Owner, 2026-12-24: is real-time work on one document possible? Plan it and build it today. Research and shape: `docs/research/2026-12-24-live-editing.md`. The note stays a plain file; while two paired devices have the same note open they exchange each edit over the link they already have. No server, no format change. A session opens one note, and only to devices that sync that vault.
+
+- [x] `G5` LV.1 Live text: two or three copies of a note's text that take edits at the same time end the same (done-when: a seeded test with three copies typing at random ends with equal text, and two copies started apart from the same file text do not double it; files: lib/live/live_text.dart, test/live/live_text_test.dart)
+- [x] `G5` LV.2 Live link: paired devices of a vault pass live messages over a WebSocket on the sync server; share recipients are refused (done-when: two servers in a test pass a message both ways and a share recipient gets 403; files: lib/live/live_link.dart, lib/p2p/vault_dav_server.dart, lib/p2p/p2p_service.dart)
+- [x] `G5` LV.3 Typing in a note open on two devices shows on the other within a second and the caret stays in its place; each device saves its own file and sync sees no conflict (after LV.1 and LV.2; files: lib/live/live_session.dart, lib/workspace_controller.dart, lib/app_mobile.dart)
+- [x] `G5` LV.3b Typing together is off on every device until that device turns it on; while off no live socket is opened or accepted (files: lib/live/live_setting.dart, lib/p2p/p2p_service.dart, lib/app_mobile/p2p_flow.dart)
+- [x] `G5` LV.3c A switch "Typing together" on the Sync page, under Paired devices, turns it on for this device (owner's yes to the row 2026-12-24; frame `sync_dashboard_paired_cloud`; files: lib/widgets/sync_dashboard.dart, lib/app_mobile/p2p_flow.dart, lib/live/live_setting.dart)
+- [ ] `G5` LV.4 Show who else has the note open and where their caret is (after LV.3; through the design system, with frames)
+- [ ] `G5` LV.5 Mac and phone check of typing together, on one router with the internet off (after LV.3; needs the owner's devices)
+- [ ] `G5` LV.6 Group space members reach each other over the live link, and their changes travel by themselves instead of by file (after LV.5)
 
 ## STU. Studio PC health (2026-12-22)
 
