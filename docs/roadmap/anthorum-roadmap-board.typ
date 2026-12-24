@@ -2155,7 +2155,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.1",
   text: "Arrange selected boxes (core)",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2163,7 +2163,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.2",
   text: "Strokes, groups and locks in the board file (core)",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2171,7 +2171,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.3",
   text: "Select several and undo",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2179,7 +2179,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.4",
   text: "Selection bar",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2187,7 +2187,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.5",
   text: "Pen, highlighter, eraser",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2195,7 +2195,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.6",
   text: "Shapes",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2203,7 +2203,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.7",
   text: "Frames as groups",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2211,7 +2211,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.8",
   text: "Find and share",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2219,7 +2219,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.9",
   text: "Reference pictures (PureRef)",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )

@@ -1,0 +1,67 @@
+{
+ "name": "Whiteboard selection · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "slot": 911,
+ "source": "lib/widgets/whiteboard_selection_bar.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Kitchen plan",
+   "actions": ["undo", "redo", "add", "more_vert"]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 688,
+   "pad": "s8",
+   "gap": "s24",
+   "c": [
+    {
+     "t": "row",
+     "main": "center",
+     "w": "fill",
+     "c": [
+      {
+       "t": "card",
+       "dir": "h",
+       "name": "Selection bar",
+       "pad": "s4",
+       "cross": "center",
+       "c": [
+        {"t": "button", "kind": "text", "v": "Select more"},
+        {"t": "iconbtn", "v": "align_horizontal_left"},
+        {"t": "iconbtn", "v": "layers_outlined"},
+        {"t": "iconbtn", "v": "palette_outlined"},
+        {"t": "iconbtn", "v": "more_horiz"}
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Card tiles",
+     "w": 200,
+     "bg": "secondaryContainer",
+     "c": [{"t": "text", "v": "Tiles", "color": "onSurface"}]
+    },
+    {
+     "t": "card",
+     "name": "Card paint",
+     "w": 200,
+     "bg": "secondaryContainer",
+     "c": [{"t": "text", "v": "Paint", "color": "onSurface"}]
+    },
+    {
+     "t": "card",
+     "name": "Card lamps",
+     "w": 200,
+     "bg": "secondaryContainer",
+     "c": [{"t": "text", "v": "Lamps", "color": "onSurface"}]
+    }
+   ]
+  }
+ ]
+}

@@ -9,6 +9,8 @@ export 'src/terminal_render.dart';
 export 'src/article_links.dart';
 export 'src/board.dart';
 export 'src/calendar_export.dart';
+export 'src/board_arrange.dart';
+export 'src/board_ink.dart';
 export 'src/diagram/edge_style.dart';
 export 'src/diagram/layers_layout.dart';
 export 'src/diagram/group_layout.dart';

@@ -1,0 +1,59 @@
+{
+  "name": "Whiteboard find · Light",
+  "page": "Main pages",
+  "mode": "light",
+  "slot": 162,
+  "source": "lib/widgets/whiteboard_find.dart",
+  "top": [
+    {
+      "t": "appbar",
+      "leading": "arrow_back",
+      "v": "Board",
+      "actions": [
+        "add",
+        "more_vert"
+      ]
+    }
+  ],
+  "body": [
+    {
+      "t": "col",
+      "bg": "surfaceContainerLowest",
+      "h": 688,
+      "c": []
+    }
+  ],
+  "overlay": [
+    {
+      "x": 20,
+      "y": 60,
+      "node": {
+        "t": "row",
+        "name": "Find bar",
+        "w": 320,
+        "h": 56,
+        "pad": "s12",
+        "bg": "surfaceContainerLow",
+        "radius": "medium",
+        "c": [
+          {
+            "t": "text",
+            "v": "Find on board"
+          },
+          {
+            "t": "icon",
+            "v": "keyboard_arrow_up"
+          },
+          {
+            "t": "icon",
+            "v": "keyboard_arrow_down"
+          },
+          {
+            "t": "icon",
+            "v": "close"
+          }
+        ]
+      }
+    }
+  ]
+}

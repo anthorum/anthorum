@@ -125,6 +125,9 @@ void main() {
     );
     // Tree is no longer a board view; the whiteboard adds contained pages.
     expect(find.text('Tree'), findsNothing);
+    // At 800 dp the bar has no room for it: it is under More.
+    await tester.tap(find.byTooltip('More').last);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('board-add-contents')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

@@ -38,6 +38,7 @@ dependencies:
   html_readability: ^0.2.1
   crypto: ^3.0.7
   crdt_lf: ^5.5.0
+  perfect_freehand: ^2.5.2 # MIT, draws whiteboard strokes
   file_picker: ^12.3.0
   path_provider: ^2.1.6
   path_provider_platform_interface: ^2.1.3

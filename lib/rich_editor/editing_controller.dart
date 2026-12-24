@@ -2604,6 +2604,46 @@ class AnthorumEditingController extends TextEditingController {
                 ? () => onProtectedTap(part.id!)
                 : null;
             final resolvedKind = _refNoteKind(part.source!, resolveKind);
+            // A board link alone on its line is a small picture of the board.
+            final boardId =
+                imageResolver != null &&
+                    block.parts.where((p) => p.text.trim().isNotEmpty).length ==
+                        1
+                ? linkedBoardId(part.source!)
+                : null;
+            if (boardId != null) {
+              final open = interactive || tappable
+                  ? () => onProtectedTap(part.id!)
+                  : null;
+              children.add(
+                widgetSpan(
+                  offset: global,
+                  alignment: PlaceholderAlignment.middle,
+                  child: BoardPreview(
+                    key: ValueKey(part.id),
+                    id: boardId,
+                    title: _chipLabel(part),
+                    load: imageResolver!,
+                    onTap: open,
+                    fallback: _ProtectedChip(
+                      label: _chipLabel(part),
+                      block: false,
+                      onTap: open,
+                      icon: _atomIcon(part.source!),
+                      textStyle: _styleFor(
+                        context,
+                        style,
+                        block.style,
+                        block.headingLevel,
+                        part.style,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              global++;
+              continue;
+            }
             final isImage =
                 imagePath != null &&
                 (imageResolver != null || _imageLayout(part.source!) != null);

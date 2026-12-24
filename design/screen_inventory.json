@@ -24,6 +24,9 @@
     "BoardPrintSheet": [
       "board_print_sheet"
     ],
+    "BoardShapeSheet": [
+      "whiteboard_shapes"
+    ],
     "BoardsTab": [
       "w64_whiteboard"
     ],
@@ -134,6 +137,9 @@
     "PairConfirmSheet": [
       "pair_confirm_sheet"
     ],
+    "PictureCropSheet": [
+      "w64_whiteboard_crop"
+    ],
     "PickLinkTargetSheet": [
       "pick_link_target_sheet"
     ],
@@ -186,6 +192,8 @@
       "vaults_sheet"
     ],
     "Whiteboard": [
+      "whiteboard_find",
+      "whiteboard_ink",
       "w64_whiteboard",
       "w64_whiteboard_desktop",
       "w64_family_tree_right",
@@ -193,7 +201,9 @@
       "w64_family_tree_focus",
       "w64_family_card_menu",
       "w64_family_path",
-      "w64_family_life_lines"
+      "w64_family_life_lines",
+      "w64_whiteboard_selection",
+      "w64_whiteboard_frame_menu"
     ],
     "_AddFieldDialog": [
       "db_add_field"
