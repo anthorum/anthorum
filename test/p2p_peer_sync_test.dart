@@ -98,6 +98,124 @@ void main() {
     expect(notified, 0);
   });
 
+  test("an agent's record never asks between paired devices", () async {
+    // 2026-12-24: a Mac that had been closed for hours held old copies of the
+    // news bot's channels; the phone had newer ones from Nextcloud and stopped
+    // on 17 conflicts nobody had made.
+    const path = 'notes/records/channel/channel-visao.typ';
+    String record(String at) =>
+        '#show: tylog.note.with(\n  id: "channel-visao",\n  kind: "channel",\n'
+        '  properties: ("last_post_at": "$at", "owner": "amadora-news",),\n)\n';
+    final old = record('2026-12-23T10:00:00+00:00');
+    final mid = record('2026-12-23T12:00:00+00:00');
+    final latest = record('2026-12-23T22:00:00+00:00');
+    final root = await Directory.systemTemp.createTemp('p2p-agent-');
+    addTearDown(() => deleteTempDir(root));
+    Future<Vault> open(String name) async {
+      final vault = Vault(await Directory('${root.path}/$name').create());
+      await vault.ensureCreated();
+      await vault.storage.createDirectory('notes/records/channel');
+      return vault;
+    }
+
+    Future<NextcloudConfig> serve(Vault vault, {String? peerId}) async {
+      final server = VaultDavServer(storage: vault.storage, password: 'secret');
+      final port = await server.start();
+      addTearDown(server.close);
+      return NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+        username: 'peer',
+        password: 'secret',
+        kind: peerId == null ? 'webdav' : 'peer',
+        peerId: peerId,
+      );
+    }
+
+    final mac = await open('mac');
+    final cloud = await open('cloud');
+    final phone = await open('phone');
+    final viaMac = await serve(mac, peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6');
+    final viaCloud = await serve(cloud);
+
+    // No server yet: the newer copy wins on both devices.
+    await mac.storage.writeText(path, old);
+    await phone.storage.writeText(path, mid);
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+    expect(await phone.storage.readText(path), mid);
+    expect(await mac.storage.readText(path), mid);
+
+    // With a server: neither copy moves until the server's version arrives.
+    await cloud.storage.writeText(path, latest);
+    await NextcloudSync(viaCloud).sync(phone);
+    expect(await phone.storage.readText(path), latest);
+    await mac.storage.writeText(path, old);
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+    expect(await phone.storage.readText(path), latest);
+    expect(await mac.storage.readText(path), old);
+
+    // A conflict an older build recorded is settled the same way.
+    await createSyncConflict(
+      phone,
+      path,
+      localBytes: utf8.encode(latest),
+      remoteBytes: utf8.encode(old),
+    );
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+
+    // The Mac gets the server's version itself, and the two agree.
+    await mac.storage.writeText(path, latest);
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+    expect(await phone.storage.readText(path), latest);
+  });
+
+  test('a conflict with a paired device lets a newer server copy in', () async {
+    const path = 'notes/shared.typ';
+    final root = await Directory.systemTemp.createTemp('p2p-server-');
+    addTearDown(() => deleteTempDir(root));
+    final vaults = <Vault>[];
+    final configs = <NextcloudConfig>[];
+    for (final name in ['mac', 'cloud', 'phone']) {
+      final vault = Vault(await Directory('${root.path}/$name').create());
+      await vault.ensureCreated();
+      vaults.add(vault);
+      final server = VaultDavServer(storage: vault.storage, password: 'secret');
+      final port = await server.start();
+      addTearDown(server.close);
+      configs.add(
+        NextcloudConfig(
+          serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+          username: 'peer',
+          password: 'secret',
+          kind: name == 'mac' ? 'peer' : 'webdav',
+          peerId: name == 'mac' ? 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6' : null,
+        ),
+      );
+    }
+    final [mac, cloud, phone] = vaults;
+    await cloud.saveNote(path, 'first text');
+    await NextcloudSync(configs[1]).sync(phone);
+    await NextcloudSync(configs[1]).sync(phone);
+    await mac.saveNote(path, 'the text of the Mac');
+    await NextcloudSync(configs[0]).sync(phone);
+    expect((await loadSyncConflicts(phone)).map((c) => c.path), [path]);
+
+    // Nothing changed on the server: the question stays.
+    await NextcloudSync(configs[1]).sync(phone);
+    expect((await loadSyncConflicts(phone)).map((c) => c.path), [path]);
+
+    // The Mac's text reached the server, so nothing is left to ask.
+    await cloud.saveNote(path, 'the text of the Mac');
+    await NextcloudSync(configs[1]).sync(phone);
+    expect(await phone.storage.readText(path), 'the text of the Mac');
+    expect(await loadSyncConflicts(phone), isEmpty);
+    await NextcloudSync(configs[0]).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+  });
+
   test(
     'the peer DAV server hides internal paths and needs the password',
     () async {
