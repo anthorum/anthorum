@@ -4217,6 +4217,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G7` RC.25.1 The app reads the market's list (`berlogabob/anthorum-market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
 - [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
 - [ ] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
+- [ ] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
 - [ ] `G8` RC.27 One name for each feature in the whole app, as a list for the guide and onboarding (owner 2026-12-22)
 - [ ] `G8` RC.28 User guide and first steps for new people (uses the feature names)
