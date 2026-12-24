@@ -313,8 +313,10 @@ void main() {
       }),
     );
     final opened = <String>[];
+    final pages = _Pages();
     await tester.pumpWidget(
       MaterialApp(
+        navigatorObservers: [pages],
         home: ExtensionsBrowsePage(
           workspace: workspace,
           registry: Stream.value(mergeRegistries(registry, market)),
@@ -332,12 +334,13 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(opened, ['made-up-tutorial']);
+    // The app closes every page whose name starts so; one without a name
+    // stayed on top of the vault it had just opened (0.49.0).
+    expect(pages.names, ['/', startsWith(kSettingsRoute)]);
     await closeWorkspace(tester, root, workspace);
   });
 
-  testWidgets('Browse and an extension page are part of Settings', (
-    tester,
-  ) async {
+  testWidgets('a page of an extension is part of Settings', (tester) async {
     tester.view.physicalSize = const Size(360, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -350,15 +353,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Browse extensions'));
+    await tester.tap(find.byKey(const ValueKey('extensions-family')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('browse-family')));
-    await tester.pumpAndSettle();
-    // "Open" on a vault closes every page whose name starts so; one without a
-    // name stayed on top of the vault it had just opened (0.49.0).
-    expect(pages.names.skip(1), hasLength(2));
-    expect(pages.names.skip(1), everyElement(startsWith(kSettingsRoute)));
-    await tester.pump(const Duration(seconds: 5));
+    expect(pages.names, ['/', startsWith(kSettingsRoute)]);
     await closeWorkspace(tester, root, workspace);
   });
 
