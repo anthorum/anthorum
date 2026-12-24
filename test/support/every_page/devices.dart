@@ -1,0 +1,224 @@
+// Devices, sync and shares: a made-up second device and made-up vaults.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum/p2p/p2p_service.dart';
+import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/sync_overview.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/background_sync_notice.dart';
+import 'package:anthorum/widgets/group_sheet.dart';
+import 'package:anthorum/widgets/settings/devices_page.dart';
+import 'package:anthorum/widgets/settings/pair_confirm_sheet.dart';
+import 'package:anthorum/widgets/settings/sync_overview_page.dart';
+import 'package:anthorum/widgets/share_sheets.dart';
+import 'package:anthorum/widgets/sync_conflict_dialog.dart';
+import 'package:anthorum_core/anthorum_core.dart' show GroupMember, GroupSpace;
+import 'package:material_ui/material_ui.dart';
+
+import 'every_page.dart';
+
+final Map<String, OpenPage> devicePages = {
+  // Its buttons open _PairingScanner and _TypeCodeDialog.
+  'DevicesPage': (context) => openPage(
+    context,
+    DevicesPage(service: _OtherDevice(), vaultName: 'Journal', noteCount: 12),
+  ),
+  'SyncOverviewPage': (context) => openPage(
+    context,
+    SyncOverviewPage(
+      thisDevice: 'Test phone',
+      load: () async => _overview(),
+      actions: _actions,
+    ),
+  ),
+  'SyncDevicePage': (context) {
+    final data = _overview();
+    return openPage(
+      context,
+      SyncDevicePage(
+        device: data.devices.first,
+        data: data,
+        actions: _actions,
+        route: 'lan',
+        knownTags: const ['family', 'lab'],
+      ),
+    );
+  },
+  'GiveVaultSheet': (context) {
+    final data = _overview();
+    return openSheet(
+      context,
+      GiveVaultSheet(
+        data: data,
+        targets: data.devices,
+        title: 'Give a vault to family',
+        everyone: 'Every family device has it',
+      ),
+    );
+  },
+  'VaultOfferSheet': (context) =>
+      openSheet(context, VaultOfferSheet(offer: _overview().offers.first)),
+  'RenameDeviceDialog': (context) =>
+      openDialog(context, const RenameDeviceDialog(name: 'Kitchen tablet')),
+  'PairConfirmSheet': (context) => openSheet(
+    context,
+    const PairConfirmSheet(
+      theirVault: 'Family tree',
+      theirNotes: 120,
+      myVault: 'Journal',
+      myNotes: 12,
+    ),
+  ),
+  'KeepSyncingDialog': (context) =>
+      openDialog(context, const KeepSyncingDialog(manufacturer: 'huawei')),
+  'SyncConflictDialog': (context) => openDialog(
+    context,
+    SyncConflictDialog(
+      path: 'daily/2026-12-10.typ',
+      localText: _here,
+      remoteText: _there,
+      localBytes: utf8.encode(_here).length,
+      remoteBytes: utf8.encode(_there).length,
+      remoteExists: true,
+      readsAsPage: (_) async => true,
+      localTime: DateTime(2026, 12, 10, 9, 41),
+      remoteTime: DateTime(2026, 12, 10, 10, 12),
+    ),
+  ),
+  'GroupSheet': (context) => openSheet(
+    context,
+    GroupSheet(
+      space: const GroupSpace(
+        id: 'reading-group',
+        name: 'Reading group',
+        members: [
+          GroupMember(id: 'ines', name: 'Ines', transports: ['p2p']),
+          GroupMember(id: 'oskar', name: 'Oskar', transports: ['file']),
+        ],
+      ),
+      me: 'ines',
+      pending: 3,
+      copies: const [
+        (
+          copy: 'notes/02-research (from Oskar).typ',
+          of: 'notes/02-research.typ',
+          from: 'oskar',
+        ),
+      ],
+      onSend: () {},
+      onInvite: () {},
+      onCopy: (_) {},
+    ),
+  ),
+  'SharePassphraseDialog': (context) => openDialog(
+    context,
+    SharePassphraseDialog(
+      name: 'Family tree',
+      passphrase: 'kebu-trax-mipo-dwen-safy',
+      onCopy: () {},
+    ),
+  ),
+  'OpenSharePassphraseDialog': (context) =>
+      openDialog(context, const OpenSharePassphraseDialog(wrong: true)),
+  'ShareInviteDialog': (context) => openDialog(
+    context,
+    ShareInviteDialog(name: 'Family tree', code: 'TYLOG1TEST', onCopy: () {}),
+  ),
+  'JoinShareDialog': (context) =>
+      openDialog(context, const JoinShareDialog(owner: 'Ines')),
+};
+
+const _here = '= 10 December\n- 09:12 Draft agenda\n- 09:40 Call with Ines\n';
+const _there = '= 10 December\n- 09:12 Draft agenda\n- 10:05 Lunch at noon\n';
+
+/// Two made-up devices: one on the same router, one that is away.
+SyncOverview _overview() {
+  final now = DateTime.now().toUtc();
+  PeerEntry peer(String id, String name, Duration ago, String route) =>
+      PeerEntry(
+        nodeId: id,
+        name: name,
+        pairedAt: now.subtract(const Duration(days: 9)),
+        lastSyncAt: now.subtract(ago),
+        lastRoute: route,
+      );
+  final tablet = peer(
+    'tablet',
+    'Kitchen tablet',
+    const Duration(hours: 3),
+    'lan',
+  );
+  return SyncOverview.build(
+    [
+      VaultEntry(
+        id: 'journal',
+        name: 'Journal',
+        path: '/v/journal',
+        peers: [
+          tablet,
+          peer('laptop', 'Old laptop', const Duration(days: 1), 'direct'),
+        ],
+      ),
+      VaultEntry(
+        id: 'family',
+        name: 'Family tree',
+        path: '/v/family',
+        peers: [tablet],
+      ),
+      const VaultEntry(id: 'reading', name: 'Reading', path: '/v/reading'),
+    ],
+    activeId: 'journal',
+    tags: const {
+      'tablet': ['family'],
+    },
+    pending: const {'laptop': 2},
+    offers: [
+      PendingVaultOffer(
+        from: 'tablet',
+        fromName: 'Kitchen tablet',
+        vaultName: 'Recipes',
+        offeredAt: now,
+      ),
+    ],
+  );
+}
+
+final _actions = SyncActions(
+  setTags: (_, _) async {},
+  addDevice: () async {},
+  syncNow: (_) async => true,
+  giveVault: (_, nodes) async => nodes.length,
+  answerOffer: (_, _) async {},
+  remove: (_) async {},
+  rename: (_, _) async {},
+  pauseDevice: (_, _) async {},
+  pauseVault: (_, _) async {},
+  probe: (id) async => id == 'tablet' ? 'lan' : 'offline',
+);
+
+/// Hands out and takes codes without a network.
+class _OtherDevice extends P2pService {
+  _OtherDevice()
+    : super(
+        vaultId: 'journal',
+        vault: Vault(Directory.systemTemp),
+        peers: () => const [],
+        savePeers: (_) async {},
+        syncPeer: (_) async => true,
+      );
+
+  @override
+  bool get running => true;
+
+  @override
+  Future<String> pairingCode() async => 'TYLOG1TESTCODE';
+
+  @override
+  Future<PeerEntry> pair(String code) async =>
+      PeerEntry(nodeId: 'new', name: 'New tablet', pairedAt: DateTime.now());
+
+  @override
+  Future<void> syncAll() async {}
+}
