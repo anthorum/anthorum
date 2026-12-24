@@ -7,6 +7,7 @@ import '../family_layout.dart';
 import '../family_notes.dart';
 import '../board_source.dart';
 import 'flowchart.dart';
+import '../../habits.dart';
 import 'chart.dart';
 import 'parse.dart';
 
@@ -136,7 +137,8 @@ String mermaidProblem(MermaidParseError error) => switch (error.message) {
 /// it converts to, and, when [notes] is given, each ```family fence naming a
 /// person (`[[person-id]]` or the bare id) as that person's family tree. A
 /// Mermaid fence that can't be drawn stays, with a line under it that says
-/// why; a family fence that names no known person stays as it is.
+/// why; a family fence that names no known person stays as it is. An empty
+/// ```habits fence becomes year charts of the note's repeating tasks.
 String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
   final fence = RegExp(
     r'^```(mermaid|family)[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$',
@@ -148,7 +150,7 @@ String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
     return '#tylog-board(json(bytes(${typstStringLiteral(jsonEncode(data))})), page: none)';
   }
 
-  final transformed = source.replaceAllMapped(fence, (match) {
+  final transformed = withHabitCharts(source).replaceAllMapped(fence, (match) {
     final body = match.group(2)!;
     if (match.group(1) == 'family') {
       if (notes == null) return match.group(0)!;

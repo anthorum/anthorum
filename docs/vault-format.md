@@ -246,6 +246,30 @@ attached in the text is used. The app stores a person's pictures as
 `assets/people/<hash>.<ext>`. A share or class pack takes the pictures of its
 pages and tasks along.
 
+### Habits
+
+A habit is a task with a `recurrence`. Each time it is done, its time is added
+to `completed`; nothing else is stored. An empty `habits` block draws every
+repeating task of the same note as a year of days, in the editor, in Preview
+and in the PDF:
+
+````typst
+#anthorum.task(
+  id: "read",
+  text: "Read ten pages",
+  recurrence: "RRULE:FREQ=DAILY",
+  completed: ("2026-12-22T20:10:00.000Z", "2026-12-23"),
+)
+
+```habits
+```
+````
+
+An entry of `completed` is a date-time (its day is taken in the reader's time
+zone) or a bare date. In the editor the box beside a habit ticks today, and a
+tap on the year picks another day of the last year. Cancelled tasks are left
+out. Other readers show the block as an empty code block.
+
 ## Issue lines
 
 Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,
