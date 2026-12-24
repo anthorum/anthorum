@@ -45,7 +45,7 @@ void main() {
   );
 
   testWidgets('find selects the matching card', (tester) async {
-    tester.view.physicalSize = const Size(900, 700);
+    tester.view.physicalSize = const Size(1100, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: Whiteboard(board: board, storage: storage, index: null)));

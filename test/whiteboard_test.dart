@@ -720,6 +720,9 @@ Body
   testWidgets(
     'entity Tree opens and pins nodes and edges without duplicate cards',
     (tester) async {
+      tester.view.physicalSize = const Size(1100, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       const root = NoteRef(
         id: 'root',
         path: 'root.typ',

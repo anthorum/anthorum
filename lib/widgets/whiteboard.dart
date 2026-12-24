@@ -2314,6 +2314,10 @@ class _WhiteboardState extends State<Whiteboard>
 
   bool get phone => MediaQuery.sizeOf(context).width < 600;
 
+  /// Every button of the top bar, with Undo and Redo, needs this much; below
+  /// it the wide and the less used ones are under More.
+  bool get narrowBar => MediaQuery.sizeOf(context).width < 960;
+
   Widget buildCanvas() => Scaffold(
     appBar: AppBar(
       automaticallyImplyLeading: !widget.embedded,
@@ -2341,7 +2345,7 @@ class _WhiteboardState extends State<Whiteboard>
           ),
         ],
         // Phone: this text button pushed More off screen (P30, 2026-12-05); it lives in More there.
-        if (board.scopeEntity != null && !phone)
+        if (board.scopeEntity != null && !narrowBar)
           TextButton(
             key: const Key('board-add-contents'),
             onPressed: pinTree,
@@ -2387,7 +2391,7 @@ class _WhiteboardState extends State<Whiteboard>
             onPressed: addFrame,
             icon: const Icon(Icons.crop_square),
           ),
-        if (!phone && family == null)
+        if (!narrowBar && family == null)
           IconButton(
             tooltip: pen.on ? 'Stop drawing' : 'Draw',
             isSelected: pen.on,
@@ -2401,7 +2405,7 @@ class _WhiteboardState extends State<Whiteboard>
                 openCard(board.cards.firstWhere((c) => c.id == id)),
             icon: const Icon(Icons.open_in_new),
           ),
-        if (!phone)
+        if (!narrowBar)
           PopupMenuButton<String>(
             tooltip: 'Find and share',
             icon: const Icon(Icons.search),
@@ -2418,7 +2422,7 @@ class _WhiteboardState extends State<Whiteboard>
             onPressed: printBoard,
             icon: const Icon(Icons.print),
           ),
-        if (phone)
+        if (narrowBar)
           PopupMenuButton<String>(
             tooltip: 'More',
             onSelected: (v) {
@@ -2444,49 +2448,57 @@ class _WhiteboardState extends State<Whiteboard>
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'Frame', child: Text('Add a frame')),
+              if (phone)
+                const PopupMenuItem(
+                  value: 'Frame',
+                  child: Text('Add a frame'),
+                ),
               if (family == null)
                 PopupMenuItem(
                   value: 'Draw',
                   child: Text(pen.on ? 'Stop drawing' : 'Draw'),
                 ),
-              PopupMenuItem(
-                value: 'Connect',
-                child: Text(
-                  connecting
-                      ? 'Stop drawing lines'
-                      : 'Draw a line between cards',
+              if (phone) ...[
+                PopupMenuItem(
+                  value: 'Connect',
+                  child: Text(
+                    connecting
+                        ? 'Stop drawing lines'
+                        : 'Draw a line between cards',
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                key: ValueKey('board-print'),
-                value: 'Print',
-                child: Text('Print or export PDF'),
-              ),
+                const PopupMenuItem(
+                  key: ValueKey('board-print'),
+                  value: 'Print',
+                  child: Text('Print or export PDF'),
+                ),
+              ],
               if (board.scopeEntity != null)
                 const PopupMenuItem(
                   key: Key('board-add-contents'),
                   value: 'Contents',
                   child: Text('Add contained pages'),
                 ),
-              const PopupMenuItem(value: 'Paste', child: Text('Paste')),
+              if (phone)
+                const PopupMenuItem(value: 'Paste', child: Text('Paste')),
               PopupMenuItem(
                 value: 'All',
                 enabled: _hasItems,
                 child: const Text('Select all'),
               ),
-              PopupMenuItem(
-                value: 'Delete',
-                enabled: !selection.isEmpty,
-                child: const Text('Delete selected card'),
-              ),
+              if (phone)
+                PopupMenuItem(
+                  value: 'Delete',
+                  enabled: !selection.isEmpty,
+                  child: const Text('Delete selected card'),
+                ),
               ...boardViewItems(
                 hasItems: _hasItems,
                 hasSelection: selection.every.isNotEmpty,
               ),
             ],
-          )
-        else
+          ),
+        if (!phone)
           IconButton(
             tooltip: 'Delete selected card',
             onPressed: selection.isEmpty ? null : delete,
