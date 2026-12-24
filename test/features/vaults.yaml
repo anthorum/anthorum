@@ -25,6 +25,16 @@ flows:
     why: "a new person wants to write, not to answer what a vault is for"
     expect: "Start writing"
     on: [start_page, start_page_desktop]
+  - id: VAULT-START-SAMPLE
+    verb: scope
+    why: "someone who doesn't know the app yet wants to see it filled before writing"
+    expect: "Start with the tutorial"
+    on: [start_page, start_page_desktop]
+  - id: VAULT-SAMPLE
+    verb: scope
+    why: "the tutorial must be there later too, apart from my own notes"
+    expect: "Open the tutorial"
+    on: [vaults_sheet]
   - id: VAULT-START-EXISTING
     verb: add
     why: "someone with notes on another device must not start with an empty app"

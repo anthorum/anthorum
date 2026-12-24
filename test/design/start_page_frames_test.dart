@@ -54,6 +54,14 @@ void main() {
     expect(await picked, (way: StartWay.fresh, folder: null));
   });
 
+  testWidgets('the sample is one tap away', (tester) async {
+    final picked = askStart(await _app(tester));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('start-sample')));
+    await tester.pumpAndSettle();
+    expect((await picked)?.way, StartWay.sample);
+  });
+
   testWidgets('existing notes: closing the sheet returns to the page', (
     tester,
   ) async {

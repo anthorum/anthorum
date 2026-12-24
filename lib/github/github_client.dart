@@ -185,10 +185,20 @@ class GitHubClient {
     limit: maxZipBytes,
   );
   Future<({String tag, List<({String name, String url})> assets})>
-  latestRelease(String repo) async {
+  latestRelease(String repo) => _release(repo, 'latest');
+
+  Future<({String tag, List<({String name, String url})> assets})> releaseByTag(
+    String repo,
+    String tag,
+  ) => _release(repo, 'tags/${Uri.encodeComponent(tag)}');
+
+  Future<({String tag, List<({String name, String url})> assets})> _release(
+    String repo,
+    String which,
+  ) async {
     final data = await _json(
       'GET',
-      _uri('/repos/${_repo(repo)}/releases/latest'),
+      _uri('/repos/${_repo(repo)}/releases/$which'),
     );
     return (
       tag: data['tag_name'] as String,

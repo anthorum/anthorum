@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
+import 'module_pack.dart' show ModulePack;
 import 'storage.dart';
 
 /// AI setup packs (decision 0058): a `.tylogpack` may carry
@@ -496,5 +497,49 @@ Uint8List buildAiSettingsPack({
       archive,
       modified: (builtAt ?? DateTime.now()).toUtc(),
     ),
+  );
+}
+
+/// A `kind: vault` `.tylogpack` holding [files] (vault path -> bytes) as they
+/// are. The same input gives the same bytes. Throws [FormatException] for
+/// anything [ModulePack.parse] refuses.
+Uint8List buildVaultPack({
+  required String id,
+  required String name,
+  required String version,
+  required Map<String, Uint8List> files,
+  String? description,
+  String? requiresApp,
+}) {
+  final entries = {
+    for (final path in files.keys.toList()..sort())
+      'vault/$path': files[path]!,
+  };
+  final manifest = {
+    'schema': 1,
+    'kind': 'vault',
+    'id': id,
+    'name': name,
+    'version': version,
+    'description': ?description,
+    if (requiresApp != null) 'requires': {'app': requiresApp},
+    'files': [
+      for (final e in entries.entries)
+        {'path': e.key, 'sha256': sha256.convert(e.value).toString()},
+    ],
+  };
+  final all = {
+    'manifest.json': Uint8List.fromList(
+      utf8.encode(const JsonEncoder.withIndent('  ').convert(manifest)),
+    ),
+    ...entries,
+  };
+  ModulePack.parse(all);
+  final archive = Archive();
+  for (final e in all.entries) {
+    archive.addFile(ArchiveFile(e.key, e.value.length, e.value));
+  }
+  return Uint8List.fromList(
+    ZipEncoder().encodeBytes(archive, modified: DateTime.utc(1980, 1, 1)),
   );
 }

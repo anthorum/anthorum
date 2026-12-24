@@ -61,6 +61,7 @@ Future<int> runTylog(List<String> arguments) async {
     'show' => _show(args),
     'pack-build' => _packBuild(args),
     'pack-validate' => _packValidate(args),
+    'pack-vault' => _packVault(args),
     'ai-pack' => _aiPack(args),
     'share-build' => _shareBuild(args),
     'share-open' => _shareOpen(args),
@@ -1553,6 +1554,66 @@ Future<int> _packBuild(List<String> args) async {
   return 0;
 }
 
+/// Packs a whole folder as a vault pack, file bytes unchanged; dotfiles and
+/// links are left out.
+Future<int> _packVault(List<String> args) async {
+  const usage =
+      'pack-vault <folder> <id> <name> <version> <out.tylogpack> '
+      '[--requires-app ">=x.y.z"] [--description text]';
+  if (args.length < 5) throw _UsageException(usage);
+  final options = <String, String>{};
+  for (var i = 5; i < args.length; i++) {
+    if (const {'--requires-app', '--description'}.contains(args[i]) &&
+        i + 1 < args.length) {
+      options[args[i]] = args[++i];
+    } else {
+      throw _UsageException(usage);
+    }
+  }
+  final requiresApp = options['--requires-app'];
+  // No app version satisfies a malformed one, so such a pack never installs.
+  if (!appSatisfies(requiresApp, '999999999.0.0')) throw _UsageException(usage);
+  final files = <String, Uint8List>{};
+  Future<void> add(Directory dir, String prefix) async {
+    await for (final entry in dir.list(followLinks: false)) {
+      final name = entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+      if (name.startsWith('.')) continue;
+      if (entry is Directory) {
+        await add(entry, '$prefix$name/');
+      } else if (entry is File) {
+        files['$prefix$name'] = await entry.readAsBytes();
+      }
+    }
+  }
+
+  await add(Directory(args[0]), '');
+  final Uint8List bytes;
+  final ModulePack pack;
+  try {
+    bytes = buildVaultPack(
+      id: args[1],
+      name: args[2],
+      version: args[3],
+      files: files,
+      requiresApp: requiresApp,
+      description: options['--description'],
+    );
+    pack = ModulePack.parse({
+      for (final f in ZipDecoder().decodeBytes(bytes))
+        if (f.isFile) f.name: f.content,
+    });
+  } on FormatException catch (error) {
+    stderr.writeln('invalid: ${error.message}');
+    return 1;
+  }
+  await File(args[4]).writeAsBytes(bytes);
+  stdout.writeln(
+    '${pack.id} ${pack.version}: ${pack.files.length} files, '
+    'sha256 ${sha256.convert(bytes)}',
+  );
+  return 0;
+}
+
 /// Cuts a piece of the vault's AI settings into an AI setup pack
 /// (ai_pack.dart): server addresses and task routing only, never keys.
 Future<int> _aiPack(List<String> args) async {
@@ -1876,6 +1937,7 @@ Future<int> _packValidate(List<String> args) async {
   stdout.writeln(
     '${pack.id} ${pack.version}: ${pack.files.length} files, $problems problems',
   );
+  stdout.writeln('kind: ${pack.kind}');
   if (pack.requiresBuiltin.isNotEmpty || pack.requiresApp != null) {
     stdout.writeln(
       'requires: ${[...pack.requiresBuiltin, if (pack.requiresApp != null) 'app ${pack.requiresApp}'].join(', ')}',

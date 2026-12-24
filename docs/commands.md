@@ -256,6 +256,14 @@ anthorum pack-validate <file.tylogpack>
 
 Checks a pack's manifest, hashes, paths and imports.
 
+### pack-vault
+
+```text
+anthorum pack-vault <folder> <id> <name> <version> <out.tylogpack> [--requires-app ">=x.y.z"] [--description text]
+```
+
+Builds a vault pack, a pack that is a whole vault, from a folder; dotfiles are left out.
+
 ### ai-pack
 
 ```text
