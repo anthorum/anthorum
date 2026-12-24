@@ -3528,8 +3528,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Widget linksPanel, {
     required bool favorite,
     required bool capture,
+    required bool redo,
   }) {
     final current = _currentNoteRef();
+    final editor = _plainEditorKey.currentState;
     ListAction item(
       _ShellAction action,
       IconData icon,
@@ -3542,6 +3544,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       destructive: destructive,
     );
     return [
+      if (redo && editor?.canUndo == true && editor?.canRedo == true)
+        ListAction('Redo', Icons.redo, editor!.redo),
       ListAction(
         'Linked pages',
         AppIcons.link,

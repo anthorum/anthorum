@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:anthorum_core/storage.dart';
-import 'package:anthorum_core/anthorum_core.dart' show InstalledModule, RegistryEntry;
+import 'package:anthorum_core/anthorum_core.dart'
+    show InstalledModule, RegistryEntry;
 
 import 'package:material_ui/material_ui.dart';
 import '../battery_mode.dart';
@@ -309,7 +310,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   String get _calendarSummary {
     final count = (widget.calendarSettings['feeds'] as List?)?.length ?? 0;
-    return count == 0 ? 'None' : '$count calendars';
+    return switch (count) {
+      0 => 'None',
+      1 => '1 calendar',
+      _ => '$count calendars',
+    };
   }
 
   String _themeLabel(ThemeMode mode) => switch (mode) {

@@ -16,10 +16,10 @@ List<String> _menu(WidgetTester tester) => [
 Finder _inBar(Finder finder) =>
     find.descendant(of: find.byType(AppBar), matching: finder);
 
-void _expectReadableTitle(WidgetTester tester) {
+void _expectReadableTitle(WidgetTester tester, {double width = 150}) {
   final title = _inBar(find.text(_title));
   expect(title, findsOneWidget);
-  expect(tester.getSize(title).width, greaterThanOrEqualTo(150));
+  expect(tester.getSize(title).width, greaterThanOrEqualTo(width));
   expect(tester.widget<Text>(title).maxLines, 2);
   // Two lines are really drawn.
   expect(tester.getSize(title).height, greaterThan(30));
@@ -64,6 +64,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(_inBar(find.byTooltip('Redo')));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // With both usable the title keeps its room: Redo is in the ⋮ menu.
+    await tester.enterText(find.byType(TextField).first, 'edited again');
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.pumpAndSettle();
+    await tester.tap(_inBar(find.byTooltip('Undo')));
+    await tester.pumpAndSettle();
+    expect(_inBar(find.byTooltip('Undo')), findsOneWidget);
+    expect(_inBar(find.byTooltip('Redo')), findsNothing);
+    // Undo takes one button's room, never two.
+    _expectReadableTitle(tester, width: 110);
+    await tester.tap(find.byTooltip('Page actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Redo'));
+    await tester.pumpAndSettle();
+    expect(find.text('edited again'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

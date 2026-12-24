@@ -435,7 +435,9 @@ extension _GraphFlow on _HomeScreenState {
               final adds = library.adds(tab);
               return Scaffold(
                 appBar: AppBar(
-                  title: Text('${ids.length} notes'),
+                  title: Text(
+                    ids.length == 1 ? '1 note' : '${ids.length} notes',
+                  ),
                   actions: [
                     if (!library.addsInOneMenu(tab)) ?libraryAddMenu(adds),
                   ],
