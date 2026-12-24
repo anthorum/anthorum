@@ -328,8 +328,9 @@ String renderReviewNote({
         buffer.write(quoted);
       case AnnotationKind.tag:
         buffer.write(quoted);
-        if (a.tag != null)
+        if (a.tag != null) {
           buffer.write(' #$helperName.tag(${_typstString(a.tag!)})');
+        }
       case AnnotationKind.entity:
         buffer.write(
           a.entity == null

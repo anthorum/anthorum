@@ -1418,8 +1418,9 @@ class AnthorumDocument {
     prev.dirty = true;
     if (index == blocks.length - 1) prev.separator = cur.separator;
     blocks.removeAt(index);
-    if (prev.style == AnthorumBlockStyle.numberedList)
+    if (prev.style == AnthorumBlockStyle.numberedList) {
       _renumberBlock(index - 1);
+    }
     return joinOffset + glyph.length;
   }
 
