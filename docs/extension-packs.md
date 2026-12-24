@@ -157,7 +157,7 @@ trust.
 
 Settings > Extensions > Browse lists what can be installed, by category, with
 a search field; a tap opens a detail page (what it adds, what it may touch,
-Install or Remove). It joins two lists of the same schema:
+Install, Remove for a pack, or Switch off for a built-in). It joins two lists of the same schema:
 
 - `registry/index.json` in this repository ships with the app: the built-in
   extensions, which update with the app.
