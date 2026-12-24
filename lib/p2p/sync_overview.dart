@@ -22,7 +22,7 @@ class DeviceLink {
     this.active = false,
     this.lastSyncAt,
     this.route,
-    this.pending = 0,
+    this.waiting = const {},
     this.error,
     this.shares = const [],
   });
@@ -31,16 +31,16 @@ class DeviceLink {
   final String vaultName;
   final DeviceLinkKind kind;
 
-  /// The vault open on this device (pending changes and errors are known
-  /// only for it).
+  /// The vault open on this device.
   final bool active;
   final DateTime? lastSyncAt;
   final String? route;
 
-  /// Changes on this device the other one has not taken yet (open vault only).
-  final int pending;
+  /// Changes on this device the other one has not taken yet.
+  final Set<String> waiting;
+  int get pending => waiting.length;
 
-  /// The last sync failure with this device (open vault only).
+  /// The last sync failure with this device.
   final String? error;
 
   /// For [DeviceLinkKind.shareTo]: the share ids the device may fetch.
@@ -57,6 +57,7 @@ class OverviewDevice {
     required this.links,
     required this.missing,
     this.paused = false,
+    this.pairedAt,
   });
 
   final String nodeId;
@@ -69,6 +70,9 @@ class OverviewDevice {
 
   /// Sync with this device is paused (in every vault).
   final bool paused;
+
+  /// When it was first paired with any vault here.
+  final DateTime? pairedAt;
 
   DateTime? get lastSeen {
     DateTime? latest;
@@ -148,6 +152,15 @@ class SyncOverview {
         device,
   ];
 
+  /// Files some device that is not paused has not taken yet, each once
+  /// however many devices wait for it.
+  int get filesWaiting => {
+    for (final device in devices)
+      if (!device.paused)
+        for (final link in device.links)
+          for (final path in link.waiting) (link.vaultId, path),
+  }.length;
+
   /// The latest sync of [vaultId] with any device.
   DateTime? lastSyncOf(String vaultId) {
     DateTime? latest;
@@ -168,14 +181,13 @@ class SyncOverview {
   List<String> get tags =>
       ({for (final device in devices) ...device.tags}.toList()..sort());
 
-  /// [pending] and [errors] are keyed by node id and describe the open vault
-  /// only: other vaults are closed, so their state is their last sync time.
+  /// [waiting] (vault paths) and [errors] are keyed by vault id, then node id.
   factory SyncOverview.build(
     List<VaultEntry> entries, {
     required String activeId,
     Map<String, List<String>> tags = const {},
-    Map<String, int> pending = const {},
-    Map<String, String> errors = const {},
+    Map<String, Map<String, Set<String>>> waiting = const {},
+    Map<String, Map<String, String>> errors = const {},
     List<PendingVaultOffer> offers = const [],
     List<String> pausedDevices = const [],
     List<String> pausedVaults = const [],
@@ -183,8 +195,13 @@ class SyncOverview {
     final names = <String, String>{};
     final links = <String, List<DeviceLink>>{};
     final vaults = <OverviewVault>[];
+    final paired = <String, DateTime>{};
     void add(PeerEntry peer, VaultEntry vault, DeviceLinkKind kind) {
       final active = vault.id == activeId;
+      final first = paired[peer.nodeId];
+      if (first == null || peer.pairedAt.isBefore(first)) {
+        paired[peer.nodeId] = peer.pairedAt;
+      }
       names.putIfAbsent(peer.nodeId, () => peer.name);
       (links[peer.nodeId] ??= []).add(
         DeviceLink(
@@ -194,10 +211,10 @@ class SyncOverview {
           active: active,
           lastSyncAt: peer.lastSyncAt,
           route: peer.lastRoute,
-          pending: active && kind == DeviceLinkKind.sync
-              ? pending[peer.nodeId] ?? 0
-              : 0,
-          error: active ? errors[peer.nodeId] : null,
+          waiting: kind == DeviceLinkKind.sync
+              ? (waiting[vault.id]?[peer.nodeId] ?? const {})
+              : const {},
+          error: errors[vault.id]?[peer.nodeId],
           shares: peer.shares,
         ),
       );
@@ -243,6 +260,7 @@ class SyncOverview {
                 vault.name,
           ],
           paused: pausedDevices.contains(id),
+          pairedAt: paired[id],
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return SyncOverview(vaults: vaults, devices: devices, offers: offers);

@@ -252,6 +252,14 @@ anthorum disk-space <dir> [--limit N] [--json]
 
 Shows what fills a folder, and which parts are trash, caches or build files. It deletes nothing. `--json` prints the whole tree.
 
+### recap
+
+```text
+anthorum recap <vault> [--year YYYY]
+```
+
+Prints your year in numbers as JSON: words, days, longest streak, tasks done and so on. It is counted on this computer from the saved index and the pages; nothing is written or sent.
+
 ### session-log
 
 ```text

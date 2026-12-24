@@ -14,7 +14,6 @@ import argparse
 import hashlib
 import hmac
 import json
-import math
 import re
 import secrets
 import sys
@@ -57,7 +56,7 @@ def _json(path, data):
 
 
 def _sha(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _iso(moment):
@@ -118,10 +117,11 @@ def checked(config, body, now, last):
     for name, value in values.items():
         if not VALUE.fullmatch(name):
             raise Refused(400, "a value's name has lowercase letters, digits and _, 24 at most")
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not abs(value) <= sys.float_info.max:
             raise Refused(400, f"{name} is not a number")
     before = last.get(device)
-    if before is not None and (now - before).total_seconds() < SHORTEST:
+    # A clock that was set back must not silence the device until it catches up.
+    if before is not None and 0 <= (now - before).total_seconds() < SHORTEST:
         raise Refused(429, f"wait {SHORTEST} seconds between readings")
     return device, values
 
@@ -145,7 +145,7 @@ def rows_of(folder, device, now):
     path = folder / "data" / device / f"{now:%Y-%m}.csv"
     rows = []
     try:
-        lines = path.read_text("utf-8").splitlines()[1:]
+        lines = path.read_text("utf-8", "replace").splitlines()[1:]
     except OSError:
         return rows
     for line in lines:

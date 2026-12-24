@@ -26,8 +26,11 @@ Widget _app({
     body: Builder(
       builder: (context) => Center(
         child: ElevatedButton(
-          onPressed: () =>
-              showTodaySheet(context, initial: initial, sections: sections),
+          onPressed: () => showTodaySheet(
+            context,
+            initial: initial,
+            sections: () => sections,
+          ),
           child: const Text('Open Today'),
         ),
       ),
@@ -57,7 +60,7 @@ void main() {
               context,
               day: DateTime(2020, 12, 17),
               initial: TodaySection.refs,
-              sections: _sections(),
+              sections: _sections,
             ),
             child: const Text('Open'),
           ),

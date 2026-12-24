@@ -6,6 +6,7 @@ import '../nextcloud_sync/conflict_merge.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 import 'date_format.dart';
+import 'ds/page_header.dart';
 
 /// What the person decided. [text] is set only for
 /// [SyncConflictResolution.merge].
@@ -141,7 +142,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
     return Dialog.fullscreen(
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
+          title: BarTitle(
             deleted ? '$name, keep or delete?' : '$name, two versions',
           ),
           leading: IconButton(
@@ -189,7 +190,11 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
               fontFamily: kMonoFontFamily,
               fontFamilyFallback: kMonoFontFallback,
             ),
-            decoration: const InputDecoration(border: kFieldBorder),
+            decoration: const InputDecoration(
+              border: kFieldBorder,
+              labelText: 'Text to keep',
+              alignLabelWithHint: true,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           Align(

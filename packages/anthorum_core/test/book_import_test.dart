@@ -244,4 +244,157 @@ void main() {
       throwsA(isA<BookProblem>()),
     );
   });
+
+  BookPages one(String body, {Map<String, String> more = const {}}) =>
+      bookPages(
+        readBook(
+          _zip({
+            'META-INF/container.xml': _container,
+            'OPS/book.opf': _opf(1),
+            'OPS/c1.xhtml': _page(body),
+            ...more,
+          }),
+          'tides.epub',
+        ),
+      );
+
+  String text(String body) => one(body).chapters.single.body;
+
+  test('slashes never open a comment or a term', () {
+    for (final (body, typst) in [
+      ('<p><em>/</em>/</p>', r'#emph[\/]\/'),
+      ('<ul><h2>//</h2></ul>', r'#strong[\//]'),
+      ('<p><strong><a href="#x">//</a></strong></p>', r'#strong[\//]'),
+      ('<p><a href="http://a.org"> / </a></p>', r'[ \/ ]'),
+      ('<p><a href="#gone">/</a></p>', r'\/'),
+    ]) {
+      final written = text(body);
+      expect(written, contains(typst), reason: body);
+      expect(
+        written,
+        isNot(contains(RegExp(r'(?<![:\\])/[/*]'))),
+        reason: body,
+      );
+    }
+    // A link to nothing leaves no text, and no mark that hides a `/`.
+    expect(text('<p>/<a href="#gone"/></p>'), r'\/');
+  });
+
+  test('a call is closed off from what follows it', () {
+    expect(text('<p><a href="#gone"><em>/</em></a>(x)</p>'), r'#emph[\/]\(x)');
+    expect(text('<p><sup>x</sup>.Далее</p>'), r'#super[x]\.Далее');
+  });
+
+  test('links in links and notes that point at each other end', () {
+    final links = text(
+      '<p><a href="http://a.org">a <a href="http://b.org">b</a></a></p>',
+    );
+    expect('#link('.allMatches(links), hasLength(1));
+    final notes = text(
+      '<aside id="a">A <a epub:type="noteref" href="#b">2</a></aside>'
+      '<aside id="b">B <a epub:type="noteref" href="#a">1</a></aside>'
+      '<p>t<a epub:type="noteref" href="#a">1</a></p>',
+    );
+    expect(notes, 't#footnote[A #footnote[B 1]]');
+  });
+
+  test('a footnote keeps its brackets whole', () {
+    for (final (note, typst) in [
+      ('1 [Latin: x]', r'\[Latin: x\]'),
+      ('1[', r'\['),
+      ('<sup>1.</sup> Text', 'Text'),
+      (r'\', r'\\'),
+    ]) {
+      expect(
+        text(
+          '<p>w<a epub:type="noteref" href="#n">1</a></p>'
+          '<aside epub:type="footnote" id="n">$note</aside>',
+        ),
+        'w#footnote[$typst]',
+        reason: note,
+      );
+    }
+    // A break before a no-break space would escape the cell's bracket.
+    expect(
+      text('<table><tr><td>a<br/>&#160;</td><td>b</td></tr></table>'),
+      contains('[a], [b]'),
+    );
+    expect(text(r'<p>a \</p>'), r'a \\');
+    // Bold after a backslash, in a heading that loses its bold in a list.
+    expect(text(r'<ul><li><h3>\<b>m</b></h3></li></ul>'), r'- *\\m*');
+  });
+
+  test('rare line breaks are spaces', () {
+    expect(text('<p>a&#x2028;= b&#x85;/ c</p>'), 'a = b / c');
+  });
+
+  test('very deep nesting keeps the text', () {
+    for (final tag in ['div', 'span', 'blockquote', 'ul']) {
+      final body = '${'<$tag>' * 6000}<p>deep</p>${'</$tag>' * 6000}';
+      final written = text(body);
+      expect(written, contains('deep'), reason: tag);
+      expect('#quote('.allMatches(written).length, lessThan(9));
+    }
+    // Not well formed, so read as a browser would.
+    expect(text('${'<span>' * 6000}deep<br>'), contains('deep'));
+  });
+
+  test('a tall cell ends the wide cell beside it', () {
+    final table = text(
+      '<table><tr><td>a</td><td rowspan="2">b</td></tr>'
+      '<tr><td colspan="2">c</td></tr></table>',
+    );
+    expect(table, isNot(contains('colspan')));
+    expect(table, contains('[c]'));
+  });
+
+  test('a link with a byte that is not UTF-8 does not stop the book', () {
+    expect(text('<p><a href="caf%E9.xhtml">menu</a></p>'), 'menu');
+  });
+
+  test('a broken picture is left out', () {
+    final png = base64.decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAE'
+      'hQGAhWpXKwAAAABJRU5ErkJggg==',
+    );
+    final pages = one(
+      '<p>x</p><img src="cut.png"/><img src="bad.png"/><img src="bad.svg"/>'
+      '<img src="linked.svg"/><img src="cut.jpg"/><img src="cut.gif"/>'
+      '<img src="cut.webp"/>',
+      more: {
+        // ASCII only, so the zip helper keeps the bytes.
+        'OPS/cut.png': 'PNG',
+        'OPS/bad.png': String.fromCharCodes(png.take(8)),
+        'OPS/bad.svg': '<svg><unclosed',
+        'OPS/linked.svg':
+            '<svg xmlns="http://www.w3.org/2000/svg"><image href="a.png"/></svg>',
+        'OPS/cut.jpg': 'x',
+        'OPS/cut.gif': 'GIF89a',
+        'OPS/cut.webp': 'RIFF0000WEBP',
+      },
+    );
+    expect(pages.pictures, isEmpty);
+    expect(pages.chapters.single.body, 'x');
+  });
+
+  test('a short first chapter that names the book is kept', () {
+    final pages = bookPages(
+      readBook(
+        _epub(
+          more: {
+            'OPS/c1.xhtml': _page('<p>For the one who read Tides first.</p>'),
+          },
+        ),
+        'tides.epub',
+      ),
+    );
+    expect(pages.chapters.first.body, contains('who read Tides first'));
+  });
+
+  test('a chapter page is known again after the reader changed it', () {
+    final pages = bookPages(readBook(_epub(), 'tides.epub'));
+    final page = pages.chapterSource(0, pages.id, 'Tides');
+    expect(pages.isChapter('$page\nMy own words.\n', 0), isTrue);
+    expect(pages.isChapter(page, 1), isFalse);
+  });
 }

@@ -1146,6 +1146,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     );
   }
 
+  /// Subjects that stand for the app or the vault as a whole: no page to open.
+  static const _noPage = {'_system', 'Sync', 'Index'};
+
   Widget _problemTile(PkmsProblem problem) => Column(
     children: [
       ListTile(
@@ -1154,26 +1157,32 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           color: _problemColor(problem.severity),
         ),
         title: Text(problem.message),
-        subtitle: Text(
-          '${problem.subject}${problem.fix == null ? '' : '\n${problem.fix}'}',
-        ),
-        isThreeLine: problem.fix != null,
+        subtitle: _noPage.contains(problem.subject)
+            ? (problem.fix == null ? null : Text(problem.fix!))
+            : Text(
+                '${problem.subject}${problem.fix == null ? '' : '\n${problem.fix}'}',
+              ),
+        isThreeLine:
+            problem.fix != null && !_noPage.contains(problem.subject),
         trailing: _canFix(problem.code)
             ? TextButton(
                 onPressed: _fixing ? null : () => _runFix([problem]),
                 child: Text(_fixLabel(problem.code)),
               )
             : null,
-        onTap: () {
-          // Duplicate problems carry an id/date as subject, not an openable
-          // path — route them to the owners sheet instead of a dead open.
-          if (problem.code.startsWith('duplicate-')) {
-            unawaited(_runFix([problem]));
-            return;
-          }
-          widget.onOpenNote(problem.subject);
-          Navigator.pop(context);
-        },
+        onTap: _noPage.contains(problem.subject)
+            ? null
+            : () {
+                // Duplicate problems carry an id/date as subject, not an
+                // openable path — route them to the owners sheet instead of a
+                // dead open.
+                if (problem.code.startsWith('duplicate-')) {
+                  unawaited(_runFix([problem]));
+                  return;
+                }
+                widget.onOpenNote(problem.subject);
+                Navigator.pop(context);
+              },
       ),
       if (problem.detail != null)
         ExpansionTile(
@@ -1407,7 +1416,9 @@ class _TriageMissingPagesScreenState extends State<TriageMissingPagesScreen> {
                 item.referrers.take(2).join('\n'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: kSpace4),
               PropertySelectChip(

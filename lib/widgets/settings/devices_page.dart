@@ -150,6 +150,8 @@ class _DevicesPageState extends State<DevicesPage> {
       context,
     ).push<String>(MaterialPageRoute(builder: (_) => const _PairingScanner()));
     if (code == null || !mounted) return;
+    // The camera did not start and the user chose to type instead.
+    if (code.isEmpty) return _type();
     _code.text = code;
     await _pair();
   }
@@ -365,7 +367,8 @@ class _TypeCodeDialog extends StatelessWidget {
   );
 }
 
-/// Full-screen camera that returns the first pairing code it reads.
+/// Full-screen camera that returns the first pairing code it reads, or an
+/// empty text for "Type the code".
 class _PairingScanner extends StatefulWidget {
   const _PairingScanner();
 
@@ -396,10 +399,22 @@ class _PairingScannerState extends State<_PairingScanner> {
       errorBuilder: (context, error) => Center(
         child: Padding(
           padding: const EdgeInsets.all(kSpace16),
-          child: Text(
-            'The camera is not available (${error.errorCode.name}). '
-            'Paste the code instead.',
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                error.errorCode == MobileScannerErrorCode.permissionDenied
+                    ? 'Anthorum may not use the camera. Allow it in the '
+                          "device's settings, or type the code."
+                    : 'The camera does not start. Type the code instead.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: kSpace16),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(''),
+                child: const Text('Type the code'),
+              ),
+            ],
           ),
         ),
       ),

@@ -10,6 +10,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         findDuplicates,
         loadDecisions,
         NoteRef,
+        problemTitle,
         VaultIndex,
         VaultStorage;
 import '../../workspace_controller.dart';
@@ -329,7 +330,7 @@ class _HealthReportPageState extends State<HealthReportPage> {
             ),
             for (final entry in report.byCode.entries)
               ExpansionTile(
-                title: Text(entry.key),
+                title: Text(problemTitle(entry.key)),
                 trailing: Text('${entry.value.length}'),
                 children: [
                   for (final issue in entry.value.take(_maxRowsPerKind))

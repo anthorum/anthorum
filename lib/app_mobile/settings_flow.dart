@@ -352,7 +352,7 @@ extension _SettingsFlow on _HomeScreenState {
                     unawaited(_relinkVault());
                   },
                   onSemanticSearch: () => unawaited(_showSemanticSearch()),
-                  // Typst help inserts snippets into the open note, so it
+                  // Insert formatting adds snippets into the open note, so it
                   // opens over the editor, not over Settings.
                   onTypstHelp: () {
                     _closeSettings(context);
@@ -394,7 +394,7 @@ extension _SettingsFlow on _HomeScreenState {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(error == null ? 'Typst help' : 'Explain Typst error'),
+        title: Text(error == null ? 'Insert formatting' : 'Explain Typst error'),
         content: SizedBox(
           width: 620,
           child: SingleChildScrollView(

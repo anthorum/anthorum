@@ -25,21 +25,23 @@
  ],
  "overlay": [
   {
-   "x": 60,
+   "x": 36,
    "y": 736,
    "node": {
     "t": "row",
     "name": "Pen bar",
-    "w": 240,
+    "w": 288,
     "h": 48,
     "main": "center",
-    "gap": "s16",
-    "bg": "surfaceContainerLow",
+    "gap": "s24",
+    "bg": "surfaceContainerHigh",
+    "border": "outlineVariant",
     "radius": "medium",
     "c": [
-     { "t": "icon", "v": "edit_outlined" },
-     { "t": "icon", "v": "circle" },
-     { "t": "icon", "v": "line_weight" },
+     { "t": "icon", "v": "edit_outlined", "color": "primary" },
+     { "t": "icon", "v": "auto_fix_normal" },
+     { "t": "box", "w": 20, "h": 20, "circle": true, "bg": "onSurface", "border": "outlineVariant" },
+     { "t": "icon", "v": "horizontal_rule" },
      { "t": "icon", "v": "bookmarks_outlined" },
      { "t": "icon", "v": "close" }
     ]

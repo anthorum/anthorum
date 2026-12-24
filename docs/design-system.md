@@ -97,6 +97,10 @@ Every bottom sheet opens with `showAppSheet` and returns an `AppSheet`.
 | `children` | `List<Widget>` | Default constructor; scrolls when tall. |
 | `AppSheet.body(child:)` | `Widget` | A child that scrolls or flexes itself. |
 
+As in Material 3, a sheet has no X on a phone: a swipe, a tap outside, Back or a
+tap on the drag handle (48 dp, read out as "Close") closes it. On a desktop the
+sheet adds a Close button to its title row.
+
 `showAppSheet` options: `isScrollControlled` (text fields, tall sheets),
 `isDismissible`, `enableDrag`, `constraints`, and `bare` for the one sheet that
 paints its own draggable surface (Incoming).
@@ -423,7 +427,7 @@ Three places for actions, so each has one home:
 
 | Action | Where | Frame |
 |---|---|---|
-| Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
+| Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, Your year, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
 | Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Share as PDF and the rest, Delete page… last | `note_page_menu` |
 | Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
 

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:anthorum/p2p/p2p_service.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/sync_history.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -11,7 +12,9 @@ import 'package:anthorum/widgets/background_sync_notice.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
 import 'package:anthorum/widgets/settings/pair_confirm_sheet.dart';
+import 'package:anthorum/widgets/settings/sync_changes_page.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
+import 'package:anthorum/widgets/settings/sync_versions_page.dart';
 import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupMember, GroupSpace;
@@ -44,6 +47,55 @@ final Map<String, OpenPage> devicePages = {
         knownTags: const ['family', 'lab'],
       ),
     );
+  },
+  'SyncChangesPage': (context) => openPage(
+    context,
+    SyncChangesPage(
+      load: () async => _changes(),
+      deviceNames: _deviceNames,
+      vaultNames: _vaultNames,
+      onOpen: (_) async => null,
+    ),
+  ),
+  'SyncWaitingPage': (context) => openPage(
+    context,
+    const SyncWaitingPage(
+      files: [
+        SyncWaitingFile(
+          vaultId: 'journal',
+          nodeId: 'tablet',
+          path: 'notes/garden.typ',
+        ),
+        SyncWaitingFile(
+          vaultId: 'journal',
+          nodeId: 'tablet',
+          path: 'daily/2026-12-10.typ',
+        ),
+      ],
+      deviceNames: _deviceNames,
+      vaultNames: _vaultNames,
+    ),
+  ),
+  'SyncSkippedPage': (context) => openPage(
+    context,
+    const SyncSkippedPage(paths: ['notes/What: a plan?.typ', 'assets/a|b.png']),
+  ),
+  // Behind it: the sheet of one version, with Restore.
+  'SyncVersionsPage': (context) async {
+    final dir = await Directory.systemTemp.createTemp('every-page-versions');
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    for (final (at, text) in [
+      (DateTime(2026, 12, 10, 9, 14), '= Garden\n\nTomatoes by the wall.\n'),
+      (DateTime(2026, 12, 9, 18, 30), '= Garden\n\nTomatoes in the shade.\n'),
+    ]) {
+      await vault.storage.writeText(
+        '.anthorum/undo/sync-${at.microsecondsSinceEpoch}/notes/garden.typ',
+        text,
+      );
+    }
+    if (!context.mounted) return;
+    await openPage(context, SyncVersionsPage(vault: vault));
   },
   'GiveVaultSheet': (context) {
     final data = _overview();
@@ -129,6 +181,30 @@ final Map<String, OpenPage> devicePages = {
       openDialog(context, const JoinShareDialog(owner: 'Ines')),
 };
 
+const _deviceNames = {'tablet': 'Kitchen tablet'};
+const _vaultNames = {'journal': 'Journal', 'family': 'Family tree'};
+
+/// One of each kind: changed, sent, deleted and renamed.
+List<SyncChangeEntry> _changes() => [
+  for (final (hour, vault, path, kind, incoming, title) in [
+    (9, 'journal', 'notes/garden.typ', SyncChangeKind.changed, true, 'Garden'),
+    (8, 'journal', 'notes/books.typ', SyncChangeKind.changed, false, 'Books'),
+    (7, 'journal', 'assets/map.png', SyncChangeKind.deleted, true, null),
+    (6, 'family', 'notes/recipes.typ', SyncChangeKind.renamed, true, 'Recipes'),
+  ])
+    SyncChangeEntry(
+      vaultId: vault,
+      title: title,
+      change: SyncChange(
+        at: DateTime(2026, 12, 10, hour).toUtc(),
+        path: path,
+        kind: kind,
+        incoming: incoming,
+        remote: 'tablet',
+      ),
+    ),
+];
+
 const _here = '= 10 December\n- 09:12 Draft agenda\n- 09:40 Call with Ines\n';
 const _there = '= 10 December\n- 09:12 Draft agenda\n- 10:05 Lunch at noon\n';
 
@@ -172,7 +248,11 @@ SyncOverview _overview() {
     tags: const {
       'tablet': ['family'],
     },
-    pending: const {'laptop': 2},
+    waiting: const {
+      'journal': {
+        'laptop': {'notes/a.typ', 'notes/b.typ'},
+      },
+    },
     offers: [
       PendingVaultOffer(
         from: 'tablet',

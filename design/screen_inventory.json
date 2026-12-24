@@ -21,6 +21,9 @@
     "BlockPaletteSheet": [
       "w67_block_palette"
     ],
+    "BoardPaletteSheet": [
+      "whiteboard_palette"
+    ],
     "BoardPrintSheet": [
       "board_print_sheet"
     ],
@@ -106,6 +109,9 @@
     "KnowledgeScreen": [
       "main_library_search",
       "library_search_elsewhere"
+    ],
+    "YearRecapPage": [
+      "year_recap"
     ],
     "DiskSpacePage": [
       "disk_space"
@@ -194,6 +200,7 @@
     "Whiteboard": [
       "whiteboard_find",
       "whiteboard_ink",
+      "whiteboard_colors",
       "w64_whiteboard",
       "w64_whiteboard_desktop",
       "w64_family_tree_right",
@@ -236,7 +243,8 @@
       "sync_overview_page",
       "sync_overview_tag",
       "sync_overview_vaults",
-      "sync_overview_wide"
+      "sync_overview_wide",
+      "sync_overview_needs"
     ],
     "GiveVaultSheet": [
       "sync_give_vault_sheet"
@@ -303,6 +311,19 @@
       "library_link_dialog",
       "library_task_dialog",
       "library_event_dialog"
+    ],
+    "SyncChangesPage": [
+      "sync_changes_page"
+    ],
+    "SyncWaitingPage": [
+      "sync_waiting_page"
+    ],
+    "SyncSkippedPage": [
+      "sync_skipped_page"
+    ],
+    "SyncVersionsPage": [
+      "sync_versions_page",
+      "sync_version_sheet"
     ]
   },
   "parts": {

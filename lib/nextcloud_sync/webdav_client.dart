@@ -371,6 +371,11 @@ extension _WebDavClient on NextcloudSync {
   // Canonicalize (drop surrounding quotes and a weak `W/` prefix) for compares
   // and cursor storage; the raw etag is still sent verbatim in If-Match.
 
+  /// [etag] as the server compares it. A compressed GET answers "…-gzip", and
+  /// If-Match with that is refused every time.
+  static String _ifMatch(String etag) =>
+      etag.endsWith('-gzip"') ? '"${NextcloudSync._normEtag(etag)}"' : etag;
+
   Future<String?> _upload(
     String path,
     List<int> bytes, {
@@ -395,7 +400,7 @@ extension _WebDavClient on NextcloudSync {
     // checksum type" and refuse to sync it at all.
     request.headers.set('OC-Checksum', 'SHA256:$localHash');
     if (remote?.etag != null) {
-      request.headers.set(HttpHeaders.ifMatchHeader, remote!.etag!);
+      request.headers.set(HttpHeaders.ifMatchHeader, _ifMatch(remote!.etag!));
     } else if (remote == null) {
       request.headers.set(HttpHeaders.ifNoneMatchHeader, '*');
     }
@@ -497,7 +502,7 @@ extension _WebDavClient on NextcloudSync {
           length: length,
           openRange: openRange,
           uploadId: sha256.convert(utf8.encode(path + localHash)).toString(),
-          ifMatch: remote?.etag,
+          ifMatch: remote?.etag == null ? null : _ifMatch(remote!.etag!),
           ifNoneMatch: remote == null,
           localHash: localHash,
           alreadyUploaded: completed,
@@ -701,7 +706,7 @@ extension _WebDavClient on NextcloudSync {
     request.headers.set('Destination', _remoteUri(to).toString());
     request.headers.set('Overwrite', 'F');
     if (source.etag != null) {
-      request.headers.set(HttpHeaders.ifMatchHeader, source.etag!);
+      request.headers.set(HttpHeaders.ifMatchHeader, _ifMatch(source.etag!));
     }
     final response = await request.close().timeout(const Duration(seconds: 60));
     final etag =
@@ -731,7 +736,9 @@ extension _WebDavClient on NextcloudSync {
 
   Future<void> _deleteRemote(String path, String? etag) async {
     final request = await _open('DELETE', _remoteUri(path));
-    if (etag != null) request.headers.set(HttpHeaders.ifMatchHeader, etag);
+    if (etag != null) {
+      request.headers.set(HttpHeaders.ifMatchHeader, _ifMatch(etag));
+    }
     final response = await request.close().timeout(const Duration(seconds: 60));
     if (response.statusCode == HttpStatus.preconditionFailed) {
       throw const _RemoteChanged();

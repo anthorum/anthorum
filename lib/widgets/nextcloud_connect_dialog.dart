@@ -221,7 +221,8 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
             field(user, 'Login', autofillHints: const [AutofillHints.username]),
             field(
               pass,
-              'Password or app password',
+              'Password',
+              helper: 'An app password works too.',
               password: true,
               autofillHints: const [AutofillHints.password],
             ),

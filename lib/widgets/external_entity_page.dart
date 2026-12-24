@@ -13,10 +13,14 @@ class ExternalEntityPage extends StatelessWidget {
     required this.onOpen,
     this.offlineSince,
     this.signedOut = false,
+    this.onSignIn,
   });
 
   final DateTime? offlineSince;
   final bool signedOut;
+
+  /// Opens the OpenLabTwin settings, where one signs in.
+  final VoidCallback? onSignIn;
   final ExternalEntity entity;
   final List<NoteRef> notes;
   final ValueChanged<String> onOpen;
@@ -42,9 +46,11 @@ class ExternalEntityPage extends StatelessWidget {
           if (entity.kind == 'place' && (offlineSince != null || signedOut))
             ListTile(
               dense: true,
+              onTap: signedOut ? onSignIn : null,
               subtitle: Text(
                 [
                   if (signedOut) 'Signed out',
+                  if (signedOut && onSignIn != null) 'tap to sign in',
                   if (offlineSince != null)
                     'offline since ${formatOltTime(offlineSince!)}',
                 ].join(' · '),

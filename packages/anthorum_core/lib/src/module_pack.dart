@@ -125,6 +125,14 @@ class ModulePack {
       if (sha256.convert(bytes).toString() != entry['sha256']) {
         throw FormatException('Hash mismatch: $path');
       }
+      // Read now: a note that fails at install would leave half a pack.
+      if (path.endsWith('.typ') && path.startsWith('notes/')) {
+        try {
+          utf8.decode(bytes);
+        } on FormatException {
+          throw FormatException('Not UTF-8 text: $path');
+        }
+      }
       files[path] = bytes;
     }
     final unlisted = archive.keys.where(
@@ -133,7 +141,11 @@ class ModulePack {
     if (unlisted.isNotEmpty) {
       throw FormatException('Unlisted file in pack: ${unlisted.first}');
     }
-    final name = (manifest['name'] as String?) ?? id;
+    final name = manifest['name'] ?? id;
+    final version = manifest['version'] ?? '0';
+    if (name is! String || version is! String) {
+      throw const FormatException('name and version must be strings');
+    }
     final requires = manifest['requires'];
     final builtin = <String>[];
     String? requiresApp;
@@ -165,7 +177,7 @@ class ModulePack {
     return ModulePack._(
       id,
       name,
-      (manifest['version'] as String?) ?? '0',
+      version,
       unit,
       files,
       commands: commands == null ? null : List<Object?>.from(commands as List),

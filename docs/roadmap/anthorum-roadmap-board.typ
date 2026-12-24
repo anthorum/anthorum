@@ -423,7 +423,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "39"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "34"),
 )
 
 #tylog.task(
@@ -462,7 +462,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "58"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "60"),
 )
 
 #tylog.task(
@@ -1299,7 +1299,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.1",
   text: "History of synced files",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1307,7 +1307,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.2",
   text: "Dashboard says what needs you",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1315,7 +1315,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.3",
   text: "Activity page",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1323,7 +1323,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.4",
   text: "Device and vault pages",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1331,7 +1331,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.5",
   text: "Older versions",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1339,7 +1339,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.6",
   text: "Dashboard together",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1411,6 +1411,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "LV.6",
   text: "Group space members reach each other over the live link, and their changes travel by themselves instead of...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DD.14",
+  text: "Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always...",
   status: "todo",
   tags: ("g5",),
   properties: (column: "backlog"),
@@ -2259,6 +2267,46 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PT.9",
   text: "Fix the real faults of the first daily role runs (24 Dec 2026)",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.10",
+  text: "The faults of the role runs that change how a screen looks (24 Dec 2026, each with a picture and the...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WB.13",
+  text: "Paste and drop pictures (owner 2026-12-24",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WB.14",
+  text: "Colour picker (owner 2026-12-24",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WB.15",
+  text: "Palette from a picture (owner 2026-12-24",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WB.16",
+  text: "Large boards stay quick (whiteboard test 2026-12-24, faults 19 and 20",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),

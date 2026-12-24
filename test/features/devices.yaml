@@ -49,7 +49,27 @@ flows:
   - id: DEV-SYNC-NOW
     verb: act
     expect: Sync now
-    on: [sync_device_page]
+    on: [sync_device_page, sync_vault_page]
+  - id: DEV-NEEDS
+    verb: view
+    why: the dashboard says first what I must do, each line opens its fix
+    expect: 2 conflicts in Journal
+    on: [sync_overview_needs]
+  - id: DEV-ACTIVITY
+    verb: view
+    why: which files came and went, when, and with which device
+    expect: Received · MacBook Air · Journal · 20 Dec 09:14
+    on: [sync_changes_page]
+  - id: DEV-WAITING
+    verb: view
+    why: which files the other device does not have yet
+    expect: Waiting for Pixel 8 · Journal
+    on: [sync_waiting_page]
+  - id: DEV-RESTORE
+    verb: undo
+    why: sync replaced a file and I want the old text back
+    expect: Older versions
+    on: [sync_vault_page, sync_versions_page]
   - id: DEV-REMOVE
     verb: remove
     why: wherever a device is opened, it can be removed there
@@ -72,6 +92,5 @@ flows:
 # lacks it; `unframed` = the app has it but no FigCraft frame shows it.
 # Fixing one fails the test until its line is removed here.
 known_gaps:
-  DEV-SYNC-NOW: unframed
   DEV-EMPTY: unframed
   DEV-ERROR: unframed

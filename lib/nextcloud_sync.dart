@@ -23,6 +23,7 @@ import 'nextcloud_sync/chunked_upload.dart';
 import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nextcloud_sync/nfc.dart';
+import 'p2p/sync_history.dart';
 import 'vault.dart';
 import 'vault_storage.dart';
 
@@ -334,6 +335,11 @@ class NextcloudSync {
   // Concurrent uploads into a new folder wait for the same MKCOL.
   final _ensuredParents = <String, Future<void>>{};
 
+  /// The files this remote and this device have both had, by the record of
+  /// their last sync; empty when there is none.
+  Future<Set<String>> syncedPaths(Vault vault) async =>
+      (await _loadSyncState(vault)).cursors.keys.toSet();
+
   void _recordLocalContentChange(String path) {
     if (!isDeviceScopedVaultPath(path)) {
       _localContentChanged = true;
@@ -528,6 +534,20 @@ class NextcloudSync {
     RemoteArchiveSnapshot? archiveSnapshot;
     var pristineStarterPaths = const <String>[];
     final decisions = <SyncDecision>[];
+    // Files really moved so far, for the history, whatever ends the run.
+    final changes = <SyncChange>[];
+    void moved(String path, SyncChangeKind kind, {required bool incoming}) {
+      changes.add(
+        SyncChange(
+          at: DateTime.now().toUtc(),
+          path: path,
+          kind: kind,
+          incoming: incoming,
+          remote: config.peerId,
+        ),
+      );
+    }
+
     // Per-stage wall time, accumulated through the hook every stage already
     // calls. Measured on a real device, a pass that transferred nothing still
     // took 30-57s and even the no-change shortcut cost 21-25s — with no way to
@@ -703,6 +723,7 @@ class NextcloudSync {
               );
               cursorsDirty = true;
               up++;
+              moved(path, SyncChangeKind.changed, incoming: false);
               if (!isDeviceScopedVaultPath(path)) upContent++;
             } on _RemoteChanged {
               pushRaced = true;
@@ -997,6 +1018,10 @@ class NextcloudSync {
         );
       }
       progress('detect-renames');
+      final conflicted = {
+        for (final conflict in await loadSyncConflicts(vault))
+          nfcPath(conflict.path),
+      };
       final renameDetection = deferredLocalPaths.isNotEmpty
           ? const _RenameDetection(
               decisions: [],
@@ -1009,6 +1034,9 @@ class NextcloudSync {
               syncState,
               progress,
               rootEtag: freshRootEtag,
+              conflicted: conflicted,
+              onRenamed: (path, {required incoming}) =>
+                  moved(path, SyncChangeKind.renamed, incoming: incoming),
             );
       renamed = renameDetection.decisions.length;
       decisions.addAll(renameDetection.decisions);
@@ -1147,6 +1175,24 @@ class NextcloudSync {
             repaired += result.repaired;
             deletedRemote += result.deletedRemote;
             deletedLocal += result.deletedLocal;
+            final file = result.decision.path;
+            if (result.conflicts > 0) {
+              moved(file, SyncChangeKind.conflict, incoming: true);
+            }
+            if (result.deletedLocal > 0) {
+              moved(file, SyncChangeKind.deleted, incoming: true);
+            }
+            if (result.deletedRemote > 0) {
+              moved(file, SyncChangeKind.deleted, incoming: false);
+            }
+            // Merged lines were written here even if the upload then raced.
+            if (result.downloaded > 0 && !result.sameContent ||
+                result.decision.reason.startsWith('auto-merged-lines')) {
+              moved(file, SyncChangeKind.changed, incoming: true);
+            }
+            if (result.uploaded > 0) {
+              moved(file, SyncChangeKind.changed, incoming: false);
+            }
             // "skip / no-change" is the one decision that carries no
             // information: nothing was transferred and nothing was compared
             // beyond fingerprints, and the same trace event already reports the
@@ -1356,6 +1402,7 @@ class NextcloudSync {
     } finally {
       if (archiveSnapshot != null) await archiveSnapshot.close();
       await _trace(vault, traceEvents);
+      await appendSyncHistory(vault, changes);
       _client.close(force: true);
     }
   }
@@ -1437,11 +1484,9 @@ class NextcloudSync {
       String? resolvedHash;
       VaultStorageEntry? resolvedStat;
       if (resolution == SyncConflictResolution.keepRemote) {
-        await _snapshotBeforeReplacement(
-          vault.storage,
-          conflict.path,
-          previous: previous,
-        );
+        // Always a copy: a pass that ran while the conflict waited recorded this
+        // text as synced, though the other side never took it.
+        await _snapshotBeforeReplacement(vault.storage, conflict.path);
         if (conflict.remoteExists) {
           final bytes = await vault.storage.readBytes(conflict.remoteSnapshot!);
           resolvedHash = sha256.convert(bytes).toString();
@@ -1456,11 +1501,7 @@ class NextcloudSync {
           if (mergedText == null || mergedText.trim().isEmpty) {
             throw ArgumentError('Merged text cannot be empty');
           }
-          await _snapshotBeforeReplacement(
-            vault.storage,
-            conflict.path,
-            previous: previous,
-          );
+          await _snapshotBeforeReplacement(vault.storage, conflict.path);
           await vault.storage.writeText(conflict.path, mergedText);
         }
         if (await vault.storage.exists(conflict.path)) {

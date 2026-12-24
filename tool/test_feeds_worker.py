@@ -231,3 +231,29 @@ def test_a_private_address_is_not_printed_or_written_in_a_note(tmp_path):
     feeds.run(vault, get=_server((403, {}, b"")), now=NOW, log=said.append)
     feeds.run(vault, get=_server(_rss(1)), now=NOW + timedelta(days=1), log=said.append)
     assert said and not re.search("hidden", "".join(said) + "".join(f.read_text("utf-8") for f in vault.rglob("*.typ")))
+
+
+@pytest.mark.parametrize("answer", [(200, {}, b'<?xml version="1.0" encoding="x-none"?><rss/>'),
+                                    (200, {"cache-control": "max-age=" + "9" * 400}, _rss().encode())])
+def test_an_odd_answer_fails_one_feed_and_not_the_run(tmp_path, answer):
+    vault = _vault(tmp_path)
+    feeds.add(vault, "https://other.example.org/rss")
+    counts = _run(vault, _server(answer, _rss(1)))
+    assert counts["failed"] == 1 and counts["new"] == 1
+
+
+def test_a_clock_that_ran_ahead_does_not_stop_a_feed(tmp_path):
+    vault = _vault(tmp_path)
+    _run(vault, _server(_rss()), now=NOW + timedelta(days=9000))
+    assert _run(vault, _server(_rss(1)))["new"] == 1
+
+
+def test_a_long_emoji_title_is_kept_and_year_one_is_no_date(tmp_path):
+    vault, mine = _vault(tmp_path), _own(tmp_path)
+    title = "\U0001F600" * 90
+    _run(vault, _server("<rss><channel><item><link>https://m.example.org/1</link>"
+                        f"<title>{title}</title><pubDate>0001-01-01T00:00:00Z</pubDate></item></channel></rss>"))
+    item, = (vault / "items").glob("*.typ")
+    assert 'date: "2026-12-24"' in item.read_text("utf-8")
+    feeds.keep(vault, item.stem)
+    assert _run(vault, _server(_rss()), mine, NOW + timedelta(hours=2))["copied"] == 1

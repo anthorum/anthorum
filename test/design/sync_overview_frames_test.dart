@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/sync_attention.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/sync_notices.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -96,7 +97,11 @@ SyncOverview overview({
     tags: const {
       'mama': ['family'],
     },
-    pending: const {'pixel': 2},
+    waiting: const {
+      'journal': {
+        'pixel': {'notes/garden.typ', 'daily/2026/12/2026-12-20.typ'},
+      },
+    },
     offers: offers,
     pausedDevices: pausedDevices,
   );
@@ -122,6 +127,26 @@ SyncActions _actions({
   pauseDevice: (id, paused) async => log?.add('pause $id $paused'),
   pauseVault: (id, paused) async => log?.add('pause vault $id $paused'),
   probe: (id) async => _routes[id] ?? 'offline',
+  openSync: () async {},
+  openActivity: ({nodeId, vaultId}) async =>
+      log?.add('activity ${nodeId ?? vaultId}'),
+  syncVault: (_) async => true,
+  openVersions: (id) async => log?.add('versions $id'),
+  openFolder: (_) async {},
+  waiting: () => const [
+    SyncWaitingFile(
+      vaultId: 'journal',
+      nodeId: 'pixel',
+      path: 'notes/garden.typ',
+    ),
+    SyncWaitingFile(
+      vaultId: 'journal',
+      nodeId: 'pixel',
+      path: 'daily/2026/12/2026-12-20.typ',
+    ),
+  ],
+  vaultSize: (_) async => (files: 4870, bytes: 1288490188),
+  skippedNames: (_) => const ['notes/What: a plan?.typ', 'assets/a|b.png'],
 );
 
 ValueNotifier<SyncActivityState> _syncing() => ValueNotifier(
@@ -137,12 +162,14 @@ Widget _dashboard(
   SyncOverview Function()? load,
   SyncActions? actions,
   ValueListenable<SyncActivityState>? activity,
+  List<SyncAttention> Function(SyncOverview data)? attention,
 }) => MaterialApp(
   theme: anthorumTheme(brightness),
   home: SyncOverviewPage(
     load: () async => (load ?? overview)(),
     actions: actions ?? _actions(),
     activity: activity,
+    attention: attention,
     thisDevice: 'Studio PC',
   ),
 );
@@ -291,7 +318,7 @@ void main() {
     expect(deviceStatus(data.devices[0], 'relay'), 'Online · via relay');
     expect(
       deviceStatus(data.devices[2], 'offline'),
-      'Not reachable since 09:14 · 2 changes waiting',
+      'Not reachable · last seen 09:14',
     );
   });
 
@@ -333,6 +360,29 @@ void main() {
       expect(given.single.$2, ['mama']);
     });
 
+    testWidgets('sync_overview_needs ${brightness.name} frame', (tester) async {
+      await _phone(tester);
+      await tester.pumpWidget(
+        _dashboard(
+          brightness,
+          load: () => overview(offers: [_offer]),
+          attention: (data) => syncAttention(
+            data,
+            conflicts: const {'journal': 2},
+            failed: const {'family': 'Nextcloud is out of storage space.'},
+            skippedNames: const ['notes/What: a plan?.typ'],
+            now: DateTime.now().toUtc(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _check(tester, 'sync_overview_needs', brightness);
+
+      await tester.tap(find.text('Show all'));
+      await tester.pumpAndSettle();
+      expect(find.text('Show all'), findsNothing);
+    });
+
     testWidgets('sync_overview_vaults ${brightness.name} frame', (
       tester,
     ) async {
@@ -345,10 +395,10 @@ void main() {
       await tester.pumpAndSettle();
       _check(tester, 'sync_overview_vaults', brightness);
 
-      // A finished sync clears the activity card.
+      // A finished sync gives the card back to what waits.
       activity.value = const SyncActivityState();
       await tester.pump();
-      expect(find.text('Up to date'), findsOneWidget);
+      expect(find.text('2 changes waiting'), findsOneWidget);
       expect(find.text('Family tree · Syncing 40/113'), findsNothing);
     });
 
@@ -387,7 +437,7 @@ void main() {
     });
 
     testWidgets('sync_device_page ${brightness.name} frame', (tester) async {
-      await _phone(tester, height: 1200);
+      await _phone(tester, height: 1700);
       final log = <String>[];
       final data = overview();
       await tester.pumpWidget(
@@ -404,7 +454,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       _check(tester, 'sync_device_page', brightness);
-      expect(find.text('Sync now'), findsNothing);
 
       await tester.tap(find.text('lab'));
       await tester.pumpAndSettle();
@@ -414,7 +463,8 @@ void main() {
       await tester.tap(find.text('Pause syncing'));
       await tester.pumpAndSettle();
       expect(find.text('Resume syncing'), findsOneWidget);
-      expect(find.text('Paused'), findsOneWidget);
+      // On top and as the connection in Details.
+      expect(find.text('Paused'), findsNWidgets(2));
 
       await tester.tap(find.text('Rename'));
       await tester.pumpAndSettle();
@@ -431,7 +481,7 @@ void main() {
     });
 
     testWidgets('sync_vault_page ${brightness.name} frame', (tester) async {
-      await _phone(tester);
+      await _phone(tester, height: 1200);
       final log = <String>[];
       final data = overview();
       await tester.pumpWidget(
@@ -450,9 +500,18 @@ void main() {
       _check(tester, 'sync_vault_page', brightness);
       await tester.tap(find.text('Add device'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Activity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Older versions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Pause syncing'));
       await tester.pumpAndSettle();
-      expect(log, ['add', 'pause vault journal true']);
+      expect(log, [
+        'add',
+        'activity journal',
+        'versions journal',
+        'pause vault journal true',
+      ]);
       expect(find.text('Paused'), findsOneWidget);
     });
 

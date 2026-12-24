@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/login_start.dart';
 import 'package:anthorum/open_requests.dart';
@@ -37,5 +39,21 @@ void main() {
 
   test('a test copy never sets the login start', () {
     expect(LoginStart.forPlatform(fleet), isNull);
+  });
+
+  test('a test never sets the login start of its own computer', () async {
+    final home = Platform.environment['HOME'];
+    final entries = [
+      File('$home/Library/LaunchAgents/$macLoginAgentLabel.plist'),
+      File(
+        '${Platform.environment['XDG_CONFIG_HOME'] ?? '$home/.config'}'
+        '/autostart/org.anthorum.app.desktop',
+      ),
+    ];
+    final before = [for (final entry in entries) entry.existsSync()];
+    final start = LoginStart.forPlatform({})!;
+    await start.setEnabled(true);
+    expect(await start.isEnabled(), isFalse);
+    expect([for (final entry in entries) entry.existsSync()], before);
   });
 }

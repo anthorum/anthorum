@@ -936,7 +936,10 @@ class _PdfPasswordDialogState extends State<_PdfPasswordDialog> {
       controller: controller,
       obscureText: true,
       autofocus: true,
-      decoration: const InputDecoration(border: kFieldBorder),
+      decoration: const InputDecoration(
+        border: kFieldBorder,
+        labelText: 'Password',
+      ),
     ),
     actions: [
       TextButton(

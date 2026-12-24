@@ -71,8 +71,18 @@ Board moveBoardItems(
   return next;
 }
 
-/// [board] without the cards (and their links), strokes and frames [ids].
+/// The locked cards and strokes among [ids].
+Set<String> lockedBoardItems(Board board, Set<String> ids) => {
+  for (final c in board.cards)
+    if (c.locked && ids.contains(c.id)) c.id,
+  for (final s in board.strokes)
+    if (s.locked && ids.contains(s.id)) s.id,
+};
+
+/// [board] without the cards (and their links), strokes and frames [ids]. A
+/// locked card or stroke stays.
 Board removeBoardItems(Board board, Set<String> ids) {
+  ids = ids.difference(lockedBoardItems(board, ids));
   var next = removeCards(board, ids);
   if (next.strokes.any((s) => ids.contains(s.id))) {
     next = next.copyWith(
@@ -119,8 +129,11 @@ Map<String, Object?> restoredBoardItems(
   };
 }
 
-/// [board] with the cards and strokes [ids] in [colour]; null clears it.
+/// [board] with the cards and strokes [ids] in [colour]; null clears it. A
+/// locked card or stroke keeps its colour.
 Board colourBoardItems(Board board, Set<String> ids, String? colour) {
+  ids = ids.difference(lockedBoardItems(board, ids));
+  if (ids.isEmpty) return board;
   BoardStroke paint(BoardStroke stroke) {
     final json = stroke.toJson()..remove('color');
     if (colour != null) json['color'] = colour;
@@ -312,7 +325,7 @@ class BoardSelectionBar extends StatelessWidget {
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= _wideBar;
             final [more, ...edit] = boardSelectionActions(host);
-            return Card(
+            return BoardBar(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -368,6 +381,8 @@ class BoardSelectionBar extends StatelessWidget {
       key: key,
       tooltip: action.tooltip,
       icon: Icon(icon),
+      // Below its button, which stays in sight.
+      position: PopupMenuPosition.under,
       onSelected: (entry) => entry.onPressed?.call(),
       itemBuilder: (_) => [
         for (final entry in action.menu)
@@ -391,7 +406,8 @@ class BoardSelectionBar extends StatelessWidget {
 }
 
 /// A drag that draws the selection box, taken only when [wanted] says so as
-/// the button or finger goes down; otherwise the drag moves the board.
+/// the button or finger goes down; otherwise the drag moves the board. It is
+/// given where the pointer is, so a drag can also start on a selected stroke.
 class BoardBoxGesture extends StatelessWidget {
   const BoardBoxGesture({
     super.key,
@@ -403,7 +419,7 @@ class BoardBoxGesture extends StatelessWidget {
     required this.child,
   });
 
-  final bool Function() wanted;
+  final bool Function(Offset at) wanted;
   final ValueChanged<Offset> onDown;
   final VoidCallback onStart;
   final ValueChanged<Offset> onUpdate;
@@ -430,11 +446,13 @@ class BoardBoxGesture extends StatelessWidget {
 }
 
 class _BoxRecognizer extends PanGestureRecognizer {
-  late bool Function() wanted;
+  late bool Function(Offset at) wanted;
 
   @override
   bool isPointerAllowed(PointerEvent event) =>
-      event is PointerDownEvent && wanted() && super.isPointerAllowed(event);
+      event is PointerDownEvent &&
+      wanted(event.localPosition) &&
+      super.isPointerAllowed(event);
 
   @override
   bool isPointerPanZoomAllowed(PointerPanZoomStartEvent event) => false;

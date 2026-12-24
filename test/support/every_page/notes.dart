@@ -13,6 +13,7 @@ import 'package:anthorum/widgets/ai_setup_share_sheet.dart';
 import 'package:anthorum/widgets/document_sheet.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum/widgets/external_entity_page.dart';
+import 'package:anthorum/widgets/flashcards_screen.dart';
 import 'package:anthorum/widgets/link_part_sheet.dart';
 import 'package:anthorum/widgets/pick_link_target_sheet.dart';
 import 'package:anthorum/widgets/review_sheet.dart';
@@ -22,9 +23,36 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show ColumnType, TableColumn;
 import 'package:material_ui/material_ui.dart';
 
+import '../flashcards.dart';
 import 'every_page.dart';
 
 final Map<String, OpenPage> notePages = {
+  // Behind it: the answer side and the end of the round.
+  'FlashcardsScreen': (context) async {
+    final vault = MemoryVaultStorage();
+    await vault.writeText(
+      'notes/week-1.typ',
+      '= Portuguese\n\n$flashcardLines\n',
+    );
+    if (!context.mounted) return;
+    await openPage(
+      context,
+      FlashcardsScreen(
+        storage: vault,
+        notes: const [
+          NoteRef(
+            id: 'week-1',
+            path: 'notes/week-1.typ',
+            title: 'Portuguese, week 1',
+            outgoingLinks: [],
+            tags: ['flashcards'],
+          ),
+        ],
+        device: 'phone',
+        onOpenPage: (_) {},
+      ),
+    );
+  },
   'AddToNoteSheet': (context) =>
       openSheet(context, const AddToNoteSheet(canDraft: true)),
   'BlockPaletteSheet': (context) =>

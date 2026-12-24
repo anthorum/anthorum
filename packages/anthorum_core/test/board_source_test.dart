@@ -24,9 +24,17 @@ String _titleOf(String ref) {
   return ref;
 }
 
-Future<Uint8List> _compile(String source) async {
+Future<Uint8List> _compile(
+  String source, {
+  Map<String, List<int>> files = const {},
+}) async {
   final dir = await Directory.systemTemp.createTemp('board-source-test');
   addTearDown(() => dir.delete(recursive: true));
+  for (final MapEntry(:key, :value) in files.entries) {
+    File('${dir.path}/$key')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(value);
+  }
 
   final root = _repoRoot();
   final packageSource = Directory(
@@ -134,6 +142,30 @@ void main() {
       await _compile(boardTypstSource(data));
     },
   );
+
+  test('a picture card is drawn from its file', () async {
+    // One red pixel.
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAF'
+      'BQIAX8jx0gAAAABJRU5ErkJggg==',
+    );
+    const board = Board(
+      id: 'b',
+      title: 'B',
+      layout: 'free',
+      cards: [BoardCard(id: 'a', type: 'asset', ref: 'x.png')],
+    );
+    final data = boardDiagramData(board, titleOf: _titleOf);
+    Future<String> drawn(Map<String, String> pictures) async => latin1.decode(
+      await _compile(
+        boardTypstSource(data, pictures: pictures),
+        files: {'print/a.png': png},
+      ),
+    );
+    const image = '/Subtype/Image';
+    expect(await drawn(const {'a': 'print/a.png'}), contains(image));
+    expect(await drawn(const {}), isNot(contains(image)));
+  });
 
   test('fit puts a board too big for one readable page on one page', () async {
     final board = Board(

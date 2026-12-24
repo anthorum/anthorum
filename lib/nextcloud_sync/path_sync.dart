@@ -337,6 +337,16 @@ extension _PathSync on NextcloudSync {
         remoteFile?.etag != null &&
         NextcloudSync._normEtag(remoteFile!.etag) ==
             NextcloudSync._normEtag(previous!.remoteEtag);
+    // 0.49.1 and older recorded a merged note as sent when the server had
+    // refused it. The server's own checksum says that the two differ.
+    final wrongRecord =
+        path.endsWith('.typ') &&
+        previous != null &&
+        localHash != null &&
+        !localChanged &&
+        !remoteChanged &&
+        remoteFile?.sha256 != null &&
+        remoteFile!.sha256 != localHash;
     var action = SyncAction.skip;
     DateTime? uploadedRemoteTime;
     String? uploadedRemoteEtag;
@@ -377,6 +387,9 @@ extension _PathSync on NextcloudSync {
       unresolvedConflict = null;
     }
 
+    // An older version recorded unsent text as sent while a conflict waited, so
+    // what the server replaces here is kept as a copy.
+    var settledByServer = false;
     // A conflict with a paired device holds the path for the server too. When
     // this device has nothing unsent and the server has a newer copy, take it:
     // the paired device still has its own copy, and the next sync with it asks
@@ -392,6 +405,7 @@ extension _PathSync on NextcloudSync {
         previous!.remoteConfirmed) {
       await _discardConflictsForPath(vault, path);
       unresolvedConflict = null;
+      settledByServer = true;
     }
 
     // The app removed its own file here (old link records move into one file
@@ -688,6 +702,7 @@ extension _PathSync on NextcloudSync {
     } else if (localExists &&
         remoteExists &&
         (adoptRemoteConflict ||
+            wrongRecord ||
             previous == null ||
             (!previous.remoteConfirmed && !listingConfirmsUpload) ||
             stateRecovered ||
@@ -877,9 +892,16 @@ extension _PathSync on NextcloudSync {
               base: previous?.localSha256 == null
                   ? null
                   : await vault.localRevisionBytes(
-                      path,
-                      previous!.localSha256!,
-                    ),
+                          path,
+                          previous!.localSha256!,
+                        ) ??
+                        (path.endsWith('.typ')
+                            ? baseBeforeRename([
+                                localBytes ??
+                                    await vault.storage.readBytes(path),
+                                await captured.file.readAsBytes(),
+                              ], previous.localSha256!)
+                            : null),
             )
             case final merged?) {
           // Both copies gained lines (two devices adding entries to one
@@ -922,8 +944,10 @@ extension _PathSync on NextcloudSync {
             reason = 'auto-merged-lines';
           } on _RemoteChanged {
             // The server moved again while merging; the merged copy is local
-            // now and the next pass compares it with the newer remote.
+            // now and the next pass compares it with the newer remote. The old
+            // cursor stays, or the merged text would count as sent.
             skipped++;
+            leaveCursor = true;
             reason = 'auto-merged-lines-remote-moved';
           }
         } else {
@@ -1077,7 +1101,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
-          previous: previous,
+          previous: settledByServer ? null : previous,
           protectNonEmpty: true,
           archive: archive,
           remoteFile: remoteFile,
@@ -1224,11 +1248,11 @@ extension _PathSync on NextcloudSync {
     final nextRemote = uploadedRemoteTime ?? remoteTime;
     var updateCursor = false;
     SyncCursor? cursor;
-    // A conflict on this device keeps the old cursor: with a new one the text
-    // the person chooses would count as sent already.
+    // While a conflict waits, the old cursor stays: with a new one the text here
+    // would count as sent, or as equal to the other side's.
     if (action != SyncAction.conflict &&
         !leaveCursor &&
-        !(unresolvedConflict?.local ?? false)) {
+        !reason.startsWith('unresolved-conflict')) {
       final nextRemoteExists =
           action != SyncAction.deleteRemote &&
           (remoteExists || action == SyncAction.upload);
@@ -1272,6 +1296,7 @@ extension _PathSync on NextcloudSync {
       repaired: repaired,
       deletedRemote: deletedRemote,
       deletedLocal: deletedLocal,
+      sameContent: downloadedHash != null && downloadedHash == localHash,
     );
   }
 
@@ -1282,6 +1307,8 @@ extension _PathSync on NextcloudSync {
     Map<String, SyncCursor> state,
     void Function(String stage, String? path) progress, {
     required String? rootEtag,
+    required Set<String> conflicted,
+    required void Function(String path, {required bool incoming}) onRenamed,
   }) async {
     if (state.isEmpty) {
       return const _RenameDetection(
@@ -1295,6 +1322,9 @@ extension _PathSync on NextcloudSync {
     final missingLocal = state.entries.where((entry) {
       final oldRemote = remote[entry.key];
       return entry.value.localSha256 != null &&
+          // Its two texts differ, whatever an older version recorded: moving
+          // the other side's file here would pass it off as this one.
+          !conflicted.contains(entry.key) &&
           !local.containsKey(entry.key) &&
           oldRemote != null &&
           entry.value.remoteEtag != null &&
@@ -1366,6 +1396,7 @@ extension _PathSync on NextcloudSync {
       );
       remote.remove(old.key);
       remote[replacement.key] = moved;
+      onRenamed(replacement.key, incoming: false);
       await _saveSyncState(vault, state, rootEtag: rootEtag);
       decisions.add(
         SyncDecision(
@@ -1381,7 +1412,9 @@ extension _PathSync on NextcloudSync {
     final missingRemote = state.entries
         .where(
           (entry) =>
-              entry.value.localSha256 != null && !remote.containsKey(entry.key),
+              entry.value.localSha256 != null &&
+              !conflicted.contains(entry.key) &&
+              !remote.containsKey(entry.key),
         )
         .toList();
     final remoteNew = remote.entries
@@ -1477,6 +1510,7 @@ extension _PathSync on NextcloudSync {
         final remoteFile = remote[replacement]!;
         local.remove(old.key);
         local[replacement] = nextStat;
+        onRenamed(replacement, incoming: true);
         state.remove(old.key);
         state[replacement] = SyncCursor(
           localMillis: nextStat.modified?.millisecondsSinceEpoch,

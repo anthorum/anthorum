@@ -43,6 +43,11 @@ vault. Its `version` is an app compatibility gate, not this document's
 contract version. Do not create or change this marker to advertise a format
 revision.
 
+A vault that lost this file, or whose file is not readable JSON, gets a new one
+when it is opened, as long as `_system/tylog.typ` or `_system/anthorum.typ` is
+there. The unreadable file is kept as `.anthorum/settings.damaged.json`. A file
+that names another version is never replaced.
+
 Common user data paths:
 
 | Path | Purpose |
@@ -561,13 +566,20 @@ drawn; a board without strokes needs no `strokes` key.
 | `tool` | `pen` or `highlighter`. |
 | `color` | Colour of the line; left out for the default. |
 | `width` | Line width in board units. |
-| `points` | `[x, y, pressure]` in board units, pressure from 0 to 1 (0.5 if unknown). |
+| `points` | `[x, y, pressure]` in board units, pressure from 0 to 1 (0.5 if unknown). A reader skips a point that is not two or three numbers, and a stroke left with no point. |
 | `dash` | `true` for a dashed line, otherwise left out. |
 | `group` | Cards and strokes with the same value belong together. Also on a card. |
-| `locked` | `true`: not to be changed or erased, otherwise left out. Also on a card. |
+| `locked` | `true`: not to be moved, resized, coloured, grouped, erased or deleted until unlocked; otherwise left out. Also on a card. |
+
+A value of the wrong type (a `group` that is no text, a `locked` that is not
+`true`, a `palette` that is no list) reads as if it were not there.
 
 Card and stroke ids are unique within a board, across both lists. Erasing a
 part of a stroke can leave several strokes: the first keeps the id.
+
+A whiteboard can keep a palette: `"palette": ["#1e88e5", "#fdd835"]`, the
+colours picked on it as `#rrggbb`, the newest first, at most 24 and none
+twice. A board without a palette needs no `palette` key.
 
 ## Compatibility and ownership summary
 

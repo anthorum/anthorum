@@ -81,6 +81,7 @@ import 'diagnostics/startup_trace.dart';
 import 'models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
+import 'sync_versions.dart';
 import 'nextcloud_sync/push_client.dart';
 import 'nextcloud_sync/vault_hint.dart';
 import 'package:anthorum_core/validation.dart';
@@ -1525,6 +1526,13 @@ class WorkspaceController extends ChangeNotifier {
     await scanWhenRested();
   }
 
+  /// [applyExternalChanges] for a file the app itself put back. An older copy
+  /// can equal the last save, which must not count as the editor's own text.
+  Future<void> applyRestored(String path) {
+    if (path == _lastSavedPath) _lastSavedPath = null;
+    return applyExternalChanges({path});
+  }
+
   DateTime? _lastFocusScan;
 
   /// Picks up notes other tools wrote to the vault folder (agents, the
@@ -2026,7 +2034,8 @@ bool shouldRolloverToday({required DateTime openedAt, required DateTime now}) {
       openedAt.day != now.day;
 }
 
-String friendlySyncError(Object error) {
+/// [peer]: the other side is a paired device, not a server.
+String friendlySyncError(Object error, {bool peer = false}) {
   if (error is WebDavStatusException &&
       (const {502, 503, 504}.contains(error.statusCode) ||
           error.statusCode >= 520 && error.statusCode <= 530)) {
@@ -2046,7 +2055,9 @@ String friendlySyncError(Object error) {
   if (error is FormatException) return 'Sync data could not be read.';
   final text = error is HttpException ? error.message : error.toString();
   if (text.contains('401') || text.contains('403')) {
-    return 'Nextcloud rejected the login. Re-enter the app password.';
+    return peer
+        ? 'The other device does not share this vault yet. Accept it there.'
+        : 'Nextcloud rejected the login. Re-enter the app password.';
   }
   if (text.contains('404')) {
     return 'The configured Nextcloud folder was not found.';

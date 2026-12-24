@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -191,6 +192,28 @@ void main() {
     ]);
     expect(pictureSize(jpeg), const Size(100, 50));
     expect(pictureSize(Uint8List.fromList([1, 2, 3, 4])), isNull);
+  });
+
+  testWidgets('a turned phone photo has the size it is shown in', (
+    tester,
+  ) async {
+    // 40 by 30 in the file's header; its EXIF orientation (6) stands it up.
+    final bytes = File('test/fixtures/turned_photo.jpg').readAsBytesSync();
+    expect(pictureSize(bytes), const Size(30, 40));
+    await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final image = (await codec.getNextFrame()).image;
+      expect((image.width, image.height), (30, 40));
+      image.dispose();
+      codec.dispose();
+    });
+    final (board, _) = addPictureCards(
+      const Board(id: 'b', title: 'B', layout: 'free'),
+      [(ref: 'a.jpg', name: 'a.jpg', size: pictureSize(bytes))],
+      Offset.zero,
+      1,
+    );
+    expect(board.cards.single.h, greaterThan(board.cards.single.w));
   });
 
   testWidgets('three pictures added at once are three cards that do not '
@@ -397,6 +420,54 @@ void main() {
     final whole = cropPictures(next, ids, null);
     expect(whole.cards[1].extra.containsKey('crop'), isFalse);
     expect(whole.cards[1].h, three.cards[1].h);
+  });
+
+  test('a picture is called by its file name, never by its stored path', () {
+    BoardCard card(String ref, [String? name]) => BoardCard(
+      id: '1700000000000009',
+      type: 'asset',
+      ref: ref,
+      extra: {'name': ?name},
+    );
+    expect(
+      pictureName(card('assets/boards/mood/0a1b2c3d.png', 'Cedar.png')),
+      'Cedar.png',
+    );
+    expect(pictureName(card('assets/boards/mood/0a1b2c3d.png')), '');
+    expect(
+      pictureName(card('assets/boards/mood/cedar-0a1b2c3d.png')),
+      'cedar.png',
+    );
+    expect(pictureName(card('assets/photos/harbour.jpg')), 'harbour.jpg');
+  });
+
+  testWidgets('a picture card is read as its file name', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(
+      tester,
+      Board(
+        id: 'mood',
+        title: 'Mood board',
+        layout: 'free',
+        cards: [
+          three.cards.first,
+          const BoardCard(
+            id: '1700000000000007',
+            type: 'asset',
+            ref: 'assets/boards/mood/0a1b2c3d.png',
+            x: 300,
+            y: 0,
+            w: 240,
+            h: 120,
+          ),
+        ],
+      ),
+    );
+    expect(find.bySemanticsLabel('Picture cedar.png'), findsOneWidget);
+    expect(find.bySemanticsLabel('Picture'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('assets/|1700000000')), findsNothing);
+    handle.dispose();
+    await close(tester);
   });
 
   for (final brightness in Brightness.values) {

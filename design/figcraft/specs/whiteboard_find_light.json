@@ -33,7 +33,8 @@
         "w": 320,
         "h": 56,
         "pad": "s12",
-        "bg": "surfaceContainerLow",
+        "bg": "surfaceContainerHigh",
+        "border": "outlineVariant",
         "radius": "medium",
         "c": [
           {

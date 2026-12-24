@@ -133,37 +133,63 @@ class AppSheet extends StatelessWidget {
     // dismissible sheet gets a Close button (desktop tester D-CLOSE,
     // 2026-12-17: "Choose note" could only be dragged down).
     final route = ModalRoute.of(context);
-    final close =
-        _desktop(theme.platform) &&
-            route is ModalBottomSheetRoute &&
-            route.isDismissible
+    final dismissible = route is ModalBottomSheetRoute && route.isDismissible;
+    final close = _desktop(theme.platform) && dismissible
         ? IconButton(
             icon: const Icon(AppIcons.close),
             tooltip: 'Close',
             onPressed: () => Navigator.maybePop(context),
           )
         : null;
-    final content = [
-      if (!popover)
-        Center(
-          child: Container(
-            width: kMinTapTarget,
-            height: kSpace4,
-            margin: const EdgeInsets.only(bottom: kSpace16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.onSurfaceVariant,
-              borderRadius: BorderRadius.circular(kRadiusSmall),
+    final top = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!popover)
+          Center(
+            child: Container(
+              width: kMinTapTarget,
+              height: kSpace4,
+              margin: const EdgeInsets.only(top: kSpace8, bottom: kSpace16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurfaceVariant,
+                borderRadius: BorderRadius.circular(kRadiusSmall),
+              ),
             ),
           ),
-        ),
-      if (trailing == null && close == null)
-        heading
+        if (trailing == null && close == null)
+          heading
+        else
+          Row(
+            children: [
+              Expanded(child: heading),
+              ?trailing,
+              ?close,
+            ],
+          ),
+      ],
+    );
+    final content = [
+      if (popover || !dismissible)
+        top
       else
-        Row(
+        // Material 3 has no X on a normal sheet: a tap on the handle closes
+        // it too, for whoever doesn't know the swipe (role tests PT.9). The
+        // tap area lies over the title row, so the sheet is not taller.
+        Stack(
+          alignment: Alignment.topCenter,
           children: [
-            Expanded(child: heading),
-            ?trailing,
-            ?close,
+            top,
+            Semantics(
+              button: true,
+              label: 'Close',
+              child: GestureDetector(
+                key: const Key('sheet-handle'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.maybePop(context),
+                child: const SizedBox.square(dimension: kMinTapTarget),
+              ),
+            ),
           ],
         ),
       if (subtitle != null) ...[
@@ -183,7 +209,7 @@ class AppSheet extends StatelessWidget {
       child: Padding(
         padding: popover
             ? const EdgeInsets.all(kSpace16)
-            : const EdgeInsets.fromLTRB(kSpace16, kSpace8, kSpace16, kSpace24),
+            : const EdgeInsets.fromLTRB(kSpace16, 0, kSpace16, kSpace24),
         // The sheet already supplies the 16dp gutter, so rows inside it take
         // no inset of their own: their text lines up with the title.
         child: ListTileTheme.merge(

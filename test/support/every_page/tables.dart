@@ -7,6 +7,8 @@ import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/whiteboard_pictures.dart';
+import 'package:anthorum/widgets/whiteboard_shapes.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +16,11 @@ import 'package:material_ui/material_ui.dart';
 import 'every_page.dart';
 
 final Map<String, OpenPage> tablePages = {
+  'BoardShapeSheet': (context) => openSheet(context, const BoardShapeSheet()),
+  'PictureCropSheet': (context) => openSheet(
+    context,
+    const PictureCropSheet(shown: Rect.fromLTRB(0.1, 0, 0.9, 1)),
+  ),
   'BoardsTab': (context) => openPage(
     context,
     Scaffold(

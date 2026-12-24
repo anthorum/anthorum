@@ -14,10 +14,16 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'whiteboard_selection.dart';
 
 /// What the pen does now. [level] is one of [widths].
 class InkBrush {
-  const InkBrush({this.tool = 'pen', this.level = 2, this.color, this.dash = false});
+  const InkBrush({
+    this.tool = 'pen',
+    this.level = 2,
+    this.color,
+    this.dash = false,
+  });
 
   factory InkBrush.fromJson(Map<String, Object?> json) => InkBrush(
     tool: json['tool'] as String? ?? 'pen',
@@ -108,6 +114,12 @@ class BoardPen {
   late InkBrush brush;
   bool on = false;
 
+  /// What the eraser's button goes back to.
+  String drawTool = 'pen';
+
+  /// Ends and keeps the stroke in progress, before the board is left.
+  VoidCallback? finishStroke;
+
   /// Once a stylus was used, a finger moves the board instead of drawing.
   bool stylusSeen = false;
 
@@ -126,6 +138,53 @@ Color? _parse(String? hex) =>
     ? null
     : Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 
+/// Moves and zooms the board with the fingers of a pinch, as the viewer does:
+/// [fingers] is where each was, [e] what one of them did now.
+void pinchBoard(
+  TransformationController transform,
+  Map<int, Offset> fingers,
+  PointerEvent e,
+) {
+  if (e is PointerUpEvent || e is PointerCancelEvent) {
+    fingers.remove(e.pointer);
+    return;
+  }
+  if (e is! PointerMoveEvent) return;
+  Offset middle() =>
+      fingers.values.reduce((a, b) => a + b) / fingers.length.toDouble();
+  double spread(Offset from) =>
+      fingers.values.fold(0.0, (sum, at) => sum + (at - from).distance);
+  final before = middle(), wide = spread(before);
+  fingers[e.pointer] = e.localPosition;
+  final after = middle(), now = spread(after);
+  final matrix = transform.value;
+  final scale = matrix.getMaxScaleOnAxis();
+  // The viewer's own limits.
+  final next = wide < 1 || now < 1
+      ? scale
+      : (scale * now / wide).clamp(0.1, 4.0);
+  final by = next / scale;
+  final at = matrix.getTranslation();
+  // What was under the middle of the fingers stays under it.
+  transform.value = Matrix4.diagonal3Values(next, next, 1)
+    ..setTranslationRaw(
+      after.dx - (before.dx - at.x) * by,
+      after.dy - (before.dy - at.y) * by,
+      0,
+    );
+}
+
+/// The paint of a highlighter in [colour]: see-through, so the text under it
+/// is read. On a [dark] board the colour is lighter and mixed as light is, so
+/// it stays its own without covering more.
+Paint highlightPaint(Color colour, {required bool dark}) {
+  final paint = Paint()
+    ..color = (dark ? Color.lerp(colour, Colors.white, 0.25)! : colour)
+        .withValues(alpha: 0.35);
+  if (dark) paint.blendMode = BlendMode.screen;
+  return paint;
+}
+
 /// Draws the strokes over [child] (the board's viewer), takes the pointers
 /// that draw and shows the pen's bar.
 class BoardInkSurface extends StatefulWidget {
@@ -140,8 +199,11 @@ class BoardInkSurface extends StatefulWidget {
     required this.child,
     this.focus,
     this.enabled = true,
+    this.selected = const {},
   });
 
+  /// The ids of the selected strokes: they are drawn with an outline.
+  final Set<String> selected;
   final BoardPen pen;
   final Board board;
   final TransformationController transform;
@@ -164,6 +226,13 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   static const _hold = Duration(milliseconds: 600);
 
   int? _pointer;
+
+  /// The stroke in progress is drawn by a finger: a second finger ends it.
+  bool _touch = false;
+
+  /// The fingers that move and zoom the board after a pinch began, until all
+  /// are up, and where each is.
+  final _fingers = <int, Offset>{};
   InkBrush _brush = const InkBrush();
   final _points = <InkPoint>[];
   bool _straight = false;
@@ -174,7 +243,18 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   Timer? _timer;
 
   @override
+  void initState() {
+    super.initState();
+    widget.pen.finishStroke = _finishNow;
+  }
+
+  void _finishNow() {
+    if (_pointer != null) _finish();
+  }
+
+  @override
   void dispose() {
+    if (widget.pen.finishStroke == _finishNow) widget.pen.finishStroke = null;
     _timer?.cancel();
     super.dispose();
   }
@@ -185,11 +265,16 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   double get _scale => widget.transform.value.getMaxScaleOnAxis();
 
   bool _accepts(PointerDownEvent e) {
-    if (!widget.enabled || _pointer != null) return false;
+    if (!widget.enabled) return false;
+    // A second finger while one draws, and any finger while they pinch.
+    if (e.kind == PointerDeviceKind.touch &&
+        (_fingers.isNotEmpty || (_pointer != null && _touch))) {
+      return true;
+    }
+    if (_pointer != null || _fingers.isNotEmpty) return false;
     return switch (e.kind) {
       PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => true,
-      PointerDeviceKind.mouse =>
-        widget.pen.on && e.buttons == kPrimaryButton,
+      PointerDeviceKind.mouse => widget.pen.on && e.buttons == kPrimaryButton,
       PointerDeviceKind.touch => widget.pen.on && !widget.pen.stylusSeen,
       _ => false,
     };
@@ -207,8 +292,32 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
     return InkPoint(round(at.dx), round(at.dy), round(pressure));
   }
 
+  /// When the line in progress began, and how far it has gone on the screen.
+  Duration _since = Duration.zero;
+  double _travel = 0;
+
   void _down(PointerDownEvent e) {
     widget.focus?.requestFocus();
+    if (_fingers.isNotEmpty || _pointer != null) {
+      // Two fingers move and zoom the board. A line that has only just begun
+      // was the start of a pinch and is dropped, with nothing to undo; a long
+      // one stays as drawn: a palm or a second finger must not take it.
+      final first = _pointer, at = _last;
+      final begun =
+          first != null &&
+          (e.timeStamp - _since < const Duration(milliseconds: 250) &&
+              _travel < 24);
+      if (first != null && !begun) {
+        _finish();
+      }
+      setState(() {
+        if (first != null) _fingers[first] = at;
+        _reset();
+        _fingers[e.pointer] = e.localPosition;
+      });
+      return;
+    }
+    _touch = e.kind == PointerDeviceKind.touch;
     _pointer = e.pointer;
     var brush = widget.pen.brush;
     if (e.kind == PointerDeviceKind.stylus ||
@@ -221,6 +330,8 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
     _brush = brush;
     _straight = false;
     _last = _rest = e.localPosition;
+    _since = e.timeStamp;
+    _travel = 0;
     setState(() {
       if (brush.erases) {
         _erased = widget.board;
@@ -237,8 +348,27 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   void _startHold() {
     _timer?.cancel();
     _timer = Timer(_hold, () {
-      if (_points.length > 1) setState(_straighten);
+      if (_points.length > 1 && _nearlyStraight) setState(_straighten);
     });
+  }
+
+  /// Whether every point so far lies close to the line from the first to the
+  /// last: within 6% of its length, and at least 6 px on the screen. A hold
+  /// in the middle of a curve must not flatten it.
+  bool get _nearlyStraight {
+    final a = _points.first, b = _points.last;
+    final dx = (b.x - a.x).toDouble(), dy = (b.y - a.y).toDouble();
+    final length = math.sqrt(dx * dx + dy * dy);
+    final near = math.max(6 / _scale, length * 0.06);
+    for (final p in _points) {
+      final px = (p.x - a.x).toDouble(), py = (p.y - a.y).toDouble();
+      final t = length == 0
+          ? 0.0
+          : ((px * dx + py * dy) / (length * length)).clamp(0.0, 1.0);
+      final ex = px - dx * t, ey = py - dy * t;
+      if (math.sqrt(ex * ex + ey * ey) > near) return false;
+    }
+    return true;
   }
 
   void _straighten() {
@@ -247,8 +377,12 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   }
 
   void _event(PointerEvent e) {
+    if (_fingers.containsKey(e.pointer)) {
+      return pinchBoard(widget.transform, _fingers, e);
+    }
     if (e.pointer != _pointer) return;
     if (e is PointerMoveEvent) {
+      _travel += (e.localPosition - _last).distance;
       setState(() {
         if (_brush.erases) {
           _erase(_last, e.localPosition);
@@ -338,9 +472,9 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
           behavior: HitTestBehavior.translucent,
           excludeFromSemantics: true,
           gestures: {
-            _InkRecognizer:
-                GestureRecognizerFactoryWithHandlers<_InkRecognizer>(
-                  _InkRecognizer.new,
+            BoardPointerRecognizer:
+                GestureRecognizerFactoryWithHandlers<BoardPointerRecognizer>(
+                  BoardPointerRecognizer.new,
                   (recognizer) => recognizer
                     ..accepts = _accepts
                     ..onDown = _down
@@ -359,6 +493,9 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
                   widget.transform,
                   widget.origin,
                   Theme.of(context).colorScheme.onSurface,
+                  selected: widget.selected,
+                  mark: Theme.of(context).colorScheme.primary,
+                  dark: Theme.of(context).brightness == Brightness.dark,
                 ),
               ),
             ),
@@ -377,9 +514,10 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   }
 }
 
-/// Wins its pointer at once, so nothing under it moves while it draws. Other
-/// pointers stay with the board: a finger pans while a stylus draws.
-class _InkRecognizer extends OneSequenceGestureRecognizer {
+/// Wins its pointer at once, so nothing under it moves while it draws or
+/// picks a colour. Other pointers stay with the board: a finger pans while a
+/// stylus draws.
+class BoardPointerRecognizer extends OneSequenceGestureRecognizer {
   late bool Function(PointerDownEvent) accepts;
   late void Function(PointerDownEvent) onDown;
   late void Function(PointerEvent) onEvent;
@@ -405,7 +543,7 @@ class _InkRecognizer extends OneSequenceGestureRecognizer {
   void didStopTrackingLastPointer(int pointer) {}
 
   @override
-  String get debugDescription => 'board ink';
+  String get debugDescription => 'board pointer';
 }
 
 /// One row: what the pen is, its colour, its width, the saved pens.
@@ -428,21 +566,25 @@ class BoardInkBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brush = pen.brush;
-    final ink = Theme.of(context).colorScheme.onSurface;
+    final scheme = Theme.of(context).colorScheme;
+    final highlight = brush.tool == 'highlighter';
+    final colour =
+        _parse(brush.color) ?? (highlight ? _highlightInk : scheme.onSurface);
+    final tool = InkBrush.tools[brush.tool];
     return Padding(
       padding: const EdgeInsets.all(kSpace8),
       // A tap on the bar itself is not a tap on the empty board.
       child: GestureDetector(
         onTap: () {},
         excludeFromSemantics: true,
-        child: Card(
+        child: BoardBar(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               PopupMenuButton<String>(
                 key: const Key('ink-tool'),
-                tooltip: 'Pen, highlighter or eraser',
-                icon: Icon(InkBrush.tools[brush.tool]?.$2 ?? AppIcons.edit),
+                tooltip: 'Tool: ${tool?.$1 ?? brush.tool}',
+                icon: Icon(tool?.$2 ?? AppIcons.edit, color: scheme.primary),
                 onSelected: (tool) => _set(brush.copyWith(tool: tool)),
                 itemBuilder: (_) => [
                   for (final MapEntry(key: id, value: (name, _))
@@ -454,14 +596,36 @@ class BoardInkBar extends StatelessWidget {
                     ),
                 ],
               ),
+              IconButton(
+                key: const Key('ink-eraser'),
+                tooltip: brush.erases ? 'Stop erasing' : 'Eraser',
+                isSelected: brush.erases,
+                onPressed: () {
+                  if (!brush.erases) pen.drawTool = brush.tool;
+                  _set(
+                    brush.copyWith(
+                      tool: brush.erases ? pen.drawTool : 'eraser',
+                    ),
+                  );
+                },
+                icon: Icon(InkBrush.tools['eraser']!.$2),
+              ),
               PopupMenuButton<String>(
                 key: const Key('ink-colour'),
-                tooltip: 'Colour',
-                icon: Icon(Icons.circle, color: _parse(brush.color) ?? ink),
-                // An empty value stands for the theme's ink.
-                onSelected: (hex) => _set(
-                  brush.copyWith(color: () => hex.isEmpty ? null : hex),
+                tooltip:
+                    'Colour: ${InkBrush.colors[brush.color] ?? brush.color}',
+                icon: DecoratedBox(
+                  key: const Key('ink-colour-dot'),
+                  decoration: BoxDecoration(
+                    color: colour,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: const SizedBox.square(dimension: kIconSmall),
                 ),
+                // An empty value stands for the theme's ink.
+                onSelected: (hex) =>
+                    _set(brush.copyWith(color: () => hex.isEmpty ? null : hex)),
                 itemBuilder: (_) => [
                   for (final MapEntry(key: hex, value: name)
                       in InkBrush.colors.entries)
@@ -474,8 +638,18 @@ class BoardInkBar extends StatelessWidget {
               ),
               PopupMenuButton<int>(
                 key: const Key('ink-width'),
-                tooltip: 'Width and dashes',
-                icon: const Icon(Icons.line_weight),
+                tooltip:
+                    'Width: ${InkBrush.widths[brush.level] ?? brush.level}'
+                    '${brush.dash ? ', dashed' : ''}',
+                icon: CustomPaint(
+                  key: const Key('ink-width-line'),
+                  size: const Size.square(kIcon),
+                  painter: _WidthMark(
+                    brush.level.toDouble(),
+                    brush.dash,
+                    scheme.onSurfaceVariant,
+                  ),
+                ),
                 // Zero is the dashed line's switch.
                 onSelected: (level) => _set(
                   level == 0
@@ -539,28 +713,86 @@ class BoardInkBar extends StatelessWidget {
   }
 }
 
+/// The width button's picture: a line as thick as the pen's.
+class _WidthMark extends CustomPainter {
+  _WidthMark(this.width, this.dash, this.colour);
+
+  final double width;
+  final bool dash;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = colour
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    final y = size.height / 2, inset = width / 2 + 1;
+    if (!dash) {
+      canvas.drawLine(Offset(inset, y), Offset(size.width - inset, y), paint);
+      return;
+    }
+    final step = (size.width - 2 * inset) / 5;
+    for (var i = 0; i < 5; i += 2) {
+      canvas.drawLine(
+        Offset(inset + i * step, y),
+        Offset(inset + (i + 1) * step, y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WidthMark old) =>
+      old.width != width || old.dash != dash || old.colour != colour;
+}
+
+/// The highlighter's own colour.
+final _highlightInk = _parse('#fbc02d')!;
+
 class _InkPainter extends CustomPainter {
-  _InkPainter(this.strokes, this.transform, this.origin, this.ink)
-    : super(repaint: transform);
+  _InkPainter(
+    this.strokes,
+    this.transform,
+    this.origin,
+    this.ink, {
+    this.selected = const {},
+    this.mark = Colors.transparent,
+    this.dark = false,
+  }) : super(repaint: transform);
 
   final List<BoardStroke> strokes;
   final TransformationController transform;
   final double origin;
   final Color ink;
 
+  /// The selected strokes and the colour of their outline.
+  final Set<String> selected;
+  final Color mark;
+
+  /// On a dark board a highlighter lightens what is under it.
+  final bool dark;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.transform(transform.value.storage);
     canvas.translate(origin, origin);
+    // Two pixels on the screen at any zoom.
+    final edge = 2 / transform.value.getMaxScaleOnAxis();
     for (final stroke in strokes) {
       if (stroke.points.isEmpty) continue;
       final highlight = stroke.tool == 'highlighter';
-      var color =
-          _parse(stroke.color) ??
-          (highlight ? _parse('#fbc02d')! : ink);
-      if (highlight) color = color.withValues(alpha: 0.35);
+      var color = _parse(stroke.color) ?? (highlight ? _highlightInk : ink);
       final width = stroke.width.toDouble();
-      final paint = Paint()..color = color;
+      final paint = highlight
+          ? highlightPaint(color, dark: dark)
+          : (Paint()..color = color);
+      final chosen = selected.contains(stroke.id);
+      final around = Paint()
+        ..color = mark
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
       if (stroke.dash) {
         paint
           ..style = PaintingStyle.stroke
@@ -571,6 +803,9 @@ class _InkPainter extends CustomPainter {
             for (final p in stroke.points)
               Offset(p.x.toDouble(), p.y.toDouble()),
           ], false);
+        if (chosen) {
+          canvas.drawPath(line, around..strokeWidth = width + 2 * edge);
+        }
         for (final metric in line.computeMetrics()) {
           for (var at = 0.0; at < metric.length; at += width * 5) {
             canvas.drawPath(metric.extractPath(at, at + width * 3), paint);
@@ -591,7 +826,9 @@ class _InkPainter extends CustomPainter {
           isComplete: true,
         ),
       );
-      canvas.drawPath(Path()..addPolygon(outline, true), paint);
+      final path = Path()..addPolygon(outline, true);
+      canvas.drawPath(path, paint);
+      if (chosen) canvas.drawPath(path, around..strokeWidth = edge);
     }
   }
 

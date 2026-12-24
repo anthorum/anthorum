@@ -23,6 +23,8 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/anthorum_core.dart'
     show
         appSatisfies,
+        countYear,
+        recapYear,
         RegistryEntry,
         EnrichArticleTag,
         HealRecord,
@@ -111,13 +113,17 @@ import 'package:anthorum_core/anthorum_core.dart'
         healPreview,
         healSha,
         pickTargetRecords;
+
 import 'widgets/pick_link_target_sheet.dart';
+
 import 'package:anthorum_core/safe_file_name.dart'
     show exportFileStem, safeNoteFileName;
 
 import 'ai/ai_settings.dart';
+
 import 'package:anthorum_core/anthorum_core.dart'
     show aiSettingsPieceFrom, buildAiSettingsPack;
+
 import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
 import 'widgets/ai_setup_share_sheet.dart';
@@ -144,8 +150,10 @@ import 'scan/scan_camera.dart';
 import 'surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
+
 import 'package:anthorum_core/anthorum_core.dart'
     show channelKind, newsDeskViews, newsItemKind;
+
 import 'saved_searches.dart';
 import 'favorites.dart';
 import 'markdown_article_import.dart';
@@ -169,8 +177,15 @@ import 'p2p/p2p_node.dart';
 import 'p2p/p2p_service.dart';
 import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
+import 'widgets/settings/extensions_page.dart';
+import 'p2p/sync_attention.dart';
+import 'p2p/sync_files.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
+import 'p2p/sync_history.dart';
+import 'p2p/sync_record.dart';
+import 'widgets/settings/sync_changes_page.dart';
+import 'widgets/settings/sync_versions_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
 import 'nextcloud_sync/page_check.dart';
 import 'nextcloud_sync/vault_hint.dart';
@@ -205,7 +220,9 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'widgets/repo_map_view.dart';
 import 'repo_map_follow.dart';
 import 'github/github_client.dart' show GitHubClient;
+
 import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
+
 import 'package:anthorum_core/book_import.dart'
     show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
 import 'package:pdfrx/pdfrx.dart' show PdfDocument;
@@ -257,8 +274,10 @@ import 'widgets/start_page.dart';
 import 'widgets/anthorum_password_dialog.dart';
 import 'folder_secrets.dart';
 import 'anthorum_home.dart';
+
 import 'package:anthorum_core/anthorum_core.dart'
     show applyInferredExtensions, vaultIsFresh;
+
 import 'sample_vault.dart';
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
@@ -270,6 +289,7 @@ import 'widgets/date_format.dart';
 import 'widgets/note_picker_sheet.dart';
 import 'widgets/share_from_sheet.dart';
 import 'widgets/entity_header.dart';
+import 'widgets/family_tree_view.dart' show isFamilyBoard;
 import 'widgets/loan_list.dart';
 import 'widgets/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
@@ -307,6 +327,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         moduleProgress,
         rescheduleModule;
 
+import 'usage_counter.dart';
+import 'widgets/year_recap_page.dart';
 import 'widgets/audio_inline_card.dart';
 import 'widgets/audio_note_screen.dart';
 import 'widgets/audio_shelf.dart';
@@ -331,6 +353,7 @@ import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
 import 'open_requests.dart';
 import 'p2p/live_share.dart' show LiveShareStatus, readLivePackage;
+
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Annotation,
@@ -373,6 +396,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         readShareFile,
         shareRecordPath,
         writeShareRecord;
+
 import 'widgets/work_surface.dart';
 import 'widgets/whiteboard.dart' show BoardsTabController;
 import 'widgets/today_dock.dart';
@@ -586,6 +610,11 @@ class _AnthorumAppState extends State<AnthorumApp> {
       theme: anthorumTheme(Brightness.light),
       darkTheme: anthorumTheme(Brightness.dark),
       themeMode: _themeMode,
+      builder: (context, child) =>
+          NotificationListener<ScrollUpdateNotification>(
+            onNotification: UsageCounter.instance.scrolled,
+            child: child!,
+          ),
       home: HomeScreen(
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
@@ -712,6 +741,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// P2P services of the closed vaults that have paired devices, by vault id.
   final _p2pClosed = <String, P2pService>{};
   Timer? _p2pClosedTimer;
+
+  /// The last sync failure of each closed vault, by vault id then node id.
+  final _p2pClosedErrors = <String, Map<String, String>>{};
   final _p2pSteps = SerialRunner();
   Timer? _p2pTimer;
   Timer? _p2pRescanTimer;
@@ -2028,6 +2060,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _queueAutosave() {
     if (workspace.noteIsExtension) return;
     _refreshNoteAssets(_currentSource());
+    UsageCounter.instance.typed(
+      workspace.source.length,
+      sourceController.text.length,
+    );
     workspace.edit(_currentSource());
     _controllerRevision = workspace.editRevision;
   }
@@ -2832,6 +2868,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
+      unawaited(UsageCounter.instance.flush());
       _semantic?.pause();
       _batteryMode?.pause();
       unawaited(workspace.flushSearch());
@@ -3312,13 +3349,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     try {
-      final board = await openFamilyTreeBoard(
-        FamilyTreeHost(
-          storage: v.storage,
-          index: i,
-          deviceId: vaultRegistry?.deviceId ?? 'unknown',
-        ),
-      );
+      final board = await openFamilyTreeBoard(_familyTreeHost(v, i));
       if (!mounted) return;
       if (board == null) {
         showSnack(
@@ -3559,6 +3590,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   AppIcons.flashcards,
                   'Flashcards',
                 ),
+              if (vault != null)
+                tile(
+                  _ShellAction.yearRecap,
+                  Icons.auto_awesome_outlined,
+                  'Your year',
+                ),
               // Problems live in Settings > Maintenance (persona audit F-020:
               // one place, fewer More entries).
               const Divider(height: kSpace16),
@@ -3780,6 +3817,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
         );
+      case _ShellAction.yearRecap:
+        await _openYearRecap();
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -3824,6 +3863,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.review:
         await _showEnrichIncoming();
     }
+  }
+
+  Future<void> _openYearRecap() async {
+    final storage = vault?.storage;
+    if (storage == null) return;
+    final now = DateTime.now();
+    final year = recapYear(now);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => YearRecapPage(
+          year: year,
+          count: (onProgress) async {
+            // Opened before the first scan is through: wait for the index.
+            // Without connected vaults: those are not this person's writing.
+            if (workspace.index == null) await workspace.refreshIndex();
+            final pages = workspace.index;
+            if (pages == null) throw StateError('The notes are not read yet');
+            return (
+              recap: await countYear(
+                pages,
+                year,
+                today: now,
+                read: (path) async {
+                  try {
+                    return await storage.readText(path);
+                  } catch (_) {
+                    return null;
+                  }
+                },
+                onProgress: onProgress,
+              ),
+              usage: await UsageCounter.instance.of(year),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Widget _screenshotView(NoteRef screenshot, {VoidCallback? onBack}) {
@@ -4569,6 +4645,7 @@ bool canDeletePage(String path) =>
     !path.startsWith('screenshots/');
 
 enum _ShellAction {
+  yearRecap,
   familyTree,
   flashcards,
   digitisation,

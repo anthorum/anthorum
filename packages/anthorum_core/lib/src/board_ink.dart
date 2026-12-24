@@ -16,6 +16,21 @@ class InkPoint {
     json[1] as num,
     json.length > 2 ? json[2] as num : 0.5,
   );
+
+  /// Null for a damaged point: not `[x, y]` or `[x, y, pressure]` in finite
+  /// numbers. A pressure of another shape reads as unknown.
+  static InkPoint? tryParse(Object? json) {
+    if (json is! List || json.length < 2) return null;
+    final x = json[0], y = json[1];
+    final pressure = json.length > 2 ? json[2] : null;
+    if (x is! num || y is! num || !x.isFinite || !y.isFinite) return null;
+    return InkPoint(
+      x,
+      y,
+      pressure is num && pressure.isFinite ? pressure : 0.5,
+    );
+  }
+
   List<num> toJson() => [x, y, pressure];
 }
 
@@ -43,14 +58,18 @@ class BoardStroke {
 
   factory BoardStroke.fromJson(Map<String, Object?> json) {
     final color = json['color'], group = json['group'];
+    final id = json['id'], tool = json['tool'];
+    final width = json['width'], points = json['points'];
+    // A value of the wrong type reads as if it were not there, and a damaged
+    // point is left out: one bad stroke must not hide the whole board.
     return BoardStroke(
-      id: json['id'] as String? ?? '',
-      tool: json['tool'] as String? ?? 'pen',
+      id: id is String ? id : '',
+      tool: tool is String ? tool : 'pen',
       color: color is String ? color : null,
-      width: json['width'] as num? ?? 2,
+      width: width is num && width.isFinite && width > 0 ? width : 2,
       points: [
-        for (final p in json['points'] as List? ?? const [])
-          InkPoint.fromJson(p as List),
+        if (points is List)
+          for (final p in points) ?InkPoint.tryParse(p),
       ],
       dash: json['dash'] == true,
       group: group is String ? group : null,
@@ -265,10 +284,20 @@ extension BoardInk on Board {
     };
   }
 
+  /// [ids] without the locked cards and strokes.
+  Set<String> unlockedItems(Set<String> ids) => {...ids}
+    ..removeAll([
+      for (final c in cards)
+        if (c.locked) c.id,
+      for (final s in strokes)
+        if (s.locked) s.id,
+    ]);
+
   /// Makes one group of the cards and strokes in [ids] and of the groups they
-  /// are already in. Fewer than two things make no group.
+  /// are already in. Fewer than two things make no group. A locked thing
+  /// stays as it is: in its group or in none.
   Board groupItems(Set<String> ids) {
-    final members = withGroupMembers(ids);
+    final members = unlockedItems(withGroupMembers(ids));
     final found =
         cards.where((c) => members.contains(c.id)).length +
         strokes.where((s) => members.contains(s.id)).length;
@@ -284,8 +313,15 @@ extension BoardInk on Board {
     return _setGroup(members, 'g$n');
   }
 
-  /// Dissolves every group that has one of [ids].
-  Board ungroupItems(Set<String> ids) => _setGroup(withGroupMembers(ids), null);
+  /// Dissolves every group that has one of [ids]. A locked thing keeps its
+  /// group.
+  Board ungroupItems(Set<String> ids) {
+    final members = unlockedItems(withGroupMembers(ids));
+    final grouped =
+        cards.any((c) => members.contains(c.id) && c.group != null) ||
+        strokes.any((s) => members.contains(s.id) && s.group != null);
+    return grouped ? _setGroup(members, null) : this;
+  }
 
   Board _setGroup(Set<String> ids, String? group) => copyWith(
     cards: [

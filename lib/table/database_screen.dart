@@ -71,6 +71,25 @@ class DatabaseDiagram {
   final void Function(BuildContext context, Board board)? onOpenBoard;
 }
 
+/// What an empty table says: what belongs in it and how to add one.
+@visibleForTesting
+String emptyTableHint(
+  String kind, {
+  required bool canNew,
+  required bool narrowed,
+}) {
+  if (narrowed) return 'Nothing matches here yet.';
+  if (kind.isEmpty) {
+    return canNew
+        ? 'This table has no rows yet. Press New to add one.'
+        : 'This table has no rows yet.';
+  }
+  final what = 'Pages of the kind “$kind” are listed here.';
+  return canNew
+      ? '$what Press New to add one.'
+      : '$what Give a page this kind and it appears.';
+}
+
 /// A database destination embedded in the Library shell.
 class DatabaseScreen extends StatefulWidget {
   const DatabaseScreen({
@@ -1288,10 +1307,17 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                     ? _listCards(data)
                     : _c.rows.isEmpty
                     ? list?.empty(context) ??
-                          const AppEmptyState(
+                          AppEmptyState(
                             icon: Icons.inbox,
                             title: 'No records',
-                            hint: 'Nothing matches here yet.',
+                            hint: emptyTableHint(
+                              widget.kind,
+                              canNew: _canNew,
+                              narrowed:
+                                  _c.view.filter != null ||
+                                  _c.quickFilter != null ||
+                                  _search.text.trim().isNotEmpty,
+                            ),
                           )
                     : _layout == ViewLayout.table
                     ? TableGrid(

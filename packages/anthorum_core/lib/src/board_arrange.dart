@@ -140,21 +140,8 @@ extension BoardArrange on Board {
     return _withCards([for (final c in cards) byId[c.id] ?? c]);
   }
 
-  Board _withCards(List<BoardCard> next) => Board(
-    id: id,
-    title: title,
-    layout: layout,
-    scopeEntity: scopeEntity,
-    scopeExtra: scopeExtra,
-    columns: columns,
-    order: order,
-    extra: extra,
-    schema: schema,
-    cards: next,
-    frames: frames,
-    edges: edges,
-    viewport: viewport,
-  );
+  // copyWith keeps everything else on the board: pen strokes, unknown keys.
+  Board _withCards(List<BoardCard> next) => copyWith(cards: next);
 }
 
 num _whole(num v) => v == v.roundToDouble() ? v.round() : v;

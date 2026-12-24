@@ -40,6 +40,8 @@ The data can also come from a file: `#board(json("board.json"), page: none)`.
   a grid of parts.
 - `fit: "a4"` or `"a3"` forces everything onto one sheet; `"poster"` makes one
   page as large as the board.
+- `pictures: ("node id": bytes)` draws an image over that node, at its size.
+  Read the files in your own document: the package cannot.
 
 ## The data
 

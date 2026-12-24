@@ -43,7 +43,11 @@
   // size, so a print dialog can scale it to any paper. none (default) keeps
   // the readable multi-page print below.
   let fit-option = args.named().at("fit", default: none)
-  let nodes = data.at("nodes", default: ())
+  // pictures: the bytes of a picture by node id, drawn over that node.
+  let pictures = args.named().at("pictures", default: (:))
+  let nodes = data.at("nodes", default: ()).map(n => {
+    if n.id in pictures { n + (picture: pictures.at(n.id), title: "", body: "") } else { n }
+  })
   let edges = data.at("edges", default: ())
   let frames = data.at("frames", default: ())
   let strokes = data.at("strokes", default: ())

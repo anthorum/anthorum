@@ -482,6 +482,7 @@ class _OpenSharePassphraseDialogState extends State<OpenSharePassphraseDialog> {
             labelText: 'Passphrase',
             border: kFieldBorder,
             errorText: widget.wrong ? 'That passphrase does not open it' : null,
+            errorMaxLines: 3,
           ),
           onSubmitted: (_) => _open(),
         ),

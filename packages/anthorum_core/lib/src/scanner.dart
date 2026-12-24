@@ -712,7 +712,7 @@ Future<VaultIndex> scanVaultStorage(
       // The bytes still match the queried half, so only the derivation is
       // stale. Reading the file is the whole cost; falls through to a full
       // inspection if the entry turns out to have nothing to re-derive from.
-      final rederiveSource = utf8.decode(await storage.readBytes(relative));
+      final rederiveSource = _noteText(await storage.readBytes(relative));
       issueLines[relative] = _issuePath(relative)
           ? _issueCandidateLines(rederiveSource)
           : const [];
@@ -757,7 +757,7 @@ Future<VaultIndex> scanVaultStorage(
           ? const []
           : cachedIndex!.issueLines[relative] ??
                 _issueCandidateLines(
-                  utf8.decode(await storage.readBytes(relative)),
+                  _noteText(await storage.readBytes(relative)),
                 );
       final trustFacts = cachedIndex!.queryVersion == kVaultQueryVersion;
       notes[relative] = cached!.fingerprint == fingerprint && trustFacts
@@ -786,7 +786,7 @@ Future<VaultIndex> scanVaultStorage(
     final parseTimer = Stopwatch()..start();
     onParsed?.call();
     final bytes = await storage.readBytes(relative);
-    final source = utf8.decode(bytes);
+    final source = _noteText(bytes);
     final project = typstProjectFor(relative, projects);
     if (project != null && !hasAnthorumHeader(source)) {
       final stem = relative.split('/').last.replaceFirst(_typExtension, '');
@@ -1355,11 +1355,17 @@ final Uint8List _placeholderSvg = Uint8List.fromList(
   utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'),
 );
 
+/// The text of a note for the index. One file with damaged bytes (a bad disk,
+/// another program) must not stop the scan of the whole vault: its unreadable
+/// characters show as \u{FFFD}. Only for reading, never to write a note back.
+String _noteText(List<int> bytes) => utf8.decode(bytes, allowMalformed: true);
+
 PkmsProblem _fallbackProblem(String path) => PkmsProblem(
   code: 'metadata-fallback',
   severity: PkmsSeverity.warning,
   subject: path,
-  message: 'Typst metadata was unavailable; using legacy parsing.',
+  message:
+      'The title and details at the top of this page could not be read fully.',
   fix: 'Convert this note to the managed metadata header.',
 );
 

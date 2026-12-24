@@ -132,7 +132,7 @@ class _AboutPageState extends State<AboutPage> {
         ),
       AppTile(
         icon: Icons.help_outline,
-        title: 'Typst help',
+        title: 'Insert formatting',
         onTap: widget.settings.onTypstHelp,
       ),
       AppTile(

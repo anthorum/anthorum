@@ -55,7 +55,7 @@ void main() {
     final command = tester.widget<Text>(
       find.byKey(const ValueKey('enrich-loan-command-2')),
     );
-    expect(command.data, '/loan out Camera TL-1 to Ana');
+    expect(command.data, 'Lend Camera TL-1 to Ana');
     expect(command.style?.color, isNotNull);
   });
 

@@ -154,9 +154,20 @@ Widget aiSectionPage(
       readAi: settings.readAi,
       writeAi: settings.writeAi,
       readWorkers: settings.readWorkers,
+      onOpenServers: (context) => _openServers(context, settings),
     ),
   ],
 );
+
+void _openServers(BuildContext context, SettingsSheet settings) =>
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '$kSettingsRoute/ai'),
+        builder: (_) =>
+            aiSectionPage(settings, 'Servers', AiSettingsSection.servers),
+      ),
+    );
 
 Widget screenshotsPage(SettingsSheet settings) => SettingsPage(
   title: 'Screenshots',
@@ -171,6 +182,7 @@ Widget screenshotsPage(SettingsSheet settings) => SettingsPage(
         readAi: settings.readAi,
         writeAi: settings.writeAi,
         readWorkers: settings.readWorkers,
+        onOpenServers: (context) => _openServers(context, settings),
       ),
     ScreenshotsSettings(
       mode: settings.screenshotsMode,

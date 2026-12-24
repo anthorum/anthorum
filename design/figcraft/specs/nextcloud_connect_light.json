@@ -138,7 +138,14 @@
        },
        {
         "t": "input",
-        "label": "Password or app password"
+        "label": "Password"
+       },
+       {
+        "t": "text",
+        "v": "An app password works too.",
+        "style": "bodySmall",
+        "color": "onSurfaceVariant",
+        "w": "fill"
        },
        {
         "t": "input",

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/nextcloud_sync.dart';
@@ -581,6 +582,38 @@ void main() {
       await tester.pumpAndSettle();
       return () => decision;
     }
+
+    testWidgets('the title fits with large text and the field has a name', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester);
+      final title = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.textContaining('two versions'),
+        ),
+      );
+      expect(title.didExceedMaxLines, isFalse);
+      await tester.scrollUntilVisible(
+        find.text('Edit the text myself'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.text('Edit the text myself'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Text to keep'), findsOneWidget);
+    });
 
     FilledButton button(WidgetTester tester) => tester.widget(
       find.byWidgetPredicate((widget) => widget is FilledButton),

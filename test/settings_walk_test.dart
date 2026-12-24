@@ -81,7 +81,7 @@ void main() {
     await openGroup('About', [
       'App version',
       'Check for updates',
-      'Typst help',
+      'Insert formatting',
       'Privacy policy',
     ]);
 

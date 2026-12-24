@@ -11,6 +11,7 @@ export 'src/board.dart';
 export 'src/calendar_export.dart';
 export 'src/board_arrange.dart';
 export 'src/board_ink.dart';
+export 'src/board_palette.dart';
 export 'src/diagram/edge_style.dart';
 export 'src/diagram/layers_layout.dart';
 export 'src/diagram/group_layout.dart';
@@ -108,6 +109,7 @@ export 'src/tree_layout.dart';
 export 'src/ascii_tree.dart';
 export 'src/pictures.dart';
 export 'src/validation.dart';
+export 'src/year_recap.dart';
 export 'src/vault.dart';
 export 'src/voronoi.dart';
 

@@ -28,6 +28,8 @@
        "t": "card",
        "dir": "h",
        "name": "Selection bar",
+       "bg": "surfaceContainerHigh",
+       "border": "outlineVariant",
        "pad": "s4",
        "cross": "center",
        "c": [
@@ -45,6 +47,8 @@
      "name": "Card tiles",
      "w": 200,
      "bg": "secondaryContainer",
+     "border": "primary",
+     "borderW": 2,
      "c": [{"t": "text", "v": "Tiles", "color": "onSurface"}]
     },
     {
@@ -52,6 +56,8 @@
      "name": "Card paint",
      "w": 200,
      "bg": "secondaryContainer",
+     "border": "primary",
+     "borderW": 2,
      "c": [{"t": "text", "v": "Paint", "color": "onSurface"}]
     },
     {
@@ -59,6 +65,8 @@
      "name": "Card lamps",
      "w": 200,
      "bg": "secondaryContainer",
+     "border": "primary",
+     "borderW": 2,
      "c": [{"t": "text", "v": "Lamps", "color": "onSurface"}]
     }
    ]

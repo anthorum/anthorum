@@ -8,7 +8,7 @@ int typstWordCount(String source) {
   var text = source
       .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), ' ')
       .replaceAll(RegExp(r'```[\s\S]*?```'), ' ')
-      .replaceAll(RegExp(r'(^|[^:])//.*$', multiLine: true), r'$1')
+      .replaceAll(RegExp(r'(?<!:)//.*$', multiLine: true), ' ')
       .replaceAll(
         RegExp(r'^[ \t]*#(set|show|let|import|include)\b.*$', multiLine: true),
         ' ',

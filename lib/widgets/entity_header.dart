@@ -195,9 +195,31 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   return board;
 }
 
+/// The page of a saved family tree, the same from every entry.
+Route<void> familyTreeRoute(
+  FamilyTreeHost host,
+  Board board, {
+  Future<Uint8List?> Function(String path)? imageResolver,
+}) => MaterialPageRoute<void>(
+  builder: (_) => Whiteboard(
+    board: board,
+    storage: host.storage,
+    index: host.index,
+    deviceId: host.deviceId,
+    imageResolver: imageResolver,
+    onOpenPath: host.onOpenPath == null
+        ? null
+        : (path) => host.onOpenPath!(board, path),
+    onAddPicture: host.onAddPicture,
+    prefs: host.prefs?.call() ?? const {},
+    onPrefs: host.onPrefs,
+  ),
+);
+
 /// The tree More > Family tree opens, so it is two taps from anywhere
-/// (persona journey F-004): the most recently changed saved family tree
-/// (`boards/family-*.board.json`). With none saved yet, it draws the tree of
+/// (persona journey F-004): the tree of the person whose saved family tree
+/// (`boards/family-*.board.json`) changed last, up to date as on their own
+/// page ([createFamilyTreeBoard]). With none saved yet, it draws the tree of
 /// the person with the most family links ([createFamilyTreeBoard] draws every
 /// reachable relative, so any well-linked person gives the whole tree).
 /// Returns null when the vault has no person with family links.
@@ -221,7 +243,11 @@ Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
           .last
           .replaceFirst(RegExp(r'\.board\.json$'), '');
       final board = await readBoard(storage, id);
-      if (board != null) return board;
+      if (board == null) continue;
+      final person = host.index.notes
+          .where((n) => n.id == board.scopeEntity)
+          .firstOrNull;
+      return person == null ? board : createFamilyTreeBoard(host, person);
     }
   }
   // `[[id|Name]]` links, several to a value ("[[a]], [[b]]"), or bare ids and
@@ -380,23 +406,9 @@ class _EntityHeaderState extends State<EntityHeader> {
       if (host.onOpenBoard != null) {
         host.onOpenBoard!(context, board);
       } else {
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => Whiteboard(
-              board: board,
-              storage: host.storage,
-              index: host.index,
-              deviceId: host.deviceId,
-              imageResolver: imageResolver,
-              onOpenPath: host.onOpenPath == null
-                  ? null
-                  : (path) => host.onOpenPath!(board, path),
-              onAddPicture: host.onAddPicture,
-              prefs: host.prefs?.call() ?? const {},
-              onPrefs: host.onPrefs,
-            ),
-          ),
-        );
+        await Navigator.of(
+          context,
+        ).push(familyTreeRoute(host, board, imageResolver: imageResolver));
       }
     } catch (e) {
       if (mounted) showSnack(context, 'Could not draw the family tree: $e');

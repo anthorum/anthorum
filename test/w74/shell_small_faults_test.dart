@@ -8,8 +8,15 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/date_format.dart';
 import 'package:anthorum/widgets/unified_board.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show extensionSettingsPath, ontologyDir;
+    show
+        Board,
+        boardPath,
+        extensionSettingsPath,
+        ontologyDir,
+        readBoard,
+        writeBoard;
 import 'package:anthorum_core/table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,23 +148,74 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Family tree'));
     await tester.pumpAndSettle();
-    expect(find.byType(UnifiedBoard), findsOneWidget);
+    expect(find.byType(Whiteboard), findsOneWidget);
 
     await tester.tap(find.text('Otto Voss').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Open selected card'));
     await tester.pumpAndSettle();
-    expect(find.byType(UnifiedBoard), findsNothing);
+    expect(find.byType(Whiteboard), findsNothing);
     expect(home.note, 'notes/otto.typ');
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(UnifiedBoard), findsOneWidget);
+    expect(find.byType(Whiteboard), findsOneWidget);
     // And from the tree to where it was opened.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(UnifiedBoard), findsNothing);
+    expect(find.byType(Whiteboard), findsNothing);
     expect(home.primaryDestination, 3);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('More > Family tree shows a relative added later and leaves the '
+      "person's own board alone", (tester) async {
+    final (home, storage) = await openJournal(tester, days: {0: 'Walk.\n'});
+    final mara = _page(
+      'mara',
+      'Mara Voss',
+      kind: 'person',
+      properties: {'parents': '[[otto|Otto Voss]]'},
+    );
+    final otto = _page('otto', 'Otto Voss', kind: 'person');
+    home.workspace.enabledExtensions.value = {'family'};
+    Future<void> openTree(List<NoteRef> people) async {
+      home.workspace.index = _indexOf(people);
+      home.workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      await tester.tap(mainPlace('More').hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Family tree'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Whiteboard), findsOneWidget);
+    }
+
+    await openTree([mara, otto]);
+    expect(await storage.exists(boardPath('mara')), isFalse);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    // What an earlier version left: its one-time copy, with a card moved.
+    final tree = (await readBoard(storage, 'family-mara'))!;
+    final copy = Board.fromJson({
+      ...tree.toJson(),
+      'id': 'mara',
+    }).moveCard('otto', 8, 8);
+    await writeBoard(storage, copy);
+    final before = await storage.readText(boardPath('mara'));
+
+    await openTree([
+      _page(
+        'mara',
+        'Mara Voss',
+        kind: 'person',
+        properties: {'parents': '[[otto|Otto Voss]], [[ida|Ida Voss]]'},
+      ),
+      otto,
+      _page('ida', 'Ida Voss', kind: 'person'),
+    ]);
+    expect(find.text('Ida Voss'), findsOneWidget);
+    expect(await storage.readText(boardPath('mara')), before);
     await tester.pumpWidget(const SizedBox());
   });
 

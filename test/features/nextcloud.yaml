@@ -18,7 +18,7 @@ flows:
   - id: NC-SETUP-ENTRY
     verb: add
     why: "a vault that has never synced must offer a way to start, not just an empty state"
-    expect: "Set up"
+    expect: "Set up Nextcloud"
     on: [sync_dashboard_page]
   - id: NC-SCOPE
     verb: scope
@@ -38,7 +38,7 @@ flows:
   - id: NC-VIEW-NOT-SETUP
     verb: view
     why: "the dashboard must say the account is not connected, not just show nothing"
-    expect: "Nextcloud not configured"
+    expect: "Connect Nextcloud to sync this vault."
     on: [sync_dashboard_page]
   - id: NC-VIEW-PATH
     verb: view
@@ -58,7 +58,7 @@ flows:
   - id: NC-EDIT-PASS
     verb: edit
     why: "app passwords replace the account password and can be revoked; a person must be able to swap them"
-    expect: "Password or app password"
+    expect: "An app password works too."
     on: [nextcloud_connect]
   - id: NC-SIGN-IN-BROWSER
     verb: act

@@ -15,6 +15,8 @@ import 'package:anthorum/widgets/audio_sheets.dart';
 import 'package:anthorum/widgets/github_project_board.dart';
 import 'package:anthorum/widgets/settings/github_sign_in.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
+import 'package:anthorum/widgets/whiteboard_colors.dart';
+import 'package:anthorum/widgets/year_recap_page.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Board,
@@ -32,6 +34,7 @@ import 'package:anthorum/widgets/settings/p2p_scratch_page.dart';
 import 'package:anthorum/widgets/start_page.dart';
 import 'package:anthorum/widgets/update_available_dialog.dart';
 
+import '../year_recap.dart';
 import 'every_page.dart';
 
 final Map<String, OpenPage> toolPages = {
@@ -97,6 +100,17 @@ final Map<String, OpenPage> toolPages = {
       HealthReportPage(storage: storage, path: path, onOpenPath: (_) {}),
     );
   },
+  'BoardPaletteSheet': (context) =>
+      openSheet(context, BoardPaletteSheet(bytes: Future.value(_photo()))),
+  'YearRecapPage': (context) => openPage(
+    context,
+    YearRecapPage(
+      year: 2026,
+      today: DateTime(2026, 12, 24),
+      count: (_) async => demoYear(),
+      share: (_, _) async => true,
+    ),
+  ),
   'ImageCropPage': (context) => openPage(
     context,
     ImageCropPage(bytes: _photo(), onDone: (_) async {}, onError: (_) {}),

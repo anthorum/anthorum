@@ -37,7 +37,7 @@
          {"t": "tile", "lead": "rectangle_outlined", "title": "Rectangle"},
          {"t": "tile", "lead": "circle_outlined", "title": "Ellipse"},
          {"t": "tile", "lead": "change_history", "title": "Triangle"},
-         {"t": "tile", "lead": "diamond_outlined", "title": "Diamond"}
+         {"t": "tile", "lead": "crop_square", "title": "Diamond"}
         ]
        }
       ]

@@ -1,0 +1,221 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:anthorum_core/anthorum_core.dart' show sizeInWords;
+import 'package:anthorum_core/table.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../nextcloud_sync.dart' show isTextSyncPath;
+import '../../sync_versions.dart';
+import '../../table/content_list.dart';
+import '../../vault.dart';
+import '../constants.dart';
+import '../date_format.dart';
+import '../ds/app_sheet.dart';
+import '../ds/app_tile.dart';
+import '../snack.dart';
+
+/// A longer text is cut here: one text widget does not scroll a whole book.
+const _shownCharacters = 20000;
+
+/// The copies sync kept before it replaced files, by file. A tap shows one,
+/// with Restore.
+class SyncVersionsPage extends StatefulWidget {
+  const SyncVersionsPage({super.key, required this.vault, this.onChanged});
+
+  final Vault vault;
+
+  /// Told the path after a restore or its undo, to reload what shows it.
+  final ValueChanged<String>? onChanged;
+
+  @override
+  State<SyncVersionsPage> createState() => _SyncVersionsPageState();
+}
+
+class _SyncVersionsPageState extends State<SyncVersionsPage> {
+  List<SyncVersion> _versions = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    List<SyncVersion> versions;
+    try {
+      versions = await listSyncVersions(widget.vault.storage);
+    } catch (_) {
+      versions = const [];
+    }
+    if (!mounted) return;
+    setState(() {
+      _versions = versions;
+      _loading = false;
+    });
+  }
+
+  static String _name(SyncVersion version) => version.path.split('/').last;
+
+  static String _saved(SyncVersion version) =>
+      shortStamp(version.at.toIso8601String());
+
+  /// The text of the copy, or null when only its size can be shown.
+  Future<String?> _text(SyncVersion version) async {
+    if (!isTextSyncPath(version.path)) return null;
+    try {
+      final text = utf8.decode(
+        await widget.vault.storage.readBytes(version.copyPath),
+      );
+      return text.length <= _shownCharacters
+          ? text
+          : '${text.substring(0, _shownCharacters)}…';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _show(SyncVersion version) async {
+    final text = await _text(version);
+    if (!mounted) return;
+    final restore = await showAppSheet<bool>(
+      context,
+      isScrollControlled: true,
+      builder: (context) => AppSheet(
+        title: _name(version),
+        subtitle: '${version.path} · ${_saved(version)}',
+        trailing: FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Restore'),
+        ),
+        children: [Text(text ?? sizeInWords(version.size))],
+      ),
+    );
+    if (restore == true && mounted) await _restore(version);
+  }
+
+  Future<void> _restore(SyncVersion version) async {
+    final SyncRestore done;
+    try {
+      done = await restoreSyncVersion(widget.vault, version);
+    } catch (_) {
+      if (mounted) showSnack(context, 'Could not restore ${_name(version)}');
+      return;
+    }
+    widget.onChanged?.call(done.path);
+    if (!mounted) return;
+    showUndoSnack(
+      context,
+      'Restored ${_name(version)}',
+      () => unawaited(_undo(done, _name(version))),
+    );
+    await _load();
+  }
+
+  Future<void> _undo(SyncRestore done, String name) async {
+    String? problem;
+    try {
+      if (await undoSyncRestore(widget.vault, done)) {
+        widget.onChanged?.call(done.path);
+      } else {
+        problem = '$name changed since, so it was left as it is';
+      }
+    } catch (_) {
+      problem = 'Could not undo the restore of $name';
+    }
+    if (!mounted) return;
+    if (problem != null) showSnack(context, problem);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Older versions')),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kSpace16,
+              kSpace8,
+              kSpace16,
+              kSpace8,
+            ),
+            child: Text(
+              'Copies taken before sync replaced a file. They stay 30 days, '
+              'only on this device.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(child: _list()),
+        ],
+      ),
+    );
+  }
+
+  Widget _list() => ContentList<SyncVersion>(
+    name: 'sync-versions',
+    title: 'Older versions',
+    icon: Icons.history,
+    items: _versions,
+    fields: [
+      ContentField(
+        const TableColumn(
+          'name',
+          ColumnType.text,
+          label: 'Name',
+          readOnly: true,
+        ),
+        _name,
+      ),
+      ContentField(
+        TableColumn(
+          'file',
+          ColumnType.select,
+          label: 'File',
+          readOnly: true,
+          options: {for (final version in _versions) version.path}.toList()
+            ..sort(),
+        ),
+        (version) => version.path,
+      ),
+      ContentField(
+        const TableColumn(
+          'saved',
+          ColumnType.text,
+          label: 'Saved',
+          readOnly: true,
+        ),
+        _saved,
+      ),
+      ContentField(
+        const TableColumn(
+          'size',
+          ColumnType.text,
+          label: 'Size',
+          readOnly: true,
+        ),
+        (version) => sizeInWords(version.size),
+      ),
+    ],
+    pathOf: (version) => version.copyPath,
+    modifiedOf: (version) => version.at.millisecondsSinceEpoch,
+    onOpen: (version) => unawaited(_show(version)),
+    home: const DatabaseView(id: 'all', name: 'All', group: 'file'),
+    cardOf: (context, version) => AppTile(
+      key: ValueKey(version.copyPath),
+      icon: Icons.history,
+      title: _name(version),
+      subtitle: '${_saved(version)} · ${sizeInWords(version.size)}',
+      onTap: () => unawaited(_show(version)),
+    ),
+    emptyTitle: 'No older versions',
+    emptyHint: 'A copy is kept here when sync replaces a file.',
+    loading: _loading,
+  );
+}

@@ -4,6 +4,33 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
+import 'constants.dart';
+
+/// The surface of a bar that floats over a board (selection, pen, find): it
+/// stands out from a light and a dark board alike.
+class BoardBar extends StatelessWidget {
+  const BoardBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: kElevation2,
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(kRadiusMedium),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The outline of a selected card, shape, frame or stroke.
+BorderSide boardSelectionSide(BuildContext context) =>
+    BorderSide(color: Theme.of(context).colorScheme.primary, width: 2);
 
 /// What is selected on a board: any number of cards, strokes and frames, or
 /// one link.
@@ -79,6 +106,31 @@ class BoardSelection {
     ]);
   }
 
+  /// Selects the stroke [id] alone and, with [board], the rest of its group.
+  /// Its bar shows: a stroke has no other way to be changed.
+  void onlyStroke(String id, [Board? board]) {
+    clear();
+    strokes.add(id);
+    bar = true;
+    if (board != null) expand(board);
+  }
+
+  /// Adds or takes out the stroke [id] and, with [board], the rest of its
+  /// group.
+  void toggleStroke(String id, [Board? board]) {
+    edge = null;
+    bar = true;
+    if (!strokes.contains(id)) {
+      strokes.add(id);
+      if (board != null) expand(board);
+    } else {
+      final gone = board?.withGroupMembers({id}) ?? {id};
+      cards.removeAll(gone);
+      strokes.removeAll(gone);
+      if (every.isEmpty) bar = false;
+    }
+  }
+
   void all(
     Iterable<String> ids, {
     Iterable<String> strokeIds = const [],
@@ -128,6 +180,46 @@ class BoardSelection {
   }
 }
 
+/// The box around the points of [stroke]; null when it has none.
+Rect? strokeBounds(BoardStroke stroke) {
+  if (stroke.points.isEmpty) return null;
+  var left = double.infinity, top = double.infinity;
+  var right = -double.infinity, bottom = -double.infinity;
+  for (final p in stroke.points) {
+    left = math.min(left, p.x.toDouble());
+    top = math.min(top, p.y.toDouble());
+    right = math.max(right, p.x.toDouble());
+    bottom = math.max(bottom, p.y.toDouble());
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
+}
+
+/// The topmost stroke of [board] whose line passes within [slack] board units
+/// (and half its own width) of [at]; null when there is none.
+String? strokeAt(Board board, Offset at, double slack) {
+  for (final stroke in board.strokes.reversed) {
+    final reach = stroke.width / 2 + slack;
+    final box = strokeBounds(stroke);
+    if (box == null || !box.inflate(reach).contains(at)) continue;
+    final points = [
+      for (final p in stroke.points) Offset(p.x.toDouble(), p.y.toDouble()),
+    ];
+    if (points.length == 1 && (points.single - at).distance <= reach) {
+      return stroke.id;
+    }
+    for (var i = 0; i + 1 < points.length; i++) {
+      final a = points[i], line = points[i + 1] - a;
+      final length = line.distanceSquared;
+      final t = length == 0
+          ? 0.0
+          : (((at.dx - a.dx) * line.dx + (at.dy - a.dy) * line.dy) / length)
+                .clamp(0.0, 1.0);
+      if ((a + line * t - at).distance <= reach) return stroke.id;
+    }
+  }
+  return null;
+}
+
 /// [board] without the cards [ids] and their links.
 Board removeCards(Board board, Set<String> ids) =>
     ids.fold(board, (next, id) => next.removeCard(id));
@@ -146,6 +238,17 @@ class BoardClip {
       for (final card in board.cards)
         if (ids.contains(card.id)) card,
     ];
+    final frames = [
+      for (final frame in board.frames)
+        if (ids.contains(frame.id)) frame,
+    ];
+    // Never empty: copied pen lines alone must still replace what the system
+    // clipboard held, or that older text would be pasted in their place.
+    final text = [
+      for (final c in cards) titleOf?.call(c.id) ?? c.text ?? c.id,
+      for (final f in frames)
+        if (f.title.isNotEmpty) f.title,
+    ].join('\n');
     return BoardClip._(
       cards,
       [
@@ -156,11 +259,12 @@ class BoardClip {
         for (final stroke in board.strokes)
           if (ids.contains(stroke.id)) stroke,
       ],
-      [
-        for (final frame in board.frames)
-          if (ids.contains(frame.id)) frame,
-      ],
-      cards.map((c) => titleOf?.call(c.id) ?? c.text ?? c.id).join('\n'),
+      frames,
+      text.isNotEmpty
+          ? text
+          : cards.isEmpty && frames.isEmpty
+          ? 'Drawing'
+          : 'Whiteboard selection',
     );
   }
 
@@ -172,8 +276,11 @@ class BoardClip {
   final List<BoardStroke> strokes;
   final List<BoardFrame> frames;
 
-  /// What goes to the system clipboard, for pasting outside a board.
+  /// What goes to the system clipboard, for pasting outside a board: the
+  /// titles of the cards and frames, or "Drawing" for pen lines alone.
   final String text;
+
+  bool get isEmpty => cards.isEmpty && strokes.isEmpty && frames.isEmpty;
 
   /// The top left corner and size of everything together.
   Rect get bounds => [
@@ -265,8 +372,13 @@ class BoardMarquee {
 
   Rect get rect => Rect.fromPoints(from, to);
 
+  /// The cards and pen strokes whose boxes the box touches, and [kept].
   Set<String> pick(Board board) => {
     ...kept,
+    for (final s in board.strokes)
+      if (strokeBounds(s) case final box?
+          when rect.inflate(0.5).overlaps(box.inflate(0.5)))
+        s.id,
     for (final c in board.cards)
       if (rect.overlaps(
         Rect.fromLTWH(
