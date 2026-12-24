@@ -1057,6 +1057,104 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Books and PDFs: a book becomes a page with its chapters', (
+    tester,
+  ) async {
+    final original = FilePickerPlatform.instance;
+    final file = _Book();
+    FilePickerPlatform.instance = _PicturePicker(file);
+    addTearDown(() => FilePickerPlatform.instance = original);
+    final home = await _mountToday(tester, const Size(400, 1400));
+    final storage = home.workspace.vault.storage as _GatedStorage;
+
+    // The book is read in an isolate, and the bar over it never settles.
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done(), isTrue);
+    }
+
+    bool shows(Finder finder) => finder.evaluate().isNotEmpty;
+
+    Future<void> openNew() async {
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(barIndex(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
+      await tester.pumpAndSettle();
+    }
+
+    home.workspace.enabledExtensions.value = <String>{};
+    // One that can take in the new pages.
+    home.workspace.index = VaultIndex(
+      notesByPath: {},
+      backlinksByTarget: {},
+    );
+    await tester.pumpAndSettle();
+    await openNew();
+    expect(find.text('Import book or PDF'), findsNothing);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    await home.workspace.setExtensionEnabled('books', true);
+    await tester.pumpAndSettle();
+
+    await openNew();
+    await tester.tap(find.text('Import book or PDF'));
+    await until(() => shows(find.byKey(const ValueKey('book-import-confirm'))));
+    expect(find.text('Import “The Made-up Book: a test”?'), findsOneWidget);
+    expect(find.text('2 pages in Notes with 1 picture.'), findsOneWidget);
+    // Nothing is written before the answer.
+    bool ofBook(String path) => path.contains('Made-up Book');
+    expect(storage._files.keys.where(ofBook), isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('book-import-confirm')));
+    // It opens the book's page.
+    await until(() => home.sourceController.text.contains('== Chapters'));
+    await tester.pumpAndSettle();
+    final paths = storage._files.keys.where(ofBook).toList()..sort();
+    expect(paths, hasLength(4));
+    expect(paths.first, startsWith('assets/books/'));
+    expect(paths.first, endsWith('.azw3'));
+    expect(paths[1], startsWith('notes/The Made-up Book'));
+    expect(paths[2], startsWith('notes/books/The Made-up Book'));
+    final book = await storage.readText(paths[1]);
+    expect(book, contains('kind: "book"'));
+    expect(book, contains('[Original AZW3]'));
+    final chapter = await storage.readText(paths[2]);
+    expect(chapter, contains('kind: "chapter"'));
+    expect(chapter, contains('#footnote[A note with _style_'));
+    expect(
+      storage._files.keys,
+      contains(matches(RegExp(r'^assets/books/book-\w+/picture-1\.png$'))),
+    );
+
+    // The same book again opens its page.
+    await until(
+      () => home.workspace.index?.notes.any((it) => it.kind == 'book') ?? false,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await openNew();
+    await tester.tap(find.text('Import book or PDF'));
+    await until(() => shows(find.textContaining('is in your notes already')));
+    expect(storage._files.keys.where(ofBook), hasLength(4));
+
+    // Copy protection and other files say so instead.
+    file.bytes = Uint8List.fromList(utf8.encode('Not a book'));
+    // The page may still load a picture, so nothing settles here.
+    await until(() => !shows(find.byType(SnackBar)));
+    await openNew();
+    await tester.tap(find.text('Import book or PDF'));
+    await until(() => shows(find.byType(SnackBar)));
+    expect(storage._files.keys.where(ofBook), hasLength(4));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Boards creates a whiteboard and keeps GitHub and Notes', (
     tester,
   ) async {
@@ -2491,4 +2589,25 @@ final class _Clippings extends PlatformFile {
   Future<Uint8List> readAsBytes() async => _bytes;
   @override
   Stream<Uint8List> readAsByteStream() => Stream.value(_bytes);
+}
+
+/// Made-up text, written with pandoc and Calibre.
+final class _Book extends PlatformFile {
+  Uint8List bytes = File(
+    'packages/anthorum_core/test/fixtures/books/made-up.azw3',
+  ).readAsBytesSync();
+  @override
+  String get name => 'made-up.azw3';
+  @override
+  Uri get uri => Uri.parse('content://documents/made-up');
+  @override
+  XFile get xFile => XFile.fromData(bytes, name: name);
+  @override
+  int lengthSync() => bytes.length;
+  @override
+  Future<int> length() async => bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
 }
