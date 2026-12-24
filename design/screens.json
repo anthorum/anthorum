@@ -1520,7 +1520,7 @@
     }
   },
   "baseline": {
-    "covered": 195,
+    "covered": 201,
     "manual": 14,
     "drift": 259,
     "hashes": {
