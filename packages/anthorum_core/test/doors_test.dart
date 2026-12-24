@@ -232,6 +232,12 @@ final List<Feature> features = [
     noMcp: 'the shared format; its two commands come with RC.89',
   ),
   _feature(
+    'disk space',
+    files: ['disk_space.dart'],
+    cli: 'disk-space',
+    noMcp: 'it reads folders outside the vault; agents run the command',
+  ),
+  _feature(
     'tests reached by a change',
     files: ['test_reach.dart'],
     cli: 'explore',
