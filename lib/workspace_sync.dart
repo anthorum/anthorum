@@ -897,11 +897,16 @@ extension _WorkspaceSync on WorkspaceController {
     // paired device for a tagged record, else Nextcloud, else (an untagged
     // record on a vault that syncs only with devices) its one paired device.
     final cloudReady = cloud?.isReady ?? false;
-    final config = conflict.peerId != null
+    var config = conflict.peerId != null
         ? await peerConfigFor?.call(conflict.peerId)
         : cloudReady
         ? cloud
         : await peerConfigFor?.call(null);
+    // The paired device is off, but Nextcloud reaches both: settle it there.
+    // The engine first compares Nextcloud's copy with the one the person saw
+    // and asks again when it is another text. The device keeps its own copy,
+    // and the next sync with it asks if the two still differ.
+    if (config == null && cloudReady) config = cloud;
     if (opened == null || config == null || !config.isReady) {
       // Never refuse silently — the norm this codebase states at
       // SyncDashboardScreen._run, and the reason a bulk resolve could report

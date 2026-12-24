@@ -298,7 +298,9 @@ extension _SyncConflicts on NextcloudSync {
   }
 
   /// Whether the live remote disagrees with what the record was written from.
+  /// A record from another remote always does: its etag says nothing here.
   bool _conflictRemoteMoved(SyncConflict conflict, _RemoteFile? current) =>
+      conflict.peerId != config.pendingKey ||
       conflict.remoteExists != (current != null) ||
       conflict.remoteEtag != null &&
           NextcloudSync._normEtag(current?.etag) !=

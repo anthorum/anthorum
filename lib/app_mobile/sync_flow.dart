@@ -313,14 +313,22 @@ extension _SyncFlow on _HomeScreenState {
     );
     if (decision != null) {
       try {
-        await workspace.resolveConflict(
+        final resolved = await workspace.resolveConflict(
           conflict,
           decision.resolution,
           mergedText: decision.text,
           shown: remoteBytes,
         );
+        // The card with the reason is at the top of the page, out of sight
+        // from the row that was tapped.
+        if (!resolved && mounted) {
+          showSnack(context, workspace.syncError ?? 'Conflict not resolved.');
+        }
       } catch (error) {
-        if (mounted) _rebuild(() => syncError = friendlySyncError(error));
+        if (mounted) {
+          _rebuild(() => syncError = friendlySyncError(error));
+          showSnack(context, friendlySyncError(error));
+        }
       }
     }
   }

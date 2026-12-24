@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- A sync conflict with a paired device that is switched off can be settled: through Nextcloud, when this device uses it. Before, "Keep both" did nothing until the other device was on, and the reason stood at the top of the page, out of sight. When a conflict can't be settled, the reason now shows right away.
+
 ## 0.50.0+236
 
 In short: safer sync between your devices with a page that shows what it does, books and PDFs as pages, a much bigger whiteboard, flashcards, habits, your year in numbers, articles saved from the web, and your calendar in Google and Outlook. Update every device: sync in 0.49.1 and older could lose text when two devices changed the same note.
