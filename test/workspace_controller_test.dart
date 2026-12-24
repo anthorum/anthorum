@@ -3741,6 +3741,90 @@ void main() {
     expect(await loadSyncConflicts(controller.vault!), isEmpty);
   });
 
+  for (final sameText in [true, false]) {
+    test('a conflict with a device that is off is settled through Nextcloud'
+        '${sameText ? '' : ', after showing its other text'}', () async {
+      final root = await Directory.systemTemp.createTemp('peer-off-');
+      addTearDown(() => deleteTempDir(root));
+      const path = 'notes/a.typ';
+      Future<(Vault, int)> served(String name, String text) async {
+        final vault = Vault(await Directory('${root.path}/$name').create());
+        await vault.ensureCreated();
+        await vault.storage.writeText(path, text);
+        final server = VaultDavServer(
+          storage: vault.storage,
+          password: 'secret',
+          generation: vault.writeGeneration,
+        );
+        final port = await server.start();
+        addTearDown(server.close);
+        return (vault, port);
+      }
+
+      final (peer, peerPort) = await served('peer', 'Remote prose\n');
+      final serverText = sameText ? 'Remote prose\n' : 'Newer prose\n';
+      final (server, serverPort) = await served('server', serverText);
+      NextcloudConfig at(int port, {String? peerId}) => NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+        username: 'me',
+        password: 'secret',
+        remoteFolder: '',
+        kind: peerId == null ? 'webdav' : 'peer',
+        peerId: peerId,
+      );
+
+      final storage = _MemoryStorage();
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: _FakeInspector(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
+        storage: storage,
+      );
+      await _waitUntil(() => controller.index != null);
+      await storage.writeText(path, 'Local prose\n');
+      Future<T> real<T>(Future<T> Function() body) =>
+          HttpOverrides.runWithHttpOverrides(body, _RealHttp());
+      const peerId = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
+      await real(
+        () => NextcloudSync(
+          at(peerPort, peerId: peerId),
+        ).sync(controller.vault!),
+      );
+      controller.cloud = at(serverPort);
+      controller.peerConfigFor = (_) async => null;
+
+      Future<bool> keepBoth() async {
+        final conflict = (await loadSyncConflicts(controller.vault!)).single;
+        final shown = await storage.readText(conflict.remoteSnapshot!);
+        return real(
+          () => controller.resolveConflict(
+            conflict,
+            SyncConflictResolution.merge,
+            mergedText: 'Local prose\n$shown',
+            shown: utf8.encode(shown),
+            reindex: false,
+          ),
+        );
+      }
+
+      if (!sameText) {
+        // Nobody has seen the server's text yet: nothing is written.
+        expect(await keepBoth(), isFalse);
+        expect(await server.storage.readText(path), serverText);
+        expect(await storage.readText(path), 'Local prose\n');
+      }
+      expect(await keepBoth(), isTrue, reason: controller.syncError);
+      expect(await server.storage.readText(path), 'Local prose\n$serverText');
+      expect(await storage.readText(path), 'Local prose\n$serverText');
+      expect(await loadSyncConflicts(controller.vault!), isEmpty);
+      expect(await peer.storage.readText(path), 'Remote prose\n');
+    });
+  }
+
   test('a resolve refuses while another owner holds the vault lock', () async {
     // The resolve is the one operation that deliberately overwrites a side of a
     // disagreement, and it was the only vault write that took no lock at all.
