@@ -1,5 +1,9 @@
 # TyLog for Typst
 
+> The package has a new name on Typst Universe: [`anthorum`](../anthorum/README.md).
+> This folder is the copy that Anthorum puts into each vault, where notes keep
+> their `tylog.` form.
+
 TyLog `0.3.0` emits the stable metadata labels used by the TyLog Flutter app
 and repository CLI. It is deliberately small: `note`, `ref-note`, `tag`,
 `date-ref`, `attachment`, `passage` and `task` provide semantics; `document` and the

@@ -66,7 +66,8 @@ Order until 10 January (campus closed until the 4th, remote only): G1 and G11, w
 | Mac background jobs used `org.tylog.*` | switched to `org.anthorum.*` 16 Dec |
 | Nextcloud shows "no server" on the phone again | open, sync thread |
 | Mac app crashes after a Nextcloud sync; Linux freezes at sync end | open |
-| GitHub repo still named TypstSeq; sibling repos; `@preview/anthorum` and vault rewrite | open, needs owner yes |
+| `@preview/anthorum` and `anthorum-diagram` on Typst Universe | ready 24 Dec, waiting for the Universe review (RN.2, TV.3) |
+| GitHub repo still named TypstSeq; sibling repos; vault rewrite | open, needs owner yes; the vault rewrite only after testing |
 
 ## Publications (article series, added 2026-12-21, parked)
 

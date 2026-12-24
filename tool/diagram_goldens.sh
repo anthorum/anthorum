@@ -1,5 +1,5 @@
 #!/bin/bash
-# W64.51: render typst/packages/tylog-diagram/*/tests/*.typ to PNG and compare sha256 with
+# W64.51: render typst/packages/anthorum-diagram/*/tests/*.typ to PNG and compare sha256 with
 # tool/diagram_goldens.sha256. --update rewrites the file. PNGs are not committed.
 # Typst's embedded fonts only (--ignore-system-fonts), so hashes do not depend on the machine.
 set -u
@@ -8,7 +8,7 @@ gold=tool/diagram_goldens.sha256
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 rc=0
-for t in typst/packages/tylog-diagram/*/tests/*.typ; do
+for t in typst/packages/anthorum-diagram/*/tests/*.typ; do
   n=$(basename "$(dirname "$(dirname "$t")")")-$(basename "$t" .typ)
   typst compile --root . --ignore-system-fonts --ppi 40 "$t" "$out/$n-{p}.png" || { echo "FAIL: $t"; rc=1; }
 done

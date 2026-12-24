@@ -253,7 +253,17 @@ QueriedMetadata decodeAnthorumMetadataRecords(
   Iterable<TypstMetadataRecord> records, {
   String path = '',
 }) {
-  records = records.toList();
+  // `@preview/anthorum` labels its records `<anthorum-…>`; the vault's own
+  // helper keeps `<tylog-…>`. Both carry the same Format v1 values.
+  records = [
+    for (final record in records)
+      record.label.startsWith('<anthorum-')
+          ? TypstMetadataRecord(
+              label: record.label.replaceFirst('<anthorum-', '<tylog-'),
+              value: record.value,
+            )
+          : record,
+  ];
   final problems = <PkmsProblem>[];
   for (final record in records) {
     final entity = const {
