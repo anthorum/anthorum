@@ -421,7 +421,9 @@ List<({String key, String label, int count})> familySurnames(FamilyTreeData data
   final keys = {for (final word in now.values) familySurnameKey(word)};
   for (final p in data.people) {
     // One form for each surname of a person: the one in the title first.
-    final own = <String, String>{if (now[p.id] case final word?) familySurnameKey(word): word};
+    final own = <String, String>{};
+    final word = now[p.id];
+    if (word != null) own[familySurnameKey(word)] = word;
     for (final name in data.names[p.id] ?? const <FamilyName>[]) {
       final words = _nameWords(name.name);
       if (words.length < 2) continue;
