@@ -947,6 +947,78 @@ double _placeByYear(
   double crossSize,
   double mainGap,
 ) {
+  final (:members, :parentGroups, :year) = _coupleYears(ids, unions, generation, years);
+  final groups = members.keys.toList()..sort();
+
+  final perYear = (mainSize + mainGap) / 25;
+  final first = year.values.reduce((a, b) => a < b ? a : b);
+  final order = [...groups]
+    ..sort((a, b) {
+      final c = generation[a]!.compareTo(generation[b]!);
+      if (c != 0) return c;
+      final d = year[a]!.compareTo(year[b]!);
+      return d != 0 ? d : a.compareTo(b);
+    });
+  final placed = <(double, double, double)>[]; // cross lo, cross hi, main
+  final groupMain = <String, double>{};
+  for (final g in order) {
+    var m = 32 + (year[g]! - first) * perYear;
+    for (final p in parentGroups[g]!) {
+      final after = groupMain[p]! + mainSize + mainGap / 2;
+      if (after > m) m = after;
+    }
+    final lo = members[g]!.map((id) => cross[id]!).reduce((a, b) => a < b ? a : b);
+    final hi = members[g]!.map((id) => cross[id]! + crossSize).reduce((a, b) => a > b ? a : b);
+    // Walk past any placed card this couple would cover.
+    for (var moved = true; moved;) {
+      moved = false;
+      for (final (plo, phi, pm) in placed) {
+        if (plo < hi && lo < phi && pm < m + mainSize && m < pm + mainSize) {
+          m = pm + mainSize + 16;
+          moved = true;
+        }
+      }
+    }
+    m = m.roundToDouble();
+    groupMain[g] = m;
+    for (final id in members[g]!) {
+      main[id] = m;
+      placed.add((cross[id]!, cross[id]! + crossSize, m));
+    }
+  }
+  return first;
+}
+
+/// The birth year Years places each person at: the mean of the known years of
+/// a couple (partners of one generation), else a guess from parents (+25),
+/// children (-25), the generation or a neighbouring one. With no year in the
+/// whole tree it is 25 per generation, counted from 0.
+Map<String, double> familyYearGuesses(
+  List<FamilyPerson> people, {
+  FamilyExtras extras = const FamilyExtras(),
+  Map<String, int> bornYears = const {},
+}) {
+  final ids = {for (final p in people) p.id}.toList()..sort();
+  final couples = _coupleYears(
+    ids,
+    familyUnions(people, extras: extras),
+    familyGenerations(people, extras: extras),
+    bornYears,
+  );
+  return {
+    for (final g in couples.members.entries)
+      for (final id in g.value) id: couples.year[g.key]!,
+  };
+}
+
+/// Couples of one generation (keyed by their first id), the couples above each
+/// and a year for every couple: see [familyYearGuesses].
+({Map<String, List<String>> members, Map<String, Set<String>> parentGroups, Map<String, double> year}) _coupleYears(
+  List<String> ids,
+  List<FamilyUnion> unions,
+  Map<String, int> generation,
+  Map<String, int> years,
+) {
   // Couples: partners of one generation.
   final root = {for (final id in ids) id: id};
   String find(String x) {
@@ -1024,44 +1096,7 @@ double _placeByYear(
       year[g] = gen * 25.0;
     }
   }
-
-  final perYear = (mainSize + mainGap) / 25;
-  final first = year.values.reduce((a, b) => a < b ? a : b);
-  final order = [...groups]
-    ..sort((a, b) {
-      final c = generation[a]!.compareTo(generation[b]!);
-      if (c != 0) return c;
-      final d = year[a]!.compareTo(year[b]!);
-      return d != 0 ? d : a.compareTo(b);
-    });
-  final placed = <(double, double, double)>[]; // cross lo, cross hi, main
-  final groupMain = <String, double>{};
-  for (final g in order) {
-    var m = 32 + (year[g]! - first) * perYear;
-    for (final p in parentGroups[g]!) {
-      final after = groupMain[p]! + mainSize + mainGap / 2;
-      if (after > m) m = after;
-    }
-    final lo = members[g]!.map((id) => cross[id]!).reduce((a, b) => a < b ? a : b);
-    final hi = members[g]!.map((id) => cross[id]! + crossSize).reduce((a, b) => a > b ? a : b);
-    // Walk past any placed card this couple would cover.
-    for (var moved = true; moved;) {
-      moved = false;
-      for (final (plo, phi, pm) in placed) {
-        if (plo < hi && lo < phi && pm < m + mainSize && m < pm + mainSize) {
-          m = pm + mainSize + 16;
-          moved = true;
-        }
-      }
-    }
-    m = m.roundToDouble();
-    groupMain[g] = m;
-    for (final id in members[g]!) {
-      main[id] = m;
-      placed.add((cross[id]!, cross[id]! + crossSize, m));
-    }
-  }
-  return first;
+  return (members: members, parentGroups: parentGroups, year: year);
 }
 
 /// A short label for a partnership line: `m. 1998`, `div. 2015`,
