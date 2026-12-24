@@ -4388,6 +4388,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `G7` ID.44 Highlights: Kindle clippings and reader exports become a book page with the marked passages. done-when: a test imports a made-up `My Clippings.txt` into one page per book. files: new `packages/anthorum_core/lib/src/highlights_import.dart`, `lib/reading_log.dart` (owner 2026-12-24: "lets do all 10"; vault note 20261224-new-extensions-for-the-market)
 - [ ] `G7` ID.45 Makers: a "Maker notebook" pack (project page, parts list, pin table, wiring) first; later an Arduino library that sends readings to a small worker, which writes records with a chart (with LAN.4). done-when: the pack is listed in the market; the library part gets its own task when the feeds worker (ID.43) is in. files: market `packs/maker-notebook/` (owner 2026-12-24: "lets do all 10"; vault note 20261224-new-extensions-for-the-market)
 - [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
+- [ ] `idea` ID.47 Books and documents as pages: import EPUB, FB2, MOBI, PDF and similar files into native Typst pages that reflow cleanly, then work with them like other documents (highlights, notes, links, search). An imported book and its highlights (ID.44) end up on the same page (owner 2026-12-24)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
