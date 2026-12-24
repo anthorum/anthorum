@@ -1,0 +1,46 @@
+# Compiles the Arduino library for real boards and runs Arduino's own
+# checker on it. Only when the library changes; not part of `test`.
+name: arduino
+on:
+  pull_request:
+    paths: ['arduino/**', '.github/workflows/arduino.yml']
+  push:
+    branches: [main]
+    paths: ['arduino/**', '.github/workflows/arduino.yml']
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/arduino-lint-action@v2
+        with:
+          path: arduino/AnthorumLog
+          library-manager: submit
+          compliance: strict
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fqbn: esp32:esp32:esp32
+            platform: esp32:esp32
+            index: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+          - fqbn: esp8266:esp8266:generic
+            platform: esp8266:esp8266
+            index: https://arduino.esp8266.com/stable/package_esp8266com_index.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: ${{ matrix.fqbn }}
+          platforms: |
+            - name: ${{ matrix.platform }}
+              source-url: ${{ matrix.index }}
+          libraries: |
+            - source-path: arduino/AnthorumLog
+          sketch-paths: |
+            - arduino/AnthorumLog/examples
+          enable-deltas-report: false
