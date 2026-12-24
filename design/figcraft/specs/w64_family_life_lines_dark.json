@@ -1,0 +1,557 @@
+{
+ "name": "Family tree life lines · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/family_life_lines.dart + lib/widgets/family_tree_view.dart",
+ "slot": 147,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Reed Ann family tree",
+   "actions": [
+    "add",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Family toolbar",
+   "h": "tap",
+   "w": "fill",
+   "cross": "center",
+   "gap": 0,
+   "pad": [
+    0,
+    "s8"
+   ],
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "view_timeline"
+    },
+    {
+     "t": "iconbtn",
+     "v": "home"
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_list"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Life lines",
+   "bg": "surface",
+   "h": 664,
+   "clip": true,
+   "c": [
+    {
+     "t": "text",
+     "v": "Fit",
+     "style": "labelLarge",
+     "color": "primary",
+     "abs": [
+      304,
+      14
+     ]
+    },
+    {
+     "t": "text",
+     "v": "1950",
+     "style": "labelSmall",
+     "color": "onSurfaceVariant",
+     "abs": [
+      178,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Year line",
+     "w": 1,
+     "h": 592,
+     "bg": "outlineVariant",
+     "abs": [
+      174,
+      72
+     ]
+    },
+    {
+     "t": "text",
+     "v": "2000",
+     "style": "labelSmall",
+     "color": "onSurfaceVariant",
+     "abs": [
+      294,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Year line",
+     "w": 1,
+     "h": 592,
+     "bg": "outlineVariant",
+     "abs": [
+      290,
+      72
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart May",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      87
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Hart May",
+     "w": 181,
+     "h": 32,
+     "radius": "small",
+     "bg": "primaryContainer",
+     "abs": [
+      130,
+      81
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart May",
+     "style": "labelMedium",
+     "color": "onPrimaryContainer",
+     "w": 165,
+     "maxLines": 1,
+     "abs": [
+      138,
+      89
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Rose",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      135
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Hart Rose",
+     "w": 162,
+     "h": 32,
+     "radius": "small",
+     "bg": "primaryContainer",
+     "abs": [
+      188,
+      129
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Rose",
+     "style": "labelMedium",
+     "color": "onPrimaryContainer",
+     "w": 146,
+     "maxLines": 1,
+     "abs": [
+      196,
+      137
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Bob",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      183
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Hart Bob",
+     "w": 167,
+     "h": 32,
+     "radius": "small",
+     "bg": "primaryContainer",
+     "abs": [
+      184,
+      177
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Bob",
+     "style": "labelMedium",
+     "color": "onPrimaryContainer",
+     "w": 151,
+     "maxLines": 1,
+     "abs": [
+      192,
+      185
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed Ann",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      231
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Reed Ann",
+     "w": 50,
+     "h": 32,
+     "radius": "small",
+     "bg": "secondaryContainer",
+     "abs": [
+      249,
+      225
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Vale Ann",
+     "style": "labelMedium",
+     "color": "onSecondaryContainer",
+     "w": 34,
+     "maxLines": 1,
+     "abs": [
+      257,
+      233
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Reed Ann",
+     "w": 51,
+     "h": 32,
+     "radius": "small",
+     "bg": "tertiaryContainer",
+     "abs": [
+      300,
+      225
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed Ann",
+     "style": "labelMedium",
+     "color": "onTertiaryContainer",
+     "w": 35,
+     "maxLines": 1,
+     "abs": [
+      308,
+      233
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed Tom",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      279
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Reed Tom",
+     "w": 107,
+     "h": 32,
+     "radius": "small",
+     "bg": "tertiaryContainer",
+     "abs": [
+      244,
+      273
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed Tom",
+     "style": "labelMedium",
+     "color": "onTertiaryContainer",
+     "w": 91,
+     "maxLines": 1,
+     "abs": [
+      252,
+      281
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Sam",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      327
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Hart Sam",
+     "w": 88,
+     "h": 32,
+     "radius": "small",
+     "bg": "primaryContainer",
+     "abs": [
+      263,
+      321
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Sam",
+     "style": "labelMedium",
+     "color": "onPrimaryContainer",
+     "w": 72,
+     "maxLines": 1,
+     "abs": [
+      271,
+      329
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Paul",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      375
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Hart Paul",
+     "w": 155,
+     "h": 32,
+     "radius": "small",
+     "bg": "primaryContainer",
+     "abs": [
+      195,
+      369
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Paul",
+     "style": "labelMedium",
+     "color": "onPrimaryContainer",
+     "w": 139,
+     "maxLines": 1,
+     "abs": [
+      203,
+      377
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Iris",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      423
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Hart Iris",
+     "w": 151,
+     "h": 32,
+     "radius": "small",
+     "bg": "primaryContainer",
+     "abs": [
+      200,
+      417
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Iris",
+     "style": "labelMedium",
+     "color": "onPrimaryContainer",
+     "w": 135,
+     "maxLines": 1,
+     "abs": [
+      208,
+      425
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Gus",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      471
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Hart Gus",
+     "w": 81,
+     "h": 32,
+     "radius": "small",
+     "bg": "primaryContainer",
+     "abs": [
+      270,
+      465
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Hart Gus",
+     "style": "labelMedium",
+     "color": "onPrimaryContainer",
+     "w": 65,
+     "maxLines": 1,
+     "abs": [
+      278,
+      473
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed John",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      519
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Reed John",
+     "w": 176,
+     "h": 32,
+     "radius": "small",
+     "bg": "tertiaryContainer",
+     "abs": [
+      174,
+      513
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed John",
+     "style": "labelMedium",
+     "color": "onTertiaryContainer",
+     "w": 160,
+     "maxLines": 1,
+     "abs": [
+      182,
+      521
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed Jane",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      567
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Reed Jane",
+     "w": 172,
+     "h": 32,
+     "radius": "small",
+     "bg": "tertiaryContainer",
+     "abs": [
+      179,
+      561
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed Jane",
+     "style": "labelMedium",
+     "color": "onTertiaryContainer",
+     "w": 156,
+     "maxLines": 1,
+     "abs": [
+      187,
+      569
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Moss Max",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "abs": [
+      16,
+      615
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Life Moss Max",
+     "w": 100,
+     "h": 32,
+     "radius": "small",
+     "bg": "surfaceContainerHighest",
+     "abs": [
+      251,
+      609
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Moss Max",
+     "style": "labelMedium",
+     "color": "onSurface",
+     "w": 84,
+     "maxLines": 1,
+     "abs": [
+      259,
+      617
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Today",
+     "w": 2,
+     "h": 592,
+     "bg": "primary",
+     "abs": [
+      351,
+      72
+     ]
+    }
+   ]
+  }
+ ]
+}

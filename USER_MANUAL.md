@@ -63,6 +63,25 @@ Settings > Extensions lists everything installed in one place: the extensions as
 
 The tutorial shows what Anthorum can do: ten short lessons, with something to try in each, and a small made-up garden project. Open it from the first start (**Start with the tutorial**) or from More > Vaults > **Open the tutorial**. Its dates are set around the day you open it for the first time. It is a vault of its own in app storage: nothing you do there changes your notes. More > Vaults takes you back to yours. To start the tutorial again, delete it there (⋮ > Delete permanently…) and open it once more.
 
+## Family tree
+
+Switch on the extension Family tree, open a person and choose Family tree in the menu. **Layout** in the row above the tree puts the oldest at the top or on the left, places people **By birth year** with a year ruler and dotted lines, or shows **Life lines**: one bar per life, with marriages, divorces, births and adoptions at their years. The table shows everyone in rows. **Filters** fades people by side, surname, unsure and birth year, and hides dates, birth names or symbols under "On the cards". Hold a card (tap in Life lines) for Focus here and "How are we related?".
+
+What a person's page can say:
+
+| Property | Write | Example |
+|---|---|---|
+| `parents` | links to the birth parents | `[[Vera]], [[Oskar]]` |
+| `adoptive_parents` | links, with the year | `[[Paul]] adopted 1993` |
+| `partners` | every partner, with status and years | `[[Ivan]] married 1980, divorced 1987` |
+| `names` | every name, with the reason and the year | `Nora Lind, born`; `Nora Moss, married 1980` |
+| `sex` | `male` or `female` | `female` |
+| `born`, `died` | a date or a year | `1958` |
+
+The page's title is the name in use today. In `names` the reason can be `born`, `married`, `adopted`, `changed`, `spelled` or `also known as`. Use `spelled` for one name in other letters, as passports write it (`Dina Beliak, spelled 2014`): it is not a new name, and the Surname filter puts Беляк, Belyak and Beliak together. Half-brothers and half-sisters need nothing special: give each child their own two parents.
+
+Symbols: square = man, circle = woman, diamond = not given, `*` born, `†` died, two joined rings = married, with a stroke = divorced, apart = partners, square brackets and a dashed line = adopted.
+
 ## Workspace
 
 Anthorum opens on the Journal: today's page is at the top, ready to write, and the older days follow below it, newest first. Tap a day's arrow to read it there, or its title to open its page. Under today's page a row of buttons opens what there is for the day: Agenda, Reading, Incoming and the pages that link to it.

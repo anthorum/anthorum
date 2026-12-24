@@ -210,6 +210,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "RN.4",
+  text: "Note format upgrades that the app runs by itself, with a backup and a way back, for the next change of the...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -235,7 +243,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "6"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
 )
 
 #tylog.task(
@@ -326,7 +334,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "59"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "60"),
 )
 
 #tylog.task(
@@ -605,6 +613,41 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.83",
   text: "Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a...",
   status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.8",
+  text: "A person's names over time",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.9",
+  text: "Cards show birth name, dates and the standard symbols, each can be hidden",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.10",
+  text: "Year lines through the tree",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.11",
+  text: "Life lines",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.12",
+  text: "Frames, manual and a phone check of FV.8 to FV.11 on the real tree",
+  status: "todo",
   tags: ("g2",),
 )
 
@@ -1864,6 +1907,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.34.3",
   text: "Phone",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RN.3",
+  text: "Sibling repositories get the new name (tylog-pack-pt-pt is MV.1, the app's repository is MV.3)",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),

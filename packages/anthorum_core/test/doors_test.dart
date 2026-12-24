@@ -302,7 +302,9 @@ final List<Feature> features = [
   _feature(
     'family tree',
     files: [
+      'diagram/family_cards.dart',
       'diagram/family_layout.dart',
+      'diagram/family_life_lines.dart',
       'diagram/family_notes.dart',
       'diagram/family_pack.dart',
       'diagram/family_table.dart',

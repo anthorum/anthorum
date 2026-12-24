@@ -3575,6 +3575,14 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 - [x] FV.6 (P30) the whole tree opens too small to read, in the top third of the screen: open on Focus for the person instead. Done: opens focused on its own person at zoom 0.7 or more when the fitted tree would be smaller; a saved readable zoom is kept
 - [ ] `later` FV.7 (P30) the Surname filter lists words that are not surnames (Муж, Андрей, Анна, Галина)
 
+Owner, 2026-12-24: the tree has no birth name, no later names (marriage, second marriage, adoption), no standard symbols; wants year lines like a DAW ruler, dates on cards on or off, and the Gantt reused if possible. Research: [2026-12-24-family-names-and-time.md](../research/2026-12-24-family-names-and-time.md). Not in 0.49.0.
+
+- [x] `G2` FV.8 A person's names over time: page property `names`, each with a reason (birth, married, adopted, changed, also known as) and a year; `sex`; the year of an adoption in `adoptive_parents`; done-when: `familyOf` returns them and a shared tree hides them for living people like `born`; files: packages/anthorum_core/lib/src/diagram/family_notes.dart, packages/anthorum_core/lib/src/diagram/family_pack.dart, packages/anthorum_core/lib/src/share.dart
+- [x] `G2` FV.9 Cards show birth name, dates and the standard symbols, each can be hidden; an adopted person's card has brackets, a couple's line the married or divorced sign; done-when: three switches change the cards on screen and in print; files: lib/widgets/whiteboard.dart, lib/widgets/family_tree_view.dart
+- [x] `G2` FV.10 Year lines through the tree: dotted, across or down with the tree's direction, with a year ruler that stays on screen and thins out with the zoom; done-when: Years shows them in both directions; files: lib/widgets/whiteboard.dart, lib/widgets/family_year_ruler.dart
+- [x] `G2` FV.11 Life lines: the family as a Gantt, one bar per life whose name changes where the person's name changed, with marriages, divorces, births and adoptions at their exact years; done-when: the toolbar opens it, it follows focus and filters, a tap opens the person; files: lib/widgets/family_life_lines.dart, packages/anthorum_core/lib/src/diagram/family_life_lines.dart
+- [ ] `G2` FV.12 A phone check of FV.8 to FV.11 on the real tree (frames and manual are done); done-when: checked on the P30; files: docs/plans/2026-12-24-family-names-and-time.md
+
 ## News desk extension (2026-12-14)
 
 Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [docs/modules/workers/news-desk.md](../modules/workers/news-desk.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
@@ -4132,7 +4140,8 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [x] `G8` FS.1 A simple first start: one page with "Start writing" and "I already use Anthorum", no question about vaults, folders or extensions (owner 2026-12-23; replaces the purpose picker CX.6 and the first-start folder sheet AF.6; `lib/widgets/start_page.dart`)
 - [ ] `G8` GP.2 Automatic error reports from testers: the test version asks once on first launch, then collects as much as it can by itself: crashes, errors, freezes, the last screens and buttons, failed syncs, slow starts and screens, app and phone details, and the vault's size as numbers. Never notes, typed text, file names or secrets. A short tester code in Settings tells whose report it is. No Telegram features (owner 2026-12-23, planned for the same day; part of GP.1; the app already keeps a local error log, W62.I4a)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
-- [ ] `G8` RN.1 rename leftovers: sibling repositories and the vault rewrite (the app's repository is MV.3; needs the owner's yes; the vault rewrite only after testing, maybe in 2027, owner 2026-12-24)
+- [ ] `G8` RN.1 Vault notes say `anthorum.` instead of `tylog.`: 0.49.1 reads both, new vaults and files use the new name, `anthorum rename-helper` converts a vault with a backup (owner 2026-12-24: before other people use the app). Done when 0.49.1 is on the Mac and the phone, the owner's vault is converted and both devices show the same notes
+- [ ] `G8` RN.3 Sibling repositories get the new name (`tylog-pack-pt-pt` is MV.1, the app's repository is MV.3)
 - [ ] `G8` RN.2 `@preview/anthorum` on Typst Universe, so the new name can be shared: source `typst/anthorum`, done when typst/packages has merged it (owner 2026-12-24)
 
 ## App files never ask in sync (AC) (2026-12-22)
@@ -4347,6 +4356,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.32 Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed: long page titles are cut to a few letters on a phone; "Create person Sam" is listed above the existing Sam Reed; a finished task still shows its date in red; a search result can show table code; the shared PDF has the file's name instead of the page's title; callouts show `*Note*` with its stars while editing. The command line still says "Typst metadata query failed" for a page with a citation; the app no longer does. Enter after a task, with the new task left empty, puts two red errors in Problems. Fixed 2026-12-24 (PR 439 and the one after it).
 - [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
 - [ ] `idea` ID.31 Disk space: find duplicate files too; needs the content of large files of the same size to be read (left out of RC.90)
+- [ ] `idea` RN.4 Note format upgrades that the app runs by itself, with a backup and a way back, for the next change of the format in other people's vaults (the 2026-12-24 conversion is run once by hand; its core, `renameVaultHelper`, can be the first step)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

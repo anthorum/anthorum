@@ -16,6 +16,8 @@ void main() {
       'partners',
       'born',
       'died',
+      'names',
+      'sex',
     ]);
   });
 
@@ -80,6 +82,8 @@ void main() {
       'partners',
       'born',
       'died',
+      'names',
+      'sex',
     ]);
   });
 
