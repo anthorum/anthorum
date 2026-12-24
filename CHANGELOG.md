@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
+
 ## 0.49.1+235
 
 ### Added

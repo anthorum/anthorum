@@ -1,0 +1,88 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum/web_article.dart' show WebPage;
+import 'package:anthorum/web_clip_server.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const addOn = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+  late WebClipServer server;
+  final pages = <(WebPage, String)>[];
+  setUp(() async {
+    pages.clear();
+    server = await WebClipServer.start((page, title) async {
+      if (page.html.isEmpty) throw StateError('no article text was found');
+      pages.add((page, title));
+      return (status: 'saved', title: title);
+    }, port: 0);
+  });
+  tearDown(() => server.close());
+
+  Future<(int, Object?)> send(
+    Object? body, {
+    String? origin = addOn,
+    String? host,
+    String path = '/page',
+    String method = 'POST',
+  }) async {
+    final client = HttpClient();
+    final request = await client.open(method, '127.0.0.1', server.port, path);
+    if (origin != null) request.headers.set('origin', origin);
+    if (host != null) request.headers.set('host', host);
+    if (method == 'POST') request.write(jsonEncode(body));
+    final response = await request.close();
+    final text = await utf8.decodeStream(response);
+    client.close();
+    return (response.statusCode, text.isEmpty ? null : jsonDecode(text));
+  }
+
+  const page = {
+    'url': 'https://example.org/moss',
+    'title': 'Moss',
+    'html': '<p>Moss needs no soil.</p>',
+  };
+
+  test('takes the open page from an add-on', () async {
+    final (status, body) = await send(page);
+    expect(status, 200);
+    expect(body, {'status': 'saved', 'title': 'Moss'});
+    expect(pages.single.$1.url, 'https://example.org/moss');
+    expect(pages.single.$1.html, contains('Moss needs no soil.'));
+    expect((await send(page, origin: 'moz-extension://0a1b2c3d-0000')).$1, 200);
+    expect((await send(null, method: 'OPTIONS')).$1, 204);
+  });
+
+  test('refuses web sites, other names and other requests', () async {
+    expect((await send(page, origin: 'https://example.org')).$1, 403);
+    expect((await send(page, origin: null)).$1, 403);
+    expect((await send(page, origin: 'null')).$1, 403);
+    expect((await send(page, host: 'example.org:${server.port}')).$1, 403);
+    expect((await send(null, method: 'GET')).$1, 405);
+    expect((await send(page, path: '/notes')).$1, 404);
+    expect((await send({...page, 'url': 'file:///etc/hosts'})).$1, 400);
+    expect((await send(['x'])).$1, 400);
+    expect(pages, isEmpty);
+  });
+
+  test('says why a page was not saved', () async {
+    final (status, body) = await send({...page, 'html': ''});
+    expect(status, 422);
+    expect((body! as Map)['error'], contains('no article text was found'));
+  });
+
+  test('the add-on in browser/ knows this address and asks for no more', () {
+    final manifest =
+        jsonDecode(File('browser/manifest.json').readAsStringSync()) as Map;
+    expect(
+      File('browser/background.js').readAsStringSync(),
+      contains("'http://127.0.0.1:$kWebClipPort/page'"),
+    );
+    expect(
+      manifest['content_security_policy'].toString(),
+      contains('$kWebClipPort'),
+    );
+    expect(manifest['permissions'], ['activeTab', 'scripting']);
+    expect(manifest['host_permissions'], ['http://127.0.0.1/*']);
+  });
+}
