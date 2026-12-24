@@ -24,6 +24,33 @@ TaskRef task(
 );
 
 void main() {
+  testWidgets('an empty timeline speaks of the tray only when it is there', (
+    tester,
+  ) async {
+    for (final tasks in [
+      <TaskRef>[],
+      [task('u')],
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GanttView(
+              tasks: tasks,
+              columns: const ['todo', 'doing', 'done'],
+              onOpen: (_) {},
+              onSetDates: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No dates yet'), findsOneWidget);
+      final tray = tasks.isEmpty ? findsNothing : findsOneWidget;
+      expect(find.textContaining('without dates'), tray);
+      expect(find.textContaining('tray below'), tray);
+    }
+  });
+
   group('ganttSpan', () {
     test('start to due, due only is a milestone, no dates is null', () {
       final bar = ganttSpan(

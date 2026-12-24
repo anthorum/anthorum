@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
@@ -8,6 +9,30 @@ import 'package:anthorum/nextcloud_sync/login_flow.dart';
 import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
 
 void main() {
+  testWidgets('no help line is cut on a phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: NextcloudConnectDialog())),
+    );
+    await tester.enterText(find.byType(TextField).first, 'cloud.example.com');
+    await tester.pumpAndSettle();
+    for (final line in [
+      'Start with https://',
+      'An app password works too.',
+      'Created inside your Nextcloud files.',
+    ]) {
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.textContaining(line),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(text.didExceedMaxLines, isFalse, reason: line);
+    }
+  });
+
   for (final outcome in ['approve', 'cancel', 'error']) {
     testWidgets('browser login $outcome uses the manual config result', (
       tester,

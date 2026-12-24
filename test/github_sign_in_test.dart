@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +63,34 @@ void main() {
     expect(find.text('GitHub: octocat'), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('without a connection it says so in plain words', (tester) async {
+    const words = 'Could not reach GitHub. Check your internet connection.';
+    // Signed in before, and signing in now.
+    for (final signedIn in [true, false]) {
+      final auth = _OfflineAuth()..value = signedIn ? 'token' : null;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GitHubSignIn(
+              key: ValueKey(signedIn),
+              auth: auth,
+              resolveToken: () async => null,
+              client: (_) => _OfflineClient(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (!signedIn) {
+        expect(find.text(words), findsNothing);
+        await tester.tap(find.text('Sign in with GitHub'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(words), findsOneWidget);
+      expect(find.textContaining('SocketException'), findsNothing);
+    }
   });
 
   testWidgets('missing client ID has a helpful message', (tester) async {
@@ -184,4 +213,16 @@ class _WaitingAuth extends FakeAuth {
     cancelled = isCancelled ?? cancelled;
     return poll.future;
   }
+}
+
+const _offline = SocketException('Failed host lookup');
+
+class _OfflineAuth extends FakeAuth {
+  @override
+  Future<DeviceCodeResponse> requestDeviceCode() async => throw _offline;
+}
+
+class _OfflineClient extends FakeClient {
+  @override
+  Future<Map<String, dynamic>> currentUser() async => throw _offline;
 }

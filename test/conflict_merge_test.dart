@@ -613,6 +613,8 @@ void main() {
       await tester.tap(find.text('Edit the text myself'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'Text to keep'), findsOneWidget);
+      expect(find.textContaining('untick'), findsNothing);
+      expect(find.textContaining('Only the text below'), findsOneWidget);
     });
 
     FilledButton button(WidgetTester tester) => tester.widget(
