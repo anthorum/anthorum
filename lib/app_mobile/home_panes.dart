@@ -147,6 +147,8 @@ extension _HomePanes on _HomeScreenState {
           deviceId: vaultRegistry?.deviceId ?? 'unknown',
           imageResolver: _readAsset,
           onAddPicture: _addPersonPicture,
+          prefs: vaultRegistry?.shelfPrefs ?? const {},
+          onPrefs: _keepShelfPrefs,
           onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
           onOpenRepoFiles: _openTaskFiles,
           vault: v,
@@ -1071,6 +1073,8 @@ extension _HomePanes on _HomeScreenState {
                     onOpenPath: (board, path) =>
                         unawaited(_openFromBoard(board, path)),
                     onAddPicture: _addPersonPicture,
+                    prefs: () => vaultRegistry?.shelfPrefs ?? const {},
+                    onPrefs: _keepShelfPrefs,
                   ),
             onAddPicture: headerLock == null
                 ? () => _addPersonPicture(currentNote)
@@ -1206,10 +1210,21 @@ extension _HomePanes on _HomeScreenState {
                             _saveBoardView(currentNote.id, view),
                         onTaskAdded: _logBoardTask,
                         entity: currentNote,
-                        onOpenPath: _openPath,
+                        onOpenPath: (path) => unawaited(
+                          _openFromBoard(
+                            Board(
+                              id: currentNote.id,
+                              title: currentNote.title,
+                              scopeEntity: currentNote.id,
+                            ),
+                            path,
+                          ),
+                        ),
                         onOpenRepoFiles: _openTaskFiles,
                         imageResolver: _readAsset,
                         onAddPicture: _addPersonPicture,
+                        prefs: vaultRegistry?.shelfPrefs ?? const {},
+                        onPrefs: _keepShelfPrefs,
                         deviceId: vaultRegistry?.deviceId ?? 'unknown',
                         githubClient: workspace.githubClient,
                         onOpenUrl: _openUrl,

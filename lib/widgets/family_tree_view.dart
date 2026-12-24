@@ -329,6 +329,8 @@ Future<void> showFamilyFilters(
   required String owner,
   required FamilyFilter filter,
   required ValueChanged<FamilyFilter> onChanged,
+  required Set<FamilyCardPart> cards,
+  required ValueChanged<Set<FamilyCardPart>> onCards,
 }) => showAppSheet<void>(
   context,
   isScrollControlled: true,
@@ -337,6 +339,8 @@ Future<void> showFamilyFilters(
     owner: owner,
     filter: filter,
     onChanged: onChanged,
+    cards: cards,
+    onCards: onCards,
   ),
 );
 
@@ -347,9 +351,15 @@ class FamilyFilterSheet extends StatefulWidget {
     required this.owner,
     required this.filter,
     required this.onChanged,
+    required this.cards,
+    required this.onCards,
   });
 
   final FamilyTreeData data;
+
+  /// What the cards show: no filters, so no badge and Reset leaves them.
+  final Set<FamilyCardPart> cards;
+  final ValueChanged<Set<FamilyCardPart>> onCards;
 
   /// Whose sides the Side chips name.
   final String owner;
@@ -362,6 +372,7 @@ class FamilyFilterSheet extends StatefulWidget {
 
 class _FamilyFilterSheetState extends State<FamilyFilterSheet> {
   late FamilyFilter filter = widget.filter;
+  late Set<FamilyCardPart> cards = widget.cards;
   late final sides = familySides(widget.data, widget.owner);
   late final surnames = familySurnames(widget.data);
   late final years = familyBornYears(widget.data).values.toList()..sort();
@@ -468,6 +479,31 @@ class _FamilyFilterSheetState extends State<FamilyFilterSheet> {
             ),
           ),
         ],
+        section('On the cards'),
+        Wrap(
+          spacing: kSpace8,
+          runSpacing: kSpace8,
+          children: [
+            for (final (part, label) in const [
+              (FamilyCardPart.dates, 'Dates'),
+              (FamilyCardPart.birthName, 'Birth name'),
+              (FamilyCardPart.symbols, 'Symbols'),
+            ])
+              LibraryFilterChip(
+                key: ValueKey('family-cards-${part.name}'),
+                label: label,
+                selected: cards.contains(part),
+                onSelected: (on) {
+                  setState(
+                    () => cards = on
+                        ? {...cards, part}
+                        : cards.difference({part}),
+                  );
+                  widget.onCards(cards);
+                },
+              ),
+          ],
+        ),
       ],
     );
   }

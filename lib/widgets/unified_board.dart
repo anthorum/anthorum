@@ -34,6 +34,8 @@ class UnifiedBoard extends StatefulWidget {
     this.onTaskAdded,
     this.imageResolver,
     this.onAddPicture,
+    this.prefs = const {},
+    this.onPrefs,
     this.deviceId = 'unknown',
     this.savedView,
     this.onViewChanged,
@@ -62,6 +64,10 @@ class UnifiedBoard extends StatefulWidget {
 
   /// See [Whiteboard.onAddPicture].
   final Future<String?> Function(NoteRef person)? onAddPicture;
+
+  /// See [Whiteboard.prefs].
+  final Map<String, String> prefs;
+  final ValueChanged<Map<String, String>>? onPrefs;
   final String deviceId;
 
   @override
@@ -506,6 +512,8 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         deviceId: widget.deviceId,
                         imageResolver: widget.imageResolver,
                         onAddPicture: widget.onAddPicture,
+                        prefs: widget.prefs,
+                        onPrefs: widget.onPrefs,
                         onOpenPath: widget.onOpenPath,
                       ),
               ),

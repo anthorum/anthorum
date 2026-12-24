@@ -1,0 +1,50 @@
+import json
+
+import pytest
+
+import nearby
+
+FACT = '''#show: tylog.note.with(
+  properties: ("statement": "%s", "cites": ("me/app@0a1b:lib/a.dart#Foo", "note:n1",), "source": "PR 1",),
+)
+'''
+
+
+@pytest.fixture
+def desk(tmp_path, monkeypatch):
+    facts = tmp_path / "notes/records/fact"
+    facts.mkdir(parents=True)
+    (tmp_path / "_system/decisions").mkdir(parents=True)
+    rows = [("f1", "accepted"), ("f2", "accepted"), ("f2", "retracted")]
+    for name in ("f1", "f2", "f3"):
+        (facts / f"{name}.typ").write_text(FACT % f"Decision {name}.")
+    (tmp_path / "_system/decisions/facts.jsonl").write_text(
+        "\n".join(json.dumps({"fact": n, "decision": d}) for n, d in rows))
+    (tmp_path / "said").mkdir()
+    for key, value in {"ANTHORUM_MEMORY": str(tmp_path), "CLAUDE_CODE_SESSION_ID": "s"}.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(nearby.tempfile, "gettempdir", lambda: str(tmp_path / "said"))
+    monkeypatch.delenv("CI", raising=False)
+    return tmp_path
+
+
+def test_only_accepted_decisions_about_the_files_and_once(desk):
+    assert nearby.decided(["lib/b.dart"]) == []
+    assert nearby.decided(["lib/a.dart"]) == ["- Decision f1."]
+    assert nearby.decided(["lib/a.dart"]) == []
+
+
+def test_never_in_ci(desk, monkeypatch):
+    monkeypatch.setenv("CI", "true")
+    assert nearby.decided(["lib/a.dart"]) == []
+
+
+@pytest.mark.parametrize("call, files, names", [
+    ({"tool_name": "Bash", "tool_input": {"command": "rg -n 'vaultLock|Foo' lib | head; cat AGENTS.md"}},
+     ["AGENTS.md"], ["vaultLock"]),
+    ({"tool_name": "Grep", "tool_input": {"pattern": "VaultLock\\(", "path": "lib"}}, [], ["VaultLock"]),
+    ({"tool_name": "Edit", "tool_input": {"file_path": str(nearby.ROOT / "tool/brief.py")}}, ["tool/brief.py"], []),
+    ({"tool_name": "Bash", "tool_input": {"command": "echo someName; git grep plain"}}, [], []),
+])
+def test_what_a_call_touches(call, files, names):
+    assert nearby.touched(call) == (files, names)
