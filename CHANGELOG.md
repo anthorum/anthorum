@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - After a note changes, the app reads again only the templates, pictures and data files that changed too, not all of them.
+- The first change after starting the app shows in lists and links sooner in large vaults: templates and data files are read together, not one by one.
 - Digitisation: a collection that did not change opens without reading every scan again. The first opening on a device still reads them all.
 - Sync: a file written by a bot (news channels, news items) no longer stops on "both copies changed" between two paired devices; the bot's newest version from Nextcloud settles it, also for conflicts already waiting. A conflict with a paired device no longer keeps a newer Nextcloud copy of that file out.
 - Graph: a tag that only repeats what a page is, such as `person` on every person, no longer joins all those pages to one big circle in Network and Neighbourhood.
