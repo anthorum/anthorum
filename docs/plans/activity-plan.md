@@ -3422,7 +3422,7 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [x] DL.12 big diagrams in print: never smaller than about 7 pt; compact mode (default) packs blocks cut at natural breaks into columns or rows on as few pages as fit, numbered with "→ N" tags; `compact: false` gives an overview plus a grid of parts. Layout keeps the main path straight (trunk edges weigh 64). Long-process sample: 19 → 5 pages. Andre's old cheat-sheet Typst skill was not found in the reachable repos
 - [ ] `later` DL.13 print dialog option for compact vs. overview + parts (now only `compact:` in Typst); mind map blocks cut the lines from the root
 - [x] DL.8 family tree in a note: a ```family fence naming a person (`[[id]]` or the id) draws `familyBoard(familyOf(...))` in Preview, note PDF and `tylog export` (the CLI loads the vault index only when a family fence is present). Wide trees split into vertical strips in print; splitting by branch is open (DL.13)
-- [ ] `G9` DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
+- [x] `G9` DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
 - [ ] `later` DL.10 mind maps on both sides of the root (half the height, readable in print)
 - [x] DL.11 user journey (`journey`): `parseMermaidJourney` (title, sections, `task: score: actors`), `journeyBoard` (section frames side by side, step height by score, colour red→green via card `color`, now also tinted on the whiteboard by `cardTint`), layout rules in CI, frame `diagram_journey`; compact print never cuts through a frame
 - [x] DL.6 `subgraph` and `A & B` (2026-12-14): `A & B --> C & D` links every node on the left to every one on the right, also inside chains. `subgraph id [Title]` / `subgraph "Title"` / nested subgraphs parse into `MermaidDiagram.groups` (a node belongs to the first subgraph that closes around it, as in Mermaid; `direction` inside a subgraph is skipped; a line to a subgraph goes to its first node, from one leaves its last). `layoutLayerGroups` (`group_layout.dart`) lays each group out on its own and places it as one box in its parent, so a frame never covers another card or frame; lines leave a group through ports on its border. Cards carry `frame`; frames print, and a print block that cuts a wide group still shows its title. Rules in CI (`flow_sync_groups`, `flow_thesis_nested_lr`, TD/BT/LR/RL)
@@ -4067,14 +4067,14 @@ Vault note `20261221-mac-local-models` (section "Screenshot models compared"). O
 
 The owner looked for UML and Mermaid in the roadmap and found neither. Working today (`parseMermaid`): flowchart, ER, mind map and user journey, drawn in Preview, note PDF, `anthorum export` and Convert to board. Class and sequence parsers were cut on 2026-12-05 (W64.32-33, Q10) because UML would come from our own boards, but `umlClassCard` and `sequenceBoard` are only called from tests: no screen, fence or command reaches them, so UML cannot be drawn in the app. The 15 Mermaid fences found in the vault that day also hold 3 gantt, 2 pie, 1 timeline and 1 xychart, which stay as code. Suggested goals: UD.1-UD.3 in G9 (the thesis needs class and sequence figures, next to DL.9), the rest later.
 
-- [ ] `G9` UD.1 UML class diagram: `classDiagram` parser (classes, fields, methods, inheritance, composition, multiplicity) into `umlClassCard`; reverses the W64.32 cut
-- [ ] `G9` UD.2 UML sequence diagram: `sequenceDiagram` parser into `sequenceBoard` (replies, notes, loop/alt frames); reverses the W64.33 cut
-- [ ] `G9` UD.3 print check of both in the note PDF and a thesis build (with DL.9), layout rules in CI like DL.2, FigCraft frames light and dark
+- [x] `G9` UD.1 UML class diagram: `classDiagram` parser (classes, fields, methods, inheritance, composition, multiplicity) into `umlClassCard`; reverses the W64.32 cut
+- [x] `G9` UD.2 UML sequence diagram: `sequenceDiagram` parser into `sequenceBoard` (replies, notes, loop/alt frames); reverses the W64.33 cut
+- [x] `G9` UD.3 print check of both in the note PDF and a thesis build (with DL.9), layout rules in CI like DL.2, FigCraft frames light and dark
 - [ ] `later` UD.4 add a UML class or sequence on the whiteboard by hand (Add menu, edit fields and methods)
-- [ ] `later` UD.5 UML state, use case and activity diagrams (`stateDiagram-v2` first)
-- [ ] `later` UD.6 Mermaid `gantt` and `timeline` fences: draw them (the Gantt view and GR.8's print shape can be reused)
-- [ ] `later` UD.7 Mermaid `pie` and `xychart` fences: draw as charts, not boards (Q16)
-- [ ] `later` UD.8 a fence of an unsupported type says so in the note, instead of silently staying code
+- [x] `later` UD.5 UML state, use case and activity diagrams (`stateDiagram-v2` first)
+- [x] `later` UD.6 Mermaid `gantt` and `timeline` fences: draw them (the Gantt view and GR.8's print shape can be reused)
+- [x] `later` UD.7 Mermaid `pie` and `xychart` fences: draw as charts, not boards (Q16)
+- [x] `later` UD.8 a fence of an unsupported type says so in the note, instead of silently staying code
 - [ ] `later` UD.9 class diagram of a repository from the repo map (needs members and inheritance in the map)
 
 ## Planned work that had no tracker item (RG) (2026-12-22)

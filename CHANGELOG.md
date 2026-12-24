@@ -7,16 +7,23 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- UML and more diagrams from Mermaid text: class, sequence, state and use case diagrams, gantt plans, timelines, pie charts and xy charts are drawn in Preview, in the note's PDF and in `anthorum export`, each on one page when its text stays readable. All but the charts also open as a board with "Convert to board". A title in the `---` block on top is used. Activity diagrams are written as a flowchart, as Mermaid does.
+- Formulas are drawn where you write: inline formulas stand in the line, display formulas get their own block, in the editor and in Read mode, light and dark. A formula that is wider than the phone gets smaller first and then scrolls sideways. A formula with a mistake shows its text.
+- Mermaid diagrams in a Typst project (a thesis and its chapters) are drawn in its preview and in the Draft and Final PDF.
 - A tutorial: nine short lessons and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Start with the tutorial" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
 - Browse extensions (Settings > Extensions) now reads the Anthorum market on GitHub, so new packs appear without an app update. A pack can be a whole vault, such as the newest tutorial: "Open" makes it a vault of its own, beside yours. Extensions for a lab, a news desk or developers are listed last.
 - The Typst package has the app's name: `@preview/anthorum`, for writing notes, links and tasks outside a vault. The app and the command line read files made with it. Notes in a vault keep their `tylog.` form, and nothing in them changes.
 
 ### Changed
 
+- A Mermaid diagram that can't be drawn now says why under its text: the type is not supported yet, or which line is not clear. Before, it silently stayed text.
+- Add to note > Math puts in a formula on its own line (`$ x $`).
+- Board: small cards show their whole text, and their resize handle appears when the card is chosen.
 - The package that prints boards and Mermaid drawings is now called `anthorum-diagram`. A vault keeps the old folder, so a note that imports `tylog-diagram` still works.
 
 ### Fixed
 
+- Writing beside a formula no longer damages it. Before, `$a_1 + b_1$` could be saved with its indices turned into italic text, and a line of a long formula that starts with `=`, `+` or `-` became a heading or a list.
 - Sync: a file written by a bot (news channels, news items) no longer stops on "both copies changed" between two paired devices; the bot's newest version from Nextcloud settles it, also for conflicts already waiting. A conflict with a paired device no longer keeps a newer Nextcloud copy of that file out.
 - Graph: a tag that only repeats what a page is, such as `person` on every person, no longer joins all those pages to one big circle in Network and Neighbourhood.
 - Search shows every task that matches. Before, it kept one result per page, so a task could be hidden by the page it is written on or by another task there.
