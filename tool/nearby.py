@@ -69,10 +69,18 @@ def changed():
     return out.stdout.split()
 
 
-def mapped(name):
+def tree(call):
+    """The work tree a call runs in. The app can start this script from the main checkout instead."""
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=call.get("cwd") or ROOT, capture_output=True,
+                         text=True).stdout.strip()
+    return Path(top) if top and (Path(top) / "tool/nearby.py").is_file() else ROOT
+
+
+def mapped(name, root=ROOT):
     """The map's short answer about a declaration, from the map as it is: `explore.sh` refreshes it."""
-    cache = ROOT / ".anthorum-explore"
-    if not (cache / "anthorum").is_file() or not (cache / "vault").is_dir():
+    cache = next((c for c in (root / ".anthorum-explore", ROOT / ".anthorum-explore")
+                  if (c / "anthorum").is_file() and (c / "vault").is_dir()), None)
+    if not cache:
         return ""
 
     def ask(what):
@@ -85,26 +93,27 @@ def mapped(name):
     return out if re.search(r"^\d+ claims around this node", out, re.M) else ""
 
 
-def touched(call):
+def touched(call, root=ROOT):
     """The repository files a tool call names, and the names of declarations it searches for."""
     given = call.get("tool_input") or {}
     text = " ".join(str(given.get(k, "")) for k in ("file_path", "path", "command"))
-    files = [w.removeprefix(f"{ROOT}/") for w in re.findall(r"[\w./-]+\.\w+", text)]
+    files = [w.removeprefix(f"{root}/") for w in re.findall(r"[\w./-]+\.\w+", text)]
     search = given.get("pattern", "") if call.get("tool_name") == "Grep" else " ".join(
         re.findall(r"\b(?:rg|grep)\b([^|;&\n]*)", str(given.get("command", ""))))
     # Only names that look like a declaration: SomeClass or someFunction, not a plain word.
     names = re.findall(r"(?<![\w./-])[A-Za-z]\w*[a-z][A-Z]\w*(?![\w./-])", search)
-    return [f for f in dict.fromkeys(files) if (ROOT / f).is_file()], list(dict.fromkeys(names))
+    return [f for f in dict.fromkeys(files) if (root / f).is_file()], list(dict.fromkeys(names))
 
 
 def main():
     hook = json.load(sys.stdin) if "--hook" in sys.argv else {}
-    files, names = touched(hook) if hook else (changed(), [])
+    root = tree(hook)
+    files, names = touched(hook, root) if hook else (changed(), [])
     out = []
     if lines := decided(files):
         out += ["The owner decided about these files (private, not for the repository):", *lines]
     for name in names[:1]:
-        if new(f"map {name}") and (known := mapped(name)):
+        if new(f"map {name}") and (known := mapped(name, root)):
             out += [f"The repo map about {name} (more: tool/explore.sh {name}):", known.strip()]
     if out and hook:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": hook["hook_event_name"],
