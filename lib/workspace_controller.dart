@@ -1227,8 +1227,9 @@ class WorkspaceController extends ChangeNotifier {
   final _shownTasks = <String>{};
 
   /// Shows the new tasks of a page that was just written, before the scan that
-  /// finds them: that one takes over a minute in a very large vault. Tasks the
-  /// scan knew stay as they are.
+  /// finds them: that one takes over a minute in a very large vault. Of the
+  /// tasks the scan knew, those that were ticked, moved to another day or
+  /// started since are shown as written; the others stay as they are.
   void showWrittenTasks(String path, String source) {
     final current = todayTasks;
     if (!identical(current, _shownIn)) {
@@ -1237,6 +1238,7 @@ class WorkspaceController extends ChangeNotifier {
     }
     final written = tasksInSource(path, source);
     if (written.isEmpty && _shownTasks.isEmpty) return;
+    final updated = _updateKnownTasks(current, path, written);
     final known = {
       for (final task in current)
         if (task.notePath == path && !_shownTasks.contains(task.id)) task.id,
@@ -1249,7 +1251,13 @@ class WorkspaceController extends ChangeNotifier {
       for (final task in current)
         if (task.notePath == path && _shownTasks.contains(task.id)) task,
     ];
-    if (fresh.isEmpty && before.isEmpty) return;
+    if (fresh.isEmpty && before.isEmpty) {
+      if (updated) {
+        indexRevision++;
+        notifyListeners();
+      }
+      return;
+    }
     try {
       current
         ..removeWhere(before.contains)
@@ -1262,6 +1270,42 @@ class WorkspaceController extends ChangeNotifier {
       ..addAll(fresh.map((task) => task.id));
     indexRevision++;
     notifyListeners();
+  }
+
+  /// Puts the state in [written] into the tasks of [path] that a scan found,
+  /// each in its place; true when one changed.
+  bool _updateKnownTasks(
+    List<TaskRef> current,
+    String path,
+    List<TaskRef> written,
+  ) {
+    final byId = <String, TaskRef?>{};
+    for (final task in written) {
+      // Two tasks with one id can't be told apart: the scan reports them.
+      byId.update(task.id, (_) => null, ifAbsent: () => task);
+    }
+    Object state(TaskRef task) => (
+      task.status,
+      task.due,
+      task.scheduled,
+      task.completed.length,
+      task.clocked.length,
+      task.runningClock?.start,
+    );
+    var changed = false;
+    try {
+      for (var i = 0; i < current.length; i++) {
+        final task = current[i];
+        if (task.notePath != path || _shownTasks.contains(task.id)) continue;
+        final now = byId[task.id];
+        if (now == null || state(now) == state(task)) continue;
+        current[i] = now;
+        changed = true;
+      }
+    } on UnsupportedError {
+      return changed; // an index without a list of its own
+    }
+    return changed;
   }
 
   /// [always] runs the scan even when the editor-revision guard says nothing

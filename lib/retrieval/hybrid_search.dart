@@ -1,4 +1,5 @@
 import 'cosine_search.dart';
+
 import 'package:anthorum_core/search_index.dart';
 
 class HybridHit {
@@ -112,8 +113,10 @@ List<PkmsSearchResult> mergeHybridSearchResults({
   final byId = <String, PkmsSearchResult>{
     for (final result in results) result.id: result,
   };
+  // A vector hit is a page, never one of the tasks written on it.
   final idByPath = <String, String>{
-    for (final result in results) result.path: result.id,
+    for (final result in results)
+      if (result.kind != 'task') result.path: result.id,
   };
   final vectors = [
     for (final hit in vectorHits)
@@ -127,13 +130,13 @@ List<PkmsSearchResult> mergeHybridSearchResults({
     vectorHits: vectors,
     limit: results.length + vectors.length,
   );
-  final seenPaths = <String>{};
+  final seen = <String>{};
   final merged = [
     for (final result
         in fused
             .map((hit) => byId[hit.id] ?? resolveMissing?.call(hit.id))
             .whereType<PkmsSearchResult>())
-      if (seenPaths.add(result.path)) result,
+      if (seen.add(_hitKey(result))) result,
   ];
   // Name matches go first, strongest first: rank fusion put "Anthorum sync test"
   // third for "Anthorum sync", and the page titled "Lighting" (or aliased
@@ -148,6 +151,11 @@ List<PkmsSearchResult> mergeHybridSearchResults({
     ].take(limit),
   );
 }
+
+/// One hit per page, and one for each task: tasks share the path of the page
+/// they are written on.
+String _hitKey(PkmsSearchResult r) =>
+    r.kind == 'task' ? 'task:${r.id}' : r.path;
 
 /// How well the name of [r] fits [needle] (lower case): 0 the name itself,
 /// 1 begins with it, 2 holds it or all its words, 3 found in the text only.
@@ -174,13 +182,13 @@ List<PkmsSearchResult> mergeKeywordResults(
   Iterable<PkmsSearchResult> recent = const [],
   String query = '',
 }) {
-  final byPath = {
-    for (final hit in [...projected, ...live]) hit.path: hit,
+  final byKey = {
+    for (final hit in [...projected, ...live]) _hitKey(hit): hit,
   };
-  final fresh = [for (final hit in recent) byPath.remove(hit.path) ?? hit];
+  final fresh = [for (final hit in recent) byKey.remove(_hitKey(hit)) ?? hit];
   final merged = [
     ...fresh,
-    ...byPath.values.toList()..sort((a, b) => b.score.compareTo(a.score)),
+    ...byKey.values.toList()..sort((a, b) => b.score.compareTo(a.score)),
   ];
   final needle = query.trim().toLowerCase();
   if (needle.isEmpty) return merged;

@@ -248,6 +248,7 @@ extension _HomePanes on _HomeScreenState {
           .toList(),
       vault: v,
       index: index,
+      indexRevision: workspace.indexRevision,
       resolveKind: _resolveKind,
       onAtomTap: (source) =>
           unawaited(_handleAtomSource(source, allowEdit: false)),

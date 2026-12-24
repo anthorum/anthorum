@@ -232,7 +232,12 @@ class _Renamed extends _Small {
                         builder: (context) => AlertDialog(
                           content: const Text('Lamp'),
                           actions: [
-                            for (final name in ['Lend', 'Sell', 'Keep'])
+                            for (final name in [
+                              'Cancel',
+                              'Lend',
+                              'Sell',
+                              'Keep',
+                            ])
                               TextButton(
                                 onPressed: () {
                                   pressed.add(name);
@@ -255,6 +260,35 @@ class _Renamed extends _Small {
           ),
         ),
       );
+}
+
+/// A field that a first tap misses, as when the keyboard moves it.
+class _Moving extends _Small {
+  _Moving(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var still = false;
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) => Listener(
+              onPointerUp: (_) => setState(() => still = true),
+              child: AbsorbPointer(
+                absorbing: !still,
+                child: TextField(
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  onChanged: (_) => pressed.add('typed'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Settings lie behind a long chain of pages and behind a tab.
@@ -463,11 +497,23 @@ void main() {
     expect(pressed, {'row', 'chip'});
   });
 
+  testWidgets('taps a field again that moved away', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Moving.new);
+    expect(pressed, {'typed'});
+    expect(report['problems'], isEmpty);
+  });
+
   testWidgets('finds a page again when its row says something else', (
     tester,
   ) async {
     final (report, pressed, lines) = await walk(tester, app: _Renamed.new);
-    expect(pressed, {'Lend', 'Sell', 'Keep'});
+    expect(pressed, {'Cancel', 'Lend', 'Sell', 'Keep'});
+    // What closes the page comes last.
+    final order = [
+      for (final line in lines)
+        if (line['event'] == 'press') line['label'],
+    ];
+    expect(order.indexOf('Cancel'), greaterThan(order.indexOf('Keep')));
     expect(report['missing'], isEmpty);
     expect(lines.where((line) => line['event'] == 'unreached'), isEmpty);
   });
