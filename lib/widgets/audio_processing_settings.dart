@@ -27,6 +27,7 @@ class AudioProcessingSettings extends StatefulWidget {
     this.readAi,
     this.writeAi,
     this.readWorkers,
+    this.onOpenServers,
   });
 
   final Future<AudioPolicy> Function() read;
@@ -37,6 +38,9 @@ class AudioProcessingSettings extends StatefulWidget {
   final Future<AiSettings> Function()? readAi;
   final Future<void> Function(AiSettings)? writeAi;
   final Future<List<WorkerStatus>> Function()? readWorkers;
+
+  /// Opens the page with the server list, from a section that has none.
+  final void Function(BuildContext context)? onOpenServers;
 
   @override
   State<AudioProcessingSettings> createState() =>
@@ -214,7 +218,7 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
             items: [
               const DropdownMenuItem(
                 value: null,
-                child: Text('Default (worker config)'),
+                child: Text('Default (set on your computer)'),
               ),
               for (final connection in ai.connections)
                 DropdownMenuItem(
@@ -521,15 +525,29 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
           (show(AiSettingsSection.articles) ||
               show(AiSettingsSection.screenshots) ||
               show(AiSettingsSection.enrich))) {
+        final listAbove = widget.section == AiSettingsSection.all;
         aiWidgets.add(
-          const Padding(
-            padding: EdgeInsets.symmetric(
+          Padding(
+            padding: const EdgeInsets.symmetric(
               horizontal: kSpace16,
               vertical: kSpace8,
             ),
-            child: Text('Add a server above to choose where this runs'),
+            child: Text(
+              listAbove
+                  ? 'Add a server above to choose where this runs'
+                  : 'No AI server yet. Add one to choose where this runs.',
+            ),
           ),
         );
+        final open = widget.onOpenServers;
+        if (!listAbove && open != null) {
+          aiWidgets.add(
+            TextButton(
+              onPressed: () => open(context),
+              child: const Text('Open Servers'),
+            ),
+          );
+        }
       } else if (ai.connections.isNotEmpty) {
         if (show(AiSettingsSection.articles)) {
           aiWidgets.add(

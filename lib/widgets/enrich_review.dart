@@ -512,7 +512,7 @@ class _EnrichReviewState extends State<EnrichReview> {
           ),
           if (card.loan != null && card.loan!.channel != 'typed')
             Text(
-              typedLoanCommand(card.loan!),
+              loanSummary(card.loan!),
               key: ValueKey('enrich-loan-command-${card.line}'),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),

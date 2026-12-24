@@ -51,6 +51,34 @@ Future<void> pumpAudioSettings(
   await tester.pump();
 }
 
+void _openServersTest() {
+  testWidgets('a section with no server list offers to open it', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AudioProcessingSettings(
+            section: AiSettingsSection.articles,
+            read: () async => const AudioPolicy(),
+            write: (_) async {},
+            processNow: () async {},
+            readAi: () async => const AiSettings(),
+            writeAi: (_) async {},
+            onOpenServers: (_) => opened++,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('server above'), findsNothing);
+    await tester.tap(find.text('Open Servers'));
+    expect(opened, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
 const _sectionSettings = AiSettings(
   connections: [
     AiConnection(id: 'studio', label: 'Studio PC', url: 'http://studio/v1'),
@@ -68,6 +96,8 @@ const ListHost _searching = (
 );
 
 void main() {
+  _openServersTest();
+
   testWidgets('unreadable AI settings offer Retry and no save path', (
     tester,
   ) async {

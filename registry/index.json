@@ -68,7 +68,7 @@
       "name": "AI helpers",
       "category": "AI",
       "author": "Anthorum",
-      "summary": "Fill info, suggestions, transcription, OCR",
+      "summary": "Fill info, suggestions, transcription, OCR by the AI you connect",
       "adds": ["AI group in Settings", "Fill info on pages", "Transcription and OCR jobs"],
       "permissions": ["Sends the text you choose to the AI service you set up"]
     },

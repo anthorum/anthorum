@@ -936,7 +936,7 @@ void main() {
         'Rebuild index',
         'Relink vault',
         'Semantic search',
-        'Typst help',
+        'Insert formatting',
         'Split',
         'Split editor',
       ]) {
@@ -1577,7 +1577,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('About'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Typst help'));
+        await tester.tap(find.text('Insert formatting'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ActionChip, 'Task'));
         await tester.pumpAndSettle();
@@ -4238,6 +4238,30 @@ void main() {
 
     expect(find.text('No vault problems'), findsOneWidget);
     expect(find.text('Search notes, tasks, and attachments'), findsNothing);
+  });
+
+  testWidgets('a problem of the whole vault offers no page to open', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _knowledgeScreen(
+          initialView: KnowledgeView.problems,
+          problems: const [
+            PkmsProblem(
+              code: 'typst-engine-unavailable',
+              severity: PkmsSeverity.error,
+              subject: '_system',
+              message: 'Typst did not start.',
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.textContaining('_system'), findsNothing);
+    final row = find.widgetWithText(ListTile, 'Typst did not start.');
+    expect(tester.widget<ListTile>(row).onTap, isNull);
   });
 
   testWidgets('knowledge problems show details and open the affected note', (
