@@ -2280,6 +2280,38 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "WB.13",
+  text: "Paste and drop pictures (owner 2026-12-24",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WB.14",
+  text: "Colour picker (owner 2026-12-24",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WB.15",
+  text: "Palette from a picture (owner 2026-12-24",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WB.16",
+  text: "Large boards stay quick (whiteboard test 2026-12-24, faults 19 and 20",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
