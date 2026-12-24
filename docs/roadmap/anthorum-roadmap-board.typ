@@ -3916,3 +3916,51 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("later",),
   properties: (column: "backlog"),
 )
+
+#tylog.task(
+  id: "PV.1",
+  text: "Core",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PV.2",
+  text: "Project page",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PV.3",
+  text: "Share editor",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PV.4",
+  text: "\"Invite to edit\" on a vault that already has notes",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PV.5",
+  text: "A share for people without Anthorum",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PV.6",
+  text: "Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
