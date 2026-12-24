@@ -2138,7 +2138,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "MV.5",
   text: "An installed 0.48.0 on Mac and phone finds the first release after the move",
-  status: "todo",
+  status: "done",
   dependencies: ("MV.4",),
   tags: ("g8",),
   properties: (column: "backlog"),
