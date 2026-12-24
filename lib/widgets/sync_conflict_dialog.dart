@@ -172,7 +172,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
       child: Text(
         changed
             ? 'This $_noun changed here and on ${widget.remoteName}. '
-                  'Everything is kept unless you untick it.'
+                  '${_editing ? 'Only the text below is kept.' : 'Everything is kept unless you untick it.'}'
             : 'Both copies are the same.',
         style: Theme.of(context).textTheme.bodyMedium,
       ),

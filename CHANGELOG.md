@@ -46,13 +46,15 @@ In short: safer sync between your devices with a page that shows what it does, b
 
 ### Fixed
 
+- A person's or thing's page with Details open keeps room for its text when the keyboard is up; Details scroll. Before, they ran off the screen.
+- Two versions of a page: while you edit the text yourself, the page says that the text below is what is kept. It spoke of unticking lines, which are not shown there.
+- GitHub sign-in without a connection says so in plain words.
+- Whiteboard: when a board can't be printed, the message is short and always on the screen, as every long message now is.
 - A book or web page with a chapter named "1. Something" no longer shows "1\. Something" in links and lists.
 - A PDF that can't be opened says so in plain words. Before, it filled the screen with a developer's error text.
 - Settings > Extensions > Browse says when the market can't be reached and when a search finds nothing. Before, the packs were missing without a word.
 - Installing a pack first shows what it brings, and an AI setup names its servers there. Before, that text was cut off after a few words. A start day is asked only when the pack has dates.
 - Settings > Calendars points to the right page, Devices and backup.
-- A person's or thing's page with Details open keeps room for its text when the keyboard is up; Details scroll. Before, they ran off the screen.
-- Whiteboard: when a board can't be printed, the message is short and always on the screen, as every long message now is.
 - Books and PDFs: a broken picture, an odd footnote or slashes in the text no longer stop a page from opening. Importing a book again keeps chapters you have edited, and a short first chapter is no longer left out.
 - Your calendar for Google and Outlook: tasks tagged `Private` with a capital, and tasks on a page the app has not read yet, stay out. A repeating task with a time shows its next date, and one odd date or repeat no longer spoils the file.
 - Ticking a repeating task whose list of done days was written by hand, without a comma at its end, no longer breaks the page.
