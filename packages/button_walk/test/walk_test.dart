@@ -340,6 +340,106 @@ class _Modes extends _Small {
   }
 }
 
+/// A button that works for a second before its page opens.
+class _Slow extends _Small {
+  _Slow(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () async {
+                  await Future<void>.delayed(const Duration(seconds: 1));
+                  if (!context.mounted) return;
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _Late(() => pressed.add('behind it')),
+                    ),
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  List<String> pages(WidgetController tester) => [
+    if (find.byType(_Late).evaluate().isNotEmpty) 'Second' else 'First',
+  ];
+}
+
+class _Late extends StatelessWidget {
+  const _Late(this.onPressed);
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: TextButton(onPressed: onPressed, child: const Text('Behind it')),
+  );
+}
+
+/// Two main tabs; the second is also reached from a page of the first.
+class _TwoTabs extends _Small {
+  _TwoTabs(super.pressed);
+
+  String _shown = 'One';
+  late StateSetter _set;
+
+  void _show(String name) => _set(() => _shown = name);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    _shown = 'One';
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) {
+              _set = setState;
+              return Column(
+                children: [
+                  if (!_shown.startsWith('Page'))
+                    TextButton(
+                      onPressed: () => _show('Page of $_shown'),
+                      child: const Text('Deeper'),
+                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      for (final (i, name) in ['One', 'Two'].indexed)
+                        TextButton(
+                          onPressed: () => _show(name),
+                          child: Text('$name Tab ${i + 1} of 2'),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<bool> home(WidgetController tester) async {
+    _show('One');
+    return true;
+  }
+
+  @override
+  List<String> pages(WidgetController tester) => [_shown];
+}
+
 /// A bar at the bottom lies over a row until the list is scrolled.
 class _Covered extends _Small {
   _Covered(super.pressed);
@@ -406,8 +506,39 @@ class _Door extends _Small {
 
   @override
   Map<String, Future<void> Function()> get doors => {
+    'broken': () async => throw StateError('no such place'),
     '/shared': () => _show(const ValueKey('door'), 'behind the door'),
   };
+}
+
+/// A list of the user's things, with a menu that has nothing to do with them.
+class _ListMenu extends _Small {
+  _ListMenu(super.pressed);
+
+  @override
+  bool listsContent(String kind) => true;
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Center(
+              child: PopupMenuButton<String>(
+                onSelected: pressed.add,
+                itemBuilder: (_) => [
+                  for (var i = 0; i < 9; i++)
+                    PopupMenuItem(
+                      value: 'c${_letters(i)}',
+                      child: Text('c${_letters(i)}'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// A menu's button shows the last choice; a screen reader can't press the tab.
@@ -636,6 +767,17 @@ void main() {
     expect(report['missing'], isEmpty);
   });
 
+  testWidgets('presses every choice of a menu over a content list', (
+    tester,
+  ) async {
+    final (report, pressed, _) = await walk(tester, app: _ListMenu.new);
+    expect(
+      pressed,
+      containsAll([for (var i = 0; i < 9; i++) 'c${_letters(i)}']),
+    );
+    expect(report['missing'], isEmpty);
+  });
+
   testWidgets('a chosen filter is not another page', (tester) async {
     final (report, pressed, _) = await walk(tester, app: _Filters.new);
     expect(pressed, {'High', 'Low', 'None'});
@@ -671,6 +813,28 @@ void main() {
     expect(report['problems'], isEmpty);
   });
 
+  testWidgets('waits for a page that opens late', (tester) async {
+    final (_, pressed, lines) = await walk(tester, app: _Slow.new);
+    expect(pressed, {'behind it'});
+    expect(
+      lines.where((line) => line['label'] == 'Open').last['result'],
+      startsWith('-> Second'),
+    );
+  });
+
+  testWidgets('starts a way at its last main tab', (tester) async {
+    final (report, _, lines) = await walk(tester, app: _TwoTabs.new);
+    expect(report['missing'], isEmpty);
+    final paths = {
+      for (final line in lines)
+        if (line['event'] == 'page') line['kind']: line['path'],
+    };
+    expect(paths['Page of Two|'], [
+      ['button|Two Tab # of #|10', 'tap'],
+      ['button|Deeper|6', 'tap'],
+    ]);
+  });
+
   testWidgets('taps again what lay under a bar', (tester) async {
     final (_, pressed, _) = await walk(tester, app: _Covered.new);
     // The last rows stay under the bar however far the list is scrolled.
@@ -682,6 +846,8 @@ void main() {
 
   testWidgets('goes in through doors that no button leads to', (tester) async {
     final (report, pressed, _) = await walk(tester, app: _Door.new);
+    // One that breaks is an error of the app and doesn't end the walk.
+    expect('${report['errors']}', contains('no such place'));
     expect(pressed, {'inside', 'behind the door'});
     expect(report['missing'], isEmpty);
   });

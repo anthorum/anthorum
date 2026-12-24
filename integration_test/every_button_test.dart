@@ -22,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../test/support/every_page/every_page.dart';
 import '../test/support/main_places.dart';
 
 const _extensions = ['olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'];
@@ -31,13 +32,25 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('every button', (tester) async {
-    // Handed over with adb: seed/ and config.json.
-    final box = Directory(
-      '${(await getExternalStorageDirectory())!.path}/button_walk',
-    );
-    final base = PathProviderPlatform.instance;
+    // On a phone: handed over with adb, seed/ and config.json. Without one:
+    // test/every_button_test.dart.
+    final folder = walkFolder();
+    final box =
+        folder ??
+        Directory('${(await getExternalStorageDirectory())!.path}/button_walk');
+    if (folder != null) {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+    }
+    final given = Directory('${box.path}/seed');
+    final seed = folder == null || given.existsSync()
+        ? given
+        : Directory('test/personas/seed');
     final own = Directory(
-      '${await base.getApplicationSupportPath()}/every_button',
+      folder == null
+          ? '${await PathProviderPlatform.instance.getApplicationSupportPath()}/every_button'
+          : '${folder.path}/app',
     );
     if (own.existsSync()) own.deleteSync(recursive: true);
     own.createSync(recursive: true);
@@ -48,6 +61,13 @@ void main() {
     final system = SystemAnswers(
       tester.binding.defaultBinaryMessenger,
       outside: RegExp('anthorum.app/updater'),
+      // A microphone that is allowed and hears nothing.
+      answers: {
+        'com.llfbandit.record/messages': (call) => switch (call.method) {
+          'hasPermission' || 'isEncoderSupported' => true,
+          _ => null,
+        },
+      },
       // Our own Android code that opens a system screen.
       outsideCalls: const {
         'org.anthorum.app/': {
@@ -62,7 +82,7 @@ void main() {
     final report = await walkIn(
       box,
       tester,
-      _Anthorum(tester, own, Directory('${box.path}/seed'), system),
+      _Anthorum(tester, own, seed, system),
     );
     system.release();
     await tester.pumpWidget(const SizedBox());
@@ -81,7 +101,9 @@ class _Anthorum extends WalkApp {
   var _run = 0;
   Directory? _vault;
 
-  dynamic get _home => tester.state(find.byType(HomeScreen));
+  /// Also while a page still lies over it.
+  dynamic get _home =>
+      tester.state(find.byType(HomeScreen, skipOffstage: false));
 
   @override
   String get package => 'anthorum';
@@ -139,12 +161,25 @@ class _Anthorum extends WalkApp {
         .state<NavigatorState>(find.byType(Navigator).first)
         .popUntil((route) => route.isFirst);
     FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump(const Duration(milliseconds: 50));
+    // The graph keeps its map and filters; the ways begin at the first map.
+    _home.resetGraphForTesting();
+    // The page that was over it takes a moment to go.
     final journal = mainPlace('Journal').hitTestable();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (journal.evaluate().isNotEmpty) break;
+    }
     if (journal.evaluate().isEmpty) return false;
     await tester.tap(journal);
     return true;
   }
+
+  /// Pages that the made-up vault alone doesn't open.
+  @override
+  Map<String, Future<void> Function()> get doors => {
+    for (final MapEntry(key: name, value: open) in everyPage.entries)
+      name: () => open(tester.element(find.byType(HomeScreen))),
+  };
 
   @override
   bool get healthy =>
@@ -163,10 +198,13 @@ class _Anthorum extends WalkApp {
     r'|^HomeScreen\|(Agenda|Journal)',
   );
 
-  /// One class for several pages: Search and Problems, all extensions.
+  /// One class for several pages: Search and Problems, all extensions, the
+  /// list of them and the part for one.
   @override
   bool titleCounts(String kind) =>
-      kind.endsWith('KnowledgeScreen') || kind.endsWith('ExtensionDetailPage');
+      kind.endsWith('KnowledgeScreen') ||
+      kind.endsWith('ExtensionDetailPage') ||
+      kind.endsWith('ExtensionsPage');
 
   /// Links in a note.
   @override

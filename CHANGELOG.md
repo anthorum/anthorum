@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- PDF reader: saving or cancelling a comment on a passage no longer breaks the reader's screen.
 - A page that cites a source is no longer listed under Problems as "A note's formatting couldn't be read".
 - A formula wider than a phone's screen is made smaller in Preview. Before, both ends were cut off.
 - `TODO` and a space make a task in a list line too, not only on an empty line.
