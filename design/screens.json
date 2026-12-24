@@ -810,6 +810,14 @@
       "status": "covered",
       "test": "test/whiteboard_ink_test.dart"
     },
+    "whiteboard_colors": {
+      "status": "covered",
+      "test": "test/whiteboard_colors_test.dart"
+    },
+    "whiteboard_palette": {
+      "status": "covered",
+      "test": "test/whiteboard_colors_test.dart"
+    },
     "w67_block_palette": {
       "status": "covered",
       "test": "test/w67/block_palette_sheet_test.dart"
@@ -1472,7 +1480,7 @@
     }
   },
   "baseline": {
-    "covered": 189,
+    "covered": 191,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1516,6 +1524,8 @@
       "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
       "whiteboard_find": "a8e063cb9d5c936d2d1769231929a80931e5f510b8689d2bcbed0eec3e74fd29",
       "whiteboard_ink": "ebd2d919ee1cf2913c06fcd5749657e87bacb2149f602de48870c5b399ed89ea",
+      "whiteboard_colors": "e67ef275743665d19bc226072f026ff34a690424b6fdb30cfacdf880239a9a62",
+      "whiteboard_palette": "b60641a3b656d1b25fec6ee4a8d718e3c41098fcdc6584458bc482f7639e5e0b",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
       "sync_devices_page": "b60e41225436afaa3d8086ed0d8f9a83224d0b659f3cf1807c5a5b5b1a209ad4",
       "sync_conflict_resolve": "d566ab8fee73cb08de8e9076056dce5e3a9cf2e3626150bcff323bed3394257f",

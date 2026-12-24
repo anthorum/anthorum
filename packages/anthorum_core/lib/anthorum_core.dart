@@ -10,6 +10,7 @@ export 'src/article_links.dart';
 export 'src/board.dart';
 export 'src/board_arrange.dart';
 export 'src/board_ink.dart';
+export 'src/board_palette.dart';
 export 'src/diagram/edge_style.dart';
 export 'src/diagram/layers_layout.dart';
 export 'src/diagram/group_layout.dart';

@@ -14,6 +14,8 @@ their history is in the commit log and the GitHub release notes.
 - Whiteboard: tap a frame's title to rename, colour or delete it (its cards stay), and drag its corner to resize it. A card dropped into a frame joins it and moves with it; one dragged out leaves.
 - Whiteboard: "Image from file" takes several pictures at once and lays them side by side, each in its own proportions. A new Picture menu on the selection makes a picture grey, flips it or crops it; the picture file stays whole. "Tidy by name" and "Tidy by order added" sort the selected cards.
 - Whiteboard: Find on the board, Fit to screen, Zoom to selection and Export as picture (PNG, with pen lines). A board link on its own line in a note shows a small picture that opens the board.
+- Whiteboard: Pick colour (the droplet, next to Draw) reads the colour under a tap from anything on the board, pictures too, shows its hex value and keeps it in the board's palette (newest first, at most 24, saved with the board). A palette colour can be copied, given to the selection or the pen, or removed.
+- Whiteboard: Picture > Palette… makes 3, 4, 5, 6 or 8 colours from a picture and adds them to the board's palette or puts them on the board as a row of colour cards with their hex values.
 
 ## 0.49.1+235
 

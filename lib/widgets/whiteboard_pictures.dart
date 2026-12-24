@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'constants.dart';
 import 'ds/app_sheet.dart';
+import 'whiteboard_colors.dart';
 import 'whiteboard_selection.dart';
 
 /// Reference pictures on a board, as in PureRef: many added at once and laid
@@ -409,6 +410,8 @@ List<BoardSelectionAction> boardPictureActions(
             );
           }
         }),
+        if (pictures.length == 1 && ids.length == 1)
+          boardPaletteAction(host, context, pictures.single),
       ],
     ),
   ];
