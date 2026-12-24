@@ -89,6 +89,24 @@ def clean_env():
     return {k: v for k, v in os.environ.items() if not re.match(r"(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_)", k)}
 
 
+def rows(text):
+    """The JSON objects of an output that has one per line."""
+    out = []
+    for line in text.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        out += [row] if isinstance(row, dict) else []
+    return out
+
+
+def used_vault(folder):
+    """Whether a worker called one of Anthorum's tools. Such an answer can change without any file changing."""
+    calls = re.compile(r'"name":\s*"mcp__anthorum__|"type":\s*"mcp_tool_call"')
+    return any(calls.search(log.read_text(encoding="utf-8", errors="replace")) for log in folder.glob("*.log"))
+
+
 def ask_claude(text, cwd, write, args, log):
     server, mcp, tools = vault_server(), [], []
     if server:
@@ -96,17 +114,17 @@ def ask_claude(text, cwd, write, args, log):
         tools = [f"mcp__anthorum__{t}" for t in (VAULT_WRITE if write else VAULT_READ)]
     env = {**clean_env(), "CLAUDE_CONFIG_DIR": str(Path.home() / ".claude-personal")}
     run = subprocess.run(
-        ["claude", "-p", "--model", args.model or "sonnet", "--output-format", "json", "--strict-mcp-config", *mcp,
+        ["claude", "-p", "--model", args.model or "sonnet", "--output-format", "stream-json", "--verbose",
+         "--strict-mcp-config", *mcp,
          "--setting-sources", "project", "--settings", '{"disableAllHooks": true}', "--no-session-persistence",
          "--tools", "Read,Grep,Glob,Bash,Edit,Write" if write else "Read,Grep,Glob,Bash",
          "--permission-mode", "acceptEdits" if write else "dontAsk", "--allowedTools",
          *(WRITE if write else READ), *tools, *([f"Bash({args.check})"] if args.check else [])],
         input=text, cwd=cwd, env=env, capture_output=True, text=True, timeout=args.minutes * 60)
     log.write_text(run.stdout + run.stderr, encoding="utf-8")
-    try:
-        out = json.loads(run.stdout)
-    except ValueError:
-        return False, (run.stdout + run.stderr).strip(), 0
+    out = next((row for row in reversed(rows(run.stdout)) if "result" in row), None)
+    if out is None:
+        return False, (run.stdout + run.stderr).strip()[-REPLY:], 0
     used = out.get("usage", {})
     tokens = sum(used.get(k) or 0 for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens",
                                             "cache_read_input_tokens"))
@@ -127,11 +145,8 @@ def ask_codex(text, cwd, write, args, log):
         input=text, env=clean_env(), capture_output=True, text=True, timeout=args.minutes * 60)
     log.write_text(run.stdout + run.stderr, encoding="utf-8")
     tokens = 0
-    for line in run.stdout.splitlines():
-        try:
-            used = json.loads(line).get("usage") or {}
-        except (ValueError, AttributeError):
-            continue
+    for row in rows(run.stdout):
+        used = row.get("usage") or {}
         tokens += (used.get("input_tokens") or 0) + (used.get("output_tokens") or 0)
     if run.returncode == 0 and last.is_file():
         return True, last.read_text(encoding="utf-8"), tokens
@@ -285,7 +300,7 @@ def main():
     elif args.branch:
         lines.append(f"Nothing pushed. The work tree is {cwd}")
     log_run(folder.name, name, ok, tokens, bool(args.branch), round(time.time() - start))
-    if ok and question and answers.save(args.task, answer, name, ROOT):
+    if ok and question and not used_vault(folder) and answers.save(args.task, answer, name, ROOT):
         lines.append("Kept in the vault for the next time.")
     print(f"{name or 'nobody'}: {'done' if ok else 'FAILED'} in {time.time() - start:.0f} s, {tokens} tokens of its "
           f"own. Log: {folder}")

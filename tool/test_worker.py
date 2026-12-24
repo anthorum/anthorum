@@ -100,6 +100,10 @@ def test_the_same_question_is_answered_from_the_vault_until_a_cited_file_changes
     code, out = run(monkeypatch, capsys, "which file writes it")
     assert code == 0 and "0 tokens" in out and "a.dart:1 writes it" in out and not (desk / "claude.in").exists()
     assert "claude: done" in run(monkeypatch, capsys, "Which file writes it?", "--fresh")[1]
+    (desk / "claude").write_text(CLAUDE.replace("from claude", "a.dart:1").replace(
+        "\necho '{\"is_error\": false", """\necho '{"content": [{"name": "mcp__anthorum__list_tasks"}]}'
+echo '{"is_error": false"""))
+    assert "Kept" not in run(monkeypatch, capsys, "Which tasks are open?")[1], "tasks change without a file changing"
     (worker.ROOT / "a.dart").write_text("two")
     assert "claude: done" in run(monkeypatch, capsys, "Which file writes it?")[1]
 

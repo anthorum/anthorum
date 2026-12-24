@@ -59,6 +59,7 @@ Cloud session without Flutter: `bash tool/cloud_setup.sh` once.
 ## explore
 
 Code questions (callers, impact, declarations, type uses, imports): `tool/explore.sh <name | path | path#decl>` before grep.
+- Decisions about the files you change, and the map's answer to a name you search, show up by themselves (`tool/nearby.py`: hooks on the Mac, `tool/quiet.sh` everywhere). Follow the decisions; they are private.
 - `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
 - Before a push: `tool/explore.sh --tests` lists reached tests (stdout: root; stderr: packages). `all` = every test; empty = none, do not run bare `flutter test`.
 - Text, literals, design JSON and widget internals: use grep.

@@ -333,7 +333,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "6"),
 )
 
 #tylog.task(
@@ -2225,7 +2225,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.24",
   text: "Answers are kept",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   scheduled: "2027-01-08",
   due: "2027-01-08",
@@ -2238,7 +2238,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.25",
   text: "Short threads",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "Threads end below 150,000 tokens of conversation",
@@ -2276,7 +2276,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.29",
   text: "Workers get Anthorum's tools",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "A worker answers from the vault without text pasted into its brief",

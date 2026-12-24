@@ -33,5 +33,5 @@ else
   '
   echo "quiet: FAILED (exit $status) in ${took}s, $lines lines in $log"
 fi
-python3 "$(dirname "$0")/thread_size.py" 2>/dev/null
+for told in nearby thread_size; do python3 "$(dirname "$0")/$told.py" 2>/dev/null; done
 exit "$status"
