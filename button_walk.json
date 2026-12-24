@@ -1,4 +1,5 @@
 {
+  "test": "test/every_button_test.dart",
   "pages": {"file": "design/screen_inventory.json", "keys": ["framed", "unframed"]},
   "phone": {
     "package": "org.anthorum.app.profiletest",

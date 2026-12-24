@@ -32,13 +32,25 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('every button', (tester) async {
-    // Handed over with adb: seed/ and config.json.
-    final box = Directory(
-      '${(await getExternalStorageDirectory())!.path}/button_walk',
-    );
-    final base = PathProviderPlatform.instance;
+    // On a phone: handed over with adb, seed/ and config.json. Without one:
+    // test/every_button_test.dart.
+    final folder = walkFolder();
+    final box =
+        folder ??
+        Directory('${(await getExternalStorageDirectory())!.path}/button_walk');
+    if (folder != null) {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+    }
+    final given = Directory('${box.path}/seed');
+    final seed = folder == null || given.existsSync()
+        ? given
+        : Directory('test/personas/seed');
     final own = Directory(
-      '${await base.getApplicationSupportPath()}/every_button',
+      folder == null
+          ? '${await PathProviderPlatform.instance.getApplicationSupportPath()}/every_button'
+          : '${folder.path}/app',
     );
     if (own.existsSync()) own.deleteSync(recursive: true);
     own.createSync(recursive: true);
@@ -70,7 +82,7 @@ void main() {
     final report = await walkIn(
       box,
       tester,
-      _Anthorum(tester, own, Directory('${box.path}/seed'), system),
+      _Anthorum(tester, own, seed, system),
     );
     system.release();
     await tester.pumpWidget(const SizedBox());
@@ -89,7 +101,9 @@ class _Anthorum extends WalkApp {
   var _run = 0;
   Directory? _vault;
 
-  dynamic get _home => tester.state(find.byType(HomeScreen));
+  /// Also while a page still lies over it.
+  dynamic get _home =>
+      tester.state(find.byType(HomeScreen, skipOffstage: false));
 
   @override
   String get package => 'anthorum';
@@ -149,8 +163,12 @@ class _Anthorum extends WalkApp {
     FocusManager.instance.primaryFocus?.unfocus();
     // The graph keeps its map and filters; the ways begin at the first map.
     _home.resetGraphForTesting();
-    await tester.pump(const Duration(milliseconds: 50));
+    // The page that was over it takes a moment to go.
     final journal = mainPlace('Journal').hitTestable();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (journal.evaluate().isNotEmpty) break;
+    }
     if (journal.evaluate().isEmpty) return false;
     await tester.tap(journal);
     return true;
