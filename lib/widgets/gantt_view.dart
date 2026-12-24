@@ -898,7 +898,7 @@ class _GanttViewState extends State<GanttView> {
 
     if (below) {
       final last = _below(t, tree)?.end;
-      final late = last != null && last.isAfter(span.end)
+      final late = !done && last != null && last.isAfter(span.end)
           ? last.difference(span.end).inDays
           : 0;
       const height = 8.0;

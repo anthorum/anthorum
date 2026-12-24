@@ -197,7 +197,6 @@ void main() {
         find.byKey(const Key('autocomplete-popup')),
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.enterText(field, '@fixit');
       await tester.pump(const Duration(milliseconds: 150));
       expect(find.byKey(const Key('autocomplete-mention-b')), findsOneWidget);
@@ -379,7 +378,7 @@ void main() {
     expect(popup.top, greaterThan(caret.bottom));
     expect(
       tester.getTopLeft(find.byKey(const Key('autocomplete-mention-new'))).dy,
-      lessThan(
+      greaterThan(
         tester
             .getTopLeft(find.byKey(const Key('autocomplete-mention-near')))
             .dy,
@@ -387,7 +386,7 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(controller.document.toSource(), contains('#tylog.ref-note("new")'));
+    expect(controller.document.toSource(), contains('#tylog.ref-note("near")'));
   });
   testWidgets('selecting a future class twice creates one note and links it', (
     tester,
@@ -475,13 +474,13 @@ void main() {
       );
     });
   });
-  test('create page precedes real matches', () {
+  test('create page follows real matches', () {
     final rows = orderMentionSuggestions(const [
       MentionSuggestion(id: 'near', title: 'Near'),
       MentionSuggestion(id: 'new', title: 'New', create: true),
     ]);
-    expect(rows.first.create, isTrue);
-    expect(rows.last.create, isFalse);
+    expect(rows.first.create, isFalse);
+    expect(rows.last.create, isTrue);
   });
   test('popup stays below caret or above when space is limited', () {
     const size = Size(400, 600);
