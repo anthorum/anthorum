@@ -1,0 +1,89 @@
+{
+ "name": "Sync waiting files · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_waiting_page.dart",
+ "slot": 935,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Waiting",
+   "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 2,
+       "sel": true
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Files",
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "name": "File",
+     "lead": "schedule",
+     "title": "notes/garden.typ",
+     "sub": "Waiting for Pixel 8 · Journal",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "name": "File",
+     "lead": "schedule",
+     "title": "daily/2026/12/2026-12-20.typ",
+     "sub": "Waiting for Pixel 8 · Journal",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ]
+}

@@ -7,6 +7,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Devices (Settings > Devices and backup): the card on top now says what is true, for example "2 changes waiting", "Synced 4 min ago" or "2 things need you", and lists what needs you with the way to fix it: conflicts, a vault that did not sync, a vault offered to you, a device not seen for a long time. Tapping a line opens its fix. A device card shows its connection and its sync state on two lines.
+- Devices > Activity (the clock at the top): every file that sync received, sent, renamed or deleted, when, and with which device or Nextcloud. It lists what happens from this version on.
+- A device's page shows the files that wait for it, its Activity, its ID to copy, how it is connected, when it was last seen and since when it is paired. Sync now works for every vault, not only the open one.
+- A vault's page shows how many files it has and their size, the files that wait, Sync now, Activity, Open folder on a computer, and files skipped because of their name.
+- Older versions, on a vault's page: see and restore the copy that sync kept before it replaced or deleted a file. Copies stay 30 days on this device; Restore can be undone.
+- Choosing one side of a sync conflict, or a mix of both, keeps the dropped text in Older versions for 30 days. Before, it was gone.
+- Typing together: when two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It works on one router with the internet off. It is off until you turn it on on both devices: Sync, Typing together.
 - Flashcards, an extension: give a page the tag `flashcards` and write lines such as `obrigado :: thank you`. More > Flashcards shows today's cards one by one; a card you knew comes back after a longer time, a forgotten one the same day. `:::` makes a card for each direction. Answers are kept in the vault, so all your devices follow one schedule. The tutorial has a page to try it.
 - Settings > Calendars: "Secret link for Google and Outlook" puts your own events and tasks with a date in a file on your Nextcloud and makes a link that both calendars can subscribe to. They then update by themselves, often hours later. Off by default. Anyone with the link can read the titles, dates and places; switching it off ends the link and deletes the file.
 - Settings > Calendars: "Save events and tasks as a file" writes your own events and tasks with a date as an .ics file that Google Calendar and Outlook import. It holds titles, dates and places only. Finished tasks, pages tagged `private` and events that came from another calendar stay out.
@@ -26,11 +33,19 @@ their history is in the commit log and the GitHub release notes.
 - Whiteboard: "Image from file" takes several pictures at once and lays them side by side, each in its own proportions. A new Picture menu on the selection makes a picture grey, flips it or crops it; the picture file stays whole. "Tidy by name" and "Tidy by order added" sort the selected cards.
 - Whiteboard: Find on the board, Fit to screen, Zoom to selection and Export as picture (PNG, with pen lines). A board link on its own line in a note shows a small picture that opens the board.
 
+### Changed
+
+- Sync page: one place to set up or change Nextcloud, the Nextcloud card. The gear at the top and the Set up button did the same.
+
 ### Fixed
 
 - Clearer words and fewer dead ends, found by the role tests. Pairing without a camera leads to the field for the code; "Signed out" on an OpenLabTwin page and "No AI server yet" lead to the place where you fix it. Error texts, health checks, loans and empty tables speak in plain words. Text in dialogs is no longer cut with large letters, small icons are easier to hit, and more fields and switches have a name for screen readers.
 - Every sheet and the journal's date calendar have a Close button on the phone too.
 - One note with damaged characters no longer stops the index of the whole vault. The note stays in the list with its readable text, and its file is not changed.
+- A vault whose notes were converted to the new name (`anthorum rename-helper`) no longer asks about notes that Nextcloud got newer versions of under the old name: the edit is kept, under one name.
+- When two devices added to the same note, the joined note could stay on one device: Nextcloud refused it without a word, and the next edit from the other device replaced it. It is sent now, and notes that 0.49.1 left behind go out with the next sync.
+- A note with an open sync conflict that is renamed or moved outside the app keeps both texts. Before, the conflict disappeared and the next edit from the other device replaced the text on this one.
+- Sync with a paired device and Nextcloud: when a note was different in all three places and the conflict with the device was still open, a newer copy from Nextcloud could replace the text on this device without asking. Now it asks.
 - A note index that waits to be saved is saved on time. Now and then it waited up to an hour, so the next start read those notes again.
 
 ## 0.49.1+235
@@ -41,7 +56,6 @@ their history is in the commit log and the GitHub release notes.
 - Family tree: cards show the birth name, birth and death years and the sex shape; adopted people stand in square brackets, couples' lines carry a ring sign. Switch these off under Filters, "On the cards". With Years on, dotted year lines cross the tree and the years stay at the edge of the screen. Print shows the same.
 - Family tree: Life lines, a bar per life on a year axis whose name changes where the person's name changed, with marriages, divorces, births and adoptions. A new Layout menu holds it with the two directions and By birth year. "How are we related?" names half-brothers, step-sisters and adoptive siblings.
 - Sharing with limited living people cuts the dates of their adoption and partnerships to the year.
-- Typing together: when two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It works on one router with the internet off. It is off until you turn it on on both devices: Sync, Typing together.
 
 ### Changed
 

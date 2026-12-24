@@ -11,6 +11,7 @@
    "v": "Devices",
    "leading": "arrow_back",
    "actions": [
+    "history",
     "add"
    ]
   }
@@ -109,7 +110,6 @@
          "t": "row",
          "name": "Cards",
          "gap": "s8",
-         
          "w": "fill",
          "c": [
           {
@@ -148,7 +148,13 @@
                 },
                 {
                  "t": "text",
-                 "v": "ID mac · Journal",
+                 "v": "Synced 1 h ago",
+                 "style": "bodyMedium",
+                 "color": "onSurfaceVariant"
+                },
+                {
+                 "t": "text",
+                 "v": "Journal",
                  "style": "bodySmall",
                  "color": "onSurfaceVariant"
                 }
@@ -194,7 +200,13 @@
                 },
                 {
                  "t": "text",
-                 "v": "ID mama · #family · Journal (shared), Family tree",
+                 "v": "Synced 3 h ago",
+                 "style": "bodyMedium",
+                 "color": "onSurfaceVariant"
+                },
+                {
+                 "t": "text",
+                 "v": "#family · Journal (shared), Family tree",
                  "style": "bodySmall",
                  "color": "onSurfaceVariant"
                 }
@@ -210,7 +222,6 @@
          "t": "row",
          "name": "Cards",
          "gap": "s8",
-         
          "w": "fill",
          "c": [
           {
@@ -243,13 +254,19 @@
                 },
                 {
                  "t": "text",
-                 "v": "Not reachable since 09:14 · 2 changes waiting",
+                 "v": "Not reachable · last seen 09:14",
                  "style": "bodyMedium",
                  "color": "onSurfaceVariant"
                 },
                 {
                  "t": "text",
-                 "v": "ID pixel · Journal, Family tree",
+                 "v": "2 changes waiting",
+                 "style": "bodyMedium",
+                 "color": "onSurfaceVariant"
+                },
+                {
+                 "t": "text",
+                 "v": "Journal, Family tree",
                  "style": "bodySmall",
                  "color": "onSurfaceVariant"
                 }
@@ -283,7 +300,6 @@
          "t": "row",
          "name": "Cards",
          "gap": "s8",
-         
          "w": "fill",
          "c": [
           {
@@ -384,7 +400,6 @@
          "t": "row",
          "name": "Cards",
          "gap": "s8",
-         
          "w": "fill",
          "c": [
           {

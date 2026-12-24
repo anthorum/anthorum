@@ -187,7 +187,7 @@ void main() {
       find.textContaining('Nextcloud is set up on MacBook'),
       findsOneWidget,
     );
-    expect(find.text('Nextcloud not configured'), findsNothing);
+    expect(find.text('Set up Nextcloud'), findsNothing);
   });
 
   testWidgets('without a hint the card still says not configured', (
@@ -196,6 +196,6 @@ void main() {
     await tester.pumpWidget(_screen(_data()));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Nextcloud not configured'), findsOneWidget);
+    expect(find.text('Set up Nextcloud'), findsOneWidget);
   });
 }

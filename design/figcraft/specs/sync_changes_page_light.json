@@ -1,0 +1,137 @@
+{
+ "name": "Sync activity · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_changes_page.dart",
+ "slot": 932,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Activity",
+   "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 4,
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "MacBook Air",
+       "count": 2,
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Nextcloud",
+       "count": 1,
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Pixel 8",
+       "count": 1,
+       "sel": false
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Changes",
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "name": "Change",
+     "lead": "arrow_downward",
+     "title": "Garden plan",
+     "sub": "Received · MacBook Air · Journal · 20 Dec 09:14",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "name": "Change",
+     "lead": "arrow_upward",
+     "title": "Reading list",
+     "sub": "Sent · Pixel 8 · Journal · 20 Dec 09:10",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "name": "Change",
+     "lead": "delete_outline",
+     "title": "map.png",
+     "sub": "Deleted here · MacBook Air · Journal · 20 Dec 09:02",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "name": "Change",
+     "lead": "drive_file_rename_outline",
+     "title": "Recipes",
+     "sub": "Renamed · Nextcloud · Family tree · 19 Dec 18:30",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ]
+}

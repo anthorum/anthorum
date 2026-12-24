@@ -299,21 +299,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     final value = data;
     final busy = running || (value?.syncing ?? false);
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        title: const Text('Sync'),
-        actions: [
-          IconButton(
-            tooltip: 'Configure Nextcloud',
-            onPressed: busy
-                ? null
-                : () => _run(() async {
-                    await widget.onConfigure();
-                  }),
-            icon: const Icon(AppIcons.settings),
-          ),
-        ],
-      ),
+      appBar: AppBar(centerTitle: false, title: const Text('Sync')),
       body: value == null
           ? loadError == null
                 ? const Center(child: LoadingIndicator())
@@ -402,13 +388,6 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     onReview: value.conflicts.isEmpty
                         ? () {}
                         : () => unawaited(_resolve(value.conflicts.first)),
-                    onSetup: busy
-                        ? null
-                        : () => unawaited(
-                            _run(() async {
-                              await widget.onConfigure();
-                            }),
-                          ),
                   ),
                   const SizedBox(height: kSpace16),
                   if (widget.onDevices != null) ...[
@@ -473,7 +452,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                             ? value.cloud!.serverUrl
                             : value.cloudHint != null
                             ? 'Nextcloud on ${value.cloudHint!.host}'
-                            : 'Nextcloud not configured',
+                            : 'Set up Nextcloud',
                       ),
                       subtitle: value.cloud?.isReady ?? false
                           ? Text(
@@ -884,7 +863,6 @@ class _SyncStatusCard extends StatelessWidget {
     required this.conflicts,
     required this.onSync,
     required this.onReview,
-    required this.onSetup,
     this.pairedDevices = 0,
     this.onDevices,
     this.cloudElsewhere,
@@ -907,7 +885,6 @@ class _SyncStatusCard extends StatelessWidget {
   final int conflicts;
   final VoidCallback? onSync;
   final VoidCallback onReview;
-  final VoidCallback? onSetup;
 
   @override
   Widget build(BuildContext context) {
@@ -972,7 +949,6 @@ class _SyncStatusCard extends StatelessWidget {
     };
     final action = syncStatusAction(kind);
     final onAction = switch (kind) {
-      SyncStatusKind.notConfigured => onSetup,
       SyncStatusKind.devicesOnly => onDevices,
       SyncStatusKind.paused => onSync,
       SyncStatusKind.conflicts => onReview,

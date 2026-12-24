@@ -4443,12 +4443,12 @@ The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file sy
 
 Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improve it, a full copy of the tools and features but in our way, with the good ideas of the earlier comparison. Research: `docs/research/2026-12-24-syncthing-dashboard.md`. Plan: `docs/plans/2026-12-24-devices-dashboard-plan.md`. DD.1 to DD.6 don't change how sync works; DD.7 to DD.12 wait for the notes conversion and RC.1.
 
-- [ ] `G5` DD.1 History of synced files: what came, what went, from which device, kept on this device
-- [ ] `G5` DD.2 Dashboard says what needs you: one honest state, connection and data apart, failures of closed vaults
-- [ ] `G5` DD.3 Activity page: every synced change, filtered by device and kind
-- [ ] `G5` DD.4 Device and vault pages: files waiting, number and size of files, device ID, last seen
-- [ ] `G5` DD.5 Older versions: see and restore the copies sync keeps for 30 days
-- [ ] `G5` DD.6 Dashboard together: wiring, frames, manual, check on phone and Mac
+- [x] `G5` DD.1 History of synced files: what came, what went, from which device, kept on this device
+- [x] `G5` DD.2 Dashboard says what needs you: one honest state, connection and data apart, failures of closed vaults
+- [x] `G5` DD.3 Activity page: every synced change, filtered by device and kind
+- [x] `G5` DD.4 Device and vault pages: files waiting, number and size of files, device ID, last seen
+- [x] `G5` DD.5 Older versions: see and restore the copies sync keeps for 30 days
+- [x] `G5` DD.6 Dashboard together: wiring, frames, manual, check on phone and Mac
 - [ ] `G5` DD.7 Direction per vault and device: both ways, only send, only receive (after RC.1)
 - [ ] `G5` DD.8 Choose what a device keeps: whole vault, no large files, or picked folders (after RC.1)
 - [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1)
@@ -4456,3 +4456,4 @@ Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improv
 - [ ] `G5` DD.11 Devices tell each other name, app version, free space and vault name (after RC.1)
 - [ ] `G5` DD.12 How this device can be reached: network, internet, relay, Windows firewall hint (after RC.1)
 - [ ] `later` DD.13 A device that stores an encrypted copy it cannot read
+- [ ] `G5` DD.14 Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always sync in the same order (no text lost; also in 0.49.1; found by random tests 2026-12-24)

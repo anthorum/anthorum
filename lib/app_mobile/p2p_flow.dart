@@ -180,37 +180,116 @@ extension _P2pFlow on _HomeScreenState {
   Future<void> _showSyncOverview() async {
     final registry = vaultRegistry;
     if (registry == null || !mounted) return;
+    var lists =
+        <
+          String,
+          ({Vault vault, List<SyncFile>? files, Map<String, Set<String>> known})
+        >{};
+    Map<String, Map<String, Set<String>>> waiting() => {
+      for (final service in _p2pServices)
+        if (lists[service.vaultId] case final list?
+            when identical(list.vault, service.vault))
+          service.vaultId: {
+            for (final peer in service.peers())
+              peer.nodeId: service.waitingFor(
+                peer.nodeId,
+                list.files,
+                known: list.known[peer.nodeId] ?? const {},
+              ),
+          },
+    };
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncOverviewPage(
           thisDevice: P2pNode.instance.deviceName,
           activity: SyncActivity.instance,
+          attention: (data) => syncAttention(
+            data,
+            failed: {registry.activeId: ?syncError},
+            conflicts: {registry.activeId: syncConflicts.length},
+            peerConflicts: {
+              for (final service in _p2pServices)
+                service.vaultId: service.peerConflicts,
+            },
+            skippedNames: lastSync?.skippedPaths ?? const [],
+            storageHealthy: storageHealthy ?? true,
+            now: DateTime.now().toUtc(),
+          ),
           load: () async {
-            final opened = workspace.vault;
+            final services = _p2pServices.toList();
+            final files = await Future.wait([
+              for (final service in services)
+                listSyncFiles(
+                  service.vault.storage,
+                ).catchError((Object _) => null),
+            ]);
+            final known = await Future.wait([
+              for (final service in services)
+                service.knownFiles().catchError(
+                  (Object _) => <String, Set<String>>{},
+                ),
+            ]);
+            lists = {
+              for (final (i, service) in services.indexed)
+                service.vaultId: (
+                  vault: service.vault,
+                  files: files[i],
+                  known: known[i],
+                ),
+            };
             return SyncOverview.build(
               registry.entries,
               activeId: registry.activeId,
               tags: registry.deviceTags,
-              pending: {
-                if (opened != null)
-                  for (final peer in registry.active.peers)
-                    peer.nodeId: opened
-                        .pendingSyncWritesFor(peer.nodeId)
-                        .length,
+              waiting: waiting(),
+              errors: {
+                ..._p2pClosedErrors,
+                registry.activeId: workspace.peerSyncErrors,
               },
-              errors: workspace.peerSyncErrors,
               offers: registry.vaultOffers,
               pausedDevices: registry.pausedDevices,
               pausedVaults: registry.pausedVaults,
             );
           },
           actions: SyncActions(
+            openSync: _showSyncDashboard,
+            openActivity: _showSyncActivity,
             setTags: registry.setDeviceTags,
             addDevice: workspace.vault == null ? null : _showDevices,
-            syncNow: (nodeId) async {
-              await _startP2p();
-              return await _p2p?.syncWith(nodeId) ?? false;
+            syncNow: _syncDeviceNow,
+            syncVault: _syncVaultNow,
+            waiting: () => [
+              for (final MapEntry(key: vaultId, value: devices)
+                  in waiting().entries)
+                for (final MapEntry(key: nodeId, value: paths)
+                    in devices.entries)
+                  for (final path in paths.toList()..sort())
+                    SyncWaitingFile(
+                      vaultId: vaultId,
+                      nodeId: nodeId,
+                      path: path,
+                    ),
+            ],
+            openVersions: _showSyncVersions,
+            openFolder:
+                Platform.isMacOS || Platform.isWindows || Platform.isLinux
+                ? _openVaultFolder
+                : null,
+            vaultSize: (vaultId) async {
+              final storage = _vaultFor(vaultId)?.storage;
+              if (storage == null) return null;
+              final files =
+                  lists[vaultId]?.files ?? await listSyncFiles(storage);
+              // Only the record says it for a folder too slow to list.
+              if (files == null) return readSyncRecordSize(storage);
+              return (
+                files: files.length,
+                bytes: files.fold<int>(0, (sum, file) => sum + file.size),
+              );
             },
+            skippedNames: (vaultId) => vaultId == registry.activeId
+                ? lastSync?.skippedPaths ?? const []
+                : const [],
             giveVault: _giveVault,
             answerOffer: _answerVaultOffer,
             remove: _removeDevice,
@@ -241,6 +320,164 @@ extension _P2pFlow on _HomeScreenState {
               return P2pNode.instance.peerRoute(nodeId);
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The open vault, a closed one its service holds, or its folder; null
+  /// when this device no longer has it.
+  Vault? _vaultFor(String vaultId) {
+    final registry = vaultRegistry;
+    if (registry == null) return null;
+    final open = vaultId == registry.activeId ? workspace.vault : null;
+    if (open != null) return open;
+    final closed = _p2pClosed[vaultId]?.vault;
+    if (closed != null) return closed;
+    final entry = registry.entries.where((e) => e.id == vaultId).firstOrNull;
+    return entry == null ? null : Vault.withStorage(entry.storage);
+  }
+
+  /// Every vault shared with [nodeId]; true when all of them synced.
+  Future<bool> _syncDeviceNow(String nodeId) async {
+    await _startP2p();
+    var tried = false;
+    var ok = true;
+    for (final service in _p2pServices) {
+      if (!service.peers().any((peer) => peer.nodeId == nodeId)) continue;
+      tried = true;
+      try {
+        ok = await service.syncWith(nodeId) && ok;
+      } on Object {
+        ok = false;
+      }
+    }
+    return tried && ok;
+  }
+
+  /// [vaultId] with each of its devices that is not paused.
+  Future<bool> _syncVaultNow(String vaultId) async {
+    final registry = vaultRegistry;
+    if (registry == null) return false;
+    if (vaultId == registry.activeId) await _startP2p();
+    final service = vaultId == registry.activeId ? _p2p : _p2pClosed[vaultId];
+    if (service == null || !service.running) return false;
+    var tried = false;
+    var ok = true;
+    for (final peer in service.peers()) {
+      if (_devicePaused(peer.nodeId)) continue;
+      tried = true;
+      try {
+        ok = await service.syncWith(peer.nodeId) && ok;
+      } on Object {
+        ok = false;
+      }
+    }
+    return tried && ok;
+  }
+
+  Future<void> _openVaultFolder(String vaultId) async {
+    final storage = _vaultFor(vaultId)?.storage;
+    final folder = storage == null ? null : localVaultFolder(storage);
+    final opened =
+        folder != null &&
+        await launchExternalUri(Uri.directory(folder.syncIdentity));
+    if (!opened && mounted) showSnack(context, 'Could not open the folder');
+  }
+
+  /// Older versions of one vault. The open page is saved first, and reloaded
+  /// after a restore or its undo, as after a sync download.
+  Future<void> _showSyncVersions(String vaultId) async {
+    final vault = _vaultFor(vaultId);
+    if (vault == null || !mounted) return;
+    final open = identical(vault, workspace.vault);
+    if (open) {
+      _flushTyping();
+      if (dirty && !await _save(syncAfter: false)) {
+        if (mounted) showSnack(context, 'Could not save the open note.');
+        return;
+      }
+      if (!mounted) return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SyncVersionsPage(
+          vault: vault,
+          onChanged: open
+              ? (path) {
+                  if (!identical(workspace.vault, vault)) return;
+                  _queueCloudSync();
+                  unawaited(workspace.applyRestored(path));
+                }
+              : null,
+        ),
+      ),
+    );
+  }
+
+  /// The history of synced files in every vault (Devices > Activity).
+  Future<void> _showSyncActivity({String? nodeId, String? vaultId}) async {
+    final registry = vaultRegistry;
+    if (registry == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (pageContext) => SyncChangesPage(
+          nodeId: nodeId,
+          vaultId: vaultId,
+          deviceNames: {
+            for (final entry in registry.entries)
+              for (final peer in [...entry.shareRecipients, ...entry.peers])
+                peer.nodeId: peer.name,
+          },
+          vaultNames: {
+            for (final entry in registry.entries) entry.id: entry.name,
+          },
+          load: () async {
+            final changes = <SyncChangeEntry>[];
+            for (final entry in registry.entries) {
+              final open = entry.id == registry.activeId;
+              final storage = open ? workspace.vault?.storage : null;
+              for (final change in await readSyncHistory(
+                storage ?? entry.storage,
+              )) {
+                changes.add(
+                  SyncChangeEntry(
+                    vaultId: entry.id,
+                    change: change,
+                    title: open
+                        ? workspace.index?.notesByPath[change.path]?.title
+                        : null,
+                  ),
+                );
+              }
+            }
+            return changes;
+          },
+          onOpen: (item) async {
+            final path = item.change.path;
+            final name = path.split('/').last;
+            final opened = workspace.vault;
+            if (opened == null || item.vaultId != registry.activeId) {
+              final vault = registry.entries
+                  .where((entry) => entry.id == item.vaultId)
+                  .firstOrNull;
+              return vault == null
+                  ? 'The vault of $name is no longer on this device.'
+                  : 'Open the vault ${vault.name} to see $name.';
+            }
+            if (!await opened.storage.exists(path)) {
+              return '$name is no longer here.';
+            }
+            // Only pages open in the editor.
+            if (!path.toLowerCase().endsWith('.typ')) {
+              await _openAttachment(path, asPaper: false);
+              return null;
+            }
+            if (!pageContext.mounted) return null;
+            Navigator.of(pageContext).popUntil((route) => route.isFirst);
+            await _openPath(path);
+            return null;
+          },
         ),
       ),
     );
@@ -411,6 +648,7 @@ extension _P2pFlow on _HomeScreenState {
           }
         },
       ).sync(vault, trigger: 'peer-closed', isCancelled: () => handover);
+      _p2pClosedErrors[entry.id]?.remove(config.peerId);
       unawaited(
         SyncNotices.instance.syncFinished(
           vaultId: entry.id,
@@ -421,11 +659,27 @@ extension _P2pFlow on _HomeScreenState {
         ),
       );
       return !handover;
-    } on Object {
-      // An offline peer is normal, not a failure worth a notice.
+    } on Object catch (error) {
+      // An offline peer is normal, not a failure, and a handover or an edit
+      // only puts the sync off: the last failure stays as it was.
+      final unreachable =
+          error is PeerError ||
+          error is SocketException ||
+          error is TimeoutException ||
+          error is HttpException &&
+              !RegExp(r'\b[1-5]\d{2}\b').hasMatch(error.message);
+      if (!handover && !unreachable && error is! SyncDeferred) {
+        (_p2pClosedErrors[entry.id] ??= {})[config.peerId!] = friendlySyncError(
+          error,
+          peer: true,
+        );
+      }
       return false;
     } finally {
-      SyncActivity.instance.finished(entry.name);
+      SyncActivity.instance.finished(
+        entry.name,
+        error: _p2pClosedErrors[entry.id]?.values.lastOrNull,
+      );
       if (foreground) await SyncForeground.release();
       watch.cancel();
       await VaultLock.release(storage, 'service');

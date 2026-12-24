@@ -10,6 +10,7 @@
    "v": "Devices",
    "leading": "arrow_back",
    "actions": [
+    "history",
     "add"
    ]
   }

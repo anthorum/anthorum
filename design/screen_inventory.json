@@ -239,7 +239,8 @@
       "sync_overview_page",
       "sync_overview_tag",
       "sync_overview_vaults",
-      "sync_overview_wide"
+      "sync_overview_wide",
+      "sync_overview_needs"
     ],
     "GiveVaultSheet": [
       "sync_give_vault_sheet"
@@ -306,6 +307,19 @@
       "library_link_dialog",
       "library_task_dialog",
       "library_event_dialog"
+    ],
+    "SyncChangesPage": [
+      "sync_changes_page"
+    ],
+    "SyncWaitingPage": [
+      "sync_waiting_page"
+    ],
+    "SyncSkippedPage": [
+      "sync_skipped_page"
+    ],
+    "SyncVersionsPage": [
+      "sync_versions_page",
+      "sync_version_sheet"
     ]
   },
   "parts": {

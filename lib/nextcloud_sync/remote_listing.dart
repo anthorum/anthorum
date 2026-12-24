@@ -422,8 +422,12 @@ class _PathResult {
     this.repaired = 0,
     this.deletedRemote = 0,
     this.deletedLocal = 0,
+    this.sameContent = false,
   });
 
+  /// The download brought the bytes that were here already: a device that
+  /// restarted lists new etags for files nobody changed.
+  final bool sameContent;
   final SyncDecision decision;
   final bool updateCursor;
   final SyncCursor? cursor;

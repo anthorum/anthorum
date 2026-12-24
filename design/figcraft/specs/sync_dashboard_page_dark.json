@@ -63,19 +63,6 @@
          ]
         }
        ]
-      },
-      {
-       "t": "row",
-       "name": "Action",
-       "main": "end",
-       "w": "fill",
-       "c": [
-        {
-         "t": "button",
-         "kind": "text",
-         "v": "Set up"
-        }
-       ]
       }
      ]
     },
@@ -102,7 +89,7 @@
       {
        "t": "tile",
        "lead": "cloud_outlined",
-       "title": "Nextcloud not configured",
+       "title": "Set up Nextcloud",
        "sub": "Local folder remains available offline.",
        "trail": "chevron_right"
       }

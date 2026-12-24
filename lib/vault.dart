@@ -567,6 +567,23 @@ class Vault {
     _notePendingWrite(path);
   }
 
+  /// Writes an older copy of [path] back, byte for byte, as an edit of this
+  /// device, so it syncs like one. Unlike [saveNote] it adds nothing to the
+  /// text and takes files that are not notes.
+  Future<void> writeRestored(String path, List<int> bytes) async {
+    if (path.endsWith('.typ') && await storage.exists(path)) {
+      final previous = await storage.readBytes(path);
+      await rememberLocalRevision(
+        path,
+        sha256.convert(previous).toString(),
+        bytes: previous,
+      );
+    }
+    await storage.writeBytes(path, bytes);
+    _staleNotes.add(path);
+    _notePendingWrite(path);
+  }
+
   Future<void> deleteNote(String path) async {
     await storage.delete(path);
     _staleNotes.add(path);

@@ -49,21 +49,24 @@
      "name": "Device",
      "lead": "devices_outlined",
      "title": "MacBook Air",
-     "sub": "Synced 1 h ago · via relay"
+     "sub": "Synced 1 h ago · via relay",
+     "trail": "chevron_right"
     },
     {
      "t": "tile",
      "name": "Device",
      "lead": "devices_outlined",
      "title": "Mama's phone",
-     "sub": "Gets 1 share from this vault"
+     "sub": "Gets 1 share from this vault",
+     "trail": "chevron_right"
     },
     {
      "t": "tile",
      "name": "Device",
      "lead": "devices_outlined",
      "title": "Pixel 8",
-     "sub": "2 changes waiting"
+     "sub": "2 changes waiting",
+     "trail": "chevron_right"
     },
     {
      "t": "tile",
@@ -74,7 +77,62 @@
     },
     {
      "t": "section",
+     "v": "Waiting"
+    },
+    {
+     "t": "tile",
+     "name": "Waiting",
+     "lead": "schedule",
+     "title": "For Pixel 8",
+     "sub": "2 changes waiting",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "section",
      "v": "Vault"
+    },
+    {
+     "t": "tile",
+     "name": "Files",
+     "lead": "folder_outlined",
+     "title": "Files",
+     "sub": "4,870 files · 1.3 GB"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "autorenew",
+     "title": "Sync now"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "history",
+     "title": "Activity",
+     "sub": "Files sent and received",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "restore",
+     "title": "Older versions",
+     "sub": "Copies kept before sync replaced a file",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "folder_open_outlined",
+     "title": "Open folder"
+    },
+    {
+     "t": "tile",
+     "name": "Skipped",
+     "lead": "drive_file_rename_outline",
+     "title": "2 files skipped for their names",
+     "sub": "This computer cannot keep them",
+     "trail": "chevron_right"
     },
     {
      "t": "tile",

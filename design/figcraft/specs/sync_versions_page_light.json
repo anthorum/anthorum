@@ -1,0 +1,132 @@
+{
+ "name": "Sync older versions · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_versions_page.dart",
+ "slot": 938,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Older versions",
+   "leading": "arrow_back"
+  },
+  {
+   "t": "text",
+   "v": "Copies taken before sync replaced a file. They stay 30 days, only on this device.",
+   "style": "bodyMedium",
+   "color": "onSurfaceVariant",
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "w": "fill"
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 3,
+       "sel": true
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Versions",
+   "gap": 0,
+   "c": [
+    {
+     "t": "text",
+     "name": "Group",
+     "v": "assets/map.png · 1",
+     "style": "labelMedium",
+     "pad": [
+      "s8",
+      "s16"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "lead": "history",
+     "title": "map.png",
+     "sub": "18 Dec 12:00 · 60 bytes",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "text",
+     "name": "Group",
+     "v": "notes/garden.typ · 2",
+     "style": "labelMedium",
+     "pad": [
+      "s8",
+      "s16"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "lead": "history",
+     "title": "garden.typ",
+     "sub": "20 Dec 09:14 · 36 bytes",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "lead": "history",
+     "title": "garden.typ",
+     "sub": "19 Dec 18:30 · 37 bytes",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ]
+}

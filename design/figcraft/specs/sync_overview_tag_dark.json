@@ -10,6 +10,7 @@
    "v": "Devices",
    "leading": "arrow_back",
    "actions": [
+    "history",
     "add"
    ]
   }
@@ -37,8 +38,8 @@
        "c": [
         {
          "t": "icon",
-         "v": "cloud_done_outlined",
-         "color": "primary"
+         "v": "sync_problem_outlined",
+         "color": "error"
         },
         {
          "t": "col",
@@ -48,7 +49,7 @@
          "c": [
           {
            "t": "text",
-           "v": "Up to date",
+           "v": "1 thing needs you",
            "style": "titleSmall"
           },
           {
@@ -60,6 +61,21 @@
          ]
         }
        ]
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Needs you",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "name": "Need",
+       "lead": "move_to_inbox_outlined",
+       "title": "MacBook Air offers Recipes",
+       "sub": "Tap to accept or decline."
       }
      ]
     },
@@ -90,52 +106,6 @@
        "v": "Give a vault to family",
        "kind": "tonal",
        "icon": "folder_shared_outlined"
-      }
-     ]
-    },
-    {
-     "t": "card",
-     "name": "Offer",
-     "pad": "s12",
-     "w": "fill",
-     "c": [
-      {
-       "t": "row",
-       "name": "Content",
-       "gap": "s12",
-       "cross": "start",
-       "c": [
-        {
-         "t": "icon",
-         "v": "move_to_inbox_outlined",
-         "color": "onSurfaceVariant"
-        },
-        {
-         "t": "col",
-         "name": "Text",
-         "gap": 0,
-         "w": "fill",
-         "c": [
-          {
-           "t": "text",
-           "v": "Recipes",
-           "style": "titleMedium"
-          },
-          {
-           "t": "text",
-           "v": "Offered by MacBook Air",
-           "style": "bodyMedium",
-           "color": "primary"
-          },
-          {
-           "t": "text",
-           "v": "Tap to accept or decline",
-           "style": "bodySmall",
-           "color": "onSurfaceVariant"
-          }
-         ]
-        }
-       ]
       }
      ]
     },
@@ -188,7 +158,13 @@
           },
           {
            "t": "text",
-           "v": "ID mama · #family · Journal (shared), Family tree",
+           "v": "Synced 3 h ago",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "text",
+           "v": "#family · Journal (shared), Family tree",
            "style": "bodySmall",
            "color": "onSurfaceVariant"
           }

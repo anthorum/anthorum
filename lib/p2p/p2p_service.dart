@@ -19,6 +19,8 @@ import 'p2p_node.dart';
 import 'pairing_code.dart';
 import 'peer_entry.dart';
 import 'serial_runner.dart';
+import 'sync_files.dart';
+import 'sync_history.dart';
 import 'vault_dav_server.dart';
 
 /// P2P sync for one vault (the open one, or a closed one syncing in the
@@ -114,6 +116,28 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   final _codeShares = <String, String>{};
   final _servedTimers = <String, Timer>{};
 
+  /// What paired devices changed here, waiting to go into the sync history.
+  final _served = <SyncChange>[];
+  Timer? _servedHistoryTimer;
+
+  /// Per paired device, the change time of each file it took from here or
+  /// wrote here in this run.
+  final _exchanged = <String, Map<String, DateTime>>{};
+
+  /// The last sync with each device before this run.
+  final _syncedBefore = <String, DateTime?>{};
+
+  /// Open conflicts with a paired device that runs the sync, as it told.
+  final _peerConflicts = <String, int>{};
+  Map<String, int> get peerConflicts => {
+    for (final peer in peers())
+      if (_peerConflicts[peer.nodeId] case final count? when count > 0)
+        peer.nodeId: count,
+  };
+
+  /// The conflict count last told to each device this one leads.
+  final _toldConflicts = <String, int>{};
+
   /// Why P2P is off on this device (a build without the native feature), or
   /// null while it runs.
   String? unavailable;
@@ -135,6 +159,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   Future<void> _start() async {
     if (running) return;
     for (final peer in peers()) {
+      _syncedBefore[peer.nodeId] ??= peer.lastSyncAt;
       _secrets[peer.nodeId] =
           await _secure.read(key: _secretKey(peer.nodeId)) ?? '';
     }
@@ -197,6 +222,14 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
         onPeerWrote?.call(path);
       },
+      onServed: _recordServed,
+      onExchanged: _recordExchanged,
+      onConflicts: (from, count) {
+        if (!peers().any((peer) => peer.nodeId == from)) return;
+        if ((_peerConflicts[from] ?? 0) == count) return;
+        _peerConflicts[from] = count;
+        notifyListeners();
+      },
       onOffer: (from, json) {
         final offer = VaultOffer.fromJson(json);
         if (offer != null) onOffer?.call(from, offer);
@@ -245,7 +278,89 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     _nodeId = null;
     _server = null;
     await node.detach(this);
+    await _writeServed();
     notifyListeners();
+  }
+
+  void _recordExchanged(
+    String user,
+    String path,
+    DateTime? modified, {
+    required bool fetched,
+  }) {
+    final known = _exchanged[user] ??= {};
+    final before = known[path] ?? _syncedBefore[user];
+    known[path] = modified ?? DateTime.now().toUtc();
+    // A file fetched again without a change (its sync record was lost, or
+    // this app restarted) was not sent.
+    if (fetched &&
+        modified != null &&
+        (before == null || modified.isAfter(before))) {
+      _recordServed(user, path, SyncChangeKind.changed, incoming: false);
+    }
+  }
+
+  /// The files each device this one leads has had, for [waitingFor]. A device
+  /// that leads keeps that record itself.
+  Future<Map<String, Set<String>>> knownFiles() async => {
+    for (final peer in peers())
+      if (_leads(peer.nodeId))
+        peer.nodeId: await NextcloudSync(
+          NextcloudConfig(
+            serverUrl: '',
+            username: '',
+            password: '',
+            kind: 'peer',
+            peerId: peer.nodeId,
+          ),
+        ).syncedPaths(vault),
+  };
+
+  /// What [peerId] has not taken yet; [files] is [listSyncFiles] of the vault
+  /// and [known] what [knownFiles] says of that device.
+  Set<String> waitingFor(
+    String peerId,
+    List<SyncFile>? files, {
+    Set<String> known = const {},
+  }) => filesWaiting(
+    files,
+    known: known,
+    lastSync: peers()
+        .where((peer) => peer.nodeId == peerId)
+        .firstOrNull
+        ?.lastSyncAt,
+    pending: vault.pendingSyncWritesFor(peerId),
+    exchanged: _exchanged[peerId] ?? const {},
+  );
+
+  void _recordServed(
+    String user,
+    String path,
+    SyncChangeKind kind, {
+    bool incoming = true,
+  }) {
+    _served.add(
+      SyncChange(
+        at: DateTime.now().toUtc(),
+        path: path,
+        kind: kind,
+        incoming: incoming,
+        remote: user,
+      ),
+    );
+    _servedHistoryTimer?.cancel();
+    _servedHistoryTimer = Timer(
+      const Duration(seconds: 2),
+      () => unawaited(_writeServed()),
+    );
+  }
+
+  Future<void> _writeServed() {
+    _servedHistoryTimer?.cancel();
+    _servedHistoryTimer = null;
+    final changes = List.of(_served);
+    _served.clear();
+    return appendSyncHistory(vault, changes);
   }
 
   /// A one-time code for another device to enter (10 minutes, single use).
@@ -691,8 +806,30 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     // behind it waits). One short probe first keeps the poll loop quick.
     if (!await _reachable(config)) return false;
     final ok = await syncPeer(config);
-    if (ok) await _markSynced(peerId);
+    if (ok) {
+      await _markSynced(peerId);
+      unawaited(_tellConflicts(peerId, config));
+    }
     return ok;
+  }
+
+  /// Tells [peerId] how many conflicts with it wait here, so its screen does
+  /// not say that all is synced. Repeated while there are any: a device that
+  /// restarted has forgotten. Older versions answer 404.
+  Future<void> _tellConflicts(String peerId, NextcloudConfig config) async {
+    try {
+      final conflicts = await loadSyncConflicts(vault);
+      final count = conflicts.where((c) => c.peerId == peerId).length;
+      if (count == 0 && (_toldConflicts[peerId] ?? 0) == 0) return;
+      final told = await _post(
+        config,
+        VaultDavServer.conflictsPath,
+        body: {'count': count},
+      );
+      if (told) _toldConflicts[peerId] = count;
+    } on Object {
+      // Only what the other screen says: the next pass tells it again.
+    }
   }
 
   /// Records a finished exchange with [peerId] and refreshes an open Devices
@@ -775,18 +912,28 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// How long a peer may take to answer before this pass skips it.
   static const probeTimeout = Duration(seconds: 6);
 
-  Future<bool> _notify(String peerId) async {
-    final config = await peerConfig(peerId);
+  Future<bool> _notify(String peerId) async =>
+      _post(await peerConfig(peerId), '/tylog-notify');
+
+  Future<bool> _post(
+    NextcloudConfig config,
+    String path, {
+    Map<String, Object?>? body,
+  }) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     try {
       final request = await client.postUrl(
-        Uri.parse(config.serverUrl).replace(path: '/tylog-notify'),
+        Uri.parse(config.serverUrl).replace(path: path),
       );
       request.headers.set(
         HttpHeaders.authorizationHeader,
         'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
       );
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(body));
+      }
       final response = await request.close().timeout(
         const Duration(seconds: 20),
       );

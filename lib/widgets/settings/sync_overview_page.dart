@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../p2p/peer_entry.dart';
+import '../../p2p/sync_attention.dart';
 import '../../p2p/sync_overview.dart';
+import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
@@ -13,8 +15,11 @@ import '../ds/app_tile.dart';
 import '../loading.dart';
 import '../snack.dart';
 import 'sync_detail_pages.dart';
+import 'sync_waiting_page.dart';
 
+export '../../p2p/sync_record.dart' show SyncRecordSize;
 export 'sync_detail_pages.dart';
+export 'sync_waiting_page.dart';
 
 /// Tags offered on every device even before one is used.
 const suggestedDeviceTags = ['family'];
@@ -35,6 +40,14 @@ class SyncActions {
     this.pauseDevice,
     this.pauseVault,
     this.probe,
+    this.openSync,
+    this.openActivity,
+    this.waiting,
+    this.syncVault,
+    this.openVersions,
+    this.openFolder,
+    this.vaultSize,
+    this.skippedNames,
   });
 
   final Future<void> Function(String nodeId, List<String> tags) setTags;
@@ -42,7 +55,7 @@ class SyncActions {
   /// Pairs a new device with the open vault.
   final Future<void> Function()? addDevice;
 
-  /// Syncs the open vault with one device now; false on failure.
+  /// Syncs every vault shared with one device now; false on failure.
   final Future<bool> Function(String nodeId)? syncNow;
 
   /// Offers a vault to devices (SO.2); returns how many took the offer in.
@@ -60,6 +73,30 @@ class SyncActions {
 
   /// How a device is reachable now: lan, direct, relay or offline.
   final Future<String> Function(String nodeId)? probe;
+
+  /// The open vault's Sync page: conflicts, folder access, skipped names.
+  final Future<void> Function()? openSync;
+
+  /// The history of synced files, all of it or one device's or vault's.
+  final Future<void> Function({String? nodeId, String? vaultId})? openActivity;
+
+  /// The files that wait for a device, in every vault this device has loaded.
+  final List<SyncWaitingFile> Function()? waiting;
+
+  /// Syncs one vault with its devices now; false on failure.
+  final Future<bool> Function(String vaultId)? syncVault;
+
+  /// The copies sync kept of a vault's files.
+  final Future<void> Function(String vaultId)? openVersions;
+
+  /// Desktop only: the vault's folder in the file manager.
+  final Future<void> Function(String vaultId)? openFolder;
+
+  /// Files and size from the saved sync record; null when unknown.
+  final Future<SyncRecordSize?> Function(String vaultId)? vaultSize;
+
+  /// The files of a vault skipped here for their names.
+  final List<String> Function(String vaultId)? skippedNames;
 }
 
 /// Settings > Devices: every vault and every paired device, Syncthing style.
@@ -73,6 +110,7 @@ class SyncOverviewPage extends StatefulWidget {
     required this.actions,
     this.activity,
     this.thisDevice,
+    this.attention,
   });
 
   final Future<SyncOverview> Function() load;
@@ -83,6 +121,10 @@ class SyncOverviewPage extends StatefulWidget {
 
   /// This device's name as others see it.
   final String? thisDevice;
+
+  /// The "Needs you" list for the loaded data; null takes only what the data
+  /// itself says.
+  final List<SyncAttention> Function(SyncOverview data)? attention;
 
   @override
   State<SyncOverviewPage> createState() => _SyncOverviewPageState();
@@ -98,30 +140,57 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
 
   SyncActions get _actions => widget.actions;
 
+  var _showAll = false;
+  var _loads = 0;
+  var _running = <String>{};
+  Timer? _recheck;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _running = {...?widget.activity?.value.running.keys};
     widget.activity?.addListener(_changed);
+    _recheck = Timer.periodic(
+      const Duration(seconds: 60),
+      (_) => unawaited(_reload(probe: true)),
+    );
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_reload(probe: true)),
+    );
     unawaited(_reload(probe: true));
   }
 
   @override
   void dispose() {
     widget.activity?.removeListener(_changed);
+    _recheck?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final running = {...?widget.activity?.value.running.keys};
+    final finished = _running.difference(running).isNotEmpty;
+    _running = running;
+    setState(() {});
+    if (finished) unawaited(_reload());
   }
 
   Future<void> _reload({bool probe = false}) async {
+    final load = ++_loads;
     final data = await widget.load();
+    // A later reload has the newer data.
     if (!mounted) return;
-    setState(() {
-      _data = data;
-      if (_tag != null && !data.tags.contains(_tag)) _tag = null;
-    });
+    if (load == _loads) {
+      setState(() {
+        _data = data;
+        if (_tag != null && !data.tags.contains(_tag)) _tag = null;
+      });
+    } else if (!probe) {
+      return;
+    }
     final check = _actions.probe;
     if (!probe || check == null) return;
     for (final device in data.devices) {
@@ -189,6 +258,45 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     await _reload();
   }
 
+  Future<void> _openSync() async {
+    await _actions.openSync!();
+    if (mounted) await _reload();
+  }
+
+  Future<void> _openActivity() async {
+    await _actions.openActivity!();
+    if (mounted) await _reload();
+  }
+
+  /// Where a "Needs you" row leads; null when it cannot be opened here.
+  VoidCallback? _fix(SyncAttention item, SyncOverview data) {
+    final device = data.devices
+        .where((device) => device.nodeId == item.nodeId)
+        .firstOrNull;
+    final vault = data.vaults
+        .where((vault) => vault.id == item.vaultId)
+        .firstOrNull;
+    switch (item.kind) {
+      case SyncAttentionKind.offer:
+        return _actions.answerOffer == null
+            ? null
+            : () => unawaited(_answer(item.offer!));
+      case SyncAttentionKind.conflicts when device != null:
+        return () => unawaited(_openDevice(device));
+      case SyncAttentionKind.conflicts:
+      case SyncAttentionKind.storage:
+      case SyncAttentionKind.skippedNames:
+        return _actions.openSync == null ? null : () => unawaited(_openSync());
+      case SyncAttentionKind.failed:
+      case SyncAttentionKind.neverSynced:
+      case SyncAttentionKind.longUnseen:
+      case SyncAttentionKind.twin:
+        if (device != null) return () => unawaited(_openDevice(device));
+        if (vault != null) return () => unawaited(_openVault(vault));
+        return null;
+    }
+  }
+
   Future<void> _answer(PendingVaultOffer offer) async {
     final accept = await showAppSheet<bool>(
       context,
@@ -212,6 +320,12 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     final appBar = AppBar(
       title: const Text('Devices'),
       actions: [
+        if (_actions.openActivity != null)
+          IconButton(
+            tooltip: 'Activity',
+            icon: const Icon(Icons.history),
+            onPressed: () => unawaited(_openActivity()),
+          ),
         if (_actions.addDevice != null)
           IconButton(
             tooltip: 'Add device',
@@ -241,6 +355,18 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     ];
     final activity = widget.activity?.value;
     final wide = MediaQuery.sizeOf(context).width >= syncDashboardWideWidth;
+    final needs = [
+      for (final item
+          in widget.attention?.call(data) ??
+              syncAttention(data, now: DateTime.now().toUtc()))
+        if (item.kind != SyncAttentionKind.offer ||
+            _actions.answerOffer != null)
+          item,
+    ];
+    final names = <String, int>{};
+    for (final device in data.devices) {
+      names[device.name] = (names[device.name] ?? 0) + 1;
+    }
     final deviceCards = devices.isEmpty
         ? [
             const SyncCard(
@@ -256,7 +382,13 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 title: device.name,
                 status: deviceStatus(device, _online[device.nodeId]),
                 tone: deviceTone(device, _online[device.nodeId]),
-                detail: _orNull(deviceDetail(device)),
+                data: deviceState(device),
+                dataTone: device.error == null
+                    ? SyncTone.quiet
+                    : SyncTone.error,
+                detail: _orNull(
+                  deviceDetail(device, twin: names[device.name]! > 1),
+                ),
                 onTap: () => unawaited(_openDevice(device)),
               ),
           ];
@@ -277,6 +409,10 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
         padding: const EdgeInsets.all(kSpace16),
         children: [
           SyncActivityCard(
+            headline: syncHeadline(data, activity, needsYou: needs.length),
+            showFailures: !needs.any(
+              (item) => item.kind == SyncAttentionKind.failed,
+            ),
             activity: activity,
             thisDevice: widget.thisDevice,
             devices: data.devices.length,
@@ -284,6 +420,27 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 ? null
                 : _online.values.where((route) => route != 'offline').length,
           ),
+          if (needs.isNotEmpty) ...[
+            const SizedBox(height: kSpace8),
+            Column(
+              children: [
+                for (final item in _showAll ? needs : needs.take(3))
+                  AppTile(
+                    icon: _attentionIcon(item.kind),
+                    title: item.title,
+                    subtitle: item.detail,
+                    onTap: _fix(item, data),
+                  ),
+                if (!_showAll && needs.length > 3)
+                  AppTile(
+                    icon: Icons.expand_more,
+                    title: 'Show all',
+                    count: needs.length,
+                    onTap: () => setState(() => _showAll = true),
+                  ),
+              ],
+            ),
+          ],
           if (tags.isNotEmpty) ...[
             const SizedBox(height: kSpace12),
             SingleChildScrollView(
@@ -328,18 +485,6 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
               ],
             ),
           ],
-          if (data.offers.isNotEmpty && _actions.answerOffer != null)
-            for (final offer in data.offers) ...[
-              const SizedBox(height: kSpace8),
-              SyncCard(
-                icon: Icons.move_to_inbox_outlined,
-                title: offer.vaultName,
-                status: 'Offered by ${offer.fromName}',
-                tone: SyncTone.good,
-                detail: 'Tap to accept or decline',
-                onTap: () => unawaited(_answer(offer)),
-              ),
-            ],
           const SizedBox(height: kSpace12),
           if (wide)
             Row(
@@ -429,6 +574,8 @@ class SyncCard extends StatelessWidget {
     required this.title,
     this.status,
     this.tone = SyncTone.quiet,
+    this.data,
+    this.dataTone = SyncTone.quiet,
     this.detail,
     this.onTap,
   });
@@ -437,6 +584,10 @@ class SyncCard extends StatelessWidget {
   final String title;
   final String? status;
   final SyncTone tone;
+
+  /// A second state line, under [status].
+  final String? data;
+  final SyncTone dataTone;
   final String? detail;
   final VoidCallback? onTap;
 
@@ -475,6 +626,15 @@ class SyncCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
+                    if (data != null)
+                      Text(
+                        data!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: toneColor(dataTone, scheme),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     if (detail != null)
                       Text(
                         detail!,
@@ -495,18 +655,95 @@ class SyncCard extends StatelessWidget {
   }
 }
 
+IconData _attentionIcon(SyncAttentionKind kind) => switch (kind) {
+  SyncAttentionKind.conflicts => Icons.call_split,
+  SyncAttentionKind.failed => AppIcons.syncPaused,
+  SyncAttentionKind.offer => Icons.move_to_inbox_outlined,
+  SyncAttentionKind.storage => AppIcons.storageUnavailable,
+  SyncAttentionKind.skippedNames => Icons.drive_file_rename_outline,
+  SyncAttentionKind.neverSynced ||
+  SyncAttentionKind.longUnseen => AppIcons.syncOff,
+  SyncAttentionKind.twin => AppIcons.syncManaged,
+};
+
+/// The top card's one state.
+typedef SyncHeadline = ({IconData icon, String title, SyncTone tone});
+
+/// What the top card says: the first of these that is true. "Synced" is the
+/// oldest of the latest syncs among the vaults that have devices.
+SyncHeadline syncHeadline(
+  SyncOverview data,
+  SyncActivityState? activity, {
+  required int needsYou,
+}) {
+  SyncHeadline quiet(String title, [IconData icon = AppIcons.syncReady]) =>
+      (icon: icon, title: title, tone: SyncTone.quiet);
+  if (activity?.running.isNotEmpty ?? false) {
+    return (icon: AppIcons.syncBusy, title: 'Syncing', tone: SyncTone.busy);
+  }
+  if (needsYou > 0 || (activity?.failed.isNotEmpty ?? false)) {
+    return (
+      icon: AppIcons.syncPaused,
+      title: switch (needsYou) {
+        0 => 'Sync failed',
+        1 => '1 thing needs you',
+        _ => '$needsYou things need you',
+      },
+      tone: SyncTone.error,
+    );
+  }
+  final waiting = data.filesWaiting;
+  if (waiting > 0) {
+    return quiet(
+      waiting == 1 ? '1 change waiting' : '$waiting changes waiting',
+    );
+  }
+  final shared = [
+    for (final vault in data.vaults)
+      if (vault.deviceIds.isNotEmpty) vault,
+  ];
+  if (shared.isEmpty) {
+    return data.vaults.any((vault) => vault.cloud)
+        ? quiet('Syncs with Nextcloud')
+        : quiet('Only on this device', AppIcons.syncOff);
+  }
+  final resting = {
+    for (final device in data.devices)
+      if (device.paused) device.nodeId,
+  };
+  final latest = [
+    for (final vault in shared)
+      if (!vault.paused && !vault.deviceIds.every(resting.contains))
+        data.lastSyncOf(vault.id),
+  ];
+  if (latest.contains(null)) return quiet('Not synced yet');
+  if (latest.isEmpty) return quiet('Paused', AppIcons.syncPaused);
+  final oldest = latest.nonNulls.reduce((a, b) => b.isBefore(a) ? b : a);
+  return (
+    icon: AppIcons.syncOk,
+    title: 'Synced ${syncAgo(oldest)}',
+    tone: SyncTone.good,
+  );
+}
+
 /// The dashboard's notification area: vaults syncing now with their
 /// progress, failures, this device's name and how many devices are online.
 class SyncActivityCard extends StatelessWidget {
   const SyncActivityCard({
     super.key,
+    required this.headline,
     required this.activity,
     required this.devices,
+    this.showFailures = true,
     this.thisDevice,
     this.online,
   });
 
+  final SyncHeadline headline;
   final SyncActivityState? activity;
+
+  /// False when the "Needs you" list already says what failed.
+  final bool showFailures;
   final int devices;
   final String? thisDevice;
 
@@ -518,12 +755,10 @@ class SyncActivityCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final running = activity?.running ?? const {};
-    final failed = activity?.failed ?? const {};
-    final (icon, title, tone) = running.isNotEmpty
-        ? (AppIcons.syncBusy, 'Syncing', SyncTone.busy)
-        : failed.isNotEmpty
-        ? (AppIcons.syncPaused, 'Needs attention', SyncTone.error)
-        : (AppIcons.syncOk, 'Up to date', SyncTone.good);
+    final failed = showFailures
+        ? activity?.failed ?? const <String, String>{}
+        : const <String, String>{};
+    final (:icon, :title, :tone) = headline;
     final devicesLine = online == null
         ? (devices == 1 ? '1 paired device' : '$devices paired devices')
         : '$online of $devices devices online';
@@ -575,32 +810,25 @@ class SyncActivityCard extends StatelessWidget {
   }
 }
 
-/// A device's state on its card: paused, failed, online (and how), or its
-/// last sync.
+/// A device's connection line: paused, online (and how) or not reachable.
+/// Without an answer from a check it says only when it was last seen.
 String deviceStatus(OverviewDevice device, String? route) {
   if (device.paused) return 'Paused';
-  if (device.error != null) return 'Last try failed: ${device.error}';
   if (route != null && route != 'offline') {
     return 'Online${routeSuffix(route)}';
   }
+  // The last confirmed contact, not a guess: a phone asleep or a computer
+  // switched off was "last seen" at its last sync with this device.
+  final seen = device.lastSeen;
   if (route == 'offline') {
-    // The last confirmed contact, not a guess: a phone asleep or a computer
-    // switched off reads as "since" its last sync with this device.
-    final seen = device.lastSeen;
-    final pending = device.pending;
-    return [
-      seen == null
-          ? 'Not reachable'
-          : 'Not reachable since ${deviceSinceLabel(seen)}',
-      if (pending > 0)
-        pending == 1 ? '1 change waiting' : '$pending changes waiting',
-    ].join(' · ');
+    return seen == null
+        ? 'Not reachable'
+        : 'Not reachable · last seen ${deviceSinceLabel(seen)}';
   }
-  return deviceState(device);
+  return seen == null ? 'Not seen yet' : 'Last seen ${deviceSinceLabel(seen)}';
 }
 
 /// How [deviceStatus] writes a past time; frame tests pin it to one clock.
-@visibleForTesting
 String Function(DateTime at) deviceSinceLabel = sinceLabel;
 
 /// [at] in this device's time: the clock time today, else day and month.
@@ -625,16 +853,16 @@ String sinceLabel(DateTime at, {DateTime? now}) {
 String shortDeviceId(String nodeId) =>
     nodeId.length <= 6 ? nodeId : nodeId.substring(0, 6);
 
-SyncTone deviceTone(OverviewDevice device, String? route) {
-  if (device.paused) return SyncTone.quiet;
-  if (device.error != null) return SyncTone.error;
-  if (route != null && route != 'offline') return SyncTone.good;
-  return SyncTone.quiet;
-}
+/// The tone of the connection line.
+SyncTone deviceTone(OverviewDevice device, String? route) =>
+    !device.paused && route != null && route != 'offline'
+    ? SyncTone.good
+    : SyncTone.quiet;
 
-/// Tags and the vaults a device gets, for its card.
-String deviceDetail(OverviewDevice device) => [
-  'ID ${shortDeviceId(device.nodeId)}',
+/// Tags and the vaults a device gets, for its card. A [twin] (two devices
+/// with one name) also shows the start of its ID.
+String deviceDetail(OverviewDevice device, {bool twin = false}) => [
+  if (twin) 'ID ${shortDeviceId(device.nodeId)}',
   for (final tag in device.tags) '#$tag',
   [
     for (final link in device.links)
@@ -644,7 +872,7 @@ String deviceDetail(OverviewDevice device) => [
   ].join(', '),
 ].where((part) => part.isNotEmpty).join(' · ');
 
-/// The device's last sync as one line (no live state).
+/// A device's data line: what failed, what waits, or its last sync.
 String deviceState(OverviewDevice device) {
   final error = device.error;
   if (error != null) return 'Last try failed: $error';
@@ -653,12 +881,7 @@ String deviceState(OverviewDevice device) {
     return pending == 1 ? '1 change waiting' : '$pending changes waiting';
   }
   final seen = device.lastSeen;
-  if (seen == null) return 'Not synced yet';
-  final route = device.links
-      .where((link) => link.lastSyncAt == seen)
-      .firstOrNull
-      ?.route;
-  return 'Synced ${syncAgo(seen)}${routeSuffix(route)}';
+  return seen == null ? 'Not synced yet' : 'Synced ${syncAgo(seen)}';
 }
 
 String? _orNull(String text) => text.isEmpty ? null : text;
