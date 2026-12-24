@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:anthorum/board_pdf.dart';
 import 'package:anthorum/widgets/whiteboard_export.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -193,6 +194,100 @@ void main() {
       image.dispose();
       codec.dispose();
     });
+  });
+
+  testWidgets('a diamond keeps its word, arrows end where they show and '
+      'labels lie above the cards', (tester) async {
+    BoardCard note(String id, num x, num y, [String? shape, String? text]) =>
+        BoardCard(
+          id: id,
+          type: 'note',
+          text: text ?? '',
+          x: x,
+          y: y,
+          w: 200,
+          h: 120,
+          extra: {'shape': ?shape},
+        );
+    final linked = Board(
+      id: 'linked',
+      title: 'Linked',
+      layout: 'free',
+      cards: [
+        note('a', 0, 0),
+        note('round', 400, 300, 'ellipse'),
+        note('left', 0, 500),
+        note('right', 220, 500),
+        note('choice', 600, 0, 'diamond', 'Decision'),
+      ],
+      edges: const [
+        BoardEdge(id: 'e', from: 'a', to: 'round'),
+        BoardEdge(id: 'f', from: 'left', to: 'right', label: 'Approves'),
+      ],
+    );
+    final look = await lookOf(tester, linked);
+    await tester.runAsync(() async {
+      final bytes = await boardPngBytes(
+        linked,
+        look,
+        titleOf: (id) => id == 'choice' ? 'Decision' : '',
+      );
+      final codec = await ui.instantiateImageCodec(bytes!);
+      final image = (await codec.getNextFrame()).image;
+      final data = (await image.toByteData())!;
+      int at(num x, num y) {
+        final i =
+            (((y + 24) * 2).round() * image.width + ((x + 24) * 2).round()) * 4;
+        return data.getUint8(i) << 16 |
+            data.getUint8(i + 1) << 8 |
+            data.getUint8(i + 2);
+      }
+
+      // Some ink of the text within a few units.
+      bool words(num x, num y) => [
+        for (var dx = -8; dx <= 8; dx++)
+          for (var dy = -6; dy <= 6; dy++) at(x + dx, y + dy),
+      ].any((c) => (c >> 8 & 255) < 60);
+
+      expect(words(700, 60), isTrue, reason: 'the word in the middle');
+      // Beside the line, inside the head of the arrow.
+      expect(
+        at(411.8, 297.6),
+        look.colors.outline.toARGB32() & 0xFFFFFF,
+        reason: 'the head of the arrow',
+      );
+      expect(words(250, 560), isTrue, reason: 'the label over the card');
+      image.dispose();
+      codec.dispose();
+    });
+  });
+
+  testWidgets('the print shows a picture, not the path of its file', (
+    tester,
+  ) async {
+    late String shown;
+    late Map<String, Uint8List> sent;
+    await tester.runAsync(
+      () => boardPdfBytes(
+        Board(
+          id: 'mood',
+          title: 'Mood board',
+          layout: 'free',
+          cards: [picture('plain', 'red.png', 0)],
+        ),
+        files: const {},
+        titleOf: (ref) => ref,
+        readPicture: (path) async => files[path],
+        compile: ({required source, required files, paper = 'a4'}) async {
+          shown = source;
+          sent = files;
+          return Uint8List(0);
+        },
+      ),
+    );
+    expect(shown, isNot(contains('assets/boards')));
+    expect(shown, contains('pictures: ("plain": read('));
+    expect(sent.values.single.sublist(1, 4), ascii.encode('PNG'));
   });
 
   testWidgets('a big photograph is decoded at about the size it is drawn', (

@@ -397,4 +397,24 @@ void main() {
       expect(board.orderCards('todo', const []), isEmpty);
     });
   });
+
+  test('a value of the wrong type reads as the default, not as a lost board', () {
+    final board = parseBoard(
+      '{"id": "b", "title": "B", "layout": "free", "cards": [{"id": 7, '
+      '"type": 1, "ref": 2, "text": ["a"], "x": "left", "y": true, "w": "9", '
+      '"h": {}, "color": ["red"], "frame": 3}], "frames": [{"id": 4, '
+      '"title": 5, "x": "0", "y": null, "w": [], "h": "1"}]}',
+    );
+    final c = board.cards.single;
+    expect(
+      (c.id, c.type, c.ref, c.text, c.x, c.y, c.w, c.h, c.color, c.frame),
+      ('', 'text', null, null, 0, 0, 240, 120, null, null),
+    );
+    final f = board.frames.single;
+    expect((f.id, f.title, f.x, f.y, f.w, f.h), ('', '', 0, 0, 0, 0));
+    // What could not be read is written back where nothing replaces it.
+    final written = c.toJson();
+    expect(written['ref'], 2);
+    expect(written['color'], ['red']);
+  });
 }

@@ -95,10 +95,14 @@ class BoardColorSurface extends StatefulWidget {
     required this.colors,
     required this.host,
     required this.onChanged,
+    required this.transform,
     required this.child,
     this.focus,
     this.enabled = true,
   });
+
+  /// The board's viewer, which two fingers move and zoom.
+  final TransformationController transform;
 
   final BoardColors colors;
   final BoardSelectionHost host;
@@ -119,6 +123,46 @@ class _BoardColorSurfaceState extends State<BoardColorSurface> {
   final _boundary = GlobalKey();
 
   bool get _on => widget.enabled && widget.colors.on;
+
+  /// The pointer that picks where it lifts.
+  int? _pointer;
+  bool _touch = false;
+  Offset _last = Offset.zero;
+
+  /// The fingers that move and zoom the board after a pinch began.
+  final _fingers = <int, Offset>{};
+
+  bool _accepts(PointerDownEvent e) {
+    if (!_on) return false;
+    if (_fingers.isNotEmpty || _pointer != null) {
+      return e.kind == PointerDeviceKind.touch &&
+          (_fingers.isNotEmpty || _touch);
+    }
+    return e.buttons != kSecondaryButton;
+  }
+
+  void _down(PointerDownEvent e) {
+    if (_fingers.isNotEmpty || _pointer != null) {
+      // Two fingers move and zoom the board: nothing is picked.
+      if (_pointer case final first?) _fingers[first] = _last;
+      _pointer = null;
+      _fingers[e.pointer] = e.localPosition;
+      return;
+    }
+    _pointer = e.pointer;
+    _touch = e.kind == PointerDeviceKind.touch;
+    _last = e.localPosition;
+  }
+
+  void _event(PointerEvent e) {
+    if (_fingers.containsKey(e.pointer)) {
+      return pinchBoard(widget.transform, _fingers, e);
+    }
+    if (e.pointer != _pointer) return;
+    _last = e.localPosition;
+    if (e is PointerUpEvent) _pick(e.localPosition);
+    if (e is PointerUpEvent || e is PointerCancelEvent) _pointer = null;
+  }
 
   void _pick(Offset at) {
     widget.focus?.requestFocus();
@@ -153,12 +197,13 @@ class _BoardColorSurfaceState extends State<BoardColorSurface> {
         behavior: HitTestBehavior.translucent,
         excludeFromSemantics: true,
         gestures: {
-          _PickRecognizer:
-              GestureRecognizerFactoryWithHandlers<_PickRecognizer>(
-                _PickRecognizer.new,
+          BoardPointerRecognizer:
+              GestureRecognizerFactoryWithHandlers<BoardPointerRecognizer>(
+                BoardPointerRecognizer.new,
                 (recognizer) => recognizer
-                  ..accepts = ((e) => _on && e.buttons != kSecondaryButton)
-                  ..onPick = _pick,
+                  ..accepts = _accepts
+                  ..onDown = _down
+                  ..onEvent = _event,
               ),
         },
         child: RepaintBoundary(key: _boundary, child: widget.child),
@@ -174,35 +219,6 @@ class _BoardColorSurfaceState extends State<BoardColorSurface> {
         ),
     ],
   );
-}
-
-/// Wins its pointer at once, so nothing under it is tapped or moved, and
-/// picks where the pointer lifts.
-class _PickRecognizer extends OneSequenceGestureRecognizer {
-  late bool Function(PointerDownEvent) accepts;
-  late ValueChanged<Offset> onPick;
-
-  @override
-  bool isPointerAllowed(PointerDownEvent event) =>
-      accepts(event) && super.isPointerAllowed(event);
-
-  @override
-  void addAllowedPointer(PointerDownEvent event) {
-    super.addAllowedPointer(event);
-    resolve(GestureDisposition.accepted);
-  }
-
-  @override
-  void handleEvent(PointerEvent event) {
-    if (event is PointerUpEvent) onPick(event.localPosition);
-    stopTrackingIfPointerNoLongerDown(event);
-  }
-
-  @override
-  void didStopTrackingLastPointer(int pointer) {}
-
-  @override
-  String get debugDescription => 'board colour pick';
 }
 
 /// One row: the last picked colour's hex value, the board's palette (newest

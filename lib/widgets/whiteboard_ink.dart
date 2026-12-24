@@ -135,6 +135,53 @@ Color? _parse(String? hex) =>
     ? null
     : Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 
+/// Moves and zooms the board with the fingers of a pinch, as the viewer does:
+/// [fingers] is where each was, [e] what one of them did now.
+void pinchBoard(
+  TransformationController transform,
+  Map<int, Offset> fingers,
+  PointerEvent e,
+) {
+  if (e is PointerUpEvent || e is PointerCancelEvent) {
+    fingers.remove(e.pointer);
+    return;
+  }
+  if (e is! PointerMoveEvent) return;
+  Offset middle() =>
+      fingers.values.reduce((a, b) => a + b) / fingers.length.toDouble();
+  double spread(Offset from) =>
+      fingers.values.fold(0.0, (sum, at) => sum + (at - from).distance);
+  final before = middle(), wide = spread(before);
+  fingers[e.pointer] = e.localPosition;
+  final after = middle(), now = spread(after);
+  final matrix = transform.value;
+  final scale = matrix.getMaxScaleOnAxis();
+  // The viewer's own limits.
+  final next = wide < 1 || now < 1
+      ? scale
+      : (scale * now / wide).clamp(0.1, 4.0);
+  final by = next / scale;
+  final at = matrix.getTranslation();
+  // What was under the middle of the fingers stays under it.
+  transform.value = Matrix4.diagonal3Values(next, next, 1)
+    ..setTranslationRaw(
+      after.dx - (before.dx - at.x) * by,
+      after.dy - (before.dy - at.y) * by,
+      0,
+    );
+}
+
+/// The paint of a highlighter in [colour]: see-through, so the text under it
+/// is read. On a [dark] board the colour is lighter and mixed as light is, so
+/// it stays its own without covering more.
+Paint highlightPaint(Color colour, {required bool dark}) {
+  final paint = Paint()
+    ..color = (dark ? Color.lerp(colour, Colors.white, 0.25)! : colour)
+        .withValues(alpha: 0.35);
+  if (dark) paint.blendMode = BlendMode.screen;
+  return paint;
+}
+
 /// Draws the strokes over [child] (the board's viewer), takes the pointers
 /// that draw and shows the pen's bar.
 class BoardInkSurface extends StatefulWidget {
@@ -295,45 +342,15 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
     return true;
   }
 
-  /// Moves and zooms the board with the fingers of a pinch, as the viewer
-  /// under this surface does when no pen is on.
-  void _pinch(PointerEvent e) {
-    if (e is PointerUpEvent || e is PointerCancelEvent) {
-      _fingers.remove(e.pointer);
-      return;
-    }
-    if (e is! PointerMoveEvent) return;
-    Offset middle() =>
-        _fingers.values.reduce((a, b) => a + b) / _fingers.length.toDouble();
-    double spread(Offset from) =>
-        _fingers.values.fold(0.0, (sum, at) => sum + (at - from).distance);
-    final before = middle(), wide = spread(before);
-    _fingers[e.pointer] = e.localPosition;
-    final after = middle(), now = spread(after);
-    final matrix = widget.transform.value;
-    final scale = matrix.getMaxScaleOnAxis();
-    // The viewer's own limits.
-    final next = wide < 1 || now < 1
-        ? scale
-        : (scale * now / wide).clamp(0.1, 4.0);
-    final by = next / scale;
-    final at = matrix.getTranslation();
-    // What was under the middle of the fingers stays under it.
-    widget.transform.value = Matrix4.diagonal3Values(next, next, 1)
-      ..setTranslationRaw(
-        after.dx - (before.dx - at.x) * by,
-        after.dy - (before.dy - at.y) * by,
-        0,
-      );
-  }
-
   void _straighten() {
     _straight = true;
     _points.removeRange(1, _points.length - 1);
   }
 
   void _event(PointerEvent e) {
-    if (_fingers.containsKey(e.pointer)) return _pinch(e);
+    if (_fingers.containsKey(e.pointer)) {
+      return pinchBoard(widget.transform, _fingers, e);
+    }
     if (e.pointer != _pointer) return;
     if (e is PointerMoveEvent) {
       setState(() {
@@ -425,9 +442,9 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
           behavior: HitTestBehavior.translucent,
           excludeFromSemantics: true,
           gestures: {
-            _InkRecognizer:
-                GestureRecognizerFactoryWithHandlers<_InkRecognizer>(
-                  _InkRecognizer.new,
+            BoardPointerRecognizer:
+                GestureRecognizerFactoryWithHandlers<BoardPointerRecognizer>(
+                  BoardPointerRecognizer.new,
                   (recognizer) => recognizer
                     ..accepts = _accepts
                     ..onDown = _down
@@ -467,9 +484,10 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
   }
 }
 
-/// Wins its pointer at once, so nothing under it moves while it draws. Other
-/// pointers stay with the board: a finger pans while a stylus draws.
-class _InkRecognizer extends OneSequenceGestureRecognizer {
+/// Wins its pointer at once, so nothing under it moves while it draws or
+/// picks a colour. Other pointers stay with the board: a finger pans while a
+/// stylus draws.
+class BoardPointerRecognizer extends OneSequenceGestureRecognizer {
   late bool Function(PointerDownEvent) accepts;
   late void Function(PointerDownEvent) onDown;
   late void Function(PointerEvent) onEvent;
@@ -495,7 +513,7 @@ class _InkRecognizer extends OneSequenceGestureRecognizer {
   void didStopTrackingLastPointer(int pointer) {}
 
   @override
-  String get debugDescription => 'board ink';
+  String get debugDescription => 'board pointer';
 }
 
 /// One row: what the pen is, its colour, its width, the saved pens.
@@ -735,11 +753,10 @@ class _InkPainter extends CustomPainter {
       if (stroke.points.isEmpty) continue;
       final highlight = stroke.tool == 'highlighter';
       var color = _parse(stroke.color) ?? (highlight ? _highlightInk : ink);
-      if (highlight) color = color.withValues(alpha: dark ? 0.8 : 0.35);
       final width = stroke.width.toDouble();
-      final paint = Paint()..color = color;
-      // Mixed with the board as light is, the colour stays its own in the dark.
-      if (highlight && dark) paint.blendMode = BlendMode.screen;
+      final paint = highlight
+          ? highlightPaint(color, dark: dark)
+          : (Paint()..color = color);
       final chosen = selected.contains(stroke.id);
       final around = Paint()
         ..color = mark

@@ -1436,6 +1436,7 @@ class _WhiteboardState extends State<Whiteboard>
             await (widget.printFiles ??
                 () async => (await AnthorumAssets.load()).managedVaultFiles)(),
         titleOf: (ref) => notes[ref] ?? ref,
+        readPicture: imageContent,
         compile: widget.printCompile,
         fit: picked.$1,
       );
@@ -3195,6 +3196,7 @@ class _WhiteboardState extends State<Whiteboard>
             BoardColorSurface(
               colors: colors,
               host: this,
+              transform: transform,
               focus: canvasFocus,
               enabled: family == null,
               onChanged: () => setState(() {}),

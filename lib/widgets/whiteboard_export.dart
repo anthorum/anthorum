@@ -20,6 +20,7 @@ import 'edge_marks.dart';
 import 'snack.dart';
 import 'whiteboard.dart' show cardOutline, cardTint, isPlainText, textMargin;
 import 'whiteboard_find.dart';
+import 'whiteboard_ink.dart' show highlightPaint;
 import 'whiteboard_pictures.dart';
 import 'whiteboard_shapes.dart';
 
@@ -121,6 +122,12 @@ void paintBoard(
     _words(canvas, frame.title, ink, rect.deflate(kSpace8), lines: 1);
   }
   final cards = {for (final c in board.cards) c.id: c};
+  // Labels go over the cards, so none is hidden under one.
+  final labels = <VoidCallback>[];
+  // The outline an arrow ends on is the one that is drawn: an ellipse or a
+  // triangle that is shown as a box ends at the box.
+  String? outline(BoardCard c) =>
+      isBoardShape(c) || cardShape(c) == 'diamond' ? cardShape(c) : null;
   for (final edge in board.edges) {
     final from = cards[edge.from], to = cards[edge.to];
     if (from == null || to == null) continue;
@@ -128,8 +135,8 @@ void paintBoard(
       edge,
       edgeBoxOf(from),
       edgeBoxOf(to),
-      fromShape: cardShape(from),
-      toShape: cardShape(to),
+      fromShape: outline(from),
+      toShape: outline(to),
     );
     if (route == null) continue;
     final points = [for (final (x, y) in route) Offset(x, y)];
@@ -154,13 +161,7 @@ void paintBoard(
     }
     if (edge.label.isNotEmpty) {
       final (x, y) = routeMidpoint(route, at: edgeLabelAt(edge));
-      _words(
-        canvas,
-        edge.label,
-        ink,
-        Rect.fromLTWH(x + kSpace4, y, kBoardColumnWidth, kSpace24),
-        lines: 1,
-      );
+      labels.add(() => _label(canvas, edge.label, ink, Offset(x, y), colors));
     }
   }
   for (final card in board.cards) {
@@ -185,19 +186,81 @@ void paintBoard(
     if (pictures[card.id] case final picture?) {
       paintBoardPicture(canvas, card, picture);
     } else {
-      _words(
-        canvas,
-        card.type == 'text' ? card.text ?? '' : titleOf(card.id),
-        words,
-        rect.deflate(isPlainText(card) ? 0 : kSpace12),
-      );
+      final text = card.type == 'text' ? card.text ?? '' : titleOf(card.id);
+      if (cardShape(card) == 'diamond') {
+        // In its middle half, as on the board.
+        final room = EdgeInsets.symmetric(
+          horizontal: card.w * 0.25,
+          vertical: card.h * 0.25,
+        ).deflateRect(rect.deflate(kSpace4));
+        _middle(canvas, text, words, room);
+      } else {
+        _words(
+          canvas,
+          text,
+          words,
+          rect.deflate(isPlainText(card) ? 0 : kSpace12),
+        );
+      }
     }
     canvas.restore();
     shape.paint(canvas, rect, textDirection: TextDirection.ltr);
   }
-  for (final stroke in board.strokes) {
-    _stroke(canvas, stroke, colors.onSurface);
+  for (final label in labels) {
+    label();
   }
+  for (final stroke in board.strokes) {
+    _stroke(canvas, stroke, colors);
+  }
+}
+
+// An arrow's label on its own ground, centred on the line, as on the board.
+void _label(
+  Canvas canvas,
+  String label,
+  TextStyle style,
+  Offset middle,
+  ColorScheme colors,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: label, style: style),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+    ellipsis: '…',
+  )..layout(maxWidth: 160);
+  final box = Rect.fromCenter(
+    center: middle,
+    width: painter.width + 8,
+    height: painter.height + 4,
+  );
+  canvas.drawRect(box, Paint()..color = colors.surface);
+  painter.paint(canvas, box.topLeft + const Offset(4, 2));
+  painter.dispose();
+}
+
+// Text in the middle of [room], only whole lines of it.
+void _middle(Canvas canvas, String words, TextStyle style, Rect room) {
+  if (room.width <= 0 || room.height <= 0) return;
+  final painter = TextPainter(
+    text: TextSpan(text: words, style: style),
+    textDirection: TextDirection.ltr,
+    textAlign: TextAlign.center,
+    ellipsis: '…',
+  );
+  painter
+    ..maxLines = (room.height / painter.preferredLineHeight).floor().clamp(1, 6)
+    ..layout(minWidth: room.width, maxWidth: room.width);
+  canvas.save();
+  canvas.clipRect(room);
+  painter.paint(
+    canvas,
+    Offset(
+      room.left,
+      room.top + math.max(0, (room.height - painter.height) / 2),
+    ),
+  );
+  canvas.restore();
+  painter.dispose();
 }
 
 // A shape as `BoardShapeView` draws it: inside the card's margin, with the
@@ -224,25 +287,12 @@ void _shape(
         ..strokeWidth = line,
     );
   }
-  final room = boardShapePadding(card).deflateRect(box);
-  if (room.width <= 0 || room.height <= 0) return;
-  final painter = TextPainter(
-    text: TextSpan(text: card.text ?? '', style: style),
-    textDirection: TextDirection.ltr,
-    maxLines: 6,
-    ellipsis: '…',
-  )..layout(maxWidth: room.width);
-  canvas.save();
-  canvas.clipRect(room);
-  painter.paint(
+  _middle(
     canvas,
-    Offset(
-      room.left + (room.width - painter.width) / 2,
-      room.top + math.max(0, (room.height - painter.height) / 2),
-    ),
+    card.text ?? '',
+    style,
+    boardShapePadding(card).deflateRect(box),
   );
-  canvas.restore();
-  painter.dispose();
 }
 
 /// Where a picture card shows its picture: inside the card's margin and
@@ -335,13 +385,15 @@ Future<ui.Image?> decodeBoardPicture(
 }
 
 // The same line as the pen layer draws (whiteboard_ink.dart).
-void _stroke(Canvas canvas, BoardStroke stroke, Color ink) {
+void _stroke(Canvas canvas, BoardStroke stroke, ColorScheme colors) {
   if (stroke.points.isEmpty) return;
   final highlight = stroke.tool == 'highlighter';
-  var color = _hex(stroke.color) ?? (highlight ? _hex('#fbc02d')! : ink);
-  if (highlight) color = color.withValues(alpha: 0.35);
+  final color =
+      _hex(stroke.color) ?? (highlight ? _hex('#fbc02d')! : colors.onSurface);
   final width = stroke.width.toDouble();
-  final paint = Paint()..color = color;
+  final paint = highlight
+      ? highlightPaint(color, dark: colors.brightness == Brightness.dark)
+      : (Paint()..color = color);
   if (stroke.dash) {
     paint
       ..style = PaintingStyle.stroke
@@ -372,6 +424,33 @@ void _stroke(Canvas canvas, BoardStroke stroke, Color ink) {
     ),
   );
   canvas.drawPath(Path()..addPolygon(outline, true), paint);
+}
+
+/// The picture of [card] for a print: a PNG the size of the card, clear but
+/// for the picture, shown as on the board. Null when [bytes] cannot be read.
+Future<Uint8List?> boardPrintPicture(BoardCard card, Uint8List bytes) async {
+  if (card.w <= 0 || card.h <= 0) return null;
+  final scale = math.min(2.0, _maxSide / math.max(card.w, card.h));
+  final image = await decodeBoardPicture(bytes, card, scale);
+  if (image == null) return null;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..scale(scale)
+    ..translate(-card.x.toDouble(), -card.y.toDouble());
+  paintBoardPicture(canvas, card, image);
+  final picture = recorder.endRecording();
+  try {
+    final drawn = await picture.toImage(
+      (card.w * scale).ceil(),
+      (card.h * scale).ceil(),
+    );
+    final data = await drawn.toByteData(format: ui.ImageByteFormat.png);
+    drawn.dispose();
+    return data?.buffer.asUint8List();
+  } finally {
+    picture.dispose();
+    image.dispose();
+  }
 }
 
 /// The whole of [board] as PNG bytes; null for an empty board. [readPicture]
