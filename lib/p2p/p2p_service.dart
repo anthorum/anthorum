@@ -96,10 +96,11 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   VaultDavServer? _server;
   String? _nodeId;
-  String? _code;
   final _secrets = <String, String>{};
   final _shareSecrets = <String, String>{};
-  String? _codeShare;
+
+  /// The live share each open invite code is for.
+  final _codeShares = <String, String>{};
   final _servedTimers = <String, Timer>{};
 
   /// Why P2P is off on this device (a build without the native feature), or
@@ -229,11 +230,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   }
 
   /// A one-time code for another device to enter (10 minutes, single use).
-  Future<String> pairingCode() async {
-    final code = await node.pairingCode(this);
-    _code = code;
-    return code;
-  }
+  Future<String> pairingCode() => node.pairingCode(this);
 
   /// Pairs with the device that showed [code] (a node code, or one that
   /// also names the vault: [PairingCode]).
@@ -245,11 +242,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   @override
   Future<void> paired(native.PairedPeer peer) async {
-    final code = _code;
-    if (code == null) return;
-    _code = null;
-    final share = _codeShare;
-    _codeShare = null;
+    final code = peer.code;
+    final share = _codeShares.remove(code);
     if (share != null) {
       await _addRecipient(peer.nodeId, peer.name, share, _secretFor(code));
     } else {
@@ -279,7 +273,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// it fetches that share's packages and reaches nothing else.
   Future<String> shareInviteCode(String shareId) async {
     final code = await pairingCode();
-    _codeShare = shareId;
+    _codeShares[code] = shareId;
     return code;
   }
 

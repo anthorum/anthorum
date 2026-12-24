@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -38,6 +40,20 @@ Future<void> _until(bool Function() done, {int tries = 600}) async {
   for (var i = 0; !done() && i < tries; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 10));
   }
+}
+
+/// A shared folder whose writes wait for a sync that never lets them through.
+class _StuckStorage extends LocalVaultStorage {
+  _StuckStorage(super.root);
+  bool stuck = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) =>
+      stuck ? Completer<void>().future : super.writeBytes(path, bytes);
+
+  @override
+  Future<void> writeText(String path, String text) =>
+      stuck ? Completer<void>().future : super.writeText(path, text);
 }
 
 void main() {
@@ -121,9 +137,11 @@ void main() {
         inspector: _Inspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
+        unsavedFolder: Directory('${root.path}-unsaved'),
       );
       addTearDown(() async {
         controller.dispose();
+        await deleteTempDir(Directory('${root.path}-unsaved'));
         await database.close();
         await deleteTempDir(root);
       });
@@ -175,6 +193,183 @@ void main() {
       await File('${root.path}/$path').writeAsString('edited elsewhere\n');
       await controller.applyExternalChanges({path});
       expect(controller.source, 'typing\n');
+    });
+
+    test('typing over a page another tool just changed keeps both', () async {
+      await open();
+      final path = controller.note!;
+      controller.edit(_note('today', 'mine'));
+      await controller.save(syncAfter: false);
+      controller.edit(_note('today', 'mine, more'));
+      await File('${root.path}/$path').writeAsString(_note('today', 'theirs'));
+      expect(await controller.save(syncAfter: false), isTrue);
+      expect(
+        await File('${root.path}/$path').readAsString(),
+        contains('mine, more'),
+      );
+      final conflict = controller.syncConflicts.single;
+      expect(conflict.path, path);
+      expect(
+        await File('${root.path}/${conflict.remoteSnapshot}').readAsString(),
+        contains('theirs'),
+      );
+
+      // The app's own saves are no conflict.
+      controller.edit(_note('today', 'mine, most'));
+      await controller.save(syncAfter: false);
+      controller.edit(_note('today', 'mine, all'));
+      await controller.save(syncAfter: false);
+      expect(controller.syncConflicts, hasLength(1));
+      expect(controller.syncConflicts.single.id, conflict.id);
+    });
+
+    test('a page without the import line makes no conflict', () async {
+      await open();
+      final path = controller.note!;
+      String text(String body) =>
+          _note('today', body).replaceFirst(RegExp('#import[^\n]*\n+'), '');
+      for (final body in ['one', 'two', 'three']) {
+        controller.edit(text(body));
+        await controller.save(syncAfter: false);
+      }
+      expect(controller.syncConflicts, isEmpty);
+      expect(
+        await File('${root.path}/$path').readAsString(),
+        allOf(startsWith('#import'), contains('three')),
+      );
+    });
+
+    group('the app is closed before the vault takes the text', () {
+      Directory unsaved() => Directory('${root.path}-unsaved');
+
+      /// Types, leaves the app and is closed while the save waits for a sync.
+      Future<String> closedWhileWaiting() async {
+        await open();
+        final path = controller.note!;
+        controller.edit(_note('today', 'before'));
+        await controller.save(syncAfter: false);
+        final storage = _StuckStorage(root);
+        await controller.openVault(
+          VaultEntry(id: 'ext', name: 'Ext', path: root.path),
+          storage: storage,
+        );
+        storage.stuck = true;
+        controller.edit(_note('today', 'the last word'));
+        controller.keepUnsaved();
+        unawaited(controller.save(syncAfter: false));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(
+          await File('${root.path}/$path').readAsString(),
+          contains('before'),
+        );
+        expect(unsaved().listSync(), hasLength(1));
+        return path;
+      }
+
+      Future<void> startAgain() async {
+        final database = AnthorumDatabase(NativeDatabase.memory());
+        final next = WorkspaceController(
+          taskScheduler: TaskScheduler(),
+          inspector: _Inspector(),
+          reconcileTasks: (_) async {},
+          database: Future.value(database),
+          unsavedFolder: unsaved(),
+        );
+        addTearDown(database.close);
+        final old = controller;
+        addTearDown(old.dispose);
+        controller = next;
+        await open();
+      }
+
+      test('the next start brings it back', () async {
+        final path = await closedWhileWaiting();
+        await startAgain();
+        expect(controller.source, contains('the last word'));
+        expect(
+          await File('${root.path}/$path').readAsString(),
+          contains('the last word'),
+        );
+        expect(controller.syncConflicts, isEmpty);
+        expect(unsaved().listSync(), isEmpty);
+      });
+
+      test('a page changed meanwhile makes a conflict', () async {
+        final path = await closedWhileWaiting();
+        await File(
+          '${root.path}/$path',
+        ).writeAsString(_note('today', 'from the other device'));
+        await startAgain();
+        expect(controller.syncConflicts, hasLength(1));
+        expect(controller.source, contains('the last word'));
+        expect(unsaved().listSync(), isEmpty);
+      });
+
+      test('a second change keeps the first one in the conflict', () async {
+        await open();
+        final path = controller.note!;
+        final file = File('${root.path}/$path');
+        controller.edit(_note('today', 'before'));
+        await controller.save(syncAfter: false);
+        for (final (mine, other) in [('one', 'first'), ('two', 'second')]) {
+          controller.edit(_note('today', mine));
+          await file.writeAsString(_note('today', 'the $other change'));
+          await controller.save(syncAfter: false);
+        }
+        final conflict = controller.syncConflicts.single;
+        final kept = await controller.vault!.storage.readText(
+          conflict.remoteSnapshot!,
+        );
+        expect(kept, contains('the first change'));
+        expect(kept, contains('the second change'));
+        expect('#show: tylog.note'.allMatches(kept), hasLength(1));
+        expect(await file.readAsString(), contains('two'));
+      });
+
+      test('that conflict is decided without a server', () async {
+        for (final (resolution, merged, expected) in [
+          (SyncConflictResolution.keepLocal, null, 'the last word'),
+          (SyncConflictResolution.keepRemote, null, 'from the other app'),
+          (SyncConflictResolution.merge, _note('today', 'both'), 'both'),
+        ]) {
+          await open();
+          final path = controller.note!;
+          controller.edit(_note('today', 'before'));
+          await controller.save(syncAfter: false);
+          controller.edit(_note('today', 'the last word'));
+          await File(
+            '${root.path}/$path',
+          ).writeAsString(_note('today', 'from the other app'));
+          await controller.save(syncAfter: false);
+          final conflict = controller.syncConflicts.single;
+          expect(
+            await controller.resolveConflict(
+              conflict,
+              resolution,
+              mergedText: merged,
+            ),
+            isTrue,
+          );
+          expect(controller.syncConflicts, isEmpty);
+          expect(controller.source, contains(expected));
+          expect(
+            await File('${root.path}/$path').readAsString(),
+            contains(expected),
+          );
+        }
+      });
+
+      test('a finished save leaves nothing behind', () async {
+        await open();
+        controller.edit(_note('today', 'saved'));
+        controller.keepUnsaved();
+        expect(unsaved().listSync(), hasLength(1));
+        await controller.save(syncAfter: false);
+        expect(unsaved().listSync(), isEmpty);
+        // Nothing new: nothing to keep.
+        controller.keepUnsaved();
+        expect(unsaved().listSync(), isEmpty);
+      });
     });
 
     test('saves asked for together write once, so what a sync brings after '

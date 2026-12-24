@@ -165,7 +165,7 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Connect Nextcloud'),
+    title: Text(kind == 'webdav' ? 'Connect WebDAV' : 'Connect Nextcloud'),
     content: SingleChildScrollView(
       child: AutofillGroup(
         child: Column(

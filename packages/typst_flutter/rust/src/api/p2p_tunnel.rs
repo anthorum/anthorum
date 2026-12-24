@@ -47,6 +47,8 @@ impl PeerError {
 pub struct PairedPeer {
     pub node_id: String,
     pub name: String,
+    /// The pairing code that was used.
+    pub code: String,
 }
 
 #[cfg(feature = "p2p")]

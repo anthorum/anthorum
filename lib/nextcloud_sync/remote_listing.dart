@@ -385,4 +385,3 @@ class _DownloadResult {
 class _RemoteChanged implements Exception {
   const _RemoteChanged();
 }
-

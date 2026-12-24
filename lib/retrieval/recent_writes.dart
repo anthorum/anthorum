@@ -28,6 +28,8 @@ class RecentWrites {
     if (_pages.length > maxPages) _pages.remove(_pages.keys.first);
   }
 
+  String? sourceFor(String path) => _pages[path]?.source;
+
   void forgetUntil(int stamp) {
     _pages.removeWhere((_, page) => page.stamp <= stamp);
     _deleted.removeWhere((_, deleted) => deleted <= stamp);

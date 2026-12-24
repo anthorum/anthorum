@@ -196,7 +196,9 @@ def elements(root):
         e["inrow"] = not e["row"] and any(r["box"][0] <= b[0] and r["box"][1] <= b[1] and r["box"][2] >= b[2]
                                           and r["box"][3] >= b[3] for r in rows)
         # the same control on another screen: a tab, Search, the checkbox of a task row
-        e["gid"] = (f"row|{e['shape']}" if e["row"] else f"inrow|{e['shape']}" if e["inrow"] else f"{e['cls']}|{e['name']}")
+        # a row with the app's own text is a button of its own: AI, Maintenance and About were taken for one row
+        own = e["row"] and GROUP and not is_content(e["label"])
+        e["gid"] = (f"{e['cls']}|{e['name']}" if own else f"row|{e['shape']}" if e["row"] else f"inrow|{e['shape']}" if e["inrow"] else f"{e['cls']}|{e['name']}")
     return found
 
 
@@ -227,6 +229,11 @@ def identity(root, els):
             "controls": sorted(controls), "overlay": overlay}
 
 
+def field_gid(ident, key):
+    page = " / ".join([*ident["heading"], *ident["selected"]]) or hashlib.sha1("|".join(ident["controls"]).encode()).hexdigest()[:6]
+    return f"{key.rsplit('|', 1)[0]}|{page}"
+
+
 def match(ident):
     """The known screen this is, or None: same heading, tabs and overlay, and mostly the same controls."""
     best, score = None, 0.65
@@ -249,9 +256,15 @@ front_pkg = ""  # the app whose screen the last dump showed
 
 def front_of(root):
     """The app in front, from the dump: any window besides the system bars and the keyboard counts."""
-    pkgs = {n.get("package") for n in root.iter("node") if n.get("package")}
+    # Huawei's strips for the back and home gestures are empty windows of the package "android"
+    pkgs = {n.get("package") for window in root if len(window) or window.get("package") != "android"
+            for n in window.iter("node") if n.get("package")}
     other = {p for p in pkgs if p not in (crawl.PKG, "com.android.systemui") and "inputmethod" not in p}
     return sorted(other)[0] if other else crawl.PKG if crawl.PKG in pkgs else "com.android.systemui"
+
+
+def searching(root):
+    return any((n.get("content-desc") or n.get("text") or "").strip() == "Searching…" for n in root.iter("node"))
 
 
 def look():
@@ -264,6 +277,12 @@ def look():
             if ET.tostring(again) == ET.tostring(root):
                 break
             root = again
+    began = time.time()  # a list that is still loading has no rows to find: read it when they are there
+    while searching(root) and time.time() - began < 60:
+        time.sleep(1)
+        root = crawl.dump()
+    if time.time() - began > 5:
+        print(f"explorer: \"Searching…\" for {time.time() - began:.0f} s", flush=True)
     front_pkg = crawl.PKG if DESK else front_of(root)
     if front_pkg != crawl.PKG:  # another app, the home screen, a system dialog: not a screen of the app
         content = ""
@@ -286,6 +305,9 @@ def look():
         cov["states"][sig] = {"name": name, "path": None, "tried": {}, "elements": {}, "gids": {}, "ident": ident}
         save()
     state = cov["states"][sig]
+    for e in els:  # a field is known by its page: all fields were one button, so two tries ended them (2026-12-23)
+        if e["edit"]:
+            e["gid"] = field_gid(ident, e["key"])
     # rows of a list (same class, column and size) whose first SAME_KIND presses opened the same
     # kind of screen (a note, a person): the other rows are alike and skipped. A settings list,
     # where each row opens a different page, is pressed row by row.
@@ -314,9 +336,41 @@ def crashed():
         return desktop.crash_lines()
     log = crawl.adb("logcat", "-d", "-b", "crash", "*:E")
     lines = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or "ANR in " + crawl.PKG in l]
+    # killed because the phone had no memory left: nothing in the crash log, taken for "left the app" (2026-12-23)
+    lines += [l for l in crawl.adb("logcat", "-d", "-b", "events", "am_proc_died:I", "*:S").splitlines() if crawl.PKG + "," in l]
     if lines:
+        global died
+        died = True
         crawl.adb("logcat", "-c")
     return lines
+
+
+died = False
+
+
+def ungroup():
+    """A list grouped by a field with thousands of values closes the app, and the app opens that view again: only the
+    saved grouping of the lists is taken out, so the run can go on (2026-12-23)."""
+    raw = crawl.adb("shell", f"run-as {crawl.PKG} cat app_flutter/vaults.json")
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return print("explorer: cannot read the saved views", flush=True)
+
+    def walk(o):
+        for k, v in list(o.items() if isinstance(o, dict) else enumerate(o) if isinstance(o, list) else ()):
+            if isinstance(k, str) and re.fullmatch(r"list\..+\.view", k):
+                view = json.loads(v) if isinstance(v, str) else v
+                view.pop("group", None)
+                o[k] = json.dumps(view, separators=(",", ":")) if isinstance(v, str) else view
+            else:
+                walk(v)
+
+    walk(data)
+    (out / "views.json").write_text(json.dumps(data))
+    crawl.adb("push", str(out / "views.json"), "/data/local/tmp/views.json")
+    crawl.adb("shell", f"run-as {crawl.PKG} sh -c 'cat /data/local/tmp/views.json > app_flutter/vaults.json'; rm /data/local/tmp/views.json")
+    print("explorer: the app closed by itself; saved grouping taken out", flush=True)
 
 
 def launch():
@@ -376,8 +430,11 @@ def relaunch():
     else:
         crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(1)
-    global reset_at
-    if typed != reset_at:  # only after typing: a reset makes the app index the vault again (slow on the P30)
+    global reset_at, died
+    if not DESK and (crashed() or died):
+        ungroup()
+        died = False
+    if reset_at < 0 or typed != reset_at and (not ONE_VISIT or typed - reset_at >= 15):  # only after typing: a reset makes the app index the vault again (slow on the P30)
         reset_vault()
         reset_at = typed
     launch()
@@ -474,7 +531,9 @@ def touch(*args):
     one opened a chat in the owner's Telegram (2026-12-22). Checked and sent in one command, so that hardly
     any time is left for one to appear in between."""
     for _ in range(120):
-        said = crawl.adb("shell", "dumpsys window NotificationShade | grep -q isVisible=true && echo covered || "
+        # Android 10 has no NotificationShade: there the status bar's own window grows over the whole screen
+        said = crawl.adb("shell", r"dumpsys window StatusBar | grep -qE 'mFrame=\[0,0\]\[[0-9]+,[0-9]{4}\]' || "
+                                  "dumpsys window NotificationShade | grep -q isVisible=true && echo covered || "
                                   f"input {' '.join(map(str, args))}")
         if "covered" not in said:
             return
@@ -592,12 +651,14 @@ def route(here, target, avoid=()):
     return ways_from(here, avoid).get(target) if way is None else way
 
 
-def borrowed(els, target):
+def borrowed(els, target, used=()):
     """The press on this screen that led towards `target` from other screens (a tab, Search): a screen
     whose own buttons were all skipped as known has no ways of its own, and the explorer reopened
     the app there 50 times (2026-12-21)."""
     names, best = {st["name"]: sig for sig, st in cov["states"].items()}, None
     for e in els:
+        if e["key"] in used:
+            continue
         results = cov.get("shared", {}).get(f"{e['gid']}\ttap", [])
         to = names.get(results[-1][3:]) if len(results) >= 2 and results[-1] == results[-2] else None
         way = route(to, target) if to else None
@@ -609,12 +670,20 @@ def borrowed(els, target):
 def go(target, here, els):
     """Get to `target` by known presses, Back and the tabs; the app is reopened only when lost.
     Returns (screen it is on, its elements)."""
-    backs, lent, avoid = 0, 0, set()
+    backs, lent, avoid, used, been = 0, 0, set(), {}, []
     for _ in range(14):
         if here == target:
             return here, els
         way = route(here, target, avoid) if here else None
+        if been.count(here) >= 3:
+            break  # going in a circle
         frm = here
+        # only Back is known here (the Library keeps its last view, and went start page, Library, Back in a circle,
+        # 2026-12-23): first a button that led nearer from another screen, each once
+        if way and way[0][0] == BACK and lent < 5 and (hop := borrowed(els, target, used.get(here, ()))) \
+                and (been.count(here) or len(route(hop[1], target)) + 1 < len(way)):
+            way = None
+        been.append(here)
         if way:
             (key, how), step = way[0][:2], "\t".join(way[0])
             expected = cov["edges"][here][step]
@@ -634,8 +703,9 @@ def go(target, here, els):
                 cov.setdefault("lost", {})[f"{frm}\t{step}"] = cov.get("lost", {}).get(f"{frm}\t{step}", 0) + 1
             else:
                 cov.get("lost", {}).pop(f"{frm}\t{step}", None)
-        elif here and lent < 3 and (hop := borrowed(els, target)):
+        elif here and lent < 5 and (hop := borrowed(els, target, used.get(here, ()))):
             lent += 1
+            used.setdefault(here, set()).add(hop[0]["key"])
             press(hop[0], "tap")
             here, els = look()
             log_step("go", frm, here, hop[0], "tap")
@@ -661,9 +731,10 @@ def go(target, here, els):
             break
     if here == target:
         return here, els
-    relaunch()
-    here, els = look()
-    log_step("reopen", None, here)
+    if here != next(iter(cov["states"])) or typed != reset_at:  # on the start page already: the same walk without 24 s
+        relaunch()
+        here, els = look()
+        log_step("reopen", None, here)
     for _ in range(max_depth):
         way = route(here, target, avoid) if here else None
         e = next((x for x in els if way and x["key"] == way[0][0]), None)
@@ -690,10 +761,35 @@ def base(k):
     return k.removesuffix("|long").removesuffix("|edit")
 
 
+# --by-page-kind: a button counts as pressed only where one with its name was pressed on this kind of page. "Delete"
+# or "Add" does something else on another page (311 such buttons left, 2026-12-23); the frame around a page is shared.
+BY_KIND = "--by-page-kind" in sys.argv
+FRAME = re.compile(r"(back|.* tab \d+ of \d+|scrim|dismiss|dismiss menu|close|cancel|only on this device.*|page actions)$", re.I)
+kind_done = {}
+
+
+def kind_key(state, k):
+    kind = [h for h in state["ident"]["heading"] if not is_content(h)] or state["ident"]["selected"]
+    name = re.sub(r" \((long-press|type, select, format)\)$", "", state["elements"][k])
+    return json.dumps([kind, bool(state["ident"]["overlay"]), re.sub(r"\d+", "#", name).strip().lower(), how_of(k)], ensure_ascii=False)
+
+
+def elsewhere_only(state, k):
+    """An app control pressed on other kinds of pages, not on this one."""
+    if not BY_KIND or how_of(k) != "edit" and is_content(state["elements"][k]) or FRAME.match(state["elements"][k]):
+        return False
+    if not kind_done:
+        for s in cov["states"].values():
+            kind_done.update({kind_key(s, t): 1 for t, res in s["tried"].items() if t in s["elements"] and res != "gone"})
+    return kind_key(state, k) not in kind_done
+
+
 def alike(state, k):
     """Pressed on two other screens (or two rows) with the same result: the same control."""
     if base(k) in state.get("similar", ()) and how_of(k) == "tap":
         return True
+    if elsewhere_only(state, k):
+        return False
     results = cov.setdefault("shared", {}).get(f"{state['gids'].get(base(k))}\t{how_of(k)}", [])
     name = state["elements"][k].lower()
     same = len(results) >= 2 and results[-1] == results[-2]
@@ -736,6 +832,12 @@ def is_app_text(t, depth=0):
 @functools.lru_cache(None)
 def is_content(label):
     plain = re.sub(r" \((long-press|type, select, format)\)$", "", label).strip()
+    # "More Tab 4 of 4", "Unread · 1492": taken for note content, the More tab was never pressed (2026-12-23)
+    plain = re.sub(r"( Tab \d+ of \d+| · \d+)$", "", plain)
+    if re.match(r"Page \d{5}\b", plain):  # titles in the made-up vault; the app's own "Page $n" matches them all
+        return True
+    if re.match(r"(General|Extensions) .+ · ", plain):  # rows of Settings that end in a value
+        return False
     return ", protected" in plain or not (is_app_text(plain.lower()) or len(plain) > LABEL - 3 and any(
         a.startswith(plain.lower()) for a in APP_TEXT))
 
@@ -782,6 +884,9 @@ if GROUP:
 
 
 PHASES = ["tap", "long", "edit"]  # typing comes last: it changes the pages
+ONE_VISIT = "--one-visit" in sys.argv  # taps, long presses and note rows of a page in one visit, no walk to a page
+if ONE_VISIT:  # where every button is known from another page (143 such walks for 13 pages with new ones, 2026-12-23)
+    PHASES = ["new", "edit"]
 
 
 def phases():
@@ -791,15 +896,16 @@ def phases():
 
 FULL = minutes == math.inf
 REPEATS = "--repeats" in sys.argv
-UNPRESSED = "--unpressed" in sys.argv  # only buttons not pressed on any page yet; the last pass works that way too
+UNPRESSED = ONE_VISIT or "--unpressed" in sys.argv  # only buttons not pressed on any page yet; the last pass works that way too
 if REPEATS:  # known buttons (a tab, a row like the others) on every page too, after everything new
     PHASES.append("again")
 
 
 def todo(state, phase=None):
     keys = [k for k in state["elements"] if k not in state["tried"] and not skipped(state["elements"][k])]
+    keys.sort(key=lambda k: "Tab #" not in k)  # the bottom bar first: it is the short way to everything else
     if UNPRESSED:
-        keys = [k for k in keys if not cov.setdefault("shared", {}).get(f"{state['gids'].get(base(k))}\t{how_of(k)}")]
+        keys = [k for k in keys if not cov.setdefault("shared", {}).get(f"{state['gids'].get(base(k))}\t{how_of(k)}") or elsewhere_only(state, k)]
     if GROUP:
         sig = state["name"].split("_", 1)[1]
         keys = [k for k in keys if how_of(k) == "edit" or not is_content(state["elements"][k])
@@ -807,7 +913,16 @@ def todo(state, phase=None):
     known = {k for k in keys if state["elements"][k] in cov.setdefault("leaves_app", []) or alike(state, k)}
     if phase == "again":
         return [k for k in keys if k in known]
+    if phase == "new":  # app controls first; a row of notes opens another page: last
+        keys = sorted((k for k in keys if how_of(k) != "edit"), key=lambda k: (is_content(state["elements"][k]), how_of(k) == "tap") if is_content(state["elements"][k]) else (False, how_of(k) == "long"))
+        phase = None
     return [k for k in keys if (phase is None or how_of(k) == phase) and (k not in known or REPEATS and phase is None)]
+
+
+def new_buttons(state, phase):
+    """How many different buttons wait on this page that were pressed on no page yet."""
+    keys = {(state["gids"].get(base(k)), how_of(k)): k for k in todo(state, phase)}
+    return sum(not cov.get("shared", {}).get(f"{g}\t{how}") or elsewhere_only(state, k) for (g, how), k in keys.items())
 
 
 def misses(state, phase):
@@ -896,9 +1011,124 @@ def step_line(sig, pressed, took, expected, note=""):
 def escape(sig, phase, why, here, els):
     name = cov["states"][sig]["name"]
     cov.setdefault("stuck", []).append({"state": name, "why": why, "at": round(time.time() - timing["started"])})
-    cov["states"][sig].setdefault("missed", {})[phase] = 3
+    # the start page gets three tries: given up after one slow step, its More tab and with it all settings
+    # stayed unpressed for 90 minutes (2026-12-23)
+    first = sig == next(iter(cov["states"]))
+    cov["states"][sig].setdefault("missed", {})[phase] = misses(cov["states"][sig], phase) + 1 if first else 3
     print(f"explorer: stuck on {name}: {why}; going on from the start screen", flush=True)
     return go(next(iter(cov["states"])), here, els)
+
+
+# --ways FILE: hand-written ways, [{"name", "steps"}]. The Library and Search keep their last view and search, so a way
+# recorded earlier ends on another look of the page (100 pages not reached, 2026-12-23). A step is a regex for a
+# label, "section:X", "view:X" (Library) or "?regex" (only if it is there). Read again before every way.
+WAYS, sweep = opt("--ways", None), {"root": None, "again": 0, "turns": 0}
+SECTIONS = r"Notes|Articles|Screenshots|Tasks|Calendar|Audio|Boards"
+
+
+def walk_way(steps):
+    here, els = look()
+    for _ in range(5):  # a page with the tabs first
+        if any(re.match(r"Journal Tab", e["label"]) for e in els):
+            break
+        back()
+        here, els = look()
+        log_step("back", None, here)
+        if here is None:
+            break
+    if not any(re.match(r"Journal Tab", e["label"]) for e in els):
+        relaunch()
+        here, els = look()
+        log_step("reopen", None, here)
+    for step in steps:
+        if step == "scroll":
+            scroll()
+            here, els = look()
+            continue
+        if step.startswith("type:"):  # into the first field of the page, over what is there
+            field = next((e for e in els if e["edit"]), None)
+            if not field:
+                return here, els, step
+            touch("tap", str(field["x"]), str(field["y"]))
+            time.sleep(1)
+            touch("keyevent", "KEYCODE_MOVE_END", *["67"] * 40)
+            touch("text", step[5:].replace(" ", "%s"))
+            time.sleep(3)
+            here, els = look()
+            continue
+        kind, _, what = step.partition(":") if step.startswith(("section:", "view:")) else ("", "", step.lstrip("?"))
+        if kind:  # the button that shows the one in use opens the list; the choice is lowest on the screen
+            now = r"(%s)$" % SECTIONS if kind == "section" else r"View: "
+            opener = min((e for e in els if re.match(now, e["label"])), key=lambda e: e["y"], default=None)
+            for _ in range(3):  # the Library can open on a page inside it: Back to its list
+                if opener or here is None or quits(here):
+                    break
+                back()
+                here, els = look()
+                log_step("back", None, here)
+                opener = min((e for e in els if re.match(now, e["label"])), key=lambda e: e["y"], default=None)
+            if not opener:
+                return here, els, step
+            press(opener, "tap")
+            frm, (here, els) = here, look()
+            log_step("go", frm, here, opener, "tap")
+        # the page may be scrolled: up to 4 pages down for a label that is not there
+        for down in range(5):
+            found = [e for e in els if re.match(what + "$" if kind else what, e["label"])]
+            if found or step.startswith("?") or kind or not scroll():
+                break
+            here, els = look()
+        if not found:
+            if step.startswith("?"):
+                continue
+            return here, els, step
+        e = max(found, key=lambda e: e["y"]) if kind else found[0]
+        press(e, "tap")
+        frm, (here, els) = here, look()
+        log_step("go", frm, here, e, "tap")
+        if here is None:
+            back_in_app()
+            here, els = look()
+            return here, els, step
+    return here, els, None
+
+
+def way_phase(sig, tries=3):
+    """What is left on an open page: the buttons first, then its fields, None when nothing is."""
+    state = cov["states"][sig]
+    if misses(state, "new") < tries and (new_buttons(state, "new") or not state.get("scrolled")):
+        return "new"
+    return "edit" if misses(state, "edit") < tries and new_buttons(state, "edit") else None
+
+
+def next_way(here):
+    """The page to visit now while a hand-written way is open, else opens the next way: (here, els) or None at the end."""
+    def left(sig, tries=3):
+        return sig and way_phase(sig, tries)
+    if sweep["root"] and sweep["turns"] < 12 and left(here):
+        sweep["turns"] += 1
+        return look()
+    ways = json.loads(Path(WAYS).read_text(encoding="utf-8"))
+    done = cov.setdefault("ways", {})
+    todo_ways = [w for w in ways if w["name"] not in done]
+    if sweep["root"] and sweep["again"] < 3 and left(sweep["root"][0], 1):
+        way = sweep["root"][1]
+        sweep["again"] += 1
+    elif todo_ways:
+        way, sweep["again"] = todo_ways[0], 0
+    else:
+        return None
+    here, els, missing = walk_way(way["steps"])
+    sweep.update(turns=0, root=(here, way) if here and not missing else None)
+    done[way["name"]] = f"stopped at {missing}" if missing else "reached"
+    if here and not missing:
+        for k in ("missed", "fails"):
+            cov["states"][here].pop(k, None)
+        if not sweep["again"]:
+            cov["states"][here].pop("scrolled", None)
+    print(f"explorer: way {way['name']}: {done[way['name']]} {cov['states'][here]['name'][:4] if here else '?'}", flush=True)
+    save()
+    return (here, els)
 
 
 ended, last_pass, target_sig, target_phase = "the time was up", None, None, "tap"
@@ -919,15 +1149,18 @@ while time.time() < deadline:
             print(f"explorer: every flow of {', '.join(FEATURES)} seen", flush=True)
             ended = "every expected flow was seen"
             break
-        content_turn = False  # app controls first, wherever they are; note content after them
+        content_turn = ONE_VISIT  # app controls first, wherever they are; note content after them
         # taps everywhere first, then long presses, then typing; nearest screen first
         near = ways_from(here) if here else {}
         known = {**ways_from(next(iter(cov["states"]), None)), **near}  # a page nobody knows the way to is not tried
-        can = {k: s for k, s in cov["states"].items() if k in known}
+        # not reached twice: left for the hand-written ways, listed as not reached in explore.md
+        can = {k: s for k, s in cov["states"].items() if k in known and not (ONE_VISIT and s.get("fails", 0) >= 2)}
         phase = next((p for p in phases() if any(todo(s, p) and misses(s, p) < 3 for s in can.values())), None)
-        unscrolled = [k for k, s in can.items() if not s.get("scrolled") and misses(s, "tap") < 3]
-        if (phase is None or phase == "edit" and phases() is PHASES) and unscrolled:
-            phase = "tap"
+        unscrolled = [k for k, s in can.items() if not s.get("scrolled") and misses(s, PHASES[0]) < 3]
+        if ONE_VISIT and phase == "new" and not any(new_buttons(s, "new") and misses(s, "new") < 3 for s in can.values()):
+            phase = "edit" if any(todo(s, "edit") and misses(s, "edit") < 3 for s in can.values()) else "new"
+        if (phase is None or phase == "edit" and phases() is PHASES and not ONE_VISIT) and unscrolled:
+            phase = PHASES[0]
         if phase is None and GROUP:
             content_turn = True
             phase = next((p for p in phases() if any(todo(s, p) and misses(s, p) < 3 for s in can.values())), None)
@@ -945,31 +1178,51 @@ while time.time() < deadline:
                 here, els = look()
                 log_step("reopen", None, here)
                 continue
+            if ONE_VISIT:
+                print("explorer: not reached twice:", ", ".join(s["name"][:4] for s in cov["states"].values() if s.get("fails", 0) >= 2), flush=True)
             ended = "nothing reachable was left"
             break
         best = None
         for k, st in can.items():
-            if misses(st, phase) >= 3 or not (todo(st, phase) or (phase == "tap" and not st.get("scrolled"))):
+            if misses(st, phase) >= 3 or not (todo(st, phase) or (phase == PHASES[0] and not st.get("scrolled"))):
                 continue
-            rank = (-relevance(st) if keywords else 0, len(near[k]) if k in near else 50 + len(known[k]))
+            # pages whose last visit pressed nothing hold what is no longer on the screen: they come last. First where
+            # the most buttons wait that were pressed nowhere yet, per step to get there: nearest first went round
+            # the Library's many layouts while most of Settings was never opened (2026-12-23)
+            steps_to = len(near[k]) if k in near else 15 + len(known[k])
+            rank = (-relevance(st) if keywords else 0, st.get("fails", 0), not new_buttons(st, phase), misses(st, phase), -new_buttons(st, phase) / (steps_to + 2),
+                    bool(st.get("scrolled")), steps_to)
+            if ONE_VISIT:  # the open page first, then the most left per step of walking (a part never scrolled to: one)
+                value = new_buttons(st, phase) + (0.05 if not st.get("scrolled") else 0)  # only to scroll: last
+                rank = (k != here, st.get("fails", 0), misses(st, phase), -value / (steps_to + 2), steps_to)
             if best is None or rank < best[0]:
                 best = (rank, k)
+        if WAYS:
+            opened = next_way(here)
+            if opened:  # else none is open: the page picked above. The file is read again before the next page
+                here, els = opened
+                progress.update(at=time.time(), probe=time.time())
+                if not here or not sweep["root"] or not way_phase(here):
+                    continue
+                phase, best = way_phase(here), ((0,), here)
         sig = best[1]
         state = cov["states"][sig]
         target_sig, target_phase = sig, phase
         steps["n"] += 1
         began, pressed = time.time(), 0
         planned = min(STEP_PRESSES, len(todo(state, phase)))
-        expected = (planned + min(best[0][1], 5) + 1) * max((began - steps["began"]) / max(steps["actions"], 1) if steps["actions"] > 20 else 1.5, 0.5)
+        expected = (planned + min(best[0][-1], 5) + 1) * max((began - steps["began"]) / max(steps["actions"], 1) if steps["actions"] > 20 else 1.5, 0.5)
         here, els = go(sig, here, els)
         if here != sig:
             step_line(sig, 0, time.time() - began, expected, "; page not reached")
             # go() tried several ways and reopened the app; often it is an older version of a page that
             # the explorer's own edits changed. The last pass tries it once more on a fresh seed vault.
             state.setdefault("missed", {})[phase] = 3
+            state["fails"] = state.get("fails", 0) + 1  # kept over restarts: such pages come after all others
             progress.update(at=time.time(), probe=time.time())  # one page less to look for: not stuck
             save()
             continue
+        state.pop("fails", None)
         done = (len(state["tried"]), state.get("scrolled"))
         pages = 0
         stuck = None
@@ -1015,6 +1268,7 @@ while time.time() < deadline:
                 result = f"-> {cov['states'][after]['name']}"
                 add_edge(sig, base(full), how, after)
             state["tried"][full] = result
+            kind_done[kind_key(state, full)] = 1
             note_example(sig, full, result)
             cov.setdefault("shared", {}).setdefault(f"{e['gid']}\t{how}", []).append(result)
             log_step("press", sig, after, e, how)

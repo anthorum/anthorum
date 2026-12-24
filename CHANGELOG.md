@@ -5,27 +5,12 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.48.0+233
+
 ### Added
 
-- Graph, News desk and Channels under More open from Search too. Back returns to Search.
-- Large vaults: a board, a filter and the choice of a value no longer freeze or crash the app when a field has thousands of different values. A filter with many values has a search field.
-- Large vaults: a new task shows in the list at once and stays there when you add the next one, also one made from a line on a page, Search shows its field right after a start, and going to the Library while the app still opens no longer jumps back to the Journal or says "No notes yet".
-- Search finds what you just wrote at once, also in a very large vault, and says when new changes are still being read. Pages with the searched words in their name come before long journal days.
-- Source view: "Add to note" is the first button in the row of signs instead of floating over it.
-- The sheet under a Journal page carries the date of that page, not always "Today". While the app still opens, the graph shows loading instead of "Graph is empty", and the sync icon no longer says "Folder access unavailable".
-- A task's date popup closes when another page opens, and no longer stands over its calendar.
-- Labels in the graph's territory map and the audio quality buttons no longer break inside a word; "1 vault" instead of "1 vaults".
-- A task on today's page with a later date stands under that date in the task list, not under Today.
-- "Add to note", Task also works on a line of a list, such as a line made with the time button. The month over a day's title shows all seven days on a phone.
-- Right after a start, going to the Library no longer says "No notes yet" or jumps back to the Journal. The family tree also opens when parents are written as plain names, and says when your notes are still loading. A person in a tree opened from a page opens their own page again, and cards show their pictures. "Add parent" on a person's page links a mother or father; it wrote "Part of" before. Search from the Library also finds articles when they are listed under Notes. A page found by its text always shows the line that matched.
-- A deleted screenshot, article or page leaves its list at once, also in a very large vault. Titles on light screenshots stay readable.
-- Android: Back on an opened screenshot goes back to the list instead of leaving the app.
-- Library lists use the whole width of a phone, so the calendar shows Sunday completely.
-- First start: Back from "On my other device" or "In Nextcloud" shows the choices again, instead of leaving you in an empty vault.
-- In Library, tap the current list name to switch lists. The floating button now adds the kind of item you’re viewing.
 - One list for everything in the Library: screenshots, audio, articles, notes, people and other pages, and tasks now work the same way. Each has cards and a table, one row with a view menu, search, filter chips and "Filter and group", saved views, and a small picture. The chosen view is kept per device, saved views sync. Hold a card or a row for its actions (right click on a computer).
 - Digitisation: collections and their scans use the same list as the Library. Scans show as cards, a table or a board, with chips such as "To check" and "Reviewed", search, "Filter and group" and saved views; the fields of the form are columns. The table opens inside the collection, so you no longer leave the archive.
-- Digitisation: in a large collection a deleted page leaves the list at once and comes back at once with Undo, which stays for 10 seconds.
 - Screenshots: a table next to the picture cards, with status, date and month as columns; sort, group and save views.
 - Audio: cards and a table, grouped by month, with date, length in minutes, recording app and tags as columns.
 - Search in any list also finds words written in the other alphabet.
@@ -35,9 +20,12 @@ their history is in the commit log and the GitHub release notes.
 - Agents and the terminal filter tasks like the boards do: `list_tasks` and the new `anthorum tasks` take words, status, parent, priority, dates, tags, people, own fields, a board and its saved views, sort, and return only the columns asked for.
 - Agents and the terminal change a task in one step: the tool `update_task` and `anthorum task` set status, dates, priority, parent, people and own fields; `add_task` takes them too. The running clock is left alone unless the change asks for it.
 - Website: a page with every command of the command-line tool.
+- Settings, About links to the privacy policy.
 
 ### Changed
 
+- Source view: "Add to note" is the first button in the row of signs instead of floating over it.
+- In Library, tap the current list name to switch lists. The floating button now adds the kind of item you’re viewing.
 - The first start is one page: "Start writing" opens today's page, "I already use Anthorum" brings your notes from another device, Nextcloud or a folder. No more questions about what a vault is for; extensions wait in Settings. A computer still lets you change where everything is saved.
 - Add to note shows every choice at once: small tiles on a phone, a list with search next to the button on a large window.
 - On a computer a short choice opens next to the button you pressed instead of at the bottom of the window, and no sheet is wider than 640.
@@ -62,14 +50,41 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Graph, News desk and Channels under More open from Search too. Back returns to Search.
+- Large vaults: a board, a filter and the choice of a value no longer freeze or crash the app when a field has thousands of different values. A filter with many values has a search field.
+- Large vaults: a new task shows in the list at once and stays there when you add the next one, also one made from a line on a page, Search shows its field right after a start, and going to the Library while the app still opens no longer jumps back to the Journal or says "No notes yet".
+- Search finds what you just wrote at once, also in a very large vault, and says when new changes are still being read. Pages with the searched words in their name come before long journal days.
+- The sheet under a Journal page carries the date of that page, not always "Today". While the app still opens, the graph shows loading instead of "Graph is empty", and the sync icon no longer says "Folder access unavailable".
+- A task's date popup closes when another page opens, and no longer stands over its calendar.
+- Labels in the graph's territory map and the audio quality buttons no longer break inside a word; "1 vault" instead of "1 vaults".
+- A task on today's page with a later date stands under that date in the task list, not under Today.
+- "Add to note", Task also works on a line of a list, such as a line made with the time button. The month over a day's title shows all seven days on a phone.
+- Right after a start, going to the Library no longer says "No notes yet" or jumps back to the Journal. The family tree also opens when parents are written as plain names, and says when your notes are still loading. A person in a tree opened from a page opens their own page again, and cards show their pictures. "Add parent" on a person's page links a mother or father; it wrote "Part of" before. Search from the Library also finds articles when they are listed under Notes. A page found by its text always shows the line that matched.
+- A deleted screenshot, article or page leaves its list at once, also in a very large vault. Titles on light screenshots stay readable.
+- Android: Back on an opened screenshot goes back to the list instead of leaving the app.
+- Library lists use the whole width of a phone, so the calendar shows Sunday completely.
+- First start: Back from "On my other device" or "In Nextcloud" shows the choices again, instead of leaving you in an empty vault.
+- Digitisation: in a large collection a deleted page leaves the list at once and comes back at once with Undo, which stays for 10 seconds.
 - Phone: a tap into a page that other pages link to brings the cursor and the keyboard. The list of linked references took them away again.
 - Undo: after a change in a table it still works when the app has read the list again. On a whiteboard it puts back only what you removed. A removed event comes back also after you switched to another vault, and a task never goes back into the wrong vault.
 - Digitisation: when a page can't be deleted or put back completely, its photo is kept, and you can try again.
 - A page that was changed by a sync or another app while Anthorum was in the background shows the new text when you come back. The last word typed just before you quit is saved. Leaving the app saves the page once, so a change that arrives right after stays.
+- A whiteboard opened from a page asks before you leave when its last change could not be saved.
+- Sync conflicts with a WebDAV server name "the server" instead of Nextcloud.
 - Sync conflicts: when the other copy changes while you choose, the app asks you to look again instead of saving over it.
 - Android: "Move to app storage" keeps the paired devices of the vault.
 - Saving a task on a board no longer waits for the vault to be read. Two changes in a table always go to the row you changed. An event with a badly written date no longer breaks the Journal.
-- Linked pages: tapping a link closes the list, so you see the page. "Add parent" keeps a name written next to a link.
+- Linked pages: tapping a link closes the list, so you see the page. "Add parent" keeps a name written next to a link. Changing links, lists or pictures in a page's details keeps what was added a moment before, also in a very large vault.
+- Android: when the system stops the app in the middle of a save, the vault opens at the next start, and a note caught in that moment comes back before a sync can take it for deleted. The sync keeps its memory too, so deleted pages don't come back.
+- Sync with a WebDAV server whose address has no folder no longer stops with an error.
+- When another program changes the page you are typing on, both texts are kept and shown as a conflict. A sync leaves that conflict alone until you decide. When the page is changed again before that, the conflict keeps both changes. The conflict button shows at once, not only after the running sync.
+- An invite for live updates and an Add device code can be open at the same time.
+- Messages with a button, such as "Queued", go away by themselves. The Journal's title is never cut. The box of a task on a page is easier to hit.
+- Sync: WebDAV is called WebDAV when you connect it.
+- Phone: what you typed just before leaving the app is kept, also when you close it at once while a big sync runs. The next start puts it into the page. Digitisation opens without waiting for the sync.
+- The Library starts without the filters of the vault you came from. "+ add" at Parents offers people, and a new one shows its name at once. Back from a page opened in the family tree returns to the tree, and Family tree is in More right after the start.
+- The bar of a running timer no longer covers a button. The number of today's tasks is right at once in a very large vault, and a large collection of scans opens faster.
+- A whiteboard that can't be saved can be left after a question. The question before deleting a screenshot says that its picture file stays in the vault folder.
 - Lists: a changed record is saved as soon as the app goes out of view, not only when its sheet closes.
 - Tables: a longer tag is no longer cut next to a short one while there is room.
 - Large vaults: the list of all files is kept in small blocks instead of one very large one, and the server's file list is handed over as text. The Mac app crashed several times in December because parts of that list got damaged in memory. A test copy with this change ran 8.5 hours without a crash; without it, the copy crashed after 2 h 47 min.

@@ -2725,6 +2725,20 @@ void main() {
       );
     }
 
+    test('a note whose saving was cut off is not deleted elsewhere', () async {
+      final s = await synced();
+      final storage = s.vault.storage;
+      // Android replaces a file in two steps; the app was killed in between.
+      await storage.writeText('notes/.other.typ.tylog-1.backup', 'other');
+      await storage.writeText('notes/.other.typ.tylog-2.tmp', 'newer text');
+      await storage.delete('notes/other.typ');
+      final result = await NextcloudSync(_config(s.server)).sync(s.vault);
+      expect(result.deletedRemote, 0);
+      expect(await storage.readText('notes/other.typ'), 'newer text');
+      expect(utf8.decode(s.remote['notes/other.typ']!.bytes), 'newer text');
+      expect(s.remote.keys.where((path) => path.contains('.tylog-')), isEmpty);
+    });
+
     test(
       'partial scan never turns a missing touched path into a local deletion',
       () async {
@@ -3785,6 +3799,85 @@ void main() {
       );
     },
   );
+
+  test('a conflict between two programs on this device waits for the person, '
+      'and the server gets nothing until then', () async {
+    const path = 'notes/plan.typ';
+    final remote = <String, _MutableRemoteFile>{path: _remoteText('first')};
+    final server = await _mutableWebDavServer(remote);
+    final dir = await Directory.systemTemp.createTemp('anthorum_local_conf_');
+    final vault = Vault(dir);
+    addTearDown(() async {
+      await server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+    await vault.ensureCreated();
+    Future<void> sync() => NextcloudSync(_config(server)).sync(vault);
+    String onServer() => utf8.decode(remote[path]!.bytes);
+    await sync();
+    // The server's text is one this device knows from before.
+    await vault.saveNote(path, 'second');
+    await sync();
+    expect(onServer(), contains('second'));
+
+    await vault.saveNote(path, 'typed');
+    await createSyncConflict(
+      vault,
+      path,
+      localBytes: utf8.encode('typed'),
+      remoteBytes: utf8.encode('from another program'),
+      local: true,
+    );
+    for (var pass = 0; pass < 2; pass++) {
+      await sync();
+      final conflict = (await loadSyncConflicts(vault)).single;
+      expect(conflict.local, isTrue);
+      expect(
+        await vault.storage.readText(conflict.remoteSnapshot!),
+        'from another program',
+      );
+      expect(onServer(), contains('second'));
+    }
+
+    await endSyncConflict(vault, path);
+    await sync();
+    expect(await loadSyncConflicts(vault), isEmpty);
+    expect(onServer(), contains('typed'));
+  });
+
+  test('a server address without a folder syncs, archive or not', () async {
+    final remote = <String, _MutableRemoteFile>{
+      '_system/tylog.typ': _remoteText('helper'),
+      for (var index = 0; index < 40; index++)
+        'articles/$index.typ': _remoteText('article $index'),
+    };
+    final metrics = _WebDavMetrics();
+    final server = await _mutableWebDavServer(
+      remote,
+      serveArchive: true,
+      metrics: metrics,
+      root: '/',
+    );
+    final dir = await Directory.systemTemp.createTemp('anthorum_bare_root_');
+    final vault = Vault(dir);
+    addTearDown(() async {
+      await server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+    await vault.ensureCreated();
+    final sync = NextcloudSync(
+      NextcloudConfig(
+        serverUrl: 'http://${server.address.address}:${server.port}/',
+        username: 'alice',
+        password: 'secret',
+        kind: 'webdav',
+      ),
+    );
+    await sync.sync(vault, initialMode: InitialSyncMode.downloadRemote);
+
+    expect(metrics.archiveGets, 1);
+    expect(await vault.storage.readText('articles/39.typ'), 'article 39');
+  });
 
   test('legacy state upgrades and a different remote resets cursors', () async {
     final server = await _webDavServer(remoteContent: 'remote note');

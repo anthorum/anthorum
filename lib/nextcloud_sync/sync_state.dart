@@ -22,6 +22,9 @@ typedef _CachedSyncState = ({
 /// a 10 MB state, so a miss costs a large decode on the UI isolate.
 final Expando<Map<String, _CachedSyncState>> _syncStateCache = Expando();
 
+/// The states already looked for among half-finished writes.
+final Expando<Set<String>> _strandedStates = Expando();
+
 /// A cursor as [SyncCursor.fromJson] would read it back.
 SyncCursor _storedCursor(SyncCursor cursor) =>
     cursor.uploadedSha256 != null || cursor.localSha256 == null
@@ -89,7 +92,20 @@ extension _SyncStatePersistence on NextcloudSync {
 
   Future<_SyncState> _loadSyncState(Vault vault) async {
     final path = config.syncStatePath;
-    if (!await vault.storage.exists(path)) {
+    var present = await vault.storage.exists(path);
+    if (!present && ((_strandedStates[vault] ??= {}).add(path))) {
+      // Killed while it replaced this file: without its memory a sync takes a
+      // deleted page for a new one. Once per start, as nothing strands later.
+      final folder = path.substring(0, path.lastIndexOf('/'));
+      if (await vault.storage.exists(folder)) {
+        await recoverStrandedWrites(
+          vault.storage,
+          await vault.storage.list(path: folder),
+        );
+        present = await vault.storage.exists(path);
+      }
+    }
+    if (!present) {
       return (
         cursors: <String, SyncCursor>{},
         recovered: false,

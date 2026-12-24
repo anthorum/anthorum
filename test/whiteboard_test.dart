@@ -419,7 +419,7 @@ Body
     );
   });
 
-  testWidgets('back waits for a dragged card to save', (tester) async {
+  Future<void> dragOnBoard(WidgetTester tester, VaultStorage target) async {
     const board = Board(
       id: 'back',
       title: 'Back board',
@@ -435,7 +435,7 @@ Body
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) =>
-                      Whiteboard(board: board, storage: storage, index: null),
+                      Whiteboard(board: board, storage: target, index: null),
                 ),
               ),
               child: const Text('Open'),
@@ -455,6 +455,27 @@ Body
     await gesture.moveBy(const Offset(50, 50));
     await gesture.up();
     await tester.pump();
+  }
+
+  testWidgets('after a failed save Back offers to stay or leave', (
+    tester,
+  ) async {
+    await dragOnBoard(tester, ReadOnlyVaultStorage(storage));
+    await tester.tap(find.byType(BackButton));
+    await settleUntil(tester, () => find.text('Stay').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Whiteboard), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave without saving'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Whiteboard), findsNothing);
+  });
+
+  testWidgets('back waits for a dragged card to save', (tester) async {
+    await dragOnBoard(tester, storage);
     await tester.tap(find.byType(BackButton));
     final backDeadline = DateTime.now().add(const Duration(seconds: 20));
     while (find.byType(Whiteboard).evaluate().isNotEmpty &&

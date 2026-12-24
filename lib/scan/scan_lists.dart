@@ -18,7 +18,7 @@ class ScanListHost {
 }
 
 /// A collection and its scans by status.
-typedef ScanShelf = (ScanCollection, Map<String, int>);
+typedef ScanShelf = (ScanCollection, Map<String, int>, List<ScanRecord>);
 
 const _typeLabels = {
   'loan-form': 'Loan forms',

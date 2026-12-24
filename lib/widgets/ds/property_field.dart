@@ -25,6 +25,7 @@ class PropertyField extends StatefulWidget {
     this.columnValues,
     this.onCopy,
     this.onPickLink,
+    this.onListChanged,
     this.fixedLinks = const {},
   });
 
@@ -49,6 +50,10 @@ class PropertyField extends StatefulWidget {
   /// Asks the user for one note to link (a link field's "+ add"). When null,
   /// a link field cannot be edited.
   final Future<({String id, String title})?> Function()? onPickLink;
+
+  /// Called instead of [onChanged] for links and for several values, also
+  /// with what the field showed before: the note can hold more by now.
+  final void Function(String before, String after)? onListChanged;
 
   /// Link targets that cannot be removed here (shown without a remove control).
   final Set<String> fixedLinks;
@@ -251,8 +256,16 @@ class _PropertyFieldState extends State<PropertyField> {
 
   void _change(String value) {
     if (value == _value) return;
+    final before = _value;
     setState(() => _value = value);
-    widget.onChanged?.call(value);
+    final onList = widget.onListChanged;
+    final type = widget.column.type;
+    if (onList != null &&
+        (type == ColumnType.entity || type == ColumnType.multiSelect)) {
+      onList(before, value);
+    } else {
+      widget.onChanged?.call(value);
+    }
   }
 
   void _commitText() {

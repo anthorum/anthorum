@@ -24,6 +24,8 @@ extension _HomePanes on _HomeScreenState {
   }
 
   LibraryView _libraryPane(Vault? v, CommunityMap? communities) => LibraryView(
+    // Another vault starts without this one's search and filters.
+    key: ValueKey(('library', vaultRegistry?.activeId)),
     addTarget: _libraryAddTarget,
     onSaveLink: () => unawaited(_saveLink()),
     onImportScreenshots: () => unawaited(_importScreenshots()),
@@ -82,6 +84,31 @@ extension _HomePanes on _HomeScreenState {
     onDeleteArticle: _deleteArticle,
   );
 
+  /// Opens a page out of [board]. Back shows the board again, over the place
+  /// it was opened from.
+  Future<void> _openFromBoard(Board board, String path) async {
+    final from = note;
+    final before = _backViews.length;
+    await _openPath(path);
+    // A recording opens as a screen of its own: nothing to come back from.
+    if (!mounted || note != path) return;
+    // Over an open page nothing was kept: the page itself is the place.
+    final overPage = _backViews.length <= before;
+    if (overPage) _rememberView();
+    final place = _backViews.removeLast();
+    _backViews.add((
+      mode: place.mode,
+      destination: place.destination,
+      libraryTab: place.libraryTab,
+      knowledge: place.knowledge,
+      searchQuery: place.searchQuery,
+      board: board,
+      note: overPage ? from : null,
+    ));
+    // The app bar's arrow follows the places kept.
+    _redraw();
+  }
+
   void _openBoardScreen(BuildContext context, Board board) {
     final v = vault;
     if (v == null) return;
@@ -120,7 +147,7 @@ extension _HomePanes on _HomeScreenState {
           deviceId: vaultRegistry?.deviceId ?? 'unknown',
           imageResolver: _readAsset,
           onAddPicture: _addPersonPicture,
-          onOpenPath: _openPath,
+          onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
           onOpenRepoFiles: _openTaskFiles,
           vault: v,
           index: boardIndex,
@@ -703,7 +730,11 @@ extension _HomePanes on _HomeScreenState {
                 titleWidget: journal
                     ? Padding(
                         padding: EdgeInsets.only(left: wideNavigation ? 25 : 0),
-                        child: const Text('Journal'),
+                        // Never cut: a narrow phone with every button shown.
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Journal'),
+                        ),
                       )
                     : mode == 'library' || mode == 'database'
                     ? const Text('Library')
@@ -859,8 +890,14 @@ extension _HomePanes on _HomeScreenState {
                     ),
                 ],
               ),
-        floatingActionButton: primaryDestination == 2 && !keyboardUp
-            ? libraryAddButton(libraryAdds, menu: notesAdd)
+        floatingActionButton:
+            primaryDestination == 2 && !keyboardUp && libraryAdds.isNotEmpty
+            ? Padding(
+                padding: EdgeInsets.only(
+                  bottom: _runningTask == null ? 0 : kTimerBarRoom,
+                ),
+                child: libraryAddButton(libraryAdds, menu: notesAdd),
+              )
             : null,
         bottomNavigationBar: wideNavigation
             ? null
@@ -979,6 +1016,32 @@ extension _HomePanes on _HomeScreenState {
       ontology: kindOntology,
       createNote: (title, kind) => _writeEntityNote(title, kind),
     );
+    ({String id, String title})? resolveLink(String target) {
+      final resolution = resolver?.resolve(target);
+      if (resolution?.status != LinkResolutionStatus.resolved) return null;
+      final linked = index?.notesByPath[resolution!.path];
+      return linked == null || linked.id.isEmpty || linked.title.trim().isEmpty
+          ? null
+          : (id: linked.id, title: linked.title);
+    }
+
+    void changeField(
+      String key,
+      String Function(String source, TableColumn column) change,
+    ) {
+      if (headerLock != null) {
+        showSnack(context, 'This record is locked.');
+        return;
+      }
+      final column = headerColumns
+          .where((column) => column.name == key)
+          .firstOrNull;
+      if (column == null) return;
+      unawaited(
+        _mutateNoteHeader(currentNote, (source) => change(source, column)),
+      );
+    }
+
     documentContent = Column(
       children: [
         if (isEntity)
@@ -1004,53 +1067,56 @@ extension _HomePanes on _HomeScreenState {
                     storage: v.storage,
                     index: index!,
                     deviceId: vaultRegistry?.deviceId ?? 'unknown',
-                    onOpenPath: _openPath,
+                    onOpenPath: (board, path) =>
+                        unawaited(_openFromBoard(board, path)),
                     onAddPicture: _addPersonPicture,
                   ),
             onAddPicture: headerLock == null
                 ? () => _addPersonPicture(currentNote)
                 : null,
             onSetPictures: headerLock == null
-                ? (pictures) => _setNoteProperty(
-                    currentNote,
-                    picturesField,
-                    pictures.join(', '),
+                ? (pictures) => unawaited(
+                    _mutateNoteHeader(currentNote, (source) {
+                      final shown = picturePaths(
+                        currentNote.properties[picturesField],
+                      );
+                      final held = picturePaths(
+                        scanNote(
+                          currentNote.path,
+                          source,
+                        ).properties[picturesField],
+                      );
+                      return replaceNoteProperty(
+                        source,
+                        picturesField,
+                        {
+                          ...pictures,
+                          // Added since the page was read.
+                          ...held.where((path) => !shown.contains(path)),
+                        }.join(', '),
+                      );
+                    }),
                   )
                 : null,
-            resolveLink: (target) {
-              final resolution = resolver?.resolve(target);
-              if (resolution?.status != LinkResolutionStatus.resolved) {
-                return null;
-              }
-              final linked = index?.notesByPath[resolution!.path];
-              return linked == null ||
-                      linked.id.isEmpty ||
-                      linked.title.trim().isEmpty
-                  ? null
-                  : (id: linked.id, title: linked.title);
-            },
+            resolveLink: resolveLink,
             pickRelation: headerPicker,
-            onPropertyChanged: (key, text) {
-              if (headerLock != null) {
-                showSnack(context, 'This record is locked.');
-                return;
-              }
-              final column = headerColumns
-                  .where((column) => column.name == key)
-                  .firstOrNull;
-              if (column == null) return;
-              unawaited(
-                _mutateNoteHeader(
-                  currentNote,
-                  (source) => applyTypedProperty(
-                    source,
-                    currentNote.path,
-                    column,
-                    text,
-                  ),
-                ),
-              );
-            },
+            onPropertyChanged: (key, text) => changeField(
+              key,
+              (source, column) =>
+                  applyTypedProperty(source, currentNote.path, column, text),
+            ),
+            // The page can be older than the note: only the change is written.
+            onListChanged: (key, before, after) => changeField(
+              key,
+              (source, column) => applyListChange(
+                source,
+                currentNote.path,
+                column,
+                before,
+                after,
+                resolve: resolveLink,
+              ),
+            ),
             onOpenLoans:
                 currentNote.kind == 'equipment' &&
                     index != null &&

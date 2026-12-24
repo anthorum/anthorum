@@ -18,5 +18,11 @@ tags: [persona, student_light]
 - tapOn:
     id: "kind-option-Tasks"
 - takeScreenshot: student_light_02_tasks
+# With hundreds of overdue tasks tomorrow's one is not on the first screen: she chooses the group in the row of chips.
+- swipe:
+    start: "80%, 21%"
+    end: "15%, 21%"
+- tapOn: "(?s)Next 14 days.*"
+- takeScreenshot: student_light_02_next
 - assertVisible: "(?s).*Essay on Bauhaus.*"
 - assertVisible: "(?s).*Tomorrow.*"

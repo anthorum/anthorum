@@ -334,12 +334,14 @@ class _TaskStripFlow extends FlowDelegate {
         final point = box.globalToLocal(field.localToGlobal(caret.topLeft));
         if (point.dy + caret.height > 0 && point.dy < context.size.height) {
           final size = context.getChildSize(checkbox)!;
+          final reach = point.dx.clamp(0.0, kSpace24);
           context.paintChild(
             checkbox,
-            transform: Matrix4.translationValues(point.dx, point.dy, 0)
+            // Wider than the sign, into the margin, to be hit with a finger.
+            transform: Matrix4.translationValues(point.dx - reach, point.dy, 0)
               ..multiply(
                 Matrix4.diagonal3Values(
-                  (end.left - caret.left) / size.width,
+                  (end.left - caret.left + reach) / size.width,
                   caret.height / size.height,
                   1,
                 ),

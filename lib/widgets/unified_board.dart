@@ -403,8 +403,34 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
     );
   }
 
+  bool _leaving = false;
+
+  /// Back from the whiteboard waits for its save, and asks when that failed.
+  Future<void> _leaveWhiteboard() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await flush?.call();
+    } catch (_) {
+      if (!mounted) return;
+      if (!await confirmLeavingUnsavedBoard(context)) {
+        _leaving = false;
+        return;
+      }
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+    canPop: layout != 'free',
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _leaveWhiteboard();
+    },
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) => Scaffold(
     // The view switch sits in the app bar, icon-only, so the board keeps
     // the whole body (compact layout: no control row of its own).
     appBar: AppBar(

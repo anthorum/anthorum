@@ -52,8 +52,8 @@ class FamilyTreeHost {
   /// Opens the saved board; the default pushes the whiteboard.
   final void Function(BuildContext context, Board board)? onOpenBoard;
 
-  /// Opens the page of a person in the tree.
-  final ValueChanged<String>? onOpenPath;
+  /// Opens the page of a person in the tree [board].
+  final void Function(Board board, String path)? onOpenPath;
 
   /// Asks for a picture of the person and writes it on their page; gives its
   /// path, or null when there is none.
@@ -274,6 +274,7 @@ class EntityHeader extends StatefulWidget {
     this.onSetPictures,
     this.columns,
     this.onPropertyChanged,
+    this.onListChanged,
     this.lockedReason,
     this.resolveLink,
     this.pickRelation,
@@ -314,6 +315,10 @@ class EntityHeader extends StatefulWidget {
   final Future<Uint8List?> Function(String path)? imageResolver;
   final List<TableColumn>? columns;
   final void Function(String key, String text)? onPropertyChanged;
+
+  /// Called instead of [onPropertyChanged] for links and several values,
+  /// also with what the field showed before.
+  final void Function(String key, String before, String after)? onListChanged;
   final String? lockedReason;
   final ResolveLink? resolveLink;
   final PickRelation? pickRelation;
@@ -377,7 +382,9 @@ class _EntityHeaderState extends State<EntityHeader> {
               index: host.index,
               deviceId: host.deviceId,
               imageResolver: imageResolver,
-              onOpenPath: host.onOpenPath,
+              onOpenPath: host.onOpenPath == null
+                  ? null
+                  : (path) => host.onOpenPath!(board, path),
               onAddPicture: host.onAddPicture,
             ),
           ),
@@ -649,6 +656,13 @@ class _EntityHeaderState extends State<EntityHeader> {
                       : lockReasonText(widget.lockedReason!),
                   onChanged: (index, text) =>
                       widget.onPropertyChanged?.call(columns[index].name, text),
+                  onListChanged: widget.onListChanged == null
+                      ? null
+                      : (index, before, after) => widget.onListChanged!(
+                          columns[index].name,
+                          before,
+                          after,
+                        ),
                 )
               else if (expanded)
                 for (final entry in properties)

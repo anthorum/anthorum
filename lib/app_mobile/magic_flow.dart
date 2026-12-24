@@ -427,8 +427,7 @@ extension _MagicFlow on _HomeScreenState {
     PickRelation pick,
   ) async {
     final opened = vault;
-    // A vault without a family tree has no Parents field yet, or one guessed
-    // from the page, which would offer places and recordings too.
+    // The first parent may create the field in a vault without a family tree.
     final column =
         columns
             .where((column) => column.name == 'parents' && column.range != null)
@@ -476,8 +475,6 @@ extension _MagicFlow on _HomeScreenState {
         ),
       ),
     );
-    // The page shows it only once the vault is read again, which takes over a
-    // minute in a very large one.
     if (added && mounted) {
       showSnack(context, 'Added ${parent.title} as a parent');
     }
@@ -722,7 +719,9 @@ extension _MagicFlow on _HomeScreenState {
           if (!await richController.createTaskLine() && mounted) {
             showSnack(
               context,
-              'Put the cursor on a line of text or a list to make a task.',
+              richController.onTaskLine
+                  ? 'This line is a task already.'
+                  : 'Put the cursor on a line of text or a list to make a task.',
             );
           }
         } else {
@@ -820,7 +819,26 @@ extension _MagicFlow on _HomeScreenState {
     final v = vault;
     final file = note;
     if (v == null || file == null) return null;
-    return index?.notesByPath[file];
+    final indexed = index?.notesByPath[file];
+    // Details can rebuild before the scan catches up with a saved parent.
+    if (indexed != null && indexed.kind == 'person') {
+      final saved = workspace.recentWrites.sourceFor(file);
+      if (saved != null) {
+        if (_savedPersonMemo case (
+          final from,
+          final source,
+          final person,
+        ) when identical(from, indexed) && identical(source, saved)) {
+          return person;
+        }
+        final person = indexed.copyWith(
+          properties: scanNote(file, saved).properties,
+        );
+        _savedPersonMemo = (indexed, saved, person);
+        return person;
+      }
+    }
+    return indexed;
   }
 
   DateTime? _parseMagicDate(String value) {

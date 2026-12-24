@@ -154,6 +154,10 @@ const kFieldBorder = OutlineInputBorder(borderRadius: kRadiusListTile);
 /// database screen's New) keeps free, so the button never covers its last row.
 const kFabClearance = kSpace16 + kMinTapTarget + kSpace16 + kSpace8;
 
+/// Bottom space the bar of a running timer takes: the page and its floating
+/// button end above it.
+const kTimerBarRoom = kSpace8 + kMinTapTarget + kSpace8 + kSpace4;
+
 /// Bottom margin that floats a snack above an extended button (the database
 /// screen's New) instead of over it.
 const kSnackAboveFab = kFabClearance;

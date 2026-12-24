@@ -99,7 +99,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   ),
   SettingsSearchEntry(
     title: 'About',
-    keywords: 'version updates help typst github',
+    keywords: 'version updates help typst github privacy policy',
     path: 'About',
     routeName: '$kSettingsRoute/page',
     builder: _about,

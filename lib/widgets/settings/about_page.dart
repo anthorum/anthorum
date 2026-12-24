@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:typst_flutter/typst_flutter.dart' as p2p;
 import 'package:path_provider/path_provider.dart';
+import '../../platform_file_actions.dart' show openExternalUrl;
 import 'p2p_snapshot.dart';
 import '../app_version.dart';
 import '../constants.dart';
@@ -133,6 +134,11 @@ class _AboutPageState extends State<AboutPage> {
         icon: Icons.help_outline,
         title: 'Typst help',
         onTap: widget.settings.onTypstHelp,
+      ),
+      AppTile(
+        icon: Icons.privacy_tip_outlined,
+        title: 'Privacy policy',
+        onTap: () => openExternalUrl('https://anthorum.org/privacy/'),
       ),
     ],
   );

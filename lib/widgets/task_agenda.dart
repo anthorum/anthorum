@@ -51,7 +51,13 @@ String taskWhen(TaskRef task, Map<String, NoteRef> notes, String today) {
   if (day == null) {
     // Only without a date does the page a task stands on decide.
     final note = notes[task.notePath];
-    if (note?.kind == 'daily' && dailyDayOf(note!) == today) return 'Today';
+    // A task can be written before the scan adds its daily page.
+    final date = note == null
+        ? _journalPath.firstMatch(task.notePath)?.group(1)
+        : note.kind == 'daily'
+        ? dailyDayOf(note)
+        : null;
+    if (date == today) return 'Today';
     return isJournalTask(task, notes) ? 'From journal' : 'No date';
   }
   final date = DateTime.parse(today);

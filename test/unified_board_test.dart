@@ -191,4 +191,96 @@ void main() {
     );
     expect(saved, isNull);
   });
+
+  testWidgets('Back asks when the whiteboard could not be saved', (
+    tester,
+  ) async {
+    final dir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('unified-board-readonly'),
+    ))!;
+    addTearDown(() => deleteTempDir(dir));
+    const entity = NoteRef(
+      id: 'place',
+      path: 'place.typ',
+      title: 'Place',
+      outgoingLinks: [],
+    );
+    const index = VaultIndex(
+      notesByPath: {'place.typ': entity},
+      backlinksByTarget: {},
+    );
+    final storage = Vault(dir).storage;
+    await tester.runAsync(
+      () => writeBoard(
+        storage,
+        const Board(
+          id: 'place',
+          title: 'Place',
+          layout: 'free',
+          extra: {'legacy_canvas_migrated': true},
+          cards: [
+            BoardCard(id: 'one', type: 'text', text: 'One', x: 30, y: 30),
+          ],
+        ),
+      ),
+    );
+    Future<void> openBoard(Vault vault) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => UnifiedBoard(
+                    entity: entity,
+                    vault: vault,
+                    index: index,
+                    setStatus: (_, _) async {},
+                    mutateNote: (_, _) async => false,
+                    refreshIndex: () async => index,
+                  ),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      final card = find.byKey(const ValueKey('board-card-one'));
+      await settleUntil(tester, () => card.evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(tester.getCenter(card));
+      await gesture.moveBy(const Offset(50, 50));
+      await gesture.moveBy(const Offset(50, 50));
+      await gesture.up();
+      await tester.pump();
+    }
+
+    await openBoard(Vault.withStorage(ReadOnlyVaultStorage(storage)));
+    await tester.tap(find.byType(BackButton));
+    await settleUntil(tester, () => find.text('Stay').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.byType(UnifiedBoard), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settleUntil(
+      tester,
+      () => find.text('Leave without saving').evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave without saving'));
+    await tester.pumpAndSettle();
+    expect(find.byType(UnifiedBoard), findsNothing);
+
+    await openBoard(Vault(dir));
+    await tester.tap(find.byType(BackButton));
+    await settleUntil(
+      tester,
+      () => find.byType(UnifiedBoard).evaluate().isEmpty,
+    );
+    final saved = await tester.runAsync(() => readBoard(storage, 'place'));
+    expect(saved!.cards.single.x, greaterThan(30));
+  });
 }

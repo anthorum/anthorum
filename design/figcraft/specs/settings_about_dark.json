@@ -74,6 +74,11 @@
      "t": "tile",
      "lead": "help_outline",
      "title": "Typst help"
+    },
+    {
+     "t": "tile",
+     "lead": "privacy_tip_outlined",
+     "title": "Privacy policy"
     }
    ]
   }

@@ -50,6 +50,12 @@ void main() {
 
   String when(TaskRef t, [String day = today]) => taskWhen(t, notes, day);
 
+  test('Today includes a written task before its daily page is indexed', () {
+    final written = task('plan', path: 'daily/2026/10/$today.typ');
+    expect(when(written), 'Today');
+    expect(when(written, '2026-10-06'), 'From journal');
+  });
+
   test('open, done and cancelled tasks each have a When', () {
     expect(when(task('todo')), 'No date');
     expect(when(task('doing', status: 'doing', due: today)), 'Today');

@@ -125,7 +125,7 @@ void main() {
             note: kid,
             onOpenUrl: (_) {},
             imageResolver: (_) async => null,
-            familyTree: FamilyTreeHost(storage: storage, index: index, onOpenPath: opened.add),
+            familyTree: FamilyTreeHost(storage: storage, index: index, onOpenPath: (_, path) => opened.add(path)),
           ),
         ),
       ),

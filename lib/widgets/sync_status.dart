@@ -36,16 +36,17 @@ SyncStatusKind syncStatusKind({
   // rendered at all. A failure the user cannot see is indistinguishable from a
   // button that did nothing.
   if (error != null) return SyncStatusKind.paused;
+  // Two texts wait for the person: a running sync does not settle that, and
+  // another program can cause it in a vault that syncs with nothing.
+  if (conflicts > 0) return SyncStatusKind.conflicts;
   // Still above `notConfigured`: during first-run setup the config is a draft
   // while its sync is already running (see the test named for it).
   if (syncing) return SyncStatusKind.syncing;
   if (!cloudConfigured) {
-    if (pairedDevices == 0) return SyncStatusKind.notConfigured;
-    return conflicts > 0
-        ? SyncStatusKind.conflicts
+    return pairedDevices == 0
+        ? SyncStatusKind.notConfigured
         : SyncStatusKind.devicesOnly;
   }
-  if (conflicts > 0) return SyncStatusKind.conflicts;
   if (result == null) return SyncStatusKind.ready;
   final changed =
       result.uploaded +

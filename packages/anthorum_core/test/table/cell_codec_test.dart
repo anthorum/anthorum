@@ -320,12 +320,83 @@ void main() {
     });
   });
 
+  group('changedLinks', () {
+    Object? changed(
+      Object? stored,
+      String before,
+      String after, [
+      TableColumn? column,
+    ]) => changedLinks(stored, column ?? ents, before: before, after: after);
+
+    test('keeps a link the field did not show yet', () {
+      const stored = ['[[a|A]]', '[[b|B]]'];
+      expect(changed(stored, '[[a|A]]', ''), ['[[b|B]]']);
+      expect(changed(stored, '[[a|A]]', '[[a|A]], [[c|C]]'), [
+        '[[a|A]]',
+        '[[b|B]]',
+        '[[c|C]]',
+      ]);
+    });
+
+    test('adds no link twice and brings back none that is gone', () {
+      expect(changed(['[[a|A]]', '[[b|B]]'], '', '[[b|B]]'), [
+        '[[a|A]]',
+        '[[b|B]]',
+      ]);
+      expect(
+        changed(['[[a|A]]'], '[[a|A]], [[b|B]]', '[[a|A]], [[b|B]], [[c|C]]'),
+        ['[[a|A]]', '[[c|C]]'],
+      );
+    });
+
+    test('keeps the words after a link and a name beside it', () {
+      expect(
+        changed(
+          'Anna, [[a|A, Jr]] divorced 2015, [[b|B]]',
+          '[[a|A, Jr]], [[b|B]]',
+          '[[a|A, Jr]]',
+        ),
+        ['Anna', '[[a|A, Jr]] divorced 2015'],
+      );
+      const years = '[[a|A]] married 1998, divorced 2015';
+      expect(changed('$years, Anna', '[[a|A]]', '[[a|A]], [[b|B]]'), [
+        years,
+        'Anna',
+        '[[b|B]]',
+      ]);
+      const partner = {'person': '[[c|C]]', 'status': 'divorced'};
+      expect(changed([years, partner], '[[a|A]], [[c|C]]', '[[c|C]]'), [
+        partner,
+      ]);
+    });
+
+    test('knows a link by its id when the note writes the title', () {
+      expect(
+        changedLinks(
+          ['[[Acme]]', 'Beta'],
+          ents,
+          before: '[[id1|Acme]], [[id2|Beta]]',
+          after: '[[id2|Beta]]',
+          resolve: (target) => switch (target) {
+            'Acme' || 'id1' => (id: 'id1', title: 'Acme'),
+            'Beta' || 'id2' => (id: 'id2', title: 'Beta'),
+            _ => null,
+          },
+        ),
+        ['Beta'],
+      );
+    });
+
+    test('a field for one link takes the new one, removes only its own', () {
+      expect(changed('[[b|B]]', '[[a|A]]', '[[c|C]]', ent), '[[c|C]]');
+      expect(changed('[[b|B]]', '[[a|A]]', '', ent), '[[b|B]]');
+      expect(changed('[[a|A]]', '[[a|A]]', '', ent), removeProperty);
+    });
+  });
+
   group('linkRemoved', () {
     test('removes a matching link', () {
-      expect(
-        linkRemoved('[[id1|Acme]], [[id2|Beta]]', 'id1'),
-        '[[id2|Beta]]',
-      );
+      expect(linkRemoved('[[id1|Acme]], [[id2|Beta]]', 'id1'), '[[id2|Beta]]');
     });
 
     test('removing the only link gives empty text', () {
@@ -337,10 +408,7 @@ void main() {
     });
 
     test('matches a title target', () {
-      expect(
-        linkRemoved('[[Nobody]], [[id1|Acme]]', 'Nobody'),
-        '[[id1|Acme]]',
-      );
+      expect(linkRemoved('[[Nobody]], [[id1|Acme]]', 'Nobody'), '[[id1|Acme]]');
     });
   });
 }

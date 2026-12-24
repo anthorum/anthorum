@@ -83,6 +83,7 @@ import 'scanner.dart';
 import 'settings_path.dart';
 import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
+import 'unsaved_text.dart';
 import 'anthorum_assets.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
@@ -126,6 +127,7 @@ class WorkspaceController extends ChangeNotifier {
     bool? useForegroundService,
     this.githubClientFactory,
     this.mountCacheDirectory,
+    this.unsavedFolder,
     this.hasOltSession,
   }) : _reconcileTasks = reconcileTasks ?? taskScheduler.reconcile,
        _now = now ?? DateTime.now,
@@ -138,6 +140,9 @@ class WorkspaceController extends ChangeNotifier {
 
   final GitHubClient Function(String?)? githubClientFactory;
   final Directory? mountCacheDirectory;
+
+  /// Where [keepUnsaved] writes; the app's own folder when null.
+  final Directory? unsavedFolder;
 
   /// Whether this device holds an OpenLabTwin sign-in. A vault that has not
   /// chosen yet turns OpenLabTwin on when it does, so a lab user keeps it
@@ -465,6 +470,10 @@ class WorkspaceController extends ChangeNotifier {
   /// user switched notes it was answering a question about a different file —
   /// and a match then meant nothing at all.
   String? _lastSavedSource;
+
+  /// What this controller read from or wrote to the file of the page being
+  /// typed in. Any other text in it came from elsewhere.
+  final _knownOnDisk = <String, Set<String>>{};
   String? _lastSavedPath;
   DateTime? lastEditAt;
   String helperSource = '';
@@ -772,6 +781,9 @@ class WorkspaceController extends ChangeNotifier {
 
   void edit(String value) {
     if (noteIsExtension) return;
+    if (note case final path? when !dirty) {
+      (_knownOnDisk[path] ??= {}).add(source);
+    }
     source = value;
     editRevision++;
     lastEditAt = _now();
@@ -784,6 +796,27 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<bool> save({bool syncAfter = true}) => _save(syncAfter: syncAfter);
+
+  UnsavedTextStore? _unsaved;
+  int? _unsavedRevision;
+
+  /// Call this when the app goes out of view, before the save: it may be
+  /// closed before the vault takes the text. The next start brings it back.
+  void keepUnsaved() {
+    final path = note;
+    final vaultId = entry?.id;
+    if (!dirty || path == null || vaultId == null || noteIsExtension) return;
+    try {
+      _unsaved?.keep(vaultId, (
+        path: path,
+        text: _textToSave(path),
+        known: [...?_knownOnDisk[path]],
+      ));
+      _unsavedRevision = editRevision;
+    } on FileSystemException {
+      // The save goes on as usual.
+    }
+  }
 
   Future<String> materializeEvent(String path) {
     final event = feedEvents.where((e) => e.path == path).firstOrNull;
@@ -830,22 +863,25 @@ class WorkspaceController extends ChangeNotifier {
     final generation = _vaultGeneration;
     if (opened == null) return;
     try {
+      // First: menus show an extension's entries by it, and the kinds of a
+      // big vault take seconds to read.
+      final choices = await readExtensionChoices(opened.storage);
+      if (!_owns(opened, generation)) return;
+      enabledExtensions.value = {
+        for (final entry in choices.entries)
+          if (entry.value) entry.key,
+      };
       final domains = (await loadOntology(opened.storage)).domains;
       final registry = await readKindsWithOntology(
         opened.storage,
         domains: domains,
       );
-      final choices = await readExtensionChoices(opened.storage);
       if (!choices.containsKey('olt')) {
         // In the background: a keychain read must not hold up the registry.
         unawaited(_adoptOltSignIn(opened, generation));
       }
       final commands = await loadShortCommands(opened.storage);
       if (_owns(opened, generation)) {
-        enabledExtensions.value = {
-          for (final entry in choices.entries)
-            if (entry.value) entry.key,
-        };
         ontologyDomains.value = domains;
         kindRegistry.value = registry;
         shortCommandRegistry.value = commands;
@@ -1185,15 +1221,16 @@ class WorkspaceController extends ChangeNotifier {
 
   /// Tasks that [showWrittenTasks] put into this index. The next scan brings
   /// a new index, with the same tasks read in full.
-  VaultIndex? _shownIn;
+  List<TaskRef>? _shownIn;
+  List<TaskRef> _openingTasks = [];
+  List<TaskRef> get todayTasks => index?.tasks ?? _openingTasks;
   final _shownTasks = <String>{};
 
   /// Shows the new tasks of a page that was just written, before the scan that
   /// finds them: that one takes over a minute in a very large vault. Tasks the
   /// scan knew stay as they are.
   void showWrittenTasks(String path, String source) {
-    final current = index;
-    if (current == null) return;
+    final current = todayTasks;
     if (!identical(current, _shownIn)) {
       _shownIn = current;
       _shownTasks.clear();
@@ -1201,7 +1238,7 @@ class WorkspaceController extends ChangeNotifier {
     final written = tasksInSource(path, source);
     if (written.isEmpty && _shownTasks.isEmpty) return;
     final known = {
-      for (final task in current.tasks)
+      for (final task in current)
         if (task.notePath == path && !_shownTasks.contains(task.id)) task.id,
     };
     final fresh = [
@@ -1209,12 +1246,12 @@ class WorkspaceController extends ChangeNotifier {
         if (!known.contains(task.id)) task,
     ];
     final before = [
-      for (final task in current.tasks)
+      for (final task in current)
         if (task.notePath == path && _shownTasks.contains(task.id)) task,
     ];
     if (fresh.isEmpty && before.isEmpty) return;
     try {
-      current.tasks
+      current
         ..removeWhere(before.contains)
         ..addAll(fresh);
     } on UnsupportedError {

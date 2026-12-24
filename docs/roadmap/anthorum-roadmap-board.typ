@@ -117,7 +117,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.21",
   text: "A share invite and an Add device code made within ten minutes get mixed up",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
