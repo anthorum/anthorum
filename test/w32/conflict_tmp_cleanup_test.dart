@@ -65,25 +65,21 @@ void main() {
       await vault.storage.writeText(path, 'local edit');
       etag = '"v2"';
       rejectGet = true;
-      final before = await _conflictTemps();
-      try {
-        await NextcloudSync(config).sync(vault);
-      } catch (_) {
-        // A failed conflict snapshot is reported either by the result or error.
-      }
+      // A temp folder of its own: other test files make the same temp files in
+      // the shared one while this test runs.
+      final temp = await Directory('${dir.path}/system-temp').create();
+      await IOOverrides.runZoned(() async {
+        try {
+          await NextcloudSync(config).sync(vault);
+        } catch (_) {
+          // A failed conflict snapshot is reported either by the result or error.
+        }
+      }, getSystemTempDirectory: () => temp);
       expect(rejectedGets, greaterThan(0));
-      // Only this sync's temps count: other test files share the system temp dir.
-      expect((await _conflictTemps()).difference(before), isEmpty);
+      expect(await temp.list().toList(), isEmpty);
     } finally {
       await server.close(force: true);
       await dir.delete(recursive: true);
     }
   });
 }
-
-Future<Set<String>> _conflictTemps() async => {
-  for (final entity in await Directory.systemTemp.list().toList())
-    if (entity is File &&
-        entity.uri.pathSegments.last.startsWith('tylog-conflict-'))
-      entity.path,
-};
