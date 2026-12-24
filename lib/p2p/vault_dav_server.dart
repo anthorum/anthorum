@@ -36,6 +36,8 @@ class VaultDavServer {
     this.generation,
     this.onWritten,
     this.onServed,
+    this.onExchanged,
+    this.onConflicts,
     this.onNotify,
     this.onOffer,
     this.onUnpair,
@@ -87,6 +89,25 @@ class VaultDavServer {
   /// A paired device's PUT, DELETE or MOVE succeeded, for the sync history.
   /// [path] is the destination of a move.
   final void Function(String user, String path, SyncChangeKind kind)? onServed;
+
+  /// A paired device now has [path] as it was changed at [modified]: it
+  /// fetched it ([fetched]) or wrote it here. [modified] is null for a file it
+  /// deleted.
+  final void Function(
+    String user,
+    String path,
+    DateTime? modified, {
+    required bool fetched,
+  })?
+  onExchanged;
+
+  /// A paired device tells how many conflicts between the two it holds
+  /// (`POST /anthorum-conflicts`, JSON `count`): only the side that runs the
+  /// sync records them. Changes nothing here but what the screen says.
+  final void Function(String from, int count)? onConflicts;
+
+  /// Path of [onConflicts].
+  static const conflictsPath = '/anthorum-conflicts';
 
   /// The peer asks this device to sync with it now (`POST /tylog-notify`).
   final void Function()? onNotify;
@@ -215,6 +236,18 @@ class VaultDavServer {
           return;
         }
         handler(from);
+        response.statusCode = HttpStatus.noContent;
+        return;
+      }
+      if (request.method == 'POST' && request.uri.path == conflictsPath) {
+        final body = jsonDecode(await utf8.decodeStream(request));
+        final count = body is Map ? body['count'] : null;
+        final from = _user(request) ?? '';
+        if (count is! int || count < 0 || onConflicts == null || from.isEmpty) {
+          response.statusCode = HttpStatus.badRequest;
+          return;
+        }
+        onConflicts!(from, count);
         response.statusCode = HttpStatus.noContent;
         return;
       }
@@ -521,7 +554,14 @@ class VaultDavServer {
       response.headers.set('X-Hash-SHA256', sha256.convert(bytes).toString());
     }
     response.contentLength = bytes.length;
-    if (request.method != 'HEAD') response.add(bytes);
+    if (request.method == 'HEAD') return;
+    response.add(bytes);
+    onExchanged?.call(
+      _user(request) ?? '',
+      path,
+      entry.modified,
+      fetched: true,
+    );
   }
 
   /// Null when the request's If-Match / If-None-Match allow the write.
@@ -575,6 +615,12 @@ class VaultDavServer {
     onWritten?.call(path);
     onServed?.call(_user(request) ?? '', path, SyncChangeKind.changed);
     final written = await storage.stat(path);
+    onExchanged?.call(
+      _user(request) ?? '',
+      path,
+      written?.modified,
+      fetched: false,
+    );
     response.statusCode = current == null
         ? HttpStatus.created
         : HttpStatus.noContent;
@@ -599,6 +645,7 @@ class VaultDavServer {
     await storage.delete(path);
     onWritten?.call(path);
     onServed?.call(_user(request) ?? '', path, SyncChangeKind.deleted);
+    onExchanged?.call(_user(request) ?? '', path, null, fetched: false);
     response.statusCode = HttpStatus.noContent;
   }
 
@@ -662,6 +709,14 @@ class VaultDavServer {
     onWritten?.call(destination);
     onServed?.call(_user(request) ?? '', destination, SyncChangeKind.renamed);
     final moved = await storage.stat(destination);
+    onExchanged
+      ?..call(_user(request) ?? '', path, null, fetched: false)
+      ..call(
+        _user(request) ?? '',
+        destination,
+        moved?.modified,
+        fetched: false,
+      );
     response.statusCode = existing == null
         ? HttpStatus.created
         : HttpStatus.noContent;

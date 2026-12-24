@@ -281,6 +281,8 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
         return _actions.answerOffer == null
             ? null
             : () => unawaited(_answer(item.offer!));
+      case SyncAttentionKind.conflicts when device != null:
+        return () => unawaited(_openDevice(device));
       case SyncAttentionKind.conflicts:
       case SyncAttentionKind.storage:
       case SyncAttentionKind.skippedNames:
@@ -690,9 +692,7 @@ SyncHeadline syncHeadline(
       tone: SyncTone.error,
     );
   }
-  final waiting = data.devices
-      .where((device) => !device.paused)
-      .fold(0, (sum, device) => sum + device.pending);
+  final waiting = data.filesWaiting;
   if (waiting > 0) {
     return quiet(
       waiting == 1 ? '1 change waiting' : '$waiting changes waiting',

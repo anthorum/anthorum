@@ -70,7 +70,7 @@ const _trimAbove = 6000;
 final _writers = <Object, SerialRunner>{};
 
 /// The app's own files, which say nothing about the owner's.
-bool _leftOut(String path) =>
+bool isAppOwnSyncPath(String path) =>
     isDeviceScopedVaultPath(path) ||
     path.startsWith('_index/') ||
     path.startsWith('_system/index/') ||
@@ -88,7 +88,7 @@ List<String> _lines(List<int> bytes) => [
 Future<void> appendSyncHistory(Vault vault, List<SyncChange> changes) {
   final added = [
     for (final change in changes)
-      if (!_leftOut(change.path)) jsonEncode(change.toJson()),
+      if (!isAppOwnSyncPath(change.path)) jsonEncode(change.toJson()),
   ];
   if (added.isEmpty) return Future<void>.value();
   return _writers.putIfAbsent(vault.storage.syncIdentity, SerialRunner.new).run(

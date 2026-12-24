@@ -1176,7 +1176,7 @@ class NextcloudSync {
               moved(file, SyncChangeKind.deleted, incoming: false);
             }
             // Merged lines were written here even if the upload then raced.
-            if (result.downloaded > 0 ||
+            if (result.downloaded > 0 && !result.sameContent ||
                 result.decision.reason.startsWith('auto-merged-lines')) {
               moved(file, SyncChangeKind.changed, incoming: true);
             }

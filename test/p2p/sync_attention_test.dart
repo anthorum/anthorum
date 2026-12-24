@@ -75,4 +75,41 @@ void main() {
     );
     expect(syncAttention(data, now: _now), isEmpty);
   });
+
+  test('a conflict held by the other device says where to settle it', () {
+    final data = _data([_peer('a', 'Tablet', ago: const Duration(hours: 1))]);
+    final item = syncAttention(
+      data,
+      peerConflicts: const {
+        'journal': {'a': 1, 'gone': 3},
+      },
+      now: _now,
+    ).single;
+    expect(item.kind, SyncAttentionKind.conflicts);
+    expect(item.title, '1 conflict in Journal');
+    expect(item.detail, 'Choose what to keep on Tablet.');
+    expect(item.nodeId, 'a');
+  });
+
+  test('a file two devices wait for counts once', () {
+    final data = SyncOverview.build(
+      [
+        VaultEntry(
+          id: 'journal',
+          name: 'Journal',
+          path: '/j',
+          peers: [_peer('a', 'Tablet'), _peer('b', 'Laptop')],
+        ),
+      ],
+      activeId: 'journal',
+      waiting: const {
+        'journal': {
+          'a': {'notes/x.typ', 'notes/y.typ'},
+          'b': {'notes/x.typ'},
+        },
+      },
+    );
+    expect(data.devices.map((d) => d.pending), [1, 2]);
+    expect(data.filesWaiting, 2);
+  });
 }

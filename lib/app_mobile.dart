@@ -173,6 +173,7 @@ import 'p2p/p2p_service.dart';
 import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
 import 'p2p/sync_attention.dart';
+import 'p2p/sync_files.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
 import 'p2p/sync_history.dart';

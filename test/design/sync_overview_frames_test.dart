@@ -97,8 +97,10 @@ SyncOverview overview({
     tags: const {
       'mama': ['family'],
     },
-    pending: const {
-      'journal': {'pixel': 2},
+    waiting: const {
+      'journal': {
+        'pixel': {'notes/garden.typ', 'daily/2026/12/2026-12-20.typ'},
+      },
     },
     offers: offers,
     pausedDevices: pausedDevices,

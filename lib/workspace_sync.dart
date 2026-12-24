@@ -831,6 +831,12 @@ extension _WorkspaceSync on WorkspaceController {
         throw ArgumentError('Merged text cannot be empty');
       }
       if (!_owns(opened, generation)) return false;
+      await _keepConflictSides(opened, path, [
+        if (text != null) path,
+        if (resolution != SyncConflictResolution.keepRemote)
+          ?conflict.remoteSnapshot,
+      ], result: text);
+      if (!_owns(opened, generation)) return false;
       if (text != null) {
         await _persistNote(opened, path, text);
         if (!_owns(opened, generation)) return false;
@@ -855,6 +861,24 @@ extension _WorkspaceSync on WorkspaceController {
     }
     notifyListeners();
     return true;
+  }
+
+  /// Keeps the sides a choice drops as older versions of [path], unless they
+  /// are what stays ([result]). When a copy fails, nothing is resolved.
+  Future<void> _keepConflictSides(
+    Vault opened,
+    String path,
+    List<String> sides, {
+    String? result,
+  }) async {
+    if (path.startsWith('_system/')) return;
+    final stays = result == null ? null : utf8.encode(result);
+    for (final side in sides) {
+      if (!await opened.storage.exists(side)) continue;
+      final bytes = await opened.storage.readBytes(side);
+      if (stays != null && listEquals(bytes, stays)) continue;
+      await keepSyncVersion(opened.storage, path, bytes);
+    }
   }
 
   Future<bool> _resolveConflict(
@@ -945,6 +969,13 @@ extension _WorkspaceSync on WorkspaceController {
     }
     try {
       if (!_owns(opened, generation)) return false;
+      // The engine keeps this device's side itself.
+      if (resolution != SyncConflictResolution.keepRemote) {
+        await _keepConflictSides(opened, conflict.path, [
+          ?conflict.remoteSnapshot,
+        ], result: mergedText);
+        if (!_owns(opened, generation)) return false;
+      }
       await NextcloudSync(
         config,
         canReplaceLocal: (path) =>

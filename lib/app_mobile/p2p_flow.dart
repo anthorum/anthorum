@@ -180,6 +180,16 @@ extension _P2pFlow on _HomeScreenState {
   Future<void> _showSyncOverview() async {
     final registry = vaultRegistry;
     if (registry == null || !mounted) return;
+    var lists = <String, ({Vault vault, List<SyncFile>? files})>{};
+    Map<String, Map<String, Set<String>>> waiting() => {
+      for (final service in _p2pServices)
+        if (lists[service.vaultId] case final list?
+            when identical(list.vault, service.vault))
+          service.vaultId: {
+            for (final peer in service.peers())
+              peer.nodeId: service.waitingFor(peer.nodeId, list.files),
+          },
+    };
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncOverviewPage(
@@ -189,29 +199,31 @@ extension _P2pFlow on _HomeScreenState {
             data,
             failed: {registry.activeId: ?syncError},
             conflicts: {registry.activeId: syncConflicts.length},
+            peerConflicts: {
+              for (final service in _p2pServices)
+                service.vaultId: service.peerConflicts,
+            },
             skippedNames: lastSync?.skippedPaths ?? const [],
             storageHealthy: storageHealthy ?? true,
             now: DateTime.now().toUtc(),
           ),
           load: () async {
-            final opened = workspace.vault;
+            final services = _p2pServices.toList();
+            final files = await Future.wait([
+              for (final service in services)
+                listSyncFiles(
+                  service.vault.storage,
+                ).catchError((Object _) => null),
+            ]);
+            lists = {
+              for (final (i, service) in services.indexed)
+                service.vaultId: (vault: service.vault, files: files[i]),
+            };
             return SyncOverview.build(
               registry.entries,
               activeId: registry.activeId,
               tags: registry.deviceTags,
-              pending: {
-                for (final entry in registry.entries)
-                  if ((entry.id == registry.activeId
-                          ? opened
-                          : _p2pClosed[entry.id]?.vault)
-                      case final vault?)
-                    entry.id: {
-                      for (final peer in entry.peers)
-                        peer.nodeId: vault
-                            .pendingSyncWritesFor(peer.nodeId)
-                            .length,
-                    },
-              },
+              waiting: waiting(),
               errors: {
                 ..._p2pClosedErrors,
                 registry.activeId: workspace.peerSyncErrors,
@@ -228,7 +240,18 @@ extension _P2pFlow on _HomeScreenState {
             addDevice: workspace.vault == null ? null : _showDevices,
             syncNow: _syncDeviceNow,
             syncVault: _syncVaultNow,
-            waiting: _syncWaiting,
+            waiting: () => [
+              for (final MapEntry(key: vaultId, value: devices)
+                  in waiting().entries)
+                for (final MapEntry(key: nodeId, value: paths)
+                    in devices.entries)
+                  for (final path in paths.toList()..sort())
+                    SyncWaitingFile(
+                      vaultId: vaultId,
+                      nodeId: nodeId,
+                      path: path,
+                    ),
+            ],
             openVersions: _showSyncVersions,
             openFolder:
                 Platform.isMacOS || Platform.isWindows || Platform.isLinux
@@ -236,7 +259,15 @@ extension _P2pFlow on _HomeScreenState {
                 : null,
             vaultSize: (vaultId) async {
               final storage = _vaultFor(vaultId)?.storage;
-              return storage == null ? null : readSyncRecordSize(storage);
+              if (storage == null) return null;
+              final files =
+                  lists[vaultId]?.files ?? await listSyncFiles(storage);
+              // Only the record says it for a folder too slow to list.
+              if (files == null) return readSyncRecordSize(storage);
+              return (
+                files: files.length,
+                bytes: files.fold<int>(0, (sum, file) => sum + file.size),
+              );
             },
             skippedNames: (vaultId) => vaultId == registry.activeId
                 ? lastSync?.skippedPaths ?? const []
@@ -325,27 +356,6 @@ extension _P2pFlow on _HomeScreenState {
       }
     }
     return tried && ok;
-  }
-
-  /// What waits for each device, in the vaults loaded here.
-  List<SyncWaitingFile> _syncWaiting() {
-    final registry = vaultRegistry;
-    if (registry == null) return const [];
-    return [
-      for (final entry in registry.entries)
-        if ((entry.id == registry.activeId
-                ? workspace.vault
-                : _p2pClosed[entry.id]?.vault)
-            case final vault?)
-          for (final peer in entry.peers)
-            for (final path
-                in vault.pendingSyncWritesFor(peer.nodeId).toList()..sort())
-              SyncWaitingFile(
-                vaultId: entry.id,
-                nodeId: peer.nodeId,
-                path: path,
-              ),
-    ];
   }
 
   Future<void> _openVaultFolder(String vaultId) async {

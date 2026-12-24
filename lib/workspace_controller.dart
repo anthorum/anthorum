@@ -79,6 +79,7 @@ import 'diagnostics/startup_trace.dart';
 import 'models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
+import 'sync_versions.dart';
 import 'nextcloud_sync/push_client.dart';
 import 'nextcloud_sync/vault_hint.dart';
 import 'package:anthorum_core/validation.dart';

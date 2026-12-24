@@ -15,6 +15,7 @@ import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/database/revision_publisher.dart';
 import 'package:anthorum/pdf/pdf_reader_store.dart';
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_lock.dart';
@@ -3542,6 +3543,71 @@ void main() {
       expect(await storage.readText(path), 'Accepted remote prose!');
     },
   );
+
+  for (final local in [true, false]) {
+    test('a resolved ${local ? 'local' : 'synced'} conflict keeps what the '
+        'choice drops', () async {
+      final storage = _MemoryStorage();
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: _FakeInspector(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
+        storage: storage,
+      );
+      await _waitUntil(() => controller.index != null);
+      const path = 'notes/a.typ';
+      await storage.writeText(path, 'My line');
+      controller.replaceNote(path, 'My line');
+      controller.cloud = const NextcloudConfig(
+        serverUrl: 'https://unused.invalid',
+        username: 'alice',
+        password: 'secret',
+      );
+      await createSyncConflict(
+        controller.vault!,
+        path,
+        localBytes: utf8.encode('My line'),
+        remoteBytes: utf8.encode('Their line'),
+        local: local,
+      );
+      final conflict = (await loadSyncConflicts(controller.vault!)).single;
+      await HttpOverrides.runZoned(
+        () => controller.resolveConflict(
+          conflict,
+          SyncConflictResolution.keepRemote,
+          reindex: false,
+        ),
+        createHttpClient: (_) => _ResolveHttpClient(),
+      );
+      expect(await storage.readText(path), 'Their line');
+      Future<List<String>> copies() async => [
+        for (final version in await listSyncVersions(storage))
+          if (version.path == path) await storage.readText(version.copyPath),
+      ];
+      expect(await copies(), ['My line']);
+
+      if (!local) return;
+      // The other way round: what is here stays, the other side is kept.
+      await createSyncConflict(
+        controller.vault!,
+        path,
+        localBytes: utf8.encode('Their line'),
+        remoteBytes: utf8.encode('Third line'),
+        local: true,
+      );
+      await controller.resolveConflict(
+        (await loadSyncConflicts(controller.vault!)).single,
+        SyncConflictResolution.keepLocal,
+        reindex: false,
+      );
+      expect(await storage.readText(path), 'Their line');
+      expect(await copies(), ['Third line', 'My line']);
+    });
+  }
 
   test(
     'resolve preserves typing autosaved while waiting for the lock',

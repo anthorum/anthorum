@@ -1272,6 +1272,7 @@ extension _PathSync on NextcloudSync {
       repaired: repaired,
       deletedRemote: deletedRemote,
       deletedLocal: deletedLocal,
+      sameContent: downloadedHash != null && downloadedHash == localHash,
     );
   }
 

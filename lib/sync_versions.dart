@@ -64,6 +64,23 @@ Future<List<SyncVersion>> listSyncVersions(VaultStorage storage) async {
   return versions;
 }
 
+/// Keeps [bytes] as a copy of [path], as sync does before it replaces a file.
+/// Returns where the copy is.
+Future<String> keepSyncVersion(
+  VaultStorage storage,
+  String path,
+  List<int> bytes,
+) async {
+  var stamp = DateTime.now().microsecondsSinceEpoch;
+  // A coarse clock must not overwrite an earlier copy.
+  while (await storage.exists('$_root/$_prefix$stamp/$path')) {
+    stamp++;
+  }
+  final copy = '$_root/$_prefix$stamp/$path';
+  await storage.writeBytes(copy, bytes);
+  return copy;
+}
+
 /// Puts [version] back as an edit of this device. The present file is kept as
 /// a new copy first; when that fails, nothing is written.
 Future<SyncRestore> restoreSyncVersion(Vault vault, SyncVersion version) async {
@@ -72,13 +89,11 @@ Future<SyncRestore> restoreSyncVersion(Vault vault, SyncVersion version) async {
   final bytes = await storage.readBytes(version.copyPath);
   String? previousCopy;
   if (await storage.exists(path)) {
-    var stamp = DateTime.now().microsecondsSinceEpoch;
-    // A coarse clock must not overwrite an earlier copy.
-    while (await storage.exists('$_root/$_prefix$stamp/$path')) {
-      stamp++;
-    }
-    previousCopy = '$_root/$_prefix$stamp/$path';
-    await storage.writeBytes(previousCopy, await storage.readBytes(path));
+    previousCopy = await keepSyncVersion(
+      storage,
+      path,
+      await storage.readBytes(path),
+    );
   }
   await vault.writeRestored(path, bytes);
   return SyncRestore(

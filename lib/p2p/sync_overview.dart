@@ -22,7 +22,7 @@ class DeviceLink {
     this.active = false,
     this.lastSyncAt,
     this.route,
-    this.pending = 0,
+    this.waiting = const {},
     this.error,
     this.shares = const [],
   });
@@ -37,7 +37,8 @@ class DeviceLink {
   final String? route;
 
   /// Changes on this device the other one has not taken yet.
-  final int pending;
+  final Set<String> waiting;
+  int get pending => waiting.length;
 
   /// The last sync failure with this device.
   final String? error;
@@ -151,6 +152,15 @@ class SyncOverview {
         device,
   ];
 
+  /// Files some device that is not paused has not taken yet, each once
+  /// however many devices wait for it.
+  int get filesWaiting => {
+    for (final device in devices)
+      if (!device.paused)
+        for (final link in device.links)
+          for (final path in link.waiting) (link.vaultId, path),
+  }.length;
+
   /// The latest sync of [vaultId] with any device.
   DateTime? lastSyncOf(String vaultId) {
     DateTime? latest;
@@ -171,12 +181,12 @@ class SyncOverview {
   List<String> get tags =>
       ({for (final device in devices) ...device.tags}.toList()..sort());
 
-  /// [pending] and [errors] are keyed by vault id, then node id.
+  /// [waiting] (vault paths) and [errors] are keyed by vault id, then node id.
   factory SyncOverview.build(
     List<VaultEntry> entries, {
     required String activeId,
     Map<String, List<String>> tags = const {},
-    Map<String, Map<String, int>> pending = const {},
+    Map<String, Map<String, Set<String>>> waiting = const {},
     Map<String, Map<String, String>> errors = const {},
     List<PendingVaultOffer> offers = const [],
     List<String> pausedDevices = const [],
@@ -201,9 +211,9 @@ class SyncOverview {
           active: active,
           lastSyncAt: peer.lastSyncAt,
           route: peer.lastRoute,
-          pending: kind == DeviceLinkKind.sync
-              ? (pending[vault.id]?[peer.nodeId] ?? 0)
-              : 0,
+          waiting: kind == DeviceLinkKind.sync
+              ? (waiting[vault.id]?[peer.nodeId] ?? const {})
+              : const {},
           error: errors[vault.id]?[peer.nodeId],
           shares: peer.shares,
         ),

@@ -47,12 +47,14 @@ String _sentence(String text) =>
 
 /// What needs the owner on the dashboard, in the order of
 /// [SyncAttentionKind]. [failed] and [conflicts] are keyed by vault id;
+/// [peerConflicts], keyed by vault id and node id, wait on that device;
 /// failures with a device come from [data] itself. [skippedNames] and
 /// [storageHealthy] describe the open vault.
 List<SyncAttention> syncAttention(
   SyncOverview data, {
   Map<String, String> failed = const {},
   Map<String, int> conflicts = const {},
+  Map<String, Map<String, int>> peerConflicts = const {},
   List<String> skippedNames = const [],
   bool storageHealthy = true,
   required DateTime now,
@@ -74,6 +76,24 @@ List<SyncAttention> syncAttention(
         vaultId: vault.id,
       ),
     );
+  }
+  // A device that runs the sync holds the pair's conflicts: say where.
+  for (final vault in data.vaults) {
+    for (final device in data.devices) {
+      final count = peerConflicts[vault.id]?[device.nodeId] ?? 0;
+      if (count <= 0) continue;
+      items.add(
+        SyncAttention(
+          kind: SyncAttentionKind.conflicts,
+          title:
+              '${count == 1 ? '1 conflict' : '$count conflicts'} '
+              'in ${vault.name}',
+          detail: 'Choose what to keep on ${device.name}.',
+          vaultId: vault.id,
+          nodeId: device.nodeId,
+        ),
+      );
+    }
   }
 
   for (final vault in data.vaults) {

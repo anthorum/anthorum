@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -143,4 +144,88 @@ void main() {
       contains(('peer', 'notes/from-a.typ', SyncChangeKind.deleted)),
     );
   });
+
+  test('a file fetched again without a change is not received again', () async {
+    final a = await _open('again-a');
+    final b = await _open('again-b');
+    var restarts = 0;
+    final server = VaultDavServer(
+      storage: a.storage,
+      password: 'secret',
+      // As after a restart: other etags for the same files.
+      generation: (_) => restarts,
+    );
+    final port = await server.start();
+    addTearDown(server.close);
+    final config = NextcloudConfig(
+      serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+      username: 'peer',
+      password: 'secret',
+      kind: 'peer',
+      peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+    );
+    await a.saveNote('notes/a.typ', 'from a');
+    await NextcloudSync(config).sync(b);
+    Future<int> received() async => (await readSyncHistory(
+      b.storage,
+    )).where((c) => c.path == 'notes/a.typ').length;
+    expect(await received(), 1);
+    restarts++;
+    await NextcloudSync(config).sync(b);
+    expect(await received(), 1);
+  });
+
+  test(
+    'the serving side hears what was fetched, written and deleted',
+    () async {
+      final a = await _open('exchange-a');
+      final b = await _open('exchange-b');
+      final heard = <(String, bool, bool)>[];
+      final told = <(String, int)>[];
+      final server = VaultDavServer(
+        storage: a.storage,
+        password: 'secret',
+        onExchanged: (user, path, modified, {required fetched}) =>
+            heard.add((path, modified != null, fetched)),
+        onConflicts: (from, count) => told.add((from, count)),
+      );
+      final port = await server.start();
+      addTearDown(server.close);
+      final config = NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+        username: 'peer',
+        password: 'secret',
+        kind: 'peer',
+        peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+      );
+      await a.saveNote('notes/a.typ', 'from a');
+      await b.saveNote('notes/b.typ', 'from b');
+      await NextcloudSync(config).sync(b);
+      expect(heard, contains(('notes/a.typ', true, true)));
+      expect(heard, contains(('notes/b.typ', true, false)));
+      await b.storage.delete('notes/a.typ');
+      await NextcloudSync(config).sync(b);
+      expect(heard, contains(('notes/a.typ', false, false)));
+
+      Future<int> tell(String body) async {
+        final client = HttpClient();
+        final request = await client.postUrl(
+          Uri.parse('http://127.0.0.1:$port${VaultDavServer.conflictsPath}'),
+        );
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Basic ${base64Encode(utf8.encode('peer:secret'))}',
+        );
+        request.write(body);
+        final response = await request.close();
+        await response.drain<void>();
+        client.close();
+        return response.statusCode;
+      }
+
+      expect(await tell('{"count": 2}'), HttpStatus.noContent);
+      expect(await tell('{"count": -1}'), HttpStatus.badRequest);
+      expect(told, [('peer', 2)]);
+    },
+  );
 }
