@@ -297,14 +297,20 @@ extension _SyncConflicts on NextcloudSync {
     }
   }
 
+  /// Whether a paired device, not the remote in use, recorded [conflict].
+  bool _conflictFromElsewhere(SyncConflict conflict) =>
+      conflict.peerId != null && conflict.peerId != config.pendingKey;
+
   /// Whether the live remote disagrees with what the record was written from.
-  /// A record from another remote always does: its etag says nothing here.
+  /// A record from another remote does whenever this one has the file: its etag
+  /// says nothing here. Without the file there is no third text to show.
   bool _conflictRemoteMoved(SyncConflict conflict, _RemoteFile? current) =>
-      conflict.peerId != config.pendingKey ||
-      conflict.remoteExists != (current != null) ||
-      conflict.remoteEtag != null &&
-          NextcloudSync._normEtag(current?.etag) !=
-              NextcloudSync._normEtag(conflict.remoteEtag);
+      _conflictFromElsewhere(conflict)
+      ? current != null
+      : conflict.remoteExists != (current != null) ||
+            conflict.remoteEtag != null &&
+                NextcloudSync._normEtag(current?.etag) !=
+                    NextcloudSync._normEtag(conflict.remoteEtag);
 
   /// Rewrites an unresolved conflict to the "Nextcloud deleted it" shape after
   /// the remote really did disappear.

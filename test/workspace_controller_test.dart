@@ -3741,16 +3741,32 @@ void main() {
     expect(await loadSyncConflicts(controller.vault!), isEmpty);
   });
 
-  for (final sameText in [true, false]) {
-    test('a conflict with a device that is off is settled through Nextcloud'
-        '${sameText ? '' : ', after showing its other text'}', () async {
+  group('a conflict with a device that is off', () {
+    const path = 'notes/a.typ';
+    const local = 'Local prose\n';
+    const theirs = 'Remote prose\n';
+
+    Future<T> real<T>(Future<T> Function() body) =>
+        HttpOverrides.runWithHttpOverrides(body, _RealHttp());
+
+    /// This device and a paired one disagree about [path], and the paired one
+    /// is off. Nextcloud holds [onServer] there, or nothing.
+    Future<
+      (
+        WorkspaceController controller,
+        VaultStorage storage,
+        VaultStorage server,
+        VaultStorage peer,
+        NextcloudConfig cloud,
+      )
+    >
+    setUpConflict(String? onServer) async {
       final root = await Directory.systemTemp.createTemp('peer-off-');
       addTearDown(() => deleteTempDir(root));
-      const path = 'notes/a.typ';
-      Future<(Vault, int)> served(String name, String text) async {
+      Future<(VaultStorage, int)> served(String name, String? text) async {
         final vault = Vault(await Directory('${root.path}/$name').create());
         await vault.ensureCreated();
-        await vault.storage.writeText(path, text);
+        if (text != null) await vault.storage.writeText(path, text);
         final server = VaultDavServer(
           storage: vault.storage,
           password: 'secret',
@@ -3758,12 +3774,11 @@ void main() {
         );
         final port = await server.start();
         addTearDown(server.close);
-        return (vault, port);
+        return (vault.storage, port);
       }
 
-      final (peer, peerPort) = await served('peer', 'Remote prose\n');
-      final serverText = sameText ? 'Remote prose\n' : 'Newer prose\n';
-      final (server, serverPort) = await served('server', serverText);
+      final (peer, peerPort) = await served('peer', theirs);
+      final (server, serverPort) = await served('server', onServer);
       NextcloudConfig at(int port, {String? peerId}) => NextcloudConfig(
         serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
         username: 'me',
@@ -3785,45 +3800,129 @@ void main() {
         storage: storage,
       );
       await _waitUntil(() => controller.index != null);
-      await storage.writeText(path, 'Local prose\n');
-      Future<T> real<T>(Future<T> Function() body) =>
-          HttpOverrides.runWithHttpOverrides(body, _RealHttp());
+      await storage.writeText(path, local);
       const peerId = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
       await real(
-        () => NextcloudSync(
-          at(peerPort, peerId: peerId),
-        ).sync(controller.vault!),
+        () =>
+            NextcloudSync(at(peerPort, peerId: peerId)).sync(controller.vault!),
       );
-      controller.cloud = at(serverPort);
+      final cloud = at(serverPort);
+      controller.cloud = cloud;
       controller.peerConfigFor = (_) async => null;
+      return (controller, storage, server, peer, cloud);
+    }
 
-      Future<bool> keepBoth() async {
-        final conflict = (await loadSyncConflicts(controller.vault!)).single;
-        final shown = await storage.readText(conflict.remoteSnapshot!);
-        return real(
-          () => controller.resolveConflict(
-            conflict,
-            SyncConflictResolution.merge,
-            mergedText: 'Local prose\n$shown',
-            shown: utf8.encode(shown),
-            reindex: false,
-          ),
+    Future<bool> settle(
+      WorkspaceController controller,
+      SyncConflictResolution resolution,
+    ) async {
+      final vault = controller.vault!;
+      final conflict = (await loadSyncConflicts(vault)).single;
+      final shown = await vault.storage.readText(conflict.remoteSnapshot!);
+      return real(
+        () => controller.resolveConflict(
+          conflict,
+          resolution,
+          mergedText: resolution == SyncConflictResolution.merge
+              ? '$local$shown'
+              : null,
+          shown: utf8.encode(shown),
+          reindex: false,
+        ),
+      );
+    }
+
+    for (final sameText in [true, false]) {
+      test('is settled through Nextcloud'
+          '${sameText ? '' : ', after showing its other text'}', () async {
+        final serverText = sameText ? theirs : 'Newer prose\n';
+        final (controller, storage, server, peer, _) = await setUpConflict(
+          serverText,
         );
-      }
+        if (!sameText) {
+          // Nobody has seen the server's text yet: nothing is written.
+          expect(
+            await settle(controller, SyncConflictResolution.merge),
+            isFalse,
+          );
+          expect(await server.readText(path), serverText);
+          expect(await storage.readText(path), local);
+        }
+        expect(
+          await settle(controller, SyncConflictResolution.merge),
+          isTrue,
+          reason: controller.syncError,
+        );
+        expect(await server.readText(path), '$local$serverText');
+        expect(await storage.readText(path), '$local$serverText');
+        expect(await loadSyncConflicts(controller.vault!), isEmpty);
+        expect(await peer.readText(path), theirs);
+      });
+    }
 
-      if (!sameText) {
-        // Nobody has seen the server's text yet: nothing is written.
-        expect(await keepBoth(), isFalse);
-        expect(await server.storage.readText(path), serverText);
-        expect(await storage.readText(path), 'Local prose\n');
+    for (final deletedThere in [false, true]) {
+      for (final (resolution, kept) in [
+        (SyncConflictResolution.merge, '$local$theirs'),
+        (SyncConflictResolution.keepLocal, local),
+        (SyncConflictResolution.keepRemote, theirs),
+      ]) {
+        test('settles with ${resolution.name} when Nextcloud '
+            '${deletedThere ? 'deleted the note' : 'never had the note'}, '
+            'and the note stays', () async {
+          final (controller, storage, server, peer, cloud) =
+              await setUpConflict(deletedThere ? local : null);
+          final vault = controller.vault!;
+          if (deletedThere) {
+            // Synced there once, so a cursor remembers it; then it is gone.
+            final records = <String, String>{};
+            for (final entry in await storage.list(
+              path: '.anthorum/conflicts',
+            )) {
+              if (entry.isDirectory) continue;
+              records[entry.path] = await storage.readText(entry.path);
+              await storage.delete(entry.path);
+            }
+            await real(() => NextcloudSync(cloud).sync(vault));
+            for (final MapEntry(:key, :value) in records.entries) {
+              await storage.writeText(key, value);
+            }
+            await server.delete(path);
+          }
+          expect(
+            await settle(controller, resolution),
+            isTrue,
+            reason: controller.syncError,
+          );
+          expect(await storage.readText(path), kept);
+          expect(await loadSyncConflicts(vault), isEmpty);
+
+          // The next passes must not read "not on the server" as a deletion.
+          for (var pass = 0; pass < 2; pass++) {
+            await real(() => NextcloudSync(cloud).sync(vault));
+            expect(await storage.readText(path), kept);
+            expect(await server.readText(path), kept);
+          }
+          expect(await loadSyncConflicts(vault), isEmpty);
+          expect(await peer.readText(path), theirs);
+
+          // The side that was not chosen is kept as a copy.
+          final copies = [
+            for (final entry in await storage.list(recursive: true))
+              if (!entry.isDirectory &&
+                  entry.path != path &&
+                  entry.path.endsWith('.typ'))
+                await storage.readText(entry.path),
+          ];
+          if (resolution != SyncConflictResolution.keepRemote) {
+            expect(copies, contains(theirs));
+          }
+          if (resolution != SyncConflictResolution.keepLocal) {
+            expect(copies, contains(local));
+          }
+        });
       }
-      expect(await keepBoth(), isTrue, reason: controller.syncError);
-      expect(await server.storage.readText(path), 'Local prose\n$serverText');
-      expect(await storage.readText(path), 'Local prose\n$serverText');
-      expect(await loadSyncConflicts(controller.vault!), isEmpty);
-      expect(await peer.storage.readText(path), 'Remote prose\n');
-    });
-  }
+    }
+  });
 
   test('a resolve refuses while another owner holds the vault lock', () async {
     // The resolve is the one operation that deliberately overwrites a side of a
