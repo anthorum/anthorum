@@ -1,0 +1,87 @@
+{
+ "name": "Sync skipped files · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_waiting_page.dart",
+ "slot": 937,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Skipped files",
+   "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 2,
+       "sel": true
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Files",
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "name": "File",
+     "lead": "drive_file_rename_outline",
+     "title": "notes/What: a plan?.typ",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "name": "File",
+     "lead": "drive_file_rename_outline",
+     "title": "assets/a|b.png",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ]
+}

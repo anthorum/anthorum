@@ -36,6 +36,13 @@
        "style": "bodyLarge",
        "color": "primary",
        "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "Synced 3 h ago",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
       }
      ]
     },
@@ -74,7 +81,25 @@
     },
     {
      "t": "section",
+     "v": "Files"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "history",
+     "title": "Activity",
+     "sub": "Files sent and received",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "section",
      "v": "Device"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "autorenew",
+     "title": "Sync now"
     },
     {
      "t": "tile",
@@ -131,6 +156,46 @@
        "label": "New tag"
       }
      ]
+    },
+    {
+     "t": "section",
+     "v": "Details"
+    },
+    {
+     "t": "tile",
+     "name": "Detail",
+     "lead": "fingerprint",
+     "title": "ID",
+     "sub": "mama",
+     "trail": "copy"
+    },
+    {
+     "t": "tile",
+     "name": "Detail",
+     "lead": "devices_outlined",
+     "title": "Connection now",
+     "sub": "On this network"
+    },
+    {
+     "t": "tile",
+     "name": "Detail",
+     "lead": "sync_outlined",
+     "title": "Connection at the last sync",
+     "sub": "On this network"
+    },
+    {
+     "t": "tile",
+     "name": "Detail",
+     "lead": "visibility_outlined",
+     "title": "Last seen",
+     "sub": "09:14"
+    },
+    {
+     "t": "tile",
+     "name": "Detail",
+     "lead": "link",
+     "title": "Paired since",
+     "sub": "09:14"
     }
    ]
   }

@@ -10,7 +10,6 @@ import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../ds/app_section.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
 import '../loading.dart';
@@ -407,10 +406,21 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
       body: ListView(
         padding: const EdgeInsets.all(kSpace16),
         children: [
+          SyncActivityCard(
+            headline: syncHeadline(data, activity, needsYou: needs.length),
+            showFailures: !needs.any(
+              (item) => item.kind == SyncAttentionKind.failed,
+            ),
+            activity: activity,
+            thisDevice: widget.thisDevice,
+            devices: data.devices.length,
+            online: _actions.probe == null
+                ? null
+                : _online.values.where((route) => route != 'offline').length,
+          ),
           if (needs.isNotEmpty) ...[
-            AppSection(
-              title: 'Needs you',
-              divider: false,
+            const SizedBox(height: kSpace8),
+            Column(
               children: [
                 for (final item in _showAll ? needs : needs.take(3))
                   AppTile(
@@ -428,20 +438,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                   ),
               ],
             ),
-            const SizedBox(height: kSpace8),
           ],
-          SyncActivityCard(
-            headline: syncHeadline(data, activity, needsYou: needs.isNotEmpty),
-            showFailures: !needs.any(
-              (item) => item.kind == SyncAttentionKind.failed,
-            ),
-            activity: activity,
-            thisDevice: widget.thisDevice,
-            devices: data.devices.length,
-            online: _actions.probe == null
-                ? null
-                : _online.values.where((route) => route != 'offline').length,
-          ),
           if (tags.isNotEmpty) ...[
             const SizedBox(height: kSpace12),
             SingleChildScrollView(
@@ -675,17 +672,21 @@ typedef SyncHeadline = ({IconData icon, String title, SyncTone tone});
 SyncHeadline syncHeadline(
   SyncOverview data,
   SyncActivityState? activity, {
-  required bool needsYou,
+  required int needsYou,
 }) {
   SyncHeadline quiet(String title, [IconData icon = AppIcons.syncReady]) =>
       (icon: icon, title: title, tone: SyncTone.quiet);
   if (activity?.running.isNotEmpty ?? false) {
     return (icon: AppIcons.syncBusy, title: 'Syncing', tone: SyncTone.busy);
   }
-  if (needsYou || (activity?.failed.isNotEmpty ?? false)) {
+  if (needsYou > 0 || (activity?.failed.isNotEmpty ?? false)) {
     return (
       icon: AppIcons.syncPaused,
-      title: 'Needs you',
+      title: switch (needsYou) {
+        0 => 'Sync failed',
+        1 => '1 thing needs you',
+        _ => '$needsYou things need you',
+      },
       tone: SyncTone.error,
     );
   }

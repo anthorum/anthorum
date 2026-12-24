@@ -1,0 +1,241 @@
+{
+ "name": "Sync overview needs you · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 931,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "leading": "arrow_back",
+   "actions": [
+    "history",
+    "add"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Activity",
+     "bg": "surfaceContainerHighest",
+     "border": "none",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "sync_problem_outlined",
+         "color": "error"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "4 things need you",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "This device: Studio PC · 2 of 3 devices online",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Needs you",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "name": "Need",
+       "lead": "call_split",
+       "title": "2 conflicts in Journal",
+       "sub": "The same file changed in two places. Tap to choose what to keep."
+      },
+      {
+       "t": "tile",
+       "name": "Need",
+       "lead": "sync_problem_outlined",
+       "title": "Family tree did not sync",
+       "sub": "Nextcloud is out of storage space. Tap to see the vault."
+      },
+      {
+       "t": "tile",
+       "name": "Need",
+       "lead": "move_to_inbox_outlined",
+       "title": "MacBook Air offers Recipes",
+       "sub": "Tap to accept or decline."
+      },
+      {
+       "t": "tile",
+       "name": "Show all",
+       "lead": "expand_more",
+       "title": "Show all",
+       "trail": "4"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Tag filter",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 3,
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "family",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "segmented",
+     "items": [
+      "Devices · 3",
+      "Vaults · 3"
+     ],
+     "icons": [
+      "devices_outlined",
+      "folder_outlined"
+     ],
+     "sel": 0,
+     "w": "fill"
+    },
+    {
+     "t": "card",
+     "name": "Device",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "devices_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "MacBook Air",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Online · via relay",
+           "style": "bodyMedium",
+           "color": "primary"
+          },
+          {
+           "t": "text",
+           "v": "Synced 1 h ago",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "text",
+           "v": "Journal",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "devices_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Mama's phone",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Online · on this network",
+           "style": "bodyMedium",
+           "color": "primary"
+          },
+          {
+           "t": "text",
+           "v": "Synced 3 h ago",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "text",
+           "v": "#family · Journal (shared), Family tree",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

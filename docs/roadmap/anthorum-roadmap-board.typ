@@ -367,7 +367,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "36"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "31"),
 )
 
 #tylog.task(
@@ -1243,7 +1243,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.1",
   text: "History of synced files",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1251,7 +1251,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.2",
   text: "Dashboard says what needs you",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1259,7 +1259,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.3",
   text: "Activity page",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1267,7 +1267,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.4",
   text: "Device and vault pages",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1275,7 +1275,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.5",
   text: "Older versions",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )

@@ -183,7 +183,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
         return link.error != null
             ? 'Last try failed: ${link.error}'
             : link.pending > 0
-            ? '${link.pending} changes waiting'
+            ? _changesWaiting(link.pending)
             : link.lastSyncAt == null
             ? 'Not synced yet'
             : 'Synced ${syncAgo(link.lastSyncAt!)}${routeSuffix(link.route)}';
@@ -276,32 +276,28 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                 ),
             ],
           ),
-          if (waiting.isNotEmpty)
+          if (waiting.isNotEmpty || actions.openActivity != null)
             AppSection(
-              title: 'Waiting',
+              title: 'Files',
               children: [
-                AppTile(
-                  icon: Icons.schedule,
-                  title: _changesWaiting(waiting.length),
-                  subtitle: 'Shows the files',
-                  chevron: true,
-                  onTap: () =>
-                      unawaited(_openWaiting(context, widget.data, waiting)),
-                ),
-              ],
-            ),
-          if (actions.openActivity != null)
-            AppSection(
-              title: 'History',
-              children: [
-                AppTile(
-                  icon: Icons.history,
-                  title: 'Activity',
-                  subtitle: 'Files sent and received',
-                  chevron: true,
-                  onTap: () =>
-                      unawaited(actions.openActivity!(nodeId: device.nodeId)),
-                ),
+                if (waiting.isNotEmpty)
+                  AppTile(
+                    icon: Icons.schedule,
+                    title: _changesWaiting(waiting.length),
+                    subtitle: 'Shows the files',
+                    chevron: true,
+                    onTap: () =>
+                        unawaited(_openWaiting(context, widget.data, waiting)),
+                  ),
+                if (actions.openActivity != null)
+                  AppTile(
+                    icon: Icons.history,
+                    title: 'Activity',
+                    subtitle: 'Files sent and received',
+                    chevron: true,
+                    onTap: () =>
+                        unawaited(actions.openActivity!(nodeId: device.nodeId)),
+                  ),
               ],
             ),
           AppSection(

@@ -7,6 +7,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Devices (Settings > Devices and backup): the card on top now says what is true, for example "2 changes waiting", "Synced 4 min ago" or "2 things need you", and lists what needs you with the way to fix it: conflicts, a vault that did not sync, a vault offered to you, a device not seen for a long time. Tapping a line opens its fix. A device card shows its connection and its sync state on two lines.
+- Devices > Activity (the clock at the top): every file that sync received, sent, renamed or deleted, when, and with which device or Nextcloud. It lists what happens from this version on.
+- A device's page shows the files that wait for it, its Activity, its ID to copy, how it is connected, when it was last seen and since when it is paired. Sync now works for every vault, not only the open one.
+- A vault's page shows how many files it has and their size, the files that wait, Sync now, Activity, Open folder on a computer, and files skipped because of their name.
+- Older versions, on a vault's page: see and restore the copy that sync kept before it replaced or deleted a file. Copies stay 30 days on this device; Restore can be undone.
 - Family tree: a person page can list every name the person has had (`names`: at birth, after a marriage or an adoption, or the same name spelled another way) and their `sex`. The Surname filter finds people by those names too, and puts Cyrillic and all common Latin spellings of one surname together.
 - Family tree: cards show the birth name, birth and death years and the sex shape; adopted people stand in square brackets, couples' lines carry a ring sign. Switch these off under Filters, "On the cards". With Years on, dotted year lines cross the tree and the years stay at the edge of the screen. Print shows the same.
 - Family tree: Life lines, a bar per life on a year axis whose name changes where the person's name changed, with marriages, divorces, births and adoptions. A new Layout menu holds it with the two directions and By birth year. "How are we related?" names half-brothers, step-sisters and adoptive siblings.

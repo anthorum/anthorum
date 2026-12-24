@@ -1,0 +1,56 @@
+{
+ "name": "Sync older version sheet · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_versions_page.dart",
+ "slot": 152,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "garden.typ",
+      "sub": "notes/garden.typ · 20 Dec 09:14",
+      "trailing": {
+       "t": "button",
+       "v": "Restore",
+       "kind": "filled"
+      },
+      "c": [
+       {
+        "t": "text",
+        "v": "= Garden plan\n\nTomatoes by the wall.",
+        "style": "bodyMedium",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
