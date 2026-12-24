@@ -17,6 +17,7 @@ their history is in the commit log and the GitHub release notes.
 - Notes use the app's name: `#anthorum.ref-note(…)`, `#anthorum.task(…)` and so on. New vaults, imports and the tutorial are written this way from the start. Notes with `tylog.` keep working, also side by side in one vault, and a vault you already have keeps writing `tylog.` until you change it. Update every device to this version first: older versions cannot read the new name.
 - Command line: `anthorum rename-helper <vault> --backup <folder>` changes the notes of a vault to the new name and keeps the old ones in the backup folder. Without `--backup` it only counts. `--to tylog` turns it back. Edits made on another device meanwhile are merged by sync.
 - Files that Anthorum makes have its name too: `.anthorumpack`, `.anthorumshare`, `.anthorumsync` and `.anthorumreview`. The old `.tylog…` files still open. Someone with an older version needs this one to open a new changes file from a group space.
+- The app's home on GitHub is now `anthorum/anthorum`. Updates, Browse extensions and the links on the website use the new address; versions before this one still find updates through the old one.
 
 ## 0.49.0+234
 

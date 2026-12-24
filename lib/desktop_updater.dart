@@ -6,8 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'widgets/app_version.dart';
 
 /// GitHub owner/repo the desktop build is released from.
-const _owner = 'berlogabob';
-const _repo = 'TypstSeq';
+const _owner = 'anthorum';
+const _repo = 'anthorum';
 
 /// The macOS release asset (a `ditto` zip of `Anthorum.app`) — a static name, so it
 /// also has a stable `releases/latest/download/...` URL as a fallback.

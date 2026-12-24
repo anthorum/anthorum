@@ -383,7 +383,7 @@ A failed database/index save leaves your note file on disk and reports an error;
 
 If an iPad run reports that no development certificates are available, open `ios/Runner.xcworkspace`, select Runner > Signing & Capabilities, sign in to Xcode, and choose a team. Then rerun `flutter run -d <device-id>`. This is host signing configuration, not a vault or application-data error.
 
-Open implementation and device checks are recorded in [GitHub issue #42](https://github.com/berlogabob/TypstSeq/issues/42), labeled `status:check-needed`.
+Open implementation and device checks are recorded in [GitHub issue #42](https://github.com/anthorum/anthorum/issues/42), labeled `status:check-needed`.
 
 Sync automatically handles identical content, safe append-only changes, and proven revision ancestry. Genuine divergent edits require explicit review.
 

@@ -4,9 +4,9 @@ import 'extension_settings.dart'
     show builtInExtensionSummaries, optionalBuiltInExtensions;
 
 /// The extension registry (CX.7, decision 0057): `registry/index.json` on the
-/// TypstSeq main branch, read by Settings > Extensions > Browse. A copy ships
+/// app repository's main branch, read by Settings > Extensions > Browse. A copy ships
 /// with the app, so Browse works offline and before the first fetch.
-const extensionRegistryRepo = 'berlogabob/TypstSeq';
+const extensionRegistryRepo = 'anthorum/anthorum';
 const extensionRegistryPath = 'registry/index.json';
 
 /// The market: a second registry in its own repository, for vault and other

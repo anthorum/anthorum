@@ -11,7 +11,7 @@ Anthorum runs it on a phone. FlowGroove runs it in `flutter test`, without a pho
    ```yaml
    button_walk:
      git:
-       url: https://github.com/berlogabob/TypstSeq
+       url: https://github.com/anthorum/anthorum
        path: packages/button_walk
        ref: <commit>
    ```

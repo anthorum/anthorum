@@ -4245,7 +4245,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
 - [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
 - [x] `G7` RC.25.1 The app reads the market's list (`anthorum/market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
-- [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
+- [x] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
 - [x] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
 - [x] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
@@ -4325,11 +4325,12 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 
 Owner 2026-12-24: the app and the Portuguese course go to the GitHub organization `anthorum`, where the market is, "so all will be in one place". Plan only until the owner says go: nothing is transferred or renamed before that. Plan: vault note `20261224-move-to-anthorum`. The course goes first, as a rehearsal. Quiet moment for the app: no open pull request, no release in progress.
 
-- [ ] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
-- [ ] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
-- [ ] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
+- [x] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
+- [x] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
+- [x] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
 - [ ] `G8` MV.4 Same day: new addresses and checks (one pull request: `lib/desktop_updater.dart`, `extension_registry.dart`, `tool/roadmap_sync.py`, `Makefile`, `site/`, README, guides, tests, both `typst.toml`, the market's `tutorial.yml`; Pages source, domain and HTTPS of anthorum.org; the rule "main: test must pass" and auto-merge still on; a signed trial run of `play.yml`; `git remote set-url` on the Mac; the project's repository list; after MV.3)
 - [ ] `G8` MV.5 The first release from the new address reaches an installed 0.48.0 on Mac and phone through the old address (device check; after MV.4)
+- [ ] `later` MV.6 The vault uses the new repository id: repo map, accepted decisions and the project note still say `berlogabob/TypstSeq`, and `tool/explore.sh` maps the new address to it (after MV.5)
 
 ## Whiteboard tools (WB) (2026-12-24)
 

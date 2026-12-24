@@ -401,7 +401,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "17"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "15"),
 )
 
 #tylog.task(
@@ -414,7 +414,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "70"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "68"),
 )
 
 #tylog.task(
@@ -1546,7 +1546,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.25.2",
   text: "Market repository",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -1570,7 +1570,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "MV.2",
   text: "List the Portuguese course in the market",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-28",
   due: "2026-12-28",
   dependencies: ("MV.1",),
@@ -2026,7 +2026,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "MV.1",
   text: "Move the Portuguese course to anthorum/course-pt-pt, as a rehearsal",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-28",
   due: "2026-12-28",
   tags: ("g8",),
@@ -2036,7 +2036,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "MV.3",
   text: "Move the app to anthorum/anthorum",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-28",
   due: "2026-12-28",
   dependencies: ("MV.1",),
@@ -3824,6 +3824,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.12",
   text: "Curved arrows and arrows from any edge",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "MV.6",
+  text: "The vault uses the new repository id",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
