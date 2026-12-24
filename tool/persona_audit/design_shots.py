@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Photographs and measures every menu, sheet, dialog and page that the tests open, at a phone and
-a Mac window size, without a device. The picky designer (test/personas/team/design_picky.yaml)
+a Mac window size, without a device. The picky designer (packages/button_walk/roles/design_picky.yaml)
 reviews the pictures; the numbers find the silly ones without a model.
 
   python3 tool/persona_audit/design_shots.py <out-dir> [--skip shoot] [--sheets]

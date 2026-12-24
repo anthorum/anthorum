@@ -10,7 +10,7 @@ import 'reviewer.dart';
 import 'roles.dart';
 
 /// Change it when the prompt changes: kept answers are asked again.
-const promptVersion = 1;
+const promptVersion = 2;
 
 typedef Shot = Map<String, Object?>;
 
@@ -26,8 +26,13 @@ List<Map<String, Object?>> _maps(Object? list) => [
       if (one is Map) one.cast<String, Object?>(),
 ];
 
-/// The questions of all roles for a page, without those that code answers.
-List<(Role, Check)> questionsFor(RoleBook book, Shot shot) {
+/// The questions of all roles for a page: not those that code answers, that one
+/// picture can't answer, or that are in [without].
+List<(Role, Check)> questionsFor(
+  RoleBook book,
+  Shot shot, {
+  Set<String> without = const {},
+}) {
   final platform = shot['platform'] ?? 'phone';
   final asked = <String>{};
   return [
@@ -35,6 +40,8 @@ List<(Role, Check)> questionsFor(RoleBook book, Shot shot) {
       if (role.runsOn.contains(platform))
         for (final check in role.checks)
           if (check.measured == null &&
+              check.still &&
+              !without.contains(check.id) &&
               (check.only ?? platform) == platform &&
               asked.add(check.id))
             (role, check),
@@ -84,8 +91,7 @@ String pagePrompt(Shot shot, String questions) {
           '${e['enabled'] == false ? ' disabled' : ''}',
   ];
   final measured = [
-    for (final m in _maps(shot['measured']))
-      '- ${m['check']} element ${m['element']}: ${m['what']}',
+    for (final m in _maps(shot['measured'])) _measuredLine(m),
   ];
   return 'Page ${shot['page']}, ${shot['platform']}, '
       '${shot['width']}x${shot['height']} dp'
@@ -93,6 +99,17 @@ String pagePrompt(Shot shot, String questions) {
       'Elements:\n${elements.join('\n')}\n'
       'Measured:\n${measured.isEmpty ? '- nothing' : measured.join('\n')}\n'
       'Questions:\n$questions';
+}
+
+/// A fault of dark or large text only has no element number: that number is of
+/// another picture.
+String _measuredLine(Map<String, Object?> m) {
+  final where = switch (m['variant']) {
+    'dark' => '"${m['label']}" (dark theme)',
+    'large' => '"${m['label']}" (large text)',
+    _ => m['element'] == null ? '' : 'element ${m['element']}',
+  };
+  return '- ${m['check']}${where.isEmpty ? '' : ' $where'}: ${m['what']}';
 }
 
 /// The list in a reply; null when there is none, which is not "no findings".
@@ -195,7 +212,7 @@ class Asked {
 }
 
 /// Asks about each page. [byId]: two pages with one look are still two, as in
-/// the trial.
+/// the trial. [only]: just the request that holds this question of the page.
 Future<Asked> ask({
   required List<Shot> shots,
   required Directory pictures,
@@ -204,6 +221,8 @@ Future<Asked> ask({
   required Answers answers,
   int questions = 12,
   bool byId = false,
+  Set<String> without = const {},
+  String? Function(Shot)? only,
   void Function(String) log = print,
 }) async {
   if (reviewer.uploads && isPrivate(pictures)) {
@@ -222,7 +241,11 @@ Future<Asked> ask({
     final found = <Map<String, Object?>>[];
     var complete = true;
     var remembered = true;
-    for (final batch in batches(questionsFor(book, shot), questions)) {
+    final requests = batches(
+      questionsFor(book, shot, without: without),
+      questions,
+    ).where((b) => only == null || b.any((q) => q.$2.id == only(shot)));
+    for (final batch in requests) {
       final block = questionBlock(book, batch);
       final key = _hash(
         '${reviewer.name}\n$promptVersion\n$system\n$block\n$look',
@@ -275,7 +298,8 @@ Future<Asked> ask({
 
 const _severity = {
   'M-OVERFLOW': 3, 'M-CLOSE': 3, 'M-NAME': 3, //
-  'M-SIZE': 2, 'M-CUT': 2, 'M-CONTRAST': 2, 'M-MENU': 2, 'M-WIDE': 2,
+  'M-SIZE': 2, 'M-CUT': 2, 'M-CONTRAST': 2, 'M-MENU': 2, 'M-WIDE': 2, //
+  'M-WORD': 1,
 };
 
 String findingId(Object? check, Object? page, Object? label) =>
@@ -290,16 +314,26 @@ Map<String, Object?> summarize({
   required int seconds,
   Map<String, Object?>? before,
   Map<String, Object?>? trial,
+  Set<String> without = const {},
 }) {
   final found = <String, Map<String, Object?>>{};
-  void add(Shot shot, Map<String, Object?> one) {
-    final id = findingId(one['check'], shot['page'], one['label']);
+  // [across]: one finding for all page classes.
+  void add(Shot shot, Map<String, Object?> one, {bool across = false}) {
+    final id = findingId(
+      one['check'],
+      across ? '' : shot['page'],
+      one['label'],
+    );
     final finding = found.putIfAbsent(
       id,
       () => {...one, 'id': id, 'page': shot['page'], 'pages': <Object?>[]},
     );
     final pages = finding['pages'] as List<Object?>;
     if (!pages.contains(shot['id'])) pages.add(shot['id']);
+    if (across) {
+      final classes = (finding['classes'] ??= <Object?>[]) as List<Object?>;
+      if (!classes.contains(shot['page'])) classes.add(shot['page']);
+    }
     finding['severity'] = max(
       finding['severity'] as int,
       one['severity'] as int,
@@ -342,10 +376,39 @@ Map<String, Object?> summarize({
         'source': 'model',
         'trust': switch (tried?[f['check']]) {
           {'trusted': true} => 'trusted',
-          {'trusted': false} => 'not trusted',
           _ => 'not tried',
         },
       });
+    }
+  }
+
+  // Words the personas should not meet: code finds them.
+  final words = {
+    for (final persona in book.personas.values)
+      for (final word in persona.wordsToAvoid) word.toLowerCase(),
+  };
+  for (final word in words) {
+    final whole = RegExp(
+      '(?<![\\p{L}\\p{N}_])${RegExp.escape(word)}(?![\\p{L}\\p{N}_])',
+      caseSensitive: false,
+      unicode: true,
+    );
+    for (final shot in shots) {
+      for (final element in _maps(shot['elements'])) {
+        final label = '${element['label'] ?? ''}';
+        if (!const {'button', 'header', 'text'}.contains(element['role']) ||
+            !whole.hasMatch(label)) {
+          continue;
+        }
+        add(shot, {
+          'check': 'M-WORD',
+          'role': roleOf('M-WORD', measured: true),
+          'label': word,
+          'severity': _severity['M-WORD'],
+          'evidence': 'in "$label"',
+          'source': 'measured',
+        }, across: true);
+      }
     }
   }
 
@@ -372,13 +435,33 @@ Map<String, Object?> summarize({
     for (final shot in shots)
       if (asked.findings.containsKey('${shot['id']}')) shot['page'],
   };
+  // Questions of this run's pages: asked, or left out and why.
+  final asking = <String>{}, notAsked = <String>{}, noPicture = <String>{};
+  for (final shot in shots) {
+    final platform = shot['platform'] ?? 'phone';
+    for (final role in book.roles.where((r) => r.runsOn.contains(platform))) {
+      for (final check in role.checks) {
+        if (check.measured != null || (check.only ?? platform) != platform) {
+          continue;
+        }
+        (!check.still
+                ? noPicture
+                : without.contains(check.id)
+                ? notAsked
+                : asking)
+            .add(check.id);
+      }
+    }
+  }
+  // A question that is not asked any more says nothing about its findings.
   final gone = [
     for (final f in earlier.values)
       if (!found.containsKey(f['id']) &&
           f['verdict'] != 'false' &&
-          (f['source'] == 'measured' ? shotPages : reviewedPages).contains(
-            f['page'],
-          ))
+          (f['source'] == 'measured'
+              ? (f['classes'] as List? ?? [f['page']]).every(shotPages.contains)
+              : asking.contains(f['check']) &&
+                    reviewedPages.contains(f['page'])))
         f,
   ];
   final real = all.where((f) => f['verdict'] == 'real').length;
@@ -401,9 +484,8 @@ Map<String, Object?> summarize({
     'new': listed.where((f) => f['new'] == true).length,
     'gone': gone,
     'judgedFalse': wrong,
-    'untrusted': all
-        .where((f) => f['verdict'] != 'false' && f['trust'] == 'not trusted')
-        .length,
+    'notAsked': notAsked.length,
+    'noPicture': noPicture.length,
     'realShare': real + wrong == 0 ? null : real / (real + wrong),
     'dropped': asked.dropped,
     'perRole': perRole,
@@ -411,8 +493,7 @@ Map<String, Object?> summarize({
   };
 }
 
-bool _isListed(Map<String, Object?> finding) =>
-    finding['verdict'] != 'false' && finding['trust'] != 'not trusted';
+bool _isListed(Map<String, Object?> finding) => finding['verdict'] != 'false';
 
 /// The numbers of roles.json as rows of a table.
 Map<String, String> numberRows(Map<String, Object?> report) {
@@ -429,7 +510,7 @@ Map<String, String> numberRows(Map<String, Object?> report) {
     'new': '${report['new']}',
     'gone': '${(report['gone'] as List?)?.length ?? 0}',
     'judged false': '${report['judgedFalse']}',
-    'not trusted': '${report['untrusted']}',
+    'not asked': '${report['notAsked'] ?? 0}',
     'dropped': dropped.isEmpty ? '0' : dropped,
     'real among judged': switch (report['realShare']) {
       final num share => '${(share * 100).round()}%',
@@ -474,17 +555,29 @@ String rolesText(Map<String, Object?> report) => [
   for (final MapEntry(:key, :value) in numberRows(report).entries)
     '| $key | $value |',
   '',
+  if (report['noPicture'] case final int count when count > 0)
+    'Never asked, one picture can\'t answer them: $count questions.\n',
   findingsText(report),
   '',
 ].join('\n');
 
+/// The questions that failed the trial of this model.
+Set<String> untrusted(Map<String, Object?>? trial, String model) => {
+  if (trial != null && trial['model'] == model)
+    for (final MapEntry(:key, :value) in (trial['checks'] as Map).entries)
+      if (value case {'trusted': false}) '$key',
+};
+
+/// The question each pair of the trial is about.
+Map<Object?, String> _planted(List<Shot> pages) => {
+  for (final page in pages)
+    if (page['fault'] case final String check) page['pair']: check,
+};
+
 /// trial.json: per check what was found of the planted faults and how often
 /// the good twin was accused.
 Map<String, Object?> trialResult(List<Shot> pages, Asked asked, String model) {
-  final planted = {
-    for (final page in pages)
-      if (page['fault'] case final String check) page['pair']: check,
-  };
+  final planted = _planted(pages);
   final checks = <String, Map<String, int>>{};
   for (final page in pages) {
     final check = planted[page['pair']];
@@ -568,6 +661,10 @@ Future<Map<String, Object?>?> reviewRun(
   final shots = readShots(File('${folder.path}/shots.jsonl'));
   if (shots.isEmpty) return null;
   final runs = out.absolute.parent;
+  final trial =
+      readJson(File('${out.path}/trial.json')) ??
+      readJson(File('${runs.path}/trial.json'));
+  final without = untrusted(trial, reviewer.name);
   final asked = await ask(
     shots: shots,
     pictures: folder,
@@ -575,6 +672,7 @@ Future<Map<String, Object?>?> reviewRun(
     reviewer: reviewer,
     answers: Answers(File('${runs.path}/answers.jsonl')),
     questions: questions,
+    without: without,
     log: log,
   );
   final report = summarize(
@@ -586,9 +684,8 @@ Future<Map<String, Object?>?> reviewRun(
     before: against == null
         ? null
         : readJson(File('${against.path}/roles.json')),
-    trial:
-        readJson(File('${out.path}/trial.json')) ??
-        readJson(File('${runs.path}/trial.json')),
+    trial: trial,
+    without: without,
   );
   _writeJson(File('${out.path}/roles.json'), report);
   File('${out.path}/roles.md').writeAsStringSync(rolesText(report));
@@ -604,7 +701,14 @@ Future<Map<String, Object?>> runTrial(
   int questions = 12,
   void Function(String) log = print,
 }) async {
-  final shots = readShots(pages);
+  final all = readShots(pages);
+  final planted = _planted(all);
+  // Only the pairs whose question these roles ask.
+  final shots = [
+    for (final shot in all)
+      if (questionsFor(book, shot).any((q) => q.$2.id == planted[shot['pair']]))
+        shot,
+  ];
   out.createSync(recursive: true);
   final asked = await ask(
     shots: shots,
@@ -614,6 +718,7 @@ Future<Map<String, Object?>> runTrial(
     answers: Answers(File('${out.path}/answers.jsonl')),
     questions: questions,
     byId: true,
+    only: (shot) => planted[shot['pair']],
     log: log,
   );
   final trial = trialResult(shots, asked, reviewer.name);
