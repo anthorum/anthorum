@@ -59,6 +59,13 @@ bool sameIndexContents(VaultIndex previous, VaultIndex index) {
 const appIndexSaveEvery = Duration(minutes: 5);
 const appDonorSaveEvery = Duration(minutes: 15);
 
+/// The app saves a waiting index sooner when no pass ran for this long.
+const appIndexSaveIdle = Duration(minutes: 1);
+
+/// Quitting waits only a few seconds: an index that takes longer than this to
+/// save is left to the next start.
+const appIndexSaveOnClose = Duration(seconds: 1);
+
 /// Everything a vault needs done after its files change, in one place.
 ///
 /// Four processes write this vault — the UI isolate, the worker isolate, the
@@ -139,6 +146,7 @@ class VaultMaintenance {
     bool? publishDonor,
     this.indexSaveEvery = Duration.zero,
     this.donorSaveEvery = Duration.zero,
+    this.indexSaveIdle,
   }) : publishDonor = publishDonor ?? !(Platform.isAndroid || Platform.isIOS);
 
   /// The shortest time between two saves of the index by passes that are not
@@ -147,6 +155,10 @@ class VaultMaintenance {
 
   /// The same for this device's shared copy in `_system/index/`.
   final Duration donorSaveEvery;
+
+  /// Saves a waiting index before [indexSaveEvery] is over, when no pass ended
+  /// for this long.
+  final Duration? indexSaveIdle;
 
   final bool publishDonor;
   int parsedNotes = 0;
@@ -167,6 +179,8 @@ class VaultMaintenance {
 
   VaultIndex? _unsavedIndex;
   DateTime? _lastIndexSave;
+  Duration _lastIndexSaveTook = Duration.zero;
+  DateTime? _lastPass;
 
   /// Dirty markers of writes [_lastBuiltIndex] holds. They are deleted only
   /// once it is on disk: a process killed before that reads them again.
@@ -489,6 +503,7 @@ class VaultMaintenance {
       if (force || _due(_lastDonorSave, donorSaveEvery)) await _saveDonor();
     }
     stageMillis['donor-publish'] = stage.elapsedMilliseconds;
+    _lastPass = DateTime.now();
     _scheduleSave();
     donors.lastReuse = DonorReuse(
       notes: reusedNotes,
@@ -505,8 +520,13 @@ class VaultMaintenance {
 
   /// Saves whatever a pass left for later: on closing the vault or leaving
   /// the app.
-  Future<void> flushIndex() async {
+  ///
+  /// With [within], nothing is saved when the last save took longer: the
+  /// process is about to end and would be stopped halfway. The dirty markers
+  /// stay, so the next start reads the changed notes again, as after a kill.
+  Future<void> flushIndex({Duration? within}) async {
     _saveTimer?.cancel();
+    if (within != null && _lastIndexSaveTook > within) return;
     try {
       await _saveIndex(now: true);
       await _saveDonor();
@@ -530,6 +550,7 @@ class VaultMaintenance {
         if (index != null && !now) return;
         final markers = _coveredMarkers.toList();
         final timer = Stopwatch()..start();
+        final took = Stopwatch()..start();
         if (index != null) {
           final encoded = encodeVaultIndexBytes(index);
           final digest = sha256.convert(encoded).toString();
@@ -541,6 +562,7 @@ class VaultMaintenance {
             _lastIndexDigest = digest;
           }
           _lastIndexSave = DateTime.now();
+          _lastIndexSaveTook = took.elapsed;
           if (identical(index, _unsavedIndex)) _unsavedIndex = null;
           timings?['write-index'] = timer.elapsedMilliseconds;
         }
@@ -571,18 +593,30 @@ class VaultMaintenance {
     if (identical(donor.index, _unsharedDonor?.index)) _unsharedDonor = null;
   });
 
+  /// When the waiting index is to be saved: [indexSaveEvery] after the last
+  /// save, or sooner once passes have paused for [indexSaveIdle].
+  DateTime _indexSaveAt() {
+    final due = (_lastIndexSave ?? DateTime.now()).add(indexSaveEvery);
+    final idle = indexSaveIdle;
+    final pass = _lastPass;
+    if (idle == null || pass == null) return due;
+    final quiet = pass.add(idle);
+    return quiet.isBefore(due) ? quiet : due;
+  }
+
   /// Saves what is left when its time comes, though no further pass runs.
   void _scheduleSave() {
     _saveTimer?.cancel();
+    final now = DateTime.now();
     final waits = [
       if (_unsavedIndex != null && indexSaveEvery > Duration.zero)
-        (_lastIndexSave, indexSaveEvery),
+        (_indexSaveAt(), indexSaveEvery),
       if (_unsharedDonor != null && donorSaveEvery > Duration.zero)
-        (_lastDonorSave, donorSaveEvery),
+        ((_lastDonorSave ?? now).add(donorSaveEvery), donorSaveEvery),
     ];
     Duration? soonest;
-    for (final (last, every) in waits) {
-      var wait = last == null ? every : every - DateTime.now().difference(last);
+    for (final (at, every) in waits) {
+      var wait = at.difference(now);
       // Overdue means the last try failed: wait a full turn, not a busy loop.
       if (wait <= Duration.zero) wait = every;
       if (soonest == null || wait < soonest) soonest = wait;
@@ -590,7 +624,9 @@ class VaultMaintenance {
     if (soonest == null) return;
     _saveTimer = Timer(soonest, () async {
       try {
-        if (_due(_lastIndexSave, indexSaveEvery)) await _saveIndex(now: true);
+        if (!_indexSaveAt().isAfter(DateTime.now())) {
+          await _saveIndex(now: true);
+        }
         if (_due(_lastDonorSave, donorSaveEvery)) await _saveDonor();
       } catch (_) {
         // Still queued: the next pass, flush or turn retries.

@@ -12,10 +12,14 @@ class _CountingStorage extends LocalVaultStorage {
 
   int indexWrites = 0;
   int donorWrites = 0;
+  Duration indexDelay = Duration.zero;
 
   @override
-  Future<void> writeBytes(String path, List<int> bytes) {
-    if (path == AnthorumVaultPaths.index) indexWrites++;
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (path == AnthorumVaultPaths.index) {
+      indexWrites++;
+      await Future<void>.delayed(indexDelay);
+    }
     if (path == _donor) donorWrites++;
     return super.writeBytes(path, bytes);
   }
@@ -36,11 +40,13 @@ void main() {
   VaultMaintenance app({
     Duration index = const Duration(hours: 1),
     Duration donor = const Duration(hours: 2),
+    Duration? idle,
   }) => VaultMaintenance(
     storage,
     publishDonor: true,
     indexSaveEvery: index,
     donorSaveEvery: donor,
+    indexSaveIdle: idle,
   );
 
   Future<void> note(String title) => storage.writeText(
@@ -132,6 +138,48 @@ void main() {
     expect(await saved(), 'Two');
     expect(storage.donorWrites, 2);
     expect(await markers(), 0);
+  });
+
+  test('a pause between passes saves the index, not the shared copy', () async {
+    final maintenance = app(idle: const Duration(milliseconds: 500));
+    addTearDown(maintenance.flushIndex);
+    await note('One');
+    await pass(maintenance);
+    await note('Two');
+    await pass(maintenance);
+    expect(await saved(), 'One');
+    final clock = Stopwatch()..start();
+    while (await markers() > 0 && clock.elapsed < const Duration(seconds: 15)) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(await saved(), 'Two');
+    expect((storage.indexWrites, storage.donorWrites), (2, 1));
+  });
+
+  test('a close skips an index that is slow to save, markers stay', () async {
+    storage.indexDelay = const Duration(milliseconds: 300);
+    final closing = app();
+    await note('One');
+    await pass(closing);
+    await note('Two');
+    await pass(closing);
+    await closing.flushIndex(within: const Duration(milliseconds: 100));
+    expect(await saved(), 'One');
+    expect(await markers(), 1);
+
+    storage.indexDelay = Duration.zero;
+    final next = app(index: Duration.zero);
+    expect(await pass(next), 'Two');
+    expect(await saved(), 'Two');
+    expect(await markers(), 0);
+
+    await note('Six');
+    final quick = app();
+    await pass(quick);
+    await note('Ten');
+    await pass(quick);
+    await quick.flushIndex(within: const Duration(seconds: 30));
+    expect(await saved(), 'Ten');
   });
 
   test(
