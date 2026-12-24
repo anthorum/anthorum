@@ -392,6 +392,12 @@ final List<Feature> features = [
     noMcp: _missing,
   ),
   _feature(
+    'calendar file',
+    files: ['calendar_export.dart'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
     'contact import',
     files: ['import_contacts.dart'],
     cli: 'import-contacts',

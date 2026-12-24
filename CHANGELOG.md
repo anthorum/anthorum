@@ -8,6 +8,8 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - Flashcards, an extension: give a page the tag `flashcards` and write lines such as `obrigado :: thank you`. More > Flashcards shows today's cards one by one; a card you knew comes back after a longer time, a forgotten one the same day. `:::` makes a card for each direction. Answers are kept in the vault, so all your devices follow one schedule. The tutorial has a page to try it.
+- Settings > Calendars: "Secret link for Google and Outlook" puts your own events and tasks with a date in a file on your Nextcloud and makes a link that both calendars can subscribe to. They then update by themselves, often hours later. Off by default. Anyone with the link can read the titles, dates and places; switching it off ends the link and deletes the file.
+- Settings > Calendars: "Save events and tasks as a file" writes your own events and tasks with a date as an .ics file that Google Calendar and Outlook import. It holds titles, dates and places only. Finished tasks, pages tagged `private` and events that came from another calendar stay out.
 - Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 
 ## 0.49.1+235

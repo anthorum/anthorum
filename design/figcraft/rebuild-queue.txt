@@ -10,6 +10,10 @@ flashcards_empty_dark.json	missing
 flashcards_empty_light.json	missing
 flashcards_question_dark.json	missing
 flashcards_question_light.json	missing
+settings_calendars_dark.json	stale
+settings_calendars_light.json	stale
+settings_calendars_removed_dark.json	stale
+settings_calendars_removed_light.json	stale
 settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
 settings_maintenance_dark.json	stale

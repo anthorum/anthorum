@@ -29,6 +29,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     rebuildProgress = null;
     feedEvents = [];
     calendarSettings = {};
+    _calendarLinkTimer?.cancel();
+    calendarLink = null;
+    calendarLinkError = null;
     kindRegistry.value = const {};
     ontologyDomains.value = const [];
     mounts = const [];

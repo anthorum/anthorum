@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 /// calendarDate -> calendar_month_outlined
 /// calendarEvent -> event_outlined
 /// calendars -> calendar_view_month_outlined
+/// calendarOut -> file_upload_outlined
 /// schedule -> schedule_outlined
 /// queued -> hourglass_empty
 /// agenda -> checklist_outlined
@@ -75,6 +76,7 @@ class AppIcons {
   static const IconData calendarDate = Icons.calendar_month_outlined;
   static const IconData calendarEvent = Icons.event_outlined;
   static const IconData calendars = Icons.calendar_view_month_outlined;
+  static const IconData calendarOut = Icons.file_upload_outlined;
   static const IconData schedule = Icons.schedule_outlined;
   static const IconData queued = Icons.hourglass_empty;
   static const IconData agenda = Icons.checklist_outlined;

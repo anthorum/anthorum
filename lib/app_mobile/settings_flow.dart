@@ -141,6 +141,9 @@ extension _SettingsFlow on _HomeScreenState {
                   storage: vault?.storage,
                   calendarSettings: workspace.calendarSettings,
                   onConfigureCalendars: workspace.configureCalendars,
+                  onExportCalendar: vault == null || index == null
+                      ? null
+                      : _exportCalendar,
                   vaultPath: vaultPath,
                   cloud: cloud,
                   syncing: syncing,
