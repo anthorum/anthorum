@@ -257,7 +257,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "17"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "18"),
 )
 
 #tylog.task(
@@ -1271,6 +1271,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.25.2",
   text: "Market repository",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.25.3",
+  text: "An Extensions page on anthorum.org made from the same market list",
   status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
