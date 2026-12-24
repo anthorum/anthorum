@@ -29,6 +29,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Long press on a line of a screenshot's text copies it again when the screenshot fills the screen.
+- Closing "Install from GitHub" (Modules) or a merge of an imported article no longer breaks the page below.
 - PDF reader: saving or cancelling a comment on a passage no longer breaks the reader's screen.
 - A page that cites a source is no longer listed under Problems as "A note's formatting couldn't be read".
 - A formula wider than a phone's screen is made smaller in Preview. Before, both ends were cut off.

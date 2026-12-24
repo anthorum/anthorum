@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'devices.dart';
 import 'notes.dart';
 import 'pdf.dart';
+import 'tables.dart';
 import 'tools.dart';
 
 /// Opens the page over the one that [context] belongs to. The future ends
@@ -21,6 +22,7 @@ final Map<String, OpenPage> everyPage = {
   ...devicePages,
   ...notePages,
   ...pdfPages,
+  ...tablePages,
   ...toolPages,
 };
 

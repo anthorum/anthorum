@@ -427,9 +427,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                   maxLines: null,
                   minLines: null,
                   textAlignVertical: TextAlignVertical.top,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     fontFamily: kMonoFontFamily,
                     fontFamilyFallback: kMonoFontFallback,
                   ),
@@ -481,7 +479,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
         ],
       ),
     );
-    merged.dispose();
+    // Not disposed here: the dialog still reads it while it closes.
     return result ??
         const _MarkdownDuplicateDecision(_MarkdownDuplicateChoice.keepExisting);
   }
@@ -504,9 +502,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
             padding: const EdgeInsets.all(kSpace8),
             child: SelectableText(
               source,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontFamily: kMonoFontFamily,
                 fontFamilyFallback: kMonoFontFallback,
               ),

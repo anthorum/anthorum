@@ -366,4 +366,39 @@ void main() {
     expect(find.text('SOURCE'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('a line copies on the page that fills the screen', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScreenshotView(
+          note: note,
+          source: source,
+          imageResolver: (_) async => png,
+          onBack: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('CAMADA A CAMADA'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.longPress(find.text('CAMADA A CAMADA'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Copied'), findsOneWidget);
+  });
 }
