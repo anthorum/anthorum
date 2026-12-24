@@ -267,6 +267,16 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ["Checks a pack's manifest, hashes, paths and imports."],
     ),
     CliCommand(
+      'pack-vault',
+      [
+        'anthorum pack-vault <folder> <id> <name> <version> <out.tylogpack> [--requires-app ">=x.y.z"] [--description text]',
+      ],
+      [
+        'Builds a vault pack, a pack that is a whole vault, from a folder; '
+            'dotfiles are left out.',
+      ],
+    ),
+    CliCommand(
       'ai-pack',
       [
         'anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]',

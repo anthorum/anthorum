@@ -21,6 +21,10 @@ import 'validation.dart' show isSafeVaultPath;
 /// `assets/modules/<id>/x`, `ontology.json` ->
 /// `_system/settings/ontology/<id>.json`. Notes may use these tokens, replaced at install:
 /// `{{id}}` (the pack id) and `{{due:N}}` (start date + N days, ISO).
+///
+/// A `kind: vault` pack is a whole vault instead: every file sits under
+/// `vault/<vault path>`, tokens stay as they are, and it is never installed
+/// into an existing vault ([installModule] refuses it).
 class ModulePack {
   ModulePack._(
     this.id,
@@ -32,12 +36,23 @@ class ModulePack {
     this.requiresBuiltin = const [],
     this.requiresApp,
     this.aiSettings,
+    this.kind = 'module',
   });
 
   final String id;
   final String name;
   final String version;
   final String unit;
+
+  /// `module` (installed into a vault) or `vault` (a vault of its own).
+  final String kind;
+  bool get isVault => kind == 'vault';
+
+  /// A vault pack's files by vault path; empty for a module pack.
+  Map<String, Uint8List> get vaultFiles => {
+    if (isVault)
+      for (final e in files.entries) e.key.substring(6): e.value,
+  };
 
   /// Pack-relative path -> bytes, already hash-verified.
   final Map<String, Uint8List> files;
@@ -52,7 +67,7 @@ class ModulePack {
   final List<String> requiresBuiltin;
 
   /// Lowest app version the pack needs (`requires.app`, e.g. `>=0.41.0`),
-  /// shown before install. Not enforced yet.
+  /// shown before install. Check it with [appSatisfies].
   final String? requiresApp;
 
   /// The pack's piece of AI settings (`settings/ai.json`, ai_pack.dart),
@@ -81,6 +96,11 @@ class ModulePack {
     }
     final unit = manifest['unit'] ?? 'tasks';
     if (unit is! String) throw const FormatException('unit must be a string');
+    final kind = manifest['kind'] ?? 'module';
+    if (kind != 'module' && kind != 'vault') {
+      throw const FormatException('kind must be module or vault');
+    }
+    final isVault = kind == 'vault';
     final listed = manifest['files'];
     if (listed is! List) throw const FormatException('files must be a list');
     final files = <String, Uint8List>{};
@@ -91,11 +111,13 @@ class ModulePack {
         throw const FormatException('Each file needs path and sha256');
       }
       final path = entry['path'] as String;
-      if (!isSafeVaultPath(path) ||
-          !(path.startsWith('notes/') ||
-              path.startsWith('assets/') ||
-              path == 'ontology.json' ||
-              path == aiSettingsPiecePath)) {
+      final supported = isVault
+          ? path.startsWith('vault/') && _vaultPackAllows(path.substring(6))
+          : path.startsWith('notes/') ||
+                path.startsWith('assets/') ||
+                path == 'ontology.json' ||
+                path == aiSettingsPiecePath;
+      if (!supported || !isSafeVaultPath(path)) {
         throw FormatException('Unsafe or unsupported pack path: $path');
       }
       final bytes = archive[path];
@@ -136,6 +158,9 @@ class ModulePack {
       }
     }
     final commands = manifest['commands'];
+    if (isVault && commands != null) {
+      throw const FormatException('A vault pack may not have commands');
+    }
     parseShortCommands(commands, extension: id, extensionName: name);
     return ModulePack._(
       id,
@@ -149,6 +174,7 @@ class ModulePack {
       aiSettings: files.containsKey(aiSettingsPiecePath)
           ? validateAiSettingsPiece(_json(files[aiSettingsPiecePath]!))
           : null,
+      kind: kind as String,
     );
   }
 
@@ -177,6 +203,44 @@ class ModulePack {
     );
     return Uint8List.fromList(utf8.encode(text));
   }
+}
+
+/// What a downloaded vault may hold under `_system/`: never AI servers,
+/// mounts, sync settings, jobs or worker files. Upper case is compared so a
+/// case-insensitive disk can't turn another spelling into `_system/`.
+bool _vaultPackAllows(String path) {
+  if (!isSafeVaultPath(path)) return false;
+  final top = path
+      .split('/')
+      .first
+      .toUpperCase()
+      .replaceFirst(RegExp(r'[. ]+$'), '');
+  if (top == '_INDEX') return false;
+  if (top != '_SYSTEM') return true;
+  return path.startsWith('_system/databases/') ||
+      path.startsWith('_system/templates/') ||
+      const {
+        '_system/favorites.json',
+        '_system/saved-searches.json',
+        '_system/settings/extensions.json',
+      }.contains(path);
+}
+
+/// Whether [appVersion] (build metadata ignored) meets a pack's `requires.app`.
+/// Only the `>=x.y.z` form is read; anything else is false.
+bool appSatisfies(String? requiresApp, String appVersion) {
+  if (requiresApp == null) return true;
+  final version = RegExp(r'^(\d+)\.(\d+)\.(\d+)$');
+  final need = requiresApp.startsWith('>=')
+      ? version.firstMatch(requiresApp.substring(2).trim())
+      : null;
+  final have = version.firstMatch(appVersion.split('+').first);
+  if (need == null || have == null) return false;
+  for (var i = 1; i <= 3; i++) {
+    final order = BigInt.parse(have[i]!).compareTo(BigInt.parse(need[i]!));
+    if (order != 0) return order > 0;
+  }
+  return true;
 }
 
 Object? _json(Uint8List bytes) {
@@ -269,13 +333,17 @@ Future<Map<String, String>> _readRecord(VaultStorage s, String id) async {
 /// Idempotent: reinstalling rewrites only files still byte-identical to what
 /// this module installed (so upgrades never clobber user edits) and creates
 /// missing ones. A pre-existing file the module did not install is never
-/// overwritten.
+/// overwritten. Throws [ArgumentError] for a vault pack, which must never be
+/// written into an existing vault.
 Future<ModuleInstallResult> installModule(
   VaultStorage storage,
   ModulePack pack,
   DateTime start, {
   String? github,
 }) async {
+  if (pack.isVault) {
+    throw ArgumentError.value(pack.id, 'pack', 'is a vault pack');
+  }
   final recordPath = moduleRecordPath(pack.id);
   final record = await storage.exists(recordPath)
       ? Map<String, dynamic>.from(
