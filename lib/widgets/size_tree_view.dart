@@ -281,18 +281,23 @@ class _SizeTreeViewState extends State<SizeTreeView> {
     if (box == null) return;
     if (at != null) {
       _placed = true;
-      _center(at, scale, box.size!.width);
+      // In the middle, so what it is part of shows above it.
+      _center(at, scale, box.size!.width, top: sizeTreeHeight / 2 - 32 * scale);
     }
     Scrollable.ensureVisible(box, duration: kMotionStatus);
   }
 
-  /// Puts the box at [at] in the middle of the width, near the top.
-  void _center(Offset at, double scale, double width) =>
-      _camera.value = Matrix4.translationValues(
-        width / 2 - at.dx - _SizeTreeLayout.boxWidth * scale / 2,
-        kSpace24 - at.dy,
-        0,
-      );
+  /// Puts the box at [at] in the middle of the width, [top] from the top.
+  void _center(
+    Offset at,
+    double scale,
+    double width, {
+    double top = kSpace24,
+  }) => _camera.value = Matrix4.translationValues(
+    width / 2 - at.dx - _SizeTreeLayout.boxWidth * scale / 2,
+    top - at.dy,
+    0,
+  );
 
   @override
   Widget build(BuildContext context) {
