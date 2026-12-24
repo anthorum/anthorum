@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('a code names its vault and round-trips', () {
-    const code = PairingCode('TYLOGabc123', vaultName: 'gamedev Scans', noteCount: 32);
+    const code = PairingCode(
+      'TYLOGabc123',
+      vaultName: 'gamedev Scans',
+      noteCount: 32,
+    );
     final read = PairingCode.parse(code.encode());
     expect(read.node, 'TYLOGabc123');
     expect(read.vaultName, 'gamedev Scans');

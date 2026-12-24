@@ -5,9 +5,7 @@ import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
-
 import '../secure_storage.dart';
-
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
 import 'package:anthorum_core/anthorum_core.dart'
     show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
