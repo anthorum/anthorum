@@ -48,7 +48,7 @@ else
   if ! fresh_bin; then
     need_dart
     mkdir -p "$cache"
-    (cd "$core" && dart compile exe bin/anthorum.dart -o "$bin" >/dev/null 2>&1) || rm -f "$bin"
+    (cd "$core" && dart compile exe bin/anthorum.dart -o "$bin.$$" >/dev/null 2>&1) && mv "$bin.$$" "$bin" || rm -f "$bin" "$bin.$$"
   fi
   if fresh_bin; then cli=("$bin"); else need_dart; cli=(dart run "$core/bin/anthorum.dart"); fi
 fi
@@ -70,13 +70,29 @@ map="$vault/_system/derived/repo-map@1/$(printf '%s' "$repo" | sed 's#/#__#').js
 
 [ "$1" != --tests ] || rm -f "$cache/stamp"
 
-if [ ! -f "$cache/stamp" ] || [ "$(cat "$cache/stamp")" != "$stamp" ] || [ ! -f "$map" ]; then
+current() { [ -f "$cache/stamp" ] && [ "$(cat "$cache/stamp")" = "$stamp" ] && [ -f "$map" ]; }
+if ! current; then
   mkdir -p "$vault/.anthorum" "$(dirname "$map")"
-  [ -f "$vault/.anthorum/settings.json" ] || printf '{"version":5}' >"$vault/.anthorum/settings.json"
-  # shortcut: always a full build (about 2 s on TypstSeq); per-file update when that gets slow.
-  "${cli[@]}" repo-map "$root" --repo "$repo" --commit "$head" --out "$map" >/dev/null 2>&1 ||
-    { echo "explore: repo map build failed" >&2; exit 1; }
-  printf '%s' "$stamp" >"$cache/stamp"
+  # One build at a time: sessions share this folder. The others wait for it; a lock older than
+  # five minutes is left over from a build that was stopped.
+  lock="$cache/building"
+  [ -z "$(find "$lock" -maxdepth 0 -mmin +5 2>/dev/null)" ] || rmdir "$lock" 2>/dev/null || true
+  waited=0
+  until mkdir "$lock" 2>/dev/null; do
+    [ "$waited" -lt 60 ] || { echo "explore: another repo map build is still running" >&2; exit 1; }
+    sleep 1
+    waited=$((waited + 1))
+  done
+  trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+  if ! current; then
+    [ -f "$vault/.anthorum/settings.json" ] || printf '{"version":5}' >"$vault/.anthorum/settings.json"
+    # shortcut: always a full build (about 2 s on TypstSeq); per-file update when that gets slow.
+    "${cli[@]}" repo-map "$root" --repo "$repo" --commit "$head" --out "$map" >/dev/null 2>&1 ||
+      { echo "explore: repo map build failed" >&2; exit 1; }
+    printf '%s' "$stamp" >"$cache/stamp"
+  fi
+  rmdir "$lock" 2>/dev/null || true
+  trap - EXIT
 fi
 
 # The decisions as they are now; `explore` lists those that cite a file.
