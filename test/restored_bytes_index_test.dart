@@ -122,6 +122,42 @@ void main() {
     },
   );
 
+  test('a known task shows its tick when the page is written', () async {
+    final root = await Directory.systemTemp.createTemp('anthorum_tick_');
+    addTearDown(() => deleteTempDir(root));
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: _Inspector(),
+      reconcileTasks: (_) async {},
+    )..syntaxOnlyScans = true;
+    controller.vault = Vault.withStorage(LocalVaultStorage(root));
+    await controller.vault!.ensureCreated();
+    addTearDown(controller.dispose);
+    const path = 'notes/plans.typ';
+    String page(String status) =>
+        '#tylog.task(id: "t1", text: "Paint", status: "$status")\n'
+        '#tylog.task(id: "t2", text: "Sand")\n';
+    await File('${root.path}/$path').create(recursive: true);
+    await File('${root.path}/$path').writeAsString(page('todo'));
+    await controller.refreshIndex(always: true);
+    List<String> shown() => [
+      for (final task in controller.index!.tasks) '${task.id} ${task.status}',
+    ];
+    final before = shown();
+    expect(before, unorderedEquals(['t1 todo', 't2 todo']));
+    final revision = controller.indexRevision;
+
+    controller.showWrittenTasks(path, page('todo'));
+    expect(controller.indexRevision, revision);
+    controller.showWrittenTasks(path, page('done'));
+    expect(shown(), [
+      for (final task in before) task == 't1 todo' ? 't1 done' : task,
+    ]);
+    expect(controller.indexRevision, revision + 1);
+    controller.showWrittenTasks(path, page('todo'));
+    expect(shown(), before);
+  });
+
   test('a second task stays while an older scan ends', () async {
     final root = await Directory.systemTemp.createTemp('anthorum_two_tasks_');
     addTearDown(() => deleteTempDir(root));

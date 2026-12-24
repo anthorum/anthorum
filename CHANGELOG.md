@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Search shows every task that matches. Before, it kept one result per page, so a task could be hidden by the page it is written on or by another task there.
+- A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 
 ## 0.48.0+233
 
