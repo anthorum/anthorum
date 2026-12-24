@@ -15,7 +15,7 @@ import 'enrich.dart' show enrichKey;
 import 'models.dart' show NoteRef;
 import 'scanner.dart' show NoteMetadataDraft, replaceNoteHeader;
 import 'table/csv_codec.dart' show CsvDocument;
-import 'values.dart' show escapeMarkup;
+import 'values.dart' show escapeProse;
 
 /// The kind of a page that holds a book.
 const bookKind = 'book';
@@ -413,7 +413,7 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
   var added = 0;
   for (final h in book.highlights) {
     final textKey = _hash(_oneLine(h.text));
-    final body = '[${_markup(h.text)}]';
+    final body = '[${escapeProse(h.text)}]';
     // Two passages can have the same remark, so it goes with its passage.
     final about = h.text.isEmpty ? h.place : _oneLine(h.text);
     final noteKey = _hash('note|$about|${_oneLine(h.note)}');
@@ -439,7 +439,7 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
     var stands = h.text.isNotEmpty && hasText;
     if (!hasText) {
       for (final old in h.replaces) {
-        final oldBody = '[${_markup(old)}]';
+        final oldBody = '[${escapeProse(old)}]';
         if (!page.contains(oldBody)) continue;
         page = page.replaceFirst(oldBody, body);
         stands = true;
@@ -458,7 +458,7 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
     blocks.addAll([
       if (!hasText)
         '#quote(block: true'
-            '${h.place.isEmpty ? '' : ', attribution: [${_markup(h.place)}]'}'
+            '${h.place.isEmpty ? '' : ', attribution: [${escapeProse(h.place)}]'}'
             ')$body',
       if (!hasNote) _noteBlock(h.note, place: hasText ? h.place : ''),
     ]);
@@ -472,7 +472,7 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
 }
 
 String _noteBlock(String note, {String place = ''}) =>
-    '*Note${place.isEmpty ? '' : ' (${_markup(place)})'}:* ${_markup(note)}';
+    '*Note${place.isEmpty ? '' : ' (${escapeProse(place)})'}:* ${escapeProse(note)}';
 
 /// Puts [text] at the end of the page's Highlights section.
 String _append(String page, String text) {
@@ -492,20 +492,6 @@ String _append(String page, String text) {
   return '${page.substring(0, end).trimRight()}\n\n$text\n'
       '${rest.isEmpty ? '' : '\n$rest'}';
 }
-
-/// [text] as Typst text: nothing in a passage may turn into markup, also not
-/// a line that starts like a list or a heading, or a comment.
-String _markup(String text) => escapeMarkup(text)
-    .replaceAll('~', r'\~')
-    .replaceAllMapped(RegExp('/(?=/)'), (_) => r'\/')
-    .replaceAllMapped(
-      RegExp(r'^(=+|[-+/])(?=\s|$)', multiLine: true),
-      (m) => '\\${m[1]}',
-    )
-    .replaceAllMapped(
-      RegExp(r'^(\d+)\.(?=\s|$)', multiLine: true),
-      (m) => '${m[1]}\\.',
-    );
 
 String _oneLine(String text) => text.replaceAll(RegExp(r'\s+'), ' ').trim();
 

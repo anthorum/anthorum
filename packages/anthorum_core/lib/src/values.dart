@@ -26,3 +26,24 @@ String escapeMarkup(String value) => value.replaceAllMapped(
   RegExp(r'[\\#\[\]\$*_@`<]'),
   (match) => '\\${match.group(0)}',
 );
+
+/// [value] as Typst text that a line may start with: nothing in it turns into
+/// markup, also not a comment, a list or a heading. For text from outside.
+String escapeProse(String value, {bool lineStarts = true}) {
+  final text = escapeMarkup(
+    value,
+  ).replaceAll('~', r'\~').replaceAllMapped(RegExp('/(?=/)'), (_) => r'\/');
+  return lineStarts ? escapeProseLines(text) : text;
+}
+
+/// Escaped [text] with the characters that would start a list or a heading
+/// escaped too.
+String escapeProseLines(String text) => text
+    .replaceAllMapped(
+      RegExp(r'^(=+|[-+/])(?=\s|$)', multiLine: true),
+      (m) => '\\${m[1]}',
+    )
+    .replaceAllMapped(
+      RegExp(r'^(\d+)\.(?=\s|$)', multiLine: true),
+      (m) => '${m[1]}\\.',
+    );
