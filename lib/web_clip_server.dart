@@ -27,6 +27,16 @@ class WebClipServer {
   final HttpServer _server;
   final Future<WebClipResult> Function(WebPage page, String title) _onPage;
 
+  /// Pages are saved one after the other: a second press on the button must
+  /// find the note of the first.
+  Future<void> _last = Future.value();
+
+  Future<WebClipResult> _save(WebPage page, String title) {
+    final saved = _last.then((_) => _onPage(page, title));
+    _last = saved.then<void>((_) {}, onError: (_) {});
+    return saved;
+  }
+
   static const maxBytes = 24 * 1024 * 1024;
 
   static Future<WebClipServer> start(
@@ -89,7 +99,7 @@ class WebClipServer {
         'html': final String html,
       } when _isWebAddress(url)) {
         final title = data['title'];
-        final result = await _onPage((
+        final result = await _save((
           url: url,
           html: html,
         ), title is String ? title : '');

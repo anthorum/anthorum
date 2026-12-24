@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/markdown_article_import.dart';
@@ -202,17 +201,26 @@ Body
       await nextMarkdownArticlePath(storage, 'Title'),
       'articles/Title (3).typ',
     );
+    // A file name holds 255 bytes, and a Cyrillic letter takes two.
+    final long = await nextMarkdownArticlePath(storage, 'Мох на стене ' * 20);
+    await storage.writeText(long, 'long');
+    expect(await storage.readText(long), 'long');
   });
   group('downloadArticleImages', () {
     test('downloads images, writes assets, and rewrites to #image', () async {
-      final png = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]);
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwAD'
+        'hgGAWjR9awAAAABJRU5ErkJggg==',
+      );
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((request) async {
         if (request.uri.path == '/miss') {
           request.response.statusCode = 404;
         } else {
           request.response.headers.contentType = ContentType('image', 'png');
-          request.response.add(png);
+          request.response.add(
+            request.uri.path == '/cut.png' ? png.sublist(0, 40) : png,
+          );
         }
         await request.response.close();
       });
@@ -225,18 +233,26 @@ Body
 
       final result = await downloadArticleImages(
         typst:
-            'a #link("$base/one.png")[Image: first] b '
-            '#link("$base/miss")[Image: gone] c',
+            'a #link("$base/one.png")[Image: first \\[1\\] "x"] b '
+            '#link("$base/miss")[Image: gone] c '
+            '#link("$base/cut.png")[Image: cut] d',
         articleId: 'md-abc',
         storage: storage,
       );
 
       // First image downloaded and rewritten; second (404) left as a link.
-      expect(result.typst, contains('#image("/assets/articles/md-abc/1.png")'));
-      expect(result.typst, contains('#link("$base/miss")[Image: gone]'));
-      expect(result.typst, isNot(contains('[Image: first]')));
+      // A cut picture would stop the page from being drawn: its link stays too.
+      expect(
+        result.typst,
+        'a #image("/assets/articles/md-abc/1.png") b '
+        '#link("$base/miss")[Image: gone] c '
+        '#link("$base/cut.png")[Image: cut] d',
+      );
       expect(await storage.readBytes('assets/articles/md-abc/1.png'), png);
-      expect(result.diagnostics.single.code, 'remote-image-failed');
+      expect(result.diagnostics.map((d) => d.code), [
+        'remote-image-failed',
+        'remote-image-failed',
+      ]);
     });
 
     test('leaves typst untouched when there are no image links', () async {
