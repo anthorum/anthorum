@@ -776,7 +776,7 @@ extension _SettingsFlow on _HomeScreenState {
     await _shareFileBytes(
       choice.name,
       bytes,
-      extension: 'tylogpack',
+      extension: 'anthorumpack',
       mimeType: 'application/zip',
     );
   }

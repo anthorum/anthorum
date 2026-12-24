@@ -75,7 +75,7 @@ flows:
     on: [settings_maintenance]
   - id: SET-MODULE
     verb: add
-    why: "a course or a .tylogpack is something I install, not something I configure"
+    why: "a course or a .anthorumpack is something I install, not something I configure"
     expect: "Modules"
     on: [settings_maintenance]
   - id: SET-CLEANUP

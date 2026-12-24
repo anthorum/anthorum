@@ -37,7 +37,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                   "--hidden") != start_arguments.end()) {
       return EXIT_SUCCESS;
     }
-    // A double-clicked .tylogshare while Anthorum runs: hand the path to the
+    // A double-clicked .anthorumshare while Anthorum runs: hand the path to the
     // running app through its open inbox (lib/open_requests.dart).
     std::vector<std::string> arguments = GetCommandLineArguments();
     wchar_t local[MAX_PATH];

@@ -558,6 +558,8 @@ Future<void> serveMcp(
             if (modern) ...{'ttlMs': 3600000, 'cacheScope': 'private'},
           };
         case 'tools/call':
+          // The vault can be converted while this server runs.
+          await loadHelperName(LocalVaultStorage(root));
           result = Map.of(
             await callMcpTool(
                   root,

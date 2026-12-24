@@ -25,7 +25,7 @@ import 'validation.dart' show isSafeVaultPath;
 ///
 /// The owner keeps a [ShareRecord] at `_system/shares/<id>.json`;
 /// [buildSharePackage] reads the vault (never writes it) and returns a
-/// `.tylogshare` ZIP; [parseSharePackage] validates one on the recipient side
+/// `.anthorumshare` ZIP; [parseSharePackage] validates one on the recipient side
 /// and [installShare] writes it into a shared space.
 
 const sharesDir = '_system/shares';
@@ -414,7 +414,7 @@ class SharePackage {
     required this.warnings,
   });
 
-  /// The `.tylogshare` bytes (unencrypted ZIP).
+  /// The `.anthorumshare` bytes (unencrypted ZIP).
   final Uint8List zip;
   final Map<String, Object?> manifest;
   final SharePlan plan;
@@ -614,7 +614,7 @@ Future<SharePackage> buildSharePackage(
   );
 }
 
-/// A validated `.tylogshare` (unencrypted).
+/// A validated `.anthorumshare` (unencrypted).
 class SharePackageContents {
   const SharePackageContents({
     required this.id,
@@ -650,7 +650,7 @@ bool _shareInstallable(String path) =>
     !path.startsWith('_index/') &&
     (!path.startsWith('_system/') || path.startsWith('$ontologyDir/'));
 
-/// Reads a `.tylogshare` ZIP. Throws [FormatException].
+/// Reads a `.anthorumshare` ZIP. Throws [FormatException].
 SharePackageContents parseSharePackage(Uint8List zip) {
   final Archive archive;
   try {
@@ -923,7 +923,7 @@ Future<Uint8List> lockSharePackage(
   random: random,
 );
 
-/// Reads a `.tylogshare` file, unlocking it first when it is an age file.
+/// Reads a `.anthorumshare` file, unlocking it first when it is an age file.
 /// Throws [AgeNoMatch] when the identities or passphrase do not open it.
 Future<SharePackageContents> readShareFile(
   Uint8List bytes, {

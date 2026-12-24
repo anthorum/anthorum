@@ -153,6 +153,7 @@ final List<Feature> features = [
     files: [
       'namespace_plan.dart',
       'scanner/header_repair.dart',
+      'scanner/rename_helper.dart',
       'scanner/link_retarget.dart',
     ],
     noCli: _missing,
@@ -403,7 +404,7 @@ final List<Feature> features = [
   ),
   _feature(
     'vaults',
-    files: ['app_paths.dart', 'sample_vault.dart'],
+    files: ['app_paths.dart', 'rename_vault.dart', 'sample_vault.dart'],
     maps: ['vaults'],
     cli: 'init',
     noMcp: 'no agent needs it: the server runs in one vault',
@@ -469,6 +470,8 @@ const helpers = <String, String>{
   'chunked_list.dart': 'a list kept in small blocks',
   'cli_typst_inspector.dart': 'runs the Typst command',
   'command_docs.dart': 'the help text and the pages made from it',
+  'file_types.dart': 'names of the own file types, new and old',
+  'helper_name.dart': 'the helper name in notes, new and old',
   'models.dart': 'shared data types',
   'storage.dart': 'file access',
   'tree_layout.dart': 'shared tree layout',

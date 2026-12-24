@@ -1252,7 +1252,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   StreamSubscription<void>? _openRequests;
 
-  /// Files the OS asked Anthorum to open (a double-clicked `.tylogshare`).
+  /// Files the OS asked Anthorum to open (a double-clicked `.anthorumshare`).
   Future<void> _handleOpenRequests() async {
     if (vaultRegistry == null || vault == null || !mounted) return;
     for (final path in OpenRequests.instance.take()) {
@@ -1262,7 +1262,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (looksLikeShareFile(path, bytes)) {
           await _openSharedBytes(bytes);
         } else {
-          showSnack(context, 'Anthorum opens .tylogshare files only');
+          showSnack(context, 'Anthorum opens .anthorumshare files only');
         }
       } on FileSystemException catch (error) {
         if (mounted) showSnack(context, 'Could not open: ${error.message}');

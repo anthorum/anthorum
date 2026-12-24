@@ -92,7 +92,7 @@ class MaintenancePage extends StatelessWidget {
             AppTile(
               icon: Icons.extension_outlined,
               title: 'Modules',
-              subtitle: 'Manage courses or install a .tylogpack',
+              subtitle: 'Manage courses or install a .anthorumpack',
               onTap: () => unawaited(settings.onInstallModule()),
             ),
             AppTile(

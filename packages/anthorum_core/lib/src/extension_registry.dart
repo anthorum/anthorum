@@ -15,7 +15,7 @@ const extensionMarketRepo = 'anthorum/market';
 const extensionMarketPath = 'index.json';
 
 /// One extension on offer: a first-party extension (`kind: builtin`,
-/// installed by switching it on) or a `.tylogpack` published as a GitHub
+/// installed by switching it on) or a `.anthorumpack` published as a GitHub
 /// release: `kind: pack` (installed from [repo]'s [tag] or latest release) or
 /// `kind: vault`, a pack that is a whole vault.
 class RegistryEntry {
@@ -36,7 +36,7 @@ class RegistryEntry {
 
   final String id, kind, name, summary, category, author;
 
-  /// `owner/repo` whose release carries the `.tylogpack` (not built-ins).
+  /// `owner/repo` whose release carries the `.anthorumpack` (not built-ins).
   final String? repo;
 
   /// Where it shows up once installed, one line each.

@@ -1,7 +1,7 @@
 part of '../app_mobile.dart';
 
 /// Sharing (docs/sharing.md): the owner's Shares sheet and editor, and
-/// opening a `.tylogshare` someone sent into a read-only shared space.
+/// opening a `.anthorumshare` someone sent into a read-only shared space.
 extension _SharesFlow on _HomeScreenState {
   Future<void> _showShares() async {
     if (dirty && !await _save(syncAfter: false)) return;
@@ -183,7 +183,7 @@ extension _SharesFlow on _HomeScreenState {
       await _shareFileBytes(
         '${record.name} v${file.version}',
         file.bytes,
-        extension: 'tylogshare',
+        extension: 'anthorumshare',
         mimeType: 'application/octet-stream',
       );
     } catch (error) {
@@ -411,7 +411,7 @@ extension _SharesFlow on _HomeScreenState {
     return on;
   }
 
-  /// Vaults -> Open shared file: pick a `.tylogshare`, unlock it, install it
+  /// Vaults -> Open shared file: pick a `.anthorumshare`, unlock it, install it
   /// into its shared space and open that space.
   Future<void> _openSharedFile() async {
     final registry = vaultRegistry;
@@ -428,7 +428,7 @@ extension _SharesFlow on _HomeScreenState {
     if (registry == null) return;
     final group = peekGroupBundle(bytes);
     if (group != null) return _openGroupBytes(registry, bytes, group);
-    // A `.tylogreview` coming back from a reader goes into the open vault.
+    // A `.anthorumreview` coming back from a reader goes into the open vault.
     final ReviewPackageContents review;
     try {
       review = parseReviewPackage(bytes);
@@ -439,7 +439,7 @@ extension _SharesFlow on _HomeScreenState {
   }
 
   /// Shared space -> Send review back: the reader's review notes as a
-  /// `.tylogreview` for the owner (docs/sharing.md, Review back).
+  /// `.anthorumreview` for the owner (docs/sharing.md, Review back).
   Future<void> _sendReviewBack(ShareSpaceRecord space) async {
     final v = vault;
     if (v == null) return;
@@ -471,7 +471,7 @@ extension _SharesFlow on _HomeScreenState {
       await _shareFileBytes(
         '${space.name} review',
         package.zip,
-        extension: 'tylogreview',
+        extension: 'anthorumreview',
         mimeType: 'application/octet-stream',
       );
     } catch (error) {

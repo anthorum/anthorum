@@ -11,7 +11,7 @@ which kind to write and where the details are.
 
 | Tier | What it is | Pick it when | Example |
 |---|---|---|---|
-| Data pack | A `.tylogpack`: notes, assets, an ontology, short commands | You add content or vocabulary: lessons, templates, a domain's kinds | Meu português, a chemistry course |
+| Data pack | A `.anthorumpack`: notes, assets, an ontology, short commands | You add content or vocabulary: lessons, templates, a domain's kinds | Meu português, a chemistry course |
 | Pack + built-in | A data pack whose manifest `requires` a first-party extension | Your content needs screens Anthorum already has behind a switch | A family tree share needs Family tree |
 | Pack + worker | A data pack plus a program elsewhere that writes records and reads decisions | Logic must run on a schedule or talk to another service | Amadora news bot and the News desk |
 
@@ -54,7 +54,7 @@ Besides the required `schema`, `id`, `name`, `version`, `files`:
 
 ## Check, publish, test
 
-- **Check:** `anthorum pack-validate <file.tylogpack>` (manifest, hashes, paths,
+- **Check:** `anthorum pack-validate <file.anthorumpack>` (manifest, hashes, paths,
   imports, and the `requires` line). Build from a vault with
   `anthorum pack-build` ([AUTHORING.md](AUTHORING.md) > Building).
 - **Publish:** attach the pack to a GitHub Release; users install it from
@@ -70,8 +70,8 @@ Besides the required `schema`, `id`, `name`, `version`, `files`:
 
 ## Packs and shares are different
 
-A `.tylogpack` (schema 1) installs into your vault under `projects/<id>/` and
-`assets/modules/<id>/`. A `.tylogshare` (schema 2, `kind: share`) is a copy of
+A `.anthorumpack` (schema 1) installs into your vault under `projects/<id>/` and
+`assets/modules/<id>/`. A `.anthorumshare` (schema 2, `kind: share`) is a copy of
 part of someone's vault that opens as its own read-only space
 ([../sharing.md](../sharing.md)). Both can carry `requires.builtin`.
 

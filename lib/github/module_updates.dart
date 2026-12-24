@@ -21,7 +21,7 @@ Future<ModulePack?> checkModuleUpdate(
   if (module.github == null) return null;
   final release = await client.latestRelease(module.github!);
   if (compareModuleVersions(release.tag, module.version) <= 0) return null;
-  final assets = release.assets.where((a) => a.name.endsWith('.tylogpack'));
+  final assets = release.assets.where((a) => isPackFileName(a.name));
   if (assets.isEmpty) return null;
   final pack = readModulePackBytes(
     await client.downloadAsset(assets.first.url),
@@ -41,14 +41,14 @@ Future<ModulePack> downloadGitHubModule(
     throw const FormatException('Enter owner/repo');
   }
   final release = await client.latestRelease(repo);
-  final assets = release.assets.where((a) => a.name.endsWith('.tylogpack'));
+  final assets = release.assets.where((a) => isPackFileName(a.name));
   if (assets.isEmpty) {
-    throw const FormatException('No .tylogpack release asset');
+    throw const FormatException('No .anthorumpack release asset');
   }
   return readModulePackBytes(await client.downloadAsset(assets.first.url));
 }
 
-/// The `.tylogpack` a registry entry names, checked against the entry.
+/// The `.anthorumpack` a registry entry names, checked against the entry.
 Future<ModulePack> downloadRegistryPack(
   GitHubClient client,
   RegistryEntry entry,
@@ -58,9 +58,9 @@ Future<ModulePack> downloadRegistryPack(
   final release = entry.tag == null
       ? await client.latestRelease(repo)
       : await client.releaseByTag(repo, entry.tag!);
-  final assets = release.assets.where((a) => a.name.endsWith('.tylogpack'));
+  final assets = release.assets.where((a) => isPackFileName(a.name));
   if (assets.isEmpty) {
-    throw const FormatException('No .tylogpack release asset');
+    throw const FormatException('No .anthorumpack release asset');
   }
   final bytes = await client.downloadAsset(assets.first.url);
   if (entry.sha256 != null &&

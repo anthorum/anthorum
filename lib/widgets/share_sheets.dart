@@ -61,7 +61,7 @@ class SharesSheet extends StatelessWidget {
   final Map<String, int> liveDevices;
 
   /// Shared space only: notes the reader reviewed, and the action that
-  /// sends them back to the owner as a `.tylogreview` (RT.4).
+  /// sends them back to the owner as a `.anthorumreview` (RT.4).
   final int reviewNotes;
   final VoidCallback? onSendReview;
 

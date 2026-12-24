@@ -33,7 +33,7 @@ void main([List<String> arguments = const []]) {
     unawaited(appSupportDirectory().then((_) => moveLegacyFiles()));
     unawaited(installBundledCli());
   }
-  // A double-clicked .tylogshare (docs/sharing.md); opened once a vault is.
+  // A double-clicked .anthorumshare (docs/sharing.md); opened once a vault is.
   unawaited(OpenRequests.instance.start(arguments));
   // Thousands of screenshot thumbnails: the default 100 MB / 1000-image cache
   // (keyed by each file's full bytes) grew a phone past 800 MB while scrolling.

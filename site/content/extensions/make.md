@@ -17,10 +17,10 @@ An extension you make is a pack: one file with notes, pictures, sound and a shor
 1. **Write it.** Make the notes in Anthorum, in a vault of their own. Leave out personal data.
 2. **Pack it.** For a vault, use the [command line tool](../../commands/):
 
-   `anthorum pack-vault my-folder my-tutorial "My tutorial" 1.0.0 my-tutorial.tylogpack`
+   `anthorum pack-vault my-folder my-tutorial "My tutorial" 1.0.0 my-tutorial.anthorumpack`
 
    For a pack of notes, follow the [step by step guide](https://github.com/berlogabob/TypstSeq/blob/main/docs/modules/AUTHORING.md).
-3. **Check it.** `anthorum pack-validate my-tutorial.tylogpack` names anything that is wrong.
+3. **Check it.** `anthorum pack-validate my-tutorial.anthorumpack` names anything that is wrong.
 4. **Try it.** In the app, open Settings > Maintenance > Modules > Install from file…. Use a test vault for a pack; a vault opens on its own.
 5. **Publish it.** Attach the file to a release of your own public GitHub repository.
 6. **Send it in.** Add a few lines about it to the list in the [market repository](https://github.com/anthorum/market#add-your-extension) and open a pull request.

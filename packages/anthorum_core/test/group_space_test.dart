@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -100,6 +102,26 @@ void main() {
       expect(pending.map((c) => c.path), ['notes/plan.typ']);
     },
   );
+
+  test('a bundle made before 0.49.1 (kind tylogsync) still opens', () async {
+    final andre = await member(), ana = await member();
+    await andre.writeText('notes/plan.typ', '= Plan\n\nOld app.\n');
+    final bundle = await buildGroupBundle(andre, memberId: 'andre', now: now);
+    final old = Archive();
+    for (final file in ZipDecoder().decodeBytes(bundle.zip)) {
+      var bytes = file.content;
+      if (file.name == 'manifest.json') {
+        final manifest = jsonDecode(utf8.decode(bytes)) as Map;
+        expect(manifest['kind'], 'anthorumsync');
+        bytes = utf8.encode(jsonEncode({...manifest, 'kind': 'tylogsync'}));
+      }
+      old.addFile(ArchiveFile(file.name, bytes.length, bytes));
+    }
+    final zip = ZipEncoder().encodeBytes(old);
+    expect(peekGroupBundle(zip)?.from, 'andre');
+    await applyGroupBundle(ana, zip, now: now);
+    expect(await ana.readText('notes/plan.typ'), contains('Old app.'));
+  });
 
   test('deletes travel; a bundle of another space is refused', () async {
     final andre = await member(), ana = await member();

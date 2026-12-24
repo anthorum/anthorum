@@ -11,6 +11,7 @@ projects/
 articles/
 assets/
 outputs/
+_system/anthorum.typ
 _system/tylog.typ
 _system/theme.typ
 _system/export.typ
@@ -25,10 +26,12 @@ _index/search-index.json.gz
 
 ## Typst interface
 
-```typst
-#import "/_system/tylog.typ" as tylog
+Notes written before version 0.49.1 say `tylog` where the lines below say `anthorum`. Both work, also in one vault, and `_system/tylog.typ` stays for them. `anthorum rename-helper <vault> --backup <folder>` changes a whole vault at once and keeps the old notes in the backup folder; run it when every device has 0.49.1 or later, because older versions cannot read the new name.
 
-#show: tylog.note.with(
+```typst
+#import "/_system/anthorum.typ" as anthorum
+
+#show: anthorum.note.with(
   id: "note-id",
   title: "Example",
   kind: "note",
@@ -39,11 +42,11 @@ _index/search-index.json.gz
   properties: (:),
 )
 
-#tylog.ref-note("other-id")[Visible title]
-#tylog.tag("delivery")
-#tylog.task(id: "task-id", text: "Write report", due: none, project: none)
-#tylog.date-ref("2026-07-13")[13 July]
-#tylog.attachment("/assets/file.pdf")[File]
+#anthorum.ref-note("other-id")[Visible title]
+#anthorum.tag("delivery")
+#anthorum.task(id: "task-id", text: "Write report", due: none, project: none)
+#anthorum.date-ref("2026-07-13")[13 July]
+#anthorum.attachment("/assets/file.pdf")[File]
 ```
 
 Projects and articles are ordinary notes with `kind: "project"` or `kind: "article"`.
@@ -261,7 +264,7 @@ In a chapter or the main file, **⋮ > Document** at the top of the page shows t
 
 ## Review: highlight, comment, tag, entity
 
-In reading mode, select text in any note, chapter or shared note: the selection menu adds **Highlight**, **Comment**, **Tag** and **Entity**. Comment and Tag ask for the words; Entity picks an existing person, place or other entity, or creates one named after the selection. Nothing is written into the text itself: each document gets a review note `notes/reviews/<document>.typ` (in a shared space, `mine/reviews/`), and the marks show as coloured backgrounds when you read it again (highlights yellow, comments blue, tags green, entities pink). A selection that crosses a link or chip cannot be marked; select plain text. Reviews a supervisor sends back as a `.tylogreview` file live under `notes/reviews/from-<reviewer>-<share>/` and show the same way.
+In reading mode, select text in any note, chapter or shared note: the selection menu adds **Highlight**, **Comment**, **Tag** and **Entity**. Comment and Tag ask for the words; Entity picks an existing person, place or other entity, or creates one named after the selection. Nothing is written into the text itself: each document gets a review note `notes/reviews/<document>.typ` (in a shared space, `mine/reviews/`), and the marks show as coloured backgrounds when you read it again (highlights yellow, comments blue, tags green, entities pink). A selection that crosses a link or chip cannot be marked; select plain text. Reviews a supervisor sends back as a `.anthorumreview` file live under `notes/reviews/from-<reviewer>-<share>/` and show the same way.
 
 The **Review** button in reading mode's top bar (it shows how many marks are still open) lists your marks and each reviewer's, newest reviewer first. Tap the check to resolve one: its colour disappears from the text and the row stays, greyed, with Reopen. The task button next to it adds the comment as a task on today's page, with the quoted words and the document's title. If you are the reader of a shared space, its Shares sheet offers **Send review back**: type your name once and send the file to the owner. The owner opens it with Vaults → Open shared file.
 

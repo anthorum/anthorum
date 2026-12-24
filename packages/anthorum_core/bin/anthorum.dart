@@ -1657,7 +1657,7 @@ Future<int> _packBuild(List<String> args) async {
 /// links are left out.
 Future<int> _packVault(List<String> args) async {
   const usage =
-      'pack-vault <folder> <id> <name> <version> <out.tylogpack> '
+      'pack-vault <folder> <id> <name> <version> <out.anthorumpack> '
       '[--requires-app ">=x.y.z"] [--description text]';
   if (args.length < 5) throw _UsageException(usage);
   final options = <String, String>{};
@@ -1717,7 +1717,7 @@ Future<int> _packVault(List<String> args) async {
 /// (ai_pack.dart): server addresses and task routing only, never keys.
 Future<int> _aiPack(List<String> args) async {
   const usage =
-      'ai-pack <vault> <id> <name> <out.tylogpack> '
+      'ai-pack <vault> <id> <name> <out.anthorumpack> '
       '[--connections a,b] [--tasks screenshots,transcribe] [--version V]';
   if (args.length < 4) throw _UsageException(usage);
   final options = <String, String>{};
@@ -1766,13 +1766,13 @@ Future<int> _aiPack(List<String> args) async {
   return 0;
 }
 
-/// Builds a `.tylogshare` from the vault's `_system/shares/<id>.json`
+/// Builds a `.anthorumshare` from the vault's `_system/shares/<id>.json`
 /// (docs/sharing.md). Reads the vault; writes only the owner id on first use
 /// and, unless --dry-run, the record's new version.
 Future<int> _shareBuild(List<String> args) async {
   if (args.length < 3) {
     throw _UsageException(
-      'share-build <vault> <share-id> <out.tylogshare> [--owner NAME] '
+      'share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] '
       '[--recipient age1…]… [--passphrase P] [--dry-run]',
     );
   }
@@ -1857,11 +1857,11 @@ Future<int> _shareBuild(List<String> args) async {
   return 0;
 }
 
-/// Opens a `.tylogshare` into a shared-space folder (created when missing).
+/// Opens a `.anthorumshare` into a shared-space folder (created when missing).
 Future<int> _shareOpen(List<String> args) async {
   if (args.length < 2) {
     throw _UsageException(
-      'share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]',
+      'share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P]',
     );
   }
   final identities = <AgeIdentity>[];
@@ -1903,11 +1903,11 @@ Future<int> _shareOpen(List<String> args) async {
   return 0;
 }
 
-/// Builds a `.tylogreview` from a shared space's `mine/reviews/` notes.
+/// Builds a `.anthorumreview` from a shared space's `mine/reviews/` notes.
 Future<int> _reviewBuild(List<String> args) async {
   if (args.length != 4) {
     throw _UsageException(
-      'review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>',
+      'review-build <space-dir> <out.anthorumreview> <reviewer name> <reviewer-id>',
     );
   }
   final ReviewPackage package;
@@ -1927,11 +1927,11 @@ Future<int> _reviewBuild(List<String> args) async {
   return 0;
 }
 
-/// Builds a `.tylogsync` of a member's edits in a group space (GW.1).
+/// Builds a `.anthorumsync` of a member's edits in a group space (GW.1).
 Future<int> _groupSyncBuild(List<String> args) async {
   if (args.length != 3) {
     throw _UsageException(
-      'group-sync-build <space-dir> <member-id> <out.tylogsync>',
+      'group-sync-build <space-dir> <member-id> <out.anthorumsync>',
     );
   }
   try {
@@ -1949,11 +1949,11 @@ Future<int> _groupSyncBuild(List<String> args) async {
   }
 }
 
-/// Applies a `.tylogsync` to a group space: new changes once, keep-both copies
+/// Applies a `.anthorumsync` to a group space: new changes once, keep-both copies
 /// where both sides edited.
 Future<int> _groupSyncOpen(List<String> args) async {
   if (args.length != 2) {
-    throw _UsageException('group-sync-open <file.tylogsync> <space-dir>');
+    throw _UsageException('group-sync-open <file.anthorumsync> <space-dir>');
   }
   try {
     final result = await applyGroupBundle(
@@ -1978,10 +1978,10 @@ Future<int> _groupSyncOpen(List<String> args) async {
   }
 }
 
-/// Installs a `.tylogreview` into the owner's vault under `notes/reviews/from-…/`.
+/// Installs a `.anthorumreview` into the owner's vault under `notes/reviews/from-…/`.
 Future<int> _reviewOpen(List<String> args) async {
   if (args.length != 2) {
-    throw _UsageException('review-open <file.tylogreview> <vault>');
+    throw _UsageException('review-open <file.anthorumreview> <vault>');
   }
   final storage = LocalVaultStorage(Directory(args[1]).absolute);
   try {
@@ -2005,7 +2005,7 @@ Future<int> _reviewOpen(List<String> args) async {
   }
 }
 
-/// Checks a `.tylogpack` against docs/modules/PACK-SPEC.md: manifest, hashes,
+/// Checks a `.anthorumpack` against docs/modules/PACK-SPEC.md: manifest, hashes,
 /// paths, and that notes import nothing but the tylog helper (the in-app
 /// compile has no other files).
 Future<int> _packValidate(List<String> args) async {
@@ -3618,7 +3618,7 @@ class _UsageException implements Exception {
 }
 
 const _packageHint =
-    'Notes use the tylog Typst helper, vendored in _system/ so the vault '
+    'Notes use the anthorum Typst helper, vendored in _system/ so the vault '
     'compiles offline. Outside a vault: '
     '#import "@preview/anthorum:0.4.0" as anthorum '
     '(https://typst.app/universe/package/anthorum)';
