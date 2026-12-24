@@ -3938,15 +3938,10 @@ void main() {
       );
       await tester.tap(find.byTooltip('Add parent'));
       await tester.pumpAndSettle();
-      // The create row is last, after every existing page.
-      await tester.scrollUntilVisible(
-        find.text('New person or place'),
-        100,
-        scrollable: find.byType(Scrollable).last,
-      );
+      expect(find.text('New person or place'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('University'),
-        -100,
+        100,
         scrollable: find.byType(Scrollable).last,
       );
       await tester.tap(find.text('University').last);

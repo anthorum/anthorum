@@ -1438,7 +1438,7 @@
     }
   },
   "baseline": {
-    "covered": 180,
+    "covered": 182,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1621,7 +1621,7 @@
       "library_link_dialog": "e1812cddbbe27f2c0762aeedc9a0054ea8aaab90674ff68a1e8229248142ea96",
       "library_task_dialog": "66b12502a39d64a926bec15326a015344393319732443418cde7bde8f136892b",
       "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
-      "note_page_menu": "1558a900e84bc08666b3503142e9a5815d239ff1f97bdd7c7e981723176bfc3a",
+      "note_page_menu": "30c3fa279552385d582790117bd24ac19f55686396aae7ff1bc27ddde5b48dad",
       "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
       "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07"
     }

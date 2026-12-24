@@ -5,7 +5,7 @@
  "source": "lib/app_mobile/home_panes.dart (star and page menu) + lib/app_mobile.dart _pageActions",
  "slot": 141,
  "top": [
-  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "offline_pin", "star_border", "more_vert"]}
+  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "offline_pin", "more_vert"]}
  ],
  "body": [
   {
@@ -45,6 +45,13 @@
       "c": [
        {"t": "icon", "v": "ios_share", "size": "base", "color": "onSurfaceVariant"},
        {"t": "text", "v": "Share as PDF", "style": "labelLarge", "color": "onSurface", "w": "fill"}
+      ]
+     },
+     {
+      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
+      "c": [
+       {"t": "icon", "v": "star_border", "size": "base", "color": "onSurfaceVariant"},
+       {"t": "text", "v": "Add to favorites", "style": "labelLarge", "color": "onSurface", "w": "fill"}
       ]
      },
      {
