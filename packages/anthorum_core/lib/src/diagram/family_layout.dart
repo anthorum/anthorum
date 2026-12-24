@@ -683,6 +683,11 @@ const familyColumnCardGap = 24.0;
 /// Years between the ticks of a year ruler.
 const familyYearTick = 10;
 
+/// Board units per year on a tree drawn by birth year.
+double familyYearSpacing(FamilyDirection direction) => direction == FamilyDirection.right
+    ? (familyCardWidth + familyColumnGap) / 25
+    : (familyCardHeight + familyRowGap) / 25;
+
 /// A classic family tree as a free board: person cards in generations,
 /// partners side by side joined by a line, and from each couple a line to a
 /// bar beside their children, with a line to each child. Connectors only run
@@ -730,7 +735,7 @@ Board familyBoard(
   if (bornYears != null && ids.isNotEmpty) {
     // The year at main position 32; then a tick every [familyYearTick] years.
     final first = _placeByYear(ids, unions, generation, cross, main, bornYears, mainSize, crossSize, mainGap);
-    final perYear = (mainSize + mainGap) / 25;
+    final perYear = familyYearSpacing(direction);
     final last = first + (main.values.reduce((a, b) => a > b ? a : b) + mainSize - 32) / perYear;
     final top = cross.values.reduce((a, b) => a < b ? a : b) - (right ? 40 : 96);
     for (var y = (first / familyYearTick).ceil() * familyYearTick; y <= last; y += familyYearTick) {
@@ -744,7 +749,7 @@ Board familyBoard(
           y: yy.roundToDouble(),
           w: right ? 48 : 64,
           h: 24,
-          extra: const {'role': 'year'},
+          extra: {'role': 'year', 'axis': right ? 'x' : 'y'},
         ),
       );
     }

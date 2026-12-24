@@ -147,6 +147,8 @@ extension _HomePanes on _HomeScreenState {
           deviceId: vaultRegistry?.deviceId ?? 'unknown',
           imageResolver: _readAsset,
           onAddPicture: _addPersonPicture,
+          prefs: vaultRegistry?.shelfPrefs ?? const {},
+          onPrefs: _keepShelfPrefs,
           onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
           onOpenRepoFiles: _openTaskFiles,
           vault: v,
@@ -1071,6 +1073,8 @@ extension _HomePanes on _HomeScreenState {
                     onOpenPath: (board, path) =>
                         unawaited(_openFromBoard(board, path)),
                     onAddPicture: _addPersonPicture,
+                    prefs: () => vaultRegistry?.shelfPrefs ?? const {},
+                    onPrefs: _keepShelfPrefs,
                   ),
             onAddPicture: headerLock == null
                 ? () => _addPersonPicture(currentNote)
@@ -1210,6 +1214,8 @@ extension _HomePanes on _HomeScreenState {
                         onOpenRepoFiles: _openTaskFiles,
                         imageResolver: _readAsset,
                         onAddPicture: _addPersonPicture,
+                        prefs: vaultRegistry?.shelfPrefs ?? const {},
+                        onPrefs: _keepShelfPrefs,
                         deviceId: vaultRegistry?.deviceId ?? 'unknown',
                         githubClient: workspace.githubClient,
                         onOpenUrl: _openUrl,

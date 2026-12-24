@@ -44,6 +44,8 @@ class FamilyTreeHost {
     this.onOpenBoard,
     this.onOpenPath,
     this.onAddPicture,
+    this.prefs,
+    this.onPrefs,
   });
   final VaultStorage storage;
   final VaultIndex index;
@@ -58,6 +60,10 @@ class FamilyTreeHost {
   /// Asks for a picture of the person and writes it on their page; gives its
   /// path, or null when there is none.
   final Future<String?> Function(NoteRef person)? onAddPicture;
+
+  /// See [Whiteboard.prefs]; read when the board opens.
+  final Map<String, String> Function()? prefs;
+  final ValueChanged<Map<String, String>>? onPrefs;
 }
 
 /// What a family tree shows, whatever its cards' places: its people and the
@@ -386,6 +392,8 @@ class _EntityHeaderState extends State<EntityHeader> {
                   ? null
                   : (path) => host.onOpenPath!(board, path),
               onAddPicture: host.onAddPicture,
+              prefs: host.prefs?.call() ?? const {},
+              onPrefs: host.onPrefs,
             ),
           ),
         );

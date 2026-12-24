@@ -25,8 +25,10 @@ import 'constants.dart';
 import 'dialogs.dart';
 import 'edge_bar.dart';
 import 'entity_tree.dart';
+import 'family_marks.dart';
 import 'family_table.dart';
 import 'family_tree_view.dart';
+import 'family_year_ruler.dart';
 import 'note_picker_sheet.dart';
 import 'app_icons.dart';
 import 'snack.dart';
@@ -558,7 +560,14 @@ class Whiteboard extends StatefulWidget {
     this.printCompile,
     this.printFiles,
     this.onAddPicture,
+    this.prefs = const {},
+    this.onPrefs,
   });
+
+  /// Per-device view settings (the vault registry's), and where to keep the
+  /// ones changed here.
+  final Map<String, String> prefs;
+  final ValueChanged<Map<String, String>>? onPrefs;
 
   /// Asks for a picture of a family tree's person and writes it on their page;
   /// gives its path, or null when there is none.
@@ -620,6 +629,32 @@ class _WhiteboardState extends State<Whiteboard> {
   FamilyView familyView = const FamilyView();
   late Board familyDefault = board;
   final familyBack = <String?>[];
+
+  static const _hiddenCardParts = 'family.cards.hidden';
+
+  /// What the tree's cards show; kept per device.
+  late Set<FamilyCardPart> familyCards = () {
+    final hidden = (widget.prefs[_hiddenCardParts] ?? '').split(',');
+    return {
+      for (final part in FamilyCardPart.values)
+        if (!hidden.contains(part.name)) part,
+    };
+  }();
+
+  void setFamilyCards(Set<FamilyCardPart> parts) {
+    setState(() => familyCards = parts);
+    widget.onPrefs?.call({
+      _hiddenCardParts: [
+        for (final part in FamilyCardPart.values)
+          if (!parts.contains(part)) part.name,
+      ].join(','),
+    });
+  }
+
+  /// [board] with what a family tree's cards and lines say; never saved.
+  Board get shownBoard => family == null
+      ? board
+      : familyDecorated(board, family!, parts: familyCards);
 
   void setFamilyView(FamilyView next, {bool remember = true}) {
     final data = family;
@@ -809,6 +844,8 @@ class _WhiteboardState extends State<Whiteboard> {
         owner: focus ?? home,
         filter: familyView.filter,
         onChanged: (f) => setFamilyView(familyView.copyWith(filter: f)),
+        cards: familyCards,
+        onCards: setFamilyCards,
       ),
       onPath: () => showFamilyPath(
         context,
@@ -1167,7 +1204,7 @@ class _WhiteboardState extends State<Whiteboard> {
         for (final n in widget.index?.notes ?? <NoteRef>[]) n.id: n.title,
       };
       final pdf = await boardPdfBytes(
-        board,
+        shownBoard,
         files:
             await (widget.printFiles ??
                 () async => (await AnthorumAssets.load()).managedVaultFiles)(),
@@ -1752,15 +1789,15 @@ class _WhiteboardState extends State<Whiteboard> {
 
   /// A family tree card: the name (up to two lines) and one plain line of
   /// the person's page, next to their picture when there is one.
-  Widget _personCard(NoteRef note) {
+  Widget _personCard(NoteRef note, BoardCard card) {
     final picture = _pictureOf(note);
-    if (picture == null) return _personText(note);
+    if (picture == null) return _personText(note, card);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _personPicture(note.id, picture),
         const SizedBox(width: kSpace8),
-        Expanded(child: _personText(note)),
+        Expanded(child: _personText(note, card)),
       ],
     );
   }
@@ -1792,18 +1829,75 @@ class _WhiteboardState extends State<Whiteboard> {
         },
       );
 
-  Widget _personText(NoteRef note) {
+  Widget _personText(NoteRef note, BoardCard card) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    final titleStyle = text.titleSmall?.copyWith(color: colors.onSurface);
+    final smallStyle = text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    final lines = (card.extra['lines'] as List?)?.cast<String>() ?? const [];
+    final sex = card.extra['sex'] as String?;
+    Widget title(int maxLines) {
+      final name = Text(
+        note.title,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: titleStyle,
+      );
+      if (sex == null) return name;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: kSpace4, right: kSpace4),
+            child: FamilySexMark(sex, key: ValueKey('family-sex-${card.id}')),
+          ),
+          Flexible(child: name),
+        ],
+      );
+    }
+
+    // A birth line or dates take the note line's place. The card keeps its
+    // size: the name gets its second line only when there is room, and what
+    // does not fit at large text sizes is left out.
+    if (lines.isNotEmpty) {
+      return LayoutBuilder(
+        builder: (context, box) {
+          double height(TextStyle? style) => (TextPainter(
+            text: TextSpan(
+              text: 'Ag',
+              style: DefaultTextStyle.of(context).style.merge(style),
+            ),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout()).height;
+          final head = height(titleStyle), small = height(smallStyle);
+          final two = 2 * head + lines.length * small <= box.maxHeight;
+          final room = ((box.maxHeight - head * (two ? 2 : 1)) / small).floor();
+          return OverflowBox(
+            alignment: Alignment.topLeft,
+            maxHeight: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                title(two ? 2 : 1),
+                for (final line in lines.take(math.max(0, room)))
+                  Text(
+                    line,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: smallStyle,
+                  ),
+              ],
+            ),
+          );
+        },
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          note.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: text.titleSmall?.copyWith(color: colors.onSurface),
-        ),
+        title(2),
         // Large text sizes: the line gives way, never the name.
         Flexible(
           child: FutureBuilder<String>(
@@ -1823,9 +1917,7 @@ class _WhiteboardState extends State<Whiteboard> {
                       line,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: smallStyle,
                     );
             },
           ),
@@ -1926,7 +2018,7 @@ class _WhiteboardState extends State<Whiteboard> {
     }
     if (card.type == 'person') {
       final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
-      if (note != null) return _personCard(note);
+      if (note != null) return _personCard(note, card);
     }
     if (card.type == 'note' || card.type == 'entity' || card.type == 'person') {
       final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
@@ -2215,7 +2307,8 @@ class _WhiteboardState extends State<Whiteboard> {
     },
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final displayBoard = board;
+        final displayBoard = shownBoard;
+        final years = familyView.years ? FamilyYearAxis.of(board) : null;
         size = Size(constraints.maxWidth, constraints.maxHeight);
         final a = transform.toScene(Offset.zero),
             b = transform.toScene(Offset(size.width, size.height));
@@ -2256,7 +2349,7 @@ class _WhiteboardState extends State<Whiteboard> {
                           .overlaps(view)),
             )
             .toList();
-        return InteractiveViewer(
+        final viewer = InteractiveViewer(
           key: viewerKey,
           transformationController: transform,
           constrained: false,
@@ -2354,6 +2447,21 @@ class _WhiteboardState extends State<Whiteboard> {
                       ),
                     ),
                   ),
+                if (years != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        key: const Key('family-year-lines'),
+                        painter: FamilyYearLines(
+                          years,
+                          transform.value.getMaxScaleOnAxis(),
+                          view,
+                          origin,
+                          Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(
@@ -2375,23 +2483,6 @@ class _WhiteboardState extends State<Whiteboard> {
                   if (rects[edge.from] case final from?)
                     if (rects[edge.to] case final to?)
                       edgeHitTarget(edge, from, to),
-                // Year ruler of a family tree: a plain label.
-                for (final card in visible.where(
-                  (c) => c.extra['role'] == 'year',
-                ))
-                  Positioned(
-                    left: card.x.toDouble() + origin,
-                    top: card.y.toDouble() + origin,
-                    width: card.w.toDouble(),
-                    height: card.h.toDouble(),
-                    child: Text(
-                      card.text ?? '',
-                      key: ValueKey('board-year-${card.text}'),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
                 // Connector corners ('point' cards) draw nothing.
                 for (final card in visible.where(
                   (c) => c.type != 'point' && c.extra['role'] != 'year',
@@ -2442,7 +2533,9 @@ class _WhiteboardState extends State<Whiteboard> {
                         child: Opacity(
                           // Faded by a family tree filter or path (FV.2).
                           opacity: card.extra['faded'] == true ? 0.3 : 1,
-                          child: Card(
+                          child: _bracketed(
+                            card,
+                            Card(
                             color: selected == card.id
                                 ? Theme.of(
                                     context,
@@ -2536,6 +2629,7 @@ class _WhiteboardState extends State<Whiteboard> {
                               ],
                             ),
                           ),
+                          ),
                         ),
                       ),
                     ),
@@ -2544,9 +2638,33 @@ class _WhiteboardState extends State<Whiteboard> {
             ),
           ),
         );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            viewer,
+            // The years stay on screen (on paper they are on the board).
+            if (years != null)
+              FamilyYearRuler(
+                axis: years,
+                transform: transform,
+                origin: origin,
+              ),
+          ],
+        );
       },
     ),
   );
+
+  Widget _bracketed(BoardCard card, Widget child) =>
+      card.extra['adopted'] == true
+      ? CustomPaint(
+          key: ValueKey('family-adopted-${card.id}'),
+          foregroundPainter: FamilyBracketsPainter(
+            Theme.of(context).colorScheme.tertiary,
+          ),
+          child: child,
+        )
+      : child;
 }
 
 class _EdgePainter extends CustomPainter {
@@ -2605,7 +2723,43 @@ class _EdgePainter extends CustomPainter {
           surface: colors.surface,
         );
       }
-      if (edge.label.isNotEmpty) {
+      final sign = edge.extra['sign'] as String?;
+      if (sign != null) {
+        final (mx, my) = routeMidpoint(route, at: edgeLabelAt(edge));
+        final mid = Offset(mx, my) + o;
+        final text = TextPainter(
+          text: TextSpan(
+            text: edge.label,
+            style: labelStyle?.copyWith(color: colors.onSurface),
+          ),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout();
+        final rings = familySignSize(sign);
+        // On a level line the years stand under the sign, else beside it.
+        final level = (tip.dx - tail.dx).abs() >= (tip.dy - tail.dy).abs();
+        final gap = edge.label.isEmpty ? 0.0 : kSpace4;
+        final at = level ? mid : mid.translate(-(gap + text.width) / 2, 0);
+        final words = level
+            ? Offset(mid.dx - text.width / 2, mid.dy + rings.height / 2 + 1)
+            : Offset(at.dx + rings.width / 2 + gap, mid.dy - text.height / 2);
+        labels.add(() {
+          final fill = Paint()..color = colors.surface;
+          canvas.drawRect(
+            Rect.fromCenter(
+              center: at,
+              width: rings.width + 4,
+              height: rings.height,
+            ),
+            fill,
+          );
+          paintFamilySign(canvas, at, sign, colors.onSurfaceVariant);
+          if (edge.label.isNotEmpty) {
+            canvas.drawRect(words & text.size, fill);
+            text.paint(canvas, words);
+          }
+        });
+      } else if (edge.label.isNotEmpty) {
         final text = TextPainter(
           text: TextSpan(
             text: edge.label,

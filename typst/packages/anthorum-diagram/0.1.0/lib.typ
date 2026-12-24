@@ -34,6 +34,13 @@
     height: (b.y1 - b.y0) * 1pt,
     move(dx: -b.x0 * 1pt, dy: -b.y0 * 1pt, [
       #for f in frames { draw-frame(f) }
+      #for g in data.at("guides", default: ()) {
+        place(top + left, line(
+          start: (g.x1 * 1pt, g.y1 * 1pt),
+          end: (g.x2 * 1pt, g.y2 * 1pt),
+          stroke: (paint: rgb("#bbbbbb"), thickness: if g.strong { 1.5pt } else { 0.6pt }, dash: "dotted"),
+        ))
+      }
       #for e in edges { draw-edge(e, by-id) }
       #for n in nodes { draw-node(n) }
     ]),
