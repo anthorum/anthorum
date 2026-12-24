@@ -54,6 +54,11 @@ bool sameIndexContents(VaultIndex previous, VaultIndex index) {
       });
 }
 
+/// How often the app, which runs pass after pass, saves the index and the
+/// shared copy of it. Everyone else saves at once.
+const appIndexSaveEvery = Duration(minutes: 5);
+const appDonorSaveEvery = Duration(minutes: 15);
+
 /// Everything a vault needs done after its files change, in one place.
 ///
 /// Four processes write this vault — the UI isolate, the worker isolate, the
@@ -83,7 +88,8 @@ class MaintenanceProgress extends VaultMaintenanceEvent {
   final int total;
 }
 
-/// The scan's result, emitted as soon as the index is on disk and donated.
+/// The scan's result, emitted once the index is saved and donated, or queued for
+/// a later save ([VaultMaintenance.indexSaveEvery]).
 class MaintenanceIndexed extends VaultMaintenanceEvent {
   const MaintenanceIndexed(
     this.index, {
@@ -128,8 +134,19 @@ class MaintenanceSwept extends VaultMaintenanceEvent {
 /// Holds the caches that make a repeat pass cheap, so it is created once per
 /// process and reused — not per call.
 class VaultMaintenance {
-  VaultMaintenance(this.storage, {bool? publishDonor})
-    : publishDonor = publishDonor ?? !(Platform.isAndroid || Platform.isIOS);
+  VaultMaintenance(
+    this.storage, {
+    bool? publishDonor,
+    this.indexSaveEvery = Duration.zero,
+    this.donorSaveEvery = Duration.zero,
+  }) : publishDonor = publishDonor ?? !(Platform.isAndroid || Platform.isIOS);
+
+  /// The shortest time between two saves of the index by passes that are not
+  /// forced; zero saves in every pass that changed it. [flushIndex] saves now.
+  final Duration indexSaveEvery;
+
+  /// The same for this device's shared copy in `_system/index/`.
+  final Duration donorSaveEvery;
 
   final bool publishDonor;
   int parsedNotes = 0;
@@ -139,14 +156,28 @@ class VaultMaintenance {
 
   late final IndexDonorStore donors = IndexDonorStore(storage);
 
-  /// The index this instance built last: byte-equivalent to what is on disk, so
-  /// the next pass never re-reads and re-decodes it.
+  /// The index this instance built last, saved or waiting in [_unsavedIndex],
+  /// so the next pass never re-reads and re-decodes it.
   VaultIndex? _lastBuiltIndex;
   bool _indexPublishHeld = false;
 
   /// sha256 of the last index bytes written, so a pass that re-derives
   /// identical bytes skips the multi-megabyte rewrite.
   String? _lastIndexDigest;
+
+  VaultIndex? _unsavedIndex;
+  DateTime? _lastIndexSave;
+
+  /// Dirty markers of writes [_lastBuiltIndex] holds. They are deleted only
+  /// once it is on disk: a process killed before that reads them again.
+  final Set<String> _coveredMarkers = {};
+
+  ({String deviceId, VaultIndex index, VaultIndex? previous})? _unsharedDonor;
+  VaultIndex? _sharedIndex;
+  DateTime? _lastDonorSave;
+
+  Timer? _saveTimer;
+  Future<void> _saving = Future.value();
 
   /// The search index this instance built last, so a warm pass skips the
   /// gzip-decode/jsonDecode round trip through disk.
@@ -161,6 +192,9 @@ class VaultMaintenance {
   /// Each note's claims between scans (graph format GF.3c): a save resolves
   /// only the links of the notes it changed.
   final NoteClaimsCache claimsCache = NoteClaimsCache();
+
+  /// The scan's support files, so a repeat pass reads only the changed ones.
+  final SupportFilesCache supportFiles = SupportFilesCache();
 
   Future<PkmsSearchIndex> loadSearch() async {
     if (_lastSearch != null) return _lastSearch!;
@@ -304,7 +338,10 @@ class VaultMaintenance {
     final dirtyMarkers = <String, String>{};
     final committedMarkers = <String>[];
     for (final entry in entries) {
-      if (!entry.isDirectory && entry.path.startsWith('$indexDirtyPath/')) {
+      if (!entry.isDirectory &&
+          entry.path.startsWith('$indexDirtyPath/') &&
+          // Already in the last built index, only not saved yet.
+          !_coveredMarkers.contains(entry.path)) {
         String markerText;
         try {
           markerText = await storage.readText(entry.path);
@@ -375,6 +412,7 @@ class VaultMaintenance {
       },
       force: force,
       claimsCache: claimsCache,
+      supportFiles: supportFiles,
       stale: stale,
       onProgress: onProgress,
       isCancelled: isCancelled,
@@ -421,31 +459,21 @@ class VaultMaintenance {
     stage.reset();
     stageMillis['encode-index'] = 0;
     stageMillis['write-index'] = 0;
-    if (!unchanged && !_indexPublishHeld) {
-      final encoded = encodeVaultIndexBytes(index);
-      final digest = sha256.convert(encoded).toString();
-      stageMillis['encode-index'] = stage.elapsedMilliseconds;
-      stage.reset();
-      if (digest != _lastIndexDigest ||
-          !await storage.exists(AnthorumVaultPaths.index)) {
-        await storage.writeBytes(AnthorumVaultPaths.index, encoded);
-        _lastIndexDigest = digest;
-      }
-      stageMillis['write-index'] = stage.elapsedMilliseconds;
-    }
-    stage.reset();
-    if (!_indexPublishHeld) {
-      for (final marker in committedMarkers) {
-        try {
-          await storage.delete(marker);
-        } catch (_) {
-          if (await storage.exists(marker)) rethrow;
-        }
-      }
-    }
-    stageMillis['delete-markers'] = stage.elapsedMilliseconds;
-    stage.reset();
+    // Before any save: the next pass must compare with this index even if
+    // writing it fails, because its markers are not read again.
     _lastBuiltIndex = index;
+    if (!_indexPublishHeld) {
+      if (!unchanged) _unsavedIndex = index;
+      _coveredMarkers.addAll(committedMarkers);
+    }
+    await _saveIndex(
+      now:
+          force ||
+          _due(_lastIndexSave, indexSaveEvery) ||
+          !await storage.exists(AnthorumVaultPaths.index),
+      timings: stageMillis,
+    );
+    stage.reset();
     // A syntax-only index holds 'deferred' source parses: peers must not adopt
     // them, so the donor waits for the next full scan.
     if (!_indexPublishHeld &&
@@ -453,9 +481,15 @@ class VaultMaintenance {
         publishDonor &&
         deviceId != null &&
         deviceId.isNotEmpty) {
-      await donors.publish(deviceId, index, previous: ownPrevious);
+      _unsharedDonor = (
+        deviceId: deviceId,
+        index: index,
+        previous: ownPrevious,
+      );
+      if (force || _due(_lastDonorSave, donorSaveEvery)) await _saveDonor();
     }
     stageMillis['donor-publish'] = stage.elapsedMilliseconds;
+    _scheduleSave();
     donors.lastReuse = DonorReuse(
       notes: reusedNotes,
       tasks: reusedTasks,
@@ -464,6 +498,105 @@ class VaultMaintenance {
     );
     durationMs = timer.elapsedMilliseconds;
     return index;
+  }
+
+  static bool _due(DateTime? last, Duration every) =>
+      last == null || DateTime.now().difference(last) >= every;
+
+  /// Saves whatever a pass left for later: on closing the vault or leaving
+  /// the app.
+  Future<void> flushIndex() async {
+    _saveTimer?.cancel();
+    try {
+      await _saveIndex(now: true);
+      await _saveDonor();
+    } finally {
+      _scheduleSave();
+    }
+  }
+
+  /// One save at a time: a timer or a flush can arrive during a pass.
+  Future<void> _serialized(Future<void> Function() save) {
+    final run = _saving.then((_) => save());
+    _saving = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  /// Writes the unsaved index when [now], then deletes the markers it covers.
+  /// With nothing unsaved the markers go at once.
+  Future<void> _saveIndex({required bool now, Map<String, int>? timings}) =>
+      _serialized(() async {
+        final index = _unsavedIndex;
+        if (index != null && !now) return;
+        final markers = _coveredMarkers.toList();
+        final timer = Stopwatch()..start();
+        if (index != null) {
+          final encoded = encodeVaultIndexBytes(index);
+          final digest = sha256.convert(encoded).toString();
+          timings?['encode-index'] = timer.elapsedMilliseconds;
+          timer.reset();
+          if (digest != _lastIndexDigest ||
+              !await storage.exists(AnthorumVaultPaths.index)) {
+            await storage.writeBytes(AnthorumVaultPaths.index, encoded);
+            _lastIndexDigest = digest;
+          }
+          _lastIndexSave = DateTime.now();
+          if (identical(index, _unsavedIndex)) _unsavedIndex = null;
+          timings?['write-index'] = timer.elapsedMilliseconds;
+        }
+        timer.reset();
+        for (final marker in markers) {
+          try {
+            await storage.delete(marker);
+          } catch (_) {
+            if (await storage.exists(marker)) rethrow;
+          }
+          _coveredMarkers.remove(marker);
+        }
+        timings?['delete-markers'] = timer.elapsedMilliseconds;
+      });
+
+  Future<void> _saveDonor() => _serialized(() async {
+    final donor = _unsharedDonor;
+    if (donor == null) return;
+    await donors.publish(
+      donor.deviceId,
+      donor.index,
+      previous: _sharedIndex ?? donor.previous,
+    );
+    _lastDonorSave = DateTime.now();
+    // A failed publish stays queued.
+    if (donors.lastPublishError != null) return;
+    _sharedIndex = donor.index;
+    if (identical(donor.index, _unsharedDonor?.index)) _unsharedDonor = null;
+  });
+
+  /// Saves what is left when its time comes, though no further pass runs.
+  void _scheduleSave() {
+    _saveTimer?.cancel();
+    final waits = [
+      if (_unsavedIndex != null && indexSaveEvery > Duration.zero)
+        (_lastIndexSave, indexSaveEvery),
+      if (_unsharedDonor != null && donorSaveEvery > Duration.zero)
+        (_lastDonorSave, donorSaveEvery),
+    ];
+    Duration? soonest;
+    for (final (last, every) in waits) {
+      var wait = last == null ? every : every - DateTime.now().difference(last);
+      // Overdue means the last try failed: wait a full turn, not a busy loop.
+      if (wait <= Duration.zero) wait = every;
+      if (soonest == null || wait < soonest) soonest = wait;
+    }
+    if (soonest == null) return;
+    _saveTimer = Timer(soonest, () async {
+      try {
+        if (_due(_lastIndexSave, indexSaveEvery)) await _saveIndex(now: true);
+        if (_due(_lastDonorSave, donorSaveEvery)) await _saveDonor();
+      } catch (_) {
+        // Still queued: the next pass, flush or turn retries.
+      }
+      _scheduleSave();
+    });
   }
 
   /// The whole routine: index, validate, search, sweep.

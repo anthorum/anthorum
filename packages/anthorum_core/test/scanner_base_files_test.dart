@@ -44,6 +44,18 @@ class _PlainInspector implements TypstInspector {
   }
 }
 
+class _CountingStorage extends LocalVaultStorage {
+  _CountingStorage(super.root);
+
+  final reads = <String>[];
+
+  @override
+  Future<Uint8List> readBytes(String path) {
+    reads.add(path);
+    return super.readBytes(path);
+  }
+}
+
 String _note(String id) =>
     '#show: tylog.note.with(\n'
     '  id: "$id",\n'
@@ -189,6 +201,51 @@ void main() {
       '${root.path}/t.typ',
     ]);
     expect(result.exitCode, 0, reason: '${result.stderr}');
+  });
+
+  test('support files are read and sent again only when they change', () async {
+    final counting = _CountingStorage(root);
+    final inspector = _BaseAwareInspector();
+    final cache = SupportFilesCache();
+    var edit = 0;
+    // Changes one note, so the scan needs the support files.
+    Future<List<String>> scan([TypstInspector? other]) async {
+      await storage.writeText('notes/a.typ', '${_note('a')}${'x' * ++edit}');
+      counting.reads.clear();
+      await scanVaultStorage(
+        counting,
+        inspector: other ?? inspector,
+        supportFiles: cache,
+      );
+      return [
+        for (final path in counting.reads)
+          if (path.startsWith('assets/')) path,
+      ];
+    }
+
+    expect(await scan(), ['assets/data.csv']);
+    expect(inspector.baseCalls, hasLength(1));
+
+    expect(await scan(), isEmpty);
+    expect(inspector.baseCalls, hasLength(1));
+
+    await storage.writeText('assets/new.csv', 'new');
+    expect(await scan(), ['assets/new.csv']);
+    expect(inspector.baseCalls, hasLength(2));
+
+    await storage.writeText('assets/data.csv', 'changed');
+    expect(await scan(), ['assets/data.csv']);
+    expect(inspector.baseCalls, hasLength(3));
+
+    await storage.delete('assets/new.csv');
+    expect(await scan(), isEmpty);
+    expect(inspector.baseCalls, hasLength(4));
+    expect(inspector.baseCalls.last.keys, isNot(contains('assets/new.csv')));
+
+    // A new engine holds nothing yet: sent to it, without reading again.
+    final fresh = _BaseAwareInspector();
+    expect(await scan(fresh), isEmpty);
+    expect(fresh.baseCalls.single.keys, contains('assets/data.csv'));
   });
 
   test('plain inspector still receives the full map per note', () async {

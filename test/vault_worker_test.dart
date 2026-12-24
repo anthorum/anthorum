@@ -111,6 +111,36 @@ void main() {
     expect(preview.tasks.single.id, 'task-0');
   });
 
+  test('the worker saves a waiting index on flush and on dispose', () async {
+    final seeded = await seed(1);
+    final worker = await VaultWorkerClient.spawn(entry: seeded.entry);
+    addTearDown(worker.dispose);
+    final vault = Vault(seeded.root);
+    Future<void> pass(String title) async {
+      await vault.saveNote(
+        'notes/Note0.typ',
+        '#import "/_system/tylog.typ" as tylog\n'
+            '#show: tylog.note.with(id: "note-0", title: "$title")\n',
+      );
+      await worker
+          .run(const RebuildIndexCommand(stale: {'notes/Note0.typ'}))
+          .toList();
+    }
+
+    Future<String?> saved() async =>
+        (await vault.loadIndex())?.notesByPath['notes/Note0.typ']?.title;
+
+    await pass('First');
+    await pass('Second');
+    expect(await saved(), 'First');
+    await worker.flushSearch();
+    expect(await saved(), 'Second');
+    await pass('Third');
+    expect(await saved(), 'Second');
+    await worker.dispose();
+    expect(await saved(), 'Third');
+  });
+
   test('a rebuild round-trips through the worker isolate', () async {
     final vault = await seed(4);
     final worker = await VaultWorkerClient.spawn(entry: vault.entry);
