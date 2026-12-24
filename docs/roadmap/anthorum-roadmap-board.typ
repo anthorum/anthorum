@@ -425,7 +425,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "19"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "18"),
 )
 
 #tylog.task(
