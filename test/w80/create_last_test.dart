@@ -37,45 +37,46 @@ void main() {
   });
 
   for (final trigger in ['@', '[[']) {
-    testWidgets('$trigger: Enter takes a match that arrives after create rows', (
-      tester,
-    ) async {
-      final chosen = <MentionSuggestion>[];
-      final controller = AnthorumEditingController(
-        source: '',
-        onSourceChanged: (_) {},
-        onError: (e) => fail('$e'),
-        onProtectedTap: (_) {},
-      );
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AnthorumRichEditor(
-              controller: controller,
-              onInsert: () async {},
-              onMentionQuery: (query, _) async => [
-                if (query == 'Sam') _match,
-                _create(query, 'person'),
-                _create(query, 'note'),
-              ],
-              onSelectMention: (item) async => chosen.add(item),
+    testWidgets(
+      '$trigger: Enter takes a match that arrives after create rows',
+      (tester) async {
+        final chosen = <MentionSuggestion>[];
+        final controller = AnthorumEditingController(
+          source: '',
+          onSourceChanged: (_) {},
+          onError: (e) => fail('$e'),
+          onProtectedTap: (_) {},
+        );
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AnthorumRichEditor(
+                controller: controller,
+                onInsert: () async {},
+                onMentionQuery: (query, _) async => [
+                  if (query == 'Sam') _match,
+                  _create(query, 'person'),
+                  _create(query, 'note'),
+                ],
+                onSelectMention: (item) async => chosen.add(item),
+              ),
             ),
           ),
-        ),
-      );
-      final field = find.byKey(const Key('rich-journal-editor'));
-      await tester.tap(field);
-      for (final typed in ['Sa', 'Sam']) {
-        await tester.enterText(field, '$trigger$typed');
-        await tester.pump(const Duration(milliseconds: 200));
-        await tester.pump();
-      }
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(chosen.map((c) => c.title), ['Sam Reed']);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
+        );
+        final field = find.byKey(const Key('rich-journal-editor'));
+        await tester.tap(field);
+        for (final typed in ['Sa', 'Sam']) {
+          await tester.enterText(field, '$trigger$typed');
+          await tester.pump(const Duration(milliseconds: 200));
+          await tester.pump();
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(chosen.map((c) => c.title), ['Sam Reed']);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
   }
 
   Future<Object? Function()> openSheet(
@@ -88,11 +89,12 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () async => result = await showModalBottomSheet<Object>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => sheet,
-              ),
+              onPressed: () async =>
+                  result = await showModalBottomSheet<Object>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => sheet,
+                  ),
               child: const Text('open'),
             ),
           ),
@@ -129,6 +131,19 @@ void main() {
       );
     });
   }
+
+  testWidgets('picker: the create row is in view under a long list', (
+    tester,
+  ) async {
+    await openSheet(
+      tester,
+      NotePickerSheet(
+        notes: List.filled(60, _sam),
+        createLabel: 'New person or place',
+      ),
+    );
+    expect(find.text('New person or place').hitTestable(), findsOneWidget);
+  });
 
   testWidgets('picker: Enter takes the first existing match', (tester) async {
     final result = await openSheet(
