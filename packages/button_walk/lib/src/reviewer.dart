@@ -106,7 +106,7 @@ class OllamaReviewer implements Reviewer {
 }
 
 final _limit = RegExp(
-  r'(hit your|reached your|usage|session|weekly|rate)[ -]limit'
+  r'((hit|reached) your( [\w-]+)?|usage|session|weekly|rate)[ -]limit'
   r'|limit reached|too many requests',
   caseSensitive: false,
 );

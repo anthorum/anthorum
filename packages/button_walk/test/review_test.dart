@@ -204,6 +204,12 @@ void main() {
     );
   });
 
+  test("Claude's own words for its limit are understood", () {
+    const line =
+        '{"type": "result", "is_error": true, "result": "You\'ve hit your 5-hour limit"}';
+    expect(() => claudeAnswer(line), throwsA(isA<AtLimit>()));
+  });
+
   test('at the limit it stops and keeps what is done', () async {
     var left = 1;
     final reviewer = Pretend((_) {
