@@ -40,6 +40,11 @@ Map<String, Object?> diagramNode(
     'color': card.color,
     'frame': card.frame,
     'outline': ?cardShape(card),
+    if (card.type == 'person') ...{
+      'lines': ?card.extra['lines'],
+      'sex': ?card.extra['sex'],
+      'adopted': ?card.extra['adopted'],
+    },
   };
 }
 
@@ -65,12 +70,41 @@ Map<String, Object?> diagramEdge(
     'head': style.head,
     'tail': style.tail,
     'style': style.style,
+    'sign': ?edge.extra['sign'],
     if (via.isNotEmpty)
       'via': [
         for (final (x, y) in via) [x, y],
       ],
     if (edgeLabelAt(edge) != 0.5) 'label-at': edgeLabelAt(edge),
   };
+}
+
+/// A line across the board for every year card of a family tree drawn by
+/// birth year; every 50 years a stronger one.
+List<Map<String, Object?>> _yearGuides(Board board) {
+  final years = [
+    for (final c in board.cards)
+      if (c.extra['role'] == 'year') c,
+  ];
+  if (years.isEmpty) return const [];
+  final alongX = years.first.extra['axis'] == 'x';
+  var lo = double.infinity, hi = double.negativeInfinity;
+  for (final c in board.cards) {
+    final from = (alongX ? c.y : c.x).toDouble();
+    final to = from + (alongX ? c.h : c.w);
+    if (from < lo) lo = from;
+    if (to > hi) hi = to;
+  }
+  return [
+    for (final c in years)
+      {
+        'x1': alongX ? c.x : lo,
+        'y1': alongX ? lo : c.y,
+        'x2': alongX ? c.x : hi,
+        'y2': alongX ? hi : c.y,
+        'strong': (int.tryParse(c.text ?? '') ?? 1) % 50 == 0,
+      },
+  ];
 }
 
 Map<String, Object?> boardDiagramData(
@@ -81,6 +115,8 @@ Map<String, Object?> boardDiagramData(
   final cards = {for (final card in board.cards) card.id: card};
   return {
     'title': board.title,
+    if (_yearGuides(board) case final guides when guides.isNotEmpty)
+      'guides': guides,
     'nodes': [
       for (final card in board.cards)
         diagramNode(card, titleOf: titleOf, bodyOf: bodyOf),

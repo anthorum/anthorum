@@ -235,7 +235,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "6"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
 )
 
 #tylog.task(
@@ -605,6 +605,41 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.83",
   text: "Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a...",
   status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.8",
+  text: "A person's names over time",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.9",
+  text: "Cards show birth name, dates and the standard symbols, each can be hidden",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.10",
+  text: "Year lines through the tree",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.11",
+  text: "Life lines",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "FV.12",
+  text: "Frames, manual and a phone check of FV.8 to FV.11 on the real tree",
+  status: "todo",
   tags: ("g2",),
 )
 

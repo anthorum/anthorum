@@ -3575,6 +3575,14 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 - [x] FV.6 (P30) the whole tree opens too small to read, in the top third of the screen: open on Focus for the person instead. Done: opens focused on its own person at zoom 0.7 or more when the fitted tree would be smaller; a saved readable zoom is kept
 - [ ] `later` FV.7 (P30) the Surname filter lists words that are not surnames (Муж, Андрей, Анна, Галина)
 
+Owner, 2026-12-24: the tree has no birth name, no later names (marriage, second marriage, adoption), no standard symbols; wants year lines like a DAW ruler, dates on cards on or off, and the Gantt reused if possible. Research: [2026-12-24-family-names-and-time.md](../research/2026-12-24-family-names-and-time.md). Not in 0.49.0.
+
+- [x] `G2` FV.8 A person's names over time: page property `names`, each with a reason (birth, married, adopted, changed, also known as) and a year; `sex`; the year of an adoption in `adoptive_parents`; done-when: `familyOf` returns them and a shared tree hides them for living people like `born`; files: packages/anthorum_core/lib/src/diagram/family_notes.dart, packages/anthorum_core/lib/src/diagram/family_pack.dart, packages/anthorum_core/lib/src/share.dart
+- [x] `G2` FV.9 Cards show birth name, dates and the standard symbols, each can be hidden; an adopted person's card has brackets, a couple's line the married or divorced sign; done-when: three switches change the cards on screen and in print; files: lib/widgets/whiteboard.dart, lib/widgets/family_tree_view.dart
+- [x] `G2` FV.10 Year lines through the tree: dotted, across or down with the tree's direction, with a year ruler that stays on screen and thins out with the zoom; done-when: Years shows them in both directions; files: lib/widgets/whiteboard.dart, lib/widgets/family_year_ruler.dart
+- [x] `G2` FV.11 Life lines: the family as a Gantt, one bar per life whose name changes where the person's name changed, with marriages, divorces, births and adoptions at their exact years; done-when: the toolbar opens it, it follows focus and filters, a tap opens the person; files: lib/widgets/family_life_lines.dart, packages/anthorum_core/lib/src/diagram/family_life_lines.dart
+- [ ] `G2` FV.12 A phone check of FV.8 to FV.11 on the real tree (frames and manual are done); done-when: checked on the P30; files: docs/plans/2026-12-24-family-names-and-time.md
+
 ## News desk extension (2026-12-14)
 
 Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [docs/modules/workers/news-desk.md](../modules/workers/news-desk.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.

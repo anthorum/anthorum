@@ -13,6 +13,7 @@ class FamilyView {
   const FamilyView({
     this.direction = FamilyDirection.down,
     this.years = false,
+    this.lifeLines = false,
     this.focus,
     this.up = 3,
     this.down = 2,
@@ -26,6 +27,10 @@ class FamilyView {
 
   /// Places couples at their birth year (with a ruler).
   final bool years;
+
+  /// Shows a bar per life instead of the cards. The board stays as it is, so
+  /// this is no part of [isDefault].
+  final bool lifeLines;
 
   /// The person of the hourglass; null shows the whole tree.
   final String? focus;
@@ -52,6 +57,7 @@ class FamilyView {
   FamilyView copyWith({
     FamilyDirection? direction,
     bool? years,
+    bool? lifeLines,
     String? Function()? focus,
     int? up,
     int? down,
@@ -62,6 +68,7 @@ class FamilyView {
   }) => FamilyView(
     direction: direction ?? this.direction,
     years: years ?? this.years,
+    lifeLines: lifeLines ?? this.lifeLines,
     focus: focus == null ? this.focus : focus(),
     up: up ?? this.up,
     down: down ?? this.down,
@@ -79,10 +86,9 @@ int familyActiveFilters(FamilyFilter f) =>
     (f.showUnsure ? 0 : 1) +
     (f.fromYear != null || f.toYear != null ? 1 : 0);
 
-/// [saved] drawn again from [data] as [view] shows it, keeping its id, title
-/// and scope. [home] is the tree's own person (sides of the whole tree).
-Board familyViewBoard(
-  Board saved,
+/// The people [view] shows of [data], and those of them it fades. [home] is
+/// the tree's own person (sides of the whole tree).
+({FamilyTreeData shown, Set<String> faded}) familyShown(
   FamilyTreeData data,
   FamilyView view, {
   required String home,
@@ -100,6 +106,18 @@ Board familyViewBoard(
       for (final p in shown.people)
         if (!onPath.contains(p.id)) p.id,
   };
+  return (shown: shown, faded: faded);
+}
+
+/// [saved] drawn again from [data] as [view] shows it, keeping its id, title
+/// and scope. [home] is the tree's own person (sides of the whole tree).
+Board familyViewBoard(
+  Board saved,
+  FamilyTreeData data,
+  FamilyView view, {
+  required String home,
+}) {
+  final (:shown, :faded) = familyShown(data, view, home: home);
   final drawn = familyBoard(
     shown.people,
     titleOf: (id) => shown.titles[id] ?? id,
@@ -118,8 +136,8 @@ Board familyViewBoard(
   });
 }
 
-/// The family tree's one control row (Compact UI: no second row). Layout and
-/// Years are icon toggles; with a focus, the person's chip and the
+/// The family tree's one control row (Compact UI: no second row). Layout is one
+/// menu (direction, life lines, years); with a focus, the person's chip and the
 /// generation steppers; Home and Back once focus has moved; Filter pinned at
 /// the end.
 class FamilyToolbar extends StatelessWidget {
@@ -149,6 +167,64 @@ class FamilyToolbar extends StatelessWidget {
   /// Opens the tree's people as a table; [onClearTable] shows everyone again.
   final VoidCallback onTable, onClearTable;
   final VoidCallback? onHome, onBack;
+
+  /// One button for how the tree is laid out: a phone has no room for three.
+  Widget _layoutMenu(bool right) {
+    CheckedPopupMenuItem<FamilyView> item(
+      String key,
+      String label,
+      bool checked,
+      FamilyView next, {
+      bool enabled = true,
+    }) => CheckedPopupMenuItem(
+      key: Key(key),
+      value: next,
+      checked: checked,
+      enabled: enabled,
+      child: Text(label),
+    );
+    final lines = view.lifeLines;
+    return PopupMenuButton<FamilyView>(
+      key: const Key('family-layout'),
+      tooltip: 'Layout',
+      icon: Icon(
+        lines
+            ? Icons.view_timeline_outlined
+            : right
+            ? Icons.east
+            : Icons.south,
+      ),
+      onSelected: onChanged,
+      itemBuilder: (_) => [
+        item(
+          'family-layout-down',
+          'Oldest at the top',
+          !lines && !right,
+          view.copyWith(direction: FamilyDirection.down, lifeLines: false),
+        ),
+        item(
+          'family-layout-right',
+          'Oldest on the left',
+          !lines && right,
+          view.copyWith(direction: FamilyDirection.right, lifeLines: false),
+        ),
+        item(
+          'family-life-lines',
+          'Life lines',
+          lines,
+          view.copyWith(lifeLines: true),
+        ),
+        const PopupMenuDivider(),
+        item(
+          'family-years',
+          'By birth year',
+          view.years,
+          view.copyWith(years: !view.years),
+          enabled: !lines,
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -203,26 +279,7 @@ class FamilyToolbar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: kSpace8),
               child: Row(
                 children: [
-                  IconButton(
-                    key: const Key('family-direction'),
-                    tooltip: right ? 'Oldest on the left' : 'Oldest at the top',
-                    onPressed: () => onChanged(
-                      view.copyWith(
-                        direction: right
-                            ? FamilyDirection.down
-                            : FamilyDirection.right,
-                      ),
-                    ),
-                    icon: Icon(right ? Icons.east : Icons.south),
-                  ),
-                  IconButton(
-                    key: const Key('family-years'),
-                    tooltip: 'Years',
-                    isSelected: view.years,
-                    onPressed: () =>
-                        onChanged(view.copyWith(years: !view.years)),
-                    icon: const Icon(Icons.calendar_month),
-                  ),
+                  _layoutMenu(right),
                   if (view.focus case final focus?) ...[
                     InputChip(
                       key: const Key('family-focus'),
@@ -329,6 +386,8 @@ Future<void> showFamilyFilters(
   required String owner,
   required FamilyFilter filter,
   required ValueChanged<FamilyFilter> onChanged,
+  required Set<FamilyCardPart> cards,
+  required ValueChanged<Set<FamilyCardPart>> onCards,
 }) => showAppSheet<void>(
   context,
   isScrollControlled: true,
@@ -337,6 +396,8 @@ Future<void> showFamilyFilters(
     owner: owner,
     filter: filter,
     onChanged: onChanged,
+    cards: cards,
+    onCards: onCards,
   ),
 );
 
@@ -347,9 +408,15 @@ class FamilyFilterSheet extends StatefulWidget {
     required this.owner,
     required this.filter,
     required this.onChanged,
+    required this.cards,
+    required this.onCards,
   });
 
   final FamilyTreeData data;
+
+  /// What the cards show: no filters, so no badge and Reset leaves them.
+  final Set<FamilyCardPart> cards;
+  final ValueChanged<Set<FamilyCardPart>> onCards;
 
   /// Whose sides the Side chips name.
   final String owner;
@@ -362,6 +429,7 @@ class FamilyFilterSheet extends StatefulWidget {
 
 class _FamilyFilterSheetState extends State<FamilyFilterSheet> {
   late FamilyFilter filter = widget.filter;
+  late Set<FamilyCardPart> cards = widget.cards;
   late final sides = familySides(widget.data, widget.owner);
   late final surnames = familySurnames(widget.data);
   late final years = familyBornYears(widget.data).values.toList()..sort();
@@ -468,6 +536,31 @@ class _FamilyFilterSheetState extends State<FamilyFilterSheet> {
             ),
           ),
         ],
+        section('On the cards'),
+        Wrap(
+          spacing: kSpace8,
+          runSpacing: kSpace8,
+          children: [
+            for (final (part, label) in const [
+              (FamilyCardPart.dates, 'Dates'),
+              (FamilyCardPart.birthName, 'Birth name'),
+              (FamilyCardPart.symbols, 'Symbols'),
+            ])
+              LibraryFilterChip(
+                key: ValueKey('family-cards-${part.name}'),
+                label: label,
+                selected: cards.contains(part),
+                onSelected: (on) {
+                  setState(
+                    () => cards = on
+                        ? {...cards, part}
+                        : cards.difference({part}),
+                  );
+                  widget.onCards(cards);
+                },
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -481,12 +574,35 @@ String familyRelationLabel(String relation) => switch (relation) {
   _ => relation,
 };
 
+/// `Half-brother of …` where step [i] comes down again to a brother or sister
+/// of someone earlier on the path (through a parent, or a parent's partner).
+String? _siblingOnPath(
+  FamilyTreeData? data,
+  String from,
+  List<FamilyStep> path,
+  int i,
+  String Function(String id) titleOf,
+) {
+  if (data == null || path[i].relation != 'child') return null;
+  for (final back in const [2, 3]) {
+    if (i - back < -1) continue;
+    final other = i - back < 0 ? from : path[i - back].id;
+    final kind = familySibling(data, other, path[i].id);
+    if (kind == null) continue;
+    // The steps through both parents say it already.
+    if (kind == FamilySibling.full) return null;
+    return '${familySiblingName(kind, data.sexes[path[i].id])} of ${titleOf(other)}';
+  }
+  return null;
+}
+
 /// "How are we related?": each step from [from] to the last person.
 Future<void> showFamilyPath(
   BuildContext context, {
   required String from,
   required List<FamilyStep> path,
   required String Function(String id) titleOf,
+  FamilyTreeData? data,
 }) => showAppSheet<void>(
   context,
   builder: (context) => AppSheet(
@@ -508,7 +624,10 @@ Future<void> showFamilyPath(
           leading: const Icon(Icons.subdirectory_arrow_right),
           title: Text(titleOf(step.id)),
           subtitle: Text(
-            '${familyRelationLabel(step.relation)} of ${titleOf(i == 0 ? from : path[i - 1].id)}',
+            [
+              '${familyRelationLabel(step.relation)} of ${titleOf(i == 0 ? from : path[i - 1].id)}',
+              ?_siblingOnPath(data, from, path, i, titleOf),
+            ].join('\n'),
           ),
         ),
     ],

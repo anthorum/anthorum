@@ -32,10 +32,6 @@
     },
     {
      "t": "iconbtn",
-     "v": "calendar_month"
-    },
-    {
-     "t": "iconbtn",
      "v": "home"
     },
     {
@@ -812,6 +808,47 @@
         "v": "People without a birth year stay visible.",
         "style": "bodySmall",
         "color": "onSurfaceVariant"
+       },
+       {
+        "t": "col",
+        "pad": [
+         "s8",
+         0,
+         0,
+         0
+        ],
+        "c": [
+         {
+          "t": "text",
+          "v": "On the cards",
+          "style": "titleSmall",
+          "color": "onSurface"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "wrap": true,
+        "gap": "s8",
+        "crossGap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "chip",
+          "v": "Dates",
+          "sel": true
+         },
+         {
+          "t": "chip",
+          "v": "Birth name",
+          "sel": true
+         },
+         {
+          "t": "chip",
+          "v": "Symbols",
+          "sel": true
+         }
+        ]
        }
       ]
      }

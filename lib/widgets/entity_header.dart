@@ -21,7 +21,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         familyBoard,
         readBoard,
         familyPackJson,
-        isFamilyPackV1,
+        isFamilyPackOld,
         ontologyDir,
         writeBoard;
 
@@ -44,6 +44,8 @@ class FamilyTreeHost {
     this.onOpenBoard,
     this.onOpenPath,
     this.onAddPicture,
+    this.prefs,
+    this.onPrefs,
   });
   final VaultStorage storage;
   final VaultIndex index;
@@ -58,6 +60,10 @@ class FamilyTreeHost {
   /// Asks for a picture of the person and writes it on their page; gives its
   /// path, or null when there is none.
   final Future<String?> Function(NoteRef person)? onAddPicture;
+
+  /// See [Whiteboard.prefs]; read when the board opens.
+  final Map<String, String> Function()? prefs;
+  final ValueChanged<Map<String, String>>? onPrefs;
 }
 
 /// What a family tree shows, whatever its cards' places: its people and the
@@ -135,8 +141,8 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   if (!await storage.exists(pack)) {
     await storage.createDirectory(ontologyDir);
     await storage.writeText(pack, familyPackJson());
-  } else if (isFamilyPackV1(await storage.readText(pack))) {
-    // The untouched first pack gains partners and adoptive parents.
+  } else if (isFamilyPackOld(await storage.readText(pack))) {
+    // An untouched earlier pack gains the newer fields.
     await storage.writeText(pack, familyPackJson());
   }
   // Parents, adoptive parents, spouses and partners, until no new person
@@ -386,6 +392,8 @@ class _EntityHeaderState extends State<EntityHeader> {
                   ? null
                   : (path) => host.onOpenPath!(board, path),
               onAddPicture: host.onAddPicture,
+              prefs: host.prefs?.call() ?? const {},
+              onPrefs: host.onPrefs,
             ),
           ),
         );
