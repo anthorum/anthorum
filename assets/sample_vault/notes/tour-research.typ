@@ -93,7 +93,9 @@ The sources are in one file of the vault, `_system/bibliography.yml`. The four o
 
 == Diagrams
 
-A few words between two lines of backticks draw a diagram.
+A few words between two lines of backticks draw a diagram. The first word says which kind. Preview and the PDF draw it.
+
+The steps of a study:
 
 ```mermaid
 flowchart TD
@@ -102,6 +104,49 @@ flowchart TD
   A --> R{Clear answer?}
   R -->|yes| W[Write it up]
   R -->|no| Q
+```
+
+What is measured, as UML classes:
+
+```mermaid
+classDiagram
+  direction TB
+  class Species {
+    +String name
+  }
+  class Flower {
+    +float petalLength
+    +float petalWidth
+  }
+  class Measurement {
+    +Date day
+    +String unit
+  }
+  Species "1" *-- "50" Flower : has
+  Flower "1" --> "1..*" Measurement : from
+```
+
+Who sends what to whom, as a UML sequence:
+
+```mermaid
+sequenceDiagram
+  actor A as Author
+  participant J as Journal
+  A->>J: Send paper
+  J->>J: Review
+  J-->>A: Please revise
+  A->>J: New version
+  J-->>A: Accepted
+```
+
+Numbers without a table can be a chart too:
+
+```mermaid
+xychart-beta
+  title "Seedlings by week (made up)"
+  x-axis "Week" [1, 2, 3, 4, 5, 6]
+  y-axis "Plants" 0 --> 40
+  bar [4, 11, 19, 27, 33, 36]
 ```
 
 == The map of your sources
