@@ -14,6 +14,7 @@ import 'widgets/group_sheet.dart';
 import 'group_spaces.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
+import 'widgets/flashcards_screen.dart';
 import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/helper_name.dart';
@@ -3552,6 +3553,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               // Two taps to the tree from anywhere (persona F-004).
               if (vault != null && workspace.shows(Surface.moreFamilyTree))
                 tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
+              if (vault != null && workspace.shows(Surface.moreFlashcards))
+                tile(
+                  _ShellAction.flashcards,
+                  AppIcons.flashcards,
+                  'Flashcards',
+                ),
               // Problems live in Settings > Maintenance (persona audit F-020:
               // one place, fewer More entries).
               const Divider(height: kSpace16),
@@ -3756,6 +3763,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _showVaults();
       case _ShellAction.familyTree:
         await _openFamilyTree();
+      case _ShellAction.flashcards:
+        final v = vault;
+        if (v == null) return;
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FlashcardsScreen(
+              storage: v.storage,
+              notes: index?.notes ?? const [],
+              device: vaultRegistry?.deviceId ?? 'unknown',
+              onOpenPage: (path) {
+                Navigator.pop(context);
+                unawaited(_openPath(path));
+              },
+            ),
+          ),
+        );
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -4546,6 +4570,7 @@ bool canDeletePage(String path) =>
 
 enum _ShellAction {
   familyTree,
+  flashcards,
   digitisation,
   newsDesk,
   channels,

@@ -53,7 +53,7 @@ Projects and articles are ordinary notes with `kind: "project"` or `kind: "artic
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
+A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your notes: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
@@ -62,6 +62,16 @@ Settings > Extensions lists everything installed in one place: the extensions as
 ## Tutorial
 
 The tutorial shows what Anthorum can do: ten short lessons, with something to try in each, and a small made-up garden project. Open it from the first start (**Start with the tutorial**) or from More > Vaults > **Open the tutorial**. Its dates are set around the day you open it for the first time. It is a vault of its own in app storage: nothing you do there changes your notes. More > Vaults takes you back to yours. To start the tutorial again, delete it there (⋮ > Delete permanently…) and open it once more.
+
+## Flashcards
+
+Learn words or facts from your own pages. Switch on Settings > Extensions > Flashcards.
+
+1. Give a page the tag `flashcards`.
+2. Write one card per line, with a space on both sides of the two colons: `obrigado :: thank you`. Three colons (`bom dia ::: good morning`) ask it in both directions.
+3. Open More > Flashcards. Read the front, tap **Show answer**, then **Knew it** or **Forgot**.
+
+A card you knew comes back after a few days, then after weeks and months; the button shows when. A forgotten card comes again before you finish, and the next day. Up to 20 new cards start each day, so a long list does not come all at once. **Undo last answer** takes a wrong tap back, and **Open page** goes to the page of the card to correct it. Correcting the back keeps the progress; changing the front makes a new card. On a computer, Space goes through the cards. Your answers are saved in the vault, so you can start on the phone and go on at the computer.
 
 ## Family tree
 

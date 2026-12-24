@@ -49,6 +49,7 @@ enum Surface {
   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
   moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
+  moreFlashcards(SurfacePlace.more, 'Flashcards', 'flashcards'),
   moreVaults(SurfacePlace.more, 'Vaults'),
   moreSettings(SurfacePlace.more, 'Settings'),
 

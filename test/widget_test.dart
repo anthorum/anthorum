@@ -958,6 +958,7 @@ void main() {
         'news',
         'family',
         'research',
+        'flashcards',
       };
       await tester.pumpAndSettle();
       await tester.tap(find.text('More').last);
@@ -970,6 +971,7 @@ void main() {
         'News desk',
         'Channels',
         'Family tree',
+        'Flashcards',
         'Vaults',
         'Settings',
       ]);

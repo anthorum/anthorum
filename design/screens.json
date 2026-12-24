@@ -1443,10 +1443,26 @@
     "note_habits": {
       "status": "covered",
       "test": "test/design/habit_chart_frames_test.dart"
+    },
+    "flashcards_question": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_answer": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_done": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_empty": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 184,
+    "covered": 188,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1633,7 +1649,11 @@
       "note_page_menu": "30c3fa279552385d582790117bd24ac19f55686396aae7ff1bc27ddde5b48dad",
       "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
       "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07",
-      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e"
+      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e",
+      "flashcards_question": "aff9d0c4e1a66e6e543414896cacd4bfe7443de1b56ca1bc6bab926e096384b8",
+      "flashcards_answer": "5fa0f31515f9b61816c2000723686af1a11604944618335e0728cb29ca4e9304",
+      "flashcards_done": "2d8b9b20132d0545c4db8a39e55a6d8cde8dbc831657e0cdce7caad563e17ca2",
+      "flashcards_empty": "096dfe91a18b8ac12aaac94b44c7518cfb2ad59e49b27273f687133e3bd2fb40"
     }
   }
 }
