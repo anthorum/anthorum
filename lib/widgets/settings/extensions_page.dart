@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         ShortCommand,
@@ -32,6 +33,10 @@ import '../app_icons.dart';
 import '../constants.dart';
 import '../snack.dart';
 import '../dialogs.dart';
+
+/// How to add the browser button (Save from the web).
+const kBrowserButtonGuide =
+    'https://github.com/anthorum/anthorum/blob/main/browser/README.md';
 
 class ExtensionsPage extends StatefulWidget {
   const ExtensionsPage({
@@ -640,6 +645,15 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           when id == 'dev' || id == 'news')
         AppTile(icon: AppIcons.warning, title: warning),
       if (id == 'olt') const OltSection(),
+      if (id == 'web' && desktop)
+        AppTile(
+          key: const ValueKey('extensions-web-button'),
+          icon: Icons.extension_outlined,
+          title: 'Browser button',
+          subtitle: 'How to add it to Chrome, Edge, Brave or Firefox',
+          trailing: const Icon(Icons.open_in_new, size: kIcon),
+          onTap: () => unawaited(launchUrl(Uri.parse(kBrowserButtonGuide))),
+        ),
       if (id == 'news') ...[
         SwitchListTile(
           key: const ValueKey('extensions-news-publish-now'),

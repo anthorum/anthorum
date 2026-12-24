@@ -237,7 +237,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.39",
   text: "Save from the web",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -308,6 +308,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "ID.47",
+  text: "A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.48",
   text: "Books and documents as pages",
   status: "todo",
   tags: ("idea",),
@@ -391,7 +399,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "36"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "39"),
 )
 
 #tylog.task(
@@ -417,7 +425,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "21"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "20"),
 )
 
 #tylog.task(
@@ -1355,6 +1363,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.12",
   text: "How this device can be reached",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.4",
+  text: "Show who else has the note open and where their caret is (after LV.3",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.5",
+  text: "Mac and phone check of typing together, on one router with the internet off (after LV.3",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.6",
+  text: "Group space members reach each other over the live link, and their changes travel by themselves instead of...",
   status: "todo",
   tags: ("g5",),
   properties: (column: "backlog"),

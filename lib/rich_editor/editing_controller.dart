@@ -266,20 +266,80 @@ class AnthorumEditingController extends TextEditingController {
     super.dispose();
   }
 
-  void loadSource(String source) {
+  /// Shows [source], in which another device changed this same note: the
+  /// caret, the selection and the word being composed stay where they are.
+  void takeSource(String source) {
+    var old = value;
+    final at = old.selection.extentOffset;
+    // An empty line just opened to type on is not in the parsed text, so it
+    // is opened again.
+    final emptyLine =
+        old.selection.isCollapsed &&
+        at > 0 &&
+        old.text[at - 1] == '\n' &&
+        (at == old.text.length || old.text[at] == '\n') &&
+        AnthorumDocument.parse(
+              document.toSource(validate: false),
+            ).visibleText ==
+            old.text.replaceRange(at - 1, at, '');
+    if (emptyLine) {
+      old = TextEditingValue(
+        text: old.text.replaceRange(at - 1, at, ''),
+        selection: TextSelection.collapsed(offset: at - 1),
+      );
+    }
+    loadSource(
+      source,
+      place: (text) {
+        final moved = movedValue(old, text);
+        if (!emptyLine) return moved;
+        final offset = document.insertNewline(moved.selection.extentOffset);
+        return TextEditingValue(
+          text: document.visibleText,
+          selection: TextSelection.collapsed(offset: offset),
+        );
+      },
+    );
+  }
+
+  /// Hands over the word being composed without ending the composition.
+  void handOverComposition() {
+    if (!isComposing || _compositionStart == null) return;
+    final String source;
+    try {
+      source = document.toSource();
+    } catch (_) {
+      _clearComposition(); // Keeps the word or takes it back, as always.
+      return;
+    }
+    onSourceChanged(source);
+  }
+
+  /// [place] puts the caret in the visible text of the same note. Without it
+  /// this is a page that was just opened, and the caret goes to its end.
+  void loadSource(
+    String source, {
+    TextEditingValue Function(String text)? place,
+  }) {
     _updating = true;
-    _imageCache.clear();
     _pendingTasks.clear();
     _rebaseTaskIme = null;
-    // Bold switched on and not used yet stays with the page it was meant for.
-    _typingStyle = const AnthorumInlineStyle();
+    if (place == null) {
+      _imageCache.clear();
+      // Bold switched on and not used yet stays with the page it was meant for.
+      _typingStyle = const AnthorumInlineStyle();
+    }
     searchReveal = null; // offsets belong to the previous note
     document = AnthorumDocument.parse(source);
     _syntaxErrorLine = _richSyntaxErrorLine(source);
-    value = TextEditingValue(
-      text: document.visibleText,
-      selection: TextSelection.collapsed(offset: document.visibleText.length),
-    );
+    value =
+        place?.call(document.visibleText) ??
+        TextEditingValue(
+          text: document.visibleText,
+          selection: TextSelection.collapsed(
+            offset: document.visibleText.length,
+          ),
+        );
     _lastValue = value;
     _compositionStart = null;
     _undo.clear();

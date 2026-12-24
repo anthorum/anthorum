@@ -18,9 +18,9 @@ extension _LibraryAddFlow on _HomeScreenState {
         if (mounted) showSnack(context, 'This link is saved already');
         return;
       }
-      await article.enqueue(v.storage);
+      await article.enqueue(v.storage, device: _webSaver);
       _processingJobWritten(v, article.path);
-      if (mounted) _showProcessingQueued();
+      if (mounted) _showPageQueued();
     } catch (error) {
       if (mounted) showSnack(context, 'Could not save link: $error');
     }

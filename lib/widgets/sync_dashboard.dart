@@ -35,10 +35,15 @@ class SyncDashboardData {
     this.pairedDevices = 0,
     this.cloudHint,
     this.cloudVia,
+    this.liveOn,
   });
 
   /// Devices paired with this vault for P2P sync.
   final int pairedDevices;
+
+  /// Whether this device types together in notes open on two paired devices
+  /// (docs/sharing.md, Typing together); null hides the switch.
+  final bool? liveOn;
 
   /// The Nextcloud server another device set up for this vault, when this
   /// device has none ([nextcloudHintPath]).
@@ -73,12 +78,16 @@ class SyncDashboardScreen extends StatefulWidget {
     required this.onResolveAll,
     required this.onCopyDiagnostics,
     this.onDevices,
+    this.onLive,
   });
 
   final Future<SyncDashboardData> Function() load;
 
   /// Opens the Devices page (P2P pairing); null hides the link.
   final Future<void> Function()? onDevices;
+
+  /// Turns typing together on or off for this device; null hides the switch.
+  final Future<void> Function(bool on)? onLive;
   final Future<void> Function() onSync;
   final Future<bool> Function() onConfigure;
   final Future<void> Function(SyncConflict) onResolve;
@@ -418,6 +427,26 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                       ),
                     ),
                     const SizedBox(height: kSpace12),
+                    if (value.pairedDevices > 0 &&
+                        value.liveOn != null &&
+                        widget.onLive != null) ...[
+                      Card(
+                        key: const Key('sync-live-card'),
+                        child: SwitchListTile(
+                          secondary: const Icon(Icons.keyboard_outlined),
+                          title: const Text('Typing together'),
+                          subtitle: const Text(
+                            'This device · see typing as it happens',
+                          ),
+                          value: value.liveOn!,
+                          onChanged: busy
+                              ? null
+                              : (on) =>
+                                    unawaited(_run(() => widget.onLive!(on))),
+                        ),
+                      ),
+                      const SizedBox(height: kSpace12),
+                    ],
                   ],
                   Card(
                     child: ListTile(

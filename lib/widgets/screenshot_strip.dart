@@ -304,6 +304,8 @@ class ScreenshotStrip extends StatelessWidget {
                                 ? Icons.event_available
                                 : note.kind == 'audio'
                                 ? Icons.mic
+                                : note.kind == 'article'
+                                ? Icons.article_outlined
                                 : Icons.lightbulb_outline,
                           ),
                         if (note.kind == 'event') Text(_eventWhen(note)),

@@ -11,6 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
+import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
 import '../vault.dart';
 import 'live_share.dart';
@@ -96,6 +97,16 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   VaultDavServer? _server;
   String? _nodeId;
+
+  /// Live messages with this vault's paired devices.
+  late final LiveLink live = LiveLink(
+    selfId: () => _nodeId,
+    allowed: _livePeer,
+  );
+  Future<void>? _dialing;
+
+  /// Raised by [liveDisconnect], so a dial still under way is dropped.
+  int _liveEpoch = 0;
   final _secrets = <String, String>{};
   final _shareSecrets = <String, String>{};
 
@@ -205,6 +216,13 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
           if (_leads(peer.nodeId)) onPeerAsked?.call(peer.nodeId);
         }
       },
+      onLive: (from, socket) {
+        if (running && _livePeer(from)) {
+          live.attach(from, socket);
+        } else {
+          unawaited(socket.close());
+        }
+      },
     );
     _server = server;
     _nodeId = await node.attach(this);
@@ -223,6 +241,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       timer.cancel();
     }
     _servedTimers.clear();
+    liveDisconnect();
     _nodeId = null;
     _server = null;
     await node.detach(this);
@@ -597,6 +616,73 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
   }
 
+  /// Typing together is turned on on this device (`readLiveOn`). While it is
+  /// off no live socket is opened or accepted.
+  bool get liveOn => _liveOn;
+  bool _liveOn = false;
+  set liveOn(bool on) {
+    if (on == _liveOn) return;
+    _liveOn = on;
+    if (!on) liveDisconnect();
+  }
+
+  bool _livePeer(String peerId) =>
+      _liveOn &&
+      !_paused(peerId) &&
+      peers().any((peer) => peer.nodeId == peerId);
+
+  /// Opens a live socket to every paired device that has none and is not
+  /// paused. Nothing calls this by itself: only an open note does.
+  Future<void> liveConnect() => _dialing ??= Future.wait([
+    for (final peer in peers())
+      if (running &&
+          _liveOn &&
+          !_paused(peer.nodeId) &&
+          !live.connected.contains(peer.nodeId))
+        _dial(peer.nodeId, _liveEpoch),
+  ]).whenComplete(() => _dialing = null);
+
+  Future<void> _dial(String peerId, int epoch) async {
+    try {
+      final config = await peerConfig(peerId);
+      final connecting = WebSocket.connect(
+        Uri.parse(
+          config.serverUrl,
+        ).replace(scheme: 'ws', path: VaultDavServer.livePath).toString(),
+        headers: {
+          HttpHeaders.authorizationHeader:
+              'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+        },
+      );
+      final socket = await connecting.timeout(
+        probeTimeout,
+        onTimeout: () {
+          // Close it should it still open later.
+          unawaited(connecting.then((late) => late.close(), onError: (_) {}));
+          throw TimeoutException('Live link');
+        },
+      );
+      if (epoch == _liveEpoch && running && _livePeer(peerId)) {
+        live.attach(peerId, socket, dialed: true);
+      } else {
+        unawaited(socket.close());
+      }
+    } on IOException {
+      // Offline, or an older version without the route.
+    } on TimeoutException {
+      // The same.
+    } on native.PeerError {
+      // The same.
+    }
+  }
+
+  /// Closes every live socket.
+  void liveDisconnect() {
+    _liveEpoch++;
+    _dialing = null;
+    live.disconnect();
+  }
+
   Future<bool> syncWith(String peerId) async {
     if (_paused(peerId)) return false;
     final config = await peerConfig(peerId);
@@ -730,7 +816,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   @override
   void dispose() {
-    unawaited(stop());
+    unawaited(stop().then((_) => live.close()));
     super.dispose();
   }
 }
