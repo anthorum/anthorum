@@ -1,6 +1,7 @@
 #import "geom.typ": clip-rect, clip-diamond
 #import "heads.typ": head-mark
 #import "heads_crow.typ": crow-mark
+#import "shape_person.typ": couple-sign
 
 #let draw-edge(e, by-id) = {
   let from-id = e.at("from")
@@ -65,7 +66,16 @@
         head-mark(kind, x, y, a)
       }
     }
-    let label = e.at("label", default: "")
+    let words = e.at("label", default: "")
+    let sign = e.at("sign", default: none)
+    let label = if sign == none { words } else if words == "" {
+      couple-sign(sign)
+    } else if calc.abs(dx) >= calc.abs(dy) {
+      // The years stand under the sign on a level line, else beside it.
+      stack(dir: ttb, spacing: 2pt, couple-sign(sign), text(size: 8pt, words))
+    } else {
+      stack(dir: ltr, spacing: 3pt, couple-sign(sign), text(size: 8pt, words))
+    }
 
     [
       #for i in range(points.len() - 1) {

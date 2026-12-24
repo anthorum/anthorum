@@ -6,7 +6,7 @@ const Map<String, Object?> kFamilyOntology = {
   'classes': {
     'person': {
       'is_a': 'thing',
-      'fields': ['email', 'link', 'parents', 'adoptive_parents', 'spouse', 'partners', 'born', 'died'],
+      'fields': ['email', 'link', 'parents', 'adoptive_parents', 'spouse', 'partners', 'born', 'died', 'names', 'sex'],
     },
   },
   'slots': {
@@ -41,6 +41,36 @@ const Map<String, Object?> kFamilyOntology = {
       'type': 'date',
       'domain': ['person'],
     },
+    // Every name the person has had: "Nora Moss, married 1980".
+    'names': {
+      'domain': ['person'],
+    },
+    // Suggestions only: other values are read as unknown.
+    'sex': {
+      'max': 1,
+      'options': ['male', 'female'],
+      'domain': ['person'],
+    },
+  },
+};
+
+/// The second family pack (partners and adoptive parents, no names or sex).
+const Map<String, Object?> kFamilyOntologyV2 = {
+  'schema': 1,
+  'id': 'family',
+  'classes': {
+    'person': {
+      'is_a': 'thing',
+      'fields': ['email', 'link', 'parents', 'adoptive_parents', 'spouse', 'partners', 'born', 'died'],
+    },
+  },
+  'slots': {
+    'parents': {'type': 'entity', 'range': 'person', 'domain': ['person']},
+    'spouse': {'type': 'entity', 'range': 'person', 'max': 1, 'domain': ['person']},
+    'adoptive_parents': {'type': 'entity', 'range': 'person', 'domain': ['person']},
+    'partners': {'type': 'entity', 'range': 'person', 'domain': ['person']},
+    'born': {'type': 'date', 'domain': ['person']},
+    'died': {'type': 'date', 'domain': ['person']},
   },
 };
 
@@ -63,15 +93,19 @@ const Map<String, Object?> kFamilyOntologyV1 = {
   },
 };
 
-/// Whether an installed family.json is the untouched first pack.
-bool isFamilyPackV1(String text) {
+bool _isPack(String text, Map<String, Object?> pack) {
   try {
-    return const JsonEncoder().convert(jsonDecode(text)) ==
-        const JsonEncoder().convert(kFamilyOntologyV1);
+    return const JsonEncoder().convert(jsonDecode(text)) == const JsonEncoder().convert(pack);
   } on FormatException {
     return false;
   }
 }
+
+/// Whether an installed family.json is the untouched first pack.
+bool isFamilyPackV1(String text) => _isPack(text, kFamilyOntologyV1);
+
+/// Whether an installed family.json is an untouched earlier pack.
+bool isFamilyPackOld(String text) => isFamilyPackV1(text) || _isPack(text, kFamilyOntologyV2);
 
 String familyPackJson() =>
     const JsonEncoder.withIndent('  ').convert(kFamilyOntology);

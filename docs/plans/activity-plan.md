@@ -3575,6 +3575,14 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 - [x] FV.6 (P30) the whole tree opens too small to read, in the top third of the screen: open on Focus for the person instead. Done: opens focused on its own person at zoom 0.7 or more when the fitted tree would be smaller; a saved readable zoom is kept
 - [ ] `later` FV.7 (P30) the Surname filter lists words that are not surnames (Муж, Андрей, Анна, Галина)
 
+Owner, 2026-12-24: the tree has no birth name, no later names (marriage, second marriage, adoption), no standard symbols; wants year lines like a DAW ruler, dates on cards on or off, and the Gantt reused if possible. Research: [2026-12-24-family-names-and-time.md](../research/2026-12-24-family-names-and-time.md). Not in 0.49.0.
+
+- [x] `G2` FV.8 A person's names over time: page property `names`, each with a reason (birth, married, adopted, changed, also known as) and a year; `sex`; the year of an adoption in `adoptive_parents`; done-when: `familyOf` returns them and a shared tree hides them for living people like `born`; files: packages/anthorum_core/lib/src/diagram/family_notes.dart, packages/anthorum_core/lib/src/diagram/family_pack.dart, packages/anthorum_core/lib/src/share.dart
+- [x] `G2` FV.9 Cards show birth name, dates and the standard symbols, each can be hidden; an adopted person's card has brackets, a couple's line the married or divorced sign; done-when: three switches change the cards on screen and in print; files: lib/widgets/whiteboard.dart, lib/widgets/family_tree_view.dart
+- [x] `G2` FV.10 Year lines through the tree: dotted, across or down with the tree's direction, with a year ruler that stays on screen and thins out with the zoom; done-when: Years shows them in both directions; files: lib/widgets/whiteboard.dart, lib/widgets/family_year_ruler.dart
+- [x] `G2` FV.11 Life lines: the family as a Gantt, one bar per life whose name changes where the person's name changed, with marriages, divorces, births and adoptions at their exact years; done-when: the toolbar opens it, it follows focus and filters, a tap opens the person; files: lib/widgets/family_life_lines.dart, packages/anthorum_core/lib/src/diagram/family_life_lines.dart
+- [ ] `G2` FV.12 A phone check of FV.8 to FV.11 on the real tree (frames and manual are done); done-when: checked on the P30; files: docs/plans/2026-12-24-family-names-and-time.md
+
 ## News desk extension (2026-12-14)
 
 Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [docs/modules/workers/news-desk.md](../modules/workers/news-desk.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
@@ -4234,7 +4242,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
 - [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
 - [x] `G7` RC.25.1 The app reads the market's list (`anthorum/market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
-- [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
+- [x] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
 - [x] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
 - [x] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
@@ -4314,9 +4322,9 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 
 Owner 2026-12-24: the app and the Portuguese course go to the GitHub organization `anthorum`, where the market is, "so all will be in one place". Plan only until the owner says go: nothing is transferred or renamed before that. Plan: vault note `20261224-move-to-anthorum`. The course goes first, as a rehearsal. Quiet moment for the app: no open pull request, no release in progress.
 
-- [ ] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
-- [ ] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
-- [ ] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
+- [x] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
+- [x] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
+- [x] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
 - [ ] `G8` MV.4 Same day: new addresses and checks (one pull request: `lib/desktop_updater.dart`, `extension_registry.dart`, `tool/roadmap_sync.py`, `Makefile`, `site/`, README, guides, tests, both `typst.toml`, the market's `tutorial.yml`; Pages source, domain and HTTPS of anthorum.org; the rule "main: test must pass" and auto-merge still on; a signed trial run of `play.yml`; `git remote set-url` on the Mac; the project's repository list; after MV.3)
 - [ ] `G8` MV.5 The first release from the new address reaches an installed 0.48.0 on Mac and phone through the old address (device check; after MV.4)
 - [ ] `later` MV.6 The vault uses the new repository id: repo map, accepted decisions and the project note still say `berlogabob/TypstSeq`, and `tool/explore.sh` maps the new address to it (after MV.5)

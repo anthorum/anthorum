@@ -5,6 +5,13 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Family tree: a person page can list every name the person has had (`names`: at birth, after a marriage or an adoption, or the same name spelled another way) and their `sex`. The Surname filter finds people by those names too, and puts Cyrillic and all common Latin spellings of one surname together.
+- Family tree: cards show the birth name, birth and death years and the sex shape; adopted people stand in square brackets, couples' lines carry a ring sign. Switch these off under Filters, "On the cards". With Years on, dotted year lines cross the tree and the years stay at the edge of the screen. Print shows the same.
+- Family tree: Life lines, a bar per life on a year axis whose name changes where the person's name changed, with marriages, divorces, births and adoptions. A new Layout menu holds it with the two directions and By birth year. "How are we related?" names half-brothers, step-sisters and adoptive siblings.
+- Sharing with limited living people cuts the dates of their adoption and partnerships to the year.
+
 ### Changed
 
 - The app's home on GitHub is now `anthorum/anthorum`. Updates, Browse extensions and the links on the website use the new address; versions before this one still find updates through the old one.
