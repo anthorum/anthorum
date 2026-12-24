@@ -858,10 +858,12 @@ String? detectTableSeparator(String text) {
       }
       var cells = line.split(separator).map((cell) => cell.trim()).toList();
       if (separator == '|') {
-        if (cells.isNotEmpty && cells.first.isEmpty)
+        if (cells.isNotEmpty && cells.first.isEmpty) {
           cells = cells.skip(1).toList();
-        if (cells.isNotEmpty && cells.last.isEmpty)
+        }
+        if (cells.isNotEmpty && cells.last.isEmpty) {
           cells = cells.take(cells.length - 1).toList();
+        }
       }
       rows.add(cells);
     }
@@ -897,10 +899,12 @@ String delimitedTableSource(
   List<String> cells(String line) {
     var values = line.split(separator).map((cell) => cell.trim()).toList();
     if (separator == '|') {
-      if (values.isNotEmpty && values.first.isEmpty)
+      if (values.isNotEmpty && values.first.isEmpty) {
         values = values.skip(1).toList();
-      if (values.isNotEmpty && values.last.isEmpty)
+      }
+      if (values.isNotEmpty && values.last.isEmpty) {
         values = values.take(values.length - 1).toList();
+      }
     }
     return values;
   }

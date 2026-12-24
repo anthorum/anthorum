@@ -1290,8 +1290,9 @@ class AnthorumEditingController extends TextEditingController {
     final hit = document._blockAt(caret, preferPrevious: true);
     if (hit == null) return;
     final block = document.blocks[hit.index];
-    if (block.style != AnthorumBlockStyle.paragraph || block.isProtected)
+    if (block.style != AnthorumBlockStyle.paragraph || block.isProtected) {
       return;
+    }
     final lineStart =
         text.lastIndexOf('\n', (caret - 1).clamp(0, text.length)) + 1;
     final marker = RegExp(

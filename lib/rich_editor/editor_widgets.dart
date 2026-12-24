@@ -633,6 +633,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       }
       final body = fences[number].body;
       if (isMermaidChart(mermaidHeader(body).kind)) {
+        if (!mounted) return;
         showSnack(context, 'A chart is drawn in Preview, not on a board');
         return;
       }

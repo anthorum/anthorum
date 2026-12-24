@@ -9,6 +9,7 @@ import 'package:anthorum/rich_editor/math_view.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+// ignore: depend_on_referenced_packages
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';

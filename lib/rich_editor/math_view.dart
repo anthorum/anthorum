@@ -90,7 +90,6 @@ class MathPainter {
         : '#set par(leading: 0pt)\n$page#pagebreak()\n#box(width: 0pt, height: ${_strut}pt)$source\n';
   }
 
-  @protected
   Future<MathPicture?> compile(
     String source,
     String rules,
