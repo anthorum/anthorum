@@ -208,9 +208,9 @@ extension _ShareFlow on _HomeScreenState {
 
   /// Settings > Calendars: own events and dated tasks as one .ics file.
   Future<void> _exportCalendar() async {
-    final ics = workspace.ownCalendar();
-    if (ics == null) return;
     try {
+      final ics = await workspace.ownCalendar();
+      if (ics == null || !mounted) return;
       await _shareFileBytes(
         'Anthorum calendar',
         utf8.encode(ics),

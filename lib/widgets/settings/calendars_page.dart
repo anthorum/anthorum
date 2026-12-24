@@ -7,6 +7,7 @@ import '../constants.dart';
 import '../../calendar_feeds.dart' show isValidFeedUrl;
 import '../../calendar_link.dart';
 import '../date_format.dart' show shortStamp;
+import '../dialogs.dart';
 import '../settings_sheet.dart';
 import '../snack.dart';
 import 'settings_page.dart';
@@ -125,10 +126,42 @@ class _CalendarsPageState extends State<CalendarsPage> {
   }
 
   Future<void> _setLink(WorkspaceController workspace, bool on) async {
+    final link = workspace.calendarLink;
+    final cloud = workspace.cloud;
+    final forget =
+        !on &&
+        link != null &&
+        !(CalendarLinkServer.canUse(cloud) &&
+            CalendarLinkServer(cloud!).owns(link));
+    if (forget &&
+        !await showConfirmDialog(
+          context,
+          title: 'Forget this link?',
+          message:
+              'It was made with the Nextcloud account ${link.account}, which '
+              'is not connected here. The link goes on working until you '
+              'delete the file "${link.path}" there. To end it from here, '
+              'connect that account first.',
+          confirmLabel: 'Forget link',
+          destructive: true,
+        )) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _linkBusy = true);
     try {
-      await workspace.setCalendarLink(on);
-      if (mounted && !on) showSnack(context, 'The link no longer works');
+      final clean = await workspace.setCalendarLink(on, forget: forget);
+      if (mounted && !on) {
+        showSnack(
+          context,
+          forget
+              ? 'Link forgotten on this device'
+              : clean
+              ? 'The link no longer works'
+              : 'The link no longer works. Its file is still on your '
+                    'Nextcloud: ${link?.path}',
+        );
+      }
     } catch (error) {
       if (mounted) {
         showSnack(

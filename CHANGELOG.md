@@ -44,6 +44,8 @@ their history is in the commit log and the GitHub release notes.
 
 - Books and PDFs: a broken picture, an odd footnote or slashes in the text no longer stop a page from opening. Importing a book again keeps chapters you have edited, and a short first chapter is no longer left out.
 - Your calendar for Google and Outlook: tasks tagged `Private` with a capital, and tasks on a page the app has not read yet, stay out. A repeating task with a time shows its next date, and one odd date or repeat no longer spoils the file.
+- Your calendar for Google and Outlook: a page or task you tag `private` stays out at once, also before the app has read the page again, and leaves the secret link soon after you save. Switching the link off works when only its file could not be deleted, and a link made with another Nextcloud account can be forgotten on this device.
+- Importing a book, a PDF or highlights: a full disk or a file that can't be saved is said in plain words. Importing again goes on where it stopped.
 - Extensions from the market offer their updates.
 - Feeds and board readings: one broken feed no longer stops the others, and a clock that was set back no longer silences a board.
 - Clearer words and fewer dead ends, found by the role tests. Pairing without a camera leads to the field for the code; "Signed out" on an OpenLabTwin page and "No AI server yet" lead to the place where you fix it. Error texts, health checks, loans and empty tables speak in plain words. Text in dialogs is no longer cut with large letters, small icons are easier to hit, and more fields and switches have a name for screen readers.

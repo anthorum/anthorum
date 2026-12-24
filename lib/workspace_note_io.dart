@@ -318,6 +318,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
         notifyListeners();
       }
       if (path.endsWith('.typ')) showWrittenTasks(path, value ?? '');
+      // What became private leaves the secret link without waiting for a scan.
+      if (value != null && value.toLowerCase().contains('private')) {
+        _queueCalendarLink();
+      }
     }
 
     // The person's own typing goes first: the app may be closed right after.

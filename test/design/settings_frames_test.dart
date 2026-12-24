@@ -180,6 +180,33 @@ void _expectFrame(
 }
 
 void main() {
+  testWidgets("another account's calendar link can be forgotten", (
+    tester,
+  ) async {
+    final workspace = _linkedCalendar();
+    workspace.cloud = const NextcloudConfig(
+      serverUrl: 'https://cloud.example.org',
+      username: 'ben',
+      password: 'example',
+    );
+    await _pump(
+      tester,
+      Brightness.light,
+      CalendarsPage(settings: _settings(workspace: workspace)),
+    );
+    final link = find.widgetWithText(
+      SwitchListTile,
+      'Secret link for Google and Outlook',
+    );
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.text('Forget this link?'), findsOneWidget);
+    expect(find.textContaining('goes on working'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(workspace.calendarLink, isNotNull);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('settings_home ${brightness.name} frame', (tester) async {
       await _pump(tester, brightness, _settings());

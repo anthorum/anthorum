@@ -1106,10 +1106,7 @@ void main() {
 
     home.workspace.enabledExtensions.value = <String>{};
     // One that can take in the new pages.
-    home.workspace.index = VaultIndex(
-      notesByPath: {},
-      backlinksByTarget: {},
-    );
+    home.workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
     await tester.pumpAndSettle();
     await openNew();
     expect(find.text('Import book or PDF'), findsNothing);
@@ -1127,6 +1124,16 @@ void main() {
     bool ofBook(String path) => path.contains('Made-up Book');
     expect(storage._files.keys.where(ofBook), isEmpty);
 
+    // A failed write is said in plain words, and importing again goes on.
+    storage.failWrites = true;
+    await tester.tap(find.byKey(const ValueKey('book-import-confirm')));
+    await until(() => shows(find.textContaining('Import it again to go on')));
+    expect(find.textContaining('FileSystemException'), findsNothing);
+    storage.failWrites = false;
+    await until(() => !shows(find.byType(SnackBar)));
+    await openNew();
+    await tester.tap(find.text('Import book or PDF'));
+    await until(() => shows(find.byKey(const ValueKey('book-import-confirm'))));
     await tester.tap(find.byKey(const ValueKey('book-import-confirm')));
     // It opens the book's page.
     await until(() => home.sourceController.text.contains('== Chapters'));

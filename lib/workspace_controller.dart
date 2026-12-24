@@ -17,7 +17,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         CompositeVaultStorage,
         runClusterStep,
         ClusterSnapshot,
-        exportIcsCalendar;
+        exportIcsCalendarNow,
+        loadTagSynonyms;
 import 'package:anthorum_core/enrich.dart' show selfHealAutoEntities;
 import 'package:anthorum_core/safe_file_name.dart';
 
@@ -968,13 +969,16 @@ class WorkspaceController extends ChangeNotifier {
   Duration calendarLinkDelay = const Duration(seconds: 30);
 
   /// Makes the secret link, or ends it and deletes its file. Throws when the
-  /// server refuses; the link is then as it was.
-  Future<void> setCalendarLink(bool on) => _setCalendarLink(on);
+  /// server refuses; the link is then as it was. False when the link ended but
+  /// its file could not be deleted. [forget] only takes a link that this
+  /// Nextcloud account can't end off this device: it goes on working.
+  Future<bool> setCalendarLink(bool on, {bool forget = false}) =>
+      _setCalendarLink(on, forget: forget);
 
   /// Own events and dated tasks as .ics text; null while there is no index.
-  String? ownCalendar() => switch (index) {
-    final current? => _ownCalendar(current),
-    null => null,
+  Future<String?> ownCalendar() async => switch ((vault, index)) {
+    (final opened?, final current?) => _ownCalendar(opened, current),
+    _ => null,
   };
 
   Future<void> configureCalendars(Map<String, dynamic> config) async {
