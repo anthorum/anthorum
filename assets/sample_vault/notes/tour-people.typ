@@ -23,7 +23,7 @@ To make one, open Library, then Notes, tap *New* and choose *New person or place
 
 == Family tree
 
-Say who the parents of a person are, and Anthorum draws the tree. Open #tylog.ref-note("nora-field")[Nora Field] tap the three dots below the title and choose *Family tree*.
+Say who the parents of a person are, and Anthorum draws the tree. Open #tylog.ref-note("nora-field")[Nora Field], tap the three dots below the title and choose *Family tree*.
 
 Family tree is an extension. It is on in this tutorial. In your own notes, switch it on in Settings, then Extensions.
 

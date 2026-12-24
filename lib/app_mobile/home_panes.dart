@@ -103,7 +103,7 @@ extension _HomePanes on _HomeScreenState {
       knowledge: place.knowledge,
       searchQuery: place.searchQuery,
       board: board,
-      note: overPage ? from : null,
+      note: overPage ? from : place.note,
     ));
     // The app bar's arrow follows the places kept.
     _redraw();

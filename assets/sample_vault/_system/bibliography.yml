@@ -3,3 +3,55 @@ fern2019:
   title: The quiet work of soil
   author: Fern, Alma
   date: 2019
+fisher1936:
+  type: article
+  title: The use of multiple measurements in taxonomic problems
+  author: Fisher, Ronald A.
+  date: 1936
+  page-range: 179-188
+  serial-number:
+    doi: 10.1111/j.1469-1809.1936.tb02137.x
+  parent:
+    type: periodical
+    title: Annals of Eugenics
+    volume: 7
+    issue: 2
+shannon1948:
+  type: article
+  title: A mathematical theory of communication
+  author: Shannon, Claude E.
+  date: 1948
+  page-range: 379-423
+  serial-number:
+    doi: 10.1002/j.1538-7305.1948.tb01338.x
+  parent:
+    type: periodical
+    title: The Bell System Technical Journal
+    volume: 27
+    issue: 3
+cooley1965:
+  type: article
+  title: An algorithm for the machine calculation of complex Fourier series
+  author: ["Cooley, James W.", "Tukey, John W."]
+  date: 1965
+  page-range: 297-301
+  serial-number:
+    doi: 10.1090/S0025-5718-1965-0178586-1
+  parent:
+    type: periodical
+    title: Mathematics of Computation
+    volume: 19
+    issue: 90
+einstein1916:
+  type: article
+  title: Die Grundlage der allgemeinen Relativitätstheorie
+  author: Einstein, Albert
+  date: 1916
+  page-range: 769-822
+  serial-number:
+    doi: 10.1002/andp.19163540702
+  parent:
+    type: periodical
+    title: Annalen der Physik
+    volume: 354
+    issue: 7

@@ -22,11 +22,11 @@ A link to a page that does not exist yet offers to create it when you tap it.
 
 == Links work both ways
 
-Open #tylog.ref-note("nora-field")[Nora Field]. Under Linked references her page lists each page that mentions her, although nobody wrote that list.
+Open #tylog.ref-note("nora-field")[Nora Field]. *Mentioned in*, in the row under her name, lists each page that mentions her, although nobody wrote that list.
 
 == Pages inside pages
 
-This page is part of #tylog.ref-note("start-here")[Start here], and that page shows it under Contains. Use it for chapters, courses or the parts of a project.
+Pages can be parts of a bigger one. Each lesson is part of #tylog.ref-note("start-here")[Start here]. Use it for chapters, courses or the parts of a project.
 
 == See the web
 

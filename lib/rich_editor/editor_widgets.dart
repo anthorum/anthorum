@@ -1706,6 +1706,13 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                         ])
                                       IconButton(
                                         tooltip: tip,
+                                        isSelected: switch (icon) {
+                                          Icons.format_bold =>
+                                            widget.controller.boldOn,
+                                          Icons.format_italic =>
+                                            widget.controller.italicOn,
+                                          _ => null,
+                                        },
                                         onPressed: press,
                                         icon: Icon(icon),
                                       ),

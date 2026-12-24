@@ -78,6 +78,7 @@ jobs:
       - run: ./tool/prefetch_pdfium.sh android arm64
       - run: flutter build apk --release --target-platform android-arm64
       - run: cp build/app/outputs/flutter-apk/app-release.apk anthorum-android.apk
+      - run: python3 tool/assert_tutorial_packed.py anthorum-android.apk
       - name: Verify release signing
         if: github.event_name != 'pull_request'
         run: ./tool/assert_signed.sh anthorum-android.apk

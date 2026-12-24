@@ -1145,6 +1145,7 @@ Future<Map<String, Uint8List>> _inspectionFiles(
 }) async {
   final files = <String, Uint8List>{};
   final stamps = <String, String>{};
+  final unread = <String>[];
   for (final entry in entries ?? await storage.list(recursive: true)) {
     if (entry.isDirectory ||
         _strandedWrite.hasMatch(entry.path.split('/').last) ||
@@ -1202,11 +1203,17 @@ Future<Map<String, Uint8List>> _inspectionFiles(
             cache._stamps[entry.path] == stamp
         ? cache._files[entry.path]
         : null;
-    files[entry.path] =
-        kept ??
-        imagePlaceholder(entry.path) ??
-        await storage.readBytes(entry.path);
+    final bytes = kept ?? imagePlaceholder(entry.path);
+    if (bytes == null) {
+      unread.add(entry.path);
+    } else {
+      files[entry.path] = bytes;
+    }
     if (stamp != null) stamps[entry.path] = stamp;
+  }
+  final read = await storage.readMany(unread);
+  for (var i = 0; i < unread.length; i++) {
+    files[unread[i]] = read[i];
   }
   cache._stamps = stamps;
   // Kept and placeholder bytes are the same objects as before, so this sees

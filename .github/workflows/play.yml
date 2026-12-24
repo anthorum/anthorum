@@ -82,6 +82,7 @@ jobs:
       - run: flutter build appbundle --release --target-platform android-arm64 --dart-define=ANTHORUM_PLAY=true
       - run: cp build/app/outputs/bundle/release/app-release.aab anthorum-play.aab
       - run: python3 tool/play_bundle.py anthorum-play.aab
+      - run: python3 tool/assert_tutorial_packed.py anthorum-play.aab
       - name: Verify release signing
         if: github.event_name != 'pull_request'
         run: ./tool/assert_signed.sh anthorum-play.aab

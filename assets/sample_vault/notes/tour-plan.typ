@@ -28,7 +28,7 @@ Library, then Boards, has *Garden sketch*: free cards, frames and arrows. Cards 
 A few words can draw a diagram. Choose *Preview* at the top to see it drawn.
 
 ```mermaid
-flowchart LR
+flowchart TD
   A[Sow] --> B[Water]
   B --> C{Warm enough?}
   C -->|yes| D[Plant outside]

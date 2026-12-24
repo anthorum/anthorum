@@ -157,6 +157,22 @@ abstract class VaultStorage {
   /// with a shared read queue override this to skip it; others just read.
   Future<Uint8List> readBytesNow(String path) => readBytes(path);
 
+  /// The bytes of many files, in the order of [paths]; fails when one can't be
+  /// read, as [readBytes] does. A few reads run side by side.
+  Future<List<Uint8List>> readMany(List<String> paths) async {
+    final out = List<Uint8List?>.filled(paths.length, null);
+    var next = 0;
+    Future<void> worker() async {
+      while (next < paths.length) {
+        final i = next++;
+        out[i] = await readBytes(paths[i]);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+    return [for (final bytes in out) bytes!];
+  }
+
   /// [exists] for a user-waiting check; see [readBytesNow].
   Future<bool> existsNow(String path) => exists(path);
 
@@ -193,6 +209,18 @@ abstract class VaultStorage {
 }
 
 const _sep = '\u0000';
+
+const _readChunk = 256;
+
+/// Top level, so the closure carries nothing but [files].
+Future<(Uint32List, TransferableTypedData)> _readTogether(List<String> files) =>
+    Isolate.run(() {
+      final parts = [for (final file in files) File(file).readAsBytesSync()];
+      return (
+        Uint32List.fromList([for (final part in parts) part.length]),
+        TransferableTypedData.fromList(parts),
+      );
+    });
 
 /// Everything below [dir] as one string: path relative to [root], directory
 /// flag, size, modified (microseconds), each ended by NUL, which no file name
@@ -291,9 +319,7 @@ class LocalVaultStorage extends VaultStorage {
       // handing that object graph over (Isolate.exit) corrupted the heap of
       // the vault worker on a 33k-file vault (2026-12-18, three Mac crashes
       // in the GC marker and a null in a non-null listing).
-      return _decodeListing(
-        await Isolate.run(() => _encodeListing(dir, root)),
-      );
+      return _decodeListing(await Isolate.run(() => _encodeListing(dir, root)));
     }
     final out = <VaultStorageEntry>[];
     await for (final entity in directory.list(
@@ -335,6 +361,28 @@ class LocalVaultStorage extends VaultStorage {
 
   @override
   Future<Uint8List> readBytes(String path) => File(_path(path)).readAsBytes();
+
+  /// One awaited read per file cost 50 s for 15,000 small files on a phone;
+  /// plain reads on another isolate skip the event loop.
+  @override
+  Future<List<Uint8List>> readMany(List<String> paths) async {
+    if (paths.length <= _readChunk ~/ 8) return super.readMany(paths);
+    final out = <Uint8List>[];
+    for (var start = 0; start < paths.length; start += _readChunk) {
+      final files = [
+        for (final path in paths.skip(start).take(_readChunk)) _path(path),
+      ];
+      // Crosses the isolate boundary as two buffers, not one object per file
+      // (see [list]).
+      final (lengths, data) = await _readTogether(files);
+      final all = data.materialize().asUint8List();
+      var offset = 0;
+      for (final length in lengths) {
+        out.add(all.sublist(offset, offset += length));
+      }
+    }
+    return out;
+  }
 
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
@@ -461,6 +509,8 @@ class ReadOnlyVaultStorage extends VaultStorage {
   @override
   Future<Uint8List> readBytesNow(String path) => inner.readBytesNow(path);
   @override
+  Future<List<Uint8List>> readMany(List<String> paths) => inner.readMany(paths);
+  @override
   Stream<List<int>>? openRead(String path, [int? start, int? end]) =>
       inner.openRead(path, start, end);
   @override
@@ -513,6 +563,12 @@ class CompositeVaultStorage extends VaultStorage {
 
   @override
   Object get syncIdentity => main.syncIdentity;
+
+  @override
+  Future<List<Uint8List>> readMany(List<String> paths) =>
+      paths.any((path) => path.startsWith('ext/'))
+      ? super.readMany(paths)
+      : main.readMany(paths);
 
   (VaultStorage, String)? _mount(String path) {
     final parts = path.split('/');

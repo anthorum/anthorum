@@ -16,7 +16,7 @@ Type `TODO` and a space at the start of a line, on any page. Every task also sho
 
 #tylog.task(id: "tasks-todo", text: "To do: tap the box to finish it", status: "todo")
 
-#tylog.task(id: "tasks-doing", text: "Doing: the clock runs while you work on it", status: "doing")
+#tylog.task(id: "tasks-doing", text: "Doing: you are working on it now", status: "doing")
 
 #tylog.task(id: "tasks-done", text: "Done", status: "done")
 
@@ -30,7 +30,7 @@ Type `TODO` and a space at the start of a line, on any page. Every task also sho
 
 #tylog.task(id: "tasks-repeat", text: "Turn the compost, once a week", status: "todo", due: "__iso_p2__", recurrence: "RRULE:FREQ=WEEKLY")
 
-Type `/due` on a task and then a day the way you say it: `tomorrow`, `fri` or `in 2 weeks`. `/a` makes it important, `/repeat` repeats it.
+Type `/due` on a task, pick it from the list, then type a day the way you say it: `tomorrow`, `fri` or `in 2 weeks`. `/a` makes it important, `/repeat` repeats it.
 
 == Tasks inside tasks
 

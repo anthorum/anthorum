@@ -14,7 +14,7 @@ Keep what you read next to what you think about it.
 
 == Articles
 
-#tylog.ref-note("living-soil")[What living soil needs] is a saved article. In Library, then Articles, *Save link* keeps a page from the web. When you finish one, rate it, and your journal remembers that you read it.
+#tylog.ref-note("living-soil")[What living soil needs] is a saved article. In Library, then Articles, *Save link* keeps a page from the web. At the end of an article you can rate it, and your journal remembers that you read it.
 
 == Mark what matters
 
@@ -22,9 +22,9 @@ Open the article in reading mode and select a sentence. You can highlight it, co
 
 == Papers and documents
 
-#tylog.ref-note("fern-soil-2019")[The quiet work of soil] is a paper page, with room for your thoughts and the passages you mark. *New document* starts a longer text, such as a thesis, that is built as a PDF.
+#tylog.ref-note("fern-soil-2019")[The quiet work of soil] is a paper page, with room for your thoughts and the passages you mark. In Library, then Notes, then *New*, *New document* starts a longer text, such as a thesis, that is built as a PDF.
 
 Articles, papers and documents belong to the Research extension. It is on in this tutorial.
 
 
-Next: #tylog.ref-note("tour-find")[Lesson 8: Find things again]
+Next: #tylog.ref-note("tour-research")[Lesson 8: Formulas, sources and charts]

@@ -62,6 +62,8 @@ Future<PkmsValidationReport> validatePkmsStorage(
     'chapter',
     'typst-file',
     'audio',
+    // The page that keeps the highlights and comments of another page.
+    'review',
     'scan',
     'collection',
   };
