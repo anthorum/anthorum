@@ -445,40 +445,42 @@ extension _VaultLifecycle on _HomeScreenState {
 
   /// Opens the sample vault: the one made earlier, or a new one dated around
   /// today. It lives in app storage, apart from the person's own notes.
-  Future<void> _openSampleVault() =>
-      _openMadeVault(sampleVaultName, loadSampleVault);
+  Future<void> _openSampleVault() => _openMadeVault(
+    sampleVaultName,
+    known: 'notes/start-here.typ',
+    load: loadSampleVault,
+  );
 
   /// Extensions > Browse: a vault from the market. A newer version has another
   /// name, so it is a fresh copy and the one before stays as it is.
   Future<void> _openPackVault(ModulePack pack) => _openMadeVault(
     '${pack.name} ${pack.version}',
-    () async => pack.vaultFiles,
+    // A path without a date in it: those change from day to day.
+    known: pack.vaultFiles.keys.firstWhere(
+      (path) => !path.contains('__'),
+      orElse: () => pack.vaultFiles.keys.first,
+    ),
+    load: () async => pack.vaultFiles,
   );
 
   /// Opens the vault called [name] in app storage, made from [load] the first
-  /// time.
+  /// time. [known] is a file only that vault has.
   Future<void> _openMadeVault(
-    String name,
-    Future<Map<String, List<int>>> Function() load,
-  ) async {
+    String name, {
+    required String known,
+    required Future<Map<String, List<int>>> Function() load,
+  }) async {
     final registry = vaultRegistry;
     if (registry == null) return;
     if (dirty && !await _save(syncAfter: false)) return;
-<<<<<<< HEAD
-    final made = registry.entries
-        .where((e) => e.storageKind == 'app-local' && e.name == name)
-        .firstOrNull;
-    VaultEntry? entry = made;
-=======
     VaultEntry? made;
     VaultEntry? entry;
->>>>>>> origin/claude/project-thread-4my06o
     try {
       for (final e in registry.entries) {
         // A vault of their own may have the same name.
         if (e.storageKind == 'app-local' &&
-            e.name == sampleVaultName &&
-            await e.storage.exists('notes/start-here.typ')) {
+            e.name == name &&
+            await e.storage.exists(known)) {
           entry = made = e;
           break;
         }
@@ -492,11 +494,7 @@ extension _VaultLifecycle on _HomeScreenState {
       // Half a vault is no use: take it away, so the next tap starts anew.
       if (made == null && entry != null) await registry.delete(entry);
       if (mounted) {
-<<<<<<< HEAD
         _rebuild(() => status = 'Could not make the vault $name: $error');
-=======
-        _rebuild(() => status = 'Could not make the tutorial: $error');
->>>>>>> origin/claude/project-thread-4my06o
       }
       return;
     }
