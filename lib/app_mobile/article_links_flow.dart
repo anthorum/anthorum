@@ -59,7 +59,7 @@ extension _ArticleLinksFlow on _HomeScreenState {
       if (_notArticles.hasMatch(url)) continue;
       final job = SharedArticle(url, origin: path);
       if (await v.storage.exists(job.path)) continue;
-      await job.enqueue(v.storage);
+      await job.enqueue(v.storage, device: _webSaver);
       v.restoreWriteMarkers(job.path, stale: false, pendingSync: true);
       queued++;
     }
