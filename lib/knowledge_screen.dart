@@ -1407,7 +1407,9 @@ class _TriageMissingPagesScreenState extends State<TriageMissingPagesScreen> {
                 item.referrers.take(2).join('\n'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: kSpace4),
               PropertySelectChip(

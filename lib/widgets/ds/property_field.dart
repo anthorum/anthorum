@@ -193,6 +193,17 @@ Future<String?> pickDateValue(
     initialDate: parseTableDate(current) ?? DateTime.now(),
     firstDate: DateTime(1),
     lastDate: DateTime(9999),
+    builder: (context, child) {
+      final theme = Theme.of(context);
+      return Theme(
+        data: theme.copyWith(
+          datePickerTheme: theme.datePickerTheme.copyWith(
+            subHeaderForegroundColor: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        child: child!,
+      );
+    },
   );
   if (date == null) return null;
   return columnValues == null
