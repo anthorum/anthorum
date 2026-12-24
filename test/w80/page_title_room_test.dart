@@ -1,0 +1,70 @@
+import 'package:anthorum/table/list_shell.dart' show ListAction;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'open_page.dart';
+
+const _title = 'Spring garden plan for the north terrace and the herb beds';
+
+List<String> _menu(WidgetTester tester) => [
+  for (final item in tester.widgetList<PopupMenuItem<ListAction>>(
+    find.byType(PopupMenuItem<ListAction>),
+  ))
+    item.value!.label,
+];
+
+Finder _inBar(Finder finder) =>
+    find.descendant(of: find.byType(AppBar), matching: finder);
+
+void _expectReadableTitle(WidgetTester tester) {
+  final title = _inBar(find.text(_title));
+  expect(title, findsOneWidget);
+  expect(tester.getSize(title).width, greaterThanOrEqualTo(150));
+  expect(tester.widget<Text>(title).maxLines, 2);
+  // Two lines are really drawn.
+  expect(tester.getSize(title).height, greaterThan(30));
+}
+
+void main() {
+  testWidgets('a long title is readable at 360 dp', (tester) async {
+    await openPage(tester, title: _title);
+    _expectReadableTitle(tester);
+    expect(_inBar(find.byTooltip('Read or edit')), findsOneWidget);
+    await tester.tap(find.byTooltip('Page actions'));
+    await tester.pumpAndSettle();
+    expect(
+      _menu(tester),
+      containsAll([
+        'Linked pages',
+        'Share as PDF',
+        'Add to favorites',
+        'Add a line with the time',
+        'Delete page…',
+      ]),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a long page keeps its title; Undo and Redo are in the menu', (
+    tester,
+  ) async {
+    await openPage(
+      tester,
+      title: _title,
+      source: List.filled(200, 'paragraph').join('\n\n'),
+    );
+    _expectReadableTitle(tester);
+    await tester.enterText(find.byType(TextField).first, 'edited');
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Page actions'));
+    await tester.pumpAndSettle();
+    expect(_menu(tester), contains('Undo'));
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Page actions'));
+    await tester.pumpAndSettle();
+    expect(_menu(tester), contains('Redo'));
+    await tester.pumpWidget(const SizedBox());
+  });
+}

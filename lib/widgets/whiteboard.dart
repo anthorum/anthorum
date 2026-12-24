@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
@@ -32,6 +32,7 @@ import 'app_icons.dart';
 import 'snack.dart';
 import 'edge_marks.dart';
 import 'ds/app_empty_state.dart';
+import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
 
@@ -1186,7 +1187,7 @@ class _WhiteboardState extends State<Whiteboard> {
   /// then Share on the snack for AirDrop, Mail, Messages or Telegram.
   /// Phones: the share sheet, which has Save to Files and every app.
   Future<void> exportPdf(String name, Uint8List pdf) async {
-    final filename = '${safeNoteFileName(name)}.pdf';
+    final filename = '${exportFileStem(name)}.pdf';
     if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
       final saved = await FilePicker.saveFile(
         fileName: filename,
@@ -1213,7 +1214,7 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   Future<void> sharePdf(String name, Uint8List pdf) async {
-    final filename = '${safeNoteFileName(name)}.pdf';
+    final filename = '${exportFileStem(name)}.pdf';
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(
       ShareParams(
@@ -2033,7 +2034,7 @@ class _WhiteboardState extends State<Whiteboard> {
     appBar: AppBar(
       automaticallyImplyLeading: !widget.embedded,
       leading: widget.embedded ? null : BackButton(onPressed: leave),
-      title: widget.embedded ? null : Text(board.title),
+      title: widget.embedded ? null : BarTitle(board.title),
       // The family tree's one control row (FV.2).
       bottom: family == null
           ? null

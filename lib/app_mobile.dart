@@ -110,7 +110,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         healSha,
         pickTargetRecords;
 import 'widgets/pick_link_target_sheet.dart';
-import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/safe_file_name.dart'
+    show exportFileStem, safeNoteFileName;
 
 import 'ai/ai_settings.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -3515,12 +3516,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _runShellAction(action);
   }
 
-  /// The ⋮ of the open page. [favorite] and [capture] hold the two actions
-  /// that have a button of their own where the app bar has room for it.
+  /// The ⋮ of the open page. [favorite], [capture] and [history] hold the
+  /// actions that have a button of their own where the app bar has room.
   List<ListAction> _pageActions(
     Widget linksPanel, {
     required bool favorite,
     required bool capture,
+    required bool history,
   }) {
     final current = _currentNoteRef();
     ListAction item(
@@ -3534,7 +3536,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       () => unawaited(_runShellAction(action)),
       destructive: destructive,
     );
+    final editor = history ? _plainEditorKey.currentState : null;
     return [
+      if (editor?.canUndo == true)
+        ListAction('Undo', Icons.undo, () => editor!.undo()),
+      if (editor?.canRedo == true)
+        ListAction('Redo', Icons.redo, () => editor!.redo()),
       ListAction(
         'Linked pages',
         AppIcons.link,

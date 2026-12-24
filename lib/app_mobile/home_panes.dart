@@ -666,14 +666,15 @@ extension _HomePanes on _HomeScreenState {
         Theme.of(context).platform == TargetPlatform.windows ||
         Theme.of(context).platform == TargetPlatform.linux;
     // What belongs to the open page sits in its app bar. On a phone the title
-    // keeps its room: the line with the time moves into the ⋮, and the star
-    // too where Undo and Redo (long pages) or the date (Journal) stand.
+    // keeps its room: the line with the time, the star and the Undo and Redo of
+    // long pages move into the ⋮. The Journal keeps its star there too.
     final page = v != null && note != null && documentModes.contains(mode);
     final currentNote = _currentNoteRef();
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final captureInMenu = page && narrow && !journal;
-    final starInMenu =
-        journal || (narrow && mode == 'normal' && _usePlainLongEditor);
+    final starInMenu = journal || narrow;
+    final historyInMenu =
+        captureInMenu && mode == 'normal' && _usePlainLongEditor;
     final syncButton = ListenableBuilder(
       listenable: Listenable.merge([
         workspace,
@@ -773,15 +774,14 @@ extension _HomePanes on _HomeScreenState {
                     : ValueListenableBuilder<bool>(
                         valueListenable: workspace.dirtyNotifier,
                         builder: (context, dirty, _) {
+                          final text = dirty ? '$currentTitle •' : currentTitle;
+                          if (currentSubtitle == null) return BarTitle(text);
                           final title = Text(
-                            dirty ? '$currentTitle •' : currentTitle,
+                            text,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: currentSubtitle == null
-                                ? null
-                                : Theme.of(context).textTheme.titleMedium,
+                            style: Theme.of(context).textTheme.titleMedium,
                           );
-                          if (currentSubtitle == null) return title;
                           return Column(
                             key: const Key('entity-app-bar-title'),
                             mainAxisSize: MainAxisSize.min,
@@ -820,7 +820,8 @@ extension _HomePanes on _HomeScreenState {
                   if (mode == 'normal' &&
                       _usePlainLongEditor &&
                       v != null &&
-                      !journal)
+                      !journal &&
+                      !historyInMenu)
                     _plainHistoryButtons(),
                   if (journal) syncButton,
                   if (documentModes.contains(mode))
@@ -887,6 +888,7 @@ extension _HomePanes on _HomeScreenState {
                         linksPanel,
                         favorite: starInMenu,
                         capture: captureInMenu,
+                        history: historyInMenu,
                       ),
                     ),
                 ],
