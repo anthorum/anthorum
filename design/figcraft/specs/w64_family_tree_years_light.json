@@ -32,11 +32,6 @@
     },
     {
      "t": "iconbtn",
-     "v": "calendar_month",
-     "color": "primary"
-    },
-    {
-     "t": "iconbtn",
      "v": "home"
     },
     {
@@ -61,6 +56,39 @@
    "h": 664,
    "clip": true,
    "c": [
+    {
+     "t": "box",
+     "name": "Year line",
+     "w": 1,
+     "h": 640,
+     "bg": "outlineVariant",
+     "abs": [
+      235,
+      24
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Year line",
+     "w": 1,
+     "h": 640,
+     "bg": "outlineVariant",
+     "abs": [
+      124,
+      24
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Year line",
+     "w": 1,
+     "h": 640,
+     "bg": "outlineVariant",
+     "abs": [
+      14,
+      24
+     ]
+    },
     {
      "t": "box",
      "name": "Connector",
@@ -559,18 +587,8 @@
      "style": "labelSmall",
      "color": "onSurfaceVariant",
      "abs": [
-      14,
-      126
-     ]
-    },
-    {
-     "t": "text",
-     "v": "1970",
-     "style": "labelSmall",
-     "color": "onSurfaceVariant",
-     "abs": [
-      70,
-      126
+      18,
+      4
      ]
     },
     {
@@ -579,18 +597,8 @@
      "style": "labelSmall",
      "color": "onSurfaceVariant",
      "abs": [
-      124,
-      126
-     ]
-    },
-    {
-     "t": "text",
-     "v": "1990",
-     "style": "labelSmall",
-     "color": "onSurfaceVariant",
-     "abs": [
-      180,
-      126
+      128,
+      4
      ]
     },
     {
@@ -599,28 +607,8 @@
      "style": "labelSmall",
      "color": "onSurfaceVariant",
      "abs": [
-      235,
-      126
-     ]
-    },
-    {
-     "t": "text",
-     "v": "2010",
-     "style": "labelSmall",
-     "color": "onSurfaceVariant",
-     "abs": [
-      290,
-      126
-     ]
-    },
-    {
-     "t": "text",
-     "v": "2020",
-     "style": "labelSmall",
-     "color": "onSurfaceVariant",
-     "abs": [
-      346,
-      126
+      239,
+      4
      ]
     },
     {
@@ -638,6 +626,19 @@
     },
     {
      "t": "text",
+     "v": "* 1954",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      -8,
+      161
+     ]
+    },
+    {
+     "t": "text",
      "v": "Reed Ann",
      "style": "titleSmall",
      "color": "onSurface",
@@ -647,6 +648,19 @@
      "abs": [
       135,
       185
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1982",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      135,
+      195
      ]
     },
     {
@@ -664,6 +678,19 @@
     },
     {
      "t": "text",
+     "v": "* 1956",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      -8,
+      222
+     ]
+    },
+    {
+     "t": "text",
      "v": "Reed Tom",
      "style": "titleSmall",
      "color": "onSurface",
@@ -677,6 +704,19 @@
     },
     {
      "t": "text",
+     "v": "* 1980",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      135,
+      256
+     ]
+    },
+    {
+     "t": "text",
      "v": "Reed Jane",
      "style": "titleSmall",
      "color": "onSurface",
@@ -686,6 +726,19 @@
      "abs": [
       -30,
       276
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1952",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      -30,
+      286
      ]
     },
     {
@@ -729,6 +782,32 @@
     },
     {
      "t": "text",
+     "v": "* 2019",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      345,
+      338
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1950",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      -30,
+      348
+     ]
+    },
+    {
+     "t": "text",
      "v": "Park Kate",
      "style": "titleSmall",
      "color": "onSurface",
@@ -738,6 +817,19 @@
      "abs": [
       149,
       360
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1984",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      149,
+      370
      ]
     },
     {
@@ -755,6 +847,19 @@
     },
     {
      "t": "text",
+     "v": "* 2010",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      295,
+      402
+     ]
+    },
+    {
+     "t": "text",
      "v": "Moss Max",
      "style": "titleSmall",
      "color": "onSurface",
@@ -764,6 +869,19 @@
      "abs": [
       149,
       422
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1983",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      149,
+      432
      ]
     },
     {
@@ -794,6 +912,32 @@
     },
     {
      "t": "text",
+     "v": "* 1959",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      19,
+      490
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1991",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      190,
+      495
+     ]
+    },
+    {
+     "t": "text",
      "v": "Hart Sam",
      "style": "titleSmall",
      "color": "onSurface",
@@ -816,6 +960,32 @@
      "abs": [
       19,
       542
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1988",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      174,
+      547
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1961",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 8,
+     "w": 80,
+     "maxLines": 1,
+     "abs": [
+      19,
+      552
      ]
     }
    ]
