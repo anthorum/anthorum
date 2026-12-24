@@ -31,6 +31,7 @@ extension _P2pFlow on _HomeScreenState {
         current.vaultId == entry.id &&
         identical(current.vault, opened)) {
       if (!current.running) await current.start();
+      current.liveOn = await readLiveOn(opened.storage);
       _followLivePeers();
       return;
     }
@@ -71,6 +72,7 @@ extension _P2pFlow on _HomeScreenState {
     _p2p = service;
     workspace.peerConfigFor = service.configForConflict;
     await service.start();
+    service.liveOn = await readLiveOn(opened.storage);
     _followLivePeers();
     _p2pTimer?.cancel();
     _p2pTimer = Timer.periodic(const Duration(seconds: 20), (_) {
@@ -82,10 +84,11 @@ extension _P2pFlow on _HomeScreenState {
     unawaited(service.syncAll());
   }
 
-  /// Typing together runs while P2P does and the app is in front.
+  /// Typing together runs while it is turned on on this device, P2P runs and
+  /// the app is in front.
   void _followLivePeers() {
     final service = _p2p;
-    if (service == null || !service.running || !_inFront) {
+    if (service == null || !service.running || !service.liveOn || !_inFront) {
       workspace.livePeers = null;
     } else if (!identical(workspace.livePeers?.link, service.live)) {
       workspace.livePeers = LivePeers(

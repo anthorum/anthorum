@@ -616,14 +616,27 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
   }
 
+  /// Typing together is turned on on this device (`readLiveOn`). While it is
+  /// off no live socket is opened or accepted.
+  bool get liveOn => _liveOn;
+  bool _liveOn = false;
+  set liveOn(bool on) {
+    if (on == _liveOn) return;
+    _liveOn = on;
+    if (!on) liveDisconnect();
+  }
+
   bool _livePeer(String peerId) =>
-      !_paused(peerId) && peers().any((peer) => peer.nodeId == peerId);
+      _liveOn &&
+      !_paused(peerId) &&
+      peers().any((peer) => peer.nodeId == peerId);
 
   /// Opens a live socket to every paired device that has none and is not
   /// paused. Nothing calls this by itself: only an open note does.
   Future<void> liveConnect() => _dialing ??= Future.wait([
     for (final peer in peers())
       if (running &&
+          _liveOn &&
           !_paused(peer.nodeId) &&
           !live.connected.contains(peer.nodeId))
         _dial(peer.nodeId, _liveEpoch),

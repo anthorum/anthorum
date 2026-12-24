@@ -145,8 +145,9 @@ CLI: `anthorum group-sync-build <space-dir> <member-id> <out.tylogsync>`, `antho
 
 ## Typing together
 
-Two paired devices that sync the same vault and have the same note open show each other's typing at once (LV.1 to LV.3, plan `docs/plans/2026-12-24-live-editing-plan.md`). Nothing to turn on, no account and no server: it uses the link P2P sync already has, also on one router with the internet off.
+Two paired devices that sync the same vault and have the same note open show each other's typing at once (LV.1 to LV.3, plan `docs/plans/2026-12-24-live-editing-plan.md`). It is off by default and turned on per device (below). No account and no server: it uses the link P2P sync already has, also on one router with the internet off.
 
+- **Off by default (LV.3b)**: each device keeps its own choice in `.anthorum/live.json` (`{"on": true}`, with the device's own bookkeeping, never synced; `lib/live/live_setting.dart`). While it is off the device opens no live socket and closes one that a paired device opens, so nothing of this runs. The app has no switch for it yet.
 - **Who**: only the vault's `peers`. A share's recipients get 403 on `/anthorum-live`, as on every vault path.
 - **When**: while a `.typ` note is open, the app is in front and P2P runs. Closing the note, or the app going to the background, sends `close` and drops the state. Nothing of it is written to the vault.
 - **Start**: both devices must start from the same text; what one of them typed since it opened the note is sent as an update. Each sends `open` with the note's path and the digest of its text; the device with the larger node id offers, the other answers. If the texts differ, both save and ask for an ordinary sync, and the offer is made again when the text changed or after 5 seconds, at most 5 times. After that the note stays with ordinary sync until it is opened again.
