@@ -67,7 +67,7 @@ their history is in the commit log and the GitHub release notes.
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 - Command line: `anthorum repo-map` leaves out other checkouts inside the folder, such as git work trees. With many of them it ran for minutes and counted their files too.
 - Writing beside a formula no longer damages it. Before, `$a_1 + b_1$` could be saved with its indices turned into italic text, and a line of a long formula that starts with `=`, `+` or `-` became a heading or a list.
-- A long page title is readable on a phone: it takes a second line, and the star is in the page's ⋮ menu. On a long page Undo shows up in the bar with your first edit; when Redo is possible too, it is in the ⋮ menu.
+- A long page title is readable on a phone: it takes a second line, and the star is in the page's ⋮ menu. On a long page Undo shows up in the bar with your first edit; when Redo is possible too, it is in the ⋮ menu, and so is Processing meanwhile. No word of a title breaks in two.
 - Linking or searching for a page or person lists the ones you have first; "Create" stands last. Enter takes the first match.
 - Reading a page with a drawn figure, such as a chart, shows the figure's caption. Before, it could show a piece of its code.
 - A finished or cancelled task no longer shows its date in red, also not on the Timeline.
