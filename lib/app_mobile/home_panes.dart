@@ -190,32 +190,31 @@ extension _HomePanes on _HomeScreenState {
   );
 
   /// Undo and redo of the long-note editor, which has no dock of its own.
-  /// [whenUsable] shows them only once there is something to undo or redo.
+  /// [whenUsable] shows each only while there is something to undo or redo.
   Widget _plainHistoryButtons({bool whenUsable = false}) => ListenableBuilder(
     listenable: _plainHistoryRevision,
-    builder: (context, _) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!whenUsable ||
-            _plainEditorKey.currentState?.canUndo == true ||
-            _plainEditorKey.currentState?.canRedo == true) ...[
-          IconButton(
-            tooltip: 'Undo',
-            icon: const Icon(Icons.undo),
-            onPressed: _plainEditorKey.currentState?.canUndo == true
-                ? () => _plainEditorKey.currentState?.undo()
-                : null,
-          ),
-          IconButton(
-            tooltip: 'Redo',
-            icon: const Icon(Icons.redo),
-            onPressed: _plainEditorKey.currentState?.canRedo == true
-                ? () => _plainEditorKey.currentState?.redo()
-                : null,
-          ),
+    builder: (context, _) {
+      final editor = _plainEditorKey.currentState;
+      final canUndo = editor?.canUndo == true;
+      final canRedo = editor?.canRedo == true;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (canUndo || !whenUsable)
+            IconButton(
+              tooltip: 'Undo',
+              icon: const Icon(Icons.undo),
+              onPressed: canUndo ? editor!.undo : null,
+            ),
+          if (canRedo || !whenUsable)
+            IconButton(
+              tooltip: 'Redo',
+              icon: const Icon(Icons.redo),
+              onPressed: canRedo ? editor!.redo : null,
+            ),
         ],
-      ],
-    ),
+      );
+    },
   );
 
   /// What the Journal shows over today's text: which day it is (swipe it for

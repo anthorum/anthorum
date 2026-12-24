@@ -314,10 +314,10 @@ class _RepoMapViewState extends State<RepoMapView> {
               'to expand it (a group into its areas, an area into its '
               'most imported files).',
         _Drawing.code when map.dead == null =>
-          'The largest folders and files first. Update the map to find '
+          'Only code counts here. The largest folders and files first. Update the map to find '
               'unused code.',
         _Drawing.code =>
-          'The largest folders and files first. Code that nothing uses, '
+          'Only code counts here. The largest folders and files first. Code that nothing uses, '
               'or only tests use, is highlighted. Names are compared, so '
               'check before you delete.',
       }, style: theme.textTheme.bodySmall),
