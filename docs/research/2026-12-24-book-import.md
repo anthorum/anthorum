@@ -24,7 +24,7 @@ Task ID.48: an e-book or a PDF becomes notes that reflow. Read from each project
 
 ## How it works
 
-`readBook` turns a file into a neutral tree (`BookSource`), `bookPages` writes that as Typst pages. One more format, such as DjVu (ID.49), is one more reader. A PDF goes through `reflowPdf`, which gets letters and their places from the app's PDF engine.
+`readBook` turns a file into a neutral tree (`BookSource`), `bookPages` writes that as Typst pages. One more format, such as DjVu (ID.50), is one more reader. A PDF goes through `reflowPdf`, which gets letters and their places from the app's PDF engine.
 
 ## Left out, and known limits
 

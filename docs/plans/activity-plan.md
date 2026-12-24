@@ -4390,7 +4390,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
 - [ ] `idea` ID.47 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
 - [x] `G7` ID.48 Books and documents as pages: import EPUB, FB2, MOBI, PDF and similar files into native Typst pages that reflow cleanly, then work with them like other documents (highlights, notes, links, search). An imported book and its highlights (ID.44) end up on the same page (owner 2026-12-24) done-when: core tests turn a made-up EPUB, FB2, MOBI, AZW3 and PDF into pages, and a widget test imports a book. files: `packages/anthorum_core/lib/src/books/`, `lib/app_mobile/book_import_flow.dart`, `lib/pdf/pdf_convert.dart`
-- [ ] `idea` ID.49 DjVu in Books and PDFs (after ID.48; owner 2026-12-24: later): read a DjVu file's text layer as one more book format; look at the same time at writing DjVu for a scanned archive, the picture with its text in a clear layer above (owner's question 2026-12-23)
+- [ ] `idea` ID.50 DjVu in Books and PDFs (after ID.48; owner 2026-12-24: later): read a DjVu file's text layer as one more book format; look at the same time at writing DjVu for a scanned archive, the picture with its text in a clear layer above (owner's question 2026-12-23)
+- [ ] `idea` ID.51 Comics and manga in Books and PDFs (after ID.48; owner 2026-12-24): read CBZ as it is, one or two pages, right-to-left, zoom, remembers the page. CBZ only, no RAR code; if CBR is ever asked for, look at libarchive
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

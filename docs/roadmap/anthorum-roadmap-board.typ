@@ -323,8 +323,16 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "ID.49",
+  id: "ID.50",
   text: "DjVu in Books and PDFs (after ID.48",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.51",
+  text: "Comics and manga in Books and PDFs (after ID.48",
   status: "todo",
   tags: ("idea",),
   properties: (column: "ideas"),
@@ -433,7 +441,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "18"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "17"),
 )
 
 #tylog.task(
