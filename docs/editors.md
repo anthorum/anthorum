@@ -5,12 +5,12 @@ the file you edit, which a Typst language server cannot:
 
 | Feature | What you get |
 |---|---|
-| Go to definition | On `#tylog.ref-note("…")`, jump to the note (by id, alias, title or file name) |
+| Go to definition | On `#anthorum.ref-note("…")`, jump to the note (by id, alias, title or file name) |
 | References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
 | Hover | Title, kind, backlink count and the first lines of the linked note |
 | Diagnostics | Dead links (warning) and links that match more than one note (information), as you type; saving a new note clears them |
 | Quick fixes | On a dead link, the vault's self-healing fixes (the same as `anthorum heal` and the app's Fix): fix the letter case, link to the renamed note, create the missing note, and more |
-| Completion | Inside `ref-note("` the note ids; after `[[` a full `#tylog.ref-note("id")[Title]` link |
+| Completion | Inside `ref-note("` the note ids; after `[[` a full `#anthorum.ref-note("id")[Title]` link |
 | Outline | Headings as a nested outline (code samples skipped) |
 | Workspace symbols | Find a note by title, id or alias |
 | Document links | Every resolved link is clickable |
@@ -19,7 +19,7 @@ It reads source only (no Typst compile), so it starts at once on large vaults.
 The vault root is the nearest folder above the workspace with
 `.anthorum/settings.json` (`.tylog/settings.json` in a vault no new version has opened yet) or `_system/tylog.typ`.
 
-With Anthorum's own Typst engine, `anthorum-engine`, installed beside `tylog`,
+With Anthorum's own Typst engine, `anthorum-engine`, installed beside `anthorum`,
 the same server also does the Typst language:
 
 | Feature | What you get |
@@ -45,7 +45,7 @@ Why we build our own and what comes next:
 [research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
 
 Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
-check that `tylog` is on your `PATH`.
+check that `anthorum` is on your `PATH`.
 
 ## Live preview
 
@@ -114,7 +114,7 @@ vault syncs to, with no network.
 `~/.config/helix/languages.toml`:
 
 ```toml
-[language-server.tylog]
+[language-server.anthorum]
 command = "anthorum"
 args = ["lsp"]
 
@@ -126,12 +126,12 @@ language-servers = ["anthorum"]  # add another Typst server here if you use one
 ## Neovim (0.11 or newer)
 
 ```lua
-vim.lsp.config('tylog', {
-  cmd = { 'tylog', 'lsp' },
+vim.lsp.config('anthorum', {
+  cmd = { 'anthorum', 'lsp' },
   filetypes = { 'typst' },
   root_markers = { '.anthorum', '.tylog', '_system' },
 })
-vim.lsp.enable('tylog')
+vim.lsp.enable('anthorum')
 ```
 
 ## Emacs (lsp-mode)
@@ -142,7 +142,7 @@ vim.lsp.enable('tylog')
    (make-lsp-client :new-connection (lsp-stdio-connection '("anthorum" "lsp"))
                     :activation-fn (lsp-activate-on "typst")
                     :add-on? t
-                    :server-id 'tylog)))
+                    :server-id 'anthorum)))
 ```
 
 ## VS Code and Zed
