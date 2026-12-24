@@ -309,6 +309,11 @@ class _PickerListState extends State<_PickerList> {
           hintText: widget.searchHint,
           autofocus: widget.autofocus,
           onChanged: (value) => setState(() => _query = value),
+          onSubmitted: (_) {
+            if (q.isNotEmpty && visible.isNotEmpty) {
+              Navigator.pop(context, visible.first);
+            }
+          },
         ),
         if (_loading)
           const LinearProgressIndicator(
@@ -319,13 +324,6 @@ class _PickerListState extends State<_PickerList> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              if (widget.createLabel != null)
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(widget.createLabel!),
-                  onTap: () =>
-                      Navigator.pop(context, NotePickerSheet.createSentinel),
-                ),
               for (final item in visible)
                 ListTile(
                   leading: Icon(iconForKind(item.kind)),
@@ -341,18 +339,25 @@ class _PickerListState extends State<_PickerList> {
                   ),
                   onTap: () => setState(() => _visibleLimit += 50),
                 ),
-              if (create != null)
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(widget.createLabelFor!(create)),
-                  subtitle: widget.createSubtitle == null
-                      ? null
-                      : Text(widget.createSubtitle!),
-                  onTap: () => Navigator.pop(context, NotePickerCreate(create)),
-                ),
             ],
           ),
         ),
+        // Last, and below the list: always in view, however many pages match.
+        if (create != null)
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: Text(widget.createLabelFor!(create)),
+            subtitle: widget.createSubtitle == null
+                ? null
+                : Text(widget.createSubtitle!),
+            onTap: () => Navigator.pop(context, NotePickerCreate(create)),
+          ),
+        if (widget.createLabel != null)
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: Text(widget.createLabel!),
+            onTap: () => Navigator.pop(context, NotePickerSheet.createSentinel),
+          ),
       ],
     );
   }

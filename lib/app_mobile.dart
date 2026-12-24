@@ -110,7 +110,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         healSha,
         pickTargetRecords;
 import 'widgets/pick_link_target_sheet.dart';
-import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/safe_file_name.dart'
+    show exportFileStem, safeNoteFileName;
 
 import 'ai/ai_settings.dart';
 import 'package:anthorum_core/anthorum_core.dart'

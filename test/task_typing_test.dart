@@ -798,9 +798,10 @@ void main() {
       ),
     );
     expect(dueLabel.data, '15 Oct');
+    // Only an open task looks overdue (ID.32).
     expect(
       dueLabel.style!.color,
-      Theme.of(tester.element(field)).colorScheme.error,
+      isNot(Theme.of(tester.element(field)).colorScheme.error),
     );
     final span = c.buildTextSpan(
       context: tester.element(field),

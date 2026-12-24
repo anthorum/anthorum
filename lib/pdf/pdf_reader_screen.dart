@@ -15,6 +15,7 @@ import 'pdf_text_view.dart';
 import '../widgets/banner.dart';
 import '../widgets/snack.dart';
 import '../widgets/constants.dart';
+import '../widgets/ds/page_header.dart' show BarTitle;
 
 /// The vault owns the database; leaving the reader never closes it.
 class PdfReaderScreen extends StatefulWidget {
@@ -627,7 +628,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.path.split('/').last),
+      title: BarTitle(widget.path.split('/').last),
       actions: [
         if (_extraction?.pages.isNotEmpty ?? false)
           TextButton(

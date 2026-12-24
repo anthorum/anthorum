@@ -455,7 +455,7 @@ final _wordChar = RegExp(r'[\p{L}\p{N}]', unicode: true);
 bool _isWhitespace(int code) =>
     code == 0x20 || code == 0x09 || code == 0x0a || code == 0x0d;
 
-/// Keep surviving results in place as the query narrows; new-page is first.
+/// Keep surviving results in place as the query narrows; creating comes last.
 List<MentionSuggestion> orderMentionSuggestions(
   List<MentionSuggestion> items, {
   List<MentionSuggestion> previous = const [],
@@ -464,11 +464,11 @@ List<MentionSuggestion> orderMentionSuggestions(
     for (final item in items.where((item) => !item.create)) item.key: item,
   };
   return [
-    ...items.where((item) => item.create),
     for (final item in previous)
       if (remaining.remove(item.key) case final MentionSuggestion survivor)
         survivor,
     ...remaining.values,
+    ...items.where((item) => item.create),
   ];
 }
 
