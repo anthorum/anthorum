@@ -29,8 +29,7 @@ const problemTitles = <String, String>{
   'invalid-task-date':
       'A task line has a bad id, status, date, priority or text',
   'invalid-task-id': 'A task line has a bad id, status, date, priority or text',
-  'invalid-task-text':
-      'A task line has a bad id, status, date, priority or text',
+  'invalid-task-text': 'A task has no text',
   'invalid-task-status':
       'A task line has a bad id, status, date, priority or text',
   'invalid-task-priority':

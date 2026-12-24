@@ -51,6 +51,10 @@ their history is in the commit log and the GitHub release notes.
 - Deleting a screenshot also deletes its picture, unless a page or a whiteboard still shows it.
 - Saving a page no longer fails when something else removes the temporary file it is written through.
 - Browse extensions names today's menus: Build PDF is in a page's menu, and the Idea hub and lab lines are on the Journal.
+- A new task that is still empty shows one note in Problems, "This task has no text". Before, it showed two red errors.
+- Search shows the words of a table row under a result, not the table's code.
+- A Note, Tip or Warning box shows its words without `*` marks while you edit the page.
+- Command line: a page that cites a source no longer gives "Typst metadata query failed".
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 - Command line: `anthorum repo-map` leaves out other checkouts inside the folder, such as git work trees. With many of them it ran for minutes and counted their files too.
 - Writing beside a formula no longer damages it. Before, `$a_1 + b_1$` could be saved with its indices turned into italic text, and a line of a long formula that starts with `=`, `+` or `-` became a heading or a list.

@@ -466,6 +466,15 @@ String _atomLabel(String source) {
     r'\[((?:\\.|[^\[\]]|\[(?:\\.|[^\[\]])*\])*)\]$',
   ).firstMatch(source)?.group(1);
   if (content != null && content.isNotEmpty) {
+    if (!_isReferenceAtom(source)) {
+      // Words of a callout or a footnote, without the marks around them.
+      final parts = _parseInline(content);
+      if (parts != null) {
+        return [
+          for (final part in parts) part.isAtom ? part.label! : part.text,
+        ].join();
+      }
+    }
     final label = unescapeMarkup(content);
     // Only for links: a long label on any other atom is authored text.
     return source.startsWith('#link(') ? _shortenUrlLabel(label) : label;
