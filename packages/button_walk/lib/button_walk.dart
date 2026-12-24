@@ -2,6 +2,7 @@
 /// how an app plugs in.
 library;
 
+export 'src/shots.dart';
 export 'src/system_answers.dart';
 export 'src/walk.dart';
 export 'src/walk_box.dart';

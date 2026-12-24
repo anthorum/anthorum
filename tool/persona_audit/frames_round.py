@@ -22,6 +22,8 @@ from pathlib import Path
 
 import yaml
 
+import role_files
+
 ROOT = Path(__file__).resolve().parents[2]
 args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and not sys.argv[i - 1].startswith("--")]
 out = Path(args[0]).resolve()
@@ -51,7 +53,7 @@ if "render" not in skip:
     print(f"rendered {len(screens)} framed screens, {len(findings)} exact accessibility findings")
 
 if "review" not in skip:
-    roles = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "test/personas/team").glob("*.yaml"))]
+    roles = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in role_files.files()]
     lens_roles = [f"team/{r['id']}" for r in roles if r["run"] == "lens"]
     batches = ["+".join(lens_roles[i:i + 4]) for i in range(0, len(lens_roles), 4)]
     env = dict(os.environ, DP_SCALE="1", ANTHORUM_LLM_VISION="0", ANTHORUM_REVIEW_PLATFORM="phone",
