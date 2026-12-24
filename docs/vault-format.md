@@ -43,6 +43,11 @@ vault. Its `version` is an app compatibility gate, not this document's
 contract version. Do not create or change this marker to advertise a format
 revision.
 
+A vault that lost this file, or whose file is not readable JSON, gets a new one
+when it is opened, as long as `_system/tylog.typ` or `_system/anthorum.typ` is
+there. The unreadable file is kept as `.anthorum/settings.damaged.json`. A file
+that names another version is never replaced.
+
 Common user data paths:
 
 | Path | Purpose |

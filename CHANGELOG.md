@@ -26,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A vault whose settings file is damaged, or that was copied without its hidden `.anthorum` folder, opens again with its notes. Before, a computer opened a new empty vault beside it, as if every note was gone. The damaged file is kept as `.anthorum/settings.damaged.json`.
 - One note with damaged characters no longer stops the index of the whole vault. The note stays in the list with its readable text, and its file is not changed.
 - A note index that waits to be saved is saved on time. Now and then it waited up to an hour, so the next start read those notes again.
 
