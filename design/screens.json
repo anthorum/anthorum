@@ -1463,10 +1463,14 @@
     "sync_version_sheet": {
       "status": "covered",
       "test": "test/design/sync_files_frames_test.dart"
+    },
+    "note_habits": {
+      "status": "covered",
+      "test": "test/design/habit_chart_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 189,
+    "covered": 190,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1658,7 +1662,8 @@
       "sync_waiting_page": "189a5c3727ae907e4b42433e71a792ae61b39960f3788aab7a5d862533415274",
       "sync_skipped_page": "f0281ffca20c90a459d62bbf260047b97cfe52169e910f2c7ac96460c10a64fb",
       "sync_versions_page": "25d2bc5935ded79ac7d161a0d1e6078d8aaf6ea109966a6ca902ae59aa3d2d9e",
-      "sync_version_sheet": "853e70036a76a13ee6b17644ddc50120ccbe83ce880447aca3f18e4091539e1d"
+      "sync_version_sheet": "853e70036a76a13ee6b17644ddc50120ccbe83ce880447aca3f18e4091539e1d",
+      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e"
     }
   }
 }
