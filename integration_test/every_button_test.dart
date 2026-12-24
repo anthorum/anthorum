@@ -342,20 +342,23 @@ class _Anthorum extends WalkApp {
       found = hits.evaluate().length > 1;
     }
     results['search'] = found ? null : 'an existing title is not found';
-    results['tick a task in Search'] = task == null
-        ? 'no open task in the test vault'
-        : await _tick(walk, field.first, task as TaskRef);
+    if (task == null) {
+      return results..['find a task by its text'] = 'no open task in the vault';
+    }
+    await _query(field.first, task.text as String);
+    final named = _tasks((t) => t.id == task.id);
+    for (var i = 0; i < 20 && named.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    results['find a task by its text'] = named.evaluate().isEmpty
+        ? '"${task.text}" is not among the results'
+        : null;
+    await _query(field.first, '');
+    results['tick a task in Search'] = await _tick(walk);
     return results;
   }
 
-  /// The circle of a task in Search: it writes the file first and shows the
-  /// tick when the note is read again, later than the walk looks.
-  Future<String?> _tick(ButtonWalk walk, Finder field, TaskRef task) async {
-    final text = task.text;
-    // Without the notes and people that would stand above it.
-    if (!await walk.pressNamed('All') || !await walk.pressNamed('Tasks')) {
-      return 'no filter "Tasks"';
-    }
+  Future<void> _query(Finder field, String text) async {
     tester
         .state<EditableTextState>(field)
         .updateEditingValue(
@@ -364,23 +367,33 @@ class _Anthorum extends WalkApp {
             selection: TextSelection.collapsed(offset: text.length),
           ),
         );
-    final row = find.descendant(
-      of: find.byType(KnowledgeScreen),
-      matching: find.byWidgetPredicate(
-        (w) => w is TaskRow && w.task.id == task.id,
-      ),
-    );
-    final circle = find.descendant(of: row, matching: find.byType(IconButton));
-    String status() => tester.widget<TaskRow>(row).task.status;
-    final file = File('${_vault!.path}/${task.notePath}');
-    final before = await file.readAsString();
     // The list is built anew while the answers come in.
     await tester.pump(const Duration(seconds: 1));
-    for (var i = 0; i < 20 && circle.evaluate().isEmpty; i++) {
+  }
+
+  Finder _tasks(bool Function(TaskRef task) test) => find.descendant(
+    of: find.byType(KnowledgeScreen),
+    matching: find.byWidgetPredicate((w) => w is TaskRow && test(w.task)),
+  );
+
+  /// The circle of a task in Search: it writes the file first and shows the
+  /// tick when the note is read again, later than the walk looks.
+  Future<String?> _tick(ButtonWalk walk) async {
+    if (!await walk.pressNamed('All') || !await walk.pressNamed('Tasks')) {
+      return 'no filter "Tasks"';
+    }
+    final open = _tasks((t) => t.status == 'todo' && t.recurrence == null);
+    for (var i = 0; i < 20 && open.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    if (circle.evaluate().isEmpty) return '"$text" is not found';
-    await tester.tap(circle.first);
+    if (open.evaluate().isEmpty) return 'Search lists no open task';
+    final task = tester.widget<TaskRow>(open.first).task;
+    final row = _tasks((t) => t.id == task.id && t.notePath == task.notePath);
+    final file = File('${_vault!.path}/${task.notePath}');
+    final before = await file.readAsString();
+    await tester.tap(
+      find.descendant(of: row, matching: find.byType(IconButton)).first,
+    );
     final clock = Stopwatch()..start();
     int? written;
     while (clock.elapsed < const Duration(seconds: 10)) {
@@ -388,7 +401,8 @@ class _Anthorum extends WalkApp {
       if (written == null && await file.readAsString() != before) {
         written = clock.elapsedMilliseconds;
       }
-      if (row.evaluate().isEmpty || status() == 'done') {
+      if (row.evaluate().isEmpty ||
+          tester.widget<TaskRow>(row).task.status == 'done') {
         debugPrint(
           'EVERY_BUTTON tick in Search: file $written ms, '
           'list ${clock.elapsedMilliseconds} ms',
