@@ -759,7 +759,7 @@ void main() {
       });
       expect(again['isError'], isNot(true));
       final past = File('${vault.path}/daily/2025/03/2025-03-04.typ');
-      expect(await past.readAsString(), contains('- #tylog.ref-note('));
+      expect(await past.readAsString(), contains('- #anthorum.ref-note('));
       expect(await past.readAsString(), startsWith('#import'));
     });
 
