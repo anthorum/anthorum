@@ -116,6 +116,51 @@ void main() {
     );
   });
 
+  test(
+    'an empty new task is one warning, a page with a citation none',
+    () async {
+      if ((await Process.run('typst', ['--version'])).exitCode != 0) {
+        markTestSkipped('Typst is not installed');
+        return;
+      }
+      final repo = Directory.current.parent.parent;
+      await storage.writeText(
+        '_system/tylog.typ',
+        File('${repo.path}/typst/tylog/lib.typ').readAsStringSync(),
+      );
+      await storage.writeText('notes/words.typ', '#let place = [Garden]');
+      await storage.writeText(
+        'notes/a.typ',
+        '#import "/_system/tylog.typ" as tylog\n'
+            '#import "words.typ": place\n'
+            '#show: tylog.note.with(id: "a", title: "A")\n'
+            '#place grows, see @shannon-1948 and #cite(<fisher-1936>).\n\n'
+            '#tylog.task(id: "t1", text: "")\n',
+      );
+      final index = await scanVaultStorage(
+        storage,
+        inspector: CliTypstInspector(dir),
+      );
+      expect(
+        index.notes.firstWhere((n) => n.id == 'a').metadataSource,
+        'typst-query',
+      );
+      final report = await validatePkmsStorage(storage, index);
+      final found = [
+        for (final p in [...index.problems, ...report.problems])
+          if (p.code != 'missing-metadata' && p.severity != PkmsSeverity.info)
+            (p.code, p.severity),
+      ];
+      expect(found.toSet().map((p) => p.$1), contains('invalid-task-text'));
+      expect(found.where((p) => p.$2 == PkmsSeverity.error), isEmpty);
+      expect(found.where((p) => p.$1 == 'metadata-query-failed'), isEmpty);
+      expect(
+        report.problems.where((p) => p.code == 'invalid-task-text'),
+        hasLength(1),
+      );
+    },
+  );
+
   test('attachment lookup paths become safe metadata paths', () async {
     await storage.writeText('assets/file.txt', 'asset');
     const source =

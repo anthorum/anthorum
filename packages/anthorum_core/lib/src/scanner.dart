@@ -309,6 +309,8 @@ QueriedMetadata decodeAnthorumMetadataRecords(
         if (value[key] is String && (value[key] as String).trim().isNotEmpty) {
           continue;
         }
+        // A new task nobody has written yet: the validator says it once.
+        if (entity == 'task' && key == 'text' && value[key] == '') continue;
         problems.add(
           PkmsProblem(
             code: 'invalid-metadata-required-field',

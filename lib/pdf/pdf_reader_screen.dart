@@ -492,13 +492,16 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _editPassageComment(Passage passage) async {
     final saveComment = widget.onCommentPassage;
     if (saveComment == null) return;
-    final controller = TextEditingController(text: passage.comment ?? '');
+    // The field keeps its own controller: one disposed here was still in use
+    // while the dialog faded out.
+    var text = passage.comment ?? '';
     final comment = await showDialog<String?>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Comment on passage'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: text,
+          onChanged: (value) => text = value,
           autofocus: true,
           minLines: 1,
           maxLines: 4,
@@ -513,13 +516,12 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
+            onPressed: () => Navigator.pop(context, text),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (!mounted || comment == null) return;
     final saved = await saveComment(
       passage.id,

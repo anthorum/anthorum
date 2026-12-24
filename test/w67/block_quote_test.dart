@@ -79,6 +79,18 @@ void main() {
     expect(shown, contains('A garden is slow. — Mara Voss'));
   });
 
+  test('a callout shows its words without marks while editing', () {
+    final document = AnthorumDocument.parse(
+      '${kBlockSnippets['note']}\n\n${kBlockSnippets['tip']}',
+    );
+    final labels = [
+      for (final block in document.blocks)
+        for (final part in block.parts)
+          if (part.isAtom) part.label,
+    ];
+    expect(labels, ['Note Text', 'Tip Text']);
+  });
+
   test('a bracket argument is not the body of a call', () {
     expect(callBodyStart('#quote(attribution: [B])[A]'), 24);
     expect(callBodyStart('#step[A]'), 5);
