@@ -231,13 +231,26 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
     return InkPoint(round(at.dx), round(at.dy), round(pressure));
   }
 
+  /// When the line in progress began, and how far it has gone on the screen.
+  Duration _since = Duration.zero;
+  double _travel = 0;
+
   void _down(PointerDownEvent e) {
     widget.focus?.requestFocus();
     if (_fingers.isNotEmpty || _pointer != null) {
-      // Two fingers move and zoom the board: what the first one drew or
-      // erased so far is dropped, with nothing to undo.
+      // Two fingers move and zoom the board. A line that has only just begun
+      // was the start of a pinch and is dropped, with nothing to undo; a long
+      // one stays as drawn: a palm or a second finger must not take it.
+      final first = _pointer, at = _last;
+      final begun =
+          first != null &&
+          (e.timeStamp - _since < const Duration(milliseconds: 250) &&
+              _travel < 24);
+      if (first != null && !begun) {
+        _finish();
+      }
       setState(() {
-        if (_pointer case final first?) _fingers[first] = _last;
+        if (first != null) _fingers[first] = at;
         _reset();
         _fingers[e.pointer] = e.localPosition;
       });
@@ -256,6 +269,8 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
     _brush = brush;
     _straight = false;
     _last = _rest = e.localPosition;
+    _since = e.timeStamp;
+    _travel = 0;
     setState(() {
       if (brush.erases) {
         _erased = widget.board;
@@ -336,6 +351,7 @@ class _BoardInkSurfaceState extends State<BoardInkSurface> {
     if (_fingers.containsKey(e.pointer)) return _pinch(e);
     if (e.pointer != _pointer) return;
     if (e is PointerMoveEvent) {
+      _travel += (e.localPosition - _last).distance;
       setState(() {
         if (_brush.erases) {
           _erase(_last, e.localPosition);

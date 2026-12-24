@@ -1116,7 +1116,7 @@ class _WhiteboardState extends State<Whiteboard>
       }
       fileExists = savedHash != null;
     }();
-    final v = board.viewport;
+    final v = readableViewport(board.viewport);
     transform = TransformationController(
       Matrix4.identity()
         ..translateByDouble(
@@ -1312,7 +1312,7 @@ class _WhiteboardState extends State<Whiteboard>
                 selection.clear();
                 history.clear();
               });
-              final v = synced.viewport;
+              final v = readableViewport(synced.viewport);
               transform.removeListener(viewportChanged);
               transform.value = Matrix4.identity()
                 ..translateByDouble(
@@ -3415,6 +3415,15 @@ double textMargin(BoardCard card) {
 
 /// A card's own colour (`#rrggbb`, e.g. a journey step's score) as a light
 /// tint of the card surface, so text keeps its contrast in both themes.
+/// A saved view the board can be shown with: a zoom outside 0.1 to 4 (a
+/// damaged file may say 0, which no view can be made from) is brought inside.
+BoardViewport readableViewport(BoardViewport v) {
+  final zoom = v.zoom.isFinite ? v.zoom.clamp(0.1, 4) : 1;
+  final x = v.x.isFinite ? v.x : 0, y = v.y.isFinite ? v.y : 0;
+  if (zoom == v.zoom && x == v.x && y == v.y) return v;
+  return BoardViewport(x: x, y: y, zoom: zoom, extra: v.extra);
+}
+
 Color? cardTint(BuildContext context, BoardCard card) {
   if (isPlainText(card)) return Colors.transparent;
   final hex = card.color;

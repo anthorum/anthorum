@@ -188,6 +188,48 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a board whose saved zoom is 0 opens', (tester) async {
+    await open(
+      tester,
+      Board.fromJson({
+        ...empty.toJson(),
+        'viewport': {'x': 0, 'y': 0, 'zoom': 0},
+      }),
+    );
+    expect(tester.takeException(), isNull);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    final transform = state.transform as TransformationController;
+    expect(transform.value.getMaxScaleOnAxis(), greaterThanOrEqualTo(0.1));
+    await close(tester);
+  });
+
+  testWidgets('pen on, no stylus: a palm on a long line keeps the line', (
+    tester,
+  ) async {
+    await open(tester, empty);
+    await penOn(tester);
+    final first = await tester.startGesture(
+      const Offset(80, 300),
+      kind: PointerDeviceKind.touch,
+    );
+    for (var i = 0; i < 30; i++) {
+      await first.moveBy(const Offset(6, 0));
+    }
+    final palm = await tester.startGesture(
+      const Offset(300, 420),
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump();
+    await palm.up();
+    await first.up();
+    await tester.pump();
+    final strokes = shown(tester).strokes;
+    expect(strokes, hasLength(1));
+    expect(strokes.single.points.last.x - strokes.single.points.first.x, 180);
+    await tester.pump(const Duration(seconds: 1));
+    await close(tester);
+  });
+
   testWidgets('pen on, no stylus: a second finger drops the line and the two '
       'zoom the board', (tester) async {
     await open(tester, empty);
