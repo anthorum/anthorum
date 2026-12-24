@@ -67,7 +67,7 @@ void main() {
       title: path,
       kind: 'person',
       outgoingLinks: const [],
-      tags: ['person', '2025', 'journal', keyword],
+      tags: ['person', keyword],
     );
     final people = [
       person('a.typ', 'guitar'),
