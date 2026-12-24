@@ -7,8 +7,9 @@ extensions to data plus a built-in switch: the logic lives in the worker,
 the vault stays plain files.
 
 Worked examples: [workers/news-desk.md](workers/news-desk.md) (the Amadora
-news bot, records in the main vault) and [workers/feeds.md](workers/feeds.md)
-(RSS and Atom, a vault of its own).
+news bot, records in the main vault), [workers/feeds.md](workers/feeds.md)
+(RSS and Atom, a vault of its own) and [workers/readings.md](workers/readings.md)
+(readings from small boards, a vault of its own with no queue).
 
 ## Where the records live
 

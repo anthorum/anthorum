@@ -285,7 +285,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.45",
   text: "Makers: notebook pack, later an Arduino library",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -333,6 +333,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.51",
   text: "Comics and manga in Books and PDFs (after ID.48",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.49",
+  text: "Party queue",
   status: "todo",
   tags: ("idea",),
   properties: (column: "ideas"),
@@ -1638,6 +1646,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   scheduled: "2026-12-28",
   due: "2026-12-28",
   dependencies: ("MV.1",),
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.45.1",
+  text: "Try the Arduino library on a real ESP32 (the example PlantReminder against readings_worker.py serve), then...",
+  status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
