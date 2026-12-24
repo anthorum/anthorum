@@ -392,7 +392,7 @@ Rows with `source: "redirect"` record that a link target stopped being valid:
 links should point to now, or `""` when the page is gone, and `context` says why
 (`merge`, `rename`, `delete`, or `dedupe-split:<path>` when a duplicate id was
 split and the old id still belongs to another page). Merge, rename, delete,
-and `tylog dedupe --apply` write them; link repair reads them.
+and `anthorum dedupe --apply` write them; link repair reads them.
 
 ## Enrichment sidecars
 
@@ -472,7 +472,7 @@ Sync skips any path segment `.git`, `.rag` or `build` vault-wide.
 
 ## Vault-health report
 
-The read-only `tylog vault-health <vault>` check writes
+The read-only `anthorum vault-health <vault>` check writes
 `_system/health/YYYY-MM-DD.json`. It does not repair notes. A report contains
 `date`, `scanned`, `typstCompile`, and `issues`. `typstCompile` reports the
 bounded batch's `checked` count and `batchSize`; `issues` is a sorted list of

@@ -415,12 +415,21 @@ String? _audioAtomPath(String source) {
 
 /// Inner content of a `#name(...)?[body]` call's trailing bracket group, or
 /// the raw source unchanged if it has no bracket body.
+///
+/// The source of a quote follows its words after a dash, as Typst prints it.
 String _atomBody(String source) {
-  final open = source.indexOf('[');
+  final open = callBodyStart(source) ?? source.indexOf('[');
   if (open < 0) return source;
   final close = _squareEnd(source, open);
   if (close == null) return source;
-  return source.substring(open + 1, close - 1);
+  final body = source.substring(open + 1, close - 1);
+  if (!source.startsWith('#quote(')) return body;
+  final by = RegExp(r'\battribution:\s*\[').firstMatch(source);
+  if (by == null || by.end > open) return body;
+  final byEnd = _squareEnd(source, by.end - 1);
+  return byEnd == null
+      ? body
+      : '$body — ${source.substring(by.end, byEnd - 1)}';
 }
 
 /// A pasted URL usually arrives as its own label, so the chip ends up holding

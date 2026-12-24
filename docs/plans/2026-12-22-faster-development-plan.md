@@ -43,6 +43,28 @@ The targets are estimates from the measured step times; step 1 shows if they hol
 
 Later, not in G11: agents claim a card (OB.1), local model reviews each pull request (FAST.16, after the lab PC is healthy), memory pilot stage 4 (GF.8).
 
+## Measured again, 24 December (FAST.15, brought forward by the owner)
+
+| Measure | 22 Dec | 24 Dec |
+|---|---|---|
+| CI run for a code change, median | 39 min | 7.4 min (79 runs, longest 12) |
+| Mac sessions over 150,000 tokens | - | 14 of 22 |
+| Cloud threads over 150,000 tokens (last part of 8 read) | - | 7 of 8 |
+| Work given to workers | 0 | 32 runs, 26 done; 64 M tokens outside the cloud |
+
+What 22 Mac sessions used since 22 December (`tool/agent_use.py`): search 2,025 times, repo map 4, `recall` 3, brief 4, roadmap 3, tests for a change 1, `remember` 0, quiet runs 42, workers 38.
+
+So what sessions must think of is not used, and what they run anyway is. Therefore:
+
+- **It comes by itself.** `tool/nearby.py` shows the owner's decisions about the files being changed, and the map's answer when a session searches for a declaration, each once. On the Mac as a hook, everywhere through `tool/quiet.sh`.
+- **FAST.24** A question that was answered before comes from the vault: the first answer cost 201,418 tokens, the second 0.
+- **FAST.29** Claude and Codex workers read the vault, tried on the Mac with both.
+- **FAST.25** A reminder at 150,000 tokens and every 50,000 after it.
+
+Taken out of `AGENTS.md`, the code stays (`tool/explore.sh` prints how): listing the tests for a change, used once, and proposing a decision after a second try, used 0 times. The local model had 1 of 32 runs; it stays, as the owner asked for it.
+
+Not solved: a session started from the phone or the cloud on the Mac did not get the start brief, while one started in the terminal does. The reason is not known, so hooks may not run there; `tool/quiet.sh` does. In four cloud threads, 23% of the tokens of the last steps went into waking up for checks that needed nothing.
+
 ## Choices made (the owner can change any)
 
 | Choice | Why |

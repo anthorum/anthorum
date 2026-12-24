@@ -2,7 +2,8 @@ import '../board.dart';
 
 BoardCard umlClassCard({required String id, required String name, List<String> fields = const [], List<String> methods = const [], num x = 0, num y = 0}) {
   final rows = [...fields, ...methods];
-  var longest = name.length;
+  // The name is bold: about a fifth wider than a row.
+  var longest = (name.length * 1.2).ceil();
   for (final row in rows) {
     if (row.length > longest) longest = row.length;
   }

@@ -2451,6 +2451,7 @@ class _WhiteboardState extends State<Whiteboard> {
                           child: Card(
                             // Words beside a bar in a plan have no box.
                             elevation: isPlainText(card) ? 0 : null,
+                            margin: isPlainText(card) ? EdgeInsets.zero : null,
                             color: selected == card.id
                                 ? Theme.of(
                                     context,
@@ -2658,12 +2659,13 @@ bool isPlainText(BoardCard card) =>
     card.type == 'text' && card.extra['plain'] == true;
 
 /// Space above and below a card's text: 10, or less on a card that is just
-/// high enough for its own lines (20 each, inside the 4 px card margin).
+/// high enough for its own lines (20 each, inside the 4 px margin of a box).
 double textMargin(BoardCard card) {
   final text = card.ref == null ? card.text : null;
   if (text == null) return 10;
   final lines = '\n'.allMatches(text).length + 1;
-  return ((card.h - 8 - 20 * lines) / 2).clamp(0, 10).toDouble();
+  final margin = isPlainText(card) ? 0 : 8;
+  return ((card.h - margin - 20 * lines) / 2).clamp(0, 10).toDouble();
 }
 
 /// A card's own colour (`#rrggbb`, e.g. a journey step's score) as a light

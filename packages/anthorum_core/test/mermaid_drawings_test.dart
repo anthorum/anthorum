@@ -21,7 +21,9 @@ void main() {
 
   for (final MapEntry(key: name, value: source) in all.entries) {
     test('$name is drawn, not left as text', () {
-      final printed = withMermaidDrawings('Before.\n\n${fence(source)}\n\nAfter.');
+      final printed = withMermaidDrawings(
+        'Before.\n\n${fence(source)}\n\nAfter.',
+      );
       expect(printed, isNot(contains('```mermaid')));
       expect(printed, isNot(contains('Not drawn')));
       expect(printed, contains('Before.\n'));
@@ -96,9 +98,9 @@ void main() {
     if ((await _typst(['--version'])) != 0) return;
     final dir = await Directory.systemTemp.createTemp('mermaid-drawings');
     addTearDown(() => dir.delete(recursive: true));
-    Link('${dir.path}/preview').createSync(
-      Directory('../../typst/packages').absolute.path,
-    );
+    Link(
+      '${dir.path}/preview',
+    ).createSync(Directory('../../typst/packages').absolute.path);
     final file = File('${dir.path}/all.typ')
       ..writeAsStringSync(
         withMermaidDrawings(all.values.map(fence).join('\n\n')),

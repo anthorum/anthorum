@@ -351,6 +351,18 @@ int? inlineCallEnd(String source, int start) {
   return groups == 0 ? null : i;
 }
 
+/// Where the bracket groups of the call [source] begin: after its name and
+/// its `(...)`, so an argument such as `attribution: [Source]` is not one.
+/// Null when nothing but arguments follow the name.
+int? callBodyStart(String source) {
+  final name = RegExp(r'#[A-Za-z][A-Za-z0-9_.-]*').matchAsPrefix(source);
+  if (name == null) return null;
+  final start = source.startsWith('(', name.end)
+      ? _balancedParenEnd(source, name.end)
+      : name.end;
+  return start != null && source.startsWith('[', start) ? start : null;
+}
+
 int? _balancedSquareEnd(String source, int open) {
   var depth = 0;
   for (var i = open; i < source.length; i++) {

@@ -503,7 +503,7 @@ Board mermaidGanttBoard(
         _ => '%Y-%m-%d',
       };
   final labels = [for (final t in ticks) _format(t, pattern)];
-  double textWidth(String s) => 7.5 * s.length + 20;
+  double textWidth(String s) => 7.5 * s.length + 28;
   final labelW = labels.map(textWidth).reduce(math.max);
 
   const left = 32.0;

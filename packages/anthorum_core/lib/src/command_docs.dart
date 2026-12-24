@@ -364,7 +364,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
       'call',
       ["anthorum call <vault> <tool> ['{json arguments}']"],
       [
-        'Runs one MCP tool once (for scripts and the tylog agent skill); '
+        'Runs one MCP tool once (for scripts and the Anthorum agent skill); '
             'without a tool, lists them.',
       ],
     ),

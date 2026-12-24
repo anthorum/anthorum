@@ -47,10 +47,13 @@ void main() {
   test('an index is no italic, a product no bold', () {
     const source = r'Take $a_1 + b_1$ and $x*y*z$, then *go*.';
     final parts = AnthorumDocument.parse(source).blocks.single.parts;
-    expect([for (final p in parts) if (p.isAtom) p.source], [
-      r'$a_1 + b_1$',
-      r'$x*y*z$',
-    ]);
+    expect(
+      [
+        for (final p in parts)
+          if (p.isAtom) p.source,
+      ],
+      [r'$a_1 + b_1$', r'$x*y*z$'],
+    );
     expect(parts.any((p) => p.style.italic), isFalse);
   });
 
@@ -81,10 +84,7 @@ void main() {
 
   test('a list item keeps a formula over two lines', () {
     const source = '- one \$a\n+ b_1\$ here\n- two';
-    expect(
-      _typeAfter(source, 'two', 's'),
-      '- one \$a\n+ b_1\$ here\n- twos',
-    );
+    expect(_typeAfter(source, 'two', 's'), '- one \$a\n+ b_1\$ here\n- twos');
   });
 
   test('a formula left alone on its line stays a formula', () {

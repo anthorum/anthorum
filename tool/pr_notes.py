@@ -175,6 +175,11 @@ def description(env):
         return event.get("body") or ""
 
 
+# A cloud session keeps no log that a script can measure, so the session looks itself.
+CLOUD_REMINDER = ("Before the next task: `get_session` without an id shows context_usage. Over 150,000 used tokens: "
+                  "write the state down and ask for a new thread (docs/dev/workers.md).")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="the branch or commit the change goes into")
@@ -184,6 +189,8 @@ def main(argv=None):
         print(message)
     if not found:
         print("Notes are in order.")
+        if os.environ.get("CLAUDE_CODE_REMOTE") and not os.environ.get("CI"):
+            print(CLOUD_REMINDER)
     return 1 if found else 0
 
 
