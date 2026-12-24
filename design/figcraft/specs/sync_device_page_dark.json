@@ -193,7 +193,7 @@
     {
      "t": "tile",
      "name": "Detail",
-     "lead": "link",
+     "lead": "link_outlined",
      "title": "Paired since",
      "sub": "09:14"
     }

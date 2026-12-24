@@ -409,7 +409,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
               ),
               if (pairedAt != null)
                 AppTile(
-                  icon: Icons.link,
+                  icon: AppIcons.link,
                   title: 'Paired since',
                   subtitle: deviceSinceLabel(pairedAt),
                 ),
