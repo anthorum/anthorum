@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/models.dart' show TaskRef;
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/task_row.dart';
@@ -300,6 +301,10 @@ class _Anthorum extends WalkApp {
       for (final note in _home.workspace.index.notes)
         if (note.kind == 'project') note.title as String,
     ].firstOrNull;
+    final task = [
+      for (final task in _home.workspace.index.tasks)
+        if (task.status == 'todo' && task.recurrence == null) task,
+    ].firstOrNull;
     if (title == null) {
       return results..['search'] = 'no project in the test vault';
     }
@@ -337,19 +342,16 @@ class _Anthorum extends WalkApp {
       found = hits.evaluate().length > 1;
     }
     results['search'] = found ? null : 'an existing title is not found';
-    results['tick a task in Search'] = await _tick(field.first);
+    results['tick a task in Search'] = task == null
+        ? 'no open task in the test vault'
+        : await _tick(field.first, task as TaskRef);
     return results;
   }
 
   /// The circle of a task in Search: it writes the file first and shows the
   /// tick when the note is read again, later than the walk looks.
-  Future<String?> _tick(Finder field) async {
-    final task = [
-      for (final task in _home.workspace.index.tasks)
-        if (task.status == 'todo' && task.recurrence == null) task,
-    ].firstOrNull;
-    if (task == null) return 'no open task in the test vault';
-    final text = task.text as String;
+  Future<String?> _tick(Finder field, TaskRef task) async {
+    final text = task.text;
     tester
         .state<EditableTextState>(field)
         .updateEditingValue(

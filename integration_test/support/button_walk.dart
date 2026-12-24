@@ -7,6 +7,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math' show max;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/rendering.dart';
@@ -216,6 +217,11 @@ class ButtonWalk {
 
   /// Why the last way did not work.
   var _lost = '';
+
+  /// With [starts] only those pages: what lies behind them comes at the end.
+  late final int _depth = starts.isEmpty
+      ? maxDepth
+      : starts.map((path) => path.length).reduce(max);
 
   bool get _timeUp => limit != null && _clock.elapsed >= limit!;
 
@@ -672,7 +678,7 @@ class ButtonWalk {
         final way = [...page.path, step];
         if (to != null) {
           _way(to, way);
-        } else if (way.length <= maxDepth) {
+        } else if (way.length <= _depth) {
           await _finish(_pageOf(after, way));
         } else {
           _queue.add(_pageOf(after, way));
