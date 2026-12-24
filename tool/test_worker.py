@@ -15,7 +15,7 @@ CLAUDE = """#!/bin/sh
 cat > "$FAKES/claude.in"
 echo "$@" > "$FAKES/claude.args"
 env > "$FAKES/claude.env"
-[ -f "$FAKES/limit" ] && { echo '{"is_error": true, "result": "You have hit your weekly limit"}'; exit 1; }
+[ -f "$FAKES/limit" ] && { echo '{"is_error": true, "result": "You have hit your 5-hour limit"}'; exit 1; }
 [ -f "$FAKES/edit" ] && echo x >> done.txt
 echo '{"is_error": false, "result": "from claude", "usage": {"input_tokens": 3, "output_tokens": 4}}'
 """

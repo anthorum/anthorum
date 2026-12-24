@@ -11,9 +11,9 @@ runs_on: [phone, desktop]
 personas: [mama, student_light, student_full]
 checks:
   - {id: D2-TAPS, check: "the main task of the screen needs the fewest taps or clicks possible", still: false}
-  - {id: D2-STACK, check: "no buttons or controls stacked on several rows"}
-  - {id: D2-CONTENT, check: "content takes most of the screen, chrome stays small"}
+  - {id: D2-STACK, check: "only when the page has a toolbar or a set of action buttons: they keep to one row. Broken: three or more rows made only of buttons. List rows, form fields and one column of choices do not count"}
+  - {id: D2-CONTENT, check: "only when the page is there to be read or worked in: that content takes most of the screen. Broken: decoration, promotion or filters push it into the lower half"}
   - {id: D2-FEEDBACK, check: "every tap gives visible feedback within the screen", still: false}
-  - {id: D2-WIDE, only: desktop, check: "a wide window uses the room: no phone-width column stranded in the middle, no line of text running across the whole width"}
-  - {id: D2-DENSE, only: desktop, check: "lists and tables use desktop density: rows not oversized for a mouse, more than a handful visible at once"}
-  - {id: D2-THUMB, only: phone, check: "the main actions sit within thumb reach at the bottom, not only at the top"}
+  - {id: D2-WIDE, only: desktop, check: "only when the page is a whole wide window, not a dialog: it uses the room. Broken: a phone-width column alone in the middle with empty sides, or a line of text running from edge to edge"}
+  - {id: D2-DENSE, only: desktop, check: "only when the page is a list or table: it has desktop density. Broken: rows much taller than their one line of text need, so that only a handful fit"}
+  - {id: D2-THUMB, only: phone, check: "only when the page has an action that finishes its task: it sits within thumb reach. Broken: that action is only in the top bar. Search, sort, back and menu icons at the top do not count, nor does a page without such an action"}
