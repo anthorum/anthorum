@@ -23,6 +23,12 @@ class LoginStart {
   final Map<String, String> _environment;
   final String _executable;
 
+  /// A test without its own environment must not touch the computer it runs on:
+  /// one that pressed the switch rewrote the real login entry of a Mac.
+  bool get _inTest =>
+      identical(_environment, Platform.environment) &&
+      _environment.containsKey('FLUTTER_TEST');
+
   /// This device's login start, or null where there is none (phones, and a
   /// test copy beside the real app: `ANTHORUM_INSTANCE`, whose login entry
   /// would replace the real app's).
@@ -53,6 +59,7 @@ class LoginStart {
   }
 
   Future<bool> isEnabled() async {
+    if (_inTest) return false;
     try {
       if (Platform.isMacOS) return await _macAgent?.exists() ?? false;
       if (Platform.isLinux) return await _linuxEntry?.exists() ?? false;
@@ -73,6 +80,7 @@ class LoginStart {
 
   /// Turns login start on or off; throws when the OS refuses.
   Future<void> setEnabled(bool on) async {
+    if (_inTest) return;
     if (Platform.isMacOS) {
       final agent = _macAgent;
       if (agent == null) throw StateError('No home folder');
