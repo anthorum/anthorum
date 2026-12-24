@@ -10,8 +10,8 @@ run: lens
 runs_on: [phone, desktop]
 personas: [student_light, mama]
 checks:
-  - {id: B1-START, check: "the first screen says what to do next in one short sentence"}
+  - {id: B1-START, check: "only when the page is a main page of the app with nothing of the person's own on it yet: one short sentence says what to do next. Broken: no such sentence, or a long text that names no button to press. Pages with content, settings, dialogs and inner pages do not count"}
   - {id: B1-WORDS, check: "no word needs explaining (vault, index, Typst, sync, entity)", measured: M-WORD}
-  - {id: B1-FIRST, check: "the first note can be written in two taps from launch"}
+  - {id: B1-FIRST, check: "only when the page is the app's home page: the first note can be written in two taps from here. Broken: no button to write is visible, or the way goes through several places. Other pages do not count"}
   - {id: B1-FIND, check: "what was just written is visible or one tap away", still: false}
   - {id: B1-QUIT, check: "nothing on the screen would make them give up (empty grey screen, error, wall of options)"}

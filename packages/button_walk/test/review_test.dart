@@ -8,12 +8,12 @@ import 'package:button_walk/src/roles.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class Pretend implements Reviewer {
-  Pretend(this.replies, {this.uploads = false});
+  Pretend(this.replies, {this.uploads = false, this.name = 'pretend:one'});
   String Function(String user) replies;
   var asks = 0;
 
   @override
-  String get name => 'pretend:one';
+  final String name;
 
   @override
   final bool uploads;
@@ -103,7 +103,7 @@ void main() {
   }) async => (await reviewRun(
     out,
     book: book,
-    reviewer: reviewer,
+    reviewers: [reviewer],
     against: against,
     questions: questions,
     log: (_) {},
@@ -226,61 +226,227 @@ void main() {
     expect(reviewer.asks, 0);
   });
 
-  test('a question that fails the trial is not asked any more', () async {
-    final pages = File('${runs.path}/trial.jsonl')
-      ..writeAsStringSync(
-        [
-          for (final (id, pair, fault) in [
-            ('a', 'p', 'W-PLAIN'),
-            ('b', 'p', null),
-            ('c', 'e', 'W-ERROR'),
-            ('d', 'e', null),
-          ])
-            '${jsonEncode({...shot(id, page: id), 'pair': pair, 'fault': fault})}\n',
-        ].join(),
-      );
-    // W-PLAIN only on its faulty page, W-ERROR on every page.
-    final reviewer = Pretend(
-      (user) => said([
-        if (user.startsWith('Page a,')) ('W-PLAIN', 1, 'x'),
-        ('W-ERROR', 1, 'x'),
-      ]),
+  /// Two pairs, one for W-PLAIN and one for W-ERROR, on pages a to d.
+  File trialPages() => File('${runs.path}/trial.jsonl')
+    ..writeAsStringSync(
+      [
+        for (final (id, pair, fault) in [
+          ('a', 'p', 'W-PLAIN'),
+          ('b', 'p', null),
+          ('c', 'e', 'W-ERROR'),
+          ('d', 'e', null),
+        ])
+          '${jsonEncode({...shot(id, page: id), 'pair': pair, 'fault': fault})}\n',
+      ].join(),
     );
-    final trial = await runTrial(
-      runs,
-      pages: pages,
-      book: book,
-      reviewer: reviewer,
-      questions: 1,
-      log: (_) {},
-    );
-    // Of each page only the request with the question of its pair.
-    expect(reviewer.asks, 4);
-    final checks = trial['checks'] as Map;
-    expect((checks['W-PLAIN'] as Map)['trusted'], true);
-    expect((checks['W-ERROR'] as Map)['trusted'], false);
 
-    final users = <String>[];
-    final again = Pretend((user) {
-      users.add(user);
-      return '[]';
+  /// Names each question on the pages listed for it.
+  Pretend names(
+    Map<String, String> where, {
+    String name = 'pretend:one',
+    List<String>? users,
+  }) => Pretend(name: name, (user) {
+    users?.add(user);
+    final page = user.split(',').first.split(' ').last;
+    return said([
+      for (final MapEntry(key: check, value: pages) in where.entries)
+        // Twice: a page is accused once, however often it is named there.
+        if (pages.contains(page)) ...[(check, 1, 'x'), (check, 2, 'x')],
+    ]);
+  });
+
+  Future<Map<String, Object?>> tried(
+    Directory out,
+    File pages,
+    List<Reviewer> reviewers, {
+    int questions = 12,
+    bool all = false,
+  }) => runTrial(
+    out,
+    pages: pages,
+    book: book,
+    reviewers: reviewers,
+    questions: questions,
+    all: all,
+    log: (_) {},
+  );
+
+  Map<Object?, Object?> check(
+    Map<String, Object?> trial,
+    String id, [
+    String model = 'pretend:one',
+  ]) => (((trial['models'] as Map)[model] as Map)['checks'] as Map)[id] as Map;
+
+  test('trusted: every fault, no good twin, one other good page', () async {
+    final reviewer = names({'W-PLAIN': 'ad', 'W-ERROR': 'c'});
+    final trial = await tried(runs, trialPages(), [reviewer], questions: 1);
+    // Both questions on the good pages, its own on a bad one.
+    expect(reviewer.asks, 6);
+    expect(check(trial, 'W-PLAIN'), {
+      'planted': 1,
+      'found': 1,
+      'good': 1,
+      'falseAlarms': 0,
+      'notReviewed': 0,
+      'elsewhere': 1,
+      'elsewhereAsked': 1,
+      'trusted': true,
     });
-    final report = await review(run('a', [shot('s1')]), again);
+    expect(check(trial, 'W-ERROR')['elsewhere'], 0);
+    expect(
+      File('${runs.path}/trial.md').readAsStringSync(),
+      contains('| W-PLAIN | 1/1 | 0/1 | 1/1 | yes |'),
+    );
+  });
+
+  test('named on two good pages of other pairs: not trusted', () async {
+    final pages = trialPages();
+    pages.writeAsStringSync(
+      '${jsonEncode({...shot('f', page: 'f'), 'pair': 'x', 'fault': null})}\n',
+      mode: FileMode.append,
+    );
+    final trial = await tried(runs, pages, [
+      names({'W-PLAIN': 'adf', 'W-ERROR': 'c'}),
+    ]);
+    expect(check(trial, 'W-PLAIN')['elsewhere'], 2);
+    expect(check(trial, 'W-PLAIN')['trusted'], false);
+  });
+
+  test('a list: each question to the first model trusted for it', () async {
+    final pages = trialPages();
+    final dear = <String>[];
+    final small = names({'W-PLAIN': 'a'}, name: 'pretend:small');
+    final big = names(
+      {'W-PLAIN': 'a', 'W-ERROR': 'c'},
+      name: 'pretend:big',
+      users: dear,
+    );
+    final trial = await tried(runs, pages, [small, big]);
+    expect(check(trial, 'W-PLAIN', 'pretend:small')['trusted'], true);
+    expect(check(trial, 'W-ERROR', 'pretend:small')['trusted'], false);
+    // The bigger one only what is still open, but on every good page.
+    expect(check(trial, 'W-ERROR', 'pretend:big')['trusted'], true);
+    expect(dear.map((u) => u.split(',').first), ['Page b', 'Page c', 'Page d']);
+    expect(dear.join(), isNot(contains('W-PLAIN')));
+    // All of them, and a trial of one model keeps the others'.
+    dear.clear();
+    await tried(runs, pages, [small, big], all: true);
+    expect(dear.join(), contains('W-PLAIN'));
+    final alone = await tried(runs, pages, [small]);
+    expect((alone['models'] as Map).keys, ['pretend:small', 'pretend:big']);
+
+    final asked = <String>[], askedBig = <String>[];
+    final report = (await reviewRun(
+      run('a', [shot('s1', page: 's1')]),
+      book: book,
+      reviewers: [
+        names({'W-PLAIN': 's1'}, name: 'pretend:small', users: asked),
+        names({'W-ERROR': 's1'}, name: 'pretend:big', users: askedBig),
+      ],
+      log: (_) {},
+    ))!;
+    expect(asked.single, isNot(contains('W-ERROR')));
+    expect(askedBig.single, isNot(contains('W-PLAIN')));
+    expect(report['notAsked'], 0);
+    final findings = (report['findings'] as List).cast<Map>();
+    expect(
+      {for (final f in findings) f['check']: f['model']},
+      {'W-PLAIN': 'pretend:small', 'W-ERROR': 'pretend:big'},
+    );
+    expect(findings.map((f) => f['trust']).toSet(), {'trusted'});
+    final part = (report['models'] as Map)['pretend:big'] as Map;
+    expect(
+      [part['questions'], part['pages'], part['requests'], part['fromMemory']],
+      [1, 1, 1, 0],
+    );
+    final text = File('${runs.path}/a/roles.md').readAsStringSync();
+    expect(text, contains('Trial: ${File('${runs.path}/trial.json').path}'));
+    expect(text, contains('| pretend:big | 1 | 1 | 1 |'));
+  });
+
+  test('a question nobody is trusted for is not asked, and counted', () async {
+    await tried(runs, trialPages(), [
+      names({'W-PLAIN': 'a', 'W-ERROR': 'abcd'}),
+    ]);
+    final users = <String>[];
+    final report = await review(
+      run('a', [shot('s1')]),
+      names({}, users: users),
+    );
     expect(users.single, contains('W-PLAIN'));
     expect(users.single, isNot(contains('W-ERROR')));
     expect(report['notAsked'], 1);
     expect(numberRows(report)['not asked'], '1');
-    // The trial itself still asks it.
-    reviewer.asks = 0;
-    Directory('${runs.path}/again').createSync();
-    await runTrial(
-      Directory('${runs.path}/again'),
-      pages: pages,
+  });
+
+  test(
+    'a model that is down or at its limit: the others still count',
+    () async {
+      File('${runs.path}/trial.json').writeAsStringSync(
+        jsonEncode({
+          'models': {
+            for (final (model, id) in [('a:a', 'W-PLAIN'), ('b:b', 'W-ERROR')])
+              model: {
+                'checks': {
+                  id: {'trusted': true},
+                },
+              },
+          },
+        }),
+      );
+      for (final (name, Object why) in [
+        ('limit', AtLimit('usage limit')),
+        ('down', 'not running'),
+      ]) {
+        final report = (await reviewRun(
+          run(name, [shot('s1', page: 's1', label: name)]),
+          book: book,
+          reviewers: [
+            names({'W-PLAIN': 's1'}, name: 'a:a'),
+            Pretend(name: 'b:b', (_) => throw why),
+          ],
+          log: (_) {},
+        ))!;
+        expect(report['finished'], false);
+        expect(report['stopped'], startsWith('b:b: '));
+        expect(report['listed'], 2); // a:a's, on both elements
+        expect(report['notReviewed'], 1);
+        expect(((report['models'] as Map)['b:b'] as Map)['notReviewed'], 1);
+      }
+    },
+  );
+
+  test('another model does not ask a page again', () async {
+    final first = names({}, name: 'a:a');
+    await review(run('a', [shot('s1')]), first);
+    final second = names({}, name: 'b:b');
+    final report = (await reviewRun(
+      run('b', [shot('s1')]),
       book: book,
-      reviewer: reviewer,
+      reviewers: [first, second],
       log: (_) {},
-    );
-    expect(reviewer.asks, 4);
+    ))!;
+    expect((first.asks, second.asks, report['fromMemory']), (1, 0, 1));
+  });
+
+  test('trial.json is looked for above the run, in trial* folders', () {
+    final out = Directory('${runs.path}/x/y/z/run')
+      ..createSync(recursive: true);
+    File write(String path) => File('${runs.path}/$path')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{"model": "a:a", "checks": {}}');
+    // Four levels up is too far.
+    write('trial.json');
+    expect(findTrial(out)?.path, isNot(startsWith(runs.path)));
+    final old = write('x/trial1/trial.json')
+      ..setLastModifiedSync(DateTime(2026));
+    write('x/other/trial.json');
+    expect(findTrial(out)!.path, old.path);
+    final newer = write('x/trial2/trial.json');
+    expect(findTrial(out)!.path, newer.path);
+    final near = write('x/y/z/trial.json');
+    expect(findTrial(out)!.path, near.path);
+    expect((readTrial(near)!['models'] as Map).keys, ['a:a']);
   });
 
   test('one picture cannot answer some questions: never asked', () async {
@@ -299,7 +465,7 @@ void main() {
     final report = (await reviewRun(
       run('a', [shot('s1')]),
       book: stills,
-      reviewer: Pretend((_) => '[]'),
+      reviewers: [Pretend((_) => '[]')],
       log: (_) {},
     ))!;
     expect(report['noPicture'], 1);
