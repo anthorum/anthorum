@@ -59,14 +59,28 @@ class _StuckStorage extends LocalVaultStorage {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final recursive in [true, false]) {
+  for (final (recursive, linked) in [
+    (true, false),
+    (false, false),
+    (true, true),
+    (false, true),
+  ]) {
     test('watcher reports notes written outside the app '
-        '(${recursive ? 'recursive' : 'per folder'})', () async {
+        '(${recursive ? 'recursive' : 'per folder'}'
+        '${linked ? ', through a linked folder' : ''})', () async {
       if (recursive && Platform.isLinux) return; // inotify has no recursion
-      final root = await Directory.systemTemp.createTemp('tylog-watch-');
-      addTearDown(() => deleteTempDir(root));
-      await Directory('${root.path}/notes/2026').create(recursive: true);
+      if (linked && Platform.isWindows) return; // links need extra rights
+      final temp = await Directory.systemTemp.createTemp('tylog-watch-');
+      addTearDown(() => deleteTempDir(temp));
+      final real = Directory('${temp.path}/vault');
+      await Directory('${real.path}/notes/2026').create(recursive: true);
+      var root = real;
+      if (linked) {
+        await Link('${temp.path}/link').create(real.path);
+        root = Directory('${temp.path}/link');
+      }
       final batches = <Set<String>>[];
+      bool seen(String path) => batches.any((batch) => batch.contains(path));
       final watcher = VaultWatcher.start(
         root,
         batches.add,
@@ -76,33 +90,37 @@ void main() {
       addTearDown(watcher.close);
       await Future<void>.delayed(const Duration(milliseconds: 200));
 
-      await File('${root.path}/notes/2026/a.typ').writeAsString(_note('a'));
+      await File('${real.path}/notes/2026/a.typ').writeAsString(_note('a'));
       // The app's own caches and other file types never count.
-      await Directory('${root.path}/.anthorum').create();
-      await File('${root.path}/.anthorum/cache.typ').writeAsString('x');
-      await Directory('${root.path}/_system').create();
-      await File('${root.path}/_system/index.typ').writeAsString('x');
-      await File('${root.path}/notes/readme.txt').writeAsString('x');
-      await _until(() => batches.isNotEmpty);
+      await Directory('${real.path}/.anthorum').create();
+      await File('${real.path}/.anthorum/cache.typ').writeAsString('x');
+      await Directory('${real.path}/_system').create();
+      await File('${real.path}/_system/index.typ').writeAsString('x');
+      await File('${real.path}/notes/readme.txt').writeAsString('x');
+      // Wait for the note itself: macOS also reports folders made just before
+      // the watch started, and those can fill the first batch.
+      await _until(() => seen('notes/2026/a.typ'));
       expect(batches.expand((b) => b), contains('notes/2026/a.typ'));
+      // Time for the files that must not count to show up, if they did.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(
-        batches.expand((b) => b).where((p) => !p.startsWith('notes/2026')),
+        batches
+            .expand((b) => b)
+            .where((p) => p != 'notes' && !p.startsWith('notes/2026')),
         isEmpty,
       );
 
       // A folder made after the watch started is watched too.
       batches.clear();
-      await Directory('${root.path}/work-log/12').create(recursive: true);
+      await Directory('${real.path}/work-log/12').create(recursive: true);
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      await File('${root.path}/work-log/12/b.typ').writeAsString(_note('b'));
-      await _until(
-        () => batches.expand((b) => b).contains('work-log/12/b.typ'),
-      );
+      await File('${real.path}/work-log/12/b.typ').writeAsString(_note('b'));
+      await _until(() => seen('work-log/12/b.typ'));
       expect(batches.expand((b) => b), contains('work-log/12/b.typ'));
 
       batches.clear();
-      await File('${root.path}/notes/2026/a.typ').delete();
-      await _until(() => batches.isNotEmpty);
+      await File('${real.path}/notes/2026/a.typ').delete();
+      await _until(() => seen('notes/2026/a.typ'));
       expect(batches.expand((b) => b), contains('notes/2026/a.typ'));
     });
   }

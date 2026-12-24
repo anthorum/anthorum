@@ -42,6 +42,33 @@ Future<void> pumpPage(
 }
 
 void main() {
+  testWidgets('the vault the app opens is measured as its folder', (
+    tester,
+  ) async {
+    final vault = Directory.systemTemp.createTempSync('disk-vault-');
+    addTearDown(() => vault.deleteSync(recursive: true));
+    File('${vault.path}/a.typ').writeAsStringSync('words');
+    await tester.runAsync(() async {
+      // The app never hands over the folder itself, always this around it.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(Brightness.light),
+          home: DiskSpacePage(
+            storage: CompositeVaultStorage(LocalVaultStorage(vault), {}),
+          ),
+        ),
+      );
+      final summary = find.byKey(const Key('disk-space-summary'));
+      for (var i = 0; i < 100 && summary.evaluate().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await tester.pump();
+      }
+      expect(
+        tester.widget<Text>(summary).data,
+        allOf(contains('1 file'), contains(' free of ')),
+      );
+    });
+  }, skip: Platform.isWindows); // no `df` there
   testWidgets('a folder opens and folds in place', (tester) async {
     await pumpPage(tester);
     expect(box('app'), findsOneWidget);

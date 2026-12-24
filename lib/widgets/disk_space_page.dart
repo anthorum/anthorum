@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        CompositeVaultStorage,
         DiskScan,
         LocalVaultStorage,
         SizeNode,
@@ -71,6 +72,13 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
   String? _path;
   Completer<void>? _stop;
 
+  /// The vault's own folder: the app hands over a storage that also shows
+  /// connected sources, which are not files of the vault.
+  VaultStorage get _storage => switch (widget.storage) {
+    CompositeVaultStorage(:final main) => main,
+    final storage => storage,
+  };
+
   bool get _desktop =>
       Platform.isMacOS || Platform.isLinux || Platform.isWindows;
 
@@ -110,7 +118,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
     void Function(int) onProgress,
     Future<void> stop,
   ) async {
-    final storage = widget.storage;
+    final storage = _storage;
     final folder =
         path ?? (storage is LocalVaultStorage ? storage.syncIdentity : null);
     if (folder != null) {
@@ -147,7 +155,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
   }
 
   void _open(String below, SizeNode node) {
-    final storage = widget.storage;
+    final storage = _storage;
     final root =
         _path ?? (storage is LocalVaultStorage ? storage.syncIdentity : null);
     if (root == null) return;
