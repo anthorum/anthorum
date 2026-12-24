@@ -193,6 +193,9 @@ class WalkPage {
   /// What the rows of each shape did.
   final rows = <String, List<String>>{};
   var visits = 0;
+
+  /// Why the page did not open again when buttons were left on it.
+  var lost = '';
 }
 
 class _Screen {
@@ -752,6 +755,7 @@ class ButtonWalk {
       _leave(page);
       return;
     }
+    page.lost = '';
     var screen = _look();
     _remember(page, screen, const []);
     var scrolls = 0;
@@ -897,6 +901,7 @@ class ButtonWalk {
 
   /// A page that could not be opened again is tried once more at the end.
   void _leave(WalkPage page) {
+    page.lost = _lost;
     log(jsonEncode({'event': 'unreached', 'page': page.name, 'why': _lost}));
     if (page.visits < 2) _queue.add(page);
   }
@@ -1167,6 +1172,21 @@ class ButtonWalk {
 
   // ---- Report ----
 
+  /// Why a button that was seen was never pressed.
+  String _why(WalkPage page, WalkStep step) {
+    if (page.lost.isNotEmpty) {
+      return 'the page did not open again: ${page.lost}';
+    }
+    if (page.visits == 0) return 'the page was not opened again';
+    if (page.behind[step.$1] case final way?) {
+      final presses = [
+        for (final (key, how) in way) '${key.split('|')[1]} (${how.name})',
+      ];
+      return 'comes up after ${presses.join(', ')}, and did not again';
+    }
+    return 'was gone from the page when it was its turn';
+  }
+
   Map<String, Object?> _report(Object? failure) {
     bool pressed(String result) =>
         !const {'same as elsewhere', 'row like the others'}.contains(result);
@@ -1184,7 +1204,7 @@ class ButtonWalk {
         final result = page.done[step];
         if (result == null) {
           missing[id(page.base, step)] =
-              '${page.kind}: $label (${step.$2.name})';
+              '${page.kind}: $label (${step.$2.name}): ${_why(page, step)}';
         } else if (pressed(result)) {
           hit.add(name);
         } else {

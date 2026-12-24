@@ -351,13 +351,14 @@ extension _ModuleFlow on _HomeScreenState {
   }
 
   Future<String?> _moduleRepoDialog(String title, {String? initial}) async {
-    final controller = TextEditingController(text: initial);
-    final result = await showDialog<String>(
+    var repo = initial ?? '';
+    return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: repo,
+          onChanged: (text) => repo = text,
           decoration: const InputDecoration(
             border: kFieldBorder,
             labelText: 'owner/repo',
@@ -369,14 +370,12 @@ extension _ModuleFlow on _HomeScreenState {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, repo.trim()),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
-    return result;
   }
 
   Future<T> _withModuleProgress<T>(

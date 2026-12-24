@@ -6,6 +6,7 @@ import 'support/every_page/devices.dart';
 import 'support/every_page/every_page.dart';
 import 'support/every_page/notes.dart';
 import 'support/every_page/pdf.dart';
+import 'support/every_page/tables.dart';
 import 'support/every_page/tools.dart';
 
 /// Each way in of the every-button test opens the page it names.
@@ -13,6 +14,7 @@ void main() {
   for (final (group, pages) in [
     ('devices', devicePages),
     ('notes', notePages),
+    ('tables', tablePages),
     ('tools', toolPages),
   ]) {
     for (final MapEntry(key: name, value: open) in pages.entries) {
@@ -54,6 +56,7 @@ void main() {
         devicePages.length +
             notePages.length +
             pdfPages.length +
+            tablePages.length +
             toolPages.length,
       ),
     );
