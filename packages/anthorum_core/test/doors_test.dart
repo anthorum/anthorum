@@ -226,6 +226,12 @@ final List<Feature> features = [
     mcp: 'repo_map',
   ),
   _feature(
+    'tree of sizes (disk space, dead code)',
+    files: ['size_tree.dart'],
+    noCli: 'the shared format; its two commands come with RC.89',
+    noMcp: 'the shared format; its two commands come with RC.89',
+  ),
+  _feature(
     'tests reached by a change',
     files: ['test_reach.dart'],
     cli: 'explore',
