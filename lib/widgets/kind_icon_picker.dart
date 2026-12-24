@@ -16,22 +16,24 @@ class KindIconPicker extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 300,
     height: 144,
-    child: GridView.count(
-      crossAxisCount: 6,
-      children: [
-        for (final entry in kindIconPalette.entries)
-          IconButton(
-            key: ValueKey('kind-icon-${entry.key}'),
-            tooltip: entry.key.replaceAll('_', ' '),
-            isSelected: selected == entry.key,
-            selectedIcon: Icon(
-              entry.value,
-              color: Theme.of(context).colorScheme.primary,
+    child: LayoutBuilder(
+      builder: (context, constraints) => GridView.count(
+        crossAxisCount: (constraints.maxWidth / kMinTapTarget).floor().clamp(1, 6),
+        children: [
+          for (final entry in kindIconPalette.entries)
+            IconButton(
+              key: ValueKey('kind-icon-${entry.key}'),
+              tooltip: entry.key.replaceAll('_', ' '),
+              isSelected: selected == entry.key,
+              selectedIcon: Icon(
+                entry.value,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              icon: Icon(entry.value),
+              onPressed: () => onSelected(entry.key),
             ),
-            icon: Icon(entry.value),
-            onPressed: () => onSelected(entry.key),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }
