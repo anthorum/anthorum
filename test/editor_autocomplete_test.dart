@@ -183,22 +183,22 @@ void main() {
   );
 
   test(
-    'mention refinement preserves surviving rows and puts creation first',
+    'mention refinement preserves surviving rows and puts creation last',
     () {
       const a = MentionSuggestion(id: 'a', title: 'A');
       const b = MentionSuggestion(id: 'b', title: 'B');
       const c = MentionSuggestion(id: 'c', title: 'C');
       const create = MentionSuggestion(id: 'new', title: 'New', create: true);
       expect(orderMentionSuggestions([b, c, create, a], previous: [a, b]), [
-        create,
         a,
         b,
         c,
+        create,
       ]);
       expect(orderMentionSuggestions([c, create, b], previous: [a, b]), [
-        create,
         b,
         c,
+        create,
       ]);
     },
   );

@@ -6,6 +6,8 @@ import 'app_icons.dart';
 import 'constants.dart';
 import '../models.dart';
 import '../lab_results.dart';
+import 'date_format.dart';
+import 'task_agenda.dart';
 import 'task_clock.dart';
 
 class TaskChipStrip extends StatefulWidget {
@@ -192,12 +194,7 @@ class _TaskChipStripState extends State<TaskChipStrip> {
                         ? AppIcons.calendarDate
                         : AppIcons.schedule,
                     overdue:
-                        field == 'due' &&
-                        date != null &&
-                        (DateTime.tryParse(date)?.isBefore(
-                              DateTime(now.year, now.month, now.day),
-                            ) ??
-                            false),
+                        field == 'due' && isTaskOverdue(_task, isoDay(now)),
                   ),
                 ),
             if (widget.showEmpty || _task.recurrence != null)
