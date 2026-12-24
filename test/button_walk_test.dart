@@ -257,6 +257,35 @@ class _Renamed extends _Small {
       );
 }
 
+/// A field that a first tap misses, as when the keyboard moves it.
+class _Moving extends _Small {
+  _Moving(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var still = false;
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) => Listener(
+              onPointerUp: (_) => setState(() => still = true),
+              child: AbsorbPointer(
+                absorbing: !still,
+                child: TextField(
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  onChanged: (_) => pressed.add('typed'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Settings lie behind a long chain of pages and behind a tab.
 class _Deep extends _Small {
   _Deep(super.pressed);
@@ -461,6 +490,12 @@ void main() {
   testWidgets('presses a row beside the button in its middle', (tester) async {
     final (_, pressed, _) = await walk(tester, app: _Nested.new);
     expect(pressed, {'row', 'chip'});
+  });
+
+  testWidgets('taps a field again that moved away', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Moving.new);
+    expect(pressed, {'typed'});
+    expect(report['problems'], isEmpty);
   });
 
   testWidgets('finds a page again when its row says something else', (

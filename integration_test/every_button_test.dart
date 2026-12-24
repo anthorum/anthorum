@@ -10,8 +10,10 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/task_row.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show IconButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -335,7 +337,61 @@ class _Anthorum extends WalkApp {
       found = hits.evaluate().length > 1;
     }
     results['search'] = found ? null : 'an existing title is not found';
+    results['tick a task in Search'] = await _tick(field.first);
     return results;
+  }
+
+  /// The circle of a task in Search: it writes the file first and shows the
+  /// tick when the note is read again, later than the walk looks.
+  Future<String?> _tick(Finder field) async {
+    final task = [
+      for (final task in _home.workspace.index.tasks)
+        if (task.status == 'todo' && task.recurrence == null) task,
+    ].firstOrNull;
+    if (task == null) return 'no open task in the test vault';
+    final text = task.text as String;
+    tester
+        .state<EditableTextState>(field)
+        .updateEditingValue(
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+          ),
+        );
+    final row = find.descendant(
+      of: find.byType(KnowledgeScreen),
+      matching: find.byWidgetPredicate(
+        (w) => w is TaskRow && w.task.id == task.id,
+      ),
+    );
+    for (var i = 0; i < 20 && row.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (row.evaluate().isEmpty) return 'the task is not found';
+    String status() => tester.widget<TaskRow>(row).task.status;
+    final file = File('${_vault!.path}/${task.notePath}');
+    final before = await file.readAsString();
+    await tester.tap(
+      find.descendant(of: row, matching: find.byType(IconButton)).first,
+    );
+    final clock = Stopwatch()..start();
+    int? written;
+    while (clock.elapsed < const Duration(seconds: 10)) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (written == null && await file.readAsString() != before) {
+        written = clock.elapsedMilliseconds;
+      }
+      if (row.evaluate().isEmpty || status() == 'done') {
+        debugPrint(
+          'EVERY_BUTTON tick in Search: file $written ms, '
+          'list ${clock.elapsedMilliseconds} ms',
+        );
+        return written == null ? 'ticked, but not in the file' : null;
+      }
+    }
+    return written == null
+        ? 'nothing happened'
+        : 'in the file after $written ms, but the list still shows it open';
   }
 
   @override

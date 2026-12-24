@@ -723,8 +723,21 @@ class ButtonWalk {
   Future<String> _type(WalkTarget target, {required bool check}) async {
     await tester.tapAt(target.point);
     await settle();
-    final field = _focused();
-    if (field == null) return 'PROBLEM: no focus after a tap';
+    var field = _focused();
+    if (field == null) {
+      // The phone's keyboard slides in and out: the field may have moved
+      // between looking and tapping.
+      await tester.pump(const Duration(milliseconds: 500));
+      await settle();
+      final again = _look().targets
+          .where((t) => t.field && t.key == target.key)
+          .firstOrNull;
+      if (again == null) return 'the field was gone before typing';
+      await tester.tapAt(again.point);
+      await settle();
+      field = _focused();
+    }
+    if (field == null) return 'PROBLEM: no focus after two taps';
     final old = field.widget.controller.text;
     final number =
         field.widget.keyboardType.index == TextInputType.number.index;
