@@ -230,6 +230,10 @@ class RunResult {
           pressed.addAll(all('pressedNames'));
           classes.addAll(all('pageClasses'));
           unreadable.addAll(all('unreadable'));
+          // What an earlier start left and this one says nothing about.
+          missing.updateAll(
+            (_, line) => line.endsWith(_notAgain) ? line : '$line$_notAgain',
+          );
           missing.addAll(texts('missing'));
           alike.addAll(texts('alike'));
           if (event['seenNames'] == null) {
@@ -260,6 +264,8 @@ class RunResult {
         if (!pressed.contains(key)) key: value,
     };
   }
+
+  static const _notAgain = '; the next start did not come to it';
 
   /// The same button on any page: the id without the page and the column.
   static String _name(String id) {

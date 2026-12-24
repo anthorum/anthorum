@@ -202,12 +202,36 @@ void main() {
       'elsewhere': 1,
       'unreadable': 0,
     });
-    expect(result.missing, ['B']);
-    expect(result.elsewhere, ['C']);
+    expect(result.missing, ['B; the next start did not come to it']);
+    expect(result.elsewhere, ['C; the next start did not come to it']);
     expect(
       result.report(allPages: {'FirstScreen', 'LoginScreen'}),
       contains('Pages never seen (1):\n- LoginScreen'),
     );
+  });
+
+  test('what only an earlier start left says so', () {
+    final run = RunResult([
+      _start,
+      _report(
+        seen: const ['button|A|tap', 'button|B|tap'],
+        pressed: const [],
+        missing: const {
+          'p\tbutton|A|1\ttap': 'First: A (tap)',
+          'p\tbutton|B|1\ttap': 'First: B (tap)',
+        },
+      ),
+      _start,
+      _report(
+        seen: const ['button|B|tap'],
+        pressed: const [],
+        missing: const {'p\tbutton|B|1\ttap': 'First: B (tap): was gone'},
+      ),
+    ]);
+    expect(run.missing, [
+      'First: A (tap); the next start did not come to it',
+      'First: B (tap): was gone',
+    ]);
   });
 
   test('a run is compared with an earlier one', () {
