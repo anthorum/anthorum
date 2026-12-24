@@ -1282,6 +1282,7 @@ extension _PathSync on NextcloudSync {
     Map<String, SyncCursor> state,
     void Function(String stage, String? path) progress, {
     required String? rootEtag,
+    required void Function(String path, {required bool incoming}) onRenamed,
   }) async {
     if (state.isEmpty) {
       return const _RenameDetection(
@@ -1366,6 +1367,7 @@ extension _PathSync on NextcloudSync {
       );
       remote.remove(old.key);
       remote[replacement.key] = moved;
+      onRenamed(replacement.key, incoming: false);
       await _saveSyncState(vault, state, rootEtag: rootEtag);
       decisions.add(
         SyncDecision(
@@ -1477,6 +1479,7 @@ extension _PathSync on NextcloudSync {
         final remoteFile = remote[replacement]!;
         local.remove(old.key);
         local[replacement] = nextStat;
+        onRenamed(replacement, incoming: true);
         state.remove(old.key);
         state[replacement] = SyncCursor(
           localMillis: nextStat.modified?.millisecondsSinceEpoch,

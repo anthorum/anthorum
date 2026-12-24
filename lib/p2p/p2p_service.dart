@@ -5,7 +5,9 @@ import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+
 import '../secure_storage.dart';
+
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
 import 'package:anthorum_core/anthorum_core.dart'
     show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
@@ -18,6 +20,7 @@ import 'p2p_node.dart';
 import 'pairing_code.dart';
 import 'peer_entry.dart';
 import 'serial_runner.dart';
+import 'sync_history.dart';
 import 'vault_dav_server.dart';
 
 /// P2P sync for one vault (the open one, or a closed one syncing in the
@@ -103,6 +106,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   final _codeShares = <String, String>{};
   final _servedTimers = <String, Timer>{};
 
+  /// What paired devices changed here, waiting to go into the sync history.
+  final _served = <SyncChange>[];
+  Timer? _servedHistoryTimer;
+
   /// Why P2P is off on this device (a build without the native feature), or
   /// null while it runs.
   String? unavailable;
@@ -186,6 +193,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
         onPeerWrote?.call(path);
       },
+      onServed: _recordServed,
       onOffer: (from, json) {
         final offer = VaultOffer.fromJson(json);
         if (offer != null) onOffer?.call(from, offer);
@@ -226,7 +234,33 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     _nodeId = null;
     _server = null;
     await node.detach(this);
+    await _writeServed();
     notifyListeners();
+  }
+
+  void _recordServed(String user, String path, SyncChangeKind kind) {
+    _served.add(
+      SyncChange(
+        at: DateTime.now().toUtc(),
+        path: path,
+        kind: kind,
+        incoming: true,
+        remote: user,
+      ),
+    );
+    _servedHistoryTimer?.cancel();
+    _servedHistoryTimer = Timer(
+      const Duration(seconds: 2),
+      () => unawaited(_writeServed()),
+    );
+  }
+
+  Future<void> _writeServed() {
+    _servedHistoryTimer?.cancel();
+    _servedHistoryTimer = null;
+    final changes = List.of(_served);
+    _served.clear();
+    return appendSyncHistory(vault, changes);
   }
 
   /// A one-time code for another device to enter (10 minutes, single use).
@@ -536,9 +570,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
-      final config = await peerConfig(
-        peerId,
-      ).timeout(const Duration(seconds: 10));
+      final config = await peerConfig(peerId)
+          .timeout(const Duration(seconds: 10));
       final request = await client.postUrl(
         Uri.parse(config.serverUrl).replace(path: VaultDavServer.unpairPath),
       );

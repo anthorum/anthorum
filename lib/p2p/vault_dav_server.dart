@@ -11,6 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/sync_paths.dart';
 
 import '../nextcloud_sync.dart' show isSyncInternalPath;
+import 'sync_history.dart';
 
 /// Serves one vault as a minimal WebDAV server on loopback, for a paired P2P
 /// peer: the iroh tunnel forwards the peer's connections here, and the peer
@@ -34,6 +35,7 @@ class VaultDavServer {
     this.authorize,
     this.generation,
     this.onWritten,
+    this.onServed,
     this.onNotify,
     this.onOffer,
     this.onUnpair,
@@ -73,6 +75,10 @@ class VaultDavServer {
   /// A peer wrote or deleted [path]: refresh the index and mark it pending for
   /// the other remotes.
   final void Function(String path)? onWritten;
+
+  /// A paired device's PUT, DELETE or MOVE succeeded, for the sync history.
+  /// [path] is the destination of a move.
+  final void Function(String user, String path, SyncChangeKind kind)? onServed;
 
   /// The peer asks this device to sync with it now (`POST /tylog-notify`).
   final void Function()? onNotify;
@@ -540,6 +546,7 @@ class VaultDavServer {
     if (slash > 0) await storage.createDirectory(path.substring(0, slash));
     await storage.writeBytes(path, bytes);
     onWritten?.call(path);
+    onServed?.call(_user(request) ?? '', path, SyncChangeKind.changed);
     final written = await storage.stat(path);
     response.statusCode = current == null
         ? HttpStatus.created
@@ -564,6 +571,7 @@ class VaultDavServer {
     }
     await storage.delete(path);
     onWritten?.call(path);
+    onServed?.call(_user(request) ?? '', path, SyncChangeKind.deleted);
     response.statusCode = HttpStatus.noContent;
   }
 
@@ -625,6 +633,7 @@ class VaultDavServer {
     await storage.delete(path);
     onWritten?.call(path);
     onWritten?.call(destination);
+    onServed?.call(_user(request) ?? '', destination, SyncChangeKind.renamed);
     final moved = await storage.stat(destination);
     response.statusCode = existing == null
         ? HttpStatus.created
