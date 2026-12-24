@@ -159,6 +159,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
       links: device.links,
       missing: device.missing,
       paused: _paused,
+      pairedAt: device.pairedAt,
     );
     final tone = deviceTone(shown, widget.route);
     return Scaffold(
@@ -171,11 +172,25 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
               horizontal: kSpace16,
               vertical: kSpace8,
             ),
-            child: Text(
-              deviceStatus(shown, widget.route),
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: toneColor(tone, theme.colorScheme),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  deviceStatus(shown, widget.route),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: toneColor(tone, theme.colorScheme),
+                  ),
+                ),
+                Text(
+                  deviceState(shown),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: toneColor(
+                      shown.error == null ? SyncTone.quiet : SyncTone.error,
+                      theme.colorScheme,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           AppSection(

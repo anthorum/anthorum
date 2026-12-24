@@ -96,7 +96,9 @@ SyncOverview overview({
     tags: const {
       'mama': ['family'],
     },
-    pending: const {'pixel': 2},
+    pending: const {
+      'journal': {'pixel': 2},
+    },
     offers: offers,
     pausedDevices: pausedDevices,
   );

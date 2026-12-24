@@ -131,6 +131,14 @@ extension _P2pFlow on _HomeScreenState {
         builder: (_) => SyncOverviewPage(
           thisDevice: P2pNode.instance.deviceName,
           activity: SyncActivity.instance,
+          attention: (data) => syncAttention(
+            data,
+            failed: {if (syncError case final error?) registry.activeId: error},
+            conflicts: {registry.activeId: syncConflicts.length},
+            skippedNames: lastSync?.skippedPaths ?? const [],
+            storageHealthy: storageHealthy ?? true,
+            now: DateTime.now().toUtc(),
+          ),
           load: () async {
             final opened = workspace.vault;
             return SyncOverview.build(
@@ -138,19 +146,29 @@ extension _P2pFlow on _HomeScreenState {
               activeId: registry.activeId,
               tags: registry.deviceTags,
               pending: {
-                if (opened != null)
-                  for (final peer in registry.active.peers)
-                    peer.nodeId: opened
-                        .pendingSyncWritesFor(peer.nodeId)
-                        .length,
+                for (final entry in registry.entries)
+                  if ((entry.id == registry.activeId
+                          ? opened
+                          : _p2pClosed[entry.id]?.vault)
+                      case final vault?)
+                    entry.id: {
+                      for (final peer in entry.peers)
+                        peer.nodeId: vault
+                            .pendingSyncWritesFor(peer.nodeId)
+                            .length,
+                    },
               },
-              errors: workspace.peerSyncErrors,
+              errors: {
+                ..._p2pClosedErrors,
+                registry.activeId: workspace.peerSyncErrors,
+              },
               offers: registry.vaultOffers,
               pausedDevices: registry.pausedDevices,
               pausedVaults: registry.pausedVaults,
             );
           },
           actions: SyncActions(
+            openSync: _showSyncDashboard,
             setTags: registry.setDeviceTags,
             addDevice: workspace.vault == null ? null : _showDevices,
             syncNow: (nodeId) async {
@@ -357,6 +375,7 @@ extension _P2pFlow on _HomeScreenState {
           }
         },
       ).sync(vault, trigger: 'peer-closed', isCancelled: () => handover);
+      _p2pClosedErrors[entry.id]?.remove(config.peerId);
       unawaited(
         SyncNotices.instance.syncFinished(
           vaultId: entry.id,
@@ -367,11 +386,26 @@ extension _P2pFlow on _HomeScreenState {
         ),
       );
       return !handover;
-    } on Object {
-      // An offline peer is normal, not a failure worth a notice.
+    } on Object catch (error) {
+      // An offline peer is normal, not a failure, and a handover or an edit
+      // only puts the sync off: the last failure stays as it was.
+      final unreachable =
+          error is PeerError ||
+          error is SocketException ||
+          error is TimeoutException ||
+          error is HttpException &&
+              !RegExp(r'\b[1-5]\d{2}\b').hasMatch(error.message);
+      if (!handover && !unreachable && error is! SyncDeferred) {
+        (_p2pClosedErrors[entry.id] ??= {})[config.peerId!] = friendlySyncError(
+          error,
+        );
+      }
       return false;
     } finally {
-      SyncActivity.instance.finished(entry.name);
+      SyncActivity.instance.finished(
+        entry.name,
+        error: _p2pClosedErrors[entry.id]?.values.lastOrNull,
+      );
       if (foreground) await SyncForeground.release();
       watch.cancel();
       await VaultLock.release(storage, 'service');

@@ -109,13 +109,17 @@ import 'package:anthorum_core/anthorum_core.dart'
         healPreview,
         healSha,
         pickTargetRecords;
+
 import 'widgets/pick_link_target_sheet.dart';
+
 import 'package:anthorum_core/safe_file_name.dart'
     show exportFileStem, safeNoteFileName;
 
 import 'ai/ai_settings.dart';
+
 import 'package:anthorum_core/anthorum_core.dart'
     show aiSettingsPieceFrom, buildAiSettingsPack;
+
 import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
 import 'widgets/ai_setup_share_sheet.dart';
@@ -140,8 +144,10 @@ import 'scan/scan_camera.dart';
 import 'surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
+
 import 'package:anthorum_core/anthorum_core.dart'
     show channelKind, newsDeskViews, newsItemKind;
+
 import 'saved_searches.dart';
 import 'favorites.dart';
 import 'markdown_article_import.dart';
@@ -162,6 +168,7 @@ import 'p2p/p2p_node.dart';
 import 'p2p/p2p_service.dart';
 import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
+import 'p2p/sync_attention.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
@@ -197,7 +204,9 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'widgets/repo_map_view.dart';
 import 'repo_map_follow.dart';
 import 'github/github_client.dart' show GitHubClient;
+
 import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
+
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
@@ -237,8 +246,10 @@ import 'widgets/start_page.dart';
 import 'widgets/anthorum_password_dialog.dart';
 import 'folder_secrets.dart';
 import 'anthorum_home.dart';
+
 import 'package:anthorum_core/anthorum_core.dart'
     show applyInferredExtensions, vaultIsFresh;
+
 import 'sample_vault.dart';
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
@@ -311,6 +322,7 @@ import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
 import 'open_requests.dart';
 import 'p2p/live_share.dart' show LiveShareStatus, readLivePackage;
+
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Annotation,
@@ -353,6 +365,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         readShareFile,
         shareRecordPath,
         writeShareRecord;
+
 import 'widgets/work_surface.dart';
 import 'widgets/whiteboard.dart' show BoardsTabController;
 import 'widgets/today_dock.dart';
@@ -688,6 +701,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// P2P services of the closed vaults that have paired devices, by vault id.
   final _p2pClosed = <String, P2pService>{};
   Timer? _p2pClosedTimer;
+
+  /// The last sync failure of each closed vault, by vault id then node id.
+  final _p2pClosedErrors = <String, Map<String, String>>{};
   final _p2pSteps = SerialRunner();
   Timer? _p2pTimer;
   Timer? _p2pRescanTimer;
