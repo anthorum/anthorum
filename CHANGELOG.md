@@ -18,6 +18,10 @@ their history is in the commit log and the GitHub release notes.
 - Settings > Calendars: "Save events and tasks as a file" writes your own events and tasks with a date as an .ics file that Google Calendar and Outlook import. It holds titles, dates and places only. Finished tasks, pages tagged `private` and events that came from another calendar stay out.
 - Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 
+### Fixed
+
+- Sync with a paired device and Nextcloud: when a note was different in all three places and the conflict with the device was still open, a newer copy from Nextcloud could replace the text on this device without asking. Now it asks.
+
 ## 0.49.1+235
 
 ### Added

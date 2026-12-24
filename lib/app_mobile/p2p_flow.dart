@@ -180,14 +180,22 @@ extension _P2pFlow on _HomeScreenState {
   Future<void> _showSyncOverview() async {
     final registry = vaultRegistry;
     if (registry == null || !mounted) return;
-    var lists = <String, ({Vault vault, List<SyncFile>? files})>{};
+    var lists =
+        <
+          String,
+          ({Vault vault, List<SyncFile>? files, Map<String, Set<String>> known})
+        >{};
     Map<String, Map<String, Set<String>>> waiting() => {
       for (final service in _p2pServices)
         if (lists[service.vaultId] case final list?
             when identical(list.vault, service.vault))
           service.vaultId: {
             for (final peer in service.peers())
-              peer.nodeId: service.waitingFor(peer.nodeId, list.files),
+              peer.nodeId: service.waitingFor(
+                peer.nodeId,
+                list.files,
+                known: list.known[peer.nodeId] ?? const {},
+              ),
           },
     };
     await Navigator.of(context).push(
@@ -215,9 +223,19 @@ extension _P2pFlow on _HomeScreenState {
                   service.vault.storage,
                 ).catchError((Object _) => null),
             ]);
+            final known = await Future.wait([
+              for (final service in services)
+                service.knownFiles().catchError(
+                  (Object _) => <String, Set<String>>{},
+                ),
+            ]);
             lists = {
               for (final (i, service) in services.indexed)
-                service.vaultId: (vault: service.vault, files: files[i]),
+                service.vaultId: (
+                  vault: service.vault,
+                  files: files[i],
+                  known: known[i],
+                ),
             };
             return SyncOverview.build(
               registry.entries,
@@ -360,9 +378,10 @@ extension _P2pFlow on _HomeScreenState {
 
   Future<void> _openVaultFolder(String vaultId) async {
     final storage = _vaultFor(vaultId)?.storage;
+    final folder = storage == null ? null : localVaultFolder(storage);
     final opened =
-        storage is LocalVaultStorage &&
-        await launchExternalUri(Uri.directory(storage.syncIdentity));
+        folder != null &&
+        await launchExternalUri(Uri.directory(folder.syncIdentity));
     if (!opened && mounted) showSnack(context, 'Could not open the folder');
   }
 
@@ -652,6 +671,7 @@ extension _P2pFlow on _HomeScreenState {
       if (!handover && !unreachable && error is! SyncDeferred) {
         (_p2pClosedErrors[entry.id] ??= {})[config.peerId!] = friendlySyncError(
           error,
+          peer: true,
         );
       }
       return false;

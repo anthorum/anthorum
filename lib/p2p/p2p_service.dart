@@ -300,9 +300,31 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
   }
 
-  /// What [peerId] has not taken yet; [files] is [listSyncFiles] of the vault.
-  Set<String> waitingFor(String peerId, List<SyncFile>? files) => filesWaiting(
+  /// The files each device this one leads has had, for [waitingFor]. A device
+  /// that leads keeps that record itself.
+  Future<Map<String, Set<String>>> knownFiles() async => {
+    for (final peer in peers())
+      if (_leads(peer.nodeId))
+        peer.nodeId: await NextcloudSync(
+          NextcloudConfig(
+            serverUrl: '',
+            username: '',
+            password: '',
+            kind: 'peer',
+            peerId: peer.nodeId,
+          ),
+        ).syncedPaths(vault),
+  };
+
+  /// What [peerId] has not taken yet; [files] is [listSyncFiles] of the vault
+  /// and [known] what [knownFiles] says of that device.
+  Set<String> waitingFor(
+    String peerId,
+    List<SyncFile>? files, {
+    Set<String> known = const {},
+  }) => filesWaiting(
     files,
+    known: known,
     lastSync: peers()
         .where((peer) => peer.nodeId == peerId)
         .firstOrNull

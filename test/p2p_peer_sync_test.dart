@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault.dart';
 import 'support/temp_dir.dart';
@@ -214,6 +215,116 @@ void main() {
     expect(await loadSyncConflicts(phone), isEmpty);
     await NextcloudSync(configs[0]).sync(phone);
     expect(await loadSyncConflicts(phone), isEmpty);
+  });
+
+  /// The folders mac, cloud and phone, and how the phone reaches the first two.
+  Future<({List<Vault> vaults, List<NextcloudConfig> configs})> three(
+    Directory root,
+  ) async {
+    final vaults = <Vault>[];
+    final configs = <NextcloudConfig>[];
+    for (final name in ['mac', 'cloud', 'phone']) {
+      final vault = Vault(await Directory('${root.path}/$name').create());
+      await vault.ensureCreated();
+      vaults.add(vault);
+      final server = VaultDavServer(storage: vault.storage, password: 'secret');
+      final port = await server.start();
+      addTearDown(server.close);
+      configs.add(
+        NextcloudConfig(
+          serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+          username: 'peer',
+          password: 'secret',
+          kind: name == 'mac' ? 'peer' : 'webdav',
+          peerId: name == 'mac' ? 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6' : null,
+        ),
+      );
+    }
+    return (vaults: vaults, configs: configs);
+  }
+
+  for (final merge in [false, true]) {
+    test('text dropped by ${merge ? 'a mix' : 'the other side'} is kept when '
+        'the conflict waited through more syncs', () async {
+      // 2026-12-24: the passes in between recorded this device's text as
+      // synced, so settling took it for a copy the other device had.
+      const path = 'notes/shared.typ';
+      final root = await Directory.systemTemp.createTemp('p2p-waited-');
+      addTearDown(() => deleteTempDir(root));
+      final (:vaults, :configs) = await three(root);
+      final [mac, _, phone] = vaults;
+      await mac.saveNote(path, 'first text');
+      await NextcloudSync(configs[0]).sync(phone);
+      await mac.saveNote(path, 'the text of the Mac');
+      await phone.saveNote(path, 'the text of the phone');
+      for (var pass = 0; pass < 3; pass++) {
+        await NextcloudSync(configs[0]).sync(phone);
+      }
+      await NextcloudSync(configs[0]).resolveConflict(
+        phone,
+        (await loadSyncConflicts(phone)).single,
+        merge
+            ? SyncConflictResolution.merge
+            : SyncConflictResolution.keepRemote,
+        mergedText: merge ? 'a mix' : null,
+      );
+      expect(
+        await phone.storage.readText(path),
+        merge ? 'a mix' : 'the text of the Mac',
+      );
+      expect([
+        for (final version in await listSyncVersions(phone.storage))
+          if (version.path == path)
+            await phone.storage.readText(version.copyPath),
+      ], contains('the text of the phone'));
+    });
+  }
+
+  test('three different texts: a newer server copy does not replace the text '
+      'of this device while a conflict with a device waits', () async {
+    const path = 'notes/shared.typ';
+    final root = await Directory.systemTemp.createTemp('p2p-three-');
+    addTearDown(() => deleteTempDir(root));
+    final (:vaults, :configs) = await three(root);
+    final [mac, cloud, phone] = vaults;
+    await cloud.saveNote(path, 'first text');
+    await NextcloudSync(configs[1]).sync(phone);
+    await NextcloudSync(configs[1]).sync(phone);
+    await mac.saveNote(path, 'the text of the Mac');
+    await phone.saveNote(path, 'the text of the phone');
+    await NextcloudSync(configs[0]).sync(phone);
+    expect(await loadSyncConflicts(phone), hasLength(1));
+    await cloud.saveNote(path, 'the text of the server');
+    await NextcloudSync(configs[1]).sync(phone);
+    await cloud.saveNote(path, 'a newer text of the server');
+    await NextcloudSync(configs[1]).sync(phone);
+    expect(await phone.storage.readText(path), 'the text of the phone');
+    expect(await loadSyncConflicts(phone), hasLength(1));
+
+    // Settled with the device, it is still news for the server: ask there too.
+    await NextcloudSync(configs[0]).resolveConflict(
+      phone,
+      (await loadSyncConflicts(phone)).single,
+      SyncConflictResolution.keepLocal,
+    );
+    expect(await mac.storage.readText(path), 'the text of the phone');
+    await NextcloudSync(configs[1]).sync(phone);
+    expect(await phone.storage.readText(path), 'the text of the phone');
+    expect(await cloud.storage.readText(path), 'a newer text of the server');
+    expect((await loadSyncConflicts(phone)).single.peerId, isNull);
+  });
+
+  test('the record of a device knows which files it has had', () async {
+    final root = await Directory.systemTemp.createTemp('p2p-known-');
+    addTearDown(() => deleteTempDir(root));
+    final (:vaults, :configs) = await three(root);
+    final phone = vaults[2];
+    await phone.saveNote('notes/a.typ', 'x');
+    await NextcloudSync(configs[0]).sync(phone);
+    await phone.storage.writeText('notes/old copy.typ', 'x');
+    final known = await NextcloudSync(configs[0]).syncedPaths(phone);
+    expect(known, contains('notes/a.typ'));
+    expect(known, isNot(contains('notes/old copy.typ')));
   });
 
   test(

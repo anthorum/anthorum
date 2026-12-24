@@ -701,7 +701,7 @@ extension _WorkspaceSync on WorkspaceController {
       if (config.isPeer) {
         // An offline peer is normal, not a sync failure: record it on the
         // peer and leave Nextcloud's error, status and backoff alone.
-        peerSyncErrors[config.peerId!] = friendlySyncError(error);
+        peerSyncErrors[config.peerId!] = friendlySyncError(error, peer: true);
         notifyListeners();
         final conflicts = await loadSyncConflicts(opened);
         if (!_owns(opened, generation)) return false;

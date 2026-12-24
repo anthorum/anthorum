@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:anthorum/p2p/sync_files.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
@@ -24,6 +25,17 @@ void main() {
       [for (final file in files) (file.path, file.size)],
       [('notes/a.typ', 4)],
     );
+    // The open vault comes wrapped, with its extensions.
+    final open = CompositeVaultStorage(storage, {});
+    expect(await listSyncFiles(open), files);
+    expect(localVaultFolder(open), same(storage));
+  });
+
+  test('a file copied in with its old date waits', () {
+    final files = [_file('notes/a.typ', -5), _file('assets/old.jpg', -500)];
+    expect(filesWaiting(files, lastSync: _sync, known: {'notes/a.typ'}), {
+      'assets/old.jpg',
+    });
   });
 
   test('a file changed after the last sync waits, however it changed', () {

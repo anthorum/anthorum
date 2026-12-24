@@ -1224,11 +1224,14 @@ extension _PathSync on NextcloudSync {
     final nextRemote = uploadedRemoteTime ?? remoteTime;
     var updateCursor = false;
     SyncCursor? cursor;
-    // A conflict on this device keeps the old cursor: with a new one the text
-    // the person chooses would count as sent already.
+    // A conflict on this device, or with another remote, keeps the old cursor:
+    // with a new one the text here would count as sent already.
     if (action != SyncAction.conflict &&
         !leaveCursor &&
-        !(unresolvedConflict?.local ?? false)) {
+        !(reason == 'unresolved-conflict' &&
+            (unresolvedConflict!.local ||
+                unresolvedConflict.peerId != null &&
+                    unresolvedConflict.peerId != config.pendingKey))) {
       final nextRemoteExists =
           action != SyncAction.deleteRemote &&
           (remoteExists || action == SyncAction.upload);

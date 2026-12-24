@@ -2034,7 +2034,8 @@ bool shouldRolloverToday({required DateTime openedAt, required DateTime now}) {
       openedAt.day != now.day;
 }
 
-String friendlySyncError(Object error) {
+/// [peer]: the other side is a paired device, not a server.
+String friendlySyncError(Object error, {bool peer = false}) {
   if (error is WebDavStatusException &&
       (const {502, 503, 504}.contains(error.statusCode) ||
           error.statusCode >= 520 && error.statusCode <= 530)) {
@@ -2054,7 +2055,9 @@ String friendlySyncError(Object error) {
   if (error is FormatException) return 'Sync data could not be read.';
   final text = error is HttpException ? error.message : error.toString();
   if (text.contains('401') || text.contains('403')) {
-    return 'Nextcloud rejected the login. Re-enter the app password.';
+    return peer
+        ? 'The other device does not share this vault yet. Accept it there.'
+        : 'Nextcloud rejected the login. Re-enter the app password.';
   }
   if (text.contains('404')) {
     return 'The configured Nextcloud folder was not found.';

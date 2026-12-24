@@ -4790,6 +4790,10 @@ void main() {
       friendlySyncError(const HttpException('PROPFIND unexpected status 401')),
       'Nextcloud rejected the login. Re-enter the app password.',
     );
+    expect(
+      friendlySyncError(const HttpException('PROPFIND 401'), peer: true),
+      'The other device does not share this vault yet. Accept it there.',
+    );
     // resolveConflict's etag-mismatch guard throws a StateError whose own
     // message tells the user what to do; friendlySyncError must not swallow
     // that into a generic message, since the fallback path is the only thing

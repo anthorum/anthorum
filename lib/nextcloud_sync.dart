@@ -335,6 +335,11 @@ class NextcloudSync {
   // Concurrent uploads into a new folder wait for the same MKCOL.
   final _ensuredParents = <String, Future<void>>{};
 
+  /// The files this remote and this device have both had, by the record of
+  /// their last sync; empty when there is none.
+  Future<Set<String>> syncedPaths(Vault vault) async =>
+      (await _loadSyncState(vault)).cursors.keys.toSet();
+
   void _recordLocalContentChange(String path) {
     if (!isDeviceScopedVaultPath(path)) {
       _localContentChanged = true;
@@ -1474,11 +1479,9 @@ class NextcloudSync {
       String? resolvedHash;
       VaultStorageEntry? resolvedStat;
       if (resolution == SyncConflictResolution.keepRemote) {
-        await _snapshotBeforeReplacement(
-          vault.storage,
-          conflict.path,
-          previous: previous,
-        );
+        // Always a copy: a pass that ran while the conflict waited recorded this
+        // text as synced, though the other side never took it.
+        await _snapshotBeforeReplacement(vault.storage, conflict.path);
         if (conflict.remoteExists) {
           final bytes = await vault.storage.readBytes(conflict.remoteSnapshot!);
           resolvedHash = sha256.convert(bytes).toString();
@@ -1493,11 +1496,7 @@ class NextcloudSync {
           if (mergedText == null || mergedText.trim().isEmpty) {
             throw ArgumentError('Merged text cannot be empty');
           }
-          await _snapshotBeforeReplacement(
-            vault.storage,
-            conflict.path,
-            previous: previous,
-          );
+          await _snapshotBeforeReplacement(vault.storage, conflict.path);
           await vault.storage.writeText(conflict.path, mergedText);
         }
         if (await vault.storage.exists(conflict.path)) {

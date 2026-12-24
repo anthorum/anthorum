@@ -1,15 +1,24 @@
 import '../nextcloud_sync.dart'
     show isDeviceScopedVaultPath, isSyncInternalPath, isSyncableVaultPath;
+import '../nextcloud_sync/nfc.dart';
 import '../vault_storage.dart';
 import 'sync_history.dart' show isAppOwnSyncPath;
 
 /// One file a vault syncs, as it is on the disk now.
 typedef SyncFile = ({String path, int size, DateTime modified});
 
+/// The folder on the disk behind [storage], null when it is reached another
+/// way. The open vault comes wrapped, with its extensions mounted in it.
+LocalVaultStorage? localVaultFolder(VaultStorage storage) => switch (storage) {
+  LocalVaultStorage() => storage,
+  CompositeVaultStorage(:final main) => localVaultFolder(main),
+  _ => null,
+};
+
 /// The files [storage] syncs; null for a folder reached through Android's
 /// file picker, where listing every file takes far too long for a screen.
 Future<List<SyncFile>?> listSyncFiles(VaultStorage storage) async {
-  if (storage is! LocalVaultStorage) return null;
+  if (localVaultFolder(storage) == null) return null;
   final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
   return [
     for (final entry in await storage.list(recursive: true))
@@ -31,6 +40,9 @@ Future<List<SyncFile>?> listSyncFiles(VaultStorage storage) async {
 /// or sent in this run. Never synced with: nothing waits, the first sync
 /// brings everything.
 ///
+/// [known] is what a device this one leads has had: a file outside it waits
+/// even when its date is old, as with a photo copied in from elsewhere.
+///
 /// A file deleted outside the app is not in it: nothing on the disk says when
 /// that happened.
 Set<String> filesWaiting(
@@ -38,6 +50,7 @@ Set<String> filesWaiting(
   required DateTime? lastSync,
   Set<String> pending = const {},
   Map<String, DateTime> exchanged = const {},
+  Set<String> known = const {},
 }) {
   if (lastSync == null) return const {};
   bool owners(String path) => !isAppOwnSyncPath(path);
@@ -51,7 +64,9 @@ Set<String> filesWaiting(
   return {
     for (final file in files)
       if (owners(file.path) &&
-          (pending.contains(file.path) || file.modified.isAfter(lastSync)) &&
+          (pending.contains(file.path) ||
+              file.modified.isAfter(lastSync) ||
+              (known.isNotEmpty && !known.contains(nfcPath(file.path)))) &&
           !(exchanged[file.path]?.isBefore(file.modified) == false))
         file.path,
     // Deleted here in this run.
