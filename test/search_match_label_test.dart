@@ -110,4 +110,19 @@ void main() {
     expect(cut, startsWith('…'));
     expect(cut, endsWith('…'));
   });
+
+  test('matchingLine shows the cells of a table, not its code', () {
+    const table = '''#table(
+  columns: 3,
+  align: left,
+  table.header([*Crop*], [Bed], [Weeks]),
+  [Basil], [Bed 3], [6],
+)
+#table(columns: 2, [Mint], [Shade])''';
+    expect(matchingLine(table, 'basil'), 'Basil · Bed 3 · 6');
+    expect(matchingLine(table, 'crop'), 'Crop · Bed · Weeks');
+    expect(matchingLine(table, 'mint'), 'Mint · Shade');
+    expect(matchingLine(table, 'columns'), isNull);
+    expect(matchingLine(table, 'left'), isNull);
+  });
 }

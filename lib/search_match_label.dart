@@ -53,9 +53,23 @@ final _bareCall = RegExp(r'#[A-Za-z_][\w.-]*\([^)]*(?:\)|$)');
 // One line of a page's header, such as `title: "Ana",`.
 final _headerField = RegExp(r'^"?[\w-]+"?:\s*["(].*[,)]$');
 
+// A line of a table: its cells hold the words, the rest is code.
+final _tableLine = RegExp(r'^(?:#?table(?:\.\w+)?\(|\[)');
+final _tableCell = RegExp(r'\[((?:\\.|[^\[\]]|\[(?:\\.|[^\[\]])*\])*)\]');
+final _tableSetting = RegExp(
+  r'^(?:columns|rows|align|fill|stroke|inset|(?:column-|row-)?gutter):.*,$',
+);
+
 String? _plainLine(String raw) {
   final line = raw.trim();
   if (line.isEmpty || line.startsWith('//')) return null;
+  if (_tableSetting.hasMatch(line)) return null;
+  if (_tableLine.hasMatch(line)) {
+    return [
+      for (final cell in _tableCell.allMatches(line))
+        if (_plainLine(cell[1]!) case final text? when text.isNotEmpty) text,
+    ].join(' · ');
+  }
   final quoted = _quotedText.firstMatch(line);
   if (quoted != null) return quoted.group(1)!.replaceAll(r'\"', '"');
   if (_headerField.hasMatch(line)) return null;
