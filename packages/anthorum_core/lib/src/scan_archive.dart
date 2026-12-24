@@ -786,7 +786,8 @@ class ScanArchive {
       if (identical(_unsaved[collection], scans)) _unsaved.remove(collection);
     }
 
-    _summaryWrites = write();
+    // In order, so an older summary never lands after a newer one.
+    _summaryWrites = _summaryWrites.then((_) => write());
   }
 
   Future<ScanReading?> reading(ScanRecord record) async => ScanReading.fromJson(

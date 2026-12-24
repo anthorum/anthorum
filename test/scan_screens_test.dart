@@ -40,6 +40,15 @@ class _SyncingStorage extends LocalVaultStorage {
   }) => super.list(path: path, recursive: recursive);
 }
 
+/// Waits for the summary writes before the temp folder goes. Frames run too:
+/// a write a screen started goes on only when the test pumps.
+Future<void> _summariesSaved(WidgetTester tester, ScanArchive archive) async {
+  var saved = false;
+  unawaited(archive.summariesSaved.then((_) => saved = true));
+  await settleUntil(tester, () => saved);
+  expect(saved, isTrue);
+}
+
 void main() {
   testWidgets('Digitisation opens while a sync holds the vault', (
     tester,
@@ -60,7 +69,12 @@ void main() {
     await tester.pumpAndSettle();
     await settleUntil(tester, () => find.text('a.jpg').evaluate().isNotEmpty);
     expect(find.text('a.jpg'), findsOneWidget);
+    // The Digitisation screen made the archive and handed it on.
+    final opened = tester.widget<CollectionScreen>(
+      find.byType(CollectionScreen),
+    );
     await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, opened.archive);
     await tester.runAsync(() => root.delete(recursive: true));
   });
 
@@ -372,6 +386,7 @@ void main() {
       reason: 'empty reader fields are not counted',
     );
     await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
     await tester.runAsync(() => deleteTempDir(root));
   });
 
@@ -383,6 +398,7 @@ void main() {
     late ScanCollection forms;
     var clock = DateTime(2026, 12, 15, 10);
     final kept = <String, String>{};
+    final screens = <ScanArchive>{}; // one for each visit
     await tester.runAsync(() async {
       root = await Directory.systemTemp.createTemp('scan-list');
       archive = ScanArchive(
@@ -433,6 +449,9 @@ void main() {
         () => find.text('Ana Example').evaluate().isNotEmpty,
       );
       await tester.pumpAndSettle();
+      screens.add(
+        tester.widget<CollectionScreen>(find.byType(CollectionScreen)).archive,
+      );
     }
 
     await open();
@@ -466,6 +485,9 @@ void main() {
     expect(find.text('Ana Example'), findsWidgets);
 
     await tester.pumpWidget(const SizedBox());
+    for (final screen in screens) {
+      await _summariesSaved(tester, screen);
+    }
     await tester.runAsync(() => deleteTempDir(root));
   });
 
@@ -544,6 +566,7 @@ void main() {
     expect(find.textContaining('Could not delete the page'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
     await tester.runAsync(() => deleteTempDir(root));
   });
 
@@ -653,6 +676,7 @@ void main() {
     expect(scale(), closeTo(zoomed, 1e-6));
 
     await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
     await tester.runAsync(() => deleteTempDir(root));
   });
 }

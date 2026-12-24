@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -18,7 +19,10 @@ void main() {
     now = DateTime(2026, 12, 14, 19, 30, 5);
     archive = ScanArchive(storage, clock: () => now, random: Random(1));
   });
-  tearDown(() => dir.delete(recursive: true));
+  tearDown(() async {
+    await archive.summariesSaved;
+    await dir.delete(recursive: true);
+  });
 
   final original = Uint8List.fromList([1, 2, 3]);
   final page = Uint8List.fromList([4, 5]);
@@ -265,6 +269,7 @@ void main() {
       (await reader.scans(c.id)).map((s) => s.skip),
       contains('not a form'),
     );
+    await reader.summariesSaved;
     final added = await archive.addScan(c, original: original, page: page);
     expect((await open()).keys, {a.id, b.id, added.id});
     expect(records(), [scanRecordPath(c.id, added.id)]);
@@ -287,6 +292,26 @@ void main() {
       await open();
       expect(records(), isEmpty);
     }
+  });
+
+  test('the newest summary is the one left on disk', () async {
+    final c = await archive.createCollection('Forms');
+    final a = await archive.addScan(c, original: original, page: page);
+    final slow = _SlowSummaryStorage(dir);
+    final reader = ScanArchive(slow);
+    await reader.scans(c.id); // its summary write is held
+    final b = await archive.addScan(c, original: original, page: page);
+    await reader.scans(c.id);
+    var saved = false;
+    final done = reader.summariesSaved.then((_) => saved = true);
+    // Time for a second write to overtake the held one.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(saved, isFalse);
+    slow.gate.complete();
+    await done;
+    final summary =
+        jsonDecode(await storage.readText(scanSummaryPath(c.id))) as Map;
+    expect((summary['scans'] as Map).keys, unorderedEquals([a.id, b.id]));
   });
 
   test('note text is escaped', () {
@@ -420,6 +445,23 @@ class _CountingStorage extends LocalVaultStorage {
   Future<Uint8List> readBytes(String path) {
     reads.add(path);
     return super.readBytes(path);
+  }
+}
+
+/// The first summary write waits for [gate].
+class _SlowSummaryStorage extends LocalVaultStorage {
+  _SlowSummaryStorage(super.root);
+
+  final gate = Completer<void>();
+  var _held = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (!_held && path.startsWith('.anthorum/scan-summaries/')) {
+      _held = true;
+      await gate.future;
+    }
+    await super.writeBytes(path, bytes);
   }
 }
 
