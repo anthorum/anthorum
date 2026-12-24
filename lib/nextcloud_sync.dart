@@ -14,7 +14,9 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
     show compute, listEquals, mapEquals, visibleForTesting;
+
 import 'secure_storage.dart';
+
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -23,6 +25,7 @@ import 'nextcloud_sync/chunked_upload.dart';
 import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nextcloud_sync/nfc.dart';
+import 'p2p/sync_history.dart';
 import 'vault.dart';
 import 'vault_storage.dart';
 
@@ -528,6 +531,20 @@ class NextcloudSync {
     RemoteArchiveSnapshot? archiveSnapshot;
     var pristineStarterPaths = const <String>[];
     final decisions = <SyncDecision>[];
+    // Files really moved so far, for the history, whatever ends the run.
+    final changes = <SyncChange>[];
+    void moved(String path, SyncChangeKind kind, {required bool incoming}) {
+      changes.add(
+        SyncChange(
+          at: DateTime.now().toUtc(),
+          path: path,
+          kind: kind,
+          incoming: incoming,
+          remote: config.peerId,
+        ),
+      );
+    }
+
     // Per-stage wall time, accumulated through the hook every stage already
     // calls. Measured on a real device, a pass that transferred nothing still
     // took 30-57s and even the no-change shortcut cost 21-25s — with no way to
@@ -703,6 +720,7 @@ class NextcloudSync {
               );
               cursorsDirty = true;
               up++;
+              moved(path, SyncChangeKind.changed, incoming: false);
               if (!isDeviceScopedVaultPath(path)) upContent++;
             } on _RemoteChanged {
               pushRaced = true;
@@ -1009,6 +1027,8 @@ class NextcloudSync {
               syncState,
               progress,
               rootEtag: freshRootEtag,
+              onRenamed: (path, {required incoming}) =>
+                  moved(path, SyncChangeKind.renamed, incoming: incoming),
             );
       renamed = renameDetection.decisions.length;
       decisions.addAll(renameDetection.decisions);
@@ -1147,6 +1167,24 @@ class NextcloudSync {
             repaired += result.repaired;
             deletedRemote += result.deletedRemote;
             deletedLocal += result.deletedLocal;
+            final file = result.decision.path;
+            if (result.conflicts > 0) {
+              moved(file, SyncChangeKind.conflict, incoming: true);
+            }
+            if (result.deletedLocal > 0) {
+              moved(file, SyncChangeKind.deleted, incoming: true);
+            }
+            if (result.deletedRemote > 0) {
+              moved(file, SyncChangeKind.deleted, incoming: false);
+            }
+            // Merged lines were written here even if the upload then raced.
+            if (result.downloaded > 0 ||
+                result.decision.reason.startsWith('auto-merged-lines')) {
+              moved(file, SyncChangeKind.changed, incoming: true);
+            }
+            if (result.uploaded > 0) {
+              moved(file, SyncChangeKind.changed, incoming: false);
+            }
             // "skip / no-change" is the one decision that carries no
             // information: nothing was transferred and nothing was compared
             // beyond fingerprints, and the same trace event already reports the
@@ -1356,6 +1394,7 @@ class NextcloudSync {
     } finally {
       if (archiveSnapshot != null) await archiveSnapshot.close();
       await _trace(vault, traceEvents);
+      await appendSyncHistory(vault, changes);
       _client.close(force: true);
     }
   }
