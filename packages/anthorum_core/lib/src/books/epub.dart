@@ -227,8 +227,8 @@ String resolveBookPath(String from, String href) {
   var path = href.split('#').first;
   try {
     path = Uri.decodeComponent(path);
-  } on ArgumentError {
-    // A bare % in a file name: take it as it is.
+  } catch (_) {
+    // A bare % or a byte that is not UTF-8: take the name as it is.
   }
   if (path.isEmpty) return from;
   final parts = path.startsWith('/')

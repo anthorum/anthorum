@@ -5,7 +5,11 @@
 /// preview or sync well. Pictures go to `assets/books/<book id>/`.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:archive/archive.dart' show getCrc32;
+import 'package:xml/xml.dart';
 
 import '../../safe_file_name.dart';
 import '../helper_name.dart';
@@ -82,6 +86,10 @@ class BookPages {
   /// A name for the kept original.
   String originalPath(String extension) =>
       '${bookAssets(id)}/$_fileStem.$extension';
+
+  /// Whether [source] is the page of chapter [index], however edited since.
+  bool isChapter(String source, int index) =>
+      source.contains('id: ${typstString(chapters[index].id)}');
 
   /// The source of chapter [index]; [parentId] and [parentTitle] name the
   /// page it belongs to.
@@ -182,6 +190,9 @@ class _Block {
   final List<String> places;
 }
 
+/// Quotes and lists inside one another that are still shown as such.
+const _maxNesting = 8;
+
 const _skipped = {'head', 'script', 'style', 'title', 'template', 'rp', 'rt'};
 
 const _blockTags = {
@@ -221,6 +232,12 @@ class _Writer {
   final _noteNodes = Set<BookNode>.identity();
 
   late String _doc;
+
+  /// Quotes and lists around the block being read, and the footnotes being
+  /// written inside one another. Typst gives up on deep nesting.
+  var _depth = 0;
+  final _openNotes = Set<BookNode>.identity();
+  var _inLink = false;
 
   void run() {
     _findNotes();
@@ -344,14 +361,22 @@ class _Writer {
                 if (!isBack(child)) strip(child),
             ],
           );
+    final linked = _inLink;
+    _inLink = false;
     var body = _paragraph([strip(note)]);
+    _inLink = linked;
     if (marker.isNotEmpty) {
-      body = body.replaceFirst(
-        RegExp(
-          r'^(?:#super\[)?[\\\[(]*'
+      // Brackets come escaped: each goes with its backslash, or stays.
+      final number =
+          r'(?:\\?[\[(])*'
           '(?:${RegExp.escape(escapeProse(marker))}'
           '|${_smallDigits(marker, below: false) ?? r'(?!)'})'
-          r'[\\\])]*(?:[.:)]|\s|\\)*(?=\s|\S)',
+          r'(?:\\?[\])])*';
+      // A raised number goes whole or stays: half of `#super[1.]` won't do.
+      body = body.replaceFirst(
+        RegExp(
+          '^(?:#super\\[$number(?:\\\\?[.:])*\\]|$number)'
+          '(?:\\\\?[.:)]|$_callEnd|\\s|\\\\(?=\\s))*(?=\\s|\\S)',
         ),
         '',
       );
@@ -432,17 +457,21 @@ class _Writer {
         case 'pre':
           _places(node);
           add(_raw(node));
-        case 'ul' || 'ol':
+        case 'ul' || 'ol' when _depth < _maxNesting:
           _places(node);
+          _depth++;
           add(_list(node));
-        case 'blockquote':
+          _depth--;
+        case 'blockquote' when _depth < _maxNesting:
           _places(node);
           // Old Kindle books indent with one quote in another.
           var quote = node;
           while (_only(quote)?.tag == 'blockquote') {
             quote = _only(quote)!;
           }
+          _depth++;
           final inner = _nested(quote.children);
+          _depth--;
           if (inner.isNotEmpty) {
             // One for each paragraph: the editor ends a quote at an empty line.
             for (final block in inner) {
@@ -487,7 +516,7 @@ class _Writer {
     _pending.clear();
     final inner = [
       for (final block in _flow(nodes))
-        block.level > 0 ? '*${_unbold(block.typst)}*' : block.typst,
+        block.level > 0 ? _strong(_unbold(block.typst)) : block.typst,
     ];
     _pending
       ..clear()
@@ -495,8 +524,24 @@ class _Writer {
     return inner;
   }
 
+  /// `*/` and `/*` would be comment marks.
+  static String _strong(String text) {
+    final shown = _shown(text);
+    return shown.startsWith('/') ||
+            shown.startsWith(r'\/') ||
+            shown.endsWith('/')
+        ? '#strong[${_content(text)}]$_callEnd'
+        : '*$text*';
+  }
+
+  /// [text] as it will read: without marks and the places links name.
+  static String _shown(String text) => text
+      .replaceAll(RegExp('$_linkOn[^$_linkText]*$_linkText'), '')
+      .replaceAll(_marks, '');
+
+  // A star after an even number of backslashes is a mark, not a letter.
   static String _unbold(String text) =>
-      text.replaceAll(RegExp(r'(?<!\\)\*'), '');
+      text.replaceAllMapped(RegExp(r'(?<!\\)((?:\\\\)*)\*'), (m) => m[1]!);
 
   void _places(BookNode node) {
     for (final item in node.all.skip(1)) {
@@ -586,7 +631,11 @@ class _Writer {
         while (taken.contains(column)) {
           column++;
         }
-        final across = span(cell, 'colspan');
+        var across = span(cell, 'colspan');
+        // A wide cell ends where a tall one from above stands.
+        for (var i = 1; i < across; i++) {
+          if (taken.contains(column + i)) across = i;
+        }
         final down = span(cell, 'rowspan').clamp(1, rows.length - at);
         for (var i = 1; i < down; i++) {
           (filled[at + i] ??= {}).addAll([
@@ -714,18 +763,17 @@ class _Writer {
 
   String _paragraph(List<BookNode> nodes, {bool flat = false}) {
     if (nodes.isEmpty) return '';
-    final out = StringBuffer();
+    var out = StringBuffer();
     void write(BookNode node, bool em, bool bold) {
       if (node.isText) {
-        out.write(
-          escapeProse(
-            node.text
-                .replaceAll('\u00AD', '')
-                .replaceAll(_marks, '')
-                .replaceAll(bookSpace, ' '),
-            lineStarts: false,
-          ),
+        final text = escapeProse(
+          node.text
+              .replaceAll('\u00AD', '')
+              .replaceAll(_marks, '')
+              .replaceAll(bookSpace, ' '),
+          lineStarts: false,
         );
+        out.write(_apart(text));
         return;
       }
       if (_hidden(node)) return;
@@ -777,24 +825,45 @@ class _Writer {
           final text = node.plain.isEmpty
               ? node.attrs['alttext'] ?? ''
               : node.plain;
-          if (text.isNotEmpty) out.write(escapeProse(text, lineStarts: false));
+          out.write(_apart(escapeProse(text, lineStarts: false)));
           return;
-        case 'a':
+        // A link inside a link stays its text.
+        case 'a' when !_inLink:
           final target = node.attrs['href'] ?? '';
           if (_notes[target] case final note?) {
-            // The space before a raised number would part it from its word.
-            out.write(_footnote(note, node));
-            return;
-          }
-          if (RegExp(r'^(?:https?|mailto):').hasMatch(target)) {
+            // Two notes can point at each other: then the number stays.
+            if (_openNotes.length < 2 && _openNotes.add(note)) {
+              // The space before a raised number would part it from its word.
+              out.write(_footnote(note, node));
+              _openNotes.remove(note);
+              return;
+            }
+          } else if (RegExp(r'^(?:https?|mailto):').hasMatch(target)) {
             out.write('#link(${typstString(target)})[');
+            final outer = out;
+            out = StringBuffer();
+            _inLink = true;
             inside();
-            out.write(']$_callEnd');
+            _inLink = false;
+            // A content block starts a line: `[/ x]` would be a term.
+            outer.write('${_content('$out')}]$_callEnd');
+            out = outer;
             return;
-          }
-          if (target.isNotEmpty) {
+          } else if (target.isNotEmpty) {
             out.write('$_linkOn$target$_linkText');
+            final before = out.length;
+            _inLink = true;
             inside();
+            _inLink = false;
+            // An empty link leaves nothing to click.
+            if (out.length == before) {
+              final kept = '$out'.substring(
+                0,
+                before - '$_linkOn$target$_linkText'.length,
+              );
+              out = StringBuffer(kept);
+              return;
+            }
             out.write(_linkOff);
             return;
           }
@@ -813,6 +882,9 @@ class _Writer {
     }
     return _finish('$out');
   }
+
+  /// With a slash before it, from another element, [text] would be a comment.
+  static String _apart(String text) => text.startsWith('/') ? '\\$text' : text;
 
   /// Puts emphasis marks right at the words and makes every line start text.
   static String _finish(String text) {
@@ -840,17 +912,19 @@ class _Writer {
     out = out
         .replaceAll(RegExp(' {2,}'), ' ')
         .replaceAll(RegExp(r'(?: *\\\n *)+'), ' \\\n')
-        .replaceAll(RegExp(r'^(?:\s|\\\n)+|(?:[ \n]|(?<=^|\s)\\\n)+$'), '')
-        .replaceAll(RegExp(r'\\$'), '')
+        .replaceAll(RegExp(r'^(?:\s|\\\n)+|(?:\s|(?<=^|\s)\\\n)+$'), '')
+        // A lone one is a line break; `\\` at the end is a backslash.
+        .replaceAll(RegExp(r'(?<=^|\s)\\$'), '')
         .trimRight();
     out = _emphasis(out, _emOn, _emOff, '_', 'emph');
     out = _emphasis(out, _boldOn, _boldOff, '*', 'strong');
     out = escapeProseLines(out);
-    // `#emph[a](b)` would be a call with (b) and `#emph[a].b` a field.
-    return out.replaceAllMapped(
-      RegExp('$_callEnd(?=(\\(|\\.[a-zA-Z]|))'),
-      (m) => m[1]!.isEmpty ? '' : r'\',
+    // A link's text can start the line too.
+    out = out.replaceAllMapped(
+      RegExp('^($_linkOn[^$_linkText\n]*$_linkText)(.*)\$', multiLine: true),
+      (m) => '${m[1]}${escapeProseLines(m[2]!)}',
     );
+    return out;
   }
 
   static String _emphasis(
@@ -863,36 +937,137 @@ class _Writer {
     final word = RegExp(r'[\p{L}\p{N}]', unicode: true);
     return text.replaceAllMapped(RegExp('$on([^$on$off]*)$off'), (m) {
       final inner = m[1]!;
-      final before = text.substring(0, m.start).replaceAll(_marks, '');
-      final after = text.substring(m.end).replaceAll(_marks, '');
+      final before = _shown(text.substring(0, m.start));
+      final after = _shown(text.substring(m.end));
+      final within = _shown(inner);
       // Inside a word the short mark is a plain character.
       final tight =
           before.isNotEmpty && word.hasMatch(before[before.length - 1]) ||
           after.isNotEmpty && (word.hasMatch(after[0]) || after[0] == '/') ||
           // `*/` and `/*` are comment marks.
           before.endsWith('/') ||
-          inner.startsWith('/') ||
-          inner.endsWith('/');
-      return tight ? '#$call[$inner]$_callEnd' : '$mark$inner$mark';
+          within.startsWith('/') ||
+          within.startsWith(r'\/') ||
+          within.endsWith('/');
+      return tight
+          // A content block starts a line: `[/ x]` would be a term.
+          ? '#$call[${_content(inner)}]$_callEnd'
+          : '$mark$inner$mark';
     });
   }
 }
 
-/// The type Typst shows [bytes] as.
+/// [text] for between `[` and `]`, which starts a line: `[ / x]` would be a
+/// term.
+String _content(String text) {
+  final from = text.length - text.trimLeft().length;
+  return text.substring(0, from) + escapeProseLines(text.substring(from));
+}
+
+/// The type Typst shows [bytes] as; null also for a cut or damaged picture,
+/// which would stop its page from compiling.
 String? _pictureType(Uint8List bytes) {
   bool starts(List<int> magic, [int at = 0]) =>
       bytes.length > at + magic.length &&
       [
         for (var i = 0; i < magic.length; i++) i,
       ].every((i) => bytes[at + i] == magic[i]);
-  if (starts([0x89, 0x50, 0x4E, 0x47])) return 'png';
-  if (starts([0xFF, 0xD8, 0xFF])) return 'jpg';
-  if (starts([0x47, 0x49, 0x46, 0x38])) return 'gif';
+  if (starts([0x89, 0x50, 0x4E, 0x47])) return _wholePng(bytes) ? 'png' : null;
+  if (starts([0xFF, 0xD8, 0xFF])) return _wholeJpg(bytes) ? 'jpg' : null;
+  if (starts([0x47, 0x49, 0x46, 0x38])) return _wholeGif(bytes) ? 'gif' : null;
   if (starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8)) {
-    return 'webp';
+    final size = ByteData.sublistView(bytes).getUint32(4, Endian.little);
+    return size > 4 && bytes.length >= size + 8 ? 'webp' : null;
   }
   final text = String.fromCharCodes(bytes.take(1000));
-  return text.contains('<svg') ? 'svg' : null;
+  if (!text.contains('<svg')) return null;
+  try {
+    final svg = XmlDocument.parse(utf8.decode(bytes, allowMalformed: true));
+    // A picture it names by file is looked for beside it, and isn't there.
+    final linked = svg.descendantElements.any(
+      (element) =>
+          element.name.local == 'image' &&
+          element.attributes.any(
+            (a) => a.name.local == 'href' && !a.value.startsWith('data:'),
+          ),
+    );
+    return svg.rootElement.name.local == 'svg' && !linked ? 'svg' : null;
+  } on XmlException {
+    return null;
+  }
+}
+
+/// Every needed chunk is there, to the end, with its checksum.
+bool _wholePng(Uint8List bytes) {
+  final data = ByteData.sublistView(bytes);
+  var pixels = false;
+  for (var at = 8; at + 8 <= bytes.length;) {
+    final length = data.getUint32(at);
+    final name = String.fromCharCodes(bytes, at + 4, at + 8);
+    if (name == 'IEND') return pixels;
+    final end = at + 8 + length;
+    if (end + 4 > bytes.length) return false;
+    if (name == 'IHDR' &&
+        (length < 13 ||
+            data.getUint32(at + 8) == 0 ||
+            data.getUint32(at + 12) == 0)) {
+      return false;
+    }
+    pixels |= name == 'IDAT';
+    // Chunks with a capital are the ones a reader must understand.
+    if (bytes[at + 4] & 0x20 == 0 &&
+        getCrc32(Uint8List.sublistView(bytes, at + 4, end)) !=
+            data.getUint32(end)) {
+      return false;
+    }
+    at = end + 4;
+  }
+  return false;
+}
+
+/// The header reaches the start of the picture's data.
+bool _wholeJpg(Uint8List bytes) {
+  var size = false;
+  for (var at = 2; at + 4 <= bytes.length && bytes[at] == 0xFF;) {
+    final marker = bytes[at + 1];
+    if (marker == 0xFF) {
+      at++;
+      continue;
+    }
+    if (marker == 0xDA) return size;
+    size |=
+        marker >= 0xC0 &&
+        marker <= 0xCF &&
+        !const {0xC4, 0xC8, 0xCC}.contains(marker);
+    final length = bytes[at + 2] << 8 | bytes[at + 3];
+    if (length < 2) return false;
+    at += 2 + length;
+  }
+  return false;
+}
+
+/// The first picture's blocks reach their end.
+bool _wholeGif(Uint8List bytes) {
+  if (bytes.length < 13) return false;
+  int table(int flags) => flags & 0x80 == 0 ? 0 : 3 << (flags & 7) + 1;
+  var at = 13 + table(bytes[10]);
+  while (at < bytes.length) {
+    final block = bytes[at];
+    if (block == 0x21) {
+      at += 2;
+    } else if (block == 0x2C && at + 10 <= bytes.length) {
+      at += 11 + table(bytes[at + 9]);
+    } else {
+      return false;
+    }
+    while (at < bytes.length && bytes[at] != 0) {
+      at += bytes[at] + 1;
+    }
+    if (at >= bytes.length) return false;
+    at++;
+    if (block == 0x2C) return true;
+  }
+  return false;
 }
 
 int? _pictureHeight(Uint8List bytes) {
@@ -1113,7 +1288,11 @@ List<({String title, BookChapter? chapter})> _chapters(
         parts.length > 1 &&
         text.length < 300 &&
         !text.contains('#image(') &&
-        _fold(text).contains(_fold(book.title))) {
+        // The title stands on a line of its own, not in a sentence.
+        blocks
+            .sublist(start, end)
+            .expand((block) => [block.typst, ...block.typst.split('\n')])
+            .any((line) => _fold(line) == _fold(book.title))) {
       continue;
     }
     if (text.isEmpty) {
@@ -1163,15 +1342,21 @@ List<({String title, BookChapter? chapter})> _chapters(
       }
       out.write(block.typst);
     }
-    return '$out'.replaceAllMapped(
+    final linked = '$out'.replaceAllMapped(
       RegExp('$_linkOn([^$_linkText]*)$_linkText([^$_linkOff]*)$_linkOff'),
       (m) {
         final at = starts[m[1]!] ?? starts[m[1]!.split('#').first];
         final to = at == null ? null : chapterAt(at);
         return to == null || to == part.id || m[2]!.trim().isEmpty
             ? m[2]!
-            : '#$helperName.ref-note(${typstString(to)})[${m[2]}]';
+            : '#$helperName.ref-note(${typstString(to)})'
+                  '[${_content(m[2]!)}]$_callEnd';
       },
+    );
+    // `#emph[a](b)` would be a call with (b) and `#emph[a].b` a field.
+    return linked.replaceAllMapped(
+      RegExp('$_callEnd(?=(\\(|\\.[\\p{L}_]|))', unicode: true),
+      (m) => m[1]!.isEmpty ? '' : r'\',
     );
   }
 
