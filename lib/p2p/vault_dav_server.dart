@@ -11,6 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/sync_paths.dart';
 
 import '../nextcloud_sync.dart' show isSyncInternalPath;
+import '../sync_versions.dart' show keepDeletedCopy;
 import 'sync_history.dart';
 
 /// Serves one vault as a minimal WebDAV server on loopback, for a paired P2P
@@ -642,6 +643,7 @@ class VaultDavServer {
       response.statusCode = HttpStatus.preconditionFailed;
       return;
     }
+    await keepDeletedCopy(storage, current);
     await storage.delete(path);
     onWritten?.call(path);
     onServed?.call(_user(request) ?? '', path, SyncChangeKind.deleted);
