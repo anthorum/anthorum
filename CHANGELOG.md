@@ -25,6 +25,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A note with an open sync conflict that is renamed or moved outside the app keeps both texts. Before, the conflict disappeared and the next edit from the other device replaced the text on this one.
 - Sync with a paired device and Nextcloud: when a note was different in all three places and the conflict with the device was still open, a newer copy from Nextcloud could replace the text on this device without asking. Now it asks.
 
 ## 0.49.1+235

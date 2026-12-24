@@ -213,6 +213,14 @@ void main() {
     await NextcloudSync(configs[1]).sync(phone);
     expect(await phone.storage.readText(path), 'the text of the Mac');
     expect(await loadSyncConflicts(phone), isEmpty);
+    expect(
+      [
+        for (final version in await listSyncVersions(phone.storage))
+          if (version.path == path)
+            await phone.storage.readText(version.copyPath),
+      ],
+      ['first text'],
+    );
     await NextcloudSync(configs[0]).sync(phone);
     expect(await loadSyncConflicts(phone), isEmpty);
   });

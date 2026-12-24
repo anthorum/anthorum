@@ -377,6 +377,9 @@ extension _PathSync on NextcloudSync {
       unresolvedConflict = null;
     }
 
+    // An older version recorded unsent text as sent while a conflict waited, so
+    // what the server replaces here is kept as a copy.
+    var settledByServer = false;
     // A conflict with a paired device holds the path for the server too. When
     // this device has nothing unsent and the server has a newer copy, take it:
     // the paired device still has its own copy, and the next sync with it asks
@@ -392,6 +395,7 @@ extension _PathSync on NextcloudSync {
         previous!.remoteConfirmed) {
       await _discardConflictsForPath(vault, path);
       unresolvedConflict = null;
+      settledByServer = true;
     }
 
     // The app removed its own file here (old link records move into one file
@@ -1077,7 +1081,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
-          previous: previous,
+          previous: settledByServer ? null : previous,
           protectNonEmpty: true,
           archive: archive,
           remoteFile: remoteFile,
@@ -1224,14 +1228,11 @@ extension _PathSync on NextcloudSync {
     final nextRemote = uploadedRemoteTime ?? remoteTime;
     var updateCursor = false;
     SyncCursor? cursor;
-    // A conflict on this device, or with another remote, keeps the old cursor:
-    // with a new one the text here would count as sent already.
+    // While a conflict waits, the old cursor stays: with a new one the text here
+    // would count as sent, or as equal to the other side's.
     if (action != SyncAction.conflict &&
         !leaveCursor &&
-        !(reason == 'unresolved-conflict' &&
-            (unresolvedConflict!.local ||
-                unresolvedConflict.peerId != null &&
-                    unresolvedConflict.peerId != config.pendingKey))) {
+        !reason.startsWith('unresolved-conflict')) {
       final nextRemoteExists =
           action != SyncAction.deleteRemote &&
           (remoteExists || action == SyncAction.upload);
@@ -1286,6 +1287,7 @@ extension _PathSync on NextcloudSync {
     Map<String, SyncCursor> state,
     void Function(String stage, String? path) progress, {
     required String? rootEtag,
+    required Set<String> conflicted,
     required void Function(String path, {required bool incoming}) onRenamed,
   }) async {
     if (state.isEmpty) {
@@ -1300,6 +1302,9 @@ extension _PathSync on NextcloudSync {
     final missingLocal = state.entries.where((entry) {
       final oldRemote = remote[entry.key];
       return entry.value.localSha256 != null &&
+          // Its two texts differ, whatever an older version recorded: moving
+          // the other side's file here would pass it off as this one.
+          !conflicted.contains(entry.key) &&
           !local.containsKey(entry.key) &&
           oldRemote != null &&
           entry.value.remoteEtag != null &&
@@ -1387,7 +1392,9 @@ extension _PathSync on NextcloudSync {
     final missingRemote = state.entries
         .where(
           (entry) =>
-              entry.value.localSha256 != null && !remote.containsKey(entry.key),
+              entry.value.localSha256 != null &&
+              !conflicted.contains(entry.key) &&
+              !remote.containsKey(entry.key),
         )
         .toList();
     final remoteNew = remote.entries

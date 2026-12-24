@@ -1018,6 +1018,10 @@ class NextcloudSync {
         );
       }
       progress('detect-renames');
+      final conflicted = {
+        for (final conflict in await loadSyncConflicts(vault))
+          nfcPath(conflict.path),
+      };
       final renameDetection = deferredLocalPaths.isNotEmpty
           ? const _RenameDetection(
               decisions: [],
@@ -1030,6 +1034,7 @@ class NextcloudSync {
               syncState,
               progress,
               rootEtag: freshRootEtag,
+              conflicted: conflicted,
               onRenamed: (path, {required incoming}) =>
                   moved(path, SyncChangeKind.renamed, incoming: incoming),
             );
