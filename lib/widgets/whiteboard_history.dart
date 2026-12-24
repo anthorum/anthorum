@@ -47,24 +47,17 @@ class BoardHistory {
     if (from.isEmpty) return null;
     final then = from.removeLast().toJson();
     to.add(now);
-    final next = {
+    return Board.fromJson({
       ...now.toJson(),
       'schema': then['schema'],
       for (final part in _parts) part: then[part] ?? const [],
-    };
-    // A board without strokes has no such key.
-    if (now.strokes.isNotEmpty) next.remove('strokes');
-    if (then['strokes'] case final strokes?) next['strokes'] = strokes;
-    return Board.fromJson(next);
+    });
   }
 
   static const _parts = ['cards', 'frames', 'edges', 'strokes'];
 
   static String _content(Board board) {
     final json = board.toJson();
-    return jsonEncode([
-      for (final part in _parts) json[part],
-      json['strokes'],
-    ]);
+    return jsonEncode([for (final part in _parts) json[part]]);
   }
 }

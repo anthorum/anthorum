@@ -38,6 +38,7 @@ import 'ds/app_empty_state.dart';
 import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
+import 'whiteboard_frames.dart';
 import 'whiteboard_history.dart';
 import 'whiteboard_ink.dart';
 import 'whiteboard_selection.dart';
@@ -625,8 +626,6 @@ class _WhiteboardState extends State<Whiteboard>
   late final pen = BoardPen(widget.prefs, widget.onPrefs);
   BoardMarquee? marquee;
   Offset _marqueeDown = Offset.zero;
-  /// The board as it was when a drag of the selection began.
-  late Board _dragFrom;
   bool connecting = false;
   final viewerKey = GlobalKey();
   final canvasFocus = FocusNode();
@@ -954,8 +953,26 @@ class _WhiteboardState extends State<Whiteboard>
   /// family view is not the saved board and keeps no steps.
   @override
   void change(Board next) {
+    next = joinFrames(board, next);
     if (familyView.isDefault) history.push(board, next);
     setState(() => board = next);
+    scheduleSave();
+  }
+
+  /// The board as a drag found it: at its end cards join and leave frames.
+  Board? _dragFrom;
+
+  void _startDrag() {
+    _dragFrom = board;
+    if (familyView.isDefault) history.start(board);
+  }
+
+  void _endDrag() {
+    setState(() {
+      board = joinFrames(_dragFrom ?? board, board);
+      history.end(board);
+    });
+    _dragFrom = null;
     scheduleSave();
   }
 
@@ -2588,60 +2605,43 @@ class _WhiteboardState extends State<Whiteboard>
                     top: frame.y.toDouble() + origin,
                     width: frame.w.toDouble(),
                     height: frame.h.toDouble(),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: selection.frames.contains(frame.id)
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.outline,
-                        ),
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest
-                            .withValues(alpha: 0.3),
-                      ),
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        child: GestureDetector(
-                          key: ValueKey('frame-${frame.id}'),
-                          onPanEnd: (_) => setState(() => history.end(board)),
-                          onPanStart: (_) {
-                            if (familyView.isDefault) history.start(board);
-                            dragPosition = Offset(
-                              frame.x.toDouble(),
-                              frame.y.toDouble(),
-                            );
-                            frameCardIds = board.cards
-                                .where(
-                                  (c) =>
-                                      !c.locked &&
-                                      c.x + c.w / 2 >= frame.x &&
-                                      c.x + c.w / 2 <= frame.x + frame.w &&
-                                      c.y + c.h / 2 >= frame.y &&
-                                      c.y + c.h / 2 <= frame.y + frame.h,
-                                )
-                                .map((c) => c.id)
-                                .toSet();
-                          },
-                          onPanUpdate: (d) {
-                            dragPosition +=
-                                d.delta / transform.value.getMaxScaleOnAxis();
-                            setState(
-                              () => board = board.moveFrame(
-                                frame.id,
-                                dragPosition.dx,
-                                dragPosition.dy,
-                                cardIds: frameCardIds,
-                              ),
-                            );
-                            scheduleSave();
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(kSpace8),
-                            child: Text(frame.title),
+                    child: BoardFrameView(
+                      frame: frame,
+                      selected: selection.frames.contains(frame.id),
+                      board: () => board,
+                      change: change,
+                      rename: (title) =>
+                          prompt('Frame title', initial: title),
+                      scale: () => transform.value.getMaxScaleOnAxis(),
+                      onDragStart: () {
+                        _startDrag();
+                        dragPosition = Offset(
+                          frame.x.toDouble(),
+                          frame.y.toDouble(),
+                        );
+                        frameCardIds = frameMembers(board, frame);
+                      },
+                      onDragUpdate: (delta) {
+                        dragPosition += delta;
+                        setState(
+                          () => board = board.moveFrame(
+                            frame.id,
+                            dragPosition.dx,
+                            dragPosition.dy,
+                            cardIds: frameCardIds,
                           ),
-                        ),
-                      ),
+                        );
+                        scheduleSave();
+                      },
+                      onDragEnd: _endDrag,
+                      onResizeStart: _startDrag,
+                      onResize: (w, h) {
+                        setState(
+                          () => board = editFrame(board, frame.id, w: w, h: h),
+                        );
+                        scheduleSave();
+                      },
+                      onResizeEnd: _endDrag,
                     ),
                   ),
                 if (years != null)
@@ -2707,14 +2707,13 @@ class _WhiteboardState extends State<Whiteboard>
                               }),
                         onPanStart: (_) {
                           dragPosition = Offset.zero;
-                          if (familyView.isDefault) history.start(board);
+                          _startDrag();
                           setState(() {
                             if (!selection.contains(card.id)) {
                               selection.more || _adding
                                   ? selection.toggle(card.id, board)
                                   : selection.only(card.id, board);
                             }
-                            _dragFrom = board;
                           });
                         },
                         onPanUpdate: (d) {
@@ -2723,14 +2722,14 @@ class _WhiteboardState extends State<Whiteboard>
                           setState(
                             () => board = moveBoardItems(
                               board,
-                              _dragFrom,
+                              _dragFrom!,
                               selection,
                               dragPosition,
                             ),
                           );
                           scheduleSave();
                         },
-                        onPanEnd: (_) => setState(() => history.end(board)),
+                        onPanEnd: (_) => _endDrag(),
                         child: Opacity(
                           // Faded by a family tree filter or path (FV.2).
                           opacity: card.extra['faded'] == true ? 0.3 : 1,
@@ -2822,14 +2821,8 @@ class _WhiteboardState extends State<Whiteboard>
                                         label: 'Resize ${cardTitle(card.id)}',
                                         child: GestureDetector(
                                           key: ValueKey('resize-${card.id}'),
-                                          onPanStart: (_) {
-                                            if (familyView.isDefault) {
-                                              history.start(board);
-                                            }
-                                          },
-                                          onPanEnd: (_) => setState(
-                                            () => history.end(board),
-                                          ),
+                                          onPanStart: (_) => _startDrag(),
+                                          onPanEnd: (_) => _endDrag(),
                                           onPanUpdate: (d) {
                                             final scale = transform.value
                                                 .getMaxScaleOnAxis();
