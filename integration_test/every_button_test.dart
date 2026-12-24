@@ -396,23 +396,26 @@ class _Anthorum extends WalkApp {
     );
     final clock = Stopwatch()..start();
     int? written;
-    while (clock.elapsed < const Duration(seconds: 10)) {
+    while (clock.elapsed < const Duration(seconds: 60)) {
       await tester.pump(const Duration(milliseconds: 50));
       if (written == null && await file.readAsString() != before) {
         written = clock.elapsedMilliseconds;
       }
       if (row.evaluate().isEmpty ||
           tester.widget<TaskRow>(row).task.status == 'done') {
+        final shown = clock.elapsedMilliseconds;
         debugPrint(
-          'EVERY_BUTTON tick in Search: file $written ms, '
-          'list ${clock.elapsedMilliseconds} ms',
+          'EVERY_BUTTON tick in Search: file $written ms, list $shown ms',
         );
-        return written == null ? 'ticked, but not in the file' : null;
+        if (written == null) return 'ticked, but not in the file';
+        return shown > 2000
+            ? 'in the file after $written ms, in the list only after $shown ms'
+            : null;
       }
     }
     return written == null
         ? 'nothing happened'
-        : 'in the file after $written ms, but the list still shows it open';
+        : 'in the file after $written ms, but not in the list after 60 s';
   }
 
   @override
