@@ -1185,7 +1185,7 @@ extension _HomePanes on _HomeScreenState {
                         showSnack(
                           context,
                           'Fill info requested. The draft appears in Incoming '
-                          'when the worker has run.',
+                          'after your computer has made it.',
                         );
                       }
                     } catch (error) {

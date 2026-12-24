@@ -381,6 +381,19 @@ String typedLoanCommand(EnrichLoanOffer offer) {
   return '/loan out $equipment to $borrower${offer.due == null ? '' : ' due ${offer.due}'}';
 }
 
+/// [typedLoanCommand] in plain words, for the card that offers it.
+String loanSummary(EnrichLoanOffer offer) {
+  final equipment = offer.equipment.isEmpty
+      ? (offer.equipmentSurface ?? '')
+      : offer.equipment.map((e) => e.title).join(', ');
+  if (offer.isReturn) return 'Return of $equipment';
+  final borrower = offer.person?.title ?? offer.borrower ?? '';
+  return [
+    'Lend $equipment${borrower.isEmpty ? '' : ' to $borrower'}',
+    if (offer.due != null) 'due ${offer.due}',
+  ].join(', ');
+}
+
 String _taskText(String line) => line
     .replaceAllMapped(
       RegExp(r'#(?:tylog|anthorum)\.[\w-]+\([^)]*\)(\[([^\]]*)\])?'),

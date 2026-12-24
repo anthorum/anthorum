@@ -108,6 +108,8 @@ void main() {
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
+      await tester.ensureVisible(find.text('Method'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Method'));
       await tester.pumpAndSettle();
       expect((picked as OpenDocumentPage).path, '$dir/03-method.typ');

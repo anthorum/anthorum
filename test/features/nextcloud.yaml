@@ -58,7 +58,7 @@ flows:
   - id: NC-EDIT-PASS
     verb: edit
     why: "app passwords replace the account password and can be revoked; a person must be able to swap them"
-    expect: "Password or app password"
+    expect: "An app password works too."
     on: [nextcloud_connect]
   - id: NC-SIGN-IN-BROWSER
     verb: act

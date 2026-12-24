@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/github/github_auth.dart';
 import 'package:anthorum/table/display_sheet.dart';
 import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/kind_icon_picker.dart';
 import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
 import 'package:anthorum/widgets/settings/calendars_page.dart';
 import 'package:anthorum/widgets/settings/github_sign_in.dart';
@@ -127,6 +128,43 @@ void _expectFrame(
 }
 
 void main() {
+  testWidgets('calendar help wraps and leaves space before refresh', (
+    tester,
+  ) async {
+    await _pump(tester, Brightness.light, CalendarsPage(settings: _settings()));
+    await tester.tap(find.text('Add calendar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google Calendar'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField).at(1));
+    expect(field.decoration!.helperMaxLines, greaterThan(1));
+    expect(
+      tester.getTopLeft(find.byType(TextField).at(2)).dy -
+          tester.getBottomLeft(find.text(field.decoration!.helperText!)).dy,
+      greaterThanOrEqualTo(kSpace8),
+    );
+  });
+
+  testWidgets('kind icon choices have minimum tap targets', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 240,
+              child: KindIconPicker(selected: null, onSelected: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    final button = find.byKey(
+      ValueKey('kind-icon-${kindIconPalette.keys.first}'),
+    );
+    expect(tester.getSize(button).width, greaterThanOrEqualTo(kMinTapTarget));
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(kMinTapTarget));
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('calendar_editor ${brightness.name} frame', (tester) async {
       await _pump(tester, brightness, CalendarsPage(settings: _settings()));

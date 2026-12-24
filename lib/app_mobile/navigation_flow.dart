@@ -546,6 +546,14 @@ extension _NavigationFlow on _HomeScreenState {
                   ? null
                   : (_oltMeta.lastSuccess ?? _oltMeta.failedAt),
               signedOut: _oltSignedOut,
+              onSignIn: () => unawaited(
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ExtensionsPage(workspace: workspace, only: 'olt'),
+                  ),
+                ),
+              ),
               notes: index?.notes ?? const <NoteRef>[],
               onOpen: (path) {
                 Navigator.of(context).pop();
@@ -845,15 +853,27 @@ extension _NavigationFlow on _HomeScreenState {
               horizontal: kSpace4,
               vertical: kSpace12,
             ),
-            child: MonthCalendar(
-              screenshotDays: {
-                for (final n in index?.notes ?? const <NoteRef>[])
-                  if (n.kind == 'screenshot' && n.date != null) n.date!,
-              },
-              dayMarks: workspace.calendarDayMarks,
-              initialMonth: open,
-              currentDay: open,
-              onOpenDay: (day) => Navigator.pop(context, day),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  MonthCalendar(
+                    screenshotDays: {
+                      for (final n in index?.notes ?? const <NoteRef>[])
+                        if (n.kind == 'screenshot' && n.date != null) n.date!,
+                    },
+                    dayMarks: workspace.calendarDayMarks,
+                    initialMonth: open,
+                    currentDay: open,
+                    onOpenDay: (day) => Navigator.pop(context, day),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1008,7 +1028,9 @@ extension _NavigationFlow on _HomeScreenState {
         context,
         title: 'Convert metadata header?',
         message:
-            'This legacy or dynamic header could not be verified by Typst. Saving will replace only the metadata call with a canonical literal header; the note body is preserved.',
+            'Anthorum could not fully read the details at the top of this page. '
+            'Saving writes those details again in the standard form. The text '
+            'of the page does not change.',
         confirmLabel: 'Convert',
       );
       if (!convert) return;
@@ -1045,9 +1067,9 @@ extension _NavigationFlow on _HomeScreenState {
                   border: kFieldBorder,
                   labelText: 'Details',
                   helperText:
-                      'One per line, key:: value. alias::, tags:: and '
-                      'part of:: take comma lists.',
-                  helperMaxLines: 2,
+                      'One detail per line, written name:: value. For alias, '
+                      'tags and part of, put commas between several values.',
+                  helperMaxLines: 5,
                 ),
               ),
             ],

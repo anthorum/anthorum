@@ -115,6 +115,9 @@ void main() {
         )
         .singleWhere((s) => s.position.axis == Axis.horizontal);
     expect(sideways.position.maxScrollExtent, 0);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MonthCalendar), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -249,6 +249,7 @@ class _CalendarEditorState extends State<_CalendarEditor> {
             decoration: InputDecoration(
               border: kFieldBorder,
               labelText: 'ICS URL',
+              helperMaxLines: 5,
               helperText: widget.preset == 'google'
                   ? 'Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format'
                   : widget.preset == 'outlook'
@@ -256,6 +257,7 @@ class _CalendarEditorState extends State<_CalendarEditor> {
                   : null,
             ),
           ),
+          const SizedBox(height: kSpace8),
           TextField(
             controller: hours,
             decoration: const InputDecoration(

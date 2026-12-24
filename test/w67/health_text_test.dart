@@ -1,7 +1,69 @@
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show LocalVaultStorage, builtInExtensionSummaries, scanVaultStorage;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/review_queue.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/widgets/settings/maintenance_page.dart';
 
 void main() {
+  test('an empty table says what belongs in it and how to add one', () {
+    expect(
+      emptyTableHint('person', canNew: true, narrowed: false),
+      'Pages of the kind “person” are listed here. Press New to add one.',
+    );
+    expect(
+      emptyTableHint('person', canNew: true, narrowed: true),
+      'Nothing matches here yet.',
+    );
+  });
+
+  test('a finding about the details of a page names no parser', () async {
+    final dir = await Directory.systemTemp.createTemp('details-words');
+    addTearDown(() => dir.delete(recursive: true));
+    File('${dir.path}/notes/old.typ')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('= Old page\n');
+    final index = await scanVaultStorage(LocalVaultStorage(dir));
+    expect(
+      index.problems.singleWhere((p) => p.code == 'metadata-fallback').message,
+      'The title and details at the top of this page could not be read fully.',
+    );
+  });
+
+  test('the AI helpers line says where the text goes', () {
+    expect(builtInExtensionSummaries['ai'], contains('the AI you connect'));
+  });
+
+  testWidgets('the health report shows words, not codes', (tester) async {
+    final dir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('health-words'),
+    ))!;
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/report.json').writeAsStringSync(
+      '{"issues": [{"code": "broken-link", "path": "a.typ"}]}',
+    );
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HealthReportPage(
+            storage: LocalVaultStorage(dir),
+            path: 'report.json',
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(
+      find.text('A link points to a page that does not exist'),
+      findsOneWidget,
+    );
+    expect(find.text('broken-link'), findsNothing);
+  });
+
   const texts = {
     'missing-note-header': 'No Anthorum header, so the app cannot read this page',
     'auto-entities':

@@ -18,6 +18,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         setNewsPublishMode;
 
 import '../../bot_vault/decisions.dart';
+import '../../github/github_client.dart'
+    show GitHubAuthError, GitHubHttpError;
 import '../../play_build.dart';
 import '../../short_command_registry.dart';
 import '../../surfaces.dart' show Surface;
@@ -39,6 +41,21 @@ import '../dialogs.dart';
 /// How to add the browser button (Save from the web).
 const kBrowserButtonGuide =
     'https://github.com/anthorum/anthorum/blob/main/browser/README.md';
+
+/// What went wrong on this page, in words: never an exception's class name.
+String extensionErrorText(Object error) => switch (error) {
+  FormatException(message: 'Enter owner/repo') =>
+    'Type the repository as owner/name, for example octocat/hello-world.',
+  FormatException(:final message) => message,
+  StateError(:final message) => message,
+  GitHubAuthError() => 'Sign in with GitHub again.',
+  GitHubHttpError(statusCode: 404) =>
+    'GitHub did not find it. Check the name, and sign in if it is private.',
+  GitHubHttpError() => 'GitHub did not accept the request. Try again later.',
+  IOException() || TimeoutException() =>
+    'Could not reach the folder or the network. Try again.',
+  _ => 'Try again.',
+};
 
 class ExtensionsPage extends StatefulWidget {
   const ExtensionsPage({
@@ -136,7 +153,10 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       await action();
     } catch (error) {
       if (mounted) {
-        showSnack(context, 'Could not update extensions: $error');
+        showSnack(
+          context,
+          'Could not update extensions. ${extensionErrorText(error)}',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -537,13 +557,19 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     ),
   );
 
-  Widget _extensionSwitch(String id, Set<String> enabled) => Switch(
-    key: ValueKey('extensions-$id-switch'),
-    value: enabled.contains(id),
-    onChanged: widget.workspace?.vault == null || _busy
-        ? null
-        : (value) =>
-              _run(() => widget.workspace!.setExtensionEnabled(id, value)),
+  // The label names the switch for screen readers.
+  Widget _extensionSwitch(String id, Set<String> enabled) => MergeSemantics(
+    child: Semantics(
+      label: optionalBuiltInExtensions[id] ?? id,
+      child: Switch(
+        key: ValueKey('extensions-$id-switch'),
+        value: enabled.contains(id),
+        onChanged: widget.workspace?.vault == null || _busy
+            ? null
+            : (value) =>
+                  _run(() => widget.workspace!.setExtensionEnabled(id, value)),
+      ),
+    ),
   );
 
   @override
