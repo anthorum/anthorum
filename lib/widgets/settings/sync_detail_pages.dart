@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:anthorum_core/anthorum_core.dart' show sizeInWords;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../p2p/sync_overview.dart';
@@ -13,8 +16,42 @@ import '../ds/app_tile.dart';
 import '../snack.dart';
 import 'sync_overview_page.dart';
 
+String _changesWaiting(int count) =>
+    count == 1 ? '1 change waiting' : '$count changes waiting';
+
+String _routeWords(String? route) => switch (route) {
+  'lan' => 'On this network',
+  'direct' => 'Direct',
+  'relay' => 'Via relay',
+  'offline' => 'Not reachable',
+  _ => 'Not checked',
+};
+
+Future<void> _openWaiting(
+  BuildContext context,
+  SyncOverview data,
+  List<SyncWaitingFile> files,
+) {
+  final names = [for (final device in data.devices) device.name];
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SyncWaitingPage(
+        files: files,
+        deviceNames: {
+          for (final device in data.devices)
+            device.nodeId: names.where((n) => n == device.name).length > 1
+                ? '${device.name} (${shortDeviceId(device.nodeId)})'
+                : device.name,
+        },
+        vaultNames: {for (final vault in data.vaults) vault.id: vault.name},
+      ),
+    ),
+  );
+}
+
 /// One paired device, opened from its dashboard card: the vaults it gets
-/// and does not get, Sync now, Rename, Pause and Remove, and its tags.
+/// and does not get, what waits for it, its history, Sync now, Rename, Pause
+/// and Remove, its tags and details.
 class SyncDevicePage extends StatefulWidget {
   const SyncDevicePage({
     super.key,
@@ -87,6 +124,11 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
     if (!mounted) return;
     setState(() => _busy = false);
     showSnack(context, ok ? 'Synced with $_name' : 'Sync failed');
+  }
+
+  Future<void> _copyId() async {
+    await Clipboard.setData(ClipboardData(text: device.nodeId));
+    if (mounted) showSnack(context, 'ID copied');
   }
 
   Future<void> _rename() async {
@@ -162,6 +204,17 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
       pairedAt: device.pairedAt,
     );
     final tone = deviceTone(shown, widget.route);
+    final waiting = [
+      for (final file in actions.waiting?.call() ?? const <SyncWaitingFile>[])
+        if (file.nodeId == device.nodeId) file,
+    ];
+    final lastSeen = device.lastSeen;
+    final lastRoute = device.links
+        .where((link) => lastSeen != null && link.lastSyncAt == lastSeen)
+        .map((link) => link.route)
+        .nonNulls
+        .firstOrNull;
+    final pairedAt = device.pairedAt;
     return Scaffold(
       appBar: AppBar(title: Text(_name)),
       body: ListView(
@@ -223,10 +276,38 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                 ),
             ],
           ),
+          if (waiting.isNotEmpty)
+            AppSection(
+              title: 'Waiting',
+              children: [
+                AppTile(
+                  icon: Icons.schedule,
+                  title: _changesWaiting(waiting.length),
+                  subtitle: 'Shows the files',
+                  chevron: true,
+                  onTap: () =>
+                      unawaited(_openWaiting(context, widget.data, waiting)),
+                ),
+              ],
+            ),
+          if (actions.openActivity != null)
+            AppSection(
+              title: 'History',
+              children: [
+                AppTile(
+                  icon: Icons.history,
+                  title: 'Activity',
+                  subtitle: 'Files sent and received',
+                  chevron: true,
+                  onTap: () =>
+                      unawaited(actions.openActivity!(nodeId: device.nodeId)),
+                ),
+              ],
+            ),
           AppSection(
             title: 'Device',
             children: [
-              if (actions.syncNow != null && device.syncsOpenVault)
+              if (actions.syncNow != null && syncs)
                 AppTile(
                   icon: AppIcons.syncBusy,
                   title: 'Sync now',
@@ -299,14 +380,54 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
               ),
             ],
           ),
+          AppSection(
+            title: 'Details',
+            children: [
+              AppTile(
+                icon: Icons.fingerprint,
+                title: 'ID',
+                subtitle: device.nodeId,
+                trailing: IconButton(
+                  tooltip: 'Copy ID',
+                  icon: const Icon(Icons.copy),
+                  onPressed: () => unawaited(_copyId()),
+                ),
+              ),
+              AppTile(
+                icon: AppIcons.syncManaged,
+                title: 'Connection now',
+                subtitle: _paused ? 'Paused' : _routeWords(widget.route),
+              ),
+              if (lastRoute != null)
+                AppTile(
+                  icon: AppIcons.sync,
+                  title: 'Connection at the last sync',
+                  subtitle: _routeWords(lastRoute),
+                ),
+              AppTile(
+                icon: Icons.visibility_outlined,
+                title: 'Last seen',
+                subtitle: lastSeen == null
+                    ? 'Not seen yet'
+                    : deviceSinceLabel(lastSeen),
+              ),
+              if (pairedAt != null)
+                AppTile(
+                  icon: Icons.link,
+                  title: 'Paired since',
+                  subtitle: deviceSinceLabel(pairedAt),
+                ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-/// One vault, opened from its dashboard card: its devices, Add device and
-/// Pause.
+/// One vault, opened from its dashboard card: its devices and Add device, what
+/// waits for them, its size, Sync now, history, older versions, its folder,
+/// the files skipped for their names and Pause.
 class SyncVaultPage extends StatefulWidget {
   const SyncVaultPage({
     super.key,
@@ -331,8 +452,44 @@ class SyncVaultPage extends StatefulWidget {
 
 class _SyncVaultPageState extends State<SyncVaultPage> {
   late bool _paused = widget.vault.paused;
+  SyncRecordSize? _size;
+  bool _busy = false;
 
   OverviewVault get vault => widget.vault;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadSize());
+  }
+
+  Future<void> _loadSize() async {
+    final SyncRecordSize? size;
+    try {
+      size = await widget.actions.vaultSize?.call(vault.id);
+    } catch (_) {
+      return;
+    }
+    if (mounted && size != null) setState(() => _size = size);
+  }
+
+  static String _sizeLine(SyncRecordSize size) {
+    final count = NumberFormat.decimalPattern('en_US').format(size.files);
+    final bytes = size.bytes;
+    return [
+      size.files == 1 ? '1 file' : '$count files',
+      if (bytes != null) sizeInWords(bytes),
+    ].join(' · ');
+  }
+
+  Future<void> _syncNow() async {
+    setState(() => _busy = true);
+    final ok = await widget.actions.syncVault!(vault.id);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    unawaited(_loadSize());
+    showSnack(context, ok ? 'Synced ${vault.name}' : 'Sync failed');
+  }
 
   Future<void> _pause() async {
     final paused = !_paused;
@@ -377,7 +534,89 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
         for (final link in device.links)
           if (link.vaultId == vault.id) (device, link),
     ];
-    final canAdd = widget.actions.addDevice != null && vault.active;
+    final actions = widget.actions;
+    final canAdd = actions.addDevice != null && vault.active;
+    final size = _size;
+    final skipped = actions.skippedNames?.call(vault.id) ?? const <String>[];
+    final waiting = [
+      for (final file in actions.waiting?.call() ?? const <SyncWaitingFile>[])
+        if (file.vaultId == vault.id) file,
+    ];
+    final waitingFor = [
+      for (final (device, _) in devices)
+        (
+          device,
+          [
+            for (final file in waiting)
+              if (file.nodeId == device.nodeId) file,
+          ],
+        ),
+    ].where((entry) => entry.$2.isNotEmpty).toList();
+    final canSync =
+        actions.syncVault != null &&
+        devices.any((entry) => entry.$2.kind == DeviceLinkKind.sync);
+    final vaultTiles = [
+      if (size != null)
+        AppTile(
+          icon: AppIcons.folder,
+          title: 'Files',
+          subtitle: _sizeLine(size),
+        ),
+      if (canSync)
+        AppTile(
+          icon: AppIcons.syncBusy,
+          title: 'Sync now',
+          enabled: !_busy && !_paused,
+          onTap: () => unawaited(_syncNow()),
+        ),
+      if (actions.openActivity != null)
+        AppTile(
+          icon: Icons.history,
+          title: 'Activity',
+          subtitle: 'Files sent and received',
+          chevron: true,
+          onTap: () => unawaited(actions.openActivity!(vaultId: vault.id)),
+        ),
+      if (actions.openVersions != null)
+        AppTile(
+          icon: Icons.restore,
+          title: 'Older versions',
+          subtitle: 'Copies kept before sync replaced a file',
+          chevron: true,
+          onTap: () => unawaited(actions.openVersions!(vault.id)),
+        ),
+      if (actions.openFolder != null)
+        AppTile(
+          icon: AppIcons.folderOpen,
+          title: 'Open folder',
+          onTap: () => unawaited(actions.openFolder!(vault.id)),
+        ),
+      if (skipped.isNotEmpty)
+        AppTile(
+          icon: Icons.drive_file_rename_outline,
+          title: skipped.length == 1
+              ? '1 file skipped for its name'
+              : '${skipped.length} files skipped for their names',
+          subtitle: 'This computer cannot keep them',
+          chevron: true,
+          onTap: () => unawaited(
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SyncSkippedPage(paths: skipped),
+              ),
+            ),
+          ),
+        ),
+      if (actions.pauseVault != null && vault.sharedFrom == null)
+        AppTile(
+          icon: _paused ? AppIcons.sync : AppIcons.syncPaused,
+          title: _paused ? 'Resume syncing' : 'Pause syncing',
+          subtitle: _paused
+              ? 'Syncs again with its devices'
+              : 'Stops syncing with every device until you resume',
+          onTap: () => unawaited(_pause()),
+        ),
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(vault.name)),
       body: ListView(
@@ -409,7 +648,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
                   chevron: true,
                   onTap: () => unawaited(_openDevice(device)),
                 ),
-              if (widget.actions.addDevice != null)
+              if (actions.addDevice != null)
                 AppTile(
                   icon: Icons.add,
                   title: 'Add device',
@@ -418,24 +657,27 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
                       : 'Open ${vault.name} first, or give it from a '
                             "device's page",
                   enabled: canAdd,
-                  onTap: () => unawaited(widget.actions.addDevice!()),
+                  onTap: () => unawaited(actions.addDevice!()),
                 ),
             ],
           ),
-          if (widget.actions.pauseVault != null && vault.sharedFrom == null)
+          if (waitingFor.isNotEmpty)
             AppSection(
-              title: 'Vault',
+              title: 'Waiting',
               children: [
-                AppTile(
-                  icon: _paused ? AppIcons.sync : AppIcons.syncPaused,
-                  title: _paused ? 'Resume syncing' : 'Pause syncing',
-                  subtitle: _paused
-                      ? 'Syncs again with its devices'
-                      : 'Stops syncing with every device until you resume',
-                  onTap: () => unawaited(_pause()),
-                ),
+                for (final (device, files) in waitingFor)
+                  AppTile(
+                    icon: Icons.schedule,
+                    title: 'For ${device.name}',
+                    subtitle: _changesWaiting(files.length),
+                    chevron: true,
+                    onTap: () =>
+                        unawaited(_openWaiting(context, widget.data, files)),
+                  ),
               ],
             ),
+          if (vaultTiles.isNotEmpty)
+            AppSection(title: 'Vault', children: vaultTiles),
         ],
       ),
     );

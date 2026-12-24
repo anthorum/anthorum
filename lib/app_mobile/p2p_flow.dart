@@ -172,10 +172,21 @@ extension _P2pFlow on _HomeScreenState {
             openActivity: _showSyncActivity,
             setTags: registry.setDeviceTags,
             addDevice: workspace.vault == null ? null : _showDevices,
-            syncNow: (nodeId) async {
-              await _startP2p();
-              return await _p2p?.syncWith(nodeId) ?? false;
+            syncNow: _syncDeviceNow,
+            syncVault: _syncVaultNow,
+            waiting: _syncWaiting,
+            openVersions: _showSyncVersions,
+            openFolder:
+                Platform.isMacOS || Platform.isWindows || Platform.isLinux
+                ? _openVaultFolder
+                : null,
+            vaultSize: (vaultId) async {
+              final storage = _vaultFor(vaultId)?.storage;
+              return storage == null ? null : readSyncRecordSize(storage);
             },
+            skippedNames: (vaultId) => vaultId == registry.activeId
+                ? lastSync?.skippedPaths ?? const []
+                : const [],
             giveVault: _giveVault,
             answerOffer: _answerVaultOffer,
             remove: _removeDevice,
@@ -206,6 +217,116 @@ extension _P2pFlow on _HomeScreenState {
               return P2pNode.instance.peerRoute(nodeId);
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The open vault, a closed one its service holds, or its folder; null
+  /// when this device no longer has it.
+  Vault? _vaultFor(String vaultId) {
+    final registry = vaultRegistry;
+    if (registry == null) return null;
+    final open = vaultId == registry.activeId ? workspace.vault : null;
+    if (open != null) return open;
+    final closed = _p2pClosed[vaultId]?.vault;
+    if (closed != null) return closed;
+    final entry = registry.entries.where((e) => e.id == vaultId).firstOrNull;
+    return entry == null ? null : Vault.withStorage(entry.storage);
+  }
+
+  /// Every vault shared with [nodeId]; true when all of them synced.
+  Future<bool> _syncDeviceNow(String nodeId) async {
+    await _startP2p();
+    var tried = false;
+    var ok = true;
+    for (final service in _p2pServices) {
+      if (!service.peers().any((peer) => peer.nodeId == nodeId)) continue;
+      tried = true;
+      try {
+        ok = await service.syncWith(nodeId) && ok;
+      } on Object {
+        ok = false;
+      }
+    }
+    return tried && ok;
+  }
+
+  /// [vaultId] with each of its devices that is not paused.
+  Future<bool> _syncVaultNow(String vaultId) async {
+    final registry = vaultRegistry;
+    if (registry == null) return false;
+    if (vaultId == registry.activeId) await _startP2p();
+    final service = vaultId == registry.activeId ? _p2p : _p2pClosed[vaultId];
+    if (service == null || !service.running) return false;
+    var tried = false;
+    var ok = true;
+    for (final peer in service.peers()) {
+      if (_devicePaused(peer.nodeId)) continue;
+      tried = true;
+      try {
+        ok = await service.syncWith(peer.nodeId) && ok;
+      } on Object {
+        ok = false;
+      }
+    }
+    return tried && ok;
+  }
+
+  /// What waits for each device, in the vaults loaded here.
+  List<SyncWaitingFile> _syncWaiting() {
+    final registry = vaultRegistry;
+    if (registry == null) return const [];
+    return [
+      for (final entry in registry.entries)
+        if ((entry.id == registry.activeId
+                ? workspace.vault
+                : _p2pClosed[entry.id]?.vault)
+            case final vault?)
+          for (final peer in entry.peers)
+            for (final path
+                in vault.pendingSyncWritesFor(peer.nodeId).toList()..sort())
+              SyncWaitingFile(
+                vaultId: entry.id,
+                nodeId: peer.nodeId,
+                path: path,
+              ),
+    ];
+  }
+
+  Future<void> _openVaultFolder(String vaultId) async {
+    final storage = _vaultFor(vaultId)?.storage;
+    final opened =
+        storage is LocalVaultStorage &&
+        await launchExternalUri(Uri.directory(storage.syncIdentity));
+    if (!opened && mounted) showSnack(context, 'Could not open the folder');
+  }
+
+  /// Older versions of one vault. The open page is saved first, and reloaded
+  /// after a restore or its undo, as after a sync download.
+  Future<void> _showSyncVersions(String vaultId) async {
+    final vault = _vaultFor(vaultId);
+    if (vault == null || !mounted) return;
+    final open = identical(vault, workspace.vault);
+    if (open) {
+      _flushTyping();
+      if (dirty && !await _save(syncAfter: false)) {
+        if (mounted) showSnack(context, 'Could not save the open note.');
+        return;
+      }
+      if (!mounted) return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SyncVersionsPage(
+          vault: vault,
+          onChanged: open
+              ? (path) {
+                  if (!identical(workspace.vault, vault)) return;
+                  _queueCloudSync();
+                  unawaited(workspace.applyRestored(path));
+                }
+              : null,
         ),
       ),
     );
