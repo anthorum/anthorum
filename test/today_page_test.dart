@@ -239,6 +239,41 @@ void main() {
     );
   });
 
+  testWidgets('a task ticked in the open sheet leaves it', (tester) async {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    var tasks = [_task('one', due: today), _task('two', due: today)];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => TodayPage(
+              tasks: tasks,
+              recent: const [],
+              editor: const SizedBox(),
+              onOpenPath: (_) {},
+              onSetStatus: (done, _) async => setState(
+                () => tasks = [
+                  for (final task in tasks)
+                    if (task.id != done.id) task,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await openDock(tester, 'agenda');
+    await tester.tap(find.byTooltip('Task status').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Task one'), findsNothing);
+    expect(find.text('Task two'), findsOneWidget);
+    await tester.tap(find.byTooltip('Task status'));
+    await tester.pumpAndSettle();
+    expect(find.text('Task two'), findsNothing);
+    expect(find.text('Nothing left here'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Overdue starts collapsed', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

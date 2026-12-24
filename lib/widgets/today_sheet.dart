@@ -6,15 +6,17 @@ import 'today_dock.dart';
 
 /// Opens the Today [AppSheet] with sections selected through a segmented
 /// control, using [showAppSheet]. Opened from the page of another [day], it
-/// carries that date.
+/// carries that date. [sections] is read again each time [changes] fires, so
+/// an open sheet follows the vault.
 Future<void> showTodaySheet(
   BuildContext context, {
   required TodaySection initial,
-  required Map<TodaySection, WidgetBuilder> sections,
+  required Map<TodaySection, WidgetBuilder> Function() sections,
+  Listenable? changes,
   DateTime? day,
 }) {
-  final available = TodaySection.values.where(sections.containsKey).toList();
-  var selected = sections.containsKey(initial) ? initial : available.first;
+  final available = TodaySection.values.where(sections().containsKey).toList();
+  var selected = available.contains(initial) ? initial : available.first;
   return showAppSheet<void>(
     context,
     isScrollControlled: true,
@@ -50,7 +52,15 @@ Future<void> showTodaySheet(
               },
             ),
             Flexible(
-              child: SingleChildScrollView(child: sections[selected]!(context)),
+              child: SingleChildScrollView(
+                child: ListenableBuilder(
+                  listenable: changes ?? const AlwaysStoppedAnimation(0),
+                  // The last task may be done while the sheet is open.
+                  builder: (context, _) =>
+                      sections()[selected]?.call(context) ??
+                      const ListTile(title: Text('Nothing left here')),
+                ),
+              ),
             ),
           ],
         ),
