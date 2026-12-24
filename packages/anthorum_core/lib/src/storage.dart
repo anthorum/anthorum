@@ -155,9 +155,11 @@ abstract class VaultStorage {
   /// [exists] for a user-waiting check; see [readBytesNow].
   Future<bool> existsNow(String path) => exists(path);
 
-  /// Non-recursive [list] for a user-waiting check; see [readBytesNow].
-  Future<List<VaultStorageEntry>> listNow({String path = ''}) =>
-      list(path: path);
+  /// [list] for a user-waiting check; see [readBytesNow].
+  Future<List<VaultStorageEntry>> listNow({
+    String path = '',
+    bool recursive = false,
+  }) => list(path: path, recursive: recursive);
 
   /// Null when this provider only supports whole-file reads.
   Stream<List<int>>? openRead(String path, [int? start, int? end]) => null;
@@ -443,8 +445,10 @@ class ReadOnlyVaultStorage extends VaultStorage {
     bool recursive = false,
   }) => inner.list(path: path, recursive: recursive);
   @override
-  Future<List<VaultStorageEntry>> listNow({String path = ''}) =>
-      inner.listNow(path: path);
+  Future<List<VaultStorageEntry>> listNow({
+    String path = '',
+    bool recursive = false,
+  }) => inner.listNow(path: path, recursive: recursive);
   @override
   Future<VaultStorageEntry?> stat(String path) => inner.stat(path);
   @override

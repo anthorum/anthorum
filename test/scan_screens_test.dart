@@ -34,8 +34,10 @@ class _SyncingStorage extends LocalVaultStorage {
   @override
   Future<bool> existsNow(String path) => super.exists(path);
   @override
-  Future<List<VaultStorageEntry>> listNow({String path = ''}) =>
-      super.list(path: path);
+  Future<List<VaultStorageEntry>> listNow({
+    String path = '',
+    bool recursive = false,
+  }) => super.list(path: path, recursive: recursive);
 }
 
 void main() {

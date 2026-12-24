@@ -145,6 +145,16 @@ String scanCollectionNotePath(String collection) =>
 String scanCollectionRecordPath(String collection) =>
     '$scanAssetsDir/$collection/collection.json';
 
+/// A collection's records as last read, so an unchanged collection opens
+/// without reading them again. A cache of this device: safe to delete.
+String scanSummaryPath(String collection) =>
+    '.anthorum/scan-summaries/$collection.json';
+
+const _summaryVersion = 1;
+
+/// One record in a summary, with the size and time `scan.json` had.
+typedef _Summarised = ({int? size, int modified, Map<String, Object?> json});
+
 class ScanCollection {
   const ScanCollection({
     required this.id,
@@ -470,14 +480,34 @@ class ScanAccuracy {
 
 /// Read and write scans in a vault.
 class ScanArchive {
-  ScanArchive(this.storage, {DateTime Function()? clock, this.random})
-    : _clock = clock ?? DateTime.now;
+  ScanArchive(
+    this.storage, {
+    DateTime Function()? clock,
+    this.random,
+    Future<VaultStorage>? summaries,
+  }) : _clock = clock ?? DateTime.now,
+       _summaries = summaries ?? Future.value(storage);
 
   final VaultStorage storage;
   final DateTime Function() _clock;
 
   /// Id randomness; tests pass a seeded one.
   final Random? random;
+
+  /// Where the summaries are kept.
+  final Future<VaultStorage> _summaries;
+
+  /// Records written here since they were last read: a second write can
+  /// keep both the size and the time, so a summary is not trusted for them.
+  final _rewritten = <String>{};
+
+  /// Summaries whose write has not ended yet, used in place of the file.
+  final _unsaved = <String, Map<String, _Summarised>>{};
+
+  Future<void> _summaryWrites = Future.value();
+
+  /// Completes when the summaries [scans] built so far are on disk.
+  Future<void> get summariesSaved => _summaryWrites;
 
   Future<Object?> _readJson(String path) async {
     try {
@@ -599,12 +629,12 @@ class ScanArchive {
     if (!_slugPattern.hasMatch(collection) || !_idPattern.hasMatch(id)) {
       return null;
     }
-    final record = ScanRecord.fromJson(
+    final record = _record(
       await (now ? _readJsonNow : _readJson)(scanRecordPath(collection, id)),
+      collection,
+      id,
     );
-    if (record == null || record.id != id || record.collection != collection) {
-      return null;
-    }
+    if (record == null) return null;
     final reading = scanReadingPath(collection, id);
     if (record.status == ScanStatus.fresh &&
         await (now ? storage.existsNow(reading) : storage.exists(reading))) {
@@ -613,30 +643,150 @@ class ScanArchive {
     return record;
   }
 
-  /// Every scan of a collection, newest first.
-  /// [now] as in [collections].
+  ScanRecord? _record(Object? json, String collection, String id) {
+    final record = ScanRecord.fromJson(json);
+    return record == null || record.id != id || record.collection != collection
+        ? null
+        : record;
+  }
+
+  /// Every scan of a collection, newest first. [now] as in [collections].
+  ///
+  /// One listing tells which records changed since the summary was saved;
+  /// only those are read.
   Future<List<ScanRecord>> scans(String collection, {bool now = false}) async {
     if (!_slugPattern.hasMatch(collection)) return [];
-    final out = <ScanRecord>[];
+    final folder = '$scanAssetsDir/$collection';
     final entries = now
-        ? await storage.listNow(path: '$scanAssetsDir/$collection')
-        : await storage.list(path: '$scanAssetsDir/$collection');
+        ? await storage.listNow(path: folder, recursive: true)
+        : await storage.list(path: folder, recursive: true);
+    final files = {
+      for (final entry in entries)
+        if (!entry.isDirectory) entry.path: entry,
+    };
+    final saved = await _readSummary(collection, now: now);
+    final next = <String, _Summarised>{};
+    final out = <ScanRecord>[];
+    var changed = false;
+    void add(String id, ScanRecord record) {
+      if (record.status == ScanStatus.fresh &&
+          files.containsKey(scanReadingPath(collection, id))) {
+        record.status = ScanStatus.read;
+      }
+      out.add(record);
+    }
+
+    final stale = <(String, VaultStorageEntry)>[];
+    for (final file in files.values) {
+      final parts = file.path.split('/');
+      final id = parts.length < 2 ? '' : parts[parts.length - 2];
+      if (!_idPattern.hasMatch(id) ||
+          file.path != scanRecordPath(collection, id)) {
+        continue;
+      }
+      final known = saved[id];
+      final record =
+          known != null &&
+              !_rewritten.contains(file.path) &&
+              known.size == file.size &&
+              known.modified == file.modified?.microsecondsSinceEpoch
+          ? _record(known.json, collection, id)
+          : null;
+      if (record == null) {
+        stale.add((id, file));
+      } else {
+        next[id] = known!;
+        add(id, record);
+      }
+    }
+
     // Keep a bounded number of file reads in flight on large collections.
-    final folders = entries.where((entry) => entry.isDirectory).iterator;
+    final queue = stale.iterator;
     Future<void> readNext() async {
-      while (folders.moveNext()) {
-        final record = await scan(
-          collection,
-          folders.current.path.split('/').last,
-          now: now,
-        );
-        if (record != null) out.add(record);
+      while (queue.moveNext()) {
+        final (id, file) = queue.current;
+        _rewritten.remove(file.path);
+        final json = await (now ? _readJsonNow : _readJson)(file.path);
+        final record = _record(json, collection, id);
+        if (record == null) continue;
+        // Without a time a later change could not be told: read it again.
+        if (file.modified case final modified?) {
+          next[id] = (
+            size: file.size,
+            modified: modified.microsecondsSinceEpoch,
+            json: Map<String, Object?>.from(json as Map),
+          );
+          changed = true;
+        }
+        add(id, record);
       }
     }
 
     await Future.wait(List.generate(8, (_) => readNext()));
+    if (changed || saved.keys.any((id) => !next.containsKey(id))) {
+      _saveSummary(collection, next);
+    }
     out.sort((a, b) => b.created.compareTo(a.created));
     return out;
+  }
+
+  /// Empty when there is no summary or it can't be read.
+  Future<Map<String, _Summarised>> _readSummary(
+    String collection, {
+    required bool now,
+  }) async {
+    // Never wait for the write: it can be stuck behind a sync.
+    if (_unsaved[collection] case final scans?) return scans;
+    try {
+      final local = await _summaries;
+      final path = scanSummaryPath(collection);
+      final json = jsonDecode(
+        utf8.decode(
+          await (now ? local.readBytesNow(path) : local.readBytes(path)),
+        ),
+      );
+      if (json is! Map || json['version'] != _summaryVersion) return {};
+      return {
+        for (final MapEntry(:key, :value) in (json['scans'] as Map).entries)
+          if (value case {
+            'modified': final int modified,
+            'record': final Map record,
+          })
+            key as String: (
+              size: value['size'] as int?,
+              modified: modified,
+              json: Map<String, Object?>.from(record),
+            ),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Not awaited by [scans]: on Android a write waits behind a running sync.
+  void _saveSummary(String collection, Map<String, _Summarised> scans) {
+    final text = jsonEncode({
+      'version': _summaryVersion,
+      'scans': {
+        for (final MapEntry(:key, :value) in scans.entries)
+          key: {
+            'size': value.size,
+            'modified': value.modified,
+            'record': value.json,
+          },
+      },
+    });
+    _unsaved[collection] = scans;
+    Future<void> write() async {
+      try {
+        await (await _summaries).writeText(scanSummaryPath(collection), text);
+      } catch (_) {
+        // A cache: the next opening reads the records again.
+      }
+      if (identical(_unsaved[collection], scans)) _unsaved.remove(collection);
+    }
+
+    _summaryWrites = write();
   }
 
   Future<ScanReading?> reading(ScanRecord record) async => ScanReading.fromJson(
@@ -761,10 +911,9 @@ class ScanArchive {
   }
 
   Future<void> save(ScanRecord record) async {
-    await _writeJson(
-      scanRecordPath(record.collection, record.id),
-      record.toJson(),
-    );
+    final path = scanRecordPath(record.collection, record.id);
+    _rewritten.add(path);
+    await _writeJson(path, record.toJson());
     final collection = await this.collection(record.collection);
     await _writeNote(
       scanNotePath(record.collection, record.id),
