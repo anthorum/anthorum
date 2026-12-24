@@ -132,6 +132,14 @@ void main() {
       ),
       (free: 600 * 1024, total: 1000 * 1024),
     );
+    // Android's answer when it counts in halves.
+    expect(
+      parseDf(
+        'Filesystem 512-blocks Used Available Capacity Mounted on\n'
+        '/dev/fuse 1000 400 600 40% /storage/emulated\n',
+      ),
+      (free: 600 * 512, total: 1000 * 512),
+    );
     expect(parseDf('nothing'), isNull);
   });
 

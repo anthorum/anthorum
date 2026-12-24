@@ -13,7 +13,7 @@ their history is in the commit log and the GitHub release notes.
 - Command line: `anthorum dead-code <folder>` lists the functions, classes and files that nothing uses, or only tests use. It works on any project in Dart, Rust or Python. The repo map keeps the list too.
 - Browse extensions (Settings > Extensions) now reads the Anthorum market on GitHub, so new packs appear without an app update. A pack can be a whole vault, such as the newest tutorial: "Open" makes it a vault of its own, beside yours. Extensions for a lab, a news desk or developers are listed last.
 - The Typst package has the app's name: `@preview/anthorum`, for writing notes, links and tasks outside a vault. The app and the command line read files made with it. Notes in a vault keep their `tylog.` form, and nothing in them changes.
-- Disk space (Settings > Maintenance): see what fills your vault, the app's own files or, on a computer, any folder, as a tree or a graph. Trash, caches and build files are highlighted, each with the reason it can go. Nothing is deleted. On the command line: `anthorum disk-space <dir>`.
+- Disk space (Settings > Maintenance): see what fills your vault, the app's own files or, on a computer, any folder, as a tree or a graph. Trash, caches and build files are highlighted, each with the reason it can go. Nothing is deleted. The first line also says how much is free on the disk. On the command line: `anthorum disk-space <dir>`.
 - UML and more diagrams from Mermaid text: class, sequence, state and use case diagrams, gantt plans, timelines, pie charts and xy charts are drawn in Preview, in the note's PDF and in `anthorum export`, each on one page when its text stays readable. All but the charts also open as a board with "Convert to board". A title in the `---` block on top is used. Activity diagrams are written as a flowchart, as Mermaid does.
 - Formulas are drawn where you write: inline formulas stand in the line, display formulas get their own block, in the editor and in Read mode, light and dark. A formula that is wider than the phone gets smaller first and then scrolls sideways. A formula with a mistake shows its text.
 - Mermaid diagrams in a Typst project (a thesis and its chapters) are drawn in its preview and in the Draft and Final PDF.
@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Settings > Maintenance > Problems, opened while Search was open: Library and Journal open at the first tap.
 - "Add to today", scheduling an item for a day, a review task, the reading log and a board task's line in the Journal now work when nothing was written on that day yet. Before, they were lost.
 - Devices: a screen reader reads the "New tag" field by its own name, and its tap opens the field.
 - On a new Mac the first start no longer waits on "Opening your notes…" until you answer whether Anthorum may show notifications.
