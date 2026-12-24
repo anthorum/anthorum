@@ -9,6 +9,8 @@ description: "Suggestions, page filling, transcription and text reading, with th
 - **Review** and **Processing** under More.
 - **Fill info** in the menu of a person, place or other such page.
 
+![The AI page in Settings](/images/extensions/ai.webp)
+
 ## Turn it on
 
 Open More > Settings > Extensions and switch on **AI helpers**.

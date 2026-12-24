@@ -8,6 +8,8 @@ description: "Turn paper pages into flat, searchable scans kept in collections."
 - **Digitisation** under More.
 - A scan screen that uses the camera, on devices that support it.
 
+![A collection of scanned pages](/images/extensions/scan.webp)
+
 ## Turn it on
 
 Open More > Settings > Extensions and switch on **Digitisation**.

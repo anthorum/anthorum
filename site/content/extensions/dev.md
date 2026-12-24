@@ -9,6 +9,8 @@ description: "GitHub sources, issues from your notes, repository maps and agent 
 - The `/bug`, `/featurerequest` and `/feature` commands.
 - Repository maps and agent memory decisions.
 
+![The Developer page in Settings](/images/extensions/dev.webp)
+
 ## Turn it on
 
 Open More > Settings > Extensions and switch on **Developer**.

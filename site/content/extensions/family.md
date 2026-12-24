@@ -9,6 +9,8 @@ description: "Draw a family tree from the people in your vault."
 - **Add parent** in that menu.
 - **Share the family tree**, to send it to relatives.
 
+![A family tree of made-up people](/images/extensions/family.webp)
+
 ## Turn it on
 
 Open More > Settings > Extensions and switch on **Family tree**.

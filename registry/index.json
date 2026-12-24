@@ -19,7 +19,7 @@
       "category": "Writing",
       "author": "Anthorum",
       "summary": "Papers, citations, articles, PDF builds",
-      "adds": ["Articles tab in Library", "Build PDF in More", "Continue reading and the idea strip on Today"],
+      "adds": ["Articles tab in Library", "Document and Build PDF in the page menu", "Continue reading and the Idea hub on the Journal"],
       "permissions": ["Reads and writes notes in this vault"]
     },
     {
@@ -39,7 +39,7 @@
       "category": "Lab",
       "author": "Anthorum",
       "summary": "Lab loans, students and /loan",
-      "adds": ["Loans on equipment pages", "Out now and lab refusals on Today", "/loan"],
+      "adds": ["Loans on equipment pages", "Out now and lab refusals on the Journal", "/loan"],
       "permissions": ["Signs in to the lab's OpenLabTwin service"]
     },
     {
@@ -69,7 +69,7 @@
       "category": "Developer",
       "author": "Anthorum",
       "summary": "GitHub sources, repo maps, agent memory",
-      "adds": ["Sources in Settings > Extensions", "/bug and /featurerequest", "Repo map and fact decisions on Today"],
+      "adds": ["Sources in Settings > Extensions", "/bug and /featurerequest", "Repo map and fact decisions on the Journal"],
       "permissions": ["Signs in to GitHub when you add a source"]
     }
   ]

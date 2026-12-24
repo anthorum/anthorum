@@ -9,6 +9,8 @@ description: "Note lab equipment loans in your day and see what is still out."
 - **Loans** in the menu of an equipment page.
 - **Out now** and lab refusals on the Journal.
 
+![The OpenLabTwin page in Settings](/images/extensions/olt.webp)
+
 ## Turn it on
 
 Open More > Settings > Extensions and switch on **OpenLabTwin**.

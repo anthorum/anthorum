@@ -25,6 +25,7 @@ their history is in the commit log and the GitHub release notes.
 - More shows Family tree and the other extensions as soon as the notes are open, also when More was opened before that.
 - Deleting a screenshot also deletes its picture, unless a page or a whiteboard still shows it.
 - Saving a page no longer fails when something else removes the temporary file it is written through.
+- Browse extensions names today's menus: Build PDF is in a page's menu, and the Idea hub and lab lines are on the Journal.
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 
 ## 0.48.0+233

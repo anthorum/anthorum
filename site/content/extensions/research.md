@@ -9,6 +9,8 @@ description: "Keep articles, collect ideas and build documents to hand in as PDF
 - **New document** in the Library, and **Document** in a page's menu.
 - **Continue reading** and the **Idea hub** on the Journal.
 
+![Articles in the Library](/images/extensions/research.webp)
+
 ## Turn it on
 
 Open More > Settings > Extensions and switch on **Research**.
