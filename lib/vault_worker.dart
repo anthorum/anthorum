@@ -294,12 +294,13 @@ class _VaultWorker {
     }
   }
 
-  /// The index and the search cache; one failing must not skip the other.
-  Future<void> _flushFiles() async {
+  /// The search cache, then the index: search is the quicker one and has no
+  /// markers to repair it. One failing must not skip the other.
+  Future<void> _flushFiles({Duration? indexWithin}) async {
     try {
-      await _vault.maintenance.flushIndex();
-    } finally {
       await _vault.maintenance.flushSearch();
+    } finally {
+      await _vault.maintenance.flushIndex(within: indexWithin);
     }
   }
 
@@ -351,7 +352,7 @@ class _VaultWorker {
     });
     await _stopped.future;
     _searchIdleTimer?.cancel();
-    await _flushFiles();
+    await _flushFiles(indexWithin: appIndexSaveOnClose);
     _commands.close();
     _inspector?.dispose();
   }

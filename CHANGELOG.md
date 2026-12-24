@@ -21,7 +21,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - Sync reads the server's file list faster in large vaults.
-- The app writes less to disk while you work: the note index is saved every few minutes, and at once when you close the vault or leave the app.
+- The app writes less to disk while you work: the note index is saved after a minute without changes, or every five minutes. Quitting stays quick in very large vaults: what is not saved yet is read again at the next start.
 - The package that prints boards and Mermaid drawings is now called `anthorum-diagram`. A vault keeps the old folder, so a note that imports `tylog-diagram` still works.
 - A Mermaid diagram that can't be drawn now says why under its text: the type is not supported yet, or which line is not clear. Before, it silently stayed text.
 - Add to note > Math puts in a formula on its own line (`$ x $`).
