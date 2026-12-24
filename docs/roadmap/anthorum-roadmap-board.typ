@@ -3413,3 +3413,11 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("later",),
   properties: (column: "backlog"),
 )
+
+#tylog.task(
+  id: "ID.30",
+  text: "Think through: a Nextcloud app for Typst files, and maybe a vault, on the web",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
