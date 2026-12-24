@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show IOException;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../github/github_auth.dart';
 import '../../github/github_client.dart';
 import '../constants.dart';
+
+String _reason(Object error) => switch (error) {
+  GitHubAuthError() => 'GitHub no longer accepts this sign-in. Sign in again.',
+  IOException() || TimeoutException() =>
+    'Could not reach GitHub. Check your internet connection.',
+  _ => 'GitHub did not answer as expected. Try again later.',
+};
 
 class GitHubSignIn extends StatefulWidget {
   const GitHubSignIn({
@@ -59,7 +67,7 @@ class _GitHubSignInState extends State<GitHubSignIn> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => error = 'GitHub: $e');
+      if (mounted) setState(() => error = _reason(e));
     }
   }
 
@@ -108,9 +116,9 @@ class _GitHubSignInState extends State<GitHubSignIn> {
                   'expired_token' =>
                     'The code expired before GitHub got it. Try again.',
                   'access_denied' => 'Sign-in was declined on GitHub.',
-                  _ => 'GitHub sign-in failed: $e',
+                  _ => _reason(e),
                 }
-              : 'GitHub sign-in failed: $e',
+              : _reason(e),
         );
       }
     } finally {
