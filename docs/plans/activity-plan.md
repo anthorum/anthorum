@@ -4349,6 +4349,17 @@ Owner 2026-12-24: research what people ask of a whiteboard, then plan and add a 
 - [ ] `later` WB.11 PureRef's window modes on desktop (always on top, click-through, see-through): needs a window plug-in per system; compare `window_manager` and others first
 - [ ] `later` WB.12 Curved arrows and arrows from any edge; text card into a page; import and export of JSON Canvas (`.canvas`); web page, PDF and video cards
 
+## PV. A project in its own vault, shared (2026-12-24)
+
+Owner, 2026-12-24: a project that grows inside the main vault (freelance job, course) must move out and be shared: a designer edits, a client sees a few notes or the task board, students get class materials. Research and shape: `docs/research/2026-12-24-project-vaults.md`. Plan only; nothing is built before the owner says so.
+
+- [ ] `later` PV.1 Core: move a project into a new vault. A dry run lists the project page, the notes and tasks that name it, its boards and the files they use; the move makes a backup, copies, compares every file and only then removes them from the main vault, leaving a link; a second call puts everything back (done-when: a test with a made-up project moves out and back with the main vault equal to its start, and a broken copy removes nothing; files: packages/anthorum_core/lib/src/project_vault.dart, its test, CLI `anthorum project-move`)
+- [ ] `later` PV.2 Project page: "Move to its own vault" with the list to confirm, and "Put back" (after PV.1 and EV.3; through the design system, with frames)
+- [ ] `later` PV.3 Share editor: pick notes by hand, by folder, and boards, not only by tag; the record already holds paths and boards (files: lib/widgets/share_sheets.dart, its frame and test)
+- [ ] `later` PV.4 "Invite to edit" on a vault that already has notes: it becomes a group space with its files as the agreed start (the core does this; the app only starts empty spaces; files: lib/group_spaces.dart, lib/widgets/group_sheet.dart)
+- [ ] `later` PV.5 A share for people without Anthorum: the selection as one PDF now, as a web page with ID.7 (after PV.3)
+- [ ] `later` PV.6 Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)
+
 ## Ideas (ID) (2026-12-22)
 
 What the owner raised without asking for it now (an idea, a check, a question). Nobody works on these; the next planning session gives each one a goal, links it to a feature or drops it (`docs/ROADMAP.md`, Ideas).
