@@ -33,6 +33,9 @@ class BookHighlight {
 
   final String text;
 
+  /// [text] on one line, to compare passages by.
+  late final _line = _oneLine(text);
+
   /// What the reader wrote about it.
   String note;
 
@@ -54,7 +57,13 @@ class HighlightedBook {
   final List<BookHighlight> highlights = [];
 
   /// The page's note id, the same on every import.
-  late final id = 'book-${_hash('${enrichKey(title)}|${enrichKey(author)}')}';
+  late final id = 'book-${_hash('${_titleKey(title)}|${enrichKey(author)}')}';
+}
+
+/// [enrichKey], or the title itself when it has no letter or digit ("!!!").
+String _titleKey(String title) {
+  final key = enrichKey(title);
+  return key.isEmpty ? title : key;
 }
 
 /// What an export held. [cut] counts passages the store withheld because the
@@ -123,6 +132,8 @@ class _Books {
 
 // Kindle.
 
+// At most nine digits: a damaged file can hold a number no int takes.
+
 // Kindle writes its own words in the device's language. A line in a language
 // not listed here is taken for a highlight, which most lines are.
 final _bookmarkWord = RegExp(
@@ -134,10 +145,10 @@ final _noteWord = RegExp(
   caseSensitive: false,
 );
 final _pageWord = RegExp(
-  r'(?:\bpage|\bpágina|\bpagina|\bseite|страниц\S*|第)\s*(\d+)(?:-(\d+))?|(\d+)(?:-(\d+))?\s*ページ',
+  r'(?:\bpage|\bpágina|\bpagina|\bseite|страниц\S*|第)\s*(\d{1,9})(?:-(\d{1,9}))?|(\d{1,9})(?:-(\d{1,9}))?\s*ページ',
   caseSensitive: false,
 );
-final _range = RegExp(r'(\d+)(?:-(\d+))?');
+final _range = RegExp(r'(\d{1,9})(?:-(\d{1,9}))?');
 
 HighlightsFile _kindle(String text) {
   final books = _Books();
@@ -212,7 +223,8 @@ HighlightsFile _kindle(String text) {
 }
 
 /// Adds a passage, or puts it in place of the version it changes: one that
-/// overlaps it and holds its words, or the other way round.
+/// overlaps it and has the same first or last words. A word marked inside a
+/// marked sentence is a passage of its own.
 void _addPassage(
   HighlightedBook book,
   String text,
@@ -225,8 +237,11 @@ void _addPassage(
     if (start != null && h.start != null) {
       if (start > h.end! || end! < h.start!) return false;
     }
-    final other = _oneLine(h.text);
-    return other.contains(words) || words.contains(other);
+    final other = h._line;
+    final (long, short) = other.length > words.length
+        ? (other, words)
+        : (words, other);
+    return long.startsWith(short) || long.endsWith(short);
   });
   final before = old < 0 ? null : book.highlights.removeAt(old);
   book.highlights.add(
@@ -300,7 +315,7 @@ HighlightsFile _koreader(String text) {
     );
     for (final entry in doc['entries'] as List) {
       if (entry is! Map) continue;
-      final page = '${entry['page'] ?? ''}'.trim();
+      final page = _oneLine('${entry['page'] ?? ''}');
       _add(
         book,
         text: '${entry['text'] ?? ''}',
@@ -378,16 +393,44 @@ void _add(
 // Pages.
 
 /// The page [book] belongs to: the one an earlier import made, or a book page
-/// with its title that the reader already has.
+/// with its title that the reader already has. A page of another author's book
+/// or of a shared vault is not it.
 NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
-  final title = enrichKey(book.title);
+  final title = _titleKey(book.title);
   NoteRef? named;
   for (final note in notes) {
+    if (note.path.startsWith('ext/')) continue;
     if (note.id == book.id) return note;
-    if (note.kind == bookKind && enrichKey(note.title) == title) named ??= note;
+    if (note.kind == bookKind &&
+        _titleKey(note.title) == title &&
+        _sameAuthor('${note.properties['author'] ?? ''}', book.author)) {
+      named ??= note;
+    }
   }
   return named;
 }
+
+/// Whether two spellings can be one author: a word in common ("J. Velmar",
+/// "Velmar, Ona"), or no author given.
+bool _sameAuthor(String a, String b) {
+  Set<String> words(String name) => {
+    for (final word in name.split(RegExp(r'[^\p{L}\p{M}]+', unicode: true)))
+      if (enrichKey(word).length > 1) enrichKey(word),
+  };
+  final one = words(a), other = words(b);
+  return one.isEmpty || other.isEmpty || one.any(other.contains);
+}
+
+/// The passages an import wrote. The same words elsewhere on the page are the
+/// reader's own, and an import never touches them.
+final _quote = RegExp(
+  r'#quote\(block: true(?:, attribution: \[(?:[^\]\\]|\\[^])*\])?\)'
+  r'(\[(?:[^\]\\]|\\[^])*\])',
+);
+
+/// Whether [block] stands in [page] up to the end of a line.
+bool _hasBlock(String page, String block) =>
+    RegExp('${RegExp.escape(block)}[ \\t\\r]*(?:\\n|\$)').hasMatch(page);
 
 /// [source], the book's page (null: it has none yet), with the highlights that
 /// are not in [seen]. [added] counts them; at 0 the page is returned unchanged.
@@ -410,6 +453,15 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
   // A page that is gone starts again with everything.
   final after = {if (source != null) ...seen};
   final blocks = <String>[];
+  final quoted = {for (final m in _quote.allMatches(page)) m[1]!};
+  (int, int)? passage(String body) {
+    if (!quoted.contains(body)) return null;
+    for (final m in _quote.allMatches(page)) {
+      if (m[1] == body) return (m.end - body.length, m.end);
+    }
+    return null;
+  }
+
   var added = 0;
   for (final h in book.highlights) {
     final textKey = _hash(_oneLine(h.text));
@@ -419,11 +471,12 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
     final noteKey = _hash('note|$about|${_oneLine(h.note)}');
     // On the page although not remembered: the import was cut off in between.
     final hasText =
-        h.text.isEmpty || after.contains(textKey) || page.contains(body);
+        h.text.isEmpty || after.contains(textKey) || quoted.contains(body);
     final hasNote =
         h.note.isEmpty ||
         after.contains(noteKey) ||
-        page.contains(
+        _hasBlock(
+          page,
           h.text.isEmpty
               ? _noteBlock(h.note, place: h.place)
               : '$body\n\n${_noteBlock(h.note)}',
@@ -440,17 +493,21 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
     if (!hasText) {
       for (final old in h.replaces) {
         final oldBody = '[${escapeProse(old)}]';
-        if (!page.contains(oldBody)) continue;
-        page = page.replaceFirst(oldBody, body);
+        final at = passage(oldBody);
+        if (at == null) continue;
+        page = page.replaceRange(at.$1, at.$2, body);
+        quoted.add(body);
         stands = true;
         break;
       }
     }
     if (stands) {
       if (hasNote) continue;
-      final at = page.indexOf(body);
-      if (at >= 0) {
-        final end = at + body.length;
+      final at = passage(body);
+      if (at != null) {
+        // The reader may have written on after the passage, on its line.
+        final line = page.indexOf(RegExp(r'\r?\n'), at.$2);
+        final end = line < 0 ? page.length : line;
         page = page.replaceRange(end, end, '\n\n${_noteBlock(h.note)}');
         continue;
       }
@@ -477,14 +534,15 @@ String _noteBlock(String note, {String place = ''}) =>
 /// Puts [text] at the end of the page's Highlights section.
 String _append(String page, String text) {
   final heading = RegExp(
-    r'^== Highlights[ \t]*$',
+    r'^== Highlights[ \t\r]*$',
     multiLine: true,
   ).firstMatch(page);
   if (heading == null) {
     return '${page.trimRight()}\n\n== Highlights\n\n$text\n';
   }
+  // The generated Related block starts with its marker, not its heading.
   final next = RegExp(
-    r'^={1,2} ',
+    r'^(?:={1,2} |// \w+:auto-related)',
     multiLine: true,
   ).allMatches(page, heading.end).firstOrNull;
   final end = next?.start ?? page.length;

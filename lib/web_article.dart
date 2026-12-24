@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:html/dom.dart' show DocumentFragment, Element, Node;
 import 'package:html/parser.dart' as html;
 import 'package:html2md/html2md.dart' as html2md;
 import 'package:html_readability/html_readability.dart';
@@ -121,6 +122,54 @@ String _decodeSingleByte(Uint8List bytes, String upper) {
   ]);
 }
 
+const _blocks = {
+  'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'pre', //
+  'table', 'blockquote', 'figure', 'hr', ..._wrappers,
+};
+const _wrappers = {'div', 'section', 'article', 'main'};
+
+/// [body] as Markdown, a few blocks at a time: the converter's work grows with
+/// the square of the text, so a book-long page would take minutes.
+String _markdown(DocumentFragment body) {
+  final parts = <String>[];
+  var part = StringBuffer();
+  void end() {
+    final text = html2md
+        .convert(
+          '$part',
+          styleOptions: const {
+            'headingStyle': 'atx',
+            'codeBlockStyle': 'fenced',
+          },
+        )
+        .trim();
+    if (text.isNotEmpty) parts.add(text);
+    part = StringBuffer();
+  }
+
+  const long = 8000;
+  void add(List<Node> nodes) {
+    for (final node in nodes) {
+      final block = node is Element && _blocks.contains(node.localName);
+      if (block && part.length > long) end();
+      final source = node is Element
+          ? node.outerHtml
+          : (DocumentFragment()..append(node.clone(true))).outerHtml;
+      if (block && _wrappers.contains(node.localName) && source.length > long) {
+        end();
+        add(node.nodes);
+        end();
+      } else {
+        part.write(source);
+      }
+    }
+  }
+
+  add(body.nodes);
+  end();
+  return parts.join('\n\n');
+}
+
 /// The article of [page] as Markdown with front matter, the form
 /// `buildMarkdownArticleDraft` reads: its text, pictures and links without
 /// menus, adverts and comments. It carries [day] as its date and is new in
@@ -162,12 +211,7 @@ String webArticleMarkdown(
       picture.remove();
     }
   }
-  final markdown = html2md
-      .convert(
-        body.outerHtml,
-        styleOptions: const {'headingStyle': 'atx', 'codeBlockStyle': 'fenced'},
-      )
-      .trim();
+  final markdown = _markdown(body);
   if (markdown.isEmpty) {
     throw const WebPageUnreadable('no article text was found');
   }

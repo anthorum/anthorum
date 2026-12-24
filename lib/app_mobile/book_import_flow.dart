@@ -60,7 +60,12 @@ extension _BookImportFlow on _HomeScreenState {
       await _openAttachment(path, createPaper: true);
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('book-import', error, stack));
-      if (mounted) showSnack(context, 'Could not import ${file.name}: $error');
+      if (mounted) {
+        showSnack(
+          context,
+          'Could not import ${file.name}. ${importErrorText(error)}',
+        );
+      }
     }
   }
 
@@ -239,7 +244,9 @@ extension _BookImportFlow on _HomeScreenState {
     } catch (error, stack) {
       close();
       unawaited(AppLog.instance?.record('book-import', error, stack));
-      if (mounted) showSnack(context, 'Could not import $name: $error');
+      if (mounted) {
+        showSnack(context, 'Could not import $name. ${importErrorText(error)}');
+      }
     } finally {
       close();
       progress.dispose();

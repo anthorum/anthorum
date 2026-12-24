@@ -183,15 +183,23 @@ class CalendarLinkServer {
   }
 
   /// Ends the link, then deletes the file. Throws while the link may still
-  /// work, so the app never says it is off when it isn't.
-  Future<void> remove(CalendarLink link) async {
+  /// work, so the app never says it is off when it isn't. False when the link
+  /// ended but its file, which only its owner can then read, is still there.
+  Future<bool> remove(CalendarLink link) async {
     _mine(link);
     await _send('DELETE', _shares(link.shareId), ok: {200, 404});
-    await _send('DELETE', _file(link.path), ok: {204, 404});
+    try {
+      await _send('DELETE', _file(link.path), ok: {204, 404});
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
+  bool owns(CalendarLink link) => link.account == account;
+
   void _mine(CalendarLink link) {
-    if (link.account != account) {
+    if (!owns(link)) {
       throw StateError('The link belongs to another Nextcloud account');
     }
   }

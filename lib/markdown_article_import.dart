@@ -3,11 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:anthorum_core/book_import.dart' show pictureType;
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
-import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:yaml/yaml.dart';
 
@@ -207,15 +208,15 @@ downloadArticleImages({
       cursor = match.end;
       final url = _unescapeTypstString(match.group(1)!);
       try {
-        final (bytes, contentType) = await _fetchBytes(
-          http,
-          url,
-          fetchTimeout,
-          maxImageBytes,
-        );
+        final bytes = await _fetchBytes(http, url, fetchTimeout, maxImageBytes);
+        // Named by what it is: the address and the server can both be wrong,
+        // and a picture Typst can't read stops the whole page.
+        final type = pictureType(bytes);
+        if (type == null) {
+          throw const FormatException('not a picture that can be shown');
+        }
         index++;
-        final relative =
-            'assets/articles/$articleId/$index.${_imageExtension(url, contentType)}';
+        final relative = 'assets/articles/$articleId/$index.$type';
         await storage.writeBytes(relative, bytes);
         out.write('#image("/$relative")');
       } catch (error) {
@@ -236,13 +237,13 @@ downloadArticleImages({
 }
 
 final _imageLinkPattern = RegExp(
-  r'#link\("((?:\\.|[^"])*)"\)\[Image: ?([^\]]*)\]',
+  r'#link\("((?:\\.|[^"\\])*)"\)\[Image: ?((?:\\.|[^\]\\])*)\]',
 );
 
 String _unescapeTypstString(String value) =>
     value.replaceAllMapped(RegExp(r'\\(.)'), (match) => match.group(1)!);
 
-Future<(Uint8List, String?)> _fetchBytes(
+Future<Uint8List> _fetchBytes(
   HttpClient client,
   String url,
   Duration timeout,
@@ -266,32 +267,7 @@ Future<(Uint8List, String?)> _fetchBytes(
   }
   final bytes = builder.takeBytes();
   if (bytes.isEmpty) throw const HttpException('Empty response');
-  return (bytes, response.headers.contentType?.mimeType);
-}
-
-String _imageExtension(String url, String? contentType) {
-  switch (contentType) {
-    case 'image/png':
-      return 'png';
-    case 'image/jpeg':
-      return 'jpg';
-    case 'image/gif':
-      return 'gif';
-    case 'image/webp':
-      return 'webp';
-    case 'image/svg+xml':
-      return 'svg';
-    case 'image/bmp':
-      return 'bmp';
-  }
-  final path = Uri.tryParse(url)?.path ?? url;
-  final match = RegExp(
-    r'\.(png|jpe?g|gif|webp|svg|bmp)$',
-    caseSensitive: false,
-  ).firstMatch(path);
-  if (match == null) return 'png';
-  final ext = match.group(1)!.toLowerCase();
-  return ext == 'jpeg' ? 'jpg' : ext;
+  return bytes;
 }
 
 enum MarkdownDuplicateKind { newArticle, unchanged, changed }
@@ -330,8 +306,7 @@ Future<String> nextMarkdownArticlePath(
   VaultStorage storage,
   String title,
 ) async {
-  final safe = safeNoteFileName(title.trim().replaceAll(RegExp(r'\s+'), ' '));
-  final base = safe.isEmpty ? 'Imported article' : safe;
+  final base = exportFileStem(title.trim().replaceAll(RegExp(r'\s+'), ' '));
   var path = 'articles/$base.typ';
   var suffix = 2;
   while (await storage.exists(path)) {

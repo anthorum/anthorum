@@ -8,7 +8,8 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
-import 'package:anthorum_core/anthorum_core.dart' show NoteRef, TaskRef, VaultIndex;
+import 'package:anthorum_core/anthorum_core.dart'
+    show NoteRef, TaskRef, VaultIndex;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/temp_dir.dart';
@@ -21,6 +22,7 @@ class _Server {
   final calls = <String>[];
   int? refuseShare;
   int? refuseUnshare;
+  int? refuseDelete;
   String? expiration;
 
   Future<void> start() async {
@@ -82,7 +84,8 @@ class _Server {
               files[file] = body;
             }
           case 'DELETE':
-            answer.statusCode = files.remove(file) == null ? 404 : 204;
+            answer.statusCode =
+                refuseDelete ?? (files.remove(file) == null ? 404 : 204);
         }
       }
       await answer.close();
@@ -214,6 +217,11 @@ void main() {
       ],
     );
 
+    String page({String tags = '()', String taskTags = '()'}) =>
+        '#import "/_system/tylog.typ" as tylog\n'
+        '#show: tylog.note.with(id: "a", title: "A", tags: $tags)\n'
+        '#tylog.task(text: "Buy paint", id: "t", tags: $taskTags)\n';
+
     setUp(() async {
       final dir = await Directory.systemTemp.createTemp('anthorum_cal_link_');
       storage = LocalVaultStorage(dir);
@@ -223,6 +231,7 @@ void main() {
         ..cloud = server.config
         ..index = index('Buy paint');
       await storage.writeText(Vault.settingsPath, '{"keep":1}');
+      await storage.writeText('notes/a.typ', page());
       addTearDown(() => deleteTempDir(dir));
       addTearDown(controller.dispose);
     });
@@ -273,6 +282,64 @@ void main() {
       await expectLater(controller.setCalendarLink(false), throwsException);
       expect(controller.calendarLink, isNotNull);
       expect((await settings())['calendarLink'], isNotNull);
+    });
+
+    test('a page that just became private stays out before the scan', () async {
+      Future<int> events() async =>
+          parseIcsCalendar((await controller.ownCalendar())!).length;
+      expect(await events(), 1);
+      await storage.writeText('notes/a.typ', page(tags: '("Private",)'));
+      expect(await events(), 0);
+      await storage.writeText('notes/a.typ', page(taskTags: '("private",)'));
+      expect(await events(), 0);
+      await storage.writeText('notes/a.typ', page());
+      expect(await events(), 1);
+      // Typed, but not saved yet.
+      controller
+        ..note = 'notes/a.typ'
+        ..source = page(tags: '("private",)')
+        ..dirty = true;
+      expect(await events(), 0);
+      controller.dirty = false;
+      await storage.delete('notes/a.typ');
+      expect(await events(), 0);
+    });
+
+    test('saving a page as private takes it out of the link', () async {
+      await controller.setCalendarLink(true);
+      expect(server.files.values.single, contains('Buy paint'));
+      await controller.mutateNote(
+        'notes/a.typ',
+        (_) => page(tags: '("private",)'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(server.files.values.single, isNot(contains('Buy paint')));
+    });
+
+    test('is off when the link ended but its file stayed', () async {
+      await controller.setCalendarLink(true);
+      server.refuseDelete = 500;
+      expect(await controller.setCalendarLink(false), isFalse);
+      expect(controller.calendarLink, isNull);
+      expect(server.shares, isEmpty);
+      expect((await settings()).containsKey('calendarLink'), isFalse);
+    });
+
+    test("another account's link can be forgotten here", () async {
+      await controller.setCalendarLink(true);
+      controller.cloud = NextcloudConfig(
+        serverUrl: server.config.serverUrl,
+        username: 'ben',
+        password: 'secret',
+      );
+      final before = server.calls.length;
+      await expectLater(controller.setCalendarLink(false), throwsStateError);
+      expect(controller.calendarLink, isNotNull);
+      await controller.setCalendarLink(false, forget: true);
+      expect(controller.calendarLink, isNull);
+      expect((await settings()).containsKey('calendarLink'), isFalse);
+      // Its password never goes to the other account's server.
+      expect(server.calls.length, before);
     });
 
     test('says when the calendar could not be sent', () async {

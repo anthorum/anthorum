@@ -259,6 +259,135 @@ void main() {
     }
   });
 
+  group('the reader\'s own words stay', () {
+    String clip(String kind, String place, String text) => _entry(
+      'Tides (Velmar, Ona)',
+      '- Your $kind on Location $place | x',
+      text,
+    );
+    final sea = clip('Highlight', '5-6', 'the sea');
+
+    /// The page of [sea] with [own] written above the passages.
+    ({String source, Set<String> seen, int added}) page(String own) {
+      final first = addHighlights(null, _book(sea), const {});
+      return (
+        source: first.source.replaceFirst(
+          '== Highlights',
+          '$own\n\n== Highlights',
+        ),
+        seen: first.seen,
+        added: 1,
+      );
+    }
+
+    test('a longer version of a passage changes only the passage', () {
+      final had = page('I love #strong[the sea] here.');
+      final longer = clip('Highlight', '5-7', 'the sea at night');
+      final now = addHighlights(had.source, _book('$sea$longer'), had.seen);
+      expect(now.source, contains('I love #strong[the sea] here.'));
+      expect(now.source, contains('attribution: [loc. 5])[the sea at night]'));
+    });
+
+    test('a note goes behind the passage and what was written after it', () {
+      final had = page('I love #strong[the sea] here.');
+      final mine = had.source.replaceFirst(
+        '5])[the sea]',
+        '5])[the sea] So true',
+      );
+      final now = addHighlights(
+        mine,
+        _book('$sea${clip('Note', '6', 'nice')}'),
+        had.seen,
+      );
+      expect(now.source, contains('I love #strong[the sea] here.'));
+      expect(now.source, contains('5])[the sea] So true\n\n*Note:* nice\n'));
+    });
+
+    test('a passage they quoted themselves is still imported', () {
+      final had = page('#strong[the moon]');
+      final moon = clip('Highlight', '9', 'the moon');
+      expect(addHighlights(had.source, _book('$sea$moon'), had.seen).added, 1);
+    });
+
+    test('new passages stay out of the generated Related block', () {
+      final had = page('Mine.');
+      const related = '// tylog:auto-related\n== Related\n- #x[Other]\n';
+      final now = addHighlights(
+        '${had.source}\n$related',
+        _book('$sea${clip('Highlight', '9', 'the moon')}'),
+        had.seen,
+      );
+      expect(now.source, endsWith('[the moon]\n\n$related'));
+    });
+
+    test('a page with Windows line ends keeps one section', () {
+      final had = page('Mine.');
+      final now = addHighlights(
+        had.source.replaceAll('\n', '\r\n'),
+        _book('$sea${clip('Highlight', '9', 'the moon')}'),
+        had.seen,
+      );
+      expect('== Highlights'.allMatches(now.source), hasLength(1));
+    });
+  });
+
+  test('a word marked inside a marked sentence is its own passage', () {
+    const info = '- Your Highlight on page 12 | x';
+    final book = _book(
+      _entry('Tides', info, 'ebb') +
+          _entry('Tides', info, 'The ebb came late.'),
+    );
+    expect(book.highlights, hasLength(2));
+  });
+
+  test('a damaged number does not lose the file', () {
+    final book = _book(
+      _entry('Tides', '- Your Highlight on Location ${'9' * 30}-5 | x', 'one') +
+          _entry('Tides', '- Your Highlight on Location 5 | x', 'two'),
+    );
+    expect(book.highlights, hasLength(2));
+  });
+
+  test('a whole library on one page is read in seconds', () {
+    final watch = Stopwatch()..start();
+    final book = _book(
+      [
+        for (var i = 0; i < 3000; i++)
+          _entry(
+            'Tides',
+            '- Your Highlight on page 1 | x',
+            '$i ${'word ' * 60}',
+          ),
+      ].join(),
+    );
+    final first = addHighlights(null, book, const {});
+    expect(addHighlights(first.source, book, const {}).added, 0);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+  });
+
+  test('books that only look alike stay apart', () {
+    const info = '- Your Highlight on page 1 | x';
+    final file = parseHighlights(
+      _entry('!!! (Velmar, Ona)', info, 'a') +
+          _entry('??? (Velmar, Ona)', info, 'b') +
+          _entry('Poems (Reel, Tomas)', info, 'c'),
+    );
+    expect(file.books, hasLength(3));
+    NoteRef poems(String path, String? author) => NoteRef(
+      id: 'mine',
+      path: path,
+      title: 'Poems',
+      kind: 'book',
+      outgoingLinks: const [],
+      properties: {'author': ?author},
+    );
+    NoteRef? found(NoteRef note) => bookPage([note], file.books.last);
+    expect(found(poems('notes/p.typ', 'Ona Velmar')), isNull);
+    expect(found(poems('ext/shared/p.typ', 'Tomas Reel')), isNull);
+    expect(found(poems('notes/p.typ', 'T. Reel')), isNotNull);
+    expect(found(poems('notes/p.typ', null)), isNotNull);
+  });
+
   test('a book page the reader already has is used', () {
     final book = _book('Highlight,Title\nA,Tides\n');
     final own = scanNote(

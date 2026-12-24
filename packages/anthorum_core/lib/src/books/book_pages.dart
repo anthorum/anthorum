@@ -684,7 +684,7 @@ class _Writer {
   /// The path of the picture [key] in the vault; null when it can't be shown.
   String? picture(String key) => _paths.putIfAbsent(key, () {
     final bytes = book.pictures[key];
-    final type = bytes == null ? null : _pictureType(bytes);
+    final type = bytes == null ? null : pictureType(bytes);
     if (type == null) {
       if (bytes != null) left.add(key);
       return null;
@@ -966,7 +966,7 @@ String _content(String text) {
 
 /// The type Typst shows [bytes] as; null also for a cut or damaged picture,
 /// which would stop its page from compiling.
-String? _pictureType(Uint8List bytes) {
+String? pictureType(Uint8List bytes) {
   bool starts(List<int> magic, [int at = 0]) =>
       bytes.length > at + magic.length &&
       [
@@ -1072,7 +1072,7 @@ bool _wholeGif(Uint8List bytes) {
 
 int? _pictureHeight(Uint8List bytes) {
   final data = ByteData.sublistView(bytes);
-  switch (_pictureType(bytes)) {
+  switch (pictureType(bytes)) {
     case 'png' when bytes.length > 24:
       return data.getUint32(20);
     case 'gif' when bytes.length > 10:

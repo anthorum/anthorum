@@ -229,26 +229,54 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         const JsonEncoder.withIndent('  ').convert({'feeds': feeds}),
       );
 
-  String _ownCalendar(VaultIndex current) => exportIcsCalendar(
-    current,
-    now: _now(),
-    feedPaths: {for (final event in feedEvents) event.path},
-  );
+  /// Own events and dated tasks, without what became private since the scan.
+  Future<String> _ownCalendar(Vault opened, VaultIndex current) async {
+    final storage = opened.storage;
+    return exportIcsCalendarNow(
+      current,
+      now: _now(),
+      feedPaths: {for (final event in feedEvents) event.path},
+      synonyms: await loadTagSynonyms(storage),
+      read: (path) async {
+        // What was typed counts before it is saved.
+        if (path == note && dirty) return source;
+        try {
+          return utf8.decode(
+            await storage.readBytes(path),
+            allowMalformed: true,
+          );
+        } catch (_) {
+          if (!await storage.exists(path)) return null;
+          throw StateError('A page could not be read');
+        }
+      },
+    );
+  }
 
-  Future<void> _setCalendarLink(bool on) {
+  Future<bool> _setCalendarLink(bool on, {bool forget = false}) {
+    var clean = true;
     final operation = _calendarLinkTail.then((_) async {
       final opened = vault;
       final generation = _vaultGeneration;
       final config = cloud;
       final current = index;
       if (opened == null || (calendarLink != null) == on) return;
+      if (!on && forget) {
+        await _saveCalendarLink(opened, null);
+        if (!_owns(opened, generation)) return;
+        calendarLink = null;
+        calendarLinkError = null;
+        notifyListeners();
+        return;
+      }
       if (config == null || !CalendarLinkServer.canUse(config)) {
         throw StateError('Connect Nextcloud first');
       }
       final server = CalendarLinkServer(config);
       if (on) {
         if (current == null) throw StateError('Notes are still loading');
-        final ics = _ownCalendar(current);
+        final ics = await _ownCalendar(opened, current);
+        if (!_owns(opened, generation)) throw StateError('The vault closed');
         final link = (await server.create(ics)).sent(_calendarDigest(ics));
         try {
           if (!_owns(opened, generation)) throw StateError('The vault closed');
@@ -261,7 +289,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         }
         calendarLink = link;
       } else {
-        await server.remove(calendarLink!);
+        clean = await server.remove(calendarLink!);
         if (!_owns(opened, generation)) return;
         await _saveCalendarLink(opened, null);
         calendarLink = null;
@@ -270,7 +298,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       notifyListeners();
     });
     _calendarLinkTail = operation.then<void>((_) {}, onError: (_, _) {});
-    return operation;
+    return operation.then((_) => clean);
   }
 
   Future<void> _saveCalendarLink(Vault opened, CalendarLink? link) =>
@@ -306,7 +334,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       if (config == null || !CalendarLinkServer.canUse(config)) {
         throw StateError('Nextcloud is not connected');
       }
-      final ics = _ownCalendar(current);
+      final ics = await _ownCalendar(opened, current);
+      if (!_owns(opened, generation)) return;
       final digest = _calendarDigest(ics);
       if (digest != link.digest) {
         await CalendarLinkServer(config).update(link, ics);

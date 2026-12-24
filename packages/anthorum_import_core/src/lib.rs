@@ -536,10 +536,14 @@ fn raw_fence(value: &str, minimum: usize) -> String {
 }
 
 fn write_raw_inline(out: &mut String, value: &str) {
-    let fence = raw_fence(value, 1);
-    out.push_str(&fence);
+    if value.contains('`') {
+        // Two backticks are an empty raw text in Typst, and three name a language.
+        out.push_str(&format!("#raw({});", typst_string(value)));
+        return;
+    }
+    out.push('`');
     out.push_str(value);
-    out.push_str(&fence);
+    out.push('`');
 }
 
 fn write_raw_block(out: &mut String, value: &str, info: &str) {
@@ -660,7 +664,7 @@ mod tests {
             None,
         );
         assert!(converted.typst.contains("````txt\nvalue ``` inside\n````"));
-        assert!(converted.typst.contains("``a ` b``"));
+        assert!(converted.typst.contains("#raw(\"a ` b\");."));
     }
 
     #[test]

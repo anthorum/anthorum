@@ -354,6 +354,8 @@ class VaultMaintenance {
     for (final entry in entries) {
       if (!entry.isDirectory &&
           entry.path.startsWith('$indexDirtyPath/') &&
+          // A stop in the middle of a write leaves its temporary file here.
+          entry.path.endsWith('.json') &&
           // Already in the last built index, only not saved yet.
           !_coveredMarkers.contains(entry.path)) {
         String markerText;
@@ -363,10 +365,19 @@ class VaultMaintenance {
           if (!await storage.exists(entry.path)) continue;
           rethrow;
         }
-        final marker = jsonDecode(markerText);
-        dirtyMarkers[entry.path] = marker is String
-            ? marker
-            : marker['path'] as String;
+        final Object? marker;
+        try {
+          marker = jsonDecode(markerText);
+          dirtyMarkers[entry.path] = marker is String
+              ? marker
+              : (marker as Map)['path'] as String;
+        } catch (_) {
+          // Nobody can say which note it meant, so all are read again. It must
+          // not stop this scan and every later one.
+          force = true;
+          committedMarkers.add(entry.path);
+          continue;
+        }
         if (marker is Map &&
             marker['committedAt'] is int &&
             (marker['committedAt'] as int) < scanStarted) {
