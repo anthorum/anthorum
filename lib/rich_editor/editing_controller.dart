@@ -1570,6 +1570,27 @@ class AnthorumEditingController extends TextEditingController {
     );
   }
 
+  /// The repeating tasks of this note, for its ```habits block.
+  List<Habit> _habits() => [
+    for (final block in document.blocks)
+      if (block.style == AnthorumBlockStyle.taskLine)
+        ?habitOf(block.dirty ? _serializeBlock(block) : block.originalSource),
+  ];
+
+  /// Ticks or unticks [habit] on [day], from the year chart.
+  void toggleHabit(Habit habit, DateTime day) {
+    try {
+      _format(
+        () => _updateTaskSources(
+          toggleHabitDay(document.toSource(), habit.id, day, DateTime.now()),
+        ),
+      );
+    } catch (error, stack) {
+      lastErrorStack = stack;
+      onError(error);
+    }
+  }
+
   void toggleTask(String id) {
     final block = document.blocks.firstWhere((block) => block.id == id);
     final base = block.dirty ? _serializeBlock(block) : block.originalSource;
@@ -2256,6 +2277,24 @@ class AnthorumEditingController extends TextEditingController {
                           onProtectedTap(block.id);
                         }
                       : null,
+                ),
+              ),
+            ),
+          ),
+        );
+        global++;
+      } else if (block.isProtected && block.protectedLabel == 'Habits') {
+        children.add(
+          widgetSpan(
+            offset: global,
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: EdgeInsets.only(top: stripHeight),
+              child: SizedBox(
+                width: imageContentWidth ?? 320,
+                child: HabitChart(
+                  habits: _habits(),
+                  onToggle: interactive ? toggleHabit : null,
                 ),
               ),
             ),

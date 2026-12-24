@@ -1439,10 +1439,14 @@
     "scan_collection_table": {
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
+    },
+    "note_habits": {
+      "status": "covered",
+      "test": "test/design/habit_chart_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 183,
+    "covered": 184,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1628,7 +1632,8 @@
       "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
       "note_page_menu": "30c3fa279552385d582790117bd24ac19f55686396aae7ff1bc27ddde5b48dad",
       "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
-      "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07"
+      "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07",
+      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e"
     }
   }
 }

@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Habits: a page with repeating tasks can show them as a year of days. Write a code block named `habits` (three backticks and the word, then three backticks) and each repeating task of the page gets a box for today and a square for every day of the last year, with the days in a row. Tap the year to tick a day you missed. Preview and the PDF draw it too.
+
 ## 0.49.1+235
 
 ### Added
