@@ -1,7 +1,7 @@
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:crdt_lf/crdt_lf.dart';
+import 'package:flutter/services.dart';
 
 /// One note's text while it is open on several devices.
 class LiveText {
@@ -71,7 +71,7 @@ class LiveText {
       }
     }
     final now = text;
-    return old == now ? null : LiveTextChange._(now, _Span(old, now));
+    return old == now ? null : LiveTextChange(old, now);
   }
 
   /// Everything this copy holds, for a device that missed updates.
@@ -79,7 +79,7 @@ class LiveText {
 }
 
 class LiveTextChange {
-  LiveTextChange._(this.text, this._span);
+  LiveTextChange(String old, this.text) : _span = _Span(old, text);
 
   final String text;
   final _Span _span;
@@ -90,6 +90,29 @@ class LiveTextChange {
     if (offset >= _span.oldEnd) return offset + _span.newEnd - _span.oldEnd;
     return min(offset, _span.newEnd);
   }
+}
+
+/// [old] with its text changed to [text]: the caret, the selection and the word
+/// being composed stay on their characters.
+TextEditingValue movedValue(TextEditingValue old, String text) {
+  final change = LiveTextChange(old.text, text);
+  final selection = old.selection;
+  final composing = old.composing;
+  return TextEditingValue(
+    text: text,
+    selection: selection.isValid
+        ? selection.copyWith(
+            baseOffset: change.moved(selection.baseOffset),
+            extentOffset: change.moved(selection.extentOffset),
+          )
+        : selection,
+    composing: composing.isValid
+        ? TextRange(
+            start: change.moved(composing.start),
+            end: change.moved(composing.end),
+          )
+        : TextRange.empty,
+  );
 }
 
 /// The changed part between two texts: [start] to [oldEnd] became [start] to

@@ -143,6 +143,20 @@ In the app (GW.1b): Vaults → **New group space** (name, your name) makes an ap
 
 CLI: `anthorum group-sync-build <space-dir> <member-id> <out.tylogsync>`, `anthorum group-sync-open <file.tylogsync> <space-dir>`. Code: `packages/anthorum_core/lib/src/group_space.dart`.
 
+## Typing together
+
+Two paired devices that sync the same vault and have the same note open show each other's typing at once (LV.1 to LV.3, plan `docs/plans/2026-12-24-live-editing-plan.md`). Nothing to turn on, no account and no server: it uses the link P2P sync already has, also on one router with the internet off.
+
+- **Who**: only the vault's `peers`. A share's recipients get 403 on `/anthorum-live`, as on every vault path.
+- **When**: while a `.typ` note is open, the app is in front and P2P runs. Closing the note, or the app going to the background, sends `close` and drops the state. Nothing of it is written to the vault.
+- **Start**: both devices must start from the same text; what one of them typed since it opened the note is sent as an update. Each sends `open` with the note's path and the digest of its text; the device with the larger node id offers, the other answers. If the texts differ, both save and ask for an ordinary sync, and the offer is made again when the text changed or after 5 seconds, at most 5 times. After that the note stays with ordinary sync until it is opened again.
+- **While live**: every edit goes out as an `update` and is merged letter by letter; no device orders the changes. Your caret, your keyboard and the word you are typing stay where they are. Undo goes back only to the last change that came from the other device.
+- **Three devices**: they join when they start from the same text. A device that is paired with only one of the others gets the rest through that one.
+- **Files and sync**: each device saves its own file as always. A sync between two devices that type together waits for a pause of 2 seconds, so both files are saved and equal; without a pause in 10 seconds the next pass tries again. A text another program writes into the file counts as an edit made on that device.
+- **Limit**: a note over 100,000 characters stays with ordinary sync.
+
+Code: `lib/live/live_text.dart` (merging), `lib/live/live_link.dart` (messages), `lib/live/live_session.dart` (one open note), hooks in `lib/workspace_controller.dart` and `lib/app_mobile/p2p_flow.dart`.
+
 ## Conflicts
 
 Read-only shares cannot conflict: the owner's version wins and recipients' notes live in `mine/`. Group spaces keep both versions (above).

@@ -31,6 +31,7 @@ extension _P2pFlow on _HomeScreenState {
         current.vaultId == entry.id &&
         identical(current.vault, opened)) {
       if (!current.running) await current.start();
+      _followLivePeers();
       return;
     }
     await _stopP2pNow();
@@ -70,11 +71,48 @@ extension _P2pFlow on _HomeScreenState {
     _p2p = service;
     workspace.peerConfigFor = service.configForConflict;
     await service.start();
+    _followLivePeers();
     _p2pTimer?.cancel();
     _p2pTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (_p2p == service && service.running) unawaited(service.syncAll());
+      if (_p2p != service || !service.running) return;
+      unawaited(service.syncAll());
+      // A device that was away while the note stayed open here.
+      if (workspace.live != null) unawaited(service.liveConnect());
     });
     unawaited(service.syncAll());
+  }
+
+  /// Typing together runs while P2P does and the app is in front.
+  void _followLivePeers() {
+    final service = _p2p;
+    if (service == null || !service.running || !_inFront) {
+      workspace.livePeers = null;
+    } else if (!identical(workspace.livePeers?.link, service.live)) {
+      workspace.livePeers = LivePeers(
+        vault: service.vault,
+        link: service.live,
+        connect: service.liveConnect,
+        disconnect: service.liveDisconnect,
+        sync: service.syncAll,
+      );
+    }
+  }
+
+  /// Hands over the word being composed and the last 300 ms on a long page,
+  /// and leaves the keyboard as it is.
+  void _flushForLive() {
+    if (!mounted) return;
+    richController.handOverComposition();
+    _plainEditorKey.currentState?.flush();
+  }
+
+  void _showLiveChange(LiveTextChange change) {
+    if (!mounted) return;
+    sourceController.value = movedValue(sourceController.value, change.text);
+    _controllerRevision = workspace.editRevision;
+    richController.takeSource(change.text);
+    _plainEditorKey.currentState?.takeSource(richController.text);
+    _refreshNoteAssets(change.text);
   }
 
   /// A peer's writes arrive in bursts; one rescan after they settle.
@@ -92,6 +130,7 @@ extension _P2pFlow on _HomeScreenState {
     _p2pTimer = null;
     final service = _p2p;
     _p2p = null;
+    workspace.livePeers = null;
     workspace.peerConfigFor = null;
     if (service != null) {
       await service.stop();

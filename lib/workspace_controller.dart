@@ -67,6 +67,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         partOfValue;
 import 'github/mount_fetcher.dart';
 import 'kind_registry.dart';
+import 'live/live_session.dart';
+import 'live/live_text.dart';
 import 'widgets/constants.dart'
     show kindRegistry, kindIconPalette, ontologyDomains;
 import 'database/note_persistence.dart';
@@ -553,7 +555,110 @@ class WorkspaceController extends ChangeNotifier {
   @override
   void notifyListeners() {
     if (_disposed) return;
+    _followLive();
     super.notifyListeners();
+  }
+
+  LivePeers? _livePeers;
+  LiveSession? _live;
+
+  /// Typing together in the open note, while there is a way to other devices.
+  LiveSession? get live => _live;
+
+  /// Set while P2P runs for the open vault and the app is in front.
+  LivePeers? get livePeers => _livePeers;
+  set livePeers(LivePeers? next) {
+    if (identical(next, _livePeers)) return;
+    _closeLive();
+    _livePeers = _disposed ? null : next;
+    _followLive();
+  }
+
+  /// Makes the editor hand over what it still holds back, by [edit].
+  void Function()? flushEditor;
+
+  /// Shows a change another device made to the open note.
+  void Function(LiveTextChange change)? onLiveChange;
+
+  void _closeLive() {
+    final session = _live;
+    if (session == null) return;
+    session.close();
+    _live = null;
+    _livePeers?.disconnect();
+  }
+
+  /// One session for the note in the editor. Every change of the note or of
+  /// its text ends in [notifyListeners] or [edit].
+  void _followLive() {
+    final peers = _livePeers;
+    final path = note;
+    if (peers == null ||
+        path == null ||
+        !identical(peers.vault, vault) ||
+        !path.endsWith('.typ') ||
+        noteIsExtension) {
+      _closeLive();
+      return;
+    }
+    if (_live case final session? when session.note == path) {
+      session.textChanged(source);
+      return;
+    }
+    _live?.close();
+    _live = LiveSession(
+      note: path,
+      text: source,
+      link: peers.link,
+      onChange: (change) {
+        edit(change.text);
+        onLiveChange?.call(change);
+      },
+      flush: () {
+        // Only into its own note: another one may be opening.
+        if (note != path) return;
+        // A sync sets the text some time before it tells the listeners.
+        _live?.textChanged(source);
+        flushEditor?.call();
+      },
+      refresh: () async {
+        if (note == path) await applyExternalChanges({path});
+      },
+      sync: () async {
+        if (dirty && note == path) await save(syncAfter: false);
+        await peers.sync();
+      },
+    );
+    unawaited(peers.connect());
+  }
+
+  /// While [path] is typed in together: whether [disk], the text of its file,
+  /// is one the editor already went past. A file that went away meanwhile does
+  /// not empty the editor either.
+  bool _liveOwns(String path, String? disk) {
+    final session = _live;
+    if (session == null || session.note != path || session.peers.isEmpty) {
+      return false;
+    }
+    return disk == null ||
+        (_knownOnDisk[path]?.contains(disk) ?? false) ||
+        session.had(disk);
+  }
+
+  /// Waits for a pause in typing together with [peerId]. Until both devices
+  /// have saved, their files differ and a sync would call that a conflict.
+  Future<bool> _liveSettled(String? peerId) async {
+    for (var i = 0; i < 40; i++) {
+      final edited = lastEditAt;
+      if (!(_live?.peers.contains(peerId) ?? false) ||
+          edited == null ||
+          (!dirty && _now().difference(edited) >= const Duration(seconds: 2))) {
+        return true;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (_disposed) return false;
+    }
+    return false;
   }
 
   /// Refreshes [communities] for the current index.
@@ -794,6 +899,9 @@ class WorkspaceController extends ChangeNotifier {
     _feedTimer?.cancel();
     _autosave?.cancel();
     _autosave = Timer(const Duration(milliseconds: 400), save);
+    if (_live case final session? when session.note == note) {
+      session.textChanged(value);
+    }
   }
 
   Future<bool> save({bool syncAfter = true}) => _save(syncAfter: syncAfter);
@@ -1377,7 +1485,8 @@ class WorkspaceController extends ChangeNotifier {
       if (!_owns(opened, generation)) return;
       final own =
           disk == source ||
-          (open == _lastSavedPath && disk == _lastSavedSource);
+          (open == _lastSavedPath && disk == _lastSavedSource) ||
+          _liveOwns(open, disk);
       if (own) {
         foreign = {...paths}..remove(open);
       } else if (disk != null && note == open && !dirty) {
@@ -1839,6 +1948,7 @@ class WorkspaceController extends ChangeNotifier {
   final List<Future<void>> _workerShutdowns = [];
 
   Future<void> shutdown() async {
+    livePeers = null;
     _cancelTimers();
     // Flush the debounce before invalidating ownership or closing SQLite.
     final pendingSave = dirty ? save(syncAfter: false) : Future.value(false);
@@ -1862,6 +1972,8 @@ class WorkspaceController extends ChangeNotifier {
 
   @override
   void dispose() {
+    flushEditor = null;
+    livePeers = null;
     _disposed = true;
     _stopVaultWatch();
     if (_foregroundGeneration != null) {

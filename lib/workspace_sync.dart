@@ -334,6 +334,11 @@ extension _WorkspaceSync on WorkspaceController {
       throw const WorkspaceSyncNotConfigured();
     }
     final generation = _vaultGeneration;
+    if (config != null &&
+        config.isPeer &&
+        (!await _liveSettled(config.peerId) || !_owns(opened, generation))) {
+      return false;
+    }
     // Local edits must reach storage before any sync ownership gate.
     if (dirty) {
       final saved = await save(syncAfter: false);
@@ -538,7 +543,8 @@ extension _WorkspaceSync on WorkspaceController {
             (diskSource != null || syncChangedNote) &&
             diskSource != sourceBeforeSync &&
             diskSource != source &&
-            !(syncedNote == _lastSavedPath && diskSource == _lastSavedSource)) {
+            !(syncedNote == _lastSavedPath && diskSource == _lastSavedSource) &&
+            !_liveOwns(syncedNote, diskSource)) {
           await createSyncConflict(
             opened,
             syncedNote,
@@ -566,7 +572,9 @@ extension _WorkspaceSync on WorkspaceController {
             _lastSavedSource = flushedSource;
             _lastSavedPath = syncedNote;
           }
-        } else if (!editorChanged && diskSource != sourceBeforeSync) {
+        } else if (!editorChanged &&
+            diskSource != sourceBeforeSync &&
+            !_liveOwns(syncedNote, diskSource)) {
           source = diskSource ?? emptyDailyTemplate(syncedNote) ?? '';
         }
       }
