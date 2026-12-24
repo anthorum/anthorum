@@ -12,5 +12,5 @@ personas: [student_light, student_full]
 checks:
   - {id: B2-HABIT, check: "the daily actions (capture, tick a task, search) take one tap each", still: false}
   - {id: B2-CHURN, check: "nothing moved or renamed compared with yesterday's screens", still: false}
-  - {id: B2-NOISE, check: "badges, banners and hints that a one-month user no longer needs are gone"}
+  - {id: B2-NOISE, check: "only when the page shows a banner, badge or hint: someone who has used the app for a month still needs it. Broken: it greets them or explains a basic action that they have done many times"}
   - {id: B2-SYNC, check: "it is clear the second device has the same notes (or why not)", still: false}

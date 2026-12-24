@@ -29,7 +29,9 @@ Presses every button of the app in this folder (settings: button_walk.json).
   --give name=<path>      phone: hand this file or folder to the test
   --apk <file>            phone: this test app instead of the one just built
   --put-back <file>       phone: install this app at the end
-  --model ollama:gemma4:12b   who reviews, or claude:sonnet
+  --model ollama:gemma4:12b   who reviews, or claude:sonnet; a list with
+                         commas, cheapest first
+  --all                  trial: ask every model every question
   --questions 12          most questions in one request''';
 
 const _maxStarts = 20;
@@ -41,7 +43,7 @@ Future<void> main(List<String> arguments) async {
   final options = <String, List<String>>{};
   for (var i = 0; i < arguments.length; i++) {
     final word = arguments[i];
-    if (const {'--repeats', '--rest', '--shots'}.contains(word)) {
+    if (const {'--repeats', '--rest', '--shots', '--all'}.contains(word)) {
       options[word] = [];
     } else if (word.startsWith('--')) {
       if (++i == arguments.length) _stop('$word needs a value');
@@ -52,7 +54,8 @@ Future<void> main(List<String> arguments) async {
   }
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
-    '--apk', '--put-back', '--rest', '--shots', '--model', '--questions',
+    '--apk', '--put-back', '--rest', '--shots', '--model', '--questions', //
+    '--all',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -266,9 +269,12 @@ void _report(
   stdout.write(text);
 }
 
-Reviewer _reviewer(Map<String, List<String>> options) {
+List<Reviewer> _reviewers(Map<String, List<String>> options) {
+  final names = options['--model']?.last ?? 'ollama:gemma4:12b';
   try {
-    return Reviewer.of(options['--model']?.last ?? 'ollama:gemma4:12b');
+    return [
+      for (final name in {...names.split(',')}) Reviewer.of(name.trim()),
+    ];
   } on FormatException catch (error) {
     _stop(error.message);
   }
@@ -298,14 +304,14 @@ Future<void> _roles(
   Map<String, Object?> settings, {
   Directory? against,
 }) async {
-  final reviewer = _reviewer(options);
-  if (reviewer.uploads && isPrivate(out)) {
+  final reviewers = _reviewers(options);
+  if (reviewers.any((r) => r.uploads) && isPrivate(out)) {
     _stop('${out.path} shows real notes: local models only');
   }
   final report = await reviewRun(
     out,
     book: await _book(settings),
-    reviewer: reviewer,
+    reviewers: reviewers,
     against: against,
     questions: _questions(options),
   );
@@ -323,6 +329,7 @@ Future<void> _trial(
   Map<String, List<String>> options,
   Map<String, Object?> settings,
 ) async {
+  final reviewers = _reviewers(options);
   final roles = await packageRoles();
   final pages = File.fromUri(roles!.uri.resolve('../trial/trial.jsonl'));
   if (!pages.existsSync()) _stop('no ${pages.path}');
@@ -330,8 +337,9 @@ Future<void> _trial(
     out,
     pages: pages,
     book: await _book(settings),
-    reviewer: _reviewer(options),
+    reviewers: reviewers,
     questions: _questions(options),
+    all: options.containsKey('--all'),
   );
   stdout.write(trialText(trial));
   if (trial['finished'] != true) exitCode = 1;
@@ -345,7 +353,7 @@ Future<void> _daily(
   final test = settings['test'] as String?;
   if (test == null) _stop('button_walk.json has no "test"');
   // A wrong --model or no roles stops before the long walk.
-  _reviewer(options);
+  _reviewers(options);
   _questions(options);
   await _book(settings);
   final today = newDayFolder(runs, DateTime.now());

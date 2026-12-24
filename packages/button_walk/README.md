@@ -72,13 +72,19 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 
 `--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request.
 
+`--model` takes a list, cheapest first: `--model ollama:gemma4:12b,claude:sonnet`. Each question goes to the first model of the list that the trial trusts for it; a question nobody is trusted for is not asked, and counted. Without a `trial.json` everything goes to the first. A model that is at its limit or not running leaves the run not finished; the others' findings are still reported. `roles.md` says pages, requests, seconds and pages from memory per model.
+
+A question is trusted when every planted fault of it is found, no good twin is accused, and it is named on at most 1 good page of the other pairs ("Elsewhere" in the trial's table). `trial` asks each model of a list only what those before it are not trusted for (`--all`: every question), and keeps the results of other models in `trial.json`.
+
+`trial <out>` writes `trial.json` into `<out>`. `roles` and `daily` look for it in the folder of the run, then in each folder above it up to 3 levels, there also in a subfolder `trial*` (the newest first). `roles.md` names the file used.
+
 Roles are YAML files with `run: lens`, in the package's `roles/` and in the app's folders, named in `button_walk.json`:
 
 ```json
 "roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "a notes app"}
 ```
 
-A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted. Put `trial.json` in the folder of the runs, and the questions that failed the trial of that model are not asked (`not asked` in the numbers).
+A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted.
 
 The trial's pages are built in `trial/pages.dart`, two pairs for each question that is asked. After a change, photograph them again: `TRIAL_OUT=trial flutter test test/trial_pages_test.dart` (or `--dart-define=TRIAL_OUT=trial`).
 

@@ -90,9 +90,7 @@ String pagePrompt(Shot shot, String questions) {
           '${e['selected'] == true ? ' selected' : ''}'
           '${e['enabled'] == false ? ' disabled' : ''}',
   ];
-  final measured = [
-    for (final m in _maps(shot['measured'])) _measuredLine(m),
-  ];
+  final measured = [for (final m in _maps(shot['measured'])) _measuredLine(m)];
   return 'Page ${shot['page']}, ${shot['platform']}, '
       '${shot['width']}x${shot['height']} dp'
       '${shot['overlay'] == true ? ', over another page' : ''}.\n'
@@ -205,14 +203,20 @@ class Asked {
   /// By shot id, only of the pages that were reviewed; dropped ones are out.
   final findings = <String, List<Map<String, Object?>>>{};
   final dropped = <String, int>{};
-  var fromMemory = 0;
+
+  /// Ids of the pages whose answers were all kept ones.
+  final memory = <String>{};
+
+  /// How often the model was called.
+  var requests = 0;
 
   /// Why it ended before the last page.
   String? stopped;
 }
 
 /// Asks about each page. [byId]: two pages with one look are still two, as in
-/// the trial. [only]: just the request that holds this question of the page.
+/// the trial. [only]: just the request that holds this question of the page,
+/// all of them when it names none.
 Future<Asked> ask({
   required List<Shot> shots,
   required Directory pictures,
@@ -232,6 +236,8 @@ Future<Asked> ask({
   void drop(String why) => asked.dropped[why] = (asked.dropped[why] ?? 0) + 1;
   final system = systemPrompt(book);
   var failed = 0;
+  var answered = false;
+  Object? failure;
   for (final shot in shots) {
     final name = shot['picture'] as String?;
     final picture = name == null ? null : File('${pictures.path}/$name');
@@ -241,10 +247,13 @@ Future<Asked> ask({
     final found = <Map<String, Object?>>[];
     var complete = true;
     var remembered = true;
-    final requests = batches(
-      questionsFor(book, shot, without: without),
-      questions,
-    ).where((b) => only == null || b.any((q) => q.$2.id == only(shot)));
+    final requests =
+        batches(questionsFor(book, shot, without: without), questions).where((
+          b,
+        ) {
+          final one = only?.call(shot);
+          return one == null || b.any((q) => q.$2.id == one);
+        }).toList();
     for (final batch in requests) {
       final block = questionBlock(book, batch);
       final key = _hash(
@@ -255,9 +264,11 @@ Future<Asked> ask({
         remembered = false;
         try {
           for (var again = 0; answer == null && again < 2; again++) {
+            asked.requests++;
             answer = parseAnswer(
               await reviewer.ask(system, pagePrompt(shot, block), shown),
             );
+            answered = true;
           }
           failed = 0;
         } on AtLimit catch (limit) {
@@ -265,6 +276,7 @@ Future<Asked> ask({
           return asked;
         } catch (error) {
           log('${shot['id']}: not reviewed: $error');
+          failure = error;
           complete = false;
           if (++failed == 3) {
             asked.stopped = 'three requests in a row failed: $error';
@@ -290,8 +302,12 @@ Future<Asked> ask({
     }
     if (!complete) continue;
     asked.findings['${shot['id']}'] = found;
-    if (remembered) asked.fromMemory++;
+    if (remembered && requests.isNotEmpty) asked.memory.add('${shot['id']}');
     log('${shot['id']} ${shot['page']}: ${found.length} findings');
+  }
+  // A model that is not running is not finished, however few the pages.
+  if (!answered && failure != null) {
+    asked.stopped = 'the model did not answer: $failure';
   }
   return asked;
 }
@@ -305,17 +321,74 @@ const _severity = {
 String findingId(Object? check, Object? page, Object? label) =>
     '$check|$page|${'${label ?? ''}'.replaceAll(RegExp(r'\d'), '').trim()}';
 
+/// One model's share of a review.
+class Part {
+  Part(this.model, this.questions, this.asked, this.pages, this.seconds);
+  final String model;
+
+  /// The ids of the questions that go to it.
+  final Set<String> questions;
+  final Asked asked;
+
+  /// Ids of the pages it had something to ask about.
+  final Set<String> pages;
+  final int seconds;
+
+  Set<String> get missed => pages.difference(asked.findings.keys.toSet());
+}
+
+/// The questions a model can be asked, by id.
+Set<String> _askable(RoleBook book) => {
+  for (final role in book.roles)
+    for (final check in role.checks)
+      if (check.measured == null && check.still) check.id,
+};
+
+/// Each question goes to the first model of [models], cheapest first, that the
+/// trial trusts for it. Without a trial all go to the first one.
+Map<String, Set<String>> route(
+  RoleBook book,
+  List<String> models,
+  Map<String, Object?>? trial,
+) {
+  final routes = {for (final model in models) model: <String>{}};
+  for (final id in _askable(book)) {
+    final model = trial == null
+        ? models.first
+        : models.where((m) => _trusts(trial, m, id)).firstOrNull;
+    if (model != null) routes[model]!.add(id);
+  }
+  return routes;
+}
+
+/// The results of one model in trial.json, by question.
+Map<String, Object?> _checksOf(Map<String, Object?>? trial, String model) =>
+    switch (trial?['models']) {
+      final Map models => switch (models[model]) {
+        {'checks': final Map checks} => checks.cast<String, Object?>(),
+        _ => const {},
+      },
+      _ => const {},
+    };
+
+bool _trusts(Map<String, Object?>? trial, String model, String check) =>
+    switch (_checksOf(trial, model)[check]) {
+      {'trusted': true} => true,
+      _ => false,
+    };
+
 /// The numbers and findings of a run: roles.json.
 Map<String, Object?> summarize({
   required List<Shot> shots,
   required RoleBook book,
-  required Asked asked,
-  required String model,
+  required List<Part> parts,
   required int seconds,
   Map<String, Object?>? before,
   Map<String, Object?>? trial,
-  Set<String> without = const {},
+  String? trialFile,
 }) {
+  final routed = {for (final part in parts) ...part.questions};
+  final without = _askable(book).difference(routed);
   final found = <String, Map<String, Object?>>{};
   // [across]: one finding for all page classes.
   void add(Shot shot, Map<String, Object?> one, {bool across = false}) {
@@ -350,8 +423,6 @@ Map<String, Object?> summarize({
           ?.id ??
       'code';
 
-  // The trust of a question holds for the model that was tried.
-  final tried = trial?['model'] == model ? trial!['checks'] as Map? : null;
   for (final shot in shots) {
     for (final m in _maps(shot['measured'])) {
       add(shot, {
@@ -365,20 +436,23 @@ Map<String, Object?> summarize({
         'source': 'measured',
       });
     }
-    for (final f in asked.findings['${shot['id']}'] ?? const []) {
-      add(shot, {
-        'check': f['check'],
-        'role': roleOf(f['check']),
-        'label': _element(shot, f['element'])?['label'] ?? '',
-        'severity': (int.tryParse('${f['severity']}') ?? 1).clamp(1, 4),
-        'evidence': '${f['evidence'] ?? ''}',
-        'fix': '${f['fix'] ?? ''}',
-        'source': 'model',
-        'trust': switch (tried?[f['check']]) {
-          {'trusted': true} => 'trusted',
-          _ => 'not tried',
-        },
-      });
+    for (final part in parts) {
+      for (final f in part.asked.findings['${shot['id']}'] ?? const []) {
+        add(shot, {
+          'check': f['check'],
+          'role': roleOf(f['check']),
+          'label': _element(shot, f['element'])?['label'] ?? '',
+          'severity': (int.tryParse('${f['severity']}') ?? 1).clamp(1, 4),
+          'evidence': '${f['evidence'] ?? ''}',
+          'fix': '${f['fix'] ?? ''}',
+          'source': 'model',
+          'model': part.model,
+          // The trust of a question holds for the model that was tried.
+          'trust': _trusts(trial, part.model, '${f['check']}')
+              ? 'trusted'
+              : 'not tried',
+        });
+      }
     }
   }
 
@@ -431,9 +505,14 @@ Map<String, Object?> summarize({
 
   // Gone only where this run looked again.
   final shotPages = {for (final shot in shots) shot['page']};
+  // Of each question, the pages its model looked at again.
   final reviewedPages = {
-    for (final shot in shots)
-      if (asked.findings.containsKey('${shot['id']}')) shot['page'],
+    for (final part in parts)
+      for (final id in part.questions)
+        id: {
+          for (final shot in shots)
+            if (part.asked.findings.containsKey('${shot['id']}')) shot['page'],
+        },
   };
   // Questions of this run's pages: asked, or left out and why.
   final asking = <String>{}, notAsked = <String>{}, noPicture = <String>{};
@@ -461,7 +540,7 @@ Map<String, Object?> summarize({
           (f['source'] == 'measured'
               ? (f['classes'] as List? ?? [f['page']]).every(shotPages.contains)
               : asking.contains(f['check']) &&
-                    reviewedPages.contains(f['page'])))
+                    reviewedPages[f['check']]!.contains(f['page'])))
         f,
   ];
   final real = all.where((f) => f['verdict'] == 'real').length;
@@ -471,14 +550,44 @@ Map<String, Object?> summarize({
     final checks = perRole['${f['role']}'] ??= {};
     checks['${f['check']}'] = (checks['${f['check']}'] ?? 0) + 1;
   }
+  final stopped = [
+    for (final part in parts)
+      if (part.asked.stopped case final why?)
+        parts.length == 1 ? why : '${part.model}: $why',
+  ].join('; ');
+  final missed = {for (final part in parts) ...part.missed};
+  final fromMemory = shots.where((shot) {
+    final id = '${shot['id']}';
+    final of = parts.where((part) => part.pages.contains(id));
+    return of.isNotEmpty && of.every((part) => part.asked.memory.contains(id));
+  }).length;
+  final dropped = <String, int>{};
+  for (final part in parts) {
+    for (final MapEntry(:key, :value) in part.asked.dropped.entries) {
+      dropped[key] = (dropped[key] ?? 0) + value;
+    }
+  }
   return {
-    'model': model,
-    'finished': asked.stopped == null,
-    'stopped': ?asked.stopped,
+    'model': parts.map((part) => part.model).join(', '),
+    'models': {
+      for (final part in parts)
+        part.model: {
+          'questions': part.questions.intersection(asking).length,
+          'pages': part.pages.length,
+          'requests': part.asked.requests,
+          'seconds': part.seconds,
+          'fromMemory': part.asked.memory.length,
+          'notReviewed': part.missed.length,
+          'stopped': ?part.asked.stopped,
+        },
+    },
+    'trial': ?trialFile,
+    'finished': stopped.isEmpty,
+    if (stopped.isNotEmpty) 'stopped': stopped,
     'pages': shots.length,
-    'reviewed': asked.findings.length,
-    'fromMemory': asked.fromMemory,
-    'notReviewed': shots.length - asked.findings.length,
+    'reviewed': shots.length - missed.length,
+    'fromMemory': fromMemory,
+    'notReviewed': missed.length,
     'seconds': seconds,
     'listed': listed.length,
     'new': listed.where((f) => f['new'] == true).length,
@@ -487,7 +596,7 @@ Map<String, Object?> summarize({
     'notAsked': notAsked.length,
     'noPicture': noPicture.length,
     'realShare': real + wrong == 0 ? null : real / (real + wrong),
-    'dropped': asked.dropped,
+    'dropped': dropped,
     'perRole': perRole,
     'findings': all,
   };
@@ -533,7 +642,7 @@ String findingsText(Map<String, Object?> report) {
       '\n### $role\n',
       for (final f in findings.take(5))
         '- ${f['severity']} `${f['check']}` '
-            '${f['source'] == 'measured' ? 'measured' : 'model, ${f['trust']}'}'
+            '${f['source'] == 'measured' ? 'measured' : '${f['model']}, ${f['trust']}'}'
             '${f['verdict'] == 'real' ? ', real' : ''} · ${f['page']} '
             '"${f['label']}": ${f['evidence']}'
             '${'${f['fix'] ?? ''}'.isEmpty ? '' : ' → ${f['fix']}'}'
@@ -555,18 +664,21 @@ String rolesText(Map<String, Object?> report) => [
   for (final MapEntry(:key, :value) in numberRows(report).entries)
     '| $key | $value |',
   '',
+  report['trial'] == null
+      ? 'No trial.json: every question goes to the first model.\n'
+      : 'Trial: ${report['trial']}\n',
+  '| Model | Questions | Pages | Requests | Seconds | From memory | Not reviewed |'
+      '\n|---|---|---|---|---|---|---|',
+  for (final MapEntry(:key, :value) in (report['models'] as Map).entries)
+    '| $key | ${value['questions']} | ${value['pages']} | ${value['requests']} '
+        '| ${value['seconds']} | ${value['fromMemory']} '
+        '| ${value['notReviewed']} |',
+  '',
   if (report['noPicture'] case final int count when count > 0)
     'Never asked, one picture can\'t answer them: $count questions.\n',
   findingsText(report),
   '',
 ].join('\n');
-
-/// The questions that failed the trial of this model.
-Set<String> untrusted(Map<String, Object?>? trial, String model) => {
-  if (trial != null && trial['model'] == model)
-    for (final MapEntry(:key, :value) in (trial['checks'] as Map).entries)
-      if (value case {'trusted': false}) '$key',
-};
 
 /// The question each pair of the trial is about.
 Map<Object?, String> _planted(List<Shot> pages) => {
@@ -574,84 +686,148 @@ Map<Object?, String> _planted(List<Shot> pages) => {
     if (page['fault'] case final String check) page['pair']: check,
 };
 
-/// trial.json: per check what was found of the planted faults and how often
-/// the good twin was accused.
-Map<String, Object?> trialResult(List<Shot> pages, Asked asked, String model) {
+/// A model's results in trial.json: per question of [open] what was found of
+/// the planted faults, how often the good twin was accused, and on how many of
+/// the good pages of other pairs it was named ("elsewhere").
+Map<String, Object?> trialResult(
+  RoleBook book,
+  List<Shot> pages,
+  Asked asked,
+  Set<String> open,
+) {
   final planted = _planted(pages);
-  final checks = <String, Map<String, int>>{};
-  for (final page in pages) {
-    final check = planted[page['pair']];
-    if (check == null) continue;
-    final count = checks[check] ??= {
+  final applies = {
+    for (final page in pages)
+      page['id']: {for (final (_, check) in questionsFor(book, page)) check.id},
+  };
+  final checks = <String, Object?>{};
+  for (final check in planted.values.toSet().where(open.contains)) {
+    final count = {
       'planted': 0,
       'found': 0,
       'good': 0,
       'falseAlarms': 0,
       'notReviewed': 0,
+      'elsewhere': 0,
+      'elsewhereAsked': 0,
     };
     void up(String name) => count[name] = count[name]! + 1;
-    final findings = asked.findings['${page['id']}'];
-    if (findings == null) {
-      up('notReviewed');
-      continue;
+    for (final page in pages) {
+      final own = planted[page['pair']] == check;
+      if (!own &&
+          (page['fault'] != null || !applies[page['id']]!.contains(check))) {
+        continue;
+      }
+      final findings = asked.findings['${page['id']}'];
+      if (findings == null) {
+        if (own) up('notReviewed');
+        continue;
+      }
+      // Once per page, however often it was named there.
+      final said = findings.any((f) => f['check'] == check);
+      final (all, hit) = !own
+          ? ('elsewhereAsked', 'elsewhere')
+          : page['fault'] == null
+          ? ('good', 'falseAlarms')
+          : ('planted', 'found');
+      up(all);
+      if (said) up(hit);
     }
-    final said = findings.any((f) => f['check'] == check);
-    if (page['fault'] == null) {
-      up('good');
-      if (said) up('falseAlarms');
-    } else {
-      up('planted');
-      if (said) up('found');
-    }
+    checks[check] = {
+      ...count,
+      // Not tried in full: neither trusted nor not.
+      if (asked.stopped == null &&
+          count['notReviewed'] == 0 &&
+          count['planted']! > 0 &&
+          count['good']! > 0)
+        'trusted':
+            count['found'] == count['planted'] &&
+            count['falseAlarms'] == 0 &&
+            count['elsewhere']! <= 1,
+    };
   }
   return {
-    'model': model,
     'finished': asked.stopped == null,
     'stopped': ?asked.stopped,
-    'checks': {
-      for (final MapEntry(key: check, value: count) in checks.entries)
-        check: {
-          ...count,
-          // Not tried in full: neither trusted nor not.
-          if (count['notReviewed'] == 0 &&
-              count['planted']! > 0 &&
-              count['good']! > 0)
-            'trusted':
-                count['found'] == count['planted'] && count['falseAlarms'] == 0,
-        },
-    },
+    'checks': checks,
   };
 }
 
 String trialText(Map<String, Object?> trial) => [
-  '# Trial (${trial['model']})\n',
-  if (trial['stopped'] case final String why)
-    'Not finished: $why. Run the same command again.\n',
-  '| Check | Found | False alarms | Trusted |\n|---|---|---|---|',
-  for (final MapEntry(:key, :value) in (trial['checks'] as Map).entries)
-    '| $key | ${value['found']}/${value['planted']} | '
-        '${value['falseAlarms']}/${value['good']} | '
-        '${switch (value['trusted']) {
-          true => 'yes',
-          false => 'no',
-          _ => 'not tried',
-        }} |',
-  '',
+  for (final MapEntry(key: model, value: result)
+      in (trial['models'] as Map).entries) ...[
+    '# Trial ($model)\n',
+    if (result['stopped'] case final String why)
+      'Not finished: $why. Run the same command again.\n',
+    '| Check | Found | False alarms | Elsewhere | Trusted |'
+        '\n|---|---|---|---|---|',
+    for (final MapEntry(:key, :value) in (result['checks'] as Map).entries)
+      '| $key | ${value['found']}/${value['planted']} '
+          '| ${value['falseAlarms']}/${value['good']} '
+          '| ${value['elsewhere'] ?? '-'}/${value['elsewhereAsked'] ?? '-'} '
+          '| ${switch (value['trusted']) {
+            true => 'yes',
+            false => 'no',
+            _ => 'not tried',
+          }} |',
+    '',
+  ],
 ].join('\n');
 
 Map<String, Object?>? readJson(File file) => file.existsSync()
     ? jsonDecode(file.readAsStringSync()) as Map<String, Object?>
     : null;
 
+/// trial.json: {"models": {name: results}}. A file of one model, as written
+/// before, is read as that.
+Map<String, Object?>? readTrial(File file) {
+  final trial = readJson(file);
+  if (trial == null || trial['models'] != null) return trial;
+  return {
+    'models': {
+      trial['model']: {...trial}..remove('model'),
+    },
+  };
+}
+
+/// The trial.json for a run: in its folder, then in each folder up to 3 levels
+/// above it, there also in a subfolder trial*, the newest first.
+File? findTrial(Directory out) {
+  var folder = out.absolute;
+  for (var level = 0; level <= 3; level++) {
+    final own = File('${folder.path}/trial.json');
+    if (own.existsSync()) return own;
+    if (level > 0) {
+      final found = <File>[];
+      try {
+        for (final sub in folder.listSync().whereType<Directory>()) {
+          final name = sub.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+          final file = File('${sub.path}/trial.json');
+          if (name.startsWith('trial') && file.existsSync()) found.add(file);
+        }
+      } on FileSystemException {
+        // A folder above that may not be listed.
+      }
+      found.sort(
+        (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
+      );
+      if (found.isNotEmpty) return found.first;
+    }
+    folder = folder.parent;
+  }
+  return null;
+}
+
 void _writeJson(File file, Object? value) => file.writeAsStringSync(
   '${const JsonEncoder.withIndent('  ').convert(value)}\n',
 );
 
-/// `roles <out>`: the review of a run's pictures. Null when it has none.
+/// `roles <out>`: the review of a run's pictures by [reviewers], cheapest
+/// first. Null when it has no pictures.
 Future<Map<String, Object?>?> reviewRun(
   Directory out, {
   required RoleBook book,
-  required Reviewer reviewer,
+  required List<Reviewer> reviewers,
   Directory? against,
   int questions = 12,
   void Function(String) log = print,
@@ -661,70 +837,115 @@ Future<Map<String, Object?>?> reviewRun(
   final shots = readShots(File('${folder.path}/shots.jsonl'));
   if (shots.isEmpty) return null;
   final runs = out.absolute.parent;
-  final trial =
-      readJson(File('${out.path}/trial.json')) ??
-      readJson(File('${runs.path}/trial.json'));
-  final without = untrusted(trial, reviewer.name);
-  final asked = await ask(
-    shots: shots,
-    pictures: folder,
-    book: book,
-    reviewer: reviewer,
-    answers: Answers(File('${runs.path}/answers.jsonl')),
-    questions: questions,
-    without: without,
-    log: log,
-  );
+  final file = findTrial(out);
+  final trial = file == null ? null : readTrial(file);
+  final routes = route(book, [for (final r in reviewers) r.name], trial);
+  final answers = Answers(File('${runs.path}/answers.jsonl'));
+  final parts = <Part>[];
+  for (final reviewer in reviewers) {
+    final own = routes[reviewer.name]!;
+    final without = _askable(book).difference(own);
+    final time = Stopwatch()..start();
+    final asked = await ask(
+      shots: shots,
+      pictures: folder,
+      book: book,
+      reviewer: reviewer,
+      answers: answers,
+      questions: questions,
+      without: without,
+      log: log,
+    );
+    final pages = {
+      for (final shot in shots)
+        if (questionsFor(book, shot, without: without).isNotEmpty)
+          '${shot['id']}',
+    };
+    parts.add(Part(reviewer.name, own, asked, pages, time.elapsed.inSeconds));
+  }
   final report = summarize(
     shots: shots,
     book: book,
-    asked: asked,
-    model: reviewer.name,
+    parts: parts,
     seconds: watch.elapsed.inSeconds,
     before: against == null
         ? null
         : readJson(File('${against.path}/roles.json')),
     trial: trial,
-    without: without,
+    trialFile: file?.path,
   );
   _writeJson(File('${out.path}/roles.json'), report);
   File('${out.path}/roles.md').writeAsStringSync(rolesText(report));
   return report;
 }
 
-/// `trial <out>`: the reviewer against the made-up pages of [pages].
+/// `trial <out>`: [reviewers], cheapest first, against the made-up pages of
+/// [pages]. Each is asked what none before it is trusted for, or [all]. The
+/// results of other models in `<out>/trial.json` stay. "finished" of the result:
+/// every model got through what it was asked now.
 Future<Map<String, Object?>> runTrial(
   Directory out, {
   required File pages,
   required RoleBook book,
-  required Reviewer reviewer,
+  required List<Reviewer> reviewers,
   int questions = 12,
+  bool all = false,
   void Function(String) log = print,
 }) async {
-  final all = readShots(pages);
-  final planted = _planted(all);
-  // Only the pairs whose question these roles ask.
-  final shots = [
-    for (final shot in all)
+  final shots = readShots(pages);
+  final planted = _planted(shots);
+  // Only the questions these roles ask.
+  final ids = {
+    for (final shot in shots)
       if (questionsFor(book, shot).any((q) => q.$2.id == planted[shot['pair']]))
-        shot,
-  ];
+        planted[shot['pair']]!,
+  };
   out.createSync(recursive: true);
-  final asked = await ask(
-    shots: shots,
-    pictures: pages.parent,
-    book: book,
-    reviewer: reviewer,
-    answers: Answers(File('${out.path}/answers.jsonl')),
-    questions: questions,
-    byId: true,
-    only: (shot) => planted[shot['pair']],
-    log: log,
-  );
-  final trial = trialResult(shots, asked, reviewer.name);
-  _writeJson(File('${out.path}/trial.json'), trial);
+  final file = File('${out.path}/trial.json');
+  final models = <String, Object?>{
+    ...?readTrial(file)?['models'] as Map<String, Object?>?,
+  };
+  final trial = <String, Object?>{'models': models};
+  final answers = Answers(File('${out.path}/answers.jsonl'));
+  final before = <String>[];
+  var finished = true;
+  for (final reviewer in reviewers) {
+    final open = {
+      for (final id in ids)
+        if (all || !before.any((model) => _trusts(trial, model, id))) id,
+    };
+    before.add(reviewer.name);
+    if (open.isEmpty) continue;
+    final asked = await ask(
+      // Every good page, so that "elsewhere" is measured.
+      shots: [
+        for (final shot in shots)
+          if (shot['fault'] == null || open.contains(shot['fault'])) shot,
+      ],
+      pictures: pages.parent,
+      book: book,
+      reviewer: reviewer,
+      answers: answers,
+      questions: questions,
+      byId: true,
+      without: _askable(book).difference(open),
+      only: (shot) => shot['fault'] as String?,
+      log: log,
+    );
+    if (asked.stopped != null) finished = false;
+    final result = trialResult(book, shots, asked, open);
+    models[reviewer.name] = {
+      ...result,
+      'checks': {
+        ..._checksOf(trial, reviewer.name),
+        ...result['checks']! as Map<String, Object?>,
+      },
+    };
+    _writeJson(file, trial);
+  }
+  _writeJson(file, trial);
   File('${out.path}/trial.md').writeAsStringSync(trialText(trial));
-  return trial;
+  return {...trial, 'finished': finished};
 }
 
 final _day = RegExp(r'^(\d{4}-\d\d-\d\d)(?:-(\d+))?$');
