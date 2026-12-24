@@ -1,0 +1,30 @@
+# The every-button test
+
+It presses every button, holds every button that can be held and types into every field, from inside the test app on a phone. Nothing reads the screen from outside, so a press costs a fraction of a second.
+
+```bash
+python3 tool/every_button.py build
+python3 tool/every_button.py run <adb-serial> <out-dir> --seed <made-up vault> --put-back <normal test app.apk>
+```
+
+| Want | Add |
+|---|---|
+| a short try | `--minutes 10` |
+| known buttons (a tab, Search) on every page again | `--repeats` |
+| only the pages a fix changed | `--pages DevicesPage,VaultsSheet --from <out-dir of a full run>` |
+
+The vault: `test/personas/seed`, or a small one from `tool/persona_audit/make_vault.py <folder> --scale 0.05`.
+
+**What it finds:** errors, a dead app, a field without focus or keyboard, typed text that does not reach the note's file, pages that cannot be opened again. `report.md` in the out-dir also lists every button that was seen and not pressed.
+
+Before the walk it checks results that a press doesn't show: typing into a note that other pages link to (cursor, keyboard, text in the file), Undo, and Search. Sync needs two devices and is not checked here.
+
+**What it does not do:** the camera, file pickers, the browser, other apps and permission questions are answered by the test itself, as cancelled, and the internet is off. When another app comes to the front all the same, the run stops and names it. Speed, memory and the background need the normal app: see `tool/persona_audit/README.md`.
+
+**Safety:** only `org.anthorum.app.profiletest`, installed over itself. The run has its own folder with its own vault list, settings, database and logins, so the test app's other vaults stay as they are, and risky buttons (remove a vault, move it) are pressed too.
+
+**Order and ways:** tabs first, then the other buttons, long presses, fields, and deleting last. A new page is finished while it is open; one more than 12 presses away waits until the end. To open a page again the walk plays its presses back: the shortest way known, then a fresh start, then up to three other ways. A button of the way that is gone is replaced by the same one further left or right, or by the only one that begins the same (a task that says "Overdue" since midnight). A page that stays lost is in the report with the step that failed.
+
+**Left out on purpose:** more than three rows of a list that all open the same kind of page, and a button that did the same on two pages before. Both are listed in the report as "Left out as like the others".
+
+**How it works:** `integration_test/support/button_walk.dart` walks through any Flutter app; `every_button_test.dart` starts ours. The base is Flutter's `integration_test`. We looked at `widget_monkey` (MIT, December 2026): it presses at random until the first crash and needs fake files, so it cannot say that every button was pressed.

@@ -1,0 +1,491 @@
+// The walker of integration_test/every_button_test.dart, on a small app.
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../integration_test/support/button_walk.dart';
+
+class _Small extends WalkApp {
+  _Small(this.pressed);
+
+  final Set<String> pressed;
+
+  @override
+  Future<void> start(WidgetController tester) async {
+    await (tester as WidgetTester).pumpWidget(
+      MaterialApp(key: UniqueKey(), home: _First(pressed)),
+    );
+  }
+
+  @override
+  Future<bool> home(WidgetController tester) async {
+    (tester as WidgetTester)
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .popUntil((route) => route.isFirst);
+    return true;
+  }
+
+  @override
+  List<String> pages(WidgetController tester) => [
+    if (find.byType(_Second).evaluate().isNotEmpty) 'Second' else 'First',
+  ];
+}
+
+class _BrokenCheck extends _Small {
+  _BrokenCheck(super.pressed);
+
+  @override
+  Future<Map<String, String?>> check(ButtonWalk walk) async =>
+      throw StateError('broken check');
+}
+
+class _Things extends _Small {
+  _Things(super.pressed);
+
+  @override
+  bool listsContent(String kind) => true;
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Column(
+            children: [
+              for (final name in 'Ash Elm Fir Oak Yew Box Bay Fig'.split(' '))
+                SizedBox(
+                  width: 120,
+                  child: TextButton(
+                    onPressed: () => pressed.add(name),
+                    child: Text(name),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// A filter that shows as selected changes the page in place.
+class _Filters extends _Small {
+  _Filters(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var chosen = '';
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) => Column(
+              children: [
+                for (final name in ['High', 'Low', 'None'])
+                  ChoiceChip(
+                    label: Text(name),
+                    selected: chosen == name,
+                    onSelected: (_) => setState(() {
+                      pressed.add(name);
+                      chosen = name;
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Each choice folds the row again that showed it.
+class _Folding extends _Small {
+  _Folding(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var open = false;
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) => Column(
+              children: [
+                for (final name in open ? ['a', 'b', 'c'] : ['Unfold'])
+                  TextButton(
+                    onPressed: () => setState(() {
+                      if (open) pressed.add(name);
+                      open = !open;
+                    }),
+                    child: Text(name),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _letters(int i) => String.fromCharCodes([97 + i ~/ 10, 97 + i % 10]);
+
+/// Forty different buttons, a few on screen at once, that each open a dialog.
+class _Wide extends _Small {
+  _Wide(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Builder(
+              builder: (context) => ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (var i = 0; i < 40; i++)
+                    SizedBox(
+                      width: 150,
+                      child: TextButton(
+                        onPressed: () {
+                          pressed.add('n${_letters(i)}');
+                          showDialog<void>(
+                            context: context,
+                            builder: (_) =>
+                                const AlertDialog(content: Text('Card')),
+                          );
+                        },
+                        child: Text('n${_letters(i)}'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A small button in the middle of a row that does something else.
+class _Nested extends _Small {
+  _Nested(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Center(
+              child: SizedBox(
+                width: 300,
+                height: 100,
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  button: true,
+                  label: 'Row',
+                  onTap: () {},
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => pressed.add('row'),
+                    child: Center(
+                      child: TextButton(
+                        onPressed: () => pressed.add('chip'),
+                        child: const Text('Chip'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A row that opens a page and says something else afterwards, as a task does
+/// at midnight; the page has a button that closes it.
+class _Renamed extends _Small {
+  _Renamed(super.pressed);
+
+  var _opened = 0;
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: StatefulBuilder(
+              builder: (context, setState) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () async {
+                      setState(() => _opened++);
+                      await showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          content: const Text('Lamp'),
+                          actions: [
+                            for (final name in ['Lend', 'Sell', 'Keep'])
+                              TextButton(
+                                onPressed: () {
+                                  pressed.add(name);
+                                  Navigator.pop(context);
+                                },
+                                child: Text(name),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Mend the lamp in the hall '
+                      '${_opened == 0 ? 'When Today' : 'When Overdue'}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Settings lie behind a long chain of pages and behind a tab.
+class _Deep extends _Small {
+  _Deep(super.pressed);
+
+  @override
+  List<String> pages(WidgetController tester) => [
+    for (final page in tester.widgetList<_Level>(find.byType(_Level)))
+      'Level${page.depth}',
+  ];
+
+  @override
+  Future<void> start(WidgetController tester) => (tester as WidgetTester)
+      .pumpWidget(MaterialApp(key: UniqueKey(), home: _Level(0, pressed)));
+}
+
+class _Level extends StatelessWidget {
+  const _Level(this.depth, this.pressed);
+
+  final int depth;
+  final Set<String> pressed;
+
+  @override
+  Widget build(BuildContext context) {
+    void open(int depth) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => _Level(depth, pressed)));
+    return Material(
+      child: Column(
+        children: [
+          if (depth < 16)
+            TextButton(
+              onPressed: () => open(depth + 1),
+              child: Text('Further ${_letters(depth)}'),
+            ),
+          if (depth == 0)
+            TextButton(
+              onPressed: () => open(15),
+              child: const Text('Settings\nTab 2 of 2'),
+            ),
+          if (depth == 16)
+            TextButton(
+              onPressed: () => pressed.add('the last'),
+              child: const Text('Switch'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _First extends StatelessWidget {
+  const _First(this.pressed);
+
+  final Set<String> pressed;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        TextButton(
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => _Second(pressed))),
+          child: const Text('Open'),
+        ),
+        TextButton(
+          onPressed: () => pressed.add('tap'),
+          onLongPress: () => pressed.add('long'),
+          child: const Text('Both'),
+        ),
+        const TextButton(onPressed: null, child: Text('Grey')),
+      ],
+    ),
+  );
+}
+
+class _Second extends StatelessWidget {
+  const _Second(this.pressed);
+
+  final Set<String> pressed;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: ListView(
+      children: [
+        TextField(
+          decoration: const InputDecoration(labelText: 'Name'),
+          onChanged: (_) => pressed.add('typed'),
+        ),
+        const SizedBox(height: 2000),
+        TextButton(
+          onPressed: () {
+            pressed.add('far down');
+            throw StateError('broken button');
+          },
+          child: const Text('Far down'),
+        ),
+      ],
+    ),
+  );
+}
+
+void main() {
+  Future<(Map<String, Object?>, Set<String>, List<Map>)> walk(
+    WidgetTester tester, {
+    Set<String> finished = const {},
+    List<List<WalkStep>> starts = const [],
+    WalkApp Function(Set<String>) app = _Small.new,
+  }) async {
+    // Closing the last page asks the system to end the app.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    final semantics = tester.ensureSemantics();
+    final pressed = <String>{};
+    final lines = <Map>[];
+    final report = await ButtonWalk(
+      tester,
+      app(pressed),
+      log: (line) => lines.add(jsonDecode(line) as Map),
+      finished: finished,
+      starts: starts,
+    ).run();
+    semantics.dispose();
+    return (report, pressed, lines);
+  }
+
+  testWidgets('presses, holds, types and scrolls on every page', (
+    tester,
+  ) async {
+    final (report, pressed, lines) = await walk(tester);
+    expect(pressed, {'tap', 'long', 'typed', 'far down'});
+    expect(report['finished'], isTrue);
+    expect(report['missing'], isEmpty);
+    expect(report['pages'], 2);
+    // The broken button is reported with its name, and the walk went on.
+    final error = (report['errors']! as List).single as Map;
+    expect(error['error'], contains('broken button'));
+    expect(error['after'], contains('Far down'));
+    expect(lines.last['event'], 'report');
+  });
+
+  testWidgets('goes on after an earlier run', (tester) async {
+    final (_, _, lines) = await walk(tester);
+    final ids = {
+      for (final line in lines)
+        if (line['event'] == 'done') line['id'] as String,
+    };
+    final (_, pressed, _) = await walk(tester, finished: ids);
+    expect(pressed, isEmpty);
+  });
+
+  testWidgets('opens one page directly', (tester) async {
+    final (_, _, lines) = await walk(tester);
+    final second = lines.lastWhere((line) => line['event'] == 'page');
+    final (_, pressed, _) = await walk(
+      tester,
+      starts: [
+        [
+          for (final step in second['path'] as List)
+            (
+              (step as List)[0] as String,
+              Press.values.byName(step[1] as String),
+            ),
+        ],
+      ],
+    );
+    expect(pressed, {'typed', 'far down'});
+  });
+
+  testWidgets('presses a few of many things in a content list', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Things.new);
+    expect(pressed, hasLength(5));
+    expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('a chosen filter is not another page', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Filters.new);
+    expect(pressed, {'High', 'Low', 'None'});
+    expect(report['pages'], 1);
+    expect(report['replays'], 0);
+  });
+
+  testWidgets('goes on from where it stands, not from the start', (
+    tester,
+  ) async {
+    final (report, pressed, _) = await walk(tester, app: _Folding.new);
+    expect(pressed, {'a', 'b', 'c'});
+    // Only the way out of the unfolded page, not one for each choice.
+    expect(report['replays'], lessThanOrEqualTo(2));
+    expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('a scrolled part is still the same page', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Wide.new);
+    expect(pressed, {for (var i = 0; i < 40; i++) 'n${_letters(i)}'});
+    expect(report['pages'], 2);
+    expect(report['replays'], lessThanOrEqualTo(2));
+  });
+
+  testWidgets('presses a row beside the button in its middle', (tester) async {
+    final (_, pressed, _) = await walk(tester, app: _Nested.new);
+    expect(pressed, {'row', 'chip'});
+  });
+
+  testWidgets('finds a page again when its row says something else', (
+    tester,
+  ) async {
+    final (report, pressed, lines) = await walk(tester, app: _Renamed.new);
+    expect(pressed, {'Lend', 'Sell', 'Keep'});
+    expect(report['missing'], isEmpty);
+    expect(lines.where((line) => line['event'] == 'unreached'), isEmpty);
+  });
+
+  testWidgets('tabs come first and no page is too far away', (tester) async {
+    final (report, pressed, lines) = await walk(tester, app: _Deep.new);
+    expect(pressed, {'the last'});
+    expect(report['pages'], 17);
+    expect(report['missing'], isEmpty);
+    final last = lines.firstWhere(
+      (line) => '${line['kind']}'.startsWith('Level15'),
+    );
+    expect(last['path'], hasLength(1));
+  });
+
+  testWidgets('a broken check does not stop the walk', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _BrokenCheck.new);
+    expect(pressed, {'tap', 'long', 'typed', 'far down'});
+    expect(report['problems'], [contains('broken check')]);
+  });
+}
