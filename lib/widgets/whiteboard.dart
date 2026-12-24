@@ -17,6 +17,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
 import '../anthorum_assets.dart';
+import '../diagnostics/app_log.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
 import '../table/database_controller.dart';
@@ -1102,7 +1103,8 @@ class _WhiteboardState extends State<Whiteboard>
   void moveSelected(Offset delta) =>
       change(moveBoardItems(board, board, selection, delta));
 
-  BoardClip _clip() => BoardClip.of(board, selection.every, titleOf: _cardWords);
+  BoardClip _clip() =>
+      BoardClip.of(board, selection.every, titleOf: _cardWords);
 
   void _addClip(BoardClip clip, Offset by) {
     final (next, ids) = clip.addTo(board, by, newId());
@@ -1248,11 +1250,11 @@ class _WhiteboardState extends State<Whiteboard>
     final floor =
         cs.isNotEmpty &&
             cs.every(
-          (c) =>
-              c.type == 'person' ||
-              c.type == 'point' ||
-              c.extra['role'] == 'year',
-        )
+              (c) =>
+                  c.type == 'person' ||
+                  c.type == 'point' ||
+                  c.extra['role'] == 'year',
+            )
         ? 0.1
         : 0.25;
     final z = math.min(1.0, math.max(floor, fit));
@@ -1466,8 +1468,9 @@ class _WhiteboardState extends State<Whiteboard>
       );
       if (!mounted) return;
       await (widget.onSharePdf ?? exportPdf)(board.title, pdf);
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not print: $e');
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('board-print', error, stack));
+      if (mounted) showSnack(context, 'Could not print the board. Try again.');
     }
   }
 
@@ -1572,10 +1575,7 @@ class _WhiteboardState extends State<Whiteboard>
       board = before;
     }
     change(next);
-    showUndoSnack(context, [
-      'Removed $what',
-      ?stay,
-    ].join(', '), () {
+    showUndoSnack(context, ['Removed $what', ?stay].join(', '), () {
       if (!mounted) return;
       final now = board;
       final cards = {for (final card in now.cards) card.id};
@@ -1720,8 +1720,7 @@ class _WhiteboardState extends State<Whiteboard>
         if (familyTakesNone()) return;
         final result = await FilePicker.pickFiles(type: FileType.image);
         final (pictures, failed) = await readPictureFiles([
-          for (final file in result)
-            (name: file.name, read: file.readAsBytes),
+          for (final file in result) (name: file.name, read: file.readAsBytes),
         ]);
         if (!mounted) return;
         showUnreadPictures(context, failed);
@@ -1864,9 +1863,7 @@ class _WhiteboardState extends State<Whiteboard>
         )
         .firstOrNull;
     if (target == null) return;
-    change(
-      board.addEdge(BoardEdge(id: newId(), from: from.id, to: target.id)),
-    );
+    change(board.addEdge(BoardEdge(id: newId(), from: from.id, to: target.id)));
   }
 
   Widget edgeHitTarget(BoardEdge edge, Rect from, Rect to) {
@@ -2307,19 +2304,19 @@ class _WhiteboardState extends State<Whiteboard>
             ? pictureLook(
                 card,
                 Image.memory(
-                snapshot.data!,
-                fit: BoxFit.cover,
-                cacheWidth: math.max(
-                  1,
-                  ((card.w - 20) * MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-                ),
-                cacheHeight: math.max(
-                  1,
-                  ((card.h - 20) * MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-                ),
-                errorBuilder: (_, _, _) => const Text('missing'),
+                  snapshot.data!,
+                  fit: BoxFit.cover,
+                  cacheWidth: math.max(
+                    1,
+                    ((card.w - 20) * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                  ),
+                  cacheHeight: math.max(
+                    1,
+                    ((card.h - 20) * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                  ),
+                  errorBuilder: (_, _, _) => const Text('missing'),
                 ),
               )
             : snapshot.connectionState == ConnectionState.done
@@ -2622,10 +2619,7 @@ class _WhiteboardState extends State<Whiteboard>
             },
             itemBuilder: (_) => [
               if (phone)
-                const PopupMenuItem(
-                  value: 'Frame',
-                  child: Text('Add a frame'),
-                ),
+                const PopupMenuItem(value: 'Frame', child: Text('Add a frame')),
               if (family == null)
                 PopupMenuItem(
                   value: 'Draw',
@@ -2888,363 +2882,373 @@ class _WhiteboardState extends State<Whiteboard>
               setState(() => marquee = null);
             },
             child: SizedBox(
-            width: 100000,
-            height: 100000,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                if (board.cards.isEmpty && board.strokes.isEmpty && !pen.on)
-                  Positioned(
-                    left:
-                        centre.dx - math.min(size.width - 32, 360) / 2 + origin,
-                    top: centre.dy - 80 + origin,
-                    width: math.min(size.width - 32, 360),
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(kSpace16),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'This whiteboard is empty',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: kSpace4),
-                            const Text('Choose Add to place your first card.'),
-                            TextButton.icon(
-                              onPressed: () => add('Text'),
-                              icon: const Icon(Icons.add),
-                              label: const Text('Add text card'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                for (final frame in displayBoard.frames)
-                  Positioned(
-                    left: frame.x.toDouble() + origin,
-                    top: frame.y.toDouble() + origin,
-                    width: frame.w.toDouble(),
-                    height: frame.h.toDouble(),
-                    child: BoardFrameView(
-                      frame: frame,
-                      selected: selection.frames.contains(frame.id),
-                      board: () => board,
-                      change: change,
-                      rename: (title) =>
-                          prompt('Frame title', initial: title),
-                      scale: () => transform.value.getMaxScaleOnAxis(),
-                      onDragStart: () {
-                        _startDrag();
-                        dragPosition = Offset(
-                          frame.x.toDouble(),
-                          frame.y.toDouble(),
-                        );
-                        frameCardIds = frameMembers(board, frame);
-                        frameStrokeIds = frameStrokes(board, frame);
-                      },
-                      onDragUpdate: (delta) {
-                        if (_dragFrom == null) return;
-                        dragPosition += delta;
-                        setState(
-                          () => board = moveFrameStrokes(
-                            board.moveFrame(
-                              frame.id,
-                              dragPosition.dx,
-                              dragPosition.dy,
-                              cardIds: frameCardIds,
-                            ),
-                            _dragFrom!,
-                            frame.id,
-                            frameStrokeIds,
-                          ),
-                        );
-                        scheduleSave();
-                      },
-                      onDragEnd: _endDrag,
-                      onResizeStart: _startDrag,
-                      onResize: (w, h) {
-                        setState(
-                          () => board = editFrame(board, frame.id, w: w, h: h),
-                        );
-                        scheduleSave();
-                      },
-                      onResizeEnd: _endDrag,
-                    ),
-                  ),
-                if (years != null)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        key: const Key('family-year-lines'),
-                        painter: FamilyYearLines(
-                          years,
-                          transform.value.getMaxScaleOnAxis(),
-                          view,
+              width: 100000,
+              height: 100000,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (board.cards.isEmpty && board.strokes.isEmpty && !pen.on)
+                    Positioned(
+                      left:
+                          centre.dx -
+                          math.min(size.width - 32, 360) / 2 +
                           origin,
-                          Theme.of(context).colorScheme.outlineVariant,
+                      top: centre.dy - 80 + origin,
+                      width: math.min(size.width - 32, 360),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(kSpace16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'This whiteboard is empty',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: kSpace4),
+                              const Text(
+                                'Choose Add to place your first card.',
+                              ),
+                              TextButton.icon(
+                                onPressed: () => add('Text'),
+                                icon: const Icon(Icons.add),
+                                label: const Text('Add text card'),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _EdgePainter(
-                        visibleEdges,
-                        rects,
-                        selection.edge,
-                        Theme.of(context).colorScheme,
-                        Theme.of(context).textTheme.bodySmall,
-                        {
-                          for (final c in displayBoard.cards)
-                            c.id: ?cardShape(c),
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-                for (final edge in visibleEdges)
-                  if (rects[edge.from] case final from?)
-                    if (rects[edge.to] case final to?)
-                      edgeHitTarget(edge, from, to),
-                // Connector corners ('point' cards) draw nothing.
-                for (final card in visible.where(
-                  (c) => c.type != 'point' && c.extra['role'] != 'year',
-                ))
-                  Positioned(
-                    left: card.x.toDouble() + origin,
-                    top: card.y.toDouble() + origin,
-                    width: card.w.toDouble(),
-                    height: card.h.toDouble(),
-                    child: Semantics(
-                      label: isPicture(card)
-                          ? 'Picture ${cardTitle(card.id, unnamed: '')}'.trim()
-                          : '${card.type} card ${cardTitle(card.id)}',
-                      selected: selection.contains(card.id),
-                      child: GestureDetector(
-                        key: ValueKey('board-card-${card.id}'),
-                        behavior: HitTestBehavior.opaque,
-                        onTapDown: (d) => _cardDown = d.globalPosition,
-                        onTapCancel: () => _cardDown = null,
-                        onTap: () => _tapOnCard(card.id),
-                        onLongPressStart:
-                            family != null && card.type == 'person'
-                            ? (d) => familyMenu(card.id, d.globalPosition)
-                            : (_) => setState(() {
-                                if (!selection.contains(card.id)) {
-                                  selection.only(card.id, board);
-                                }
-                                selection.bar = true;
-                              }),
-                        onPanStart: (_) {
-                          dragPosition = Offset.zero;
+                  for (final frame in displayBoard.frames)
+                    Positioned(
+                      left: frame.x.toDouble() + origin,
+                      top: frame.y.toDouble() + origin,
+                      width: frame.w.toDouble(),
+                      height: frame.h.toDouble(),
+                      child: BoardFrameView(
+                        frame: frame,
+                        selected: selection.frames.contains(frame.id),
+                        board: () => board,
+                        change: change,
+                        rename: (title) =>
+                            prompt('Frame title', initial: title),
+                        scale: () => transform.value.getMaxScaleOnAxis(),
+                        onDragStart: () {
                           _startDrag();
-                          setState(() {
-                            if (!selection.contains(card.id)) {
-                              selection.more || _adding
-                                  ? selection.toggle(card.id, board)
-                                  : selection.only(card.id, board);
-                            }
-                          });
+                          dragPosition = Offset(
+                            frame.x.toDouble(),
+                            frame.y.toDouble(),
+                          );
+                          frameCardIds = frameMembers(board, frame);
+                          frameStrokeIds = frameStrokes(board, frame);
                         },
-                        onPanUpdate: (d) {
+                        onDragUpdate: (delta) {
                           if (_dragFrom == null) return;
-                          final scale = transform.value.getMaxScaleOnAxis();
-                          dragPosition += d.delta / scale;
+                          dragPosition += delta;
                           setState(
-                            () => board = moveBoardItems(
-                              board,
+                            () => board = moveFrameStrokes(
+                              board.moveFrame(
+                                frame.id,
+                                dragPosition.dx,
+                                dragPosition.dy,
+                                cardIds: frameCardIds,
+                              ),
                               _dragFrom!,
-                              selection,
-                              dragPosition,
+                              frame.id,
+                              frameStrokeIds,
                             ),
                           );
                           scheduleSave();
                         },
-                        onPanEnd: (_) => _endDrag(),
-                        child: Opacity(
-                          // Faded by a family tree filter or path (FV.2).
-                          opacity: card.extra['faded'] == true ? 0.3 : 1,
-                          child: _bracketed(
-                            card,
-                            Card(
-                              // Words beside a bar in a plan have no box.
-                              elevation: isPlainText(card) ? kElevation0 : null,
-                              margin: isPlainText(card)
-                                  ? EdgeInsets.zero
-                                  : null,
-                              color: selection.contains(card.id)
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.secondaryContainer
-                                  : cardTint(context, card),
-                              shape: selection.contains(card.id)
-                                  ? selectedCardOutline(context, card)
-                                  : card.extra['focus'] == true
-                                  ? familyFocusOutline(context)
-                                  : cardOutline(context, card),
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: Padding(
-                                      // A record fills its card edge to edge, like the print.
-                                      padding: isBoardShape(card)
-                                          ? boardShapePadding(card)
-                                          : card.type == 'record'
-                                          ? EdgeInsets.zero
-                                          : card.type == 'person'
-                                          // Two lines of name and one below fit.
-                                          ? const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: kSpace8,
-                                            )
-                                          : switch (cardShape(card)) {
-                                              // A diamond's label sits in its middle half.
-                                              'diamond' => EdgeInsets.symmetric(
-                                                horizontal: card.w * 0.25,
-                                                vertical: card.h * 0.25,
-                                              ),
-                                              'stadium' ||
-                                              'circle' => EdgeInsets.symmetric(
-                                                horizontal: card.h * 0.25,
-                                                vertical: math.min(
-                                                  6,
-                                                  textMargin(card),
+                        onDragEnd: _endDrag,
+                        onResizeStart: _startDrag,
+                        onResize: (w, h) {
+                          setState(
+                            () =>
+                                board = editFrame(board, frame.id, w: w, h: h),
+                          );
+                          scheduleSave();
+                        },
+                        onResizeEnd: _endDrag,
+                      ),
+                    ),
+                  if (years != null)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          key: const Key('family-year-lines'),
+                          painter: FamilyYearLines(
+                            years,
+                            transform.value.getMaxScaleOnAxis(),
+                            view,
+                            origin,
+                            Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _EdgePainter(
+                          visibleEdges,
+                          rects,
+                          selection.edge,
+                          Theme.of(context).colorScheme,
+                          Theme.of(context).textTheme.bodySmall,
+                          {
+                            for (final c in displayBoard.cards)
+                              c.id: ?cardShape(c),
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final edge in visibleEdges)
+                    if (rects[edge.from] case final from?)
+                      if (rects[edge.to] case final to?)
+                        edgeHitTarget(edge, from, to),
+                  // Connector corners ('point' cards) draw nothing.
+                  for (final card in visible.where(
+                    (c) => c.type != 'point' && c.extra['role'] != 'year',
+                  ))
+                    Positioned(
+                      left: card.x.toDouble() + origin,
+                      top: card.y.toDouble() + origin,
+                      width: card.w.toDouble(),
+                      height: card.h.toDouble(),
+                      child: Semantics(
+                        label: isPicture(card)
+                            ? 'Picture ${cardTitle(card.id, unnamed: '')}'
+                                  .trim()
+                            : '${card.type} card ${cardTitle(card.id)}',
+                        selected: selection.contains(card.id),
+                        child: GestureDetector(
+                          key: ValueKey('board-card-${card.id}'),
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (d) => _cardDown = d.globalPosition,
+                          onTapCancel: () => _cardDown = null,
+                          onTap: () => _tapOnCard(card.id),
+                          onLongPressStart:
+                              family != null && card.type == 'person'
+                              ? (d) => familyMenu(card.id, d.globalPosition)
+                              : (_) => setState(() {
+                                  if (!selection.contains(card.id)) {
+                                    selection.only(card.id, board);
+                                  }
+                                  selection.bar = true;
+                                }),
+                          onPanStart: (_) {
+                            dragPosition = Offset.zero;
+                            _startDrag();
+                            setState(() {
+                              if (!selection.contains(card.id)) {
+                                selection.more || _adding
+                                    ? selection.toggle(card.id, board)
+                                    : selection.only(card.id, board);
+                              }
+                            });
+                          },
+                          onPanUpdate: (d) {
+                            if (_dragFrom == null) return;
+                            final scale = transform.value.getMaxScaleOnAxis();
+                            dragPosition += d.delta / scale;
+                            setState(
+                              () => board = moveBoardItems(
+                                board,
+                                _dragFrom!,
+                                selection,
+                                dragPosition,
+                              ),
+                            );
+                            scheduleSave();
+                          },
+                          onPanEnd: (_) => _endDrag(),
+                          child: Opacity(
+                            // Faded by a family tree filter or path (FV.2).
+                            opacity: card.extra['faded'] == true ? 0.3 : 1,
+                            child: _bracketed(
+                              card,
+                              Card(
+                                // Words beside a bar in a plan have no box.
+                                elevation: isPlainText(card)
+                                    ? kElevation0
+                                    : null,
+                                margin: isPlainText(card)
+                                    ? EdgeInsets.zero
+                                    : null,
+                                color: selection.contains(card.id)
+                                    ? Theme.of(
+                                        context,
+                                      ).colorScheme.secondaryContainer
+                                    : cardTint(context, card),
+                                shape: selection.contains(card.id)
+                                    ? selectedCardOutline(context, card)
+                                    : card.extra['focus'] == true
+                                    ? familyFocusOutline(context)
+                                    : cardOutline(context, card),
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: Padding(
+                                        // A record fills its card edge to edge, like the print.
+                                        padding: isBoardShape(card)
+                                            ? boardShapePadding(card)
+                                            : card.type == 'record'
+                                            ? EdgeInsets.zero
+                                            : card.type == 'person'
+                                            // Two lines of name and one below fit.
+                                            ? const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                                vertical: kSpace8,
+                                              )
+                                            : switch (cardShape(card)) {
+                                                // A diamond's label sits in its middle half.
+                                                'diamond' =>
+                                                  EdgeInsets.symmetric(
+                                                    horizontal: card.w * 0.25,
+                                                    vertical: card.h * 0.25,
+                                                  ),
+                                                'stadium' || 'circle' =>
+                                                  EdgeInsets.symmetric(
+                                                    horizontal: card.h * 0.25,
+                                                    vertical: math.min(
+                                                      6,
+                                                      textMargin(card),
+                                                    ),
+                                                  ),
+                                                _ => EdgeInsets.symmetric(
+                                                  horizontal: isPlainText(card)
+                                                      ? 0
+                                                      : 10,
+                                                  vertical: textMargin(card),
                                                 ),
-                                              ),
-                                              _ => EdgeInsets.symmetric(
-                                                horizontal: isPlainText(card)
-                                                    ? 0
-                                                    : 10,
-                                                vertical: textMargin(card),
-                                              ),
+                                              },
+                                        child: ClipRect(
+                                          child: cardShape(card) == null
+                                              ? content(card)
+                                              : Center(child: content(card)),
+                                        ),
+                                      ),
+                                    ),
+                                    if (connecting)
+                                      Positioned(
+                                        right: 0,
+                                        top: 4,
+                                        child: Semantics(
+                                          label:
+                                              'Connect ${cardTitle(card.id)}',
+                                          child: GestureDetector(
+                                            key: ValueKey('connect-${card.id}'),
+                                            onPanEnd: (d) => finishEdge(
+                                              card,
+                                              d.globalPosition,
+                                            ),
+                                            child: const Icon(
+                                              Icons.radio_button_checked,
+                                              size: 28,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    // On a small card the handle would cover the
+                                    // text, so it waits until the card is chosen.
+                                    if (card.locked)
+                                      Positioned(
+                                        right: kSpace4,
+                                        bottom: kSpace4,
+                                        child: Icon(
+                                          Icons.lock_outline,
+                                          key: ValueKey('lock-${card.id}'),
+                                          size: kIconInline,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                          semanticLabel: 'Locked',
+                                        ),
+                                      ),
+                                    // A diamond leaves its corners empty: its
+                                    // handle shows with its box, when chosen.
+                                    if (!card.locked &&
+                                        (selection.contains(card.id) ||
+                                            (math.min(card.w, card.h) >= 50 &&
+                                                !(isBoardShape(card) &&
+                                                    cardShape(card) ==
+                                                        'diamond'))))
+                                      Positioned(
+                                        right: 0,
+                                        bottom: 0,
+                                        child: Semantics(
+                                          label: 'Resize ${cardTitle(card.id)}',
+                                          child: GestureDetector(
+                                            key: ValueKey('resize-${card.id}'),
+                                            onPanStart: (_) => _startDrag(),
+                                            onPanEnd: (_) => _endDrag(),
+                                            onPanUpdate: (d) {
+                                              final scale = transform.value
+                                                  .getMaxScaleOnAxis();
+                                              setState(
+                                                () => board = board.resizeCard(
+                                                  card.id,
+                                                  (card.w + d.delta.dx / scale)
+                                                      .clamp(80, 2000),
+                                                  (card.h + d.delta.dy / scale)
+                                                      .clamp(50, 2000),
+                                                ),
+                                              );
+                                              scheduleSave();
                                             },
-                                      child: ClipRect(
-                                        child: cardShape(card) == null
-                                            ? content(card)
-                                            : Center(child: content(card)),
-                                      ),
-                                    ),
-                                  ),
-                                  if (connecting)
-                                    Positioned(
-                                      right: 0,
-                                      top: 4,
-                                      child: Semantics(
-                                        label: 'Connect ${cardTitle(card.id)}',
-                                        child: GestureDetector(
-                                          key: ValueKey('connect-${card.id}'),
-                                          onPanEnd: (d) => finishEdge(
-                                            card,
-                                            d.globalPosition,
-                                          ),
-                                          child: const Icon(
-                                            Icons.radio_button_checked,
-                                            size: 28,
+                                            child: const Icon(
+                                              Icons.drag_handle,
+                                              size: kIconSmall,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  // On a small card the handle would cover the
-                                  // text, so it waits until the card is chosen.
-                                  if (card.locked)
-                                    Positioned(
-                                      right: kSpace4,
-                                      bottom: kSpace4,
-                                      child: Icon(
-                                        Icons.lock_outline,
-                                        key: ValueKey('lock-${card.id}'),
-                                        size: kIconInline,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
-                                        semanticLabel: 'Locked',
-                                      ),
-                                    ),
-                                  // A diamond leaves its corners empty: its
-                                  // handle shows with its box, when chosen.
-                                  if (!card.locked &&
-                                      (selection.contains(card.id) ||
-                                          (math.min(card.w, card.h) >= 50 &&
-                                              !(isBoardShape(card) &&
-                                                  cardShape(card) ==
-                                                      'diamond'))))
-                                    Positioned(
-                                      right: 0,
-                                      bottom: 0,
-                                      child: Semantics(
-                                        label: 'Resize ${cardTitle(card.id)}',
-                                        child: GestureDetector(
-                                          key: ValueKey('resize-${card.id}'),
-                                          onPanStart: (_) => _startDrag(),
-                                          onPanEnd: (_) => _endDrag(),
-                                          onPanUpdate: (d) {
-                                            final scale = transform.value
-                                                .getMaxScaleOnAxis();
-                                            setState(
-                                              () => board = board.resizeCard(
-                                                card.id,
-                                                (card.w + d.delta.dx / scale)
-                                                    .clamp(80, 2000),
-                                                (card.h + d.delta.dy / scale)
-                                                    .clamp(50, 2000),
-                                              ),
-                                            );
-                                            scheduleSave();
-                                          },
-                                          child: const Icon(
-                                            Icons.drag_handle,
-                                            size: kIconSmall,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                for (final MapEntry(key: group, value: box)
-                    in selectedGroupBoxes(displayBoard, selection).entries)
-                  Positioned.fromRect(
-                    rect: box.shift(const Offset(origin, origin)).inflate(8),
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        key: ValueKey('board-group-$group'),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.primary,
+                  for (final MapEntry(key: group, value: box)
+                      in selectedGroupBoxes(displayBoard, selection).entries)
+                    Positioned.fromRect(
+                      rect: box.shift(const Offset(origin, origin)).inflate(8),
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          key: ValueKey('board-group-$group'),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            borderRadius: BorderRadius.circular(kRadiusMedium),
                           ),
-                          borderRadius: BorderRadius.circular(kRadiusMedium),
                         ),
                       ),
                     ),
-                  ),
-                if (marquee case final box?)
-                  Positioned.fromRect(
-                    rect: box.rect.shift(const Offset(origin, origin)),
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        key: const Key('board-marquee'),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.primary,
+                  if (marquee case final box?)
+                    Positioned.fromRect(
+                      rect: box.rect.shift(const Offset(origin, origin)),
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          key: const Key('board-marquee'),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: 0.12),
                           ),
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.12),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
           ),
         );
         return Stack(
@@ -3282,7 +3286,7 @@ class _WhiteboardState extends State<Whiteboard>
                     );
                   },
                   child: viewer,
-                  ),
+                ),
               ),
             ),
             // The years stay on screen (on paper they are on the board).

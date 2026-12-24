@@ -21,7 +21,10 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(
 }) {
   return ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: content ?? Text(message),
+      // A message taller than the screen would show off it, unseen.
+      content:
+          content ??
+          Text(message, maxLines: 10, overflow: TextOverflow.ellipsis),
       action: action,
       duration: duration ?? const Duration(milliseconds: 4000),
       persist: persist,
