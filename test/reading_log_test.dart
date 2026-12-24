@@ -3,6 +3,14 @@ import 'package:anthorum_core/models.dart';
 import 'package:anthorum/reading_log.dart';
 
 void main() {
+  test('an import of highlights is logged once a day per book', () {
+    final line = readingLogLine('Tides', verb: 'Highlights');
+    expect(line, '- Highlights: Tides');
+    final once = applyReadingLog('Day', 'Tides', line, rated: false);
+    expect(once, 'Day\n\n== Reading\n- Highlights: Tides\n');
+    expect(applyReadingLog(once, 'Tides', line, rated: false), once);
+  });
+
   group('firstSeenArticles', () {
     NoteRef article(
       String id,

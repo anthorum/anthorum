@@ -199,6 +199,15 @@ import 'widgets/repo_map_view.dart';
 import 'repo_map_follow.dart';
 import 'github/github_client.dart' show GitHubClient;
 import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        HighlightedBook,
+        addHighlights,
+        bookPage,
+        highlightsSeenPath,
+        parseHighlights,
+        readHighlightsSeen,
+        writeHighlightsSeen;
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
@@ -380,6 +389,7 @@ part 'app_mobile/enrich_flow.dart';
 part 'app_mobile/incoming_flow.dart';
 part 'app_mobile/article_links_flow.dart';
 part 'app_mobile/audio_flow.dart';
+part 'app_mobile/highlights_flow.dart';
 part 'app_mobile/markdown_import_flow.dart';
 part 'app_mobile/module_flow.dart';
 part 'app_mobile/vault_import_flow.dart';

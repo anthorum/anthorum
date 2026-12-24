@@ -385,6 +385,13 @@ final List<Feature> features = [
     noMcp: _missing,
   ),
   _feature(
+    'book highlights',
+    files: ['highlights_import.dart'],
+    maps: ['extensions'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
     'contact import',
     files: ['import_contacts.dart'],
     cli: 'import-contacts',

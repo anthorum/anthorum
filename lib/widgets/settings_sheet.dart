@@ -47,6 +47,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onInstallModule,
     this.onUpdateModule,
     this.onInstallPack,
+    this.onImportHighlights,
     this.onProblems,
     this.onRebuildIndex,
     this.onRelinkVault,
@@ -135,6 +136,9 @@ class SettingsSheet extends StatefulWidget {
 
   /// Installs a registry pack from `owner/repo` (Extensions > Browse).
   final Future<void> Function(RegistryEntry entry)? onInstallPack;
+
+  /// Reads a file of book highlights (Extensions > Book highlights).
+  final Future<void> Function()? onImportHighlights;
 
   final VoidCallback? onProblems;
 

@@ -58,6 +58,7 @@ export 'src/cluster_step.dart';
 export 'src/graph.dart';
 export 'src/heal_actions.dart';
 export 'src/helper_name.dart';
+export 'src/highlights_import.dart';
 export 'src/heal_apply.dart';
 export 'src/heal_detect.dart';
 export 'src/problem_codes.dart';

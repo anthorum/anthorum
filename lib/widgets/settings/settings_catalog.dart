@@ -131,6 +131,14 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     extension: 'dev',
   ),
   SettingsSearchEntry(
+    title: 'Book highlights',
+    keywords: 'kindle clippings koreader readwise import books quotes',
+    path: 'Extensions › Book highlights',
+    routeName: '$kSettingsRoute/page',
+    builder: _highlights,
+    extension: 'highlights',
+  ),
+  SettingsSearchEntry(
     title: 'Servers',
     keywords: 'connections worker status ai',
     path: 'AI › Servers',
@@ -188,11 +196,13 @@ Widget _extensions(
   workspace: s.workspace,
   onUpdateModule: s.onUpdateModule,
   onInstallPack: s.onInstallPack,
+  onImportHighlights: s.onImportHighlights,
 );
 Widget _extensionPage(SettingsSheet s, String id) => ExtensionsPage(
   workspace: s.workspace,
   onUpdateModule: s.onUpdateModule,
   onInstallPack: s.onInstallPack,
+  onImportHighlights: s.onImportHighlights,
   only: id,
 );
 Widget _olt(
@@ -200,6 +210,11 @@ Widget _olt(
   ValueChanged<String>? onPaperChanged,
   ValueChanged<ThemeMode>? onThemeChanged,
 }) => _extensionPage(s, 'olt');
+Widget _highlights(
+  SettingsSheet s, {
+  ValueChanged<String>? onPaperChanged,
+  ValueChanged<ThemeMode>? onThemeChanged,
+}) => _extensionPage(s, 'highlights');
 Widget _news(
   SettingsSheet s, {
   ValueChanged<String>? onPaperChanged,

@@ -979,6 +979,84 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Book highlights: a Kindle file becomes a page per book', (
+    tester,
+  ) async {
+    String clipping(String text, String place) =>
+        '\ufeffTides (Velmar, Ona)\r\n- Your Highlight on page 1 | '
+        'location $place | Added on Monday, June 3, 2024 10:11:12 PM\r\n\r\n'
+        '$text\r\n==========\r\n';
+    final original = FilePickerPlatform.instance;
+    final file = _Clippings(clipping('The lamp was lit.', '10-12'));
+    FilePickerPlatform.instance = _PicturePicker(file);
+    addTearDown(() => FilePickerPlatform.instance = original);
+    final home = await _mountToday(tester, const Size(400, 1400));
+    final storage = home.workspace.vault.storage as _GatedStorage;
+    await home.workspace.setExtensionEnabled('highlights', true);
+    await tester.pumpAndSettle();
+
+    Future<void> import() async {
+      await tester.tap(mainPlace('More'));
+      await tester.pumpAndSettle();
+      for (final row in ['Settings', 'Extensions', 'Book highlights']) {
+        await tester.ensureVisible(find.text(row).last);
+        await tester.tap(find.text(row).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find.byKey(const ValueKey('extensions-highlights-import')),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> confirm() async {
+      await tester.tap(find.byKey(const ValueKey('highlights-import-confirm')));
+      await tester.pumpAndSettle();
+    }
+
+    await import();
+    expect(find.text('Import 1 highlight?'), findsOneWidget);
+    expect(find.text('From 1 book, 1 new page in Notes.'), findsOneWidget);
+    // Nothing is written before the answer.
+    expect(storage._files.keys, isNot(contains('notes/Tides.typ')));
+    await confirm();
+    var page = await storage.readText('notes/Tides.typ');
+    expect(page, contains('kind: "book"'));
+    expect(page, contains('[The lamp was lit.]'));
+    final today = [
+      for (final path in storage._files.keys)
+        if (path.startsWith('daily/')) await storage.readText(path),
+    ].join();
+    expect(
+      '$today${home.sourceController.text}',
+      contains('- Highlights: Tides'),
+    );
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await import();
+    expect(find.textContaining('Nothing new'), findsOneWidget);
+    expect(await storage.readText('notes/Tides.typ'), page);
+
+    file.text += clipping('It began with fog.', '20-21');
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await import();
+    expect(find.text('From 1 book, added to their pages.'), findsOneWidget);
+    await confirm();
+    page = await storage.readText('notes/Tides.typ');
+    expect('[The lamp was lit.]'.allMatches(page), hasLength(1));
+    expect(page, contains('[It began with fog.]'));
+
+    file.text = 'Just a text file';
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await import();
+    expect(
+      find.text('No highlights found in My Clippings.txt'),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Boards creates a whiteboard and keeps GitHub and Notes', (
     tester,
   ) async {
@@ -2350,6 +2428,9 @@ class _GatedStorage extends VaultStorage {
 }
 
 final class _PicturePicker extends FilePickerPlatform {
+  _PicturePicker([this.file]);
+
+  final PlatformFile? file;
   final picture = _Picture();
   FileType? requested;
 
@@ -2368,7 +2449,7 @@ final class _PicturePicker extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     requested = type;
-    return [picture];
+    return [file ?? picture];
   }
 }
 
@@ -2390,4 +2471,24 @@ final class _Picture extends PlatformFile {
   Future<Uint8List> readAsBytes() async => bytes;
   @override
   Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+}
+
+final class _Clippings extends PlatformFile {
+  _Clippings(this.text);
+  String text;
+  Uint8List get _bytes => utf8.encode(text);
+  @override
+  String get name => 'My Clippings.txt';
+  @override
+  Uri get uri => Uri.parse('content://documents/clippings');
+  @override
+  XFile get xFile => XFile.fromData(_bytes, name: name);
+  @override
+  int lengthSync() => _bytes.length;
+  @override
+  Future<int> length() async => _bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => _bytes;
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(_bytes);
 }

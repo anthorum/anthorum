@@ -14,6 +14,7 @@ const optionalBuiltInExtensions = {
   'news': 'News desk',
   'family': 'Family tree',
   'research': 'Research',
+  'highlights': 'Book highlights',
   'ai': 'AI helpers',
   'dev': 'Developer',
 };
@@ -25,6 +26,7 @@ const builtInExtensionSummaries = {
   'news': 'Decide a news bot\'s drafts and channels',
   'family': 'Family tree views on people',
   'research': 'Papers, citations, articles, PDF builds',
+  'highlights': 'Marked passages from Kindle and others',
   'ai': 'Fill info, suggestions, transcription, OCR',
   'dev': 'GitHub sources, repo maps, agent memory',
 };
