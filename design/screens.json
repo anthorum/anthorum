@@ -1492,7 +1492,7 @@
     }
   },
   "baseline": {
-    "covered": 188,
+    "covered": 194,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1567,7 +1567,7 @@
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "7b297c649ef1d4e1962c18e4f0c7c3bd4a6b5b9d298cd44afeb3864ff0917029",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
-      "settings_extensions": "88d3b53e45fa72de3008ab039b1b70116325eef186f98e3fbe63800db44b0f08",
+      "settings_extensions": "e78d4a926c7dc22480117773a7e6be6be1ee5f2824a1bb936ed9f75e75b40a7b",
       "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
       "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
@@ -1598,7 +1598,7 @@
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
       "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
-      "extensions_browse": "399fb93efbbe4265cae0c78eaded857c0c5293137d0215f5a9fe667346db94d7",
+      "extensions_browse": "d232ba5568e80cb8e2e85ca6d7e5b3752331ec4f81e91f549c4d65b8c8483722",
       "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
