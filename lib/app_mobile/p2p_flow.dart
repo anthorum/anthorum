@@ -264,6 +264,11 @@ extension _P2pFlow on _HomeScreenState {
             if (!await opened.storage.exists(path)) {
               return '$name is no longer here.';
             }
+            // Only pages open in the editor.
+            if (!path.toLowerCase().endsWith('.typ')) {
+              await _openAttachment(path, asPaper: false);
+              return null;
+            }
             if (!pageContext.mounted) return null;
             Navigator.of(pageContext).popUntil((route) => route.isFirst);
             await _openPath(path);

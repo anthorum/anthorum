@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../p2p/sync_history.dart';
 import '../../table/content_list.dart';
 import '../../table/filter_ops.dart';
+import '../app_icons.dart';
 import '../date_format.dart';
 import '../ds/app_tile.dart';
 import '../snack.dart';
@@ -32,6 +33,14 @@ String syncChangeLabel(SyncChange change) => switch (change.kind) {
   SyncChangeKind.deleted => change.incoming ? 'Deleted here' : 'Deleted there',
   SyncChangeKind.renamed => 'Renamed',
   SyncChangeKind.conflict => 'Conflict',
+};
+
+IconData _changeIcon(SyncChange change) => switch (change.kind) {
+  SyncChangeKind.changed =>
+    change.incoming ? Icons.arrow_downward : Icons.arrow_upward,
+  SyncChangeKind.deleted => AppIcons.delete,
+  SyncChangeKind.renamed => Icons.drive_file_rename_outline,
+  SyncChangeKind.conflict => Icons.call_split,
 };
 
 /// The files sync exchanged in every vault, newest first.
@@ -187,7 +196,7 @@ class _SyncChangesPageState extends State<SyncChangesPage> {
       chipFields: const ['device', 'what'],
       prefs: _startPrefs(),
       cardOf: (context, entry) => AppTile(
-        icon: Icons.history,
+        icon: _changeIcon(entry.change),
         title: _name(entry),
         subtitle: [
           syncChangeLabel(entry.change),
