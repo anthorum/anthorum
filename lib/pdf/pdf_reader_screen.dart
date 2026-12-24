@@ -15,6 +15,7 @@ import 'pdf_text_view.dart';
 import '../widgets/banner.dart';
 import '../widgets/snack.dart';
 import '../widgets/constants.dart';
+import '../widgets/ds/app_empty_state.dart';
 import '../widgets/ds/page_header.dart' show BarTitle;
 
 /// The vault owns the database; leaving the reader never closes it.
@@ -873,6 +874,17 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                         // material_ui's MaterialApp it finds no localizations
                         // and paints a grey error box over the whole viewer.
                         buildContextMenu: _buildContextMenu,
+                        // Its own error page is a developer's stack trace.
+                        errorBannerBuilder: (context, error, _, _) => ColoredBox(
+                          color: Theme.of(context).colorScheme.surface,
+                          child: AppEmptyState.error(
+                            title: 'This PDF can\'t be opened',
+                            hint:
+                                'The file may be damaged or not complete. Get '
+                                'it again where it came from.',
+                            details: '$error',
+                          ),
+                        ),
                         textSelectionParams: PdfTextSelectionParams(
                           onTextSelectionChange: (selection) {
                             if (mounted) {
