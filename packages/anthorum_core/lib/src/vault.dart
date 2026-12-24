@@ -150,6 +150,45 @@ Future<VaultStorageInspection> inspectVaultStorage(VaultStorage storage) async {
   );
 }
 
+/// Writes the marker again when a vault lost it (a copy without hidden
+/// folders) or it is no longer readable (cut or zeroed by a power loss). The
+/// app's helper in `_system/` shows that it was a vault. The notes were whole,
+/// yet the app opened a new empty vault beside them. A marker that names
+/// another version is left alone. Returns whether it wrote one.
+Future<bool> _repairVaultMarker(
+  VaultStorage storage,
+  VaultStorageKind kind,
+  bool createIfMissing,
+) async {
+  const marker = AnthorumVaultPaths.settings;
+  if (kind == VaultStorageKind.nonVault) {
+    if (!createIfMissing) return false;
+  } else if (kind == VaultStorageKind.incompatibleVault) {
+    try {
+      jsonDecode(await storage.readText(marker));
+      return false;
+    } on FormatException {
+      // Unreadable: repaired below.
+    }
+  } else {
+    return false;
+  }
+  if (!await storage.exists(AnthorumVaultPaths.helper) &&
+      !await storage.exists(AnthorumVaultPaths.newHelper)) {
+    return false;
+  }
+  if (kind == VaultStorageKind.incompatibleVault) {
+    await storage.writeBytes(
+      '$vaultStateDir/settings.damaged.json',
+      await storage.readBytes(marker),
+    );
+  }
+  await storage.writeText(marker, _newMarker);
+  return true;
+}
+
+final _newMarker = jsonEncode({'name': 'Anthorum', 'version': 5});
+
 const legacyManagedTheme = '''// tylog-theme-version: 1
 #let document(body) = {
   set page(paper: "a4", margin: 2cm)
@@ -203,7 +242,10 @@ Future<void> initializeVaultStorage(
   required String legacyHelper,
   bool createIfMissing = true,
 }) async {
-  final inspection = await inspectVaultStorage(storage);
+  var inspection = await inspectVaultStorage(storage);
+  if (await _repairVaultMarker(storage, inspection.kind, createIfMissing)) {
+    inspection = await inspectVaultStorage(storage);
+  }
   final hasSettings = inspection.kind == VaultStorageKind.validVault;
   if (!hasSettings) {
     if (inspection.kind == VaultStorageKind.incompatibleVault) {
@@ -224,10 +266,7 @@ Future<void> initializeVaultStorage(
     for (final path in AnthorumVaultPaths.directories) {
       await storage.createDirectory(path);
     }
-    await storage.writeText(
-      AnthorumVaultPaths.settings,
-      jsonEncode({'name': 'Anthorum', 'version': 5}),
-    );
+    await storage.writeText(AnthorumVaultPaths.settings, _newMarker);
     if (!await storage.exists(helperNamePath)) {
       await storage.writeText(helperNamePath, helperNameSetting(newHelperName));
     }
