@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart' show renameHelperCalls;
+import 'package:crypto/crypto.dart';
 
 /// Merges two versions of a note that both gained lines since they split,
 /// or returns null when they really disagree.
@@ -178,6 +179,26 @@ Uint8List? _mergeRenamed(
     path: path,
     base: from,
   );
+}
+
+/// The text both sides last agreed on, found again when one side only had its
+/// helper renamed since: that side under the other name, if it has the agreed
+/// [hash]. For a device that kept no copy of what it downloaded.
+List<int>? baseBeforeRename(List<List<int>> sides, String hash) {
+  for (final side in sides) {
+    try {
+      final text = utf8.decode(side);
+      for (final name in helperNames) {
+        final other = renameHelperCalls(text, to: name).text;
+        if (other == text) continue;
+        final bytes = utf8.encode(other);
+        if (sha256.convert(bytes).toString() == hash) return bytes;
+      }
+    } on FormatException {
+      continue; // Not text.
+    }
+  }
+  return null;
 }
 
 /// Stands in for a base line the other side removed; dropped on flush.

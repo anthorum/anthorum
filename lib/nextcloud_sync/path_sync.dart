@@ -892,9 +892,16 @@ extension _PathSync on NextcloudSync {
               base: previous?.localSha256 == null
                   ? null
                   : await vault.localRevisionBytes(
-                      path,
-                      previous!.localSha256!,
-                    ),
+                          path,
+                          previous!.localSha256!,
+                        ) ??
+                        (path.endsWith('.typ')
+                            ? baseBeforeRename([
+                                localBytes ??
+                                    await vault.storage.readBytes(path),
+                                await captured.file.readAsBytes(),
+                              ], previous.localSha256!)
+                            : null),
             )
             case final merged?) {
           // Both copies gained lines (two devices adding entries to one

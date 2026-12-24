@@ -25,6 +25,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A vault whose notes were converted to the new name (`anthorum rename-helper`) no longer asks about notes that Nextcloud got newer versions of under the old name: the edit is kept, under one name.
 - When two devices added to the same note, the joined note could stay on one device: Nextcloud refused it without a word, and the next edit from the other device replaced it. It is sent now, and notes that 0.49.1 left behind go out with the next sync.
 - A note with an open sync conflict that is renamed or moved outside the app keeps both texts. Before, the conflict disappeared and the next edit from the other device replaced the text on this one.
 - Sync with a paired device and Nextcloud: when a note was different in all three places and the conflict with the device was still open, a newer copy from Nextcloud could replace the text on this device without asking. Now it asks.
