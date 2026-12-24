@@ -14,13 +14,17 @@ void main() {
     expect(parseMermaid('erDiagram\nCUSTOMER ||--o{ ORDER : places').kind, 'er');
   });
 
-  test('rejects class diagrams as unsupported', () {
+  test('dispatches class and state text', () {
+    expect(parseMermaid('classDiagram\nclass Foo').kind, 'class');
+    expect(parseMermaid('stateDiagram-v2\n[*] --> A').kind, 'state');
+  });
+
+  test('a type nobody draws is unsupported, on its own line', () {
     expect(
-      () => parseMermaid('classDiagram\nclass Foo'),
+      () => mermaidTextBoard('%% x\n\ngitGraph\ncommit'),
       throwsA(isA<MermaidParseError>()
-          .having((error) => error.line, 'line', 1)
-          .having((error) => error.text, 'text', 'classDiagram')
-          .having((error) => error.message, 'message', 'unsupported diagram')),
+          .having((error) => error.line, 'line', 3)
+          .having(mermaidProblem, 'problem', contains('gitGraph'))),
     );
   });
 
@@ -48,13 +52,13 @@ void main() {
     );
   });
 
-  test('rejects front matter as unsupported', () {
+  test('reads past the settings block and keeps the line numbers', () {
+    const text = '---\ntitle: "x"\nconfig:\n  theme: base\n---\nflowchart TD\nA-->B\nend';
+    expect(mermaidHeader(text), isA<Object>()
+        .having((h) => (h as ({String kind, int line, String text, String? title})).title, 'title', 'x'));
     expect(
-      () => parseMermaid('---\ntitle: x\n---\nflowchart TD'),
-      throwsA(isA<MermaidParseError>()
-          .having((error) => error.line, 'line', 1)
-          .having((error) => error.text, 'text', '---')
-          .having((error) => error.message, 'message', 'unsupported diagram')),
+      () => parseMermaid(text),
+      throwsA(isA<MermaidParseError>().having((error) => error.line, 'line', 8)),
     );
   });
 

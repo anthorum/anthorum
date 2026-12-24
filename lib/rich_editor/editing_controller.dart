@@ -213,6 +213,19 @@ class AnthorumEditingController extends TextEditingController {
   bool _updating = false;
 
   /// Chip text of an atom; [attachmentLabel] may override attachment chips.
+  /// The `#let` lines of this note whose name the formula [source] uses.
+  String mathRules(String source) => [
+    for (final block in document.blocks)
+      if (block.isProtected && block.originalSource.startsWith('#let '))
+        for (final line in block.originalSource.split('\n'))
+          if (RegExp(
+                r'^#let ([\p{L}_][\p{L}\p{N}_-]*)',
+                unicode: true,
+              ).firstMatch(line)?[1]
+              case final name? when source.contains(name))
+            line,
+  ].join('\n');
+
   String _chipLabel(AnthorumInline part) {
     final source = part.source!;
     if (attachmentLabel != null && source.startsWith('#tylog.attachment(')) {
@@ -1277,7 +1290,9 @@ class AnthorumEditingController extends TextEditingController {
     final hit = document._blockAt(caret, preferPrevious: true);
     if (hit == null) return;
     final block = document.blocks[hit.index];
-    if (block.style != AnthorumBlockStyle.paragraph || block.isProtected) return;
+    if (block.style != AnthorumBlockStyle.paragraph || block.isProtected) {
+      return;
+    }
     final lineStart =
         text.lastIndexOf('\n', (caret - 1).clamp(0, text.length)) + 1;
     final marker = RegExp(
@@ -2228,6 +2243,34 @@ class AnthorumEditingController extends TextEditingController {
           ),
         );
         global++;
+      } else if (block.isProtected && block.protectedLabel == 'Equation') {
+        children.add(
+          widgetSpan(
+            offset: global,
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: EdgeInsets.only(top: stripHeight),
+              child: MathView(
+                key: ValueKey('math-${block.id}'),
+                source: block.originalSource.trim(),
+                rules: mathRules(block.originalSource),
+                style: _styleFor(
+                  context,
+                  style,
+                  AnthorumBlockStyle.paragraph,
+                  1,
+                  const AnthorumInlineStyle(),
+                ),
+                block: true,
+                maxWidth: imageContentWidth,
+                onTap: interactive || tappable
+                    ? () => onProtectedTap(block.id)
+                    : null,
+              ),
+            ),
+          ),
+        );
+        global++;
       } else if (block.isProtected) {
         children.add(
           widgetSpan(
@@ -2263,6 +2306,36 @@ class AnthorumEditingController extends TextEditingController {
             if (issueStatusMetadata.hasMatch(part.source!)) {
               children.add(
                 widgetSpan(offset: global, child: const SizedBox.shrink()),
+              );
+              global++;
+              continue;
+            }
+            if (part.source!.startsWith(r'$')) {
+              final display = isDisplayMath(part.source!);
+              children.add(
+                widgetSpan(
+                  offset: global,
+                  alignment: display
+                      ? PlaceholderAlignment.middle
+                      : PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: MathView(
+                    key: ValueKey('math-${part.id}'),
+                    source: part.source!,
+                    rules: mathRules(part.source!),
+                    style: _styleFor(
+                      context,
+                      style,
+                      block.style,
+                      block.headingLevel,
+                      part.style,
+                    ),
+                    maxWidth: imageContentWidth,
+                    onTap: interactive || tappable
+                        ? () => onProtectedTap(part.id!)
+                        : null,
+                  ),
+                ),
               );
               global++;
               continue;

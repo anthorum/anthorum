@@ -12,6 +12,8 @@ Map<String, Object?> diagramNode(
   final shape = switch (card.type) {
     // A text card is boxed on the canvas, so it prints boxed (W64.40b); `text` stays a package shape.
     'record' || 'person' || 'point' => card.type,
+    // A name beside a Gantt bar is words only.
+    'text' when card.extra['plain'] == true => 'text',
     _ => 'card',
   };
   return {
