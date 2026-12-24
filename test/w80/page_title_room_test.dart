@@ -45,7 +45,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a long page keeps its title; Undo and Redo are in the menu', (
+  testWidgets('a long page shows Undo and Redo once there is an edit', (
     tester,
   ) async {
     await openPage(
@@ -54,17 +54,17 @@ void main() {
       source: List.filled(200, 'paragraph').join('\n\n'),
     );
     _expectReadableTitle(tester);
+    expect(_inBar(find.byTooltip('Undo')), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'edited');
     await tester.pump(const Duration(milliseconds: 320));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Page actions'));
+    expect(tester.takeException(), isNull);
+    // One tap undoes, and Redo stands beside it.
+    await tester.tap(_inBar(find.byTooltip('Undo')));
     await tester.pumpAndSettle();
-    expect(_menu(tester), contains('Undo'));
-    await tester.tap(find.text('Undo'));
+    await tester.tap(_inBar(find.byTooltip('Redo')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Page actions'));
-    await tester.pumpAndSettle();
-    expect(_menu(tester), contains('Redo'));
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 }

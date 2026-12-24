@@ -190,25 +190,30 @@ extension _HomePanes on _HomeScreenState {
   );
 
   /// Undo and redo of the long-note editor, which has no dock of its own.
-  Widget _plainHistoryButtons() => ListenableBuilder(
+  /// [whenUsable] shows them only once there is something to undo or redo.
+  Widget _plainHistoryButtons({bool whenUsable = false}) => ListenableBuilder(
     listenable: _plainHistoryRevision,
     builder: (context, _) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
-          tooltip: 'Undo',
-          icon: const Icon(Icons.undo),
-          onPressed: _plainEditorKey.currentState?.canUndo == true
-              ? () => _plainEditorKey.currentState?.undo()
-              : null,
-        ),
-        IconButton(
-          tooltip: 'Redo',
-          icon: const Icon(Icons.redo),
-          onPressed: _plainEditorKey.currentState?.canRedo == true
-              ? () => _plainEditorKey.currentState?.redo()
-              : null,
-        ),
+        if (!whenUsable ||
+            _plainEditorKey.currentState?.canUndo == true ||
+            _plainEditorKey.currentState?.canRedo == true) ...[
+          IconButton(
+            tooltip: 'Undo',
+            icon: const Icon(Icons.undo),
+            onPressed: _plainEditorKey.currentState?.canUndo == true
+                ? () => _plainEditorKey.currentState?.undo()
+                : null,
+          ),
+          IconButton(
+            tooltip: 'Redo',
+            icon: const Icon(Icons.redo),
+            onPressed: _plainEditorKey.currentState?.canRedo == true
+                ? () => _plainEditorKey.currentState?.redo()
+                : null,
+          ),
+        ],
       ],
     ),
   );
@@ -666,15 +671,14 @@ extension _HomePanes on _HomeScreenState {
         Theme.of(context).platform == TargetPlatform.windows ||
         Theme.of(context).platform == TargetPlatform.linux;
     // What belongs to the open page sits in its app bar. On a phone the title
-    // keeps its room: the line with the time, the star and the Undo and Redo of
-    // long pages move into the ⋮. The Journal keeps its star there too.
+    // keeps its room: the line with the time and the star move into the ⋮, and
+    // the Undo and Redo of long pages wait for an edit. The Journal keeps its
+    // star in the ⋮ too.
     final page = v != null && note != null && documentModes.contains(mode);
     final currentNote = _currentNoteRef();
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final captureInMenu = page && narrow && !journal;
     final starInMenu = journal || narrow;
-    final historyInMenu =
-        captureInMenu && mode == 'normal' && _usePlainLongEditor;
     final syncButton = ListenableBuilder(
       listenable: Listenable.merge([
         workspace,
@@ -820,9 +824,8 @@ extension _HomePanes on _HomeScreenState {
                   if (mode == 'normal' &&
                       _usePlainLongEditor &&
                       v != null &&
-                      !journal &&
-                      !historyInMenu)
-                    _plainHistoryButtons(),
+                      !journal)
+                    _plainHistoryButtons(whenUsable: narrow),
                   if (journal) syncButton,
                   if (documentModes.contains(mode))
                     PopupMenuButton<String>(
@@ -888,7 +891,6 @@ extension _HomePanes on _HomeScreenState {
                         linksPanel,
                         favorite: starInMenu,
                         capture: captureInMenu,
-                        history: historyInMenu,
                       ),
                     ),
                 ],

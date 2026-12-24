@@ -23,8 +23,7 @@ enum SurfacePlace {
 const coreBudget = {
   SurfacePlace.libraryTab: 6,
   SurfacePlace.more: 3,
-  // Undo and Redo of long pages: on a phone they left the title no room.
-  SurfacePlace.page: 7,
+  SurfacePlace.page: 5,
   SurfacePlace.create: 2,
   SurfacePlace.settingsGroup: 6,
   SurfacePlace.entityAction: 5,
@@ -54,8 +53,6 @@ enum Surface {
   moreSettings(SurfacePlace.more, 'Settings'),
 
   // App bar of the open page: the star and the ⋮ menu.
-  pageUndo(SurfacePlace.page, 'Undo'),
-  pageRedo(SurfacePlace.page, 'Redo'),
   pageFavorite(SurfacePlace.page, 'Add to favorites'),
   pageLinkedPages(SurfacePlace.page, 'Linked pages'),
   pageSharePdf(SurfacePlace.page, 'Share as PDF'),
