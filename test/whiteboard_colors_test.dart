@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/whiteboard_colors.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -461,4 +462,19 @@ void main() {
       await close(tester);
     });
   }
+  test('colour cards go below a card that lies under the picture', () {
+    const board = Board(
+      id: 'b',
+      title: 'B',
+      layout: 'free',
+      cards: [
+        BoardCard(id: 'pic', type: 'asset', ref: 'a.png', w: 240, h: 160),
+        BoardCard(id: 'under', type: 'text', text: 'x', y: 168, w: 240, h: 120),
+      ],
+    );
+    final next = addColourCards(board, 'pic', ['#ff0000', '#00ff00'], 1);
+    final made = next.cards.where((c) => c.extra['swatch'] == true).toList();
+    expect(made, hasLength(2));
+    expect(made.every((c) => c.y >= 168 + 120), isTrue);
+  });
 }

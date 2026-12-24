@@ -426,7 +426,16 @@ Board addColourCards(
   const w = 96, h = 48, gap = 8;
   final anchor = board.cards.where((c) => c.id == beside).firstOrNull;
   final left = ((anchor?.x ?? 0) / 8).round() * 8;
-  final top = (((anchor?.y ?? 0) + (anchor?.h ?? 0)) / 8).round() * 8 + 16;
+  var top = (((anchor?.y ?? 0) + (anchor?.h ?? 0)) / 8).round() * 8 + 16;
+  // The row goes below whatever already lies under the picture.
+  final width = colours.length * (w + gap) - gap;
+  bool free(num y) => !board.cards.any(
+    (c) =>
+        c.x < left + width && c.x + c.w > left && c.y < y + h && c.y + c.h > y,
+  );
+  while (!free(top)) {
+    top += 8;
+  }
   final taken = {for (final c in board.cards) c.id};
   var next = board;
   for (final (i, hex) in colours.indexed) {
