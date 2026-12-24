@@ -64,12 +64,29 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 | `dart run button_walk phone <serial> <out-dir>` | the walk on a phone, installed over the test app |
 | `dart run button_walk report <out-dir>` | writes the report again |
 
-`dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run.
+`--shots` (on `test` and `phone`) also photographs every new page and measures it, in light, dark and large text. `dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run.
+
+## The review by roles
+
+`roles <out-dir>` reads the pictures of a walk (`shots/shots.jsonl`) and asks a model closed questions, once per page for all roles. `trial <out-dir>` shows it made-up pages with and without a planted fault (`trial/trial.jsonl`). `daily <folder>` does the walk and the review in a folder per day and compares with the run before.
+
+`--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request.
+
+Roles are YAML files with `run: lens`, in the package's `roles/` and in the app's folders, named in `button_walk.json`:
+
+```json
+"roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "a notes app"}
+```
+
+A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted. Put `trial.json` in the folder of the runs, and the questions that failed the trial of that model are not asked (`not asked` in the numbers).
+
+The trial's pages are built in `trial/pages.dart`, two pairs for each question that is asked. After a change, photograph them again: `TRIAL_OUT=trial flutter test test/trial_pages_test.dart` (or `--dart-define=TRIAL_OUT=trial`).
 
 ## What a run leaves
 
 - `report.md`: read this one.
 - `numbers.json`: buttons, pressed, pages, errors, seconds, for comparing days.
+- `shots/`, with `--shots`: `shots.jsonl`, one line per page with its elements and measured faults, and the pictures.
 - `results.jsonl`: one line per event. A press that ends the app is the last line; the run then starts again and goes on after it.
 
 **"Finished" is not "everything".** It means that nothing the walk could reach is left. "Pages never seen" is the check from outside: they need other data, a door, or a fix in the walk.

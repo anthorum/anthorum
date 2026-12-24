@@ -157,6 +157,69 @@ class WalkTarget {
 
 typedef WalkStep = (String key, Press how);
 
+/// Waits for the frames and short file reads that a press starts.
+Future<void> settleFrames(WidgetController tester) async {
+  final binding = tester.binding;
+  var quiet = 0;
+  for (var i = 0; i < 40 && quiet < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 25));
+    quiet = binding.hasScheduledFrame ? 0 : quiet + 1;
+  }
+}
+
+/// Calls [see] for every node of the semantics tree that a screen reader gets,
+/// with its name and its place: [rect] is what of it is in the window, in
+/// logical pixels, [whole] all of it in physical ones.
+void readSemantics(
+  WidgetController tester,
+  void Function(
+    SemanticsNode node,
+    SemanticsData data,
+    String label,
+    Rect rect,
+    Rect whole,
+  )
+  see,
+) {
+  final view = tester.binding.renderViews.first;
+  final ratio = view.flutterView.devicePixelRatio;
+  final window = Offset.zero & (view.flutterView.physicalSize / ratio);
+
+  void visit(SemanticsNode node, Matrix4 transform) {
+    final at = node.transform == null
+        ? transform
+        : transform.multiplied(node.transform!);
+    final whole = MatrixUtils.transformRect(at, node.rect);
+    final rect = Rect.fromLTRB(
+      whole.left / ratio,
+      whole.top / ratio,
+      whole.right / ratio,
+      whole.bottom / ratio,
+    ).intersect(window);
+    if (node.isMergedIntoParent) return;
+    final data = node.getSemanticsData();
+    final flags = data.flagsCollection;
+    if (flags.isHidden) return;
+    final label = _plain(
+      [
+        data.label,
+        data.tooltip,
+        data.hint,
+        if (!flags.isTextField) data.value,
+      ].firstWhere((text) => text.trim().isNotEmpty, orElse: () => ''),
+    );
+    see(node, data, label, rect, whole);
+    if (node.mergeAllDescendantsIntoThisNode) return;
+    node.visitChildren((child) {
+      visit(child, at);
+      return true;
+    });
+  }
+
+  final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+  if (root != null) visit(root, Matrix4.identity());
+}
+
 class WalkPage {
   WalkPage(this.name, this.kind, this.base, this.controls, this.path);
 
@@ -205,7 +268,19 @@ class WalkPage {
 }
 
 class _Screen {
-  _Screen(this.targets, this.kind, this.base, this.controls, this.content);
+  _Screen(
+    this.targets,
+    this.kind,
+    this.base,
+    this.controls,
+    this.content, {
+    required this.page,
+    required this.overlay,
+  });
+
+  /// The innermost page class on it.
+  final String page;
+  final bool overlay;
 
   final List<WalkTarget> targets;
   final String kind;
@@ -226,7 +301,16 @@ class ButtonWalk {
     this.finished = const {},
     this.rowsPerList = 3,
     this.maxDepth = 12,
+    this.onPage,
   });
+
+  /// Called once for each new page, while it is on screen.
+  final Future<void> Function({
+    required String page,
+    required String kind,
+    required bool overlay,
+  })?
+  onPage;
 
   final WidgetController tester;
   final WalkApp app;
@@ -360,7 +444,7 @@ class ButtonWalk {
     if (checks.isNotEmpty) await _restart();
     if (starts.isEmpty) {
       final first = _look();
-      _queue.add(_pageOf(first, const []));
+      _queue.add(await _pageOf(first, const []));
       _mainTabs.addAll([
         for (final t in first.targets)
           if (_tabs.hasMatch(t.label)) t.key,
@@ -382,7 +466,7 @@ class ButtonWalk {
         there = await _play(path);
       }
       if (there) {
-        final page = _pageOf(_look(), path);
+        final page = await _pageOf(_look(), path);
         if (!_queue.contains(page)) _queue.add(page);
       } else {
         log(
@@ -408,14 +492,7 @@ class ButtonWalk {
   // ---- Looking ----
 
   /// Waits for the frames and short file reads that a press starts.
-  Future<void> settle() async {
-    final binding = tester.binding;
-    var quiet = 0;
-    for (var i = 0; i < 40 && quiet < 3; i++) {
-      await tester.pump(const Duration(milliseconds: 25));
-      quiet = binding.hasScheduledFrame ? 0 : quiet + 1;
-    }
-  }
+  Future<void> settle() => settleFrames(tester);
 
   /// What a press opens only after some work of the app: one more look, at
   /// most [_patience] long, for a button that did nothing at first.
@@ -447,29 +524,8 @@ class ButtonWalk {
     final ratio = view.flutterView.devicePixelRatio;
     final window = Offset.zero & (view.flutterView.physicalSize / ratio);
 
-    void visit(SemanticsNode node, Matrix4 transform, Rect clip) {
-      final at = node.transform == null
-          ? transform
-          : transform.multiplied(node.transform!);
-      final whole = MatrixUtils.transformRect(at, node.rect);
-      final rect = Rect.fromLTRB(
-        whole.left / ratio,
-        whole.top / ratio,
-        whole.right / ratio,
-        whole.bottom / ratio,
-      ).intersect(clip);
-      if (node.isMergedIntoParent) return;
-      final data = node.getSemanticsData();
+    readSemantics(tester, (node, data, label, rect, whole) {
       final flags = data.flagsCollection;
-      if (flags.isHidden) return;
-      final label = _plain(
-        [
-          data.label,
-          data.tooltip,
-          data.hint,
-          if (!flags.isTextField) data.value,
-        ].firstWhere((text) => text.trim().isNotEmpty, orElse: () => ''),
-      );
       content.writeln(
         '$label|${data.value}|${flags.isSelected}|${flags.isChecked}'
         '|${flags.isToggled}|${flags.isExpanded}|${whole.center}',
@@ -509,15 +565,8 @@ class ButtonWalk {
           ),
         );
       }
-      if (node.mergeAllDescendantsIntoThisNode) return;
-      node.visitChildren((child) {
-        visit(child, at, clip);
-        return true;
-      });
-    }
+    });
 
-    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
-    if (root != null) visit(root, Matrix4.identity(), window);
     for (final target in targets) {
       target.keepOff(targets.map((t) => t.rect));
     }
@@ -542,11 +591,19 @@ class ButtonWalk {
       selected,
       if (overlay) 'over:${texts.firstOrNull?.replaceAll(_volatile, '#')}',
     ].join('|');
-    return _Screen(targets, kind(selected.take(4).join(',')), kind(''), {
-      for (final t in targets)
-        // List rows and links in a note are content, not another page.
-        if (!t.row && !app.isContent(t.label)) t.name,
-    }, content.toString());
+    return _Screen(
+      targets,
+      kind(selected.take(4).join(',')),
+      kind(''),
+      {
+        for (final t in targets)
+          // List rows and links in a note are content, not another page.
+          if (!t.row && !app.isContent(t.label)) t.name,
+      },
+      content.toString(),
+      page: classesHere.lastOrNull ?? '',
+      overlay: overlay,
+    );
   }
 
   /// The page on screen, or null for a new one. Two pages can look the same (a
@@ -619,7 +676,7 @@ class ButtonWalk {
     if (page.others.length > 3) page.others.removeLast();
   }
 
-  WalkPage _pageOf(_Screen screen, List<WalkStep> path) {
+  Future<WalkPage> _pageOf(_Screen screen, List<WalkStep> path) async {
     final known = _known(screen);
     if (known != null) return known;
     final page = WalkPage(
@@ -638,6 +695,10 @@ class ButtonWalk {
         'path': _json(path),
       }),
     );
+    if (onPage case final seen?) {
+      await settle();
+      await seen(page: screen.page, kind: page.kind, overlay: screen.overlay);
+    }
     return page;
   }
 
@@ -854,7 +915,7 @@ class ButtonWalk {
         if (to != null) {
           _way(to, way);
         } else {
-          final fresh = _pageOf(after, way);
+          final fresh = await _pageOf(after, way);
           // For a page that did depend on what came before the tab.
           if (way.length < whole.length) fresh.others.add(whole);
           if (way.length <= _depth) {

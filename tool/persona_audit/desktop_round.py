@@ -26,6 +26,8 @@ from pathlib import Path
 
 import yaml
 
+import role_files
+
 ROOT = Path(__file__).resolve().parents[2]
 exe, out = sys.argv[1], Path(sys.argv[2]).resolve()
 opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d  # noqa: E731
@@ -89,7 +91,7 @@ if "review" not in skip:
         f"the Anthorum desktop app on Windows, a {w / scale:.0f}x{h / scale:.0f} dp window used with mouse "
         "and keyboard (the title bar, its System menu and window buttons belong to Windows, not the app; "
         "the window title names the test copy)"))
-    roles = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "test/personas/team").glob("*.yaml"))]
+    roles = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in role_files.files()]
     lens_roles = [f"team/{r['id']}" for r in roles if r["run"] == "lens" and "desktop" in r["runs_on"]]
     # a few roles per request: one request per screen for all 12 makes replies long enough to be cut off
     batches = ["+".join(lens_roles[i:i + 4]) for i in range(0, len(lens_roles), 4)]
