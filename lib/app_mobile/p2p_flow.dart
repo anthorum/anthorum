@@ -169,6 +169,7 @@ extension _P2pFlow on _HomeScreenState {
           },
           actions: SyncActions(
             openSync: _showSyncDashboard,
+            openActivity: _showSyncActivity,
             setTags: registry.setDeviceTags,
             addDevice: workspace.vault == null ? null : _showDevices,
             syncNow: (nodeId) async {
@@ -205,6 +206,69 @@ extension _P2pFlow on _HomeScreenState {
               return P2pNode.instance.peerRoute(nodeId);
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The history of synced files in every vault (Devices > Activity).
+  Future<void> _showSyncActivity({String? nodeId, String? vaultId}) async {
+    final registry = vaultRegistry;
+    if (registry == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (pageContext) => SyncChangesPage(
+          nodeId: nodeId,
+          vaultId: vaultId,
+          deviceNames: {
+            for (final entry in registry.entries)
+              for (final peer in [...entry.shareRecipients, ...entry.peers])
+                peer.nodeId: peer.name,
+          },
+          vaultNames: {
+            for (final entry in registry.entries) entry.id: entry.name,
+          },
+          load: () async {
+            final changes = <SyncChangeEntry>[];
+            for (final entry in registry.entries) {
+              final open = entry.id == registry.activeId;
+              final storage = open ? workspace.vault?.storage : null;
+              for (final change in await readSyncHistory(
+                storage ?? entry.storage,
+              )) {
+                changes.add(
+                  SyncChangeEntry(
+                    vaultId: entry.id,
+                    change: change,
+                    title: open
+                        ? workspace.index?.notesByPath[change.path]?.title
+                        : null,
+                  ),
+                );
+              }
+            }
+            return changes;
+          },
+          onOpen: (item) async {
+            final path = item.change.path;
+            final name = path.split('/').last;
+            final opened = workspace.vault;
+            if (opened == null || item.vaultId != registry.activeId) {
+              final vault = registry.entries
+                  .where((entry) => entry.id == item.vaultId)
+                  .firstOrNull;
+              return vault == null
+                  ? 'The vault of $name is no longer on this device.'
+                  : 'Open the vault ${vault.name} to see $name.';
+            }
+            if (!await opened.storage.exists(path)) {
+              return '$name is no longer here.';
+            }
+            if (!pageContext.mounted) return null;
+            Navigator.of(pageContext).popUntil((route) => route.isFirst);
+            await _openPath(path);
+            return null;
+          },
         ),
       ),
     );
