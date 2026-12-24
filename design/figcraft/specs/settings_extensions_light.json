@@ -116,6 +116,19 @@
     },
     {
      "t": "tile",
+     "name": "Books and PDFs",
+     "lead": "auto_stories_outlined",
+     "title": "Books and PDFs",
+     "sub": "Turn e-books and PDFs into pages",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
      "name": "Book highlights",
      "lead": "format_quote_outlined",
      "title": "Book highlights",

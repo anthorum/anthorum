@@ -317,6 +317,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.48",
   text: "Books and documents as pages",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.49",
+  text: "DjVu in Books and PDFs (after ID.48",
   status: "todo",
   tags: ("idea",),
   properties: (column: "ideas"),

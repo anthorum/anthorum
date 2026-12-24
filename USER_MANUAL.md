@@ -53,7 +53,7 @@ Projects and articles are ordinary notes with `kind: "project"` or `kind: "artic
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Save from the web (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
+A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your notes: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
@@ -81,6 +81,17 @@ What a person's page can say:
 The page's title is the name in use today. In `names` the reason can be `born`, `married`, `adopted`, `changed`, `spelled` or `also known as`. Use `spelled` for one name in other letters, as passports write it (`Dina Beliak, spelled 2014`): it is not a new name, and the Surname filter puts Беляк, Belyak and Beliak together. Half-brothers and half-sisters need nothing special: give each child their own two parents.
 
 Symbols: square = man, circle = woman, diamond = not given, `*` born, `†` died, two joined rings = married, with a stroke = divorced, apart = partners, square brackets and a dashed line = adopted.
+
+## Books and PDFs
+
+Switch on the extension Books and PDFs in Settings > Extensions. Then choose **Import book or PDF** in Library > New, or on the extension's page.
+
+- **EPUB, FB2 (also zipped), MOBI and AZW3:** Anthorum says how many pages and pictures the book has. Choose **Import**: the book gets a page in Notes with its chapters, and each chapter is a page of its own in `notes/books/`. The file you chose is kept in `assets/books/`.
+- **PDF:** it is kept as it is and opens in the reader. The reader offers to read it as pages that fit your screen. Choose **Convert** for that; the pages are listed on the PDF's own page. After **Not now** the offer stays in the **Text** view only. The offer also comes for PDFs you already have.
+
+In reading mode a footnote is a small raised number; tap it to read the note. Importing the same book again opens its page. To import it afresh, delete its page and chapters first. Highlights you import of the same book (see below) go on the same page.
+
+What can go wrong: copy-protected books cannot be read, and a scanned PDF has no text to convert. In a converted PDF, compare tables and drawings with the original; a table the app is not sure about is kept as a picture.
 
 ## Book highlights
 
