@@ -3983,6 +3983,7 @@ Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 20
   - Repo map: areas graph and layers diagram (`lib/widgets/repo_map_graph.dart`)
   - Family tree board (`lib/widgets/family_tree_view.dart`), entity timeline and agenda timeline (`lib/widgets/entity_timeline.dart`, `agenda_timeline.dart`), whiteboard tree layout, Kanban, sequence board, Gantt
   - Known limits in code: every force map is cut to the 200 best-linked notes and 500 links (`boundGraphForLayout`), so Network never shows the whole vault the way Obsidian does; the layout is O(n²) Fruchterman-Reingold (comment says Barnes-Hut needed past ~2k); zoomed out, each community collapses into one glyph instead of showing the nodes
+  - Seen 2026-12-24 with 159 made-up people (0.48.0, Linux): Territory, Topics and Neighbourhood are good; Network opens zoomed out as large circles on top of each other without names, because a zone reaches to its farthest member, and is readable only after zooming in
   - Output per map: screenshot light/dark on a real vault, works / broken / looks wrong, then the fix list for RM-OA.5
 
 ## One readable graph format (GF) (2026-12-21)
@@ -4318,6 +4319,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.24 Archive scans as searchable pages: export a collection as a searchable PDF (PDF/A), the flat `page.jpg` as the picture with the read text as an invisible layer on top; `original.jpg` stays untouched; DjVu as an optional second export. Needed first: where each word or line stands on the page, from a second reader such as Tesseract, matched to the checked text (a look at the code found no positions kept); without them the text can only be attached per page (owner's question 2026-12-23)
 - [ ] `idea` ID.25 Small faults left over from the full P30 round (2026-12-23), the rest is fixed in 0.48.0: a deleted screenshot leaves its picture file under assets, because a page, a whiteboard or a picture list may still show it; a cleanup of pictures nothing uses has to know all three. Family tree can be missing from More until the vault folder is open. A board opened with a page's own Board button goes Back to the old place.
 - [ ] `idea` ID.26 Two small faults seen while making the sample vault (2026-12-24, Linux): Search for a project's own title lists one of its tasks instead of the project page; Read shows a quote with a source as the source only, the quoted words are missing.
+- [ ] `idea` ID.27 One table for people in the Library: with the People chip on, the Library's own table shows Shelf, Part of and Tags, but not the fields of a person, and a second, nearly identical table button opens the real People table. One button, one table with the fields of the chosen kind (found 2026-12-24 with the contact book)
+- [ ] `idea` ID.28 Who can help whom: a person's "looking for" matched with other people's keywords, shown on the page and in the graph (found 2026-12-24 with the contact book)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
