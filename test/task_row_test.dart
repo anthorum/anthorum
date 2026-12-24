@@ -13,6 +13,90 @@ import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/search_index.dart';
 
 void main() {
+  testWidgets('Search and the Journal show a tick in the index they have', (
+    tester,
+  ) async {
+    TaskRef task(String status) => TaskRef(
+      id: 't',
+      notePath: 'daily/2026-08-11.typ',
+      text: 'Paint the fence',
+      status: status,
+    );
+    const day = NoteRef(
+      id: 'day',
+      path: 'daily/2026-08-11.typ',
+      title: '2026-08-11',
+      kind: 'daily',
+      date: '2026-08-11',
+      outgoingLinks: [],
+    );
+    // A scan fills the same index again.
+    final index = VaultIndex(
+      notesByPath: {day.path: day},
+      backlinksByTarget: {},
+      tasks: [task('todo')],
+    );
+    final hits = [
+      for (final (id, kind) in [('day', 'daily'), ('t', 'task')])
+        PkmsSearchResult(
+          id: id,
+          path: day.path,
+          title: id,
+          kind: kind,
+          tags: const [],
+          score: 1,
+        ),
+    ];
+    final vault = Vault.withStorage(
+      _JournalStorage('#tylog.task(id: "t", text: "Paint the fence")'),
+    );
+    for (final search in [true, false]) {
+      index.tasks.first = task('todo');
+      Future<String> shown(int revision) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: search
+                  ? KnowledgeScreen(
+                      index: index,
+                      indexRevision: revision,
+                      problems: const [],
+                      onOpenNote: (_) {},
+                      recentPaths: [day.path],
+                      search: (_, _, _) async => hits,
+                    )
+                  : CustomScrollView(
+                      slivers: [
+                        JournalFeed(
+                          vault: vault,
+                          index: index,
+                          indexRevision: revision,
+                          onOpenPath: (_) {},
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+        if (!search && revision == 1) {
+          await tester.tap(find.byIcon(Icons.expand_more));
+          await tester.pump();
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+        }
+        await tester.pumpAndSettle();
+        return tester.widget<TaskRow>(find.byType(TaskRow)).task.status;
+      }
+
+      expect(await shown(1), 'todo');
+      index.tasks.first = task('done');
+      expect(await shown(2), 'done', reason: search ? 'Search' : 'Journal');
+      // The recent day stays the day, and its task keeps its own row.
+      if (search) expect(find.textContaining('Recent · '), findsOneWidget);
+    }
+  });
+
   testWidgets('the status box is named after its task for screen readers', (
     tester,
   ) async {
