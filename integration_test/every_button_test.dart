@@ -344,14 +344,16 @@ class _Anthorum extends WalkApp {
     results['search'] = found ? null : 'an existing title is not found';
     results['tick a task in Search'] = task == null
         ? 'no open task in the test vault'
-        : await _tick(field.first, task as TaskRef);
+        : await _tick(walk, field.first, task as TaskRef);
     return results;
   }
 
   /// The circle of a task in Search: it writes the file first and shows the
   /// tick when the note is read again, later than the walk looks.
-  Future<String?> _tick(Finder field, TaskRef task) async {
+  Future<String?> _tick(ButtonWalk walk, Finder field, TaskRef task) async {
     final text = task.text;
+    // Without the notes and people that would stand above it.
+    if (!await walk.pressNamed('Tasks')) return 'no filter "Tasks"';
     tester
         .state<EditableTextState>(field)
         .updateEditingValue(
@@ -375,7 +377,7 @@ class _Anthorum extends WalkApp {
     for (var i = 0; i < 20 && circle.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    if (circle.evaluate().isEmpty) return 'the task is not found';
+    if (circle.evaluate().isEmpty) return '"$text" is not found';
     await tester.tap(circle.first);
     final clock = Stopwatch()..start();
     int? written;
