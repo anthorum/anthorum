@@ -101,6 +101,23 @@ FamilyTreeData familySubset(FamilyTreeData data, Set<String> keep) => (
       if (keep.contains(e.key)) e.key: e.value,
   },
   unsure: data.unsure.where(keep.contains).toSet(),
+  names: {
+    for (final e in data.names.entries)
+      if (keep.contains(e.key)) e.key: e.value,
+  },
+  sexes: {
+    for (final e in data.sexes.entries)
+      if (keep.contains(e.key)) e.key: e.value,
+  },
+  died: {
+    for (final e in data.died.entries)
+      if (keep.contains(e.key)) e.key: e.value,
+  },
+  adopted: {
+    // The date goes when no adoptive parent is left.
+    for (final e in data.adopted.entries)
+      if (keep.contains(e.key) && (data.extras.adoptiveParents[e.key]?.any(keep.contains) ?? false)) e.key: e.value,
+  },
 );
 
 /// The people of an hourglass around [focus]: [focus], their ancestors up to
@@ -378,7 +395,7 @@ class FamilyFilter {
   final String? side;
 
   /// A key from [familySurnames]; matches any word of a title (so a maiden
-  /// name in brackets counts).
+  /// name in brackets counts) or of the person's other names.
   final String? surname;
 
   /// Whether people tagged [familyUnsureTag] stay at full strength.
@@ -425,7 +442,10 @@ Set<String> familyFaded(FamilyTreeData data, String focus, FamilyFilter filter) 
   bool matches(String id) {
     if (side != null && !side.contains(id)) return false;
     if (filter.surname case final key?) {
-      final words = (data.titles[id] ?? id).split(RegExp(r'\s+'));
+      final words = [
+        data.titles[id] ?? id,
+        for (final n in data.names[id] ?? const <FamilyName>[]) n.name,
+      ].expand((n) => n.split(RegExp(r'\s+')));
       if (!words.any((w) => w.isNotEmpty && familySurnameKey(w) == key)) return false;
     }
     if (!filter.showUnsure && data.unsure.contains(id)) return false;

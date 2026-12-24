@@ -21,7 +21,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         familyBoard,
         readBoard,
         familyPackJson,
-        isFamilyPackV1,
+        isFamilyPackOld,
         ontologyDir,
         writeBoard;
 
@@ -135,8 +135,8 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   if (!await storage.exists(pack)) {
     await storage.createDirectory(ontologyDir);
     await storage.writeText(pack, familyPackJson());
-  } else if (isFamilyPackV1(await storage.readText(pack))) {
-    // The untouched first pack gains partners and adoptive parents.
+  } else if (isFamilyPackOld(await storage.readText(pack))) {
+    // An untouched earlier pack gains the newer fields.
     await storage.writeText(pack, familyPackJson());
   }
   // Parents, adoptive parents, spouses and partners, until no new person

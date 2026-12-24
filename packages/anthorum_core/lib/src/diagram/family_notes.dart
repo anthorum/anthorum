@@ -14,7 +14,108 @@ typedef FamilyTreeData = ({
 
   /// People tagged `family-tree-unsure` (a doubtful reading or link).
   Set<String> unsure,
+
+  /// Every name a person has had ([familyNames]), for people who have some.
+  Map<String, List<FamilyName>> names,
+
+  /// `sex`, for people whose page has the field.
+  Map<String, FamilySex> sexes,
+
+  /// Death date as written (`died`), for people who have one.
+  Map<String, String> died,
+
+  /// Adoption date as written on an `adoptive_parents` item.
+  Map<String, String> adopted,
 });
+
+enum FamilyNameKind { birth, married, adopted, changed, aka }
+
+typedef FamilyName = ({String name, FamilyNameKind kind, String? from});
+
+enum FamilySex { male, female, unknown }
+
+FamilySex familySex(Object? raw) => switch ('${(raw is List ? raw.firstOrNull : raw) ?? ''}'.trim().toLowerCase()) {
+  'male' || 'm' || 'man' => FamilySex.male,
+  'female' || 'f' || 'woman' => FamilySex.female,
+  _ => FamilySex.unknown,
+};
+
+FamilyNameKind? _nameKind(String words) {
+  final w = words.toLowerCase();
+  if (RegExp(r'\balso known as\b|\baka\b').hasMatch(w)) return FamilyNameKind.aka;
+  if (RegExp(r'\b(born|birth|nee)\b|\bnée(\s|$)').hasMatch(w)) return FamilyNameKind.birth;
+  if (w.contains('married')) return FamilyNameKind.married;
+  if (w.contains('adopted')) return FamilyNameKind.adopted;
+  if (w.contains('changed')) return FamilyNameKind.changed;
+  return null;
+}
+
+/// One `names` item: `"Nora Moss, married 1980"` or `(name:, kind:, from:)`.
+FamilyName? _familyName(Object? item) {
+  if (item is Map) {
+    final name = '${item['name'] ?? ''}'.trim();
+    if (name.isEmpty) return null;
+    final from = '${item['from'] ?? ''}'.trim();
+    return (
+      name: name,
+      kind: _nameKind('${item['kind'] ?? ''}') ?? FamilyNameKind.aka,
+      from: from.isEmpty ? null : from,
+    );
+  }
+  final s = '${item ?? ''}'.trim();
+  final comma = s.lastIndexOf(',');
+  final tail = comma < 0 ? '' : s.substring(comma + 1);
+  final kind = _nameKind(tail);
+  final from = _year.firstMatch(tail)?[0];
+  // A comma that gives no reason and no date belongs to the name.
+  final name = kind == null && from == null ? s : s.substring(0, comma).trim();
+  if (name.isEmpty) return null;
+  return (name: name, kind: kind ?? (from == null ? FamilyNameKind.aka : FamilyNameKind.changed), from: from);
+}
+
+/// The names in `names`, in time order: birth first, `aka` last, and names
+/// without a date stay where they were written.
+List<FamilyName> familyNames(Object? raw) {
+  final all = [for (final item in raw is List ? raw : [?raw]) ?_familyName(item)];
+  List<FamilyName> of(bool Function(FamilyNameKind) test) => [
+    for (final n in all)
+      if (test(n.kind)) n,
+  ];
+  final used = of((k) => k != FamilyNameKind.birth && k != FamilyNameKind.aka);
+  // Sort the dated names among their own places; the index keeps ties stable.
+  final dated = [
+    for (var i = 0; i < used.length; i++)
+      if (used[i].from != null) (i, used[i]),
+  ]..sort((a, b) => a.$2.from!.compareTo(b.$2.from!) != 0 ? a.$2.from!.compareTo(b.$2.from!) : a.$1 - b.$1);
+  var next = 0;
+  return [
+    ...of((k) => k == FamilyNameKind.birth),
+    for (final n in used) n.from == null ? n : dated[next++].$2,
+    ...of((k) => k == FamilyNameKind.aka),
+  ];
+}
+
+/// The line under a card's title: `born Lind, then Moss`, with the whole name
+/// where more than the surname (the last word) differs from [title]. Empty
+/// without a birth name, or when it is the title. `aka` names are left out.
+String familyBirthLine(String title, List<FamilyName> names) {
+  List<String> words(String s) => s.trim().split(RegExp(r'\s+'));
+  String given(String s) {
+    final w = words(s);
+    return foldPageName(w.take(w.length - 1).join(' '));
+  }
+
+  String short(String name) => given(name) == given(title) ? words(name).last : name;
+  final birth = names.where((n) => n.kind == FamilyNameKind.birth).firstOrNull;
+  if (birth == null || foldPageName(birth.name) == foldPageName(title)) return '';
+  final seen = {foldPageName(short(title)), foldPageName(short(birth.name))};
+  final then = [
+    for (final n in names)
+      if (n.kind != FamilyNameKind.birth && n.kind != FamilyNameKind.aka && foldPageName(n.name) != foldPageName(title))
+        if (seen.add(foldPageName(short(n.name)))) short(n.name),
+  ];
+  return ['born ${short(birth.name)}', for (final n in then) 'then $n'].join(', ');
+}
 
 /// The tag that marks a doubtful person in a family tree.
 const familyUnsureTag = 'family-tree-unsure';
@@ -190,10 +291,17 @@ FamilyTreeData familyOf(String personId, Iterable<NoteRef> notes) {
 
   final partnerships = <String, FamilyPartnership>{};
   final adoptive = <String, List<String>>{};
+  final adopted = <String, String>{};
   for (final id in ids) {
     final n = byId[id]!;
     final a = known(n.properties['adoptive_parents']);
     if (a.isNotEmpty) adoptive[id] = a;
+    final raw = n.properties['adoptive_parents'];
+    for (final item in raw is List ? raw : [?raw]) {
+      // The date stands outside the link; a title may hold a year too.
+      final date = _year.firstMatch('$item'.replaceAll(RegExp(r'\[\[[^\]]*\]\]'), ' '))?[0];
+      if (date != null && '$item'.contains('[[') && known(item).isNotEmpty) adopted[id] ??= date;
+    }
     for (final (who, status, from, to) in partnersOf(n)) {
       if (!seen.contains(who)) continue;
       final pair = [id, who]..sort();
@@ -209,6 +317,10 @@ FamilyTreeData familyOf(String personId, Iterable<NoteRef> notes) {
       );
     }
   }
+  Map<String, String> written(String key) => {
+    for (final id in ids)
+      if ('${byId[id]!.properties[key] ?? ''}'.trim() case final v when v.isNotEmpty) id: v,
+  };
   return (
     people: [
       for (final id in ids)
@@ -223,10 +335,14 @@ FamilyTreeData familyOf(String personId, Iterable<NoteRef> notes) {
       adoptiveParents: adoptive,
     ),
     titles: {for (final id in ids) id: byId[id]!.title},
-    born: {
-      for (final id in ids)
-        if ('${byId[id]!.properties['born'] ?? ''}'.trim() case final b when b.isNotEmpty) id: b,
-    },
+    born: written('born'),
     unsure: {for (final id in ids) if (byId[id]!.tags.contains(familyUnsureTag)) id},
+    names: {
+      for (final id in ids)
+        if (familyNames(byId[id]!.properties['names']) case final list when list.isNotEmpty) id: list,
+    },
+    sexes: {for (final id in written('sex').keys) id: familySex(byId[id]!.properties['sex'])},
+    died: written('died'),
+    adopted: adopted,
   );
 }
