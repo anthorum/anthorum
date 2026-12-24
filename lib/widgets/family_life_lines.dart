@@ -146,7 +146,8 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                                 left: x(y) + kSpace4,
                                 top: 0,
                                 bottom: 0,
-                                child: Center(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
                                   child: Text(
                                     '$y',
                                     style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
