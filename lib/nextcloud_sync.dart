@@ -1523,7 +1523,13 @@ class NextcloudSync {
       final remoteExists = resolution == SyncConflictResolution.keepRemote
           ? conflict.remoteExists
           : localExists;
-      if (localExists && remoteExists) {
+      // The paired device's text was taken and this remote has no such file. A
+      // cursor would call the file synced, and the next pass would read "not on
+      // the server" as "deleted there". Without one it uploads the file.
+      final neverHere =
+          resolution == SyncConflictResolution.keepRemote &&
+          currentRemote == null;
+      if (localExists && remoteExists && !neverHere) {
         final local = resolvedStat ?? await vault.storage.stat(conflict.path);
         state.cursors[nfcPath(conflict.path)] = SyncCursor(
           remoteConfirmed: resolution == SyncConflictResolution.keepRemote,
