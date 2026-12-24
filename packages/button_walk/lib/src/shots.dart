@@ -1,0 +1,632 @@
+// A picture of every new page of the walk, its elements, and the faults that
+// code can measure on it, in light, dark and with large text.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'walk.dart';
+
+/// Flutter's barriers behind a sheet, dialog or menu: not elements of the page.
+const _barriers = {'scrim', 'dismiss', 'dismiss menu', 'close sheet'};
+
+final _leaves = RegExp(r'^(close|cancel|done|back)\b', caseSensitive: false);
+
+/// Icons are text in a font of their own.
+final _icons = RegExp('[\uE000-\uF8FF\uFFFC\\s]');
+
+typedef _Element = ({
+  String label,
+  String role,
+  Rect rect,
+  bool selected,
+  bool enabled,
+  bool link,
+});
+
+typedef _Fault = ({String check, int? element, String label, String what});
+
+/// The sheet, dialog or menu on top.
+typedef _Surface = ({String kind, Element root, Rect rect});
+
+typedef _Seen = ({
+  List<_Element> elements,
+  List<_Fault> faults,
+  ui.Image image,
+});
+
+class Shots {
+  Shots(
+    this.tester,
+    this.folder, {
+    this.pageClasses = const {},
+    void Function(String line)? log,
+  }) : log = log ?? ((_) {});
+
+  final WidgetTester tester;
+  final Directory folder;
+
+  /// Page classes named like a sheet or dialog are measured as one.
+  final Set<String> pageClasses;
+  final void Function(String line) log;
+
+  bool _fonts = false;
+
+  /// Writes one line of shots.jsonl and its picture. Never throws.
+  Future<void> take({
+    required String page,
+    required String kind,
+    required bool overlay,
+  }) async {
+    void failed(Object error) => log(
+      jsonEncode({
+        'event': 'shot-error',
+        'page': page,
+        'error': '$error'.split('\n').first,
+      }),
+    );
+    // What the app says while it is photographed is not the walk's to report.
+    final before = FlutterError.onError;
+    FlutterError.onError = (details) {
+      // An overflow is measured below.
+      if (!'${details.exception}'.contains('overflowed by')) {
+        failed(details.exception);
+      }
+    };
+    try {
+      await loadFonts();
+      await _take(page, kind, overlay);
+    } catch (error) {
+      failed(error);
+    } finally {
+      FlutterError.onError = before;
+    }
+  }
+
+  /// Without a phone text is drawn as boxes until real fonts are loaded.
+  Future<void> loadFonts() async {
+    if (_fonts || tester.binding is! AutomatedTestWidgetsFlutterBinding) return;
+    _fonts = true;
+    await tester.runAsync(() async {
+      final sdk = File(Platform.resolvedExecutable).parent.parent.parent.path;
+      final fonts = Directory('$sdk/material_fonts');
+      Future<ByteData> file(String name) async =>
+          ByteData.sublistView(File('${fonts.path}/$name').readAsBytesSync());
+      if (fonts.existsSync()) {
+        for (final family in const [
+          'Roboto',
+          'CupertinoSystemText',
+          'CupertinoSystemDisplay',
+          '.AppleSystemUIFont',
+          'monospace',
+        ]) {
+          final loader = FontLoader(family);
+          for (final weight in const ['Regular', 'Medium', 'Bold', 'Italic']) {
+            loader.addFont(file('Roboto-$weight.ttf'));
+          }
+          await loader.load();
+        }
+        await (FontLoader(
+          'MaterialIcons',
+        )..addFont(file('MaterialIcons-Regular.otf'))).load();
+      }
+      // The app's own fonts.
+      final List<Object?> manifest;
+      try {
+        manifest =
+            jsonDecode(await rootBundle.loadString('FontManifest.json'))
+                as List;
+      } on FlutterError {
+        return; // an app without assets
+      }
+      for (final entry in manifest.cast<Map<String, Object?>>()) {
+        final loader = FontLoader(entry['family']! as String);
+        for (final font in (entry['fonts']! as List).cast<Map>()) {
+          loader.addFont(rootBundle.load(font['asset'] as String));
+        }
+        await loader.load();
+      }
+    });
+    await settleFrames(tester);
+  }
+
+  Future<void> _take(String page, String kind, bool overlay) async {
+    folder.createSync(recursive: true);
+    final lines = File('${folder.path}/shots.jsonl');
+    // A run can start again: ids go on.
+    var last = 0;
+    if (lines.existsSync()) {
+      for (final match in RegExp(
+        r'^\{"id":"s(\d+)"',
+        multiLine: true,
+      ).allMatches(lines.readAsStringSync())) {
+        last = math.max(last, int.parse(match[1]!));
+      }
+    }
+    final id = 's${'${last + 1}'.padLeft(3, '0')}';
+
+    final base = await _look();
+    await _write(base.image, '$id.png');
+    final measured = [for (final fault in base.faults) _json(fault, 'base')];
+    final known = {for (final f in base.faults) '${f.check}|${f.label}'};
+    final pictures = <String, String>{};
+    final dispatcher = tester.platformDispatcher;
+    final brightness = dispatcher.platformBrightness;
+    final scale = dispatcher.textScaleFactor;
+    // How to set each variant, and how to put back what was there.
+    final variants = <String, (VoidCallback, VoidCallback)>{
+      'dark': (
+        () => dispatcher.platformBrightnessTestValue = ui.Brightness.dark,
+        () {
+          dispatcher.clearPlatformBrightnessTestValue();
+          if (dispatcher.platformBrightness != brightness) {
+            dispatcher.platformBrightnessTestValue = brightness;
+          }
+        },
+      ),
+      'large': (
+        () => dispatcher.textScaleFactorTestValue = 1.5,
+        () {
+          dispatcher.clearTextScaleFactorTestValue();
+          if (dispatcher.textScaleFactor != scale) {
+            dispatcher.textScaleFactorTestValue = scale;
+          }
+        },
+      ),
+    };
+    for (final MapEntry(key: variant, value: (set, reset))
+        in variants.entries) {
+      final places = [
+        for (final (position, _) in _scrollables()) (position, position.pixels),
+      ];
+      final _Seen seen;
+      try {
+        set();
+        await settleFrames(tester);
+        seen = await _look();
+      } finally {
+        reset();
+        await settleFrames(tester);
+        for (final (position, pixels) in places) {
+          if (position.hasPixels && position.pixels != pixels) {
+            position.jumpTo(pixels);
+          }
+        }
+        await settleFrames(tester);
+      }
+      final fresh = [
+        for (final f in seen.faults)
+          if (!known.contains('${f.check}|${f.label}')) f,
+      ];
+      if (fresh.isEmpty) {
+        seen.image.dispose();
+      } else {
+        // Its element numbers are those of the variant's own picture.
+        pictures[variant] = '$id-$variant.png';
+        await _write(seen.image, pictures[variant]!);
+        measured.addAll([for (final f in fresh) _json(f, variant)]);
+      }
+      if (!listEquals(_places(_elements()), _places(base.elements))) {
+        log(
+          jsonEncode({
+            'event': 'shot-changed',
+            'page': page,
+            'variant': variant,
+          }),
+        );
+      }
+    }
+
+    final window = _window;
+    final line = {
+      'id': id,
+      'page': page,
+      'kind': kind,
+      'picture': '$id.png',
+      'width': window.width.round(),
+      'height': window.height.round(),
+      'platform': _phone ? 'phone' : 'desktop',
+      'overlay': overlay,
+      'elements': [
+        for (final (i, e) in base.elements.indexed)
+          {
+            'n': i + 1,
+            'label': e.label,
+            'role': e.role,
+            'x': e.rect.left.round(),
+            'y': e.rect.top.round(),
+            'w': e.rect.width.round(),
+            'h': e.rect.height.round(),
+            'selected': e.selected,
+            'enabled': e.enabled,
+          },
+      ],
+      'measured': measured,
+      if (pictures.isNotEmpty) 'pictures': pictures,
+    };
+    lines.writeAsStringSync(
+      '${jsonEncode(line)}\n',
+      mode: FileMode.append,
+      flush: true,
+    );
+  }
+
+  static Map<String, Object?> _json(_Fault fault, String variant) => {
+    'check': fault.check,
+    'element': ?fault.element,
+    'label': fault.label,
+    'what': fault.what,
+    'variant': variant,
+  };
+
+  static List<String> _places(List<_Element> elements) => [
+    for (final e in elements) '${e.label}|${e.rect}',
+  ];
+
+  bool get _phone =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  Size get _window {
+    final view = tester.binding.renderViews.first.flutterView;
+    return view.physicalSize / view.devicePixelRatio;
+  }
+
+  /// The elements and faults of what is on screen, and its picture at two
+  /// pixels per logical one.
+  Future<_Seen> _look() async {
+    final view = tester.binding.renderViews.first;
+    final ratio = view.flutterView.devicePixelRatio;
+    // Not `debugLayer`: a phone's test app is not a debug build.
+    // ignore: invalid_use_of_protected_member
+    final layer = view.layer! as OffsetLayer;
+    final image = layer.toImageSync(
+      Offset.zero & view.flutterView.physicalSize,
+      pixelRatio: 2 / ratio,
+    );
+    final data = await tester.runAsync(image.toByteData);
+    final elements = _elements();
+    return (
+      elements: elements,
+      faults: _measure(elements, data!, image.width, image.height),
+      image: image,
+    );
+  }
+
+  Future<void> _write(ui.Image image, String name) async {
+    await tester.runAsync(() async {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      File(
+        '${folder.path}/$name',
+      ).writeAsBytesSync(bytes!.buffer.asUint8List());
+    });
+    image.dispose();
+  }
+
+  List<_Element> _elements() {
+    final found = <_Element>[];
+    final width = _window.width;
+    readSemantics(tester, (node, data, label, rect, _) {
+      final flags = data.flagsCollection;
+      final tap =
+          data.hasAction(SemanticsAction.tap) ||
+          data.hasAction(SemanticsAction.longPress);
+      final role = flags.isTextField
+          ? 'field'
+          : flags.isButton || tap
+          ? 'button'
+          : flags.isHeader
+          ? 'header'
+          : flags.isImage
+          ? 'image'
+          : 'text';
+      if (rect.width <= 1 || rect.height <= 1) return;
+      if (label.isEmpty && (role == 'text' || role == 'header')) return;
+      if (_barriers.contains(label.toLowerCase()) && rect.width > width * 0.9) {
+        return;
+      }
+      found.add((
+        label: label,
+        role: role,
+        rect: rect,
+        selected: flags.isSelected == ui.Tristate.isTrue,
+        enabled: flags.isEnabled != ui.Tristate.isFalse,
+        link: flags.isLink,
+      ));
+    });
+    return found;
+  }
+
+  static void _onstage(Element root, void Function(Element element) see) {
+    see(root);
+    root.debugVisitOnstageChildren((child) => _onstage(child, see));
+  }
+
+  static Rect? _rect(RenderObject? box) =>
+      box is RenderBox && box.attached && box.hasSize
+      ? MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        )
+      : null;
+
+  static bool _card(RenderObject? box) =>
+      box is RenderPhysicalModel || box is RenderPhysicalShape;
+
+  /// By names: the app's Material widgets may come from another package.
+  _Surface? _surface() {
+    _Surface? top;
+    void see(Element element) {
+      final name = '${element.widget.runtimeType}'.split('<').first;
+      final menu = const {
+        'PopupMenuItem',
+        'CheckedPopupMenuItem',
+        'MenuItemButton',
+      }.contains(name);
+      final page =
+          pageClasses.contains(name) &&
+          (name.endsWith('Sheet') || name.endsWith('Dialog'));
+      if (!menu && !page && name != 'BottomSheet' && name != 'Dialog') return;
+      // The card that is seen: a dialog's own widget fills the window.
+      Element? card;
+      if (menu) {
+        element.visitAncestorElements((a) {
+          if (!_card(a.renderObject)) return true;
+          card = a;
+          return false;
+        });
+      } else {
+        void find(Element e) {
+          if (card != null) return;
+          if (_card(e.renderObject)) {
+            card = e;
+          } else {
+            e.visitChildren(find);
+          }
+        }
+
+        find(element);
+      }
+      final rect = _rect((card ?? element).renderObject);
+      if (rect == null) return;
+      final kind = menu
+          ? 'menu'
+          : name.endsWith('Sheet')
+          ? 'sheet'
+          : 'dialog';
+      top = (kind: kind, root: card ?? element, rect: rect);
+    }
+
+    final root = tester.binding.rootElement;
+    if (root != null) _onstage(root, see);
+    return top;
+  }
+
+  /// The lists on screen and their places.
+  List<(ScrollPosition, Rect)> _scrollables() {
+    final found = <(ScrollPosition, Rect)>[];
+    final root = tester.binding.rootElement;
+    if (root == null) return found;
+    _onstage(root, (element) {
+      if (element is! StatefulElement || element.state is! ScrollableState) {
+        return;
+      }
+      final position = (element.state as ScrollableState).position;
+      final rect = _rect(element.renderObject);
+      if (rect != null && position.hasPixels && position.hasContentDimensions) {
+        found.add((position, rect));
+      }
+    });
+    return found;
+  }
+
+  List<_Fault> _measure(
+    List<_Element> elements,
+    ByteData pixels,
+    int width,
+    int height,
+  ) {
+    final faults = <_Fault>[];
+    void fault(String check, int? element, String label, String what) {
+      if (faults.any((f) => f.check == check && f.label == label)) return;
+      faults.add((check: check, element: element, label: label, what: what));
+    }
+
+    final window = Offset.zero & _window;
+    final lists = _scrollables();
+    // Part of it is scrolled out of its list: its size says nothing.
+    bool cutOff(Rect rect) => lists.any((entry) {
+      final (position, view) = entry;
+      if (!view.inflate(1).contains(rect.center)) return false;
+      final down = position.axis == Axis.vertical;
+      final start = down ? rect.top - view.top : rect.left - view.left;
+      final end = down ? view.bottom - rect.bottom : view.right - rect.right;
+      return start < 0.5 && position.extentBefore > 0 ||
+          end < 0.5 && position.extentAfter > 0;
+    });
+
+    final least = _phone ? 48.0 : 24.0;
+    for (final (i, e) in elements.indexed) {
+      if (e.role != 'button' && e.role != 'field') continue;
+      final name = e.label.isEmpty ? '${e.role} ${i + 1}' : e.label;
+      if (e.label.isEmpty) fault('M-NAME', i + 1, name, 'no name');
+      if (!e.enabled || e.link || cutOff(e.rect)) continue;
+      if (e.rect.width < least - 0.01 || e.rect.height < least - 0.01) {
+        final size = '${e.rect.width.round()}x${e.rect.height.round()}';
+        fault('M-SIZE', i + 1, name, '$size, under ${least.round()}');
+      }
+    }
+
+    /// The smallest element around a place.
+    int? at(Offset point) {
+      int? best;
+      for (final (i, e) in elements.indexed) {
+        if (e.rect.contains(point) &&
+            (best == null || _area(e.rect) < _area(elements[best - 1].rect))) {
+          best = i + 1;
+        }
+      }
+      return best;
+    }
+
+    final surface = _surface();
+    void see(Element element) {
+      if (element is! RenderObjectElement) return;
+      final box = element.renderObject;
+      if (box is! RenderBox) return;
+      final rect = _rect(box);
+      if (rect == null || rect.isEmpty || !rect.overlaps(window)) return;
+      // It says so itself, as in Flutter's inspector.
+      if (box.toStringShort().contains('OVERFLOWING')) {
+        final text = _textIn(element);
+        fault(
+          'M-OVERFLOW',
+          at(rect.center),
+          text.isEmpty ? '${box.runtimeType}' : text,
+          'does not fit in its place',
+        );
+      }
+      if (box is! RenderParagraph) return;
+      final text = box.text.toPlainText().replaceAll(RegExp(r'\s+'), ' ');
+      if (text.replaceAll(_icons, '').isEmpty) return;
+      final n = at(rect.intersect(window).center);
+      if (n == null) return;
+      final label = text.length > 60 ? text.substring(0, 60) : text;
+      if (box.didExceedMaxLines ||
+          !box.softWrap &&
+              box.getMaxIntrinsicWidth(double.infinity) >
+                  box.size.width + 0.5 ||
+          _clipped(box, rect)) {
+        fault('M-CUT', n, label, 'text is cut');
+      }
+      // Contrast, from the pixels of the picture.
+      if (!elements[n - 1].enabled ||
+          !window.inflate(0.5).contains(rect.topLeft) ||
+          !window.inflate(0.5).contains(rect.bottomRight) ||
+          cutOff(rect)) {
+        return;
+      }
+      final ratio = _contrast(pixels, width, height, rect);
+      final style = box.text.style;
+      final size = box.textScaler.scale(style?.fontSize ?? 14);
+      final bold = (style?.fontWeight?.value ?? 400) >= 700;
+      final needed = size >= 18 || bold && size >= 14 ? 3.0 : 4.5;
+      if (ratio != null && ratio < needed - 0.01) {
+        final what = 'contrast ${ratio.toStringAsFixed(1)}, needs $needed';
+        fault('M-CONTRAST', n, label, what);
+      }
+    }
+
+    // Under a sheet or dialog the page is dimmed: only what is on top.
+    final root = surface?.root ?? tester.binding.rootElement;
+    if (root != null) _onstage(root, see);
+
+    if (surface == null) return faults;
+    final (:kind, root: top, :rect) = surface;
+    if (kind == 'menu') {
+      var entries = 0;
+      _onstage(top, (e) {
+        final name = '${e.widget.runtimeType}'.split('<').first;
+        if (name.endsWith('PopupMenuItem') || name == 'MenuItemButton') {
+          entries++;
+        }
+      });
+      final scrolls = lists.any(
+        (entry) =>
+            rect.inflate(1).contains(entry.$2.center) &&
+            entry.$1.maxScrollExtent > 0.5,
+      );
+      if (entries > 10) {
+        fault('M-MENU', null, kind, '$entries entries');
+      } else if (scrolls ||
+          rect.top < -0.5 ||
+          rect.bottom > window.bottom + 0.5) {
+        fault('M-MENU', null, kind, 'cut by the window');
+      }
+    } else if (!elements.any(
+      (e) =>
+          e.role == 'button' &&
+          rect.inflate(1).contains(e.rect.center) &&
+          _leaves.hasMatch(e.label),
+    )) {
+      fault('M-CLOSE', null, kind, 'no Close, Cancel, Done or Back');
+    }
+    final widest = switch (kind) {
+      'sheet' => 640,
+      'dialog' => 560,
+      _ => 280,
+    };
+    if (rect.width > widest + 0.5) {
+      fault('M-WIDE', null, kind, '${rect.width.round()} wide, over $widest');
+    }
+    return faults;
+  }
+
+  static double _area(Rect r) => r.width * r.height;
+
+  static String _textIn(Element root) {
+    var found = '';
+    _onstage(root, (e) {
+      if (found.isEmpty && e.renderObject is RenderParagraph) {
+        found = (e.renderObject! as RenderParagraph).text
+            .toPlainText()
+            .replaceAll(_icons, ' ')
+            .trim();
+      }
+    });
+    return found;
+  }
+
+  /// Wider than a clip around it. A list that scrolls sideways does not count.
+  static bool _clipped(RenderBox box, Rect rect) {
+    for (var up = box.parent; up != null; up = up.parent) {
+      if (up is RenderAbstractViewport) return false;
+      if (up is RenderClipRect || up is RenderClipRRect) {
+        final clip = _rect(up);
+        if (clip != null &&
+            (rect.left < clip.left - 1 || rect.right > clip.right + 1)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Between the colour most of [rect] has and the one that stands out most
+  /// from it (not a single pixel of a smooth edge).
+  static double? _contrast(ByteData data, int width, int height, Rect rect) {
+    final counts = <int, int>{};
+    var total = 0;
+    final right = math.min(width, (rect.right * 2).ceil());
+    final bottom = math.min(height, (rect.bottom * 2).ceil());
+    for (var y = math.max(0, (rect.top * 2).floor()); y < bottom; y++) {
+      for (var x = math.max(0, (rect.left * 2).floor()); x < right; x++) {
+        final rgba = data.getUint32((y * width + x) * 4);
+        counts[rgba] = (counts[rgba] ?? 0) + 1;
+        total++;
+      }
+    }
+    if (total == 0) return null;
+    double light(int rgba) =>
+        ui.Color(0xFF000000 | rgba >> 8).computeLuminance();
+    final back = light(
+      counts.entries.reduce((a, b) => b.value > a.value ? b : a).key,
+    );
+    var best = 1.0;
+    for (final MapEntry(key: color, value: count) in counts.entries) {
+      if (count < math.max(3, total * 0.005)) continue;
+      final own = light(color);
+      best = math.max(
+        best,
+        (math.max(own, back) + 0.05) / (math.min(own, back) + 0.05),
+      );
+    }
+    return best;
+  }
+}

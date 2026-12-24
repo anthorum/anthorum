@@ -64,12 +64,13 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 | `dart run button_walk phone <serial> <out-dir>` | the walk on a phone, installed over the test app |
 | `dart run button_walk report <out-dir>` | writes the report again |
 
-`dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run.
+`--shots` (on `test` and `phone`) also photographs every new page and measures it, in light, dark and large text. `dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run.
 
 ## What a run leaves
 
 - `report.md`: read this one.
 - `numbers.json`: buttons, pressed, pages, errors, seconds, for comparing days.
+- `shots/`, with `--shots`: `shots.jsonl`, one line per page with its elements and measured faults, and the pictures.
 - `results.jsonl`: one line per event. A press that ends the app is the last line; the run then starts again and goes on after it.
 
 **"Finished" is not "everything".** It means that nothing the walk could reach is left. "Pages never seen" is the check from outside: they need other data, a door, or a fix in the walk.
