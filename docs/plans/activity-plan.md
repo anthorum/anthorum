@@ -4128,6 +4128,7 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
 - [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
 - [ ] `G1` AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
+- [x] `G1` AC.4 a bot's records never ask between paired devices, and a conflict with a paired device lets a newer Nextcloud copy in (2026-12-24: the phone showed 17 conflicts, mostly news channels, after the Mac had been closed for 7 hours)
 
 ## Faster development (FAST) (2026-12-22)
 
