@@ -98,8 +98,9 @@ class BookSource {
   );
 }
 
-/// Spaces that a line may break at; a no-break space stays.
-final bookSpace = RegExp(r'[ \t\r\n\f]+');
+/// Spaces that a line may break at; a no-break space stays. Typst starts a new
+/// line at each of the rarer ones too, where a `=` or a `/` would be markup.
+final bookSpace = RegExp(r'[ \t\r\n\f\v\u0085\u2028\u2029]+');
 
 String oneLine(String text) => text
     .replaceAll('\u00AD', '')

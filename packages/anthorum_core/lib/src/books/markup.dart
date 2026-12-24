@@ -29,35 +29,68 @@ BookNode parseMarkup(String text) {
 BookNode parseHtmlMarkup(String text) =>
     _fromHtml(html.parse(text).documentElement!);
 
-BookNode _fromXml(XmlElement element) => BookNode(
+/// Elements nested deeper than this are unwrapped: no book means them, a file
+/// with unclosed tags has them, and walking them overflows the stack.
+const _maxDepth = 200;
+
+BookNode _fromXml(XmlElement element, [int depth = 0]) => BookNode(
   element.name.local.toLowerCase(),
   attrs: {
     for (final attribute in element.attributes)
       _attrName(attribute.name.qualified): attribute.value,
   },
-  children: [
-    for (final child in element.children)
-      if (child is XmlElement)
-        _fromXml(child)
-      else if (child is XmlText || child is XmlCDATA)
-        BookNode.text(child.value ?? ''),
-  ],
+  children: depth == _maxDepth
+      ? [
+          // In reading order, without recursion.
+          for (final node in element.descendants)
+            if (node is XmlText || node is XmlCDATA)
+              BookNode.text(node.value ?? '')
+            else if (node is XmlElement &&
+                const {'br', 'img', 'image'}.contains(node.name.local))
+              _fromXml(node, depth),
+        ]
+      : [
+          for (final child in element.children)
+            if (child is XmlElement)
+              _fromXml(child, depth + 1)
+            else if (child is XmlText || child is XmlCDATA)
+              BookNode.text(child.value ?? ''),
+        ],
 );
 
-BookNode _fromHtml(html.Element element) => BookNode(
+BookNode _fromHtml(html.Element element, [int depth = 0]) => BookNode(
   (element.localName ?? '').split(':').last.toLowerCase(),
   attrs: {
     for (final MapEntry(:key, :value) in element.attributes.entries)
       _attrName('$key'): value,
   },
-  children: [
-    for (final child in element.nodes)
-      if (child is html.Element)
-        _fromHtml(child)
-      else if (child is html.Text)
-        BookNode.text(child.data),
-  ],
+  children: depth == _maxDepth
+      ? _flatHtml(element)
+      : [
+          for (final child in element.nodes)
+            if (child is html.Element)
+              _fromHtml(child, depth + 1)
+            else if (child is html.Text)
+              BookNode.text(child.data),
+        ],
 );
+
+List<BookNode> _flatHtml(html.Element root) {
+  final out = <BookNode>[];
+  final open = [...root.nodes.reversed];
+  while (open.isNotEmpty) {
+    final node = open.removeLast();
+    if (node is html.Text) {
+      out.add(BookNode.text(node.data));
+    } else if (node is html.Element &&
+        const {'br', 'img', 'image'}.contains(node.localName)) {
+      out.add(_fromHtml(node, _maxDepth));
+    } else {
+      open.addAll(node.nodes.reversed);
+    }
+  }
+  return out;
+}
 
 /// `epub:type` and `opf:role` keep their prefix; any prefix of a link goes.
 String _attrName(String name) {
