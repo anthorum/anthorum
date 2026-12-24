@@ -828,7 +828,6 @@ String deviceStatus(OverviewDevice device, String? route) {
 }
 
 /// How [deviceStatus] writes a past time; frame tests pin it to one clock.
-@visibleForTesting
 String Function(DateTime at) deviceSinceLabel = sinceLabel;
 
 /// [at] in this device's time: the clock time today, else day and month.
