@@ -8,6 +8,7 @@ disableKinds = ["taxonomy", "term"]
   description = "A local-first notes, journal and research app. Your notes stay plain Typst files on your own devices."
   tagline = "Remember. Connect. Reflect."
   repo = "https://github.com/berlogabob/TypstSeq"
+  market = "https://raw.githubusercontent.com/berlogabob/anthorum-market/main/index.json"
   download = "https://github.com/berlogabob/TypstSeq/releases/latest"
 
 [menus]
@@ -15,6 +16,10 @@ disableKinds = ["taxonomy", "term"]
     name = "Blog"
     pageRef = "/blog"
     weight = 10
+  [[menus.main]]
+    name = "Extensions"
+    pageRef = "/extensions"
+    weight = 15
   [[menus.main]]
     name = "Roadmap"
     pageRef = "/roadmap"
@@ -65,3 +70,6 @@ disableKinds = ["taxonomy", "term"]
   [[module.mounts]]
     source = "../docs/commands.md"
     target = "content/commands.md"
+  [[module.mounts]]
+    source = "../registry/index.json"
+    target = "data/registry.json"

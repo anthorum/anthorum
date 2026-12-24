@@ -66,7 +66,7 @@ into an existing vault. Allowed paths and `anthorum pack-vault`:
 ### Requires
 
 Optional `requires` names what the pack needs: `app` (a version range string,
-for example `">=0.41.0"`, shown to the user) and `builtin`, a list of
+for example `">=0.41.0"`; an older app refuses the pack and says so) and `builtin`, a list of
 first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `ai`,
 `dev`). An unknown id rejects the pack. Installing the pack switches those
 extensions on; uninstalling the last pack that needs one switches it off

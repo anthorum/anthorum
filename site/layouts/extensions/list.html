@@ -1,0 +1,27 @@
+{{ define "main" }}
+<section class="prose">
+  <h1>{{ .Title }}</h1>
+  {{ .Content }}
+</section>
+{{/* The market's list; without it (offline, or a broken file) the built-in extensions the app ships with. */}}
+{{ $list := site.Data.registry }}
+{{ with try (resources.GetRemote site.Params.market) }}
+  {{ with .Err }}{{ warnf "Market list: %s" . }}{{ else with .Value }}{{ $list = .Content | transform.Unmarshal }}{{ end }}
+{{ end }}
+{{ $last := slice "Lab" "News" "Developer" }}
+{{ $first := where $list.entries "category" "Start here" }}
+{{ $rest := where (where $list.entries "category" "not in" $last) "category" "ne" "Start here" }}
+{{ $end := where $list.entries "category" "in" $last }}
+<div class="extensions">
+  {{ range $first | append $rest | append $end }}
+  <section class="card" id="{{ .id }}">
+    <h2>{{ .name }}</h2>
+    <p>{{ .summary }}</p>
+    {{ with .adds }}<ul>{{ range . }}<li>{{ . }}</li>{{ end }}</ul>{{ end }}
+    <span class="tag">{{ .category }}</span>
+    {{ if eq .kind "builtin" }}<span class="tag">Built in</span>
+    {{ else }}<span class="tag">{{ .version }}</span> <a href="https://github.com/{{ .repo }}">{{ .author }}</a>{{ end }}
+  </section>
+  {{ end }}
+</div>
+{{ end }}

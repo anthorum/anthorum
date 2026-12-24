@@ -203,17 +203,7 @@ extension _ModuleFlow on _HomeScreenState {
         await workspace.githubClient(),
         entry,
       );
-      if (!appSatisfies(pack.requiresApp, await appVersion())) {
-        throw FormatException(
-          '${entry.name} needs Anthorum ${pack.requiresApp}. '
-          'Update the app first.',
-        );
-      }
-      if (pack.isVault) {
-        await _openPackVault(pack);
-      } else {
-        await _installModulePack(pack, github: entry.repo);
-      }
+      await _installModulePack(pack, github: entry.repo);
     } on FormatException catch (error) {
       if (mounted) showSnack(context, error.message);
     } catch (error) {
@@ -252,6 +242,15 @@ extension _ModuleFlow on _HomeScreenState {
   }
 
   Future<void> _installModulePack(ModulePack pack, {String? github}) async {
+    if (!appSatisfies(pack.requiresApp, await appVersion())) {
+      if (!mounted) return;
+      showSnack(
+        context,
+        '${pack.name} needs Anthorum ${pack.requiresApp}. Update the app first.',
+      );
+      return;
+    }
+    if (pack.isVault) return _openPackVault(pack);
     final v = vault;
     if (v == null || !mounted) return;
     final size = pack.files.values.fold<int>(0, (sum, b) => sum + b.length);

@@ -61,6 +61,13 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9re
 .card p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.45; }
 .tag { display: inline-block; margin-top: 8px; font-size: .78rem; padding: 1px 8px; border-radius: 999px; background: var(--tertiary-container); }
 
+.extensions { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 24px; }
+.extensions .card { margin: 0; }
+.extensions h2 { font-size: 1.05rem; margin: 0; }
+.extensions ul { margin: 8px 0 0; padding-left: 18px; font-size: .9rem; }
+.prose table { border-collapse: collapse; display: block; overflow-x: auto; }
+.prose th, .prose td { border-bottom: 1px solid var(--line); padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
+
 .gantt { margin: 24px 0 8px; position: relative; }
 .gantt-months { position: relative; height: 22px; margin-left: 34%; font-size: .8rem; color: var(--muted); }
 .gantt-months span { position: absolute; top: 0; padding-left: 4px; border-left: 1px solid var(--line); }
