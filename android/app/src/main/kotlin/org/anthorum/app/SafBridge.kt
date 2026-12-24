@@ -343,7 +343,7 @@ class SafBridge(
                     val tree = Uri.parse(call.argument<String>("uri") ?: error("Missing tree URI"))
                     val value: Any = when (call.method) {
                         "readNow" -> withResolved(tree, path(call), ::read)
-                        "listNow" -> list(tree, path(call), false)
+                        "listNow" -> list(tree, path(call), call.argument<Boolean>("recursive") == true)
                         else -> resolve(tree, path(call))?.let { document ->
                             documentExists(document) || run {
                                 invalidate(tree, path(call))
