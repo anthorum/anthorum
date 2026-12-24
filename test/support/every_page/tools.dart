@@ -27,26 +27,34 @@ import 'package:anthorum/widgets/update_available_dialog.dart';
 import 'every_page.dart';
 
 final Map<String, OpenPage> toolPages = {
-  'AudioNoteScreen': (context) => openPage(context, AudioNoteScreen(
-    note: const NoteRef(id: 'walk', path: 'notes/walk.typ',
-        title: 'Garden walk', kind: 'audio', outgoingLinks: []),
-    readSource: (_) async => _audioNote,
-    readBytes: (_) async => _silence(),
-    writeBytes: (_, _) async {},
-    mutate: (_, _) async => true,
-    transcriptStatus: (_) async => 'done',
-    requestTranscript: (_, _) async {},
-    transcriptLang: (_) async => 'en',
-    transcriptLangs: (_) async => ['en'],
-    selectedLanguages: const ['en', 'pt'],
-    translationStatus: (_, _) async => null,
-    requestTranslation: (_, _, _, _, _) async {},
-    onChanged: () {},
-    waveformAvailable: true,
-    onOpenProcessing: () {},
-    onExport: (_, _, _) async {},
-    onOpenAsPage: (_, _) async {},
-  )),
+  'AudioNoteScreen': (context) => openPage(
+    context,
+    AudioNoteScreen(
+      note: const NoteRef(
+        id: 'walk',
+        path: 'notes/walk.typ',
+        title: 'Garden walk',
+        kind: 'audio',
+        outgoingLinks: [],
+      ),
+      readSource: (_) async => _audioNote,
+      readBytes: (_) async => _silence(),
+      writeBytes: (_, _) async {},
+      mutate: (_, _) async => true,
+      transcriptStatus: (_) async => 'done',
+      requestTranscript: (_, _) async {},
+      transcriptLang: (_) async => 'en',
+      transcriptLangs: (_) async => ['en'],
+      selectedLanguages: const ['en', 'pt'],
+      translationStatus: (_, _) async => null,
+      requestTranslation: (_, _, _, _, _) async {},
+      onChanged: () {},
+      waveformAvailable: true,
+      onOpenProcessing: () {},
+      onExport: (_, _, _) async {},
+      onOpenAsPage: (_, _) async {},
+    ),
+  ),
   // Not awaited: the recorder's future ends when the sheet closes.
   '_RecorderSheet': (context) async {
     unawaited(showAudioRecorder(context, onPart: (_) async {}));
@@ -54,14 +62,21 @@ final Map<String, OpenPage> toolPages = {
   'GitHubProjectBoard': (context) async {
     final dir = await Directory.systemTemp.createTemp('every-page-board');
     if (!context.mounted) return;
-    await openPage(context, GitHubProjectBoard(
-      board: const Board(id: 'garden', title: 'Garden', scopeExtra: {
-        'github_project': {'owner': 'example', 'number': 1},
-      }),
-      storage: Vault(dir).storage,
-      client: () async => _Client(),
-      deviceId: 'test',
-    ));
+    await openPage(
+      context,
+      GitHubProjectBoard(
+        board: const Board(
+          id: 'garden',
+          title: 'Garden',
+          scopeExtra: {
+            'github_project': {'owner': 'example', 'number': 1},
+          },
+        ),
+        storage: Vault(dir).storage,
+        client: () async => _Client(),
+        deviceId: 'test',
+      ),
+    );
   },
   'HealthReportPage': (context) async {
     final dir = await Directory.systemTemp.createTemp('every-page-health');
@@ -69,21 +84,33 @@ final Map<String, OpenPage> toolPages = {
     const path = '_system/health/2026-12-10.json';
     await storage.writeText(path, jsonEncode(_health));
     if (!context.mounted) return;
-    await openPage(context, HealthReportPage(
-      storage: storage, path: path, onOpenPath: (_) {},
-    ));
+    await openPage(
+      context,
+      HealthReportPage(storage: storage, path: path, onOpenPath: (_) {}),
+    );
   },
-  'ImageCropPage': (context) => openPage(context, ImageCropPage(
-    bytes: _photo(), onDone: (_) async {}, onError: (_) {},
-  )),
-  'PageCheckScreen': (context) => openPage(context, PageCheckScreen(photo: _photo())),
-  'GitHubSignIn': (context) => openPage(context, Scaffold(body: GitHubSignIn(
-    auth: _Auth(), resolveToken: () async => null, client: (_) => _Client(),
-    openUrl: (_) async => false, onChanged: () {},
-  ))),
-  'GitHubCodeDialog': (context) => openDialog(context, GitHubCodeDialog(
-    code: _code, openUrl: (_) async => false,
-  )),
+  'ImageCropPage': (context) => openPage(
+    context,
+    ImageCropPage(bytes: _photo(), onDone: (_) async {}, onError: (_) {}),
+  ),
+  'PageCheckScreen': (context) =>
+      openPage(context, PageCheckScreen(photo: _photo())),
+  'GitHubSignIn': (context) => openPage(
+    context,
+    Scaffold(
+      body: GitHubSignIn(
+        auth: _Auth(),
+        resolveToken: () async => null,
+        client: (_) => _Client(),
+        openUrl: (_) async => false,
+        onChanged: () {},
+      ),
+    ),
+  ),
+  'GitHubCodeDialog': (context) => openDialog(
+    context,
+    GitHubCodeDialog(code: _code, openUrl: (_) async => false),
+  ),
   'CommandsPage': (context) => openPage(context, const CommandsPage()),
   'FolderLockPage': (context) => openPage(context, const FolderLockPage()),
   'AnthorumPasswordDialog': (context) =>
@@ -105,12 +132,21 @@ final Map<String, OpenPage> toolPages = {
       openSheet(context, const StartExistingSheet()),
   'UpdateAvailableDialog': (context) => openDialog(
     context,
-    const UpdateAvailableDialog(version: '1.2.3', notes: 'Improvements', action: 'Update'),
+    const UpdateAvailableDialog(
+      version: '1.2.3',
+      notes: 'Improvements',
+      action: 'Update',
+    ),
   ),
 };
 
-const _code = DeviceCodeResponse(deviceCode: 'device', userCode: 'ABCD',
-    verificationUri: 'https://example.test', expiresIn: 60, interval: 1);
+const _code = DeviceCodeResponse(
+  deviceCode: 'device',
+  userCode: 'ABCD',
+  verificationUri: 'https://example.test',
+  expiresIn: 60,
+  interval: 1,
+);
 
 class _Auth extends GitHubAuth {
   @override
@@ -120,7 +156,10 @@ class _Auth extends GitHubAuth {
   @override
   Future<DeviceCodeResponse> requestDeviceCode() async => _code;
   @override
-  Future<String> pollForToken(DeviceCodeResponse code, {bool Function()? isCancelled}) async => 'test';
+  Future<String> pollForToken(
+    DeviceCodeResponse code, {
+    bool Function()? isCancelled,
+  }) async => 'test';
 }
 
 class _Client extends GitHubClient {
@@ -132,35 +171,51 @@ class _Client extends GitHubClient {
   Future<Map<String, dynamic>> graphQL(
     String query,
     Map<String, dynamic> variables,
-  ) async => query.contains('mutation') ? {} : {
-    'viewer': {'login': 'example'},
-    'repositoryOwner': {
-      'projectV2': {
-        'id': 'project',
-        'viewerCanUpdate': true,
-        'fields': {'nodes': [{
-          '__typename': 'ProjectV2SingleSelectField',
-          'id': 'field',
-          'name': 'Status',
-          'options': [{'id': 'todo', 'name': 'Todo'},
-              {'id': 'done', 'name': 'Done'}],
-        }]},
-        'items': {
-          'nodes': [{
-            'id': 'one',
-            'fieldValues': {'nodes': [
-              {'optionId': 'todo', 'field': {'id': 'field'}},
-            ]},
-            'content': {'title': 'Water the plants'},
-          }],
-          'pageInfo': {'hasNextPage': false, 'endCursor': null},
-        },
-      },
-    },
-  };
+  ) async => query.contains('mutation')
+      ? {}
+      : {
+          'viewer': {'login': 'example'},
+          'repositoryOwner': {
+            'projectV2': {
+              'id': 'project',
+              'viewerCanUpdate': true,
+              'fields': {
+                'nodes': [
+                  {
+                    '__typename': 'ProjectV2SingleSelectField',
+                    'id': 'field',
+                    'name': 'Status',
+                    'options': [
+                      {'id': 'todo', 'name': 'Todo'},
+                      {'id': 'done', 'name': 'Done'},
+                    ],
+                  },
+                ],
+              },
+              'items': {
+                'nodes': [
+                  {
+                    'id': 'one',
+                    'fieldValues': {
+                      'nodes': [
+                        {
+                          'optionId': 'todo',
+                          'field': {'id': 'field'},
+                        },
+                      ],
+                    },
+                    'content': {'title': 'Water the plants'},
+                  },
+                ],
+                'pageInfo': {'hasNextPage': false, 'endCursor': null},
+              },
+            },
+          },
+        };
 }
 
-const _audioNote = '#tylog.attachment("/assets/audio/walk.wav", kind: "audio")[Walk]\n'
+const _audioNote =
+    '#tylog.attachment("/assets/audio/walk.wav", kind: "audio")[Walk]\n'
     '== Summary\n- 00:00 A short walk.\n'
     '== Scenes\n- 00:00 By the gate\n'
     '== References\n- 00:00 Seed list\n'
@@ -172,8 +227,12 @@ const _health = {
   'scanned': 12,
   'typstCompile': {'checked': 10},
   'issues': [
-    {'code': 'broken-link', 'path': 'notes/garden.typ', 'line': 3,
-        'message': 'No page called Shed'},
+    {
+      'code': 'broken-link',
+      'path': 'notes/garden.typ',
+      'line': 3,
+      'message': 'No page called Shed',
+    },
     {'code': 'broken-link', 'path': 'notes/walk.typ', 'line': 7},
     {'code': 'missing-title', 'path': 'daily/2026-12-10.typ'},
   ],
