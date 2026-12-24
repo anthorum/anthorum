@@ -1,4 +1,4 @@
-#import "geom.typ": clip-rect, clip-diamond
+#import "geom.typ": clip-rect, clip-diamond, clip-ellipse, clip-triangle
 #import "heads.typ": head-mark
 #import "heads_crow.typ": crow-mark
 #import "shape_person.typ": couple-sign
@@ -21,7 +21,10 @@
     let via = e.at("via", default: ())
     let (fx, fy) = if via.len() > 0 { (via.first().at(0), via.first().at(1)) } else { (cx2, cy2) }
     let (tx, ty) = if via.len() > 0 { (via.last().at(0), via.last().at(1)) } else { (cx1, cy1) }
-    let clip(n) = if n.at("outline", default: "box") == "diamond" { clip-diamond } else { clip-rect }
+    let clip(n) = {
+      let outline = n.at("outline", default: "box")
+      if outline == "diamond" { clip-diamond } else if outline == "ellipse" { clip-ellipse } else if outline == "triangle" { clip-triangle } else { clip-rect }
+    }
     let start = clip(from)(cx1, cy1, from.at("w"), from.at("h"), fx, fy)
     let end = clip(to)(cx2, cy2, to.at("w"), to.at("h"), tx, ty)
     let points = (start,) + via.map(p => (p.at(0), p.at(1))) + (end,)

@@ -43,6 +43,7 @@ import 'whiteboard_history.dart';
 import 'whiteboard_ink.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
+import 'whiteboard_shapes.dart';
 
 String boardNotePreview(String source, {String? title}) {
   final text = source.trimLeft();
@@ -1542,6 +1543,14 @@ class _WhiteboardState extends State<Whiteboard>
           ),
         );
         if (task != null && mounted) addCard('task', ref: task.id);
+      } else if (type == 'Shape') {
+        final card = await pickBoardShape(
+          context,
+          id: newId(),
+          centre: centre,
+          text: () => prompt('Text'),
+        );
+        if (card != null && mounted) change(board.addCard(card));
       } else if (type == 'Text') {
         final value = await prompt('Text');
         if (value != null && mounted) addCard('text', text: value);
@@ -2306,6 +2315,7 @@ class _WhiteboardState extends State<Whiteboard>
               'Note/entity',
               'Task',
               'Text',
+              'Shape',
               'Link',
               'Image from file',
             ])
@@ -2754,7 +2764,9 @@ class _WhiteboardState extends State<Whiteboard>
                                   Positioned.fill(
                                     child: Padding(
                                       // A record fills its card edge to edge, like the print.
-                                      padding: card.type == 'record'
+                                      padding: isBoardShape(card)
+                                          ? boardShapePadding(card)
+                                          : card.type == 'record'
                                           ? EdgeInsets.zero
                                           : card.type == 'person'
                                           // Two lines of name and one below fit.
@@ -2902,7 +2914,9 @@ class _WhiteboardState extends State<Whiteboard>
   );
 
   Widget _bracketed(BoardCard card, Widget child) =>
-      card.extra['adopted'] == true
+      isBoardShape(card) && child is Card
+      ? BoardShapeView(card: card, fill: child.color, child: child.child!)
+      : card.extra['adopted'] == true
       ? CustomPaint(
           key: ValueKey('family-adopted-${card.id}'),
           foregroundPainter: FamilyBracketsPainter(

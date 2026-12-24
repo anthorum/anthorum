@@ -1186,6 +1186,10 @@
       },
       "test": "test/whiteboard_selection_bar_test.dart"
     },
+    "whiteboard_shapes": {
+      "status": "covered",
+      "test": "test/whiteboard_shapes_test.dart"
+    },
     "w64_whiteboard_frame_menu": {
       "status": "covered",
       "test": "test/whiteboard_frames_test.dart"
@@ -1460,7 +1464,7 @@
     }
   },
   "baseline": {
-    "covered": 186,
+    "covered": 187,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1585,6 +1589,7 @@
       "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
       "settings_calendars_removed": "98145ab5891d042fd833c25f3221061a99ac413fbd8292118f0dc2acfddf4cf9",
       "w64_whiteboard_selection": "245720c3cf0212ee471eeb3885ce440553ef1537ecb2299e4c70db4a810c23bf",
+      "whiteboard_shapes": "e54251fe5eaf242e89e4a71870ea52bdf8e4c71260077412f20e34ec1baca4a8",
       "w64_whiteboard_frame_menu": "178de78203840071475c716856740cbaec51c219a72502bae15ae8f43789eb2e",
       "w64_whiteboard_removed": "2765f4bdfa5502ec16c664082226f33edbcb3fcbcde601124c8fb9e3f3a6dd49",
       "extension_detail_off": "ff255e2665f6e89f70c0cc5443a2db89a74b927fa1e4d43941c6889403304956",

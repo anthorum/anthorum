@@ -111,7 +111,8 @@ typedef EdgeBox = ({double x, double y, double w, double h});
 /// The line the board draws for [edge] between boxes [a] and [b]: from the
 /// border of [a] through the bend points to the border of [b]. Null when the
 /// boxes share a center. The whiteboard and the layout tests both use it.
-/// A card whose [cardShape] is `diamond` is clipped to the diamond.
+/// A card whose [cardShape] is `diamond`, `ellipse` or `triangle` is clipped
+/// to that outline.
 List<(double, double)>? edgeRoute(
   BoardEdge edge,
   EdgeBox a,
@@ -132,6 +133,19 @@ List<(double, double)>? edgeRoute(
     final dy = toward.$2 - c.$2;
     if (shape == 'diamond' && r.w > 0 && r.h > 0) {
       final t = 1 / (dx.abs() / (r.w / 2) + dy.abs() / (r.h / 2));
+      return t >= 1 ? toward : (c.$1 + dx * t, c.$2 + dy * t);
+    }
+    if (shape == 'ellipse' && r.w > 0 && r.h > 0) {
+      final x = dx / (r.w / 2), y = dy / (r.h / 2);
+      final t = 1 / math.sqrt(x * x + y * y);
+      return t >= 1 ? toward : (c.$1 + dx * t, c.$2 + dy * t);
+    }
+    if (shape == 'triangle' && r.w > 0 && r.h > 0) {
+      // Point up: the base, and two sides where 2|x| / w - y / h = 1/2, from
+      // the middle of the box.
+      var t = dy > 1e-9 ? (r.h / 2) / dy : double.infinity;
+      final side = 2 * dx.abs() / r.w - dy / r.h;
+      if (side > 1e-9) t = math.min(t, 0.5 / side);
       return t >= 1 ? toward : (c.$1 + dx * t, c.$2 + dy * t);
     }
     final t = [
@@ -166,10 +180,19 @@ List<(double, double)>? edgeRoute(
   return points;
 }
 
-/// The outline a card is drawn with: `diamond`, `stadium`, `circle`, `round`, or null (box).
+/// The outline a card is drawn with: `diamond`, `stadium`, `circle`, `round`,
+/// `rect`, `ellipse`, `triangle`, or null (box).
 String? cardShape(BoardCard card) => switch (card.extra['shape']) {
   final String s
-      when const {'diamond', 'stadium', 'circle', 'round'}.contains(s) =>
+      when const {
+        'diamond',
+        'stadium',
+        'circle',
+        'round',
+        'rect',
+        'ellipse',
+        'triangle',
+      }.contains(s) =>
     s,
   _ => null,
 };

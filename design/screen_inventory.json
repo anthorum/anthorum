@@ -24,6 +24,9 @@
     "BoardPrintSheet": [
       "board_print_sheet"
     ],
+    "BoardShapeSheet": [
+      "whiteboard_shapes"
+    ],
     "BoardsTab": [
       "w64_whiteboard"
     ],
