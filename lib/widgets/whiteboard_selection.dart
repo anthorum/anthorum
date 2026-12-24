@@ -4,11 +4,13 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
-import 'constants.dart';
 
-/// What is selected on a board: any number of cards, or one link.
+/// What is selected on a board: any number of cards, strokes and frames, or
+/// one link.
 class BoardSelection {
   final cards = <String>{};
+  final strokes = <String>{};
+  final frames = <String>{};
   String? edge;
 
   /// Set by a long press, a Shift or Ctrl tap and a drag over empty board:
@@ -18,40 +20,98 @@ class BoardSelection {
   /// "Select more" (phone): a tap adds a card or takes it out.
   bool more = false;
 
-  bool get isEmpty => cards.isEmpty && edge == null;
+  /// The cards and strokes: what can be grouped, locked and coloured.
+  Set<String> get items => {...cards, ...strokes};
 
-  /// The card, when exactly one is selected.
-  String? get single => cards.length == 1 ? cards.first : null;
+  /// Everything selected but the link.
+  Set<String> get every => {...cards, ...strokes, ...frames};
+
+  bool get isEmpty => every.isEmpty && edge == null;
+
+  /// The card, when it alone is selected.
+  String? get single =>
+      cards.length == 1 && every.length == 1 ? cards.first : null;
 
   bool contains(String id) => cards.contains(id);
 
-  bool get showBar => cards.isNotEmpty && (bar || more || cards.length > 1);
+  bool get showBar => every.isNotEmpty && (bar || more || every.length > 1);
 
   void clear() {
     cards.clear();
+    strokes.clear();
+    frames.clear();
     edge = null;
     bar = false;
     more = false;
   }
 
-  void only(String id) {
+  /// Selects [id] and, with [board], the rest of its group.
+  void only(String id, [Board? board]) {
     clear();
     cards.add(id);
+    if (board != null) expand(board);
   }
 
-  void toggle(String id) {
+  /// Adds or takes out [id] and, with [board], the rest of its group.
+  void toggle(String id, [Board? board]) {
     edge = null;
     bar = true;
-    if (!cards.remove(id)) cards.add(id);
+    if (!cards.contains(id)) {
+      cards.add(id);
+      if (board != null) expand(board);
+    } else {
+      final gone = board?.withGroupMembers({id}) ?? {id};
+      cards.removeAll(gone);
+      strokes.removeAll(gone);
+    }
   }
 
-  void all(Iterable<String> ids) {
+  /// Takes in the whole group of everything selected.
+  void expand(Board board) {
+    final members = board.withGroupMembers(items);
+    cards.addAll([
+      for (final c in board.cards)
+        if (members.contains(c.id)) c.id,
+    ]);
+    strokes.addAll([
+      for (final s in board.strokes)
+        if (members.contains(s.id)) s.id,
+    ]);
+  }
+
+  void all(
+    Iterable<String> ids, {
+    Iterable<String> strokeIds = const [],
+    Iterable<String> frameIds = const [],
+  }) {
     edge = null;
     bar = true;
     cards
       ..clear()
       ..addAll(ids);
+    strokes
+      ..clear()
+      ..addAll(strokeIds);
+    frames
+      ..clear()
+      ..addAll(frameIds);
   }
+
+  /// Selects what [ids] names on [board].
+  void take(Board board, Set<String> ids) => all(
+    [
+      for (final c in board.cards)
+        if (ids.contains(c.id)) c.id,
+    ],
+    strokeIds: [
+      for (final s in board.strokes)
+        if (ids.contains(s.id)) s.id,
+    ],
+    frameIds: [
+      for (final f in board.frames)
+        if (ids.contains(f.id)) f.id,
+    ],
+  );
 
   void link(String id) {
     clear();
@@ -61,8 +121,10 @@ class BoardSelection {
   /// Forgets what [board] no longer has.
   void prune(Board board) {
     cards.retainAll({for (final card in board.cards) card.id});
+    strokes.retainAll({for (final stroke in board.strokes) stroke.id});
+    frames.retainAll({for (final frame in board.frames) frame.id});
     if (!board.edges.any((e) => e.id == edge)) edge = null;
-    if (cards.isEmpty) bar = more = false;
+    if (every.isEmpty) bar = more = false;
   }
 }
 
@@ -70,9 +132,10 @@ class BoardSelection {
 Board removeCards(Board board, Set<String> ids) =>
     ids.fold(board, (next, id) => next.removeCard(id));
 
-/// Cards with the links between them, as copied or duplicated.
+/// Cards with the links between them, strokes and frames, as copied or
+/// duplicated.
 class BoardClip {
-  BoardClip._(this.cards, this.edges, this.text);
+  BoardClip._(this.cards, this.edges, this.strokes, this.frames, this.text);
 
   factory BoardClip.of(
     Board board,
@@ -83,10 +146,22 @@ class BoardClip {
       for (final card in board.cards)
         if (ids.contains(card.id)) card,
     ];
-    return BoardClip._(cards, [
-      for (final edge in board.edges)
-        if (ids.contains(edge.from) && ids.contains(edge.to)) edge,
-    ], cards.map((c) => titleOf?.call(c.id) ?? c.text ?? c.id).join('\n'));
+    return BoardClip._(
+      cards,
+      [
+        for (final edge in board.edges)
+          if (ids.contains(edge.from) && ids.contains(edge.to)) edge,
+      ],
+      [
+        for (final stroke in board.strokes)
+          if (ids.contains(stroke.id)) stroke,
+      ],
+      [
+        for (final frame in board.frames)
+          if (ids.contains(frame.id)) frame,
+      ],
+      cards.map((c) => titleOf?.call(c.id) ?? c.text ?? c.id).join('\n'),
+    );
   }
 
   /// What was last copied, on any board of this run.
@@ -94,37 +169,45 @@ class BoardClip {
 
   final List<BoardCard> cards;
   final List<BoardEdge> edges;
+  final List<BoardStroke> strokes;
+  final List<BoardFrame> frames;
 
   /// What goes to the system clipboard, for pasting outside a board.
   final String text;
 
-  /// The top left corner and size of the cards together.
-  Rect get bounds => cards
-      .map(
-        (c) => Rect.fromLTWH(
-          c.x.toDouble(),
-          c.y.toDouble(),
-          c.w.toDouble(),
-          c.h.toDouble(),
-        ),
-      )
-      .reduce((a, b) => a.expandToInclude(b));
+  /// The top left corner and size of everything together.
+  Rect get bounds => [
+    for (final c in cards) _rect(c.x, c.y, c.w, c.h),
+    for (final f in frames) _rect(f.x, f.y, f.w, f.h),
+    for (final s in strokes)
+      for (final p in s.points) _rect(p.x, p.y, 0, 0),
+  ].reduce((a, b) => a.expandToInclude(b));
+
+  static Rect _rect(num x, num y, num w, num h) =>
+      Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble());
 
   /// [board] with a copy of the clip moved by [by] (on the 8 px grid), and
-  /// the ids of the new cards. [stamp] makes the new ids unique.
+  /// the new ids. [stamp] makes the new ids unique. Copies of a group make a
+  /// group of their own.
   (Board, Set<String>) addTo(Board board, Offset by, String stamp) {
     final dx = (by.dx / 8).round() * 8, dy = (by.dy / 8).round() * 8;
     final ids = <String, String>{};
+    final added = <String>{};
+    final groups = <String, String>{};
+    String? group(String? old) => old == null
+        ? null
+        : groups.putIfAbsent(old, () => '$stamp-g${groups.length}');
     var next = board;
     for (final card in cards) {
       final id = ids[card.id] = '$stamp-${ids.length}';
+      added.add(id);
       next = next.addCard(
         BoardCard.fromJson({
           ...card.toJson(),
           'id': id,
           'x': card.x + dx,
           'y': card.y + dy,
-        }),
+        }).withGroup(group(card.group)),
       );
     }
     for (var i = 0; i < edges.length; i++) {
@@ -137,7 +220,36 @@ class BoardClip {
         }),
       );
     }
-    return (next, ids.values.toSet());
+    for (var i = 0; i < strokes.length; i++) {
+      final id = '$stamp-s$i';
+      added.add(id);
+      final points = [
+        for (final p in strokes[i].points)
+          InkPoint(p.x + dx, p.y + dy, p.pressure),
+      ];
+      next = next.addStroke(
+        strokes[i]
+            .withPoints(points, id: id)
+            .withGroup(group(strokes[i].group)),
+      );
+    }
+    if (frames.isNotEmpty) {
+      final copies = [
+        for (var i = 0; i < frames.length; i++)
+          BoardFrame.fromJson({
+            ...frames[i].toJson(),
+            'id': '$stamp-f$i',
+            'x': frames[i].x + dx,
+            'y': frames[i].y + dy,
+          }),
+      ];
+      added.addAll(copies.map((f) => f.id));
+      next = Board.fromJson({
+        ...next.toJson(),
+        'frames': [for (final f in next.frames.followedBy(copies)) f.toJson()],
+      });
+    }
+    return (next, added);
   }
 }
 
@@ -148,7 +260,7 @@ class BoardMarquee {
   final Offset from;
   Offset to;
 
-  /// Selected before the drag and kept (Shift or Ctrl held).
+  /// Selected before the drag and kept (Shift held, or Select more).
   final Set<String> kept;
 
   Rect get rect => Rect.fromPoints(from, to);
@@ -186,8 +298,10 @@ class BoardSelectionAction {
   const BoardSelectionAction({
     required this.id,
     required this.tooltip,
-    required this.onPressed,
+    this.onPressed,
     this.icon,
+    this.menu = const [],
+    this.colour,
   });
 
   final String id;
@@ -195,7 +309,15 @@ class BoardSelectionAction {
 
   /// Null shows [tooltip] as a text button.
   final IconData? icon;
-  final VoidCallback onPressed;
+
+  /// In a [menu], null greys the entry.
+  final VoidCallback? onPressed;
+
+  /// The entries of a button that opens a menu.
+  final List<BoardSelectionAction> menu;
+
+  /// A colour shown beside a menu entry.
+  final Color? colour;
 }
 
 /// The one list of what can be done to a selection: later tools add their
@@ -231,44 +353,3 @@ List<BoardSelectionAction> boardSelectionActions(BoardSelectionHost host) => [
     onPressed: host.delete,
   ),
 ];
-
-class BoardSelectionBar extends StatelessWidget {
-  const BoardSelectionBar({super.key, required this.host});
-
-  final BoardSelectionHost host;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: Padding(
-      padding: const EdgeInsets.all(kSpace8),
-      // A tap on the bar itself is not a tap on the empty board.
-      child: GestureDetector(
-        onTap: () {},
-        excludeFromSemantics: true,
-        child: Card(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final action in boardSelectionActions(host))
-                if (action.icon case final icon?)
-                  IconButton(
-                    key: ValueKey('selection-${action.id}'),
-                    tooltip: action.tooltip,
-                    onPressed: action.onPressed,
-                    icon: Icon(icon),
-                  )
-                else
-                  TextButton(
-                    key: ValueKey('selection-${action.id}'),
-                    onPressed: action.onPressed,
-                    child: Text(action.tooltip),
-                  ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}

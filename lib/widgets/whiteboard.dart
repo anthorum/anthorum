@@ -10,7 +10,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show setEquals;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
@@ -41,6 +40,7 @@ import 'ds/app_sheet.dart';
 import 'loading.dart';
 import 'whiteboard_history.dart';
 import 'whiteboard_selection.dart';
+import 'whiteboard_selection_bar.dart';
 
 String boardNotePreview(String source, {String? title}) {
   final text = source.trimLeft();
@@ -623,7 +623,8 @@ class _WhiteboardState extends State<Whiteboard>
   final history = BoardHistory();
   BoardMarquee? marquee;
   Offset _marqueeDown = Offset.zero;
-  Map<String, Offset> _dragStarts = {};
+  /// The board as it was when a drag of the selection began.
+  late Board _dragFrom;
   bool connecting = false;
   final viewerKey = GlobalKey();
   final canvasFocus = FocusNode();
@@ -984,16 +985,27 @@ class _WhiteboardState extends State<Whiteboard>
     canvasFocus.requestFocus();
     setState(
       () => selection.more || _adding
-          ? selection.toggle(id)
-          : selection.only(id),
+          ? selection.toggle(id, board)
+          : selection.only(id, board),
     );
   }
 
   @override
   void selectAll() {
-    if (board.cards.isEmpty) return;
-    setState(() => selection.all(board.cards.map((c) => c.id)));
+    if (!_hasItems) return;
+    setState(
+      () => selection.all(
+        board.cards.map((c) => c.id),
+        strokeIds: board.strokes.map((s) => s.id),
+        frameIds: board.frames.map((f) => f.id),
+      ),
+    );
   }
+
+  bool get _hasItems =>
+      board.cards.isNotEmpty ||
+      board.frames.isNotEmpty ||
+      board.strokes.isNotEmpty;
 
   @override
   void toggleSelectMore() => setState(() {
@@ -1004,39 +1016,25 @@ class _WhiteboardState extends State<Whiteboard>
     }
   });
 
-  /// Where the selected cards are now, to drag them together.
-  Map<String, Offset> _positions() => {
-    for (final c in board.cards)
-      if (selection.contains(c.id))
-        c.id: Offset(c.x.toDouble(), c.y.toDouble()),
-  };
+  void moveSelected(Offset delta) =>
+      change(moveBoardItems(board, board, selection, delta));
 
-  Board _moved(Map<String, Offset> from, Offset by) {
-    var next = board;
-    for (final MapEntry(key: id, value: at) in from.entries) {
-      next = next.moveCard(id, at.dx + by.dx, at.dy + by.dy);
-    }
-    return next;
-  }
-
-  void moveSelected(Offset delta) => change(_moved(_positions(), delta));
-
-  BoardClip _clip() => BoardClip.of(board, selection.cards, titleOf: cardTitle);
+  BoardClip _clip() => BoardClip.of(board, selection.every, titleOf: cardTitle);
 
   void _addClip(BoardClip clip, Offset by) {
     final (next, ids) = clip.addTo(board, by, newId());
     change(next);
-    setState(() => selection.all(ids));
+    setState(() => selection.take(next, ids));
   }
 
   @override
   void duplicateSelected() {
-    if (selection.cards.isNotEmpty) _addClip(_clip(), const Offset(24, 24));
+    if (selection.every.isNotEmpty) _addClip(_clip(), const Offset(24, 24));
   }
 
   @override
   void copySelected() {
-    if (selection.cards.isEmpty) return;
+    if (selection.every.isEmpty) return;
     final clip = BoardClip.copied = _clip();
     unawaited(Clipboard.setData(ClipboardData(text: clip.text)));
   }
@@ -1400,13 +1398,14 @@ class _WhiteboardState extends State<Whiteboard>
   void delete() {
     if (selection.isEmpty) return;
     final before = board;
-    final (gone, goneEdge) = ({...selection.cards}, selection.edge);
+    final (gone, goneEdge) = (selection.every, selection.edge);
+    final onlyCards = gone.length == selection.cards.length;
     final what = switch (gone.length) {
       0 => 'link',
-      1 => 'card',
-      final n => '$n cards',
+      1 => onlyCards ? 'card' : 'item',
+      final n => onlyCards ? '$n cards' : '$n items',
     };
-    var next = removeCards(board, gone);
+    var next = removeBoardItems(board, gone);
     if (goneEdge != null) {
       next = Board.fromJson({
         ...next.toJson(),
@@ -1440,6 +1439,7 @@ class _WhiteboardState extends State<Whiteboard>
                   edges.add(edge.id))
                 edge.toJson(),
           ],
+          ...restoredBoardItems(now, before, gone),
         }),
       );
     });
@@ -2369,7 +2369,7 @@ class _WhiteboardState extends State<Whiteboard>
               const PopupMenuItem(value: 'Paste', child: Text('Paste')),
               PopupMenuItem(
                 value: 'All',
-                enabled: board.cards.isNotEmpty,
+                enabled: _hasItems,
                 child: const Text('Select all'),
               ),
               PopupMenuItem(
@@ -2437,7 +2437,7 @@ class _WhiteboardState extends State<Whiteboard>
         delete();
         return KeyEventResult.handled;
       }
-      if (selection.cards.isNotEmpty) {
+      if (selection.every.isNotEmpty) {
         final delta = switch (key) {
           LogicalKeyboardKey.arrowLeft => const Offset(-8, 0),
           LogicalKeyboardKey.arrowRight => const Offset(8, 0),
@@ -2509,28 +2509,29 @@ class _WhiteboardState extends State<Whiteboard>
           boundaryMargin: const EdgeInsets.all(double.infinity),
           minScale: 0.1,
           maxScale: 4,
-          // A mouse drag over empty board draws a box; a finger, a trackpad
-          // and the other mouse buttons move the board. Cards, frame titles
-          // and handles are deeper and win their own drags.
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            supportedDevices: const {PointerDeviceKind.mouse},
-            excludeFromSemantics: true,
-            onPanDown: (d) =>
-                _marqueeDown = d.localPosition - const Offset(origin, origin),
-            onPanStart: (_) {
+          // A drag over empty board moves it. With Shift, or under Select
+          // more, it draws a box instead. Cards, frame titles and handles are
+          // deeper and win their own drags.
+          child: BoardBoxGesture(
+            wanted: () =>
+                selection.more || HardwareKeyboard.instance.isShiftPressed,
+            onDown: (at) => _marqueeDown = at - const Offset(origin, origin),
+            onStart: () {
               canvasFocus.requestFocus();
-              final kept = _adding ? {...selection.cards} : <String>{};
+              final more = selection.more;
+              final kept = more || _adding ? {...selection.cards} : <String>{};
               setState(() {
                 selection.clear();
+                selection.more = more;
                 marquee = BoardMarquee(_marqueeDown, kept);
               });
             },
-            onPanUpdate: (d) => setState(() {
-              marquee!.to = d.localPosition - const Offset(origin, origin);
+            onUpdate: (at) => setState(() {
+              marquee!.to = at - const Offset(origin, origin);
               selection.all(marquee!.pick(board));
+              selection.expand(board);
             }),
-            onPanEnd: (_) => setState(() => marquee = null),
+            onEnd: () => setState(() => marquee = null),
             child: SizedBox(
             width: 100000,
             height: 100000,
@@ -2574,7 +2575,9 @@ class _WhiteboardState extends State<Whiteboard>
                     child: Container(
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
+                          color: selection.frames.contains(frame.id)
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.outline,
                         ),
                         color: Theme.of(context)
                             .colorScheme
@@ -2595,6 +2598,7 @@ class _WhiteboardState extends State<Whiteboard>
                             frameCardIds = board.cards
                                 .where(
                                   (c) =>
+                                      !c.locked &&
                                       c.x + c.w / 2 >= frame.x &&
                                       c.x + c.w / 2 <= frame.x + frame.w &&
                                       c.y + c.h / 2 >= frame.y &&
@@ -2681,7 +2685,7 @@ class _WhiteboardState extends State<Whiteboard>
                             ? (d) => familyMenu(card.id, d.globalPosition)
                             : (_) => setState(() {
                                 if (!selection.contains(card.id)) {
-                                  selection.only(card.id);
+                                  selection.only(card.id, board);
                                 }
                                 selection.bar = true;
                               }),
@@ -2691,17 +2695,22 @@ class _WhiteboardState extends State<Whiteboard>
                           setState(() {
                             if (!selection.contains(card.id)) {
                               selection.more || _adding
-                                  ? selection.toggle(card.id)
-                                  : selection.only(card.id);
+                                  ? selection.toggle(card.id, board)
+                                  : selection.only(card.id, board);
                             }
-                            _dragStarts = _positions();
+                            _dragFrom = board;
                           });
                         },
                         onPanUpdate: (d) {
                           final scale = transform.value.getMaxScaleOnAxis();
                           dragPosition += d.delta / scale;
                           setState(
-                            () => board = _moved(_dragStarts, dragPosition),
+                            () => board = moveBoardItems(
+                              board,
+                              _dragFrom,
+                              selection,
+                              dragPosition,
+                            ),
                           );
                           scheduleSave();
                         },
@@ -2787,8 +2796,9 @@ class _WhiteboardState extends State<Whiteboard>
                                     ),
                                   // On a small card the handle would cover the
                                   // text, so it waits until the card is chosen.
-                                  if (selection.contains(card.id) ||
-                                      math.min(card.w, card.h) >= 50)
+                                  if (!card.locked &&
+                                      (selection.contains(card.id) ||
+                                          math.min(card.w, card.h) >= 50))
                                     Positioned(
                                       right: 0,
                                       bottom: 0,

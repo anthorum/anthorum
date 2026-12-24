@@ -187,7 +187,8 @@
       "w64_family_tree_focus",
       "w64_family_card_menu",
       "w64_family_path",
-      "w64_family_life_lines"
+      "w64_family_life_lines",
+      "w64_whiteboard_selection"
     ],
     "_AddFieldDialog": [
       "db_add_field"

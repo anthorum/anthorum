@@ -42,3 +42,5 @@ w64_family_tree_right_dark.json	stale
 w64_family_tree_right_light.json	stale
 w64_family_tree_years_dark.json	stale
 w64_family_tree_years_light.json	stale
+w64_whiteboard_selection_dark.json	missing
+w64_whiteboard_selection_light.json	missing

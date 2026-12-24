@@ -1172,6 +1172,16 @@
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
     },
+    "w64_whiteboard_selection": {
+      "status": "covered",
+      "knownDrift": [
+        "Kitchen plan"
+      ],
+      "driftReasons": {
+        "Kitchen plan": "frame: the app bar node is titleLarge; the board draws its title with BarTitle"
+      },
+      "test": "test/whiteboard_selection_bar_test.dart"
+    },
     "w64_whiteboard_removed": {
       "status": "covered",
       "test": "test/w64/whiteboard_undo_test.dart"
@@ -1442,9 +1452,9 @@
     }
   },
   "baseline": {
-    "covered": 183,
+    "covered": 184,
     "manual": 14,
-    "drift": 258,
+    "drift": 259,
     "hashes": {
       "db_add_field": "71b5aa195603534c943e66700bb95dedd032f71185e29d7d068c420a304a86d5",
       "db_board": "33ed936c9ee867590c39b32b5db962d34f542e437f1876ccba3202be10fb3696",
@@ -1565,6 +1575,7 @@
       "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
       "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
       "settings_calendars_removed": "98145ab5891d042fd833c25f3221061a99ac413fbd8292118f0dc2acfddf4cf9",
+      "w64_whiteboard_selection": "245720c3cf0212ee471eeb3885ce440553ef1537ecb2299e4c70db4a810c23bf",
       "w64_whiteboard_removed": "2765f4bdfa5502ec16c664082226f33edbcb3fcbcde601124c8fb9e3f3a6dd49",
       "extension_detail_off": "ff255e2665f6e89f70c0cc5443a2db89a74b927fa1e4d43941c6889403304956",
       "sync_device_remove_dialog": "2cbdcfbc1c0aca4f79bb4bbd8d4217e056d3c35e7ddec85af7e835cf4593e28b",

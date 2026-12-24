@@ -1271,10 +1271,11 @@ Body
     await tester.pump(const Duration(milliseconds: 600));
   });
 
-  testWidgets('a mouse drag on empty board selects; delete and undo', (
+  testWidgets('a Shift drag on empty board selects; delete and undo', (
     tester,
   ) async {
     final state = await pumpPair(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     final gesture = await tester.startGesture(
       tester.getTopLeft(a) - const Offset(20, 20),
       kind: PointerDeviceKind.mouse,
@@ -1282,6 +1283,7 @@ Body
     await gesture.moveBy(const Offset(40, 40));
     await gesture.moveTo(tester.getCenter(b));
     await gesture.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
     expect(state.selection.cards, {'a', 'b'});
     await tester.tap(find.byTooltip('Delete selection'));
