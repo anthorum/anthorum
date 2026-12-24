@@ -121,7 +121,7 @@ extension _NavigationFlow on _HomeScreenState {
   Future<void> _longPressProtected(String id) async {
     final source = richController.protectedSource(id);
     final match = RegExp(
-      r'^#tylog\.ref-note\s*\(\s*"((?:\\.|[^"\\])*)"',
+      r'^#(?:tylog|anthorum)\.ref-note\s*\(\s*"((?:\\.|[^"\\])*)"',
     ).firstMatch(source.trim());
     if (match == null) return;
     final target = match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
@@ -200,7 +200,7 @@ extension _NavigationFlow on _HomeScreenState {
       await _editDraftNote(protectedId);
       return;
     }
-    if (source.startsWith('#tylog.passage')) {
+    if (startsWithHelperCall(source, 'passage')) {
       final passage = parsePassages(source).firstOrNull;
       final paper = _currentNoteRef();
       if (passage == null || paper == null || paper.kind != 'paper') return;
@@ -223,7 +223,7 @@ extension _NavigationFlow on _HomeScreenState {
       return;
     }
     final match = RegExp(
-      r'^#tylog\.date-ref\("(\d{4})-(\d{2})-(\d{2})"',
+      r'^#(?:tylog|anthorum)\.date-ref\("(\d{4})-(\d{2})-(\d{2})"',
     ).firstMatch(source);
     if (match != null) {
       await _openDay(
@@ -271,7 +271,7 @@ extension _NavigationFlow on _HomeScreenState {
     // note; a dangling reference offers to create it (Logseq muscle memory),
     // an ambiguous one lets the user pick which owner to open.
     final ref = RegExp(
-      r'^#tylog\.ref-note\("((?:\\.|[^"])*)"',
+      r'^#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"])*)"',
     ).firstMatch(source);
     if (ref != null) {
       final target = ref
@@ -306,7 +306,7 @@ extension _NavigationFlow on _HomeScreenState {
       return;
     }
     final tag = RegExp(
-      r'^#tylog\.tag\("((?:\\.|[^"\\])*)"\)$',
+      r'^#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)$',
     ).firstMatch(source)?.group(1);
     if (tag != null) {
       await _showKnowledge(

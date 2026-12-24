@@ -23,7 +23,7 @@ index ignore these switches.
 
 ## Manifest
 
-A `.tylogpack` is a ZIP containing `manifest.json` and the files it lists.
+A `.anthorumpack` is a ZIP containing `manifest.json` and the files it lists.
 Schema version 1 requires `schema`, `id`, `name`, `version`, and `files`.
 `id` matches `[a-z0-9][a-z0-9-]{0,63}` and remains stable across releases.
 Each file entry has a pack-relative safe `path` under `notes/` or `assets/`
@@ -101,7 +101,7 @@ that looks like a key, token or password, rejects the pack. Install merges
 the piece into `_system/settings/ai.json` (or `ai.local.json` when the device
 keeps its own) and stores every replaced value in the install record under
 `aiSettings`; uninstall restores them unless they were changed by hand since.
-`anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b]
+`anthorum ai-pack <vault> <id> <name> <out.anthorumpack> [--connections a,b]
 [--tasks screenshots]` builds one from a vault; in the app, Settings > AI >
 Share as setup does the same. Plan and the family route
 (processing on the owner's machine over the share link):
@@ -144,7 +144,7 @@ record keys when updating metadata.
 
 An update source is a GitHub `owner/repository` saved at
 `source.github`. The repository's latest GitHub Release must have a
-`.tylogpack` asset whose manifest has the installed pack's stable `id`; the
+`.anthorumpack` asset whose manifest has the installed pack's stable `id`; the
 manifest `version` is compared with the installed `version`. The app checks
 at most once per seven days and stores `updateAttemptedAt`, `updateCheckedAt`,
 and `updateAvailableVersion` in the install record as applicable. Publishing
@@ -187,14 +187,14 @@ Install, Remove for a pack, or Switch off for a built-in). It joins two lists of
 
 `builtin` entries name a first-party extension; Install switches it on.
 `pack` entries name a GitHub `owner/repo` whose release has the
-`.tylogpack`; Install downloads it and runs the usual install (start date,
+`.anthorumpack`; Install downloads it and runs the usual install (start date,
 `requires`). An entry with an unknown `kind`, a bad `id` or `repo`, or a
 built-in id this app does not know is skipped, so one broken entry never
 empties Browse. To list a pack, open a pull request in the market repository;
 its README has the steps, and a check compares the entry with the pack.
 
 A `pack` entry may also give `tag` (the release to take instead of the latest),
-`version` and `sha256` (lowercase hex of the `.tylogpack`). A `vault` entry
+`version` and `sha256` (lowercase hex of the `.anthorumpack`). A `vault` entry
 names a vault pack and must give `repo`, `tag`, `version` and `sha256`. A
 download whose checksum, id or kind differs from its entry is refused.
 

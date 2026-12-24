@@ -2,6 +2,7 @@
 /// article pipeline made from it.
 library;
 
+import 'helper_name.dart';
 import 'models.dart';
 import 'scanner.dart' show unescapeMarkup;
 import 'values.dart';
@@ -55,7 +56,7 @@ String linkArticle(String source, String url, NoteRef article) {
     title = host == null || host.isEmpty ? url : host;
   }
   final replacement =
-      '#tylog.ref-note(${typstString(article.id)})'
+      '#$helperName.ref-note(${typstString(article.id)})'
       '[${escapeMarkup(title)}]';
   var out = source;
   for (final link in hits.reversed) {

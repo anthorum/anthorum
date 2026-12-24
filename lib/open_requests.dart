@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show isShareFileName, shareFileExtensions;
 import 'package:flutter/services.dart';
 
 /// Files the desktop OS asks Anthorum to open (docs/sharing.md → Deliveries):
-/// a double-clicked `.tylogshare`.
+/// a double-clicked `.anthorumshare`.
 ///
 /// - Start-up: the paths arrive as `main` arguments (Windows, Linux).
 /// - macOS: the app delegate buffers `application(_:openFiles:)` and pokes
@@ -47,7 +49,7 @@ class OpenRequests {
   }
 
   Future<void> start(List<String> arguments) async {
-    add(arguments.where((a) => a.toLowerCase().endsWith(openableExtension)));
+    add(arguments.where(isShareFileName));
     if (Platform.isMacOS || Platform.isLinux) {
       channel.setMethodCallHandler((call) async {
         if (call.method == 'filesAvailable') await _drainChannel();
@@ -104,8 +106,6 @@ class OpenRequests {
   }
 }
 
-const openableExtension = '.tylogshare';
-
 /// `%LOCALAPPDATA%\Anthorum\open-inbox`, shared with `windows/runner/main.cpp`.
 /// A test copy (`ANTHORUM_INSTANCE=<name>`) watches `open-inbox-<name>`, so it
 /// never takes a file meant for the real app.
@@ -117,16 +117,18 @@ String? windowsOpenInbox([Map<String, String>? environment]) {
   return '$local\\Anthorum\\open-inbox${instance.isEmpty ? '' : '-$instance'}';
 }
 
-/// The per-user registry file that makes a double-clicked `.tylogshare` open
+/// The per-user registry file that makes a double-clicked `.anthorumshare` open
 /// in Anthorum through [launcher] (no admin rights, HKCU only).
 String windowsShareTypeRegistry(String launcher) {
   final exe = launcher.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   return [
     'Windows Registry Editor Version 5.00',
     '',
-    r'[HKEY_CURRENT_USER\Software\Classes\.tylogshare]',
-    '@="Anthorum"',
-    '',
+    for (final extension in shareFileExtensions) ...[
+      '[HKEY_CURRENT_USER\\Software\\Classes\\.$extension]',
+      '@="Anthorum"',
+      '',
+    ],
     r'[HKEY_CURRENT_USER\Software\Classes\Anthorum]',
     '@="Anthorum share"',
     '',
@@ -139,7 +141,7 @@ String windowsShareTypeRegistry(String launcher) {
   ].join('\r\n');
 }
 
-/// Registers the `.tylogshare` type for this user when it does not point at
+/// Registers the `.anthorumshare` type for this user when it does not point at
 /// [launcher] yet (the launcher moves when the user moves the exe).
 Future<void> registerWindowsShareType(String launcher) async {
   try {
@@ -148,7 +150,14 @@ Future<void> registerWindowsShareType(String launcher) async {
       r'HKCU\Software\Classes\Anthorum\shell\open\command',
       '/ve',
     ]);
+    // An install from before the new extension has the command but not the type.
+    final type = await Process.run('reg', [
+      'query',
+      'HKCU\\Software\\Classes\\.${shareFileExtensions.first}',
+      '/ve',
+    ]);
     if (current.exitCode == 0 &&
+        type.exitCode == 0 &&
         (current.stdout as String).contains('"$launcher" "%1"')) {
       return;
     }

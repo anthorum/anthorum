@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "tour-research",
   title: "Lesson 8: Formulas, sources and charts",
   kind: "note",
@@ -47,13 +47,13 @@ $ R(theta) = mat(cos theta, -sin theta; sin theta, cos theta), quad
 
 == Sources
 
-Type `@` and the key of a source to cite it, as in @fisher1936. Preview and the PDF number the citations and add the list of sources at the end. Tap a citation in the text to open the page of that paper, with your thoughts and the passages you marked: #tylog.ref-note("fisher-iris-1936")[this one] is the paper the chart below comes from.
+Type `@` and the key of a source to cite it, as in @fisher1936. Preview and the PDF number the citations and add the list of sources at the end. Tap a citation in the text to open the page of that paper, with your thoughts and the passages you marked: #anthorum.ref-note("fisher-iris-1936")[this one] is the paper the chart below comes from.
 
 The sources are in one file of the vault, `_system/bibliography.yml`. The four on this page are real papers.
 
 == A chart from your data
 
-#tylog.attachment("/assets/data/iris.csv", kind: "file")[Iris measurements] is a table with the 150 flowers from the same paper. The chart and the averages below are made from it each time you open Preview. Change a number in the table and they change too.
+#anthorum.attachment("/assets/data/iris.csv", kind: "file")[Iris measurements] is a table with the 150 flowers from the same paper. The chart and the averages below are made from it each time you open Preview. Change a number in the table and they change too.
 
 #let flowers = csv("/assets/data/iris.csv", row-type: dictionary)
 #let colors = (setosa: rgb("#2a78d6"), versicolor: rgb("#eb6834"), virginica: rgb("#1baf7a"))
@@ -157,4 +157,4 @@ Every page is a dot in the graph, and a paper is a page too. Open More, then Gra
 - Cite @shannon1948 in a line of your own
 
 
-Next: #tylog.ref-note("tour-find")[Lesson 9: Find things again]
+Next: #anthorum.ref-note("tour-find")[Lesson 9: Find things again]

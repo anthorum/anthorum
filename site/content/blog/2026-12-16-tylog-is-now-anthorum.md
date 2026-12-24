@@ -18,7 +18,7 @@ Your notes and the vault format do not change. The app has a new app ID (`org.an
 - **macOS, Windows, Linux:** quit TyLog (and turn off Start at login). On its first start Anthorum takes over TyLog's local settings, devices and search index.
 - **Command line and editors:** download `anthorum-cli-*` and use `anthorum` where you used `tylog`, for example `anthorum lsp` in your editor.
 
-Full notes are in the [changelog](https://github.com/berlogabob/TypstSeq/blob/main/CHANGELOG.md) and downloads on the [releases page](https://github.com/berlogabob/TypstSeq/releases/latest).
+Full notes are in the [changelog](https://github.com/anthorum/anthorum/blob/main/CHANGELOG.md) and downloads on the [releases page](https://github.com/anthorum/anthorum/releases/latest).
 
 ## What came with 0.42
 

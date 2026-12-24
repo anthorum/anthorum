@@ -4,6 +4,7 @@ import '../safe_file_name.dart';
 import 'attention.dart';
 import 'heal_record.dart';
 import 'heal_apply.dart';
+import 'helper_name.dart';
 import 'scanner.dart';
 import 'models.dart';
 import 'storage.dart';
@@ -356,7 +357,7 @@ Future<List<HealRecord>> detectJournalDate(HealContext context) async {
               path: problem.path,
               start: call.start,
               before: before,
-              after: '#tylog.date-ref("$date")[$label]',
+              after: '#$helperName.date-ref("$date")[$label]',
             ),
           );
     }
@@ -510,7 +511,7 @@ Future<List<HealRecord>> detectCaseOnly(HealContext context) async {
               path: problem.path,
               start: call.start,
               before: before,
-              after: '#tylog.ref-note(${typstString(note.id)})[$label]',
+              after: '#$helperName.ref-note(${typstString(note.id)})[$label]',
             ),
           );
     }
@@ -570,7 +571,7 @@ Future<List<HealRecord>> detectMdPath(HealContext context) async {
                 path: problem.path,
                 start: call.start,
                 before: before,
-                after: '#tylog.ref-note(${typstString(note.id)})[$label]',
+                after: '#$helperName.ref-note(${typstString(note.id)})[$label]',
               ),
             );
       }
@@ -644,7 +645,7 @@ Future<List<HealRecord>> detectAnchor(HealContext context) async {
               start: call.start,
               before: before,
               after:
-                  '#tylog.ref-note(${typstString(note.id)}, heading: ${typstString(heading)})[$label]',
+                  '#$helperName.ref-note(${typstString(note.id)}, heading: ${typstString(heading)})[$label]',
             ),
           );
     }
@@ -722,7 +723,7 @@ Future<List<HealRecord>> detectRedirect(HealContext context) async {
               path: problem.path,
               start: call.start,
               before: before,
-              after: '#tylog.ref-note(${typstString(target)})[$label]',
+              after: '#$helperName.ref-note(${typstString(target)})[$label]',
             ),
           );
     }
@@ -756,7 +757,7 @@ Future<List<HealRecord>> detectRawRef(HealContext context) async {
       continue;
     }
     final source = await context.text(note.path);
-    if (!source.contains('#tylog.ref-note(')) continue;
+    if (!hasHelperCall(source, 'ref-note')) continue;
     final groups = <String, (String, List<HealEdit>)>{};
     for (final call in rawRefNoteCalls(source)) {
       if (call.args.trim().isNotEmpty ||
@@ -830,7 +831,7 @@ Future<List<HealRecord>> detectSameName(HealContext context) async {
               path: problem.path,
               start: call.start,
               before: before,
-              after: '#tylog.ref-note(${typstString(candidate)})[$label]',
+              after: '#$helperName.ref-note(${typstString(candidate)})[$label]',
             ),
           );
     }
@@ -962,7 +963,7 @@ Future<List<HealRecord>> detectCreatePage(HealContext context) async {
             start: 0,
             before: '',
             after:
-                '#import "/_system/tylog.typ" as tylog\n\n$header\n\n= ${escapeMarkup(title)}\n\n',
+                '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n= ${escapeMarkup(title)}\n\n',
           ),
         ],
         evidence: {
@@ -1134,7 +1135,7 @@ List<HealRecord> pickTargetRecords({
             start: call.start,
             before: source.substring(call.start, call.end),
             after:
-                '#tylog.ref-note(${typstString(id)}${call.args})'
+                '#$helperName.ref-note(${typstString(id)}${call.args})'
                 '${call.labelStart == null ? '' : '[${source.substring(call.labelStart!, call.labelEnd!)}]'}',
           ),
       for (final m in RegExp(

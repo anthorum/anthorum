@@ -2,7 +2,7 @@
 // `places` table, plus every location named in the schedule (`activities`).
 // Each note points back at the rows it came from.
 //
-//   dart run tool/olt_places_pack.dart places.json activities.json out.tylogpack
+//   dart run tool/olt_places_pack.dart places.json activities.json out.anthorumpack
 import 'dart:convert';
 import 'dart:io';
 

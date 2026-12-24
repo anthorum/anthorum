@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "audio-__ymd_m1__-094500",
   title: "Sound of the garden",
   kind: "audio",
@@ -9,7 +9,7 @@
 
 = Sound of the garden
 
-#tylog.attachment("/assets/audio/__ymd_m1__-094500.m4a", kind: "audio")[__ymd_m1__-094500.m4a]
+#anthorum.attachment("/assets/audio/__ymd_m1__-094500.m4a", kind: "audio")[__ymd_m1__-094500.m4a]
 
 == Comments
 - 00:02 it gets louder here

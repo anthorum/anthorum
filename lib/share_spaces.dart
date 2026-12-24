@@ -10,9 +10,9 @@ import 'vault_registry.dart';
 /// device and building a file to send on the owner's.
 
 /// Cheap check before reading a handed-over file: shares travel as
-/// `.tylogshare` or, renamed by a messenger, as a generic binary.
+/// `.anthorumshare` or, renamed by a messenger, as a generic binary.
 bool mightBeShareFile(String name, String? mime) =>
-    name.toLowerCase().endsWith('.tylogshare') ||
+    isShareFileName(name) ||
     const {
       'application/octet-stream',
       'application/zip',
@@ -23,7 +23,7 @@ bool mightBeShareFile(String name, String? mime) =>
 /// share package: by its name, as an age file, or by its manifest, since
 /// messengers rename files.
 bool looksLikeShareFile(String name, Uint8List bytes) {
-  if (name.toLowerCase().endsWith('.tylogshare') || isAgeFile(bytes)) {
+  if (isShareFileName(name) || isAgeFile(bytes)) {
     return true;
   }
   // ZIP local file header.

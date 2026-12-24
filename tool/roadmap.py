@@ -28,12 +28,14 @@ import re
 import sys
 from pathlib import Path
 
+import helper_name
+
 ROOT = Path(__file__).resolve().parents[1]
 TRACKER = ROOT / "docs/plans/activity-plan.md"
 COPY = ROOT / "docs/roadmap/anthorum-roadmap-board.typ"
 
 ITEM = re.compile(r"^(\s*- \[)([ x])(\] )(?:`(G\d+|later|idea)` )?(\S+)(.*)$")
-TASK = re.compile(r"#tylog\.task\((?:.*?)\n\)\n?", re.S)
+TASK = re.compile(r"#(?:tylog|anthorum)\.task\((?:.*?)\n\)\n?", re.S)
 HEADING = re.compile(r"^== (?:(G\d+)\b|(Later|Ideas)\b)?.*$", re.M)
 MILESTONES = {"campus", "msc"}
 PARKED = {"later": "later", "idea": "ideas"}  # tag -> heading
@@ -326,7 +328,7 @@ def read(argv):
     words = [w for w in args.words if w not in notes]
     if len(notes) > 1 or len(words) > 1 or (argv[0] == "show" and not words):
         sys.exit(__doc__)
-    board = Path(notes[0] if notes else COPY).read_text(encoding="utf-8")
+    board = helper_name.old_names(Path(notes[0] if notes else COPY).read_text(encoding="utf-8"))
     if argv[0] == "next":
         print(next_tasks(board, words[0] if words else None, max(args.n, 0)))
     else:
@@ -343,7 +345,8 @@ def main(argv):
     if bad:
         sys.exit("Fix docs/plans/activity-plan.md first:\n" + "\n".join(bad))
     vault = Path(argv[1]) if len(argv) > 1 else None
-    board = vault.read_text(encoding="utf-8") if vault else copy
+    page = vault.read_text(encoding="utf-8") if vault else copy
+    board = helper_name.old_names(page)
     new_board, new_tracker, unknown = merge(board, tracker)
     new_copy = public(new_board, new_tracker)
     if argv[0] == "check":
@@ -351,7 +354,7 @@ def main(argv):
             sys.exit("The roadmap board and the tracker differ. Run: python3 tool/roadmap.py sync")
         return
     if vault and new_board != board:
-        vault.write_text(new_board, encoding="utf-8")
+        vault.write_text(helper_name.like(page, new_board), encoding="utf-8")
     TRACKER.write_text(new_tracker, encoding="utf-8")
     COPY.write_text(new_copy, encoding="utf-8")
     print(f"open tasks: {sum(1 for i in tracker_items(new_tracker).values() if not i[2])}")

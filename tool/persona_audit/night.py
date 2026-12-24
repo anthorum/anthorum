@@ -29,6 +29,7 @@ from pathlib import Path
 import yaml
 
 import phone_vault
+import role_files
 
 ROOT = Path(__file__).resolve().parents[2]
 LENSES = ["heuristics", "ux-laws", "visual-design", "design-system", "flows-states", "accessibility"]
@@ -51,13 +52,13 @@ PKG = "org.anthorum.app.profiletest"
 explorer_seed = Path(os.environ.get("ANTHORUM_SEED_VAULT") or ROOT / "test/personas/seed").expanduser().resolve()
 if not explorer_seed.is_dir():
     sys.exit(f"ANTHORUM_SEED_VAULT={explorer_seed} does not exist")
-# --team: the team roles (test/personas/team/*.yaml) join the night: lens roles review the
+# --team: the team roles (role_files.py) join the night: lens roles review the
 # personas' screens, the chaos monkey and the performance engineer run once per round, and the
 # product owner writes triage.md at the end
 team = []
 if "--team" in sys.argv:
     team = [r for r in (yaml.safe_load(f.read_text(encoding="utf-8"))
-                        for f in sorted((ROOT / "test/personas/team").glob("*.yaml")))
+                        for f in role_files.files())
             if "phone" in r.get("runs_on", ["phone"])]  # desktop-only roles run in desktop_round.py
     if "--roles" in sys.argv:  # e.g. --roles explorer --personas none: only the explorer
         team = [r for r in team if r["id"] in opt("--roles", "").split(",")]

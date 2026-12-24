@@ -97,8 +97,7 @@ String replaceNoteHeader(
   // `tylog.note.with(...)` is meaningless without the helper import — a legacy
   // note that never had it (e.g. a hand-authored `.typ`) would fail to compile
   // once we add the managed header. Guarantee the import is present.
-  if (withHeader.contains('/_system/tylog.typ')) return withHeader;
-  return '#import "/_system/tylog.typ" as tylog\n\n$withHeader';
+  return withHelperImport(withHeader);
 }
 
 /// Prepends the helper import when [text] calls into `tylog.` without it.
@@ -115,15 +114,8 @@ String replaceNoteHeader(
 /// existed. [managedNoteSource] has guaranteed the import since notes could be
 /// converted; the ordinary save path — the one every editor insertion goes
 /// through — did not.
-String withAnthorumImport(String path, String text) {
-  if (!path.endsWith('.typ')) return text;
-  if (!_anthorumCall.hasMatch(text)) return text;
-  if (text.contains('/_system/tylog.typ')) return text;
-  return '#import "/_system/tylog.typ" as tylog\n\n$text';
-}
-
-/// A call into the helper: `#tylog.foo(`, or `#show: tylog.note.with(`.
-final RegExp _anthorumCall = RegExp(r'#(?:show:\s*)?tylog\.[a-z-]');
+String withAnthorumImport(String path, String text) =>
+    path.endsWith('.typ') ? withHelperImport(text) : text;
 
 /// Repairs markdown-import artifacts that break Typst compilation — so a note's
 /// metadata query stops failing (`metadata-query-failed` / "formatting couldn't
@@ -187,7 +179,7 @@ String serializeNoteHeader(
     '  project: ${draft.project == null || draft.project!.isEmpty ? 'none' : typstString(draft.project!)},',
     '  properties: ${_typstDictionary(draft.properties)},',
   ];
-  return '#show: tylog.note.with(\n${fields.join('\n')}\n)';
+  return '#show: $helperName.note.with(\n${fields.join('\n')}\n)';
 }
 
 /// Migrates the legacy `properties["type"]` entity classifier into `kind`.

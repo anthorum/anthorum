@@ -110,7 +110,7 @@ TypstProject? typstProjectFor(String path, List<TypstProject> projects) {
 
 /// Detects a tylog note show-setter in [source].
 bool hasAnthorumHeader(String source) =>
-    RegExp(r'#show:\s*tylog\.note\.with\(').hasMatch(source);
+    RegExp(r'#show:\s*(?:tylog|anthorum)\.note\.with\(').hasMatch(source);
 
 /// Classifies a file as `'chapter'` if it lives under a `chapters` segment,
 /// otherwise `'typst-file'`.

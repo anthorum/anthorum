@@ -50,7 +50,7 @@ import 'whiteboard_shapes.dart';
 String boardNotePreview(String source, {String? title}) {
   final text = source.trimLeft();
   final header = RegExp(
-    r'^#show: tylog\.note',
+    r'^#show: (?:tylog|anthorum)\.note',
     multiLine: true,
   ).firstMatch(text);
   var body = 0;

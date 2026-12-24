@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderEditable, RenderParagraph;
 import 'package:flutter/services.dart';
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/table.dart'
     show TypstGroup, loadTypstTable, typstCellText;

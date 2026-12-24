@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/values.dart' show escapeMarkup;
 
 /// An audio recording is a normal Anthorum note (`kind: audio`): header, one
@@ -195,7 +196,7 @@ String removeComment(String source, int ms, String text) {
 /// Vault path of the first audio attachment in [source], or null.
 String? audioPathOf(String source) {
   final m = RegExp(
-    r'#tylog\.attachment\(\s*"((?:\\.|[^"])*)"\s*,\s*kind:\s*"audio"',
+    r'#(?:tylog|anthorum)\.attachment\(\s*"((?:\\.|[^"])*)"\s*,\s*kind:\s*"audio"',
   ).firstMatch(source);
   if (m == null) return null;
   final path = m[1]!.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
@@ -210,6 +211,6 @@ String audioNoteBody(
   String? fromId,
   String? fromTitle,
 }) =>
-    '\n#tylog.attachment("/$assetPath", kind: "audio")[${escapeMarkup(label)}]\n'
-    '${fromId == null ? '' : '\nFrom: #tylog.ref-note("${fromId.replaceAll('"', '')}")[${escapeMarkup(fromTitle ?? fromId)}]\n'}'
+    '\n#$helperName.attachment("/$assetPath", kind: "audio")[${escapeMarkup(label)}]\n'
+    '${fromId == null ? '' : '\nFrom: #$helperName.ref-note("${fromId.replaceAll('"', '')}")[${escapeMarkup(fromTitle ?? fromId)}]\n'}'
     '\n== Comments\n';

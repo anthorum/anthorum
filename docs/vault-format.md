@@ -22,7 +22,7 @@ infer that an absent optional field means an empty value.
 - Keep all paths relative to the vault root, use `/` separators, and reject
   absolute paths, `..` traversal, and paths that escape the vault.
 - A `.typ` note is valid Typst source. Write complete valid source and compile
-  it with the `tylog` package before publishing it.
+  it with the vault's helper before publishing it.
 - Preserve unknown named properties and unknown JSON keys when modifying a
   file. Prefer changing only the intended header property or task call.
 - Treat `_index/` and most `_system/` data as derived or app-owned. Do not edit
@@ -63,12 +63,12 @@ and `.anthorum/revision_prune.stamp`; those are not portable note data.
 ## Note source and header
 
 Notes are UTF-8 Typst `.typ` files. The managed header is a Typst show rule
-using `tylog.note` from the `tylog` package. `id` and `title` are recommended;
+using `anthorum.note` from the `anthorum` helper (`tylog.note` in notes from before 0.49.1; readers accept both). `id` and `title` are recommended;
 the app can parse legacy/headerless files, but external producers should emit
 the managed form.
 
 ```typst
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "sleep-study",
   title: "Sleep study",
   kind: "research",
@@ -117,7 +117,7 @@ same note and should be unique enough to resolve predictably.
 The graph draws `part_of` as the Structure map; the map reads these values and never changes the files.
 
 ```typst
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "chapter-one",
   title: "Chapter One",
   kind: "note",
@@ -133,10 +133,10 @@ The graph draws `part_of` as the Structure map; the map reads these values and n
 Use the package helpers so links and attachments remain machine-readable:
 
 ```typst
-#tylog.ref-note("sleep-study")[Sleep study]
-#tylog.tag("health")
-#tylog.date-ref("2026-11-05")[Review date]
-#tylog.attachment("assets/sleep-study.pdf", kind: "file")[Study PDF]
+#anthorum.ref-note("sleep-study")[Sleep study]
+#anthorum.tag("health")
+#anthorum.date-ref("2026-11-05")[Review date]
+#anthorum.attachment("assets/sleep-study.pdf", kind: "file")[Study PDF]
 ```
 
 An attachment's path is vault-relative. Keep the actual bytes in the vault,
@@ -145,17 +145,17 @@ The `kind` and displayed body are descriptive metadata, not a guarantee that
 the app can preview every file type. Backlinks and file references are
 derived by scanning; do not maintain a duplicate backlink list.
 
-A link can target only part of a page. `#tylog.ref-note("<id>", heading: "Memory models")[2.3]` links to a section; `label: "<passage id>"` links to one passage. Both are optional; the app opens the page scrolled to that part.
+A link can target only part of a page. `#anthorum.ref-note("<id>", heading: "Memory models")[2.3]` links to a section; `label: "<passage id>"` links to one passage. Both are optional; the app opens the page scrolled to that part.
 
 ```typst
-#tylog.ref-note("sleep-study", heading: "Memory models")[2.3]
-#tylog.ref-note("sleep-study", label: "baddeley2000-p4-a3f")[Related passage]
+#anthorum.ref-note("sleep-study", heading: "Memory models")[2.3]
+#anthorum.ref-note("sleep-study", label: "baddeley2000-p4-a3f")[Related passage]
 ```
 
 Paper pages (`kind: "paper"`, with header properties `citekey`, `doi`, `year`, and `authors`) keep marked passages as blocks:
 
 ```typst
-#tylog.passage(id: "baddeley2000-p4-a3f", page: 4, quote: "…", prefix: "…", suffix: "…", comment: none)
+#anthorum.passage(id: "baddeley2000-p4-a3f", page: 4, quote: "…", prefix: "…", suffix: "…", comment: none)
 ```
 
 Fields are `id` (stable, readable plus random), `page` (1-based), `quote`, `prefix`/`suffix` (about 32 characters of context, used to find the passage again), and optional `comment`. It is emitted as `<tylog-passage>` metadata with `entity: "passage"`.
@@ -180,7 +180,7 @@ one `ref-note` item per line, then a trailing newline.
 ```typst
 // tylog:auto-related
 == Related
-- #tylog.ref-note("md-aaaa")[Other Note]
+- #anthorum.ref-note("md-aaaa")[Other Note]
 ```
 
 The marker belongs to the writer: a relink removes the block (marker, heading,
@@ -191,13 +191,13 @@ in the vault; a related link is a suggestion, never a new page. Example:
 
 ## Tasks and task status
 
-Tasks are Typst `tylog.task` calls embedded in a note. Give each task a stable
+Tasks are Typst `anthorum.task` calls embedded in a note. Give each task a stable
 `id` unique within its note and preserve it when changing its text or dates.
 `status` is one of `todo`, `doing`, `done`, or `cancelled`; priority is one of
 `low`, `normal`, `high`, or `urgent`.
 
 ```typst
-#tylog.task(
+#anthorum.task(
   id: "review-methods",
   text: "Review the methods section",
   status: "todo",
@@ -225,7 +225,7 @@ task shows both, and `anthorum explore <vault> <file>` lists the notes whose
 tasks name the file, with the task titles.
 
 ```typst
-#tylog.task(
+#anthorum.task(
   id: "fix-timeline",
   text: "Line up the timeline bars",
   properties: (
@@ -250,13 +250,13 @@ pages and tasks along.
 ## Issue lines
 
 Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,
-`ideas/`, or `events/`. The app recognizes a `tylog.ref-note` link on the line
+`ideas/`, or `events/`. The app recognizes a `anthorum.ref-note` link on the line
 and optional Typst metadata for issue status and GitHub number. Status values
 are `todo`, `doing`, `done`, and `cancelled`; the positive GitHub number is
 optional. Metadata belongs on the same source line as the issue text.
 
 ```typst
-- #tylog.ref-note("project-alpha")[Prepare launch] #metadata(("tylog-issue-status": "doing")) #metadata(("tylog-issue-gh": 42))
+- #anthorum.ref-note("project-alpha")[Prepare launch] #metadata(("tylog-issue-status": "doing")) #metadata(("tylog-issue-gh": 42))
 ```
 
 The app updates only the relevant inline metadata and checks that the source
@@ -270,7 +270,9 @@ sidecars. It is not a general-purpose place for producer-owned records.
 
 | Path | Role / ownership |
 | --- | --- |
-| `_system/tylog.typ` | Anthorum Typst package/helper used when compiling notes. |
+| `_system/anthorum.typ` | Anthorum Typst package/helper used when compiling notes. |
+| `_system/tylog.typ` | The same helper under its old name, for notes that import it. Stays. |
+| `_system/settings/helper.json` | The name new text is written with: `{"name": "anthorum"}`. Missing means `tylog` (a vault from before 0.49.1). |
 | `_system/theme.typ`, `_system/export.typ` | Optional presentation and export helpers. |
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |
@@ -455,14 +457,14 @@ The Document page (the ⋮ of an open page → Document, DV.4) reads only: chapt
 file's `#include` lines in order, then `.typ` files under a `chapters` folder
 it does not include; words leave out code lines, comments, raw blocks, labels
 and references (`typstWordCount`); the Inbox is every line of a daily page
-with `#tylog.tag("<slug of the name>")` or `#tylog.tag("<root folder>")`.
+with `#anthorum.tag("<slug of the name>")` or `#anthorum.tag("<root folder>")`.
 Code: `packages/anthorum_core/lib/src/document_status.dart`.
 
 Inside a root, a `.typ` file with an Anthorum header is a normal note (paper pages
 are). A `.typ` file without a header is a project file: indexed with an id from
 its relative path, title from its first `= heading` or the file stem, kind
 `chapter` under `chapters/`, otherwise `typst-file`; it raises no header
-problems and Anthorum never writes Anthorum headers or `tylog.*` calls into it.
+problems and Anthorum never writes Anthorum headers or `anthorum.*` calls into it.
 
 The app builds the main file with `--input final=true` for Final; output goes
 to `outputs/thesis/thesis-draft.pdf` / `thesis-final.pdf`. `#draft[...]`

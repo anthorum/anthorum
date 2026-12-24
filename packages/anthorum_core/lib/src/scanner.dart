@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'graph_note_claims.dart' show NoteClaimsCache, claimsByNote;
+import 'helper_name.dart';
 import 'models.dart';
 import 'ontology.dart';
 import 'part_of.dart';
@@ -22,6 +23,7 @@ part 'scanner/header_repair.dart';
 part 'scanner/link_resolution.dart';
 part 'scanner/link_retarget.dart';
 part 'scanner/passages.dart';
+part 'scanner/rename_helper.dart';
 
 /// `outdated` is a managed helper stamped with an older package version:
 /// still ours (not `custom`), and due for replacement on repair, exactly
@@ -415,6 +417,10 @@ List<TypstCall> locateTypstCalls(
     while (i < source.length && _space(source.codeUnitAt(i))) {
       i++;
     }
+    // Both names of the helper are one to every caller.
+    if (name.startsWith('$newHelperName.')) {
+      name = '$oldHelperName${name.substring(newHelperName.length)}';
+    }
     // An unwanted call's arguments are walked, not skipped: `#table(...)`
     // cells are content inside the parentheses and hold links and tasks.
     if ((!anyName && !names.contains(name)) ||
@@ -441,7 +447,9 @@ List<TypstCall> locateTypstCalls(
   return calls;
 }
 
-final _noteHeaderStart = RegExp(r'#show\s*:\s*tylog\.note\.with\s*\(');
+final _noteHeaderStart = RegExp(
+  r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\(',
+);
 
 /// Offset just after the `#show: tylog.note.with(...)` header, or null.
 int? noteHeaderEnd(String source) => _noteHeader(source)?.end;
@@ -1385,7 +1393,7 @@ VaultIndex _buildVaultIndex(
   final attachmentBacklinks = <String, Set<String>>{};
   final tasksByEntity = <String, List<TaskRef>>{};
   final taskReference = RegExp(
-    r'(?:#tylog\.ref-note\(\s*["\x27]([^"\x27]+)["\x27]|\[\[([^\]]+)\]\])',
+    r'(?:#(?:tylog|anthorum)\.ref-note\(\s*["\x27]([^"\x27]+)["\x27]|\[\[([^\]]+)\]\])',
   );
   for (final task in tasks) {
     final paths = <String>{};
@@ -1904,7 +1912,7 @@ Map<String, Object?> taskProperties(String source) => _parseProperties(source);
 /// The tasks written in one page, read from its text alone: what a list can
 /// show before the scan reaches the page.
 List<TaskRef> tasksInSource(String path, String source) =>
-    source.contains('tylog.task')
+    hasHelperCall(source, 'task')
     ? _fallbackTasks(path, locateTypstCalls(source))
     : const [];
 
@@ -2064,7 +2072,7 @@ Set<String> _legacySources(String source) {
   return result;
 }
 
-final _typstLinkMarkup = RegExp(r'#(?:tylog\.[\w-]+|link)\(');
+final _typstLinkMarkup = RegExp(r'#(?:(?:tylog|anthorum)\.[\w-]+|link)\(');
 
 final _propertyLine = RegExp(
   r'^\s*(?:[-*]\s+)?(\p{L}[\p{L}\p{N} _-]{0,39}?)\s*::\s*(.*?)\s*$',
@@ -2074,7 +2082,7 @@ final _wikiLinkValue = RegExp(r'^\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$');
 
 // `#tylog.ref-note("target", …)[label]` or `[[target|label]]`.
 const _refNoteSrc =
-    r'#tylog\.ref-note\("((?:[^"\\]|\\.)*)"[^)\n]*\)\[([^\]\n]*)\]';
+    r'#(?:tylog|anthorum)\.ref-note\("((?:[^"\\]|\\.)*)"[^)\n]*\)\[([^\]\n]*)\]';
 const _wikiSrc = r'\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]';
 final _linkedKey = RegExp(
   '^(\\s*(?:[-*]\\s+)?)(?:$_refNoteSrc|$_wikiSrc)(?=\\s*::)',

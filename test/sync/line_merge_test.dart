@@ -175,4 +175,33 @@ void main() {
       );
     });
   });
+
+  group('one side renamed the Typst helper', () {
+    const old =
+        '#import "/_system/tylog.typ" as tylog\n\n$head'
+        '- 09:00 #tylog.ref-note("a")[A]\n- 10:00 b\n';
+    final converted = old
+        .replaceAll('tylog.typ" as tylog', 'anthorum.typ" as anthorum')
+        .replaceAll('tylog.note', 'anthorum.note')
+        .replaceAll('#tylog.', '#anthorum.');
+
+    test('an edit made meanwhile lands in the renamed note', () {
+      final edited = old.replaceFirst('- 10:00 b', '- 10:00 changed');
+      final wanted = converted.replaceFirst('- 10:00 b', '- 10:00 changed');
+      expect(merge(edited, converted, base: old), wanted);
+      expect(merge(converted, edited, base: old), wanted);
+    });
+
+    test('an added entry lands there without a base too', () {
+      expect(
+        merge('$old- 11:00 #tylog.tag("x")\n', converted),
+        '$converted- 11:00 #anthorum.tag("x")\n',
+      );
+    });
+
+    test('nothing but the name differs: the new name stays', () {
+      expect(merge(old, converted), converted);
+      expect(merge(converted, old), converted);
+    });
+  });
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/values.dart' show escapeMarkup;
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
@@ -94,7 +95,7 @@ Future<String> createAudioTextPage(
   final saved = await workspace.mutateNote(
     created,
     (current) =>
-        '$current\nFrom: #tylog.ref-note(${jsonEncode(audio.id)})[${_typstText(audio.title)}]\n\n'
+        '$current\nFrom: #$helperName.ref-note(${jsonEncode(audio.id)})[${_typstText(audio.title)}]\n\n'
         '${lines.map((line) => '- ${_typstText(line)}').join('\n')}\n',
   );
   if (!saved) throw StateError('Could not save text page');

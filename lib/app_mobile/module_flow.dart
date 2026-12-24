@@ -223,7 +223,7 @@ extension _ModuleFlow on _HomeScreenState {
     }
   }
 
-  /// Settings -> Modules: pick a `.tylogpack`, choose a start date, install.
+  /// Settings -> Modules: pick a `.anthorumpack`, choose a start date, install.
   Future<void> _installModule() async {
     if (dirty && !await _save(syncAfter: false)) return;
     final v = vault;

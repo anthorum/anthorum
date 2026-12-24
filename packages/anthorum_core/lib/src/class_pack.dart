@@ -102,7 +102,7 @@ class ClassPack {
     required this.plan,
     required this.rewrittenLinks,
   });
-  final Uint8List zip; // the .tylogpack bytes
+  final Uint8List zip; // the .anthorumpack bytes
   final ClassPackPlan plan;
   final List<String>
   rewrittenLinks; // `<note path> -> <target>` for each external link turned into text

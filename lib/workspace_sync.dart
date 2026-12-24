@@ -496,7 +496,9 @@ extension _WorkspaceSync on WorkspaceController {
           if (path == WorkspaceController.calendarsSyncPath) {
             calendarsChanged = true;
           }
-          if (path == kindsSyncPath) kindsChanged = true;
+          if (path == kindsSyncPath || path == helperNamePath) {
+            kindsChanged = true;
+          }
           if (path == mountsSettingsPath) mountsChanged = true;
         },
       );

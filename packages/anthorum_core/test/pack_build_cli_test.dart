@@ -56,7 +56,7 @@ A second imported note.
   final name = vault.uri.pathSegments.lastWhere((part) => part.isNotEmpty);
   final spec = File('${vault.parent.path}/$name.json')
     ..writeAsStringSync(_spec);
-  final output = File('${vault.parent.path}/$name.tylogpack');
+  final output = File('${vault.parent.path}/$name.anthorumpack');
   addTearDown(() async {
     if (await output.exists()) await output.delete();
   });

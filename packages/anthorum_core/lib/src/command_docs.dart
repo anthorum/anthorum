@@ -44,6 +44,18 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['Says how the groups of notes changed between two saved days.'],
     ),
     CliCommand(
+      'rename-helper',
+      ['anthorum rename-helper <vault> [--to tylog|anthorum] [--backup <dir>]'],
+      [
+        'Counts the notes that call the Typst helper by its old name '
+            '`tylog`, or with `--backup` renames it to `anthorum` in all of '
+            'them, after copying each original to the backup folder.',
+        '`--to tylog` renames it back.',
+        'Quit the app first. Every device needs 0.49.1 or later: older ones '
+            'cannot read the renamed notes.',
+      ],
+    ),
+    CliCommand(
       'clean-legacy',
       ['anthorum clean-legacy [--apply]'],
       [
@@ -115,7 +127,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'share-build',
       [
-        'anthorum share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]',
+        'anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]',
       ],
       [
         'Builds a share file from a share record of the vault; `--dry-run` '
@@ -125,7 +137,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'share-open',
       [
-        'anthorum share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]',
+        'anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P]',
       ],
       [
         'Opens a share file into a shared-space folder; files you changed '
@@ -135,23 +147,23 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'review-build',
       [
-        'anthorum review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>',
+        'anthorum review-build <space-dir> <out.anthorumreview> <reviewer name> <reviewer-id>',
       ],
       ['Packs your review notes from a shared space to send to the owner.'],
     ),
     CliCommand(
       'review-open',
-      ['anthorum review-open <file.tylogreview> <vault>'],
+      ['anthorum review-open <file.anthorumreview> <vault>'],
       ["Adds a reviewer's notes to the owner's vault under `notes/reviews/`."],
     ),
     CliCommand(
       'group-sync-build',
-      ['anthorum group-sync-build <space-dir> <member-id> <out.tylogsync>'],
+      ['anthorum group-sync-build <space-dir> <member-id> <out.anthorumsync>'],
       ["Packs a member's edits in a group space."],
     ),
     CliCommand(
       'group-sync-open',
-      ['anthorum group-sync-open <file.tylogsync> <space-dir>'],
+      ['anthorum group-sync-open <file.anthorumsync> <space-dir>'],
       [
         'Applies those edits to a group space; where both sides edited, both '
             'copies are kept.',
@@ -274,7 +286,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'pack-build',
       [
-        'anthorum pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]',
+        'anthorum pack-build --vault <dir> --spec <file.json> --out <file.anthorumpack> [--dry-run]',
       ],
       [
         'Builds a pack from the notes that the spec file selects; `--dry-run` '
@@ -283,13 +295,13 @@ const cliCommandGroups = <String, List<CliCommand>>{
     ),
     CliCommand(
       'pack-validate',
-      ['anthorum pack-validate <file.tylogpack>'],
+      ['anthorum pack-validate <file.anthorumpack>'],
       ["Checks a pack's manifest, hashes, paths and imports."],
     ),
     CliCommand(
       'pack-vault',
       [
-        'anthorum pack-vault <folder> <id> <name> <version> <out.tylogpack> [--requires-app ">=x.y.z"] [--description text]',
+        'anthorum pack-vault <folder> <id> <name> <version> <out.anthorumpack> [--requires-app ">=x.y.z"] [--description text]',
       ],
       [
         'Builds a vault pack, a pack that is a whole vault, from a folder; '
@@ -299,7 +311,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'ai-pack',
       [
-        'anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]',
+        'anthorum ai-pack <vault> <id> <name> <out.anthorumpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]',
       ],
       [
         'Shares AI settings (server addresses and task routing, never keys) as '

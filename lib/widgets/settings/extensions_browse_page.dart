@@ -23,6 +23,7 @@ import '../dialogs.dart';
 import '../ds/app_search_field.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
+import '../settings_sheet.dart' show kSettingsRoute;
 import '../snack.dart';
 import 'settings_page.dart';
 
@@ -195,6 +196,8 @@ class _ExtensionsBrowsePageState extends State<ExtensionsBrowsePage> {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
+        // The name lets "Open" and "Install" close all of Settings.
+        settings: const RouteSettings(name: '$kSettingsRoute/extension'),
         builder: (_) => ExtensionDetailPage(
           entry: entry,
           workspace: widget.workspace,
