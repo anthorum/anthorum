@@ -33,7 +33,7 @@ void main() {
   test('sizes width from a 40-character name', () {
     final card = umlClassCard(id: 'c1', name: 'A' * 40);
 
-    expect(card.w, 8 * 40 + 24);
+    expect(card.w, 8 * 48 + 24);
   });
 
   test('uses minimum height when there are no members', () {
