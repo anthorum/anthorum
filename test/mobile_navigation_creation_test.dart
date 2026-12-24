@@ -1046,6 +1046,21 @@ void main() {
     expect('[The lamp was lit.]'.allMatches(page), hasLength(1));
     expect(page, contains('[It began with fog.]'));
 
+    // The page stands open in the editor with words not saved yet.
+    final open = home.workspace;
+    open.replaceNote('notes/Tides.typ', page);
+    open.notifyListeners();
+    await tester.pumpAndSettle();
+    open.edit('${open.source}\nMy own unsaved words.\n');
+    file.text += clipping('The gulls slept.', '30-31');
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await import();
+    await confirm();
+    page = await storage.readText('notes/Tides.typ');
+    expect(page, contains('My own unsaved words.'));
+    expect(page, contains('[The gulls slept.]'));
+    expect(open.source, page);
+
     file.text = 'Just a text file';
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await import();

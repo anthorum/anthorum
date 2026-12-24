@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
@@ -144,9 +145,24 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
             ),
         ],
       ),
-      body: SafeArea(child: _body(context)),
+      // A held Space or Enter is one press: its repeats would mark every card
+      // left as known.
+      body: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: (_, event) => event is KeyRepeatEvent && _goes(event)
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored,
+        child: SafeArea(child: _body(context)),
+      ),
     );
   }
+
+  static bool _goes(KeyEvent event) => const [
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+  ].contains(event.logicalKey);
 
   Widget _body(BuildContext context) {
     if (_problem case final problem?) {

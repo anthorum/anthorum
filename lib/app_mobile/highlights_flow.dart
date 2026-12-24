@@ -9,6 +9,14 @@ extension _HighlightsFlow on _HomeScreenState {
   Future<void> _importHighlights() async {
     final opened = vault;
     if (opened == null) return;
+    // Without the list of notes every book would get a second page.
+    if (index == null) {
+      showSnack(
+        context,
+        'Your notes are still loading. Try again in a moment.',
+      );
+      return;
+    }
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['txt', 'json', 'csv'],

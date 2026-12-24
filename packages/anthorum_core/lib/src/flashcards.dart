@@ -38,6 +38,7 @@ String _cardId(String pageId, String front) =>
     sha256.convert(utf8.encode('$pageId\n$front')).toString().substring(0, 16);
 
 final _separator = RegExp(r'\s(:::?)\s');
+final _lineComment = RegExp(r'\s//.*$');
 final _spaces = RegExp(r'\s+');
 
 /// A side as the person reads it: no emphasis marks, no escapes.
@@ -46,7 +47,7 @@ String _side(String text) => text
       RegExp(r'(?<![\\\w])([*_])(\S(?:.*?\S)?)\1(?!\w)'),
       (m) => m[2]!,
     )
-    .replaceAllMapped(RegExp(r'\\([^\w\s])'), (m) => m[1]!)
+    .replaceAllMapped(RegExp(r'\\([^A-Za-z0-9\s])'), (m) => m[1]!)
     .replaceAll(_spaces, ' ')
     .trim();
 
@@ -72,10 +73,15 @@ List<Flashcard> flashcardsIn(NoteRef note, String source) {
 
   var offset = 0;
   var fenced = false;
+  var comment = false;
   for (final (i, line) in source.split('\n').indexed) {
     final start = offset;
     offset += line.length + 1;
     if (start < header) continue;
+    if (comment || (!fenced && line.trimLeft().startsWith('/*'))) {
+      comment = !line.contains('*/');
+      continue;
+    }
     if ('```'.allMatches(line).length.isOdd) {
       fenced = !fenced;
       continue;
@@ -83,7 +89,9 @@ List<Flashcard> flashcardsIn(NoteRef note, String source) {
     if (fenced || code.contains(i + 1) || line.trimLeft().startsWith('//')) {
       continue;
     }
-    final text = enrichPlainLine(line).replaceFirst(RegExp(r'^=+\s+'), '');
+    final text = enrichPlainLine(
+      line,
+    ).replaceFirst(RegExp(r'^=+\s+'), '').replaceFirst(_lineComment, '');
     final mark = _separator.firstMatch(text);
     if (mark == null) continue;
     final front = _side(text.substring(0, mark.start));
@@ -149,10 +157,11 @@ class FlashcardReview {
     'rating': rating,
   });
 
-  /// Null for a line that is not a review, such as a half-written one.
+  /// Null for a line that is not a review, such as a half-written one. An
+  /// answer added right behind a half-written one still counts.
   static FlashcardReview? tryLine(String line) {
     try {
-      final json = jsonDecode(line) as Map;
+      final json = jsonDecode(line.substring(line.lastIndexOf('{'))) as Map;
       final day = DateTime.parse(json['day'] as String);
       final rating = json['rating'] as int;
       if (rating < 0 || rating > 4) return null;
@@ -168,17 +177,18 @@ class FlashcardReview {
   }
 }
 
-/// The answers given on every device.
+/// The answers given on every device. A sync can leave a second copy of a log:
+/// the same line counts once. A damaged log gives what can be read.
 Future<List<FlashcardReview>> loadFlashcardReviews(VaultStorage storage) async {
   if (!await storage.exists(flashcardsDir)) return [];
-  return [
+  final lines = {
     for (final file in await storage.list(path: flashcardsDir))
       if (!file.isDirectory && file.path.endsWith('.jsonl'))
-        for (final line in const LineSplitter().convert(
-          await storage.readText(file.path),
-        ))
-          ?FlashcardReview.tryLine(line),
-  ];
+        ...const LineSplitter().convert(
+          utf8.decode(await storage.readBytes(file.path), allowMalformed: true),
+        ),
+  };
+  return [for (final line in lines) ?FlashcardReview.tryLine(line)];
 }
 
 /// Adds [review] to this device's own log, so two devices never write the

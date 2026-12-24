@@ -432,7 +432,8 @@ and `anthorum dedupe --apply` write them; link repair reads them.
 On a page with the tag `flashcards`, each line `front :: back` is a card, with
 a space on both sides of `::`. `front ::: back` is two cards, one each way. A
 list marker, a time and emphasis are not part of the card. Lines in the header,
-in code blocks, in comments and in calls that span lines are not cards.
+in code blocks, in comments and in calls that span lines are not cards; a `//`
+comment behind a card is left out.
 
 A card's id is the first 16 hex digits of the SHA-256 of `<page id>`, a line
 break and the front as the reader sees it. So correcting the back, moving the
@@ -447,7 +448,8 @@ Each answer is one JSON line in `_system/flashcards/<device>.jsonl`:
 
 `at` is the UTC time, `day` the calendar day where it was answered. `rating`
 follows FSRS: 1 again, 2 hard, 3 good, 4 easy (the app writes 1 and 3); 0 takes
-back the card's answer before it. Nothing else is stored: the next date is
+back the card's answer before it. The same line in two logs (a copy that a sync
+left) counts once. Nothing else is stored: the next date is
 worked out from the answers of all devices in time order, with FSRS-6 default
 weights, 90% retention, whole days and no random offset.
 
