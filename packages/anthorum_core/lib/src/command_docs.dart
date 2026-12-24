@@ -242,6 +242,14 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ],
     ),
     CliCommand(
+      'disk-space',
+      ['anthorum disk-space <dir> [--limit N] [--json]'],
+      [
+        'Shows what fills a folder, and which parts are trash, caches or '
+            'build files. It deletes nothing. `--json` prints the whole tree.',
+      ],
+    ),
+    CliCommand(
       'session-log',
       [
         'anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]',

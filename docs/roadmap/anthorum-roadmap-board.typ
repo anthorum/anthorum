@@ -194,6 +194,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.31",
+  text: "Disk space",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -349,7 +357,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "5"),
 )
 
 #tylog.task(
@@ -2401,7 +2409,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.89",
   text: "The repo map lists dead code",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -2422,7 +2430,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.89.3",
   text: "Code atlas",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

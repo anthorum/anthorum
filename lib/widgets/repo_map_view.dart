@@ -7,12 +7,17 @@ import '../graph.dart';
 import 'constants.dart';
 import 'loading.dart';
 import 'repo_map_graph.dart';
+import 'size_tree_view.dart';
 
 /// Height of the area graph on the map page.
 const repoMapGraphHeight = 420.0;
 
 /// Files listed per area before "Show all".
 const _filesPerArea = 40;
+
+/// How the map is drawn: areas as a graph or in layers, or the code itself as
+/// a tree of folders, files and declarations.
+enum _Drawing { graph, layers, code }
 
 /// One repository's map: what it is made of (areas by folder), how the areas
 /// use each other, and the most imported files with their declarations.
@@ -71,8 +76,10 @@ class _RepoMapViewState extends State<RepoMapView> {
   /// Graph nodes opened in place: groups show their areas, areas their files.
   final _expanded = <String>{};
 
-  /// Areas drawn as layers (the diagram) instead of the graph.
-  bool _layers = false;
+  _Drawing _drawing = _Drawing.graph;
+
+  /// The code of [_map] as a tree; made when it is first shown.
+  SizeTree? _code;
 
   Future<void> _update() async {
     setState(() {
@@ -83,7 +90,12 @@ class _RepoMapViewState extends State<RepoMapView> {
       final map = await widget.onUpdate((step) {
         if (mounted) setState(() => _step = step);
       });
-      if (mounted) setState(() => _map = map);
+      if (mounted) {
+        setState(() {
+          _map = map;
+          _code = null;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
     } finally {
@@ -260,42 +272,73 @@ class _RepoMapViewState extends State<RepoMapView> {
       Row(
         children: [
           Expanded(child: Text('Areas', style: theme.textTheme.titleMedium)),
-          if (map.areas.length > 1)
-            SegmentedButton<bool>(
-              key: const Key('repo-map-view-switch'),
-              showSelectedIcon: false,
-              segments: const [
+          SegmentedButton<_Drawing>(
+            key: const Key('repo-map-view-switch'),
+            showSelectedIcon: false,
+            segments: [
+              if (map.areas.length > 1) ...const [
                 ButtonSegment(
-                  value: false,
+                  value: _Drawing.graph,
                   icon: Icon(Icons.hub_outlined),
                   tooltip: 'Graph',
                 ),
                 ButtonSegment(
-                  value: true,
+                  value: _Drawing.layers,
                   icon: Icon(Icons.account_tree_outlined),
                   tooltip: 'Layers',
                 ),
               ],
-              selected: {_layers},
-              onSelectionChanged: (v) => setState(() => _layers = v.first),
-            ),
+              const ButtonSegment(
+                value: _Drawing.code,
+                icon: Icon(Icons.code),
+                tooltip: 'Code and unused code',
+              ),
+            ],
+            // With one area there is nothing to draw but the code.
+            emptySelectionAllowed: map.areas.length <= 1,
+            selected: {
+              if (map.areas.length > 1 || _drawing == _Drawing.code) _drawing,
+            },
+            onSelectionChanged: (v) =>
+                setState(() => _drawing = v.firstOrNull ?? _Drawing.graph),
+          ),
         ],
       ),
-      Text(
-        _layers
-            ? 'Each area sits above the areas it imports: entry points on '
-                  'top, foundations at the bottom. Tap an area for its files.'
-            : 'Folders sized by files; a line means one area imports the '
-                  'other. Smaller folders are grouped. Tap a node, then Open '
-                  'to expand it (a group into its areas, an area into its '
-                  'most imported files).',
-        style: theme.textTheme.bodySmall,
-      ),
-      if (map.areas.length > 1)
+      Text(switch (_drawing) {
+        _Drawing.layers =>
+          'Each area sits above the areas it imports: entry points on '
+              'top, foundations at the bottom. Tap an area for its files.',
+        _Drawing.graph =>
+          'Folders sized by files; a line means one area imports the '
+              'other. Smaller folders are grouped. Tap a node, then Open '
+              'to expand it (a group into its areas, an area into its '
+              'most imported files).',
+        _Drawing.code when map.dead == null =>
+          'The largest folders and files first. Update the map to find '
+              'unused code.',
+        _Drawing.code =>
+          'The largest folders and files first. Code that nothing uses, '
+              'or only tests use, is highlighted. Names are compared, so '
+              'check before you delete.',
+      }, style: theme.textTheme.bodySmall),
+      if (_drawing == _Drawing.code)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: kSpace8),
+          child: SizeTreeView(
+            key: const Key('repo-map-code'),
+            tree: _code ??= codeSizeTree(map),
+            onOpen: (path, node) => widget.onOpenUrl(_codeUrl(map, path, node)),
+          ),
+        )
+      else if (map.areas.length > 1)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: kSpace8),
           child: SizedBox(
-            key: Key(_layers ? 'repo-area-layers' : 'repo-area-graph'),
+            key: Key(
+              _drawing == _Drawing.layers
+                  ? 'repo-area-layers'
+                  : 'repo-area-graph',
+            ),
             height: repoMapGraphHeight,
             child: ClipRRect(
               borderRadius: const BorderRadius.all(
@@ -303,7 +346,7 @@ class _RepoMapViewState extends State<RepoMapView> {
               ),
               child: ColoredBox(
                 color: theme.colorScheme.surfaceContainerLow,
-                child: _layers
+                child: _drawing == _Drawing.layers
                     ? RepoLayersView(
                         layers: repoLayers(map),
                         selected: _selected == null
@@ -315,7 +358,7 @@ class _RepoMapViewState extends State<RepoMapView> {
                             _selected = _selected == area ? null : area;
                           } else {
                             // A folded group opens in the graph.
-                            _layers = false;
+                            _drawing = _Drawing.graph;
                             _expanded.add(id);
                           }
                         }),
@@ -358,6 +401,21 @@ class _RepoMapViewState extends State<RepoMapView> {
         ),
       ),
     ];
+  }
+
+  /// Where a node of the code tree is on GitHub: a folder, a file, or a
+  /// declaration at its line.
+  String _codeUrl(RepoMap map, String path, SizeNode node) {
+    if (node.kind == 'folder') {
+      return '${widget.repo.url}/tree/${map.commit ?? 'HEAD'}'
+          '${path.isEmpty ? '' : '/${path.split('/').map(Uri.encodeComponent).join('/')}'}';
+    }
+    if (node.kind != 'code') return _blob(map, path);
+    final file = map.files
+        .where((f) => path == '${f.path}/${node.name}')
+        .firstOrNull;
+    final line = file?.defs.where((d) => d.name == node.name).firstOrNull?.line;
+    return _blob(map, file?.path ?? path, line);
   }
 
   /// Open on a graph node: a group or area expands (or folds back), a file

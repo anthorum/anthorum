@@ -100,11 +100,13 @@
        "t": "segmented",
        "items": [
         "Graph",
-        "Layers"
+        "Layers",
+        "Code"
        ],
        "icons": [
         "hub_outlined",
-        "account_tree_outlined"
+        "account_tree_outlined",
+        "code"
        ],
        "sel": 0,
        "labels": false
