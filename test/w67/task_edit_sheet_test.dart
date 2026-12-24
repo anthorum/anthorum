@@ -42,17 +42,25 @@ Future<_Calls> _pump(WidgetTester tester) async {
 
 void main() {
   testWidgets('date picker month uses secondary text colour', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
-      return TextButton(
-        onPressed: () => pickDateValue(context, '2026-12-01'),
-        child: const Text('Pick'),
-      );
-    })));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            return TextButton(
+              onPressed: () => pickDateValue(context, '2026-12-01'),
+              child: const Text('Pick'),
+            );
+          },
+        ),
+      ),
+    );
     await tester.tap(find.text('Pick'));
     await tester.pumpAndSettle();
     final month = find.text('December 2026');
-    expect(tester.widget<Text>(month).style!.color,
-        Theme.of(tester.element(month)).colorScheme.onSurfaceVariant);
+    expect(
+      tester.widget<Text>(month).style!.color,
+      Theme.of(tester.element(month)).colorScheme.onSurfaceVariant,
+    );
   });
   testWidgets('shows the task text and an Open note button', (tester) async {
     await _pump(tester);

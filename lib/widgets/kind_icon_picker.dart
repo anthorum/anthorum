@@ -18,7 +18,10 @@ class KindIconPicker extends StatelessWidget {
     height: 144,
     child: LayoutBuilder(
       builder: (context, constraints) => GridView.count(
-        crossAxisCount: (constraints.maxWidth / kMinTapTarget).floor().clamp(1, 6),
+        crossAxisCount: (constraints.maxWidth / kMinTapTarget).floor().clamp(
+          1,
+          6,
+        ),
         children: [
           for (final entry in kindIconPalette.entries)
             IconButton(

@@ -85,7 +85,9 @@ SharePreview _preview() {
 }
 
 void main() {
-  testWidgets('wrong passphrase error can wrap at large text sizes', (tester) async {
+  testWidgets('wrong passphrase error can wrap at large text sizes', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: MediaQuery(

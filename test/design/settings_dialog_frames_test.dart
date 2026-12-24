@@ -128,7 +128,9 @@ void _expectFrame(
 }
 
 void main() {
-  testWidgets('calendar help wraps and leaves space before refresh', (tester) async {
+  testWidgets('calendar help wraps and leaves space before refresh', (
+    tester,
+  ) async {
     await _pump(tester, Brightness.light, CalendarsPage(settings: _settings()));
     await tester.tap(find.text('Add calendar'));
     await tester.pumpAndSettle();
@@ -136,16 +138,29 @@ void main() {
     await tester.pumpAndSettle();
     final field = tester.widget<TextField>(find.byType(TextField).at(1));
     expect(field.decoration!.helperMaxLines, greaterThan(1));
-    expect(tester.getTopLeft(find.byType(TextField).at(2)).dy -
-        tester.getBottomLeft(find.text(field.decoration!.helperText!)).dy,
-        greaterThanOrEqualTo(kSpace8));
+    expect(
+      tester.getTopLeft(find.byType(TextField).at(2)).dy -
+          tester.getBottomLeft(find.text(field.decoration!.helperText!)).dy,
+      greaterThanOrEqualTo(kSpace8),
+    );
   });
 
   testWidgets('kind icon choices have minimum tap targets', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(
-      child: SizedBox(width: 240, child: KindIconPicker(selected: null, onSelected: (_) {})),
-    ))));
-    final button = find.byKey(ValueKey('kind-icon-${kindIconPalette.keys.first}'));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 240,
+              child: KindIconPicker(selected: null, onSelected: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    final button = find.byKey(
+      ValueKey('kind-icon-${kindIconPalette.keys.first}'),
+    );
     expect(tester.getSize(button).width, greaterThanOrEqualTo(kMinTapTarget));
     expect(tester.getSize(button).height, greaterThanOrEqualTo(kMinTapTarget));
   });
