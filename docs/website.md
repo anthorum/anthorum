@@ -6,6 +6,7 @@ The project website lives in `site/`: a plain Hugo site with its own small layou
 |---|---|
 | Landing `/` | `site/content/_index.md` (lead, platforms, feature cards in the front matter; body below them) |
 | Blog `/blog/` | one Markdown file per post in `site/content/blog/`, named `YYYY-MM-DD-slug.md`; RSS at `/blog/index.xml` |
+| Story `/story/` | `site/content/story.md`: how the app began, in the owner's own words; a short version is on the landing page |
 | Privacy `/privacy/` | `site/content/privacy.md`; Google Play links to it. Update it with any change to what the app sends |
 | Extensions `/extensions/` | the market's list, `index.json` in `anthorum/market`, read when the site is built (once a day and at each change of the site); without it the built-in extensions in `registry/index.json` |
 | Extension guides `/extensions/<id>/` | `site/content/extensions/<id>.md`, one for each built-in extension, linked from its card; pictures in `site/static/images/extensions/`, made with the tutorial's notes. Update them with any change to an extension's screens |
