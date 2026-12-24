@@ -20,10 +20,17 @@ export 'package:anthorum_core/vault.dart'
     show VaultStorageInspection, VaultStorageKind, inspectVaultStorage;
 
 class Vault {
-  Vault(Directory root) : storage = LocalVaultStorage(root);
-  Vault.withStorage(this.storage);
+  Vault(Directory root)
+    : storage = LocalVaultStorage(root),
+      deferIndexSaves = false;
+  Vault.withStorage(this.storage, {this.deferIndexSaves = false});
 
   final VaultStorage storage;
+
+  /// Set by the long-running app, whose passes follow each other: the index
+  /// files are then saved every few minutes and on
+  /// [VaultMaintenance.flushIndex].
+  final bool deferIndexSaves;
 
   // Session-only: a newly opened vault must always get a full sync scan.
   DateTime? lastFullSyncScan;
@@ -143,7 +150,11 @@ class Vault {
   /// contexts share, and the caches that make a repeat pass cheap. Lives in
   /// anthorum_core so the CLI and the background service run the same steps in the
   /// same order rather than each keeping their own subset.
-  late final VaultMaintenance maintenance = VaultMaintenance(storage);
+  late final VaultMaintenance maintenance = VaultMaintenance(
+    storage,
+    indexSaveEvery: deferIndexSaves ? appIndexSaveEvery : Duration.zero,
+    donorSaveEvery: deferIndexSaves ? appDonorSaveEvery : Duration.zero,
+  );
 
   static const indexPath = AnthorumVaultPaths.index;
   static const searchIndexPath = AnthorumVaultPaths.searchIndex;

@@ -13,7 +13,10 @@ class _Storage extends Fake implements VaultStorage {
       path == '_system/workers' || files.containsKey(path);
 
   @override
-  Future<List<VaultStorageEntry>> listNow({String path = ''}) async => [
+  Future<List<VaultStorageEntry>> listNow({
+    String path = '',
+    bool recursive = false,
+  }) async => [
     for (final p in files.keys) VaultStorageEntry(path: p, isDirectory: false),
   ];
 

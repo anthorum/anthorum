@@ -888,8 +888,10 @@ class _PriorityOnlyStorage extends LocalVaultStorage {
   Future<Uint8List> readBytesNow(String path) => super.readBytes(path);
 
   @override
-  Future<List<VaultStorageEntry>> listNow({String path = ''}) =>
-      super.list(path: path);
+  Future<List<VaultStorageEntry>> listNow({
+    String path = '',
+    bool recursive = false,
+  }) => super.list(path: path, recursive: recursive);
 }
 
 class _FailingReadStorage extends LocalVaultStorage {

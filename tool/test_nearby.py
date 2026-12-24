@@ -48,3 +48,13 @@ def test_never_in_ci(desk, monkeypatch):
 ])
 def test_what_a_call_touches(call, files, names):
     assert nearby.touched(call) == (files, names)
+
+
+def test_a_call_in_another_work_tree_is_read_there(tmp_path):
+    root = tmp_path / "tree"
+    (root / "tool").mkdir(parents=True)
+    nearby.subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    assert nearby.tree({"cwd": str(root)}) == nearby.ROOT, "another project"
+    (root / "tool/nearby.py").touch()
+    assert nearby.tree({"cwd": str(root / "tool")}) == root
+    assert nearby.touched({"tool_input": {"file_path": f"{root}/tool/nearby.py"}}, root)[0] == ["tool/nearby.py"]

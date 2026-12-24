@@ -44,7 +44,7 @@ Good to know:
 
 Open More > Channels. It opens on **To review**, which lists the sites the bot found and you have not judged yet. Tap one and set:
 
-- **Source** on: the bot starts drafting news from it. Off: it stops.
+- **Use it as** > **Source** on: the bot starts drafting news from it. Off: it stops.
 - **Status** Disabled or Rejected: the bot stops reading it, even with Source on. The other statuses are labels for you.
 
 Source works for sites with a news feed. It does nothing for Telegram channels, which the bot only measures. **Monitor**, **Archive** and **Competitor** are saved and you can filter by them, but the bot does not act on them yet.
