@@ -35,6 +35,7 @@ The sample looks like it was written this week. Files and paths hold tokens that
 
 - A new feature for users gets a line or an example here, in simple words, with the names the app shows.
 - A new folder needs its line under `assets:` in `pubspec.yaml`.
+- Android leaves out folders that start with `_` by default; `ignoreAssetsPattern` in `android/app/build.gradle.kts` keeps them, and the release builds check it with `tool/assert_tutorial_packed.py <apk or aab>`.
 - `test/sample_vault_test.dart` checks that the app ships every file, that every link, file and board card leads somewhere, and that each kind of content and task state is there.
 - A test that needs a filled vault can call `writeSampleVault` with the files from disk, as that test does.
 
