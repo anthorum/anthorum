@@ -39,7 +39,7 @@ final book = RoleBook(
     ),
   ],
   personas: {
-    'mum': Persona('mum', 'Ann, 70.', ['vault']),
+    'mum': Persona('mum', 'Ann, 70.', ['frontmatter']),
   },
   known: {
     'W-ERROR|Home|Save': {'verdict': 'false'},
@@ -149,7 +149,7 @@ void main() {
     expect(reviewer.asks, 2);
     expect(users.join(), isNot(contains('W-CUT')));
     expect(users.join(), isNot(contains('W-DESK')));
-    expect(users.first, contains('Words to avoid: vault'));
+    expect(users.first, contains('Words to avoid: frontmatter'));
   });
 
   test('an unchanged page is not asked again', () async {
@@ -226,7 +226,7 @@ void main() {
     expect(reviewer.asks, 0);
   });
 
-  test('a question that fails the trial is only counted', () async {
+  test('a question that fails the trial is not asked any more', () async {
     final pages = File('${runs.path}/trial.jsonl')
       ..writeAsStringSync(
         [
@@ -251,14 +251,129 @@ void main() {
       pages: pages,
       book: book,
       reviewer: reviewer,
+      questions: 1,
       log: (_) {},
     );
+    // Of each page only the request with the question of its pair.
+    expect(reviewer.asks, 4);
     final checks = trial['checks'] as Map;
     expect((checks['W-PLAIN'] as Map)['trusted'], true);
     expect((checks['W-ERROR'] as Map)['trusted'], false);
-    final report = await review(run('a', [shot('s1')]), reviewer);
-    expect(report['untrusted'], 1);
-    expect(report['listed'], 0);
+
+    final users = <String>[];
+    final again = Pretend((user) {
+      users.add(user);
+      return '[]';
+    });
+    final report = await review(run('a', [shot('s1')]), again);
+    expect(users.single, contains('W-PLAIN'));
+    expect(users.single, isNot(contains('W-ERROR')));
+    expect(report['notAsked'], 1);
+    expect(numberRows(report)['not asked'], '1');
+    // The trial itself still asks it.
+    reviewer.asks = 0;
+    Directory('${runs.path}/again').createSync();
+    await runTrial(
+      Directory('${runs.path}/again'),
+      pages: pages,
+      book: book,
+      reviewer: reviewer,
+      log: (_) {},
+    );
+    expect(reviewer.asks, 4);
+  });
+
+  test('one picture cannot answer some questions: never asked', () async {
+    final stills = RoleBook(
+      roles: [
+        Role(
+          'r',
+          checks: [
+            Check('A', 'seen'),
+            Check('B', 'needs two screens', still: false),
+          ],
+        ),
+      ],
+    );
+    expect(questionsFor(stills, shot('s1')).map((q) => q.$2.id), ['A']);
+    final report = (await reviewRun(
+      run('a', [shot('s1')]),
+      book: stills,
+      reviewer: Pretend((_) => '[]'),
+      log: (_) {},
+    ))!;
+    expect(report['noPicture'], 1);
+    expect(rolesText(report), contains('one picture can\'t answer them: 1'));
+  });
+
+  test('a word to avoid is found by code, one finding per word', () async {
+    final report = await review(
+      run('a', [
+        shot('s1', label: 'Edit FrontMatter'),
+        shot('s2', page: 'Two', label: 'frontmatter 2'),
+        shot('s3', page: 'Three', label: 'frontmatters'),
+      ]),
+      Pretend((_) => '[]'),
+    );
+    final finding = (report['findings'] as List).single as Map;
+    expect(finding['id'], 'M-WORD||frontmatter');
+    expect(finding['severity'], 1);
+    expect(finding['source'], 'measured');
+    expect(finding['pages'], ['s1', 's2']);
+    // Gone only when all its pages were looked at again.
+    final part = await review(
+      run('b', [shot('s1')]),
+      Pretend((_) => '[]'),
+      against: Directory('${runs.path}/a'),
+    );
+    expect(part['gone'], isEmpty);
+  });
+
+  test('a fault of dark or large text is named without a number', () {
+    final page = shot('s1')
+      ..['measured'] = [
+        {'check': 'M-SIZE', 'element': 1, 'what': 'small', 'variant': 'base'},
+        {
+          'check': 'M-CUT',
+          'element': 2,
+          'label': 'Save',
+          'what': 'text is cut',
+          'variant': 'large',
+        },
+      ];
+    final prompt = pagePrompt(page, '');
+    expect(prompt, contains('- M-SIZE element 1: small'));
+    expect(prompt, contains('- M-CUT "Save" (large text): text is cut'));
+  });
+
+  test('the trial has two pairs for every question that is asked', () {
+    final real = readRoles(
+      {
+        'roles': {
+          // The app around the package, when there is one.
+          'team': ['../../test/personas/team'],
+        },
+      },
+      app: Directory.current,
+      shared: Directory('roles'),
+    );
+    final pages = readShots(File('trial/trial.jsonl'));
+    final byId = {for (final page in pages) page['id']: page};
+    for (final role in real.roles) {
+      for (final check in role.checks) {
+        if (check.measured != null || !check.still) continue;
+        final bad = pages.where((p) => p['fault'] == check.id).toList();
+        expect(bad.length, greaterThanOrEqualTo(2), reason: check.id);
+        for (final page in bad) {
+          final good = byId['${page['pair']}-good']!;
+          expect(good['fault'], isNull);
+          expect(good['page'], page['page']);
+          expect(File('trial/${page['picture']}').existsSync(), isTrue);
+          expect(File('trial/${good['picture']}').existsSync(), isTrue);
+          if (check.only case final only?) expect(page['platform'], only);
+        }
+      }
+    }
   });
 
   test('day folders, the last finished one and daily.md', () async {

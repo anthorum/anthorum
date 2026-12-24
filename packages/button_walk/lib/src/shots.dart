@@ -46,8 +46,12 @@ class Shots {
     this.tester,
     this.folder, {
     this.pageClasses = const {},
+    this.pixels = 2,
     void Function(String line)? log,
   }) : log = log ?? ((_) {});
+
+  /// Of a saved picture, per logical one. Measuring is always at two.
+  final double pixels;
 
   final WidgetTester tester;
   final Directory folder;
@@ -301,6 +305,7 @@ class Shots {
   }
 
   Future<void> _write(ui.Image image, String name) async {
+    if (pixels != 2) image = _scaled(image, pixels / 2);
     await tester.runAsync(() async {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       File(
@@ -308,6 +313,23 @@ class Shots {
       ).writeAsBytesSync(bytes!.buffer.asUint8List());
     });
     image.dispose();
+  }
+
+  static ui.Image _scaled(ui.Image image, double by) {
+    final width = (image.width * by).round();
+    final height = (image.height * by).round();
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      Offset.zero & Size(width.toDouble(), height.toDouble()),
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+    final picture = recorder.endRecording();
+    final small = picture.toImageSync(width, height);
+    picture.dispose();
+    image.dispose();
+    return small;
   }
 
   List<_Element> _elements() {
@@ -513,7 +535,8 @@ class Shots {
           cutOff(rect)) {
         return;
       }
-      final ratio = _contrast(pixels, width, height, rect);
+      // Only where the words are: in a wide paragraph they are too few to see.
+      final ratio = _contrast(pixels, width, height, _written(box, rect));
       final style = box.text.style;
       final size = box.textScaler.scale(style?.fontSize ?? 14);
       final bold = (style?.fontWeight?.value ?? 400) >= 700;
@@ -582,6 +605,24 @@ class Shots {
       }
     });
     return found;
+  }
+
+  /// The part of [rect] that the text of [box] takes.
+  static Rect _written(RenderParagraph box, Rect rect) {
+    final lines = box.getBoxesForSelection(
+      TextSelection(
+        baseOffset: 0,
+        extentOffset: box.text.toPlainText().length,
+      ),
+    );
+    if (lines.isEmpty) return rect;
+    final words = lines
+        .map((line) => line.toRect())
+        .reduce((a, b) => a.expandToInclude(b));
+    return MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      words,
+    ).intersect(rect);
   }
 
   /// Wider than a clip around it. A list that scrolls sideways does not count.

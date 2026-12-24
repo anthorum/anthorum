@@ -6,11 +6,12 @@ import 'dart:isolate';
 import 'package:yaml/yaml.dart';
 
 class Check {
-  Check(this.id, this.text, {this.only, this.measured});
+  Check(this.id, this.text, {this.only, this.measured, this.still = true});
   final String id;
   final String text;
   final String? only; // phone or desktop
   final String? measured; // code answers it, the model is not asked
+  final bool still; // false: one picture can't answer it, never asked
 }
 
 class Role {
@@ -141,6 +142,7 @@ Role _role(File file, YamlMap yaml) {
             check['check'] as String,
             only: check['only'] as String?,
             measured: check['measured'] as String?,
+            still: check['still'] as bool? ?? true,
           ),
       ],
     );

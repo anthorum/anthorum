@@ -78,7 +78,9 @@ Roles are YAML files with `run: lens`, in the package's `roles/` and in the app'
 "roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "a notes app"}
 ```
 
-A check with `measured: M-CUT` is answered by code and not asked. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted. Put `trial.json` in the folder of the runs, and questions that failed the trial are only counted.
+A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted. Put `trial.json` in the folder of the runs, and the questions that failed the trial of that model are not asked (`not asked` in the numbers).
+
+The trial's pages are built in `trial/pages.dart`, two pairs for each question that is asked. After a change, photograph them again: `TRIAL_OUT=trial flutter test test/trial_pages_test.dart` (or `--dart-define=TRIAL_OUT=trial`).
 
 ## What a run leaves
 
