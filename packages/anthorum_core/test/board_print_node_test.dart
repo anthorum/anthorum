@@ -96,4 +96,20 @@ void main() {
     );
     expect(node['x'], 10.5);
   });
+
+  test('a picture card prints its name, never the path of its file', () {
+    String title(Map<String, Object?> extra) =>
+        diagramNode(
+              BoardCard(
+                id: 'a',
+                type: 'asset',
+                ref: 'assets/boards/b/0a1b2c3d.png',
+                extra: extra,
+              ),
+              titleOf: (ref) => ref,
+            )['title']!
+            as String;
+    expect(title({'name': 'Cedar.png'}), 'Cedar.png');
+    expect(title({}), 'Picture');
+  });
 }

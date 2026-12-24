@@ -970,6 +970,11 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   void change(Board next) {
     next = joinFrames(board, next);
+    // An Undo snack outlives a left board: its change still goes to the file.
+    if (!mounted) {
+      board = next;
+      return save();
+    }
     if (familyView.isDefault) history.push(board, next);
     setState(() => board = next);
     scheduleSave();
@@ -1028,9 +1033,17 @@ class _WhiteboardState extends State<Whiteboard>
   /// A tap on the board outside every card: on a pen stroke (no tool on) it
   /// selects the stroke, elsewhere it lets go of the selection.
   void _tapBoard(Offset global) {
+    final hit = _strokeUnder(global);
+    if (hit != null) return _tapStroke(hit);
+    if (selection.isEmpty) return;
+    canvasFocus.requestFocus();
+    setState(selection.clear);
+  }
+
+  /// The pen stroke a tap at [global] means, when no tool is on.
+  String? _strokeUnder(Offset global) {
     final box = viewerKey.currentContext?.findRenderObject() as RenderBox?;
-    final hit =
-        box == null || pen.on || colors.on || connecting || family != null
+    return box == null || pen.on || colors.on || connecting || family != null
         ? null
         : strokeAt(
             board,
@@ -1038,17 +1051,26 @@ class _WhiteboardState extends State<Whiteboard>
                 const Offset(origin, origin),
             6 / transform.value.getMaxScaleOnAxis(),
           );
-    if (hit == null && selection.isEmpty) return;
+  }
+
+  void _tapStroke(String id) {
     canvasFocus.requestFocus();
-    setState(() {
-      if (hit == null) {
-        selection.clear();
-      } else if (selection.more || _adding) {
-        selection.toggleStroke(hit, board);
-      } else {
-        selection.onlyStroke(hit, board);
-      }
-    });
+    setState(
+      () => selection.more || _adding
+          ? selection.toggleStroke(id, board)
+          : selection.onlyStroke(id, board),
+    );
+  }
+
+  /// Where the finger or button went down on a card; a screen reader's tap
+  /// has none and always means the card.
+  Offset? _cardDown;
+
+  void _tapOnCard(String id) {
+    final at = _cardDown;
+    _cardDown = null;
+    final hit = at == null ? null : _strokeUnder(at);
+    hit == null ? tapCard(id) : _tapStroke(hit);
   }
 
   @override
@@ -1130,7 +1152,7 @@ class _WhiteboardState extends State<Whiteboard>
     transform.addListener(viewportChanged);
     final neverViewed = v.x == 0 && v.y == 0 && v.zoom == 1;
     // A view the user left at a readable size is kept.
-    if (board.cards.isNotEmpty &&
+    if (_hasItems &&
         (neverViewed || (family != null && v.zoom < readableZoom))) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!openFamilyReadable() && neverViewed) fitNeverViewed();
@@ -1151,11 +1173,11 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   ({double minX, double minY, double maxX, double maxY, double fit}) _fit() {
-    final cs = _fitCards;
-    final minX = cs.map((c) => c.x).reduce(math.min).toDouble();
-    final minY = cs.map((c) => c.y).reduce(math.min).toDouble();
-    final maxX = cs.map((c) => c.x + c.w).reduce(math.max).toDouble();
-    final maxY = cs.map((c) => c.y + c.h).reduce(math.max).toDouble();
+    // What 'Fit to screen' counts; a family slice counts its people only.
+    final Rect(left: minX, top: minY, right: maxX, bottom: maxY) = boardBounds(
+      board,
+      familyView.only == null ? null : {for (final c in _fitCards) c.id},
+    )!;
     return (
       minX: minX,
       minY: minY,
@@ -1185,7 +1207,7 @@ class _WhiteboardState extends State<Whiteboard>
   void fitNeverViewed({bool force = false}) {
     if (!mounted || size.isEmpty) return;
     final cs = _fitCards;
-    if (cs.isEmpty) return;
+    if (!_hasItems) return;
     final (:minX, :minY, :maxX, :maxY, :fit) = _fit();
     if (minX >= 0 && minY >= 0 && maxX <= size.width && maxY <= size.height) {
       if (force) {
@@ -1224,7 +1246,8 @@ class _WhiteboardState extends State<Whiteboard>
     // A family tree is read as a whole and opens fitted down to the pinch
     // limit; other boards keep cards readable (0.25).
     final floor =
-        cs.every(
+        cs.isNotEmpty &&
+            cs.every(
           (c) =>
               c.type == 'person' ||
               c.type == 'point' ||
@@ -1234,7 +1257,7 @@ class _WhiteboardState extends State<Whiteboard>
         : 0.25;
     final z = math.min(1.0, math.max(floor, fit));
     // Below the zoom floor the whole box cannot show: anchor on the first card (top row, leftmost).
-    final first = fit < floor
+    final first = fit < floor && cs.isNotEmpty
         ? (cs.toList()..sort(
                 (a, b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x),
               ))
@@ -1346,6 +1369,7 @@ class _WhiteboardState extends State<Whiteboard>
   Future<void> leave() async {
     if (leaving) return;
     leaving = true;
+    pen.finishStroke?.call();
     if (timer != null) save();
     try {
       await writes;
@@ -1436,6 +1460,7 @@ class _WhiteboardState extends State<Whiteboard>
             await (widget.printFiles ??
                 () async => (await AnthorumAssets.load()).managedVaultFiles)(),
         titleOf: (ref) => notes[ref] ?? ref,
+        readPicture: imageContent,
         compile: widget.printCompile,
         fit: picked.$1,
       );
@@ -1503,7 +1528,8 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   void delete() {
     if (selection.isEmpty) return;
-    final before = board;
+    // In a drag, what goes comes back where the drag found it.
+    final before = _dragFrom ?? board;
     // A locked card or stroke stays, and stays selected.
     final locked = lockedBoardItems(board, selection.every);
     final (gone, goneEdge) = (
@@ -1539,6 +1565,12 @@ class _WhiteboardState extends State<Whiteboard>
       selection.clear();
       if (locked.isNotEmpty) selection.take(next, locked);
     });
+    if (_dragFrom != null) {
+      // The removed card's drag never reports its end.
+      _dragFrom = null;
+      history.end(before);
+      board = before;
+    }
     change(next);
     showUndoSnack(context, [
       'Removed $what',
@@ -1750,6 +1782,10 @@ class _WhiteboardState extends State<Whiteboard>
 
   Future<void> openCard(BoardCard card) async {
     if (card.type == 'text') {
+      if (card.locked) {
+        showSnack(context, '1 locked item stays');
+        return;
+      }
       final value = await prompt('Text', initial: card.text ?? '');
       if (value != null && mounted) {
         change(
@@ -2827,6 +2863,7 @@ class _WhiteboardState extends State<Whiteboard>
             },
             onUpdate: (at) {
               if (_strokeDrag) {
+                if (_dragFrom == null) return;
                 setState(
                   () => board = moveBoardItems(
                     board,
@@ -2908,6 +2945,7 @@ class _WhiteboardState extends State<Whiteboard>
                         frameStrokeIds = frameStrokes(board, frame);
                       },
                       onDragUpdate: (delta) {
+                        if (_dragFrom == null) return;
                         dragPosition += delta;
                         setState(
                           () => board = moveFrameStrokes(
@@ -2988,7 +3026,9 @@ class _WhiteboardState extends State<Whiteboard>
                       child: GestureDetector(
                         key: ValueKey('board-card-${card.id}'),
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => tapCard(card.id),
+                        onTapDown: (d) => _cardDown = d.globalPosition,
+                        onTapCancel: () => _cardDown = null,
+                        onTap: () => _tapOnCard(card.id),
                         onLongPressStart:
                             family != null && card.type == 'person'
                             ? (d) => familyMenu(card.id, d.globalPosition)
@@ -3010,6 +3050,7 @@ class _WhiteboardState extends State<Whiteboard>
                           });
                         },
                         onPanUpdate: (d) {
+                          if (_dragFrom == null) return;
                           final scale = transform.value.getMaxScaleOnAxis();
                           dragPosition += d.delta / scale;
                           setState(
@@ -3212,6 +3253,7 @@ class _WhiteboardState extends State<Whiteboard>
             BoardColorSurface(
               colors: colors,
               host: this,
+              transform: transform,
               focus: canvasFocus,
               enabled: family == null,
               onChanged: () => setState(() {}),

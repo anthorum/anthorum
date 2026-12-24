@@ -17,6 +17,11 @@ Map<String, Object?> diagramNode(
     'text' when card.extra['plain'] == true => 'text',
     _ => 'card',
   };
+  // A picture that cannot be printed shows its name, never its file's path.
+  final name = card.extra['name'];
+  final picture = name is String && name.trim().isNotEmpty
+      ? name.trim()
+      : 'Picture';
   return {
     'id': card.id,
     'x': card.x,
@@ -24,15 +29,10 @@ Map<String, Object?> diagramNode(
     'w': shape == 'point' ? 0 : card.w,
     'h': shape == 'point' ? 0 : card.h,
     'shape': shape,
-    'title':
-        ref != null &&
-            const {
-              'note',
-              'entity',
-              'task',
-              'asset',
-              'person',
-            }.contains(card.type)
+    'title': ref != null && card.type == 'asset'
+        ? picture
+        : ref != null &&
+              const {'note', 'entity', 'task', 'person'}.contains(card.type)
         ? titleOf(ref)
         : card.text ?? '',
     'body': ref != null && bodyOf != null ? bodyOf(ref) : '',

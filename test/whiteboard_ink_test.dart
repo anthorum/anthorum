@@ -1,6 +1,7 @@
 // frame: whiteboard_ink
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
@@ -270,6 +271,67 @@ void main() {
     expect(shown(tester).strokes, hasLength(1));
     await tester.pump(const Duration(seconds: 1));
     await close(tester);
+  });
+
+  testWidgets('text under a highlight stays readable in the dark', (
+    tester,
+  ) async {
+    final theme = anthorumTheme(Brightness.dark);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: BoardInkSurface(
+            pen: BoardPen({}),
+            board: empty.copyWith(
+              strokes: const [
+                BoardStroke(
+                  id: 'h',
+                  tool: 'highlighter',
+                  width: 24,
+                  points: [InkPoint(10, 40), InkPoint(190, 40)],
+                ),
+              ],
+            ),
+            transform: TransformationController(),
+            origin: 0,
+            onChange: (_) {},
+            onClose: () {},
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final painter = tester
+        .widget<CustomPaint>(find.byKey(const Key('board-ink')))
+        .painter!;
+    // A letter (the theme's text colour) on a card, both under the stroke.
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..drawColor(theme.colorScheme.surfaceContainerLow, BlendMode.src)
+      ..drawRect(
+        const Rect.fromLTWH(80, 30, 20, 20),
+        Paint()..color = theme.colorScheme.onSurface,
+      );
+    painter.paint(canvas, const Size(200, 80));
+    late double contrast;
+    await tester.runAsync(() async {
+      final image = await recorder.endRecording().toImage(200, 80);
+      final data = (await image.toByteData())!;
+      double light(int x) {
+        final i = (40 * 200 + x) * 4;
+        return Color.fromARGB(
+          255,
+          data.getUint8(i),
+          data.getUint8(i + 1),
+          data.getUint8(i + 2),
+        ).computeLuminance();
+      }
+
+      contrast = (light(90) + 0.05) / (light(140) + 0.05);
+      image.dispose();
+    });
+    expect(contrast, greaterThan(4.5));
   });
 
   testWidgets('the eraser leaves a locked stroke', (tester) async {

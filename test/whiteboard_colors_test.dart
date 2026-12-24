@@ -187,6 +187,29 @@ void main() {
               as Map)
           .cast<String, Object?>();
 
+  testWidgets('with the droplet on, a second finger drops the pick and the '
+      'two zoom the board', (tester) async {
+    final state = await open(tester, mood);
+    await dropletOn(tester);
+    final transform = state.transform as TransformationController;
+    final before = transform.value.getMaxScaleOnAxis();
+
+    final first = await tester.startGesture(const Offset(120, 300));
+    final second = await tester.startGesture(const Offset(240, 300));
+    await second.moveBy(const Offset(60, 0));
+    await first.moveBy(const Offset(-60, 0));
+    await second.up();
+    await first.up();
+    await tester.runAsync(() => state.colors.reading as Future<void>);
+    await tester.pump();
+    expect(transform.value.getMaxScaleOnAxis(), greaterThan(before * 1.5));
+    expect((state.board as Board).palette, isEmpty);
+    // One finger picks as before.
+    await pick(tester, state, const Offset(120, 300));
+    expect((state.board as Board).palette, hasLength(1));
+    await close(tester);
+  });
+
   testWidgets('the droplet picks a picture\'s colour into the palette; it is '
       'there after a reload, and Undo takes it out', (tester) async {
     await store(tester, png(20, [(0x1e88e5, 40)]));
