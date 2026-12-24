@@ -39,6 +39,7 @@ import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
 import 'whiteboard_history.dart';
+import 'whiteboard_ink.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
 
@@ -621,6 +622,7 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   final selection = BoardSelection();
   final history = BoardHistory();
+  late final pen = BoardPen(widget.prefs, widget.onPrefs);
   BoardMarquee? marquee;
   Offset _marqueeDown = Offset.zero;
   /// The board as it was when a drag of the selection began.
@@ -2310,6 +2312,13 @@ class _WhiteboardState extends State<Whiteboard>
             onPressed: addFrame,
             icon: const Icon(Icons.crop_square),
           ),
+        if (!phone && family == null)
+          IconButton(
+            tooltip: pen.on ? 'Stop drawing' : 'Draw',
+            isSelected: pen.on,
+            onPressed: () => setState(pen.toggle),
+            icon: const Icon(Icons.draw_outlined),
+          ),
         if (selection.single case final id?)
           IconButton(
             tooltip: 'Open selected card',
@@ -2341,12 +2350,19 @@ class _WhiteboardState extends State<Whiteboard>
                   unawaited(printBoard());
                 case 'All':
                   selectAll();
+                case 'Draw':
+                  setState(pen.toggle);
                 default:
                   delete();
               }
             },
             itemBuilder: (_) => [
               const PopupMenuItem(value: 'Frame', child: Text('Add a frame')),
+              if (family == null)
+                PopupMenuItem(
+                  value: 'Draw',
+                  child: Text(pen.on ? 'Stop drawing' : 'Draw'),
+                ),
               PopupMenuItem(
                 value: 'Connect',
                 child: Text(
@@ -2538,7 +2554,7 @@ class _WhiteboardState extends State<Whiteboard>
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (board.cards.isEmpty)
+                if (board.cards.isEmpty && board.strokes.isEmpty && !pen.on)
                   Positioned(
                     left:
                         centre.dx - math.min(size.width - 32, 360) / 2 + origin,
@@ -2868,7 +2884,17 @@ class _WhiteboardState extends State<Whiteboard>
         return Stack(
           fit: StackFit.expand,
           children: [
-            viewer,
+            BoardInkSurface(
+              pen: pen,
+              board: board,
+              transform: transform,
+              origin: origin,
+              focus: canvasFocus,
+              enabled: family == null,
+              onChange: change,
+              onClose: () => setState(pen.toggle),
+              child: viewer,
+            ),
             // The years stay on screen (on paper they are on the board).
             if (years != null)
               FamilyYearRuler(

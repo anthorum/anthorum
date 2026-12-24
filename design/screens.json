@@ -802,6 +802,10 @@
       "status": "covered",
       "test": "test/w64/whiteboard_print_test.dart"
     },
+    "whiteboard_ink": {
+      "status": "covered",
+      "test": "test/whiteboard_ink_test.dart"
+    },
     "w67_block_palette": {
       "status": "covered",
       "test": "test/w67/block_palette_sheet_test.dart"

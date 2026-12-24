@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart';
 
-/// Undo and redo of what is on a board: cards, frames and links. The view
-/// (pan and zoom) and the title are not part of it.
+/// Undo and redo of what is on a board: cards, frames, links and
+/// pen strokes. The view (pan and zoom) and the title are not part of it.
 class BoardHistory {
   static const _limit = 100;
 
@@ -58,7 +58,7 @@ class BoardHistory {
     return Board.fromJson(next);
   }
 
-  static const _parts = ['cards', 'frames', 'edges'];
+  static const _parts = ['cards', 'frames', 'edges', 'strokes'];
 
   static String _content(Board board) {
     final json = board.toJson();
