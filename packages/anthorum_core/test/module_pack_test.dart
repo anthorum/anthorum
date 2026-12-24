@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -38,6 +39,124 @@ Map<String, Uint8List> archive(
 }
 
 void main() {
+  group('vault packs', () {
+    Uint8List bytes(String text) => Uint8List.fromList(utf8.encode(text));
+    Map<String, Uint8List> unzip(Uint8List zip) => {
+      for (final f in ZipDecoder().decodeBytes(zip)) f.name: f.content,
+    };
+    Uint8List build(List<String> paths) => buildVaultPack(
+      id: 'demo',
+      name: 'Demo',
+      version: '1.0.0',
+      files: {for (final p in paths) p: bytes('__iso_p3__ {{id}}')},
+    );
+    ModulePack parse(
+      List<String> paths, [
+      Map<String, Object?> extra = const {},
+    ]) {
+      final content = bytes('x');
+      return ModulePack.parse({
+        'manifest.json': bytes(
+          jsonEncode({
+            'schema': 1,
+            'id': 'demo',
+            'files': [
+              for (final p in paths)
+                {'path': p, 'sha256': sha256.convert(content).toString()},
+            ],
+            ...extra,
+          }),
+        ),
+        for (final p in paths) p: content,
+      });
+    }
+
+    test('round trip keeps bytes and allows the listed _system files', () {
+      const paths = [
+        'notes/a.typ',
+        '_system/databases/a/b.json',
+        '_system/templates/t.typ',
+        '_system/favorites.json',
+        '_system/saved-searches.json',
+        '_system/settings/extensions.json',
+      ];
+      final pack = ModulePack.parse(unzip(build(paths)));
+      expect(pack.isVault, isTrue);
+      expect(pack.vaultFiles.keys, unorderedEquals(paths));
+      expect(utf8.decode(pack.vaultFiles['notes/a.typ']!), '__iso_p3__ {{id}}');
+    });
+
+    test('same input, same bytes, stamped 1980-01-01', () {
+      final zip = build(['b', 'a']);
+      expect(zip, build(['a', 'b']));
+      expect(zip.sublist(10, 14), [0, 0, 0x21, 0]);
+    });
+
+    test('refuses other _system and _index paths and unsafe ones', () {
+      for (final path in [
+        '_system/settings/ai.json',
+        '_system/settings/mounts.json',
+        '_system/settings/sync.json',
+        '_system/jobs/a.json',
+        '_system/workers/a.json',
+        '_system/modules/a.json',
+        '_system',
+        '_System/settings/ai.json',
+        '_SYSTEM/templates/a.typ',
+        '_system./settings/ai.json',
+        '_index/a.json',
+        '_Index/a.json',
+        '../a',
+        '/a',
+        'a//b',
+        r'a\b',
+      ]) {
+        expect(() => build([path]), throwsFormatException, reason: path);
+      }
+    });
+
+    test('kind rules', () {
+      expect(parse(['notes/a.typ']).kind, 'module');
+      expect(parse(['notes/a.typ'], {'kind': 'module'}).vaultFiles, isEmpty);
+      for (final (paths, extra) in <(List<String>, Map<String, Object?>)>[
+        (['notes/a.typ'], {'kind': 'other'}),
+        (['notes/a.typ'], {'kind': 1}),
+        (['notes/a.typ'], {'kind': 'vault'}),
+        (['vault/a'], {}),
+        (['vault/a'], {'kind': 'vault', 'commands': <Object?>[]}),
+      ]) {
+        expect(
+          () => parse(paths, extra),
+          throwsFormatException,
+          reason: '$paths $extra',
+        );
+      }
+    });
+
+    test('is never installed into a vault', () async {
+      final dir = await Directory.systemTemp.createTemp('vault_pack_');
+      addTearDown(() => dir.delete(recursive: true));
+      await expectLater(
+        installModule(
+          LocalVaultStorage(dir),
+          parse(['vault/a'], {'kind': 'vault'}),
+          DateTime(2026),
+        ),
+        throwsArgumentError,
+      );
+      expect(dir.listSync(), isEmpty);
+    });
+
+    test('appSatisfies', () {
+      expect(appSatisfies(null, 'anything'), isTrue);
+      expect(appSatisfies('>=0.41.0', '0.41.0+254'), isTrue);
+      expect(appSatisfies('>=0.41.0', '1.0.0'), isTrue);
+      expect(appSatisfies('>=0.41.0', '0.40.9'), isFalse);
+      expect(appSatisfies('^0.41.0', '0.41.0'), isFalse);
+      expect(appSatisfies('>=soon', '0.41.0'), isFalse);
+    });
+  });
+
   late Directory dir;
   late LocalVaultStorage storage;
   setUp(() async {

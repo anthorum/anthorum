@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -45,6 +46,35 @@ Future<ModulePack> downloadGitHubModule(
     throw const FormatException('No .tylogpack release asset');
   }
   return readModulePackBytes(await client.downloadAsset(assets.first.url));
+}
+
+/// The `.tylogpack` a registry entry names, checked against the entry.
+Future<ModulePack> downloadRegistryPack(
+  GitHubClient client,
+  RegistryEntry entry,
+) async {
+  final repo = entry.repo;
+  if (repo == null) throw const FormatException('This entry has no pack');
+  final release = entry.tag == null
+      ? await client.latestRelease(repo)
+      : await client.releaseByTag(repo, entry.tag!);
+  final assets = release.assets.where((a) => a.name.endsWith('.tylogpack'));
+  if (assets.isEmpty) {
+    throw const FormatException('No .tylogpack release asset');
+  }
+  final bytes = await client.downloadAsset(assets.first.url);
+  if (entry.sha256 != null &&
+      sha256.convert(bytes).toString() != entry.sha256) {
+    throw const FormatException('Download does not match its checksum');
+  }
+  final pack = readModulePackBytes(bytes);
+  if (pack.id != entry.id) {
+    throw const FormatException('Pack id does not match the list');
+  }
+  if (pack.isVault != entry.isVault) {
+    throw const FormatException('Pack kind does not match the list');
+  }
+  return pack;
 }
 
 Future<ModulePack> downloadGitHubModuleUpdate(

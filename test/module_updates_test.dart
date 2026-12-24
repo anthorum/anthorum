@@ -23,6 +23,13 @@ class FakeClient extends GitHubClient {
     downloads++;
     return bytes;
   }
+
+  String? askedTag;
+  @override
+  Future<({String tag, List<({String name, String url})> assets})> releaseByTag(
+    String repo,
+    String tag,
+  ) async => (tag: askedTag = tag, assets: assets);
 }
 
 Uint8List packBytes({String id = 'course', String version = '1.10.0'}) {
@@ -44,6 +51,44 @@ Uint8List packBytes({String id = 'course', String version = '1.10.0'}) {
 }
 
 void main() {
+  test('registry download follows the tag and matches the entry', () async {
+    const assets = [(name: 'course.tylogpack', url: 'asset')];
+    final bytes = packBytes();
+    final digest = sha256.convert(bytes).toString();
+    RegistryEntry entry({
+      String id = 'course',
+      String kind = 'pack',
+      String? tag,
+      String? hash,
+    }) => RegistryEntry(
+      id: id,
+      kind: kind,
+      name: 'Course',
+      summary: '',
+      repo: 'owner/repo',
+      tag: tag,
+      sha256: hash,
+    );
+    final client = FakeClient('v1.10.0', assets, bytes);
+    expect((await downloadRegistryPack(client, entry())).id, 'course');
+    expect(client.askedTag, isNull);
+    await downloadRegistryPack(client, entry(tag: 'v1', hash: digest));
+    expect(client.askedTag, 'v1');
+    for (final bad in [
+      entry(hash: '0' * 64),
+      entry(id: 'other'),
+      entry(kind: 'vault'),
+    ]) {
+      await expectLater(
+        downloadRegistryPack(client, bad),
+        throwsFormatException,
+      );
+    }
+    await expectLater(
+      downloadRegistryPack(FakeClient('v1', [], bytes), entry()),
+      throwsFormatException,
+    );
+  });
   test('downloaded update must match installed id and be newer', () async {
     const module = InstalledModule(
       id: 'course',
