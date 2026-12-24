@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -14,11 +16,34 @@ Version _moduleVersion(String value) {
 int compareModuleVersions(String a, String b) =>
     _moduleVersion(a).compareTo(_moduleVersion(b));
 
+/// The market keeps every pack in one repository, a release each, so its
+/// latest release says nothing about one pack: the list does.
+Future<RegistryEntry?> _marketEntry(GitHubClient client, String id) async {
+  final file = await client.getContent(
+    extensionMarketRepo,
+    extensionMarketPath,
+    'main',
+  );
+  for (final entry in parseExtensionRegistry(utf8.decode(file.bytes))) {
+    if (entry.id == id && entry.repo == extensionMarketRepo) return entry;
+  }
+  return null;
+}
+
 Future<ModulePack?> checkModuleUpdate(
   GitHubClient client,
   InstalledModule module,
 ) async {
   if (module.github == null) return null;
+  if (module.github == extensionMarketRepo) {
+    final entry = await _marketEntry(client, module.id);
+    final version = entry?.version;
+    if (version == null ||
+        compareModuleVersions(version, module.version) <= 0) {
+      return null;
+    }
+    return downloadRegistryPack(client, entry!);
+  }
   final release = await client.latestRelease(module.github!);
   if (compareModuleVersions(release.tag, module.version) <= 0) return null;
   final assets = release.assets.where((a) => isPackFileName(a.name));
@@ -81,7 +106,16 @@ Future<ModulePack> downloadGitHubModuleUpdate(
   GitHubClient client,
   InstalledModule module,
 ) async {
-  final pack = await downloadGitHubModule(client, module.github!);
+  final ModulePack pack;
+  if (module.github == extensionMarketRepo) {
+    final entry = await _marketEntry(client, module.id);
+    if (entry == null) {
+      throw const FormatException('The market no longer lists this pack');
+    }
+    pack = await downloadRegistryPack(client, entry);
+  } else {
+    pack = await downloadGitHubModule(client, module.github!);
+  }
   if (pack.id != module.id ||
       compareModuleVersions(pack.version, module.version) <= 0) {
     throw const FormatException(

@@ -110,7 +110,8 @@ def _when(text):
         except ValueError:
             return None
     try:
-        return (found if found.tzinfo else found.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+        found = (found if found.tzinfo else found.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+        return found if found.year >= 1900 else None  # "no date" is often written as year 1
     except OverflowError:
         return None
 
@@ -427,7 +428,9 @@ def copy_kept(feeds, vault, now):
 
 
 def _new_file(folder, title, text):
-    stem = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", title).strip(". ")[:80].strip(". ") or "Kept"
+    stem = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", title).strip(". ")[:80]
+    # A file name holds 255 bytes: 80 emoji are more.
+    stem = stem.encode("utf-8")[:200].decode("utf-8", "ignore").strip(". ") or "Kept"
     number = 1
     while True:
         try:
@@ -530,19 +533,22 @@ def run(feeds, notes=None, *, get=http_get, now=None, log=print):
     decided, states = decisions(feeds), state["feeds"]
     for feed in config["feeds"]:
         one = states.setdefault(feed["url"], {})
-        if one.get("gone") or one.get("next", "") > _iso(now):
+        # A time further off than any wait was written by a clock that ran ahead.
+        if one.get("gone") or _iso(now) < one.get("next", "") <= _iso(now + timedelta(minutes=LONGEST)):
             continue
         # The address can hold a private key: only the host is printed.
         name = feed.get("name") or urlsplit(feed["url"]).hostname
         try:
             counts["new"] += fetch(feeds, feed, one, now, get, decided)
             one.pop("error", None)
-        except (OSError, ValueError) as error:
+        except Exception as error:  # one broken feed (an unknown encoding, say) must not stop the run
             counts["failed"] += 1
             one["failures"] = one.get("failures", 0) + 1
             one["error"] = str(error)[:200]
             later = min(LONGEST, max(15, feed.get("interval", INTERVAL)) * 2 ** min(one["failures"] - 1, 10))
-            one["next"] = max(one.get("next", ""), _iso(now + timedelta(minutes=later)))
+            # A longer wait the server asked for stays.
+            asked = one.get("next", "") if one.get("next", "") <= _iso(now + timedelta(minutes=LONGEST)) else ""
+            one["next"] = max(asked, _iso(now + timedelta(minutes=later)))
             log(f"{name}: {one['error']}")
         _json(feeds / STATE, state)
     tidy(feeds, config, states, now)

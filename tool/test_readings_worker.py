@@ -189,3 +189,23 @@ def test_what_the_arduino_library_builds_is_what_the_worker_takes(tmp_path):
 def test_the_two_registry_files_name_the_same_version():
     properties = dict(line.split("=", 1) for line in (LIBRARY / "library.properties").read_text().splitlines())
     assert json.loads((LIBRARY / "library.json").read_text())["version"] == properties["version"]
+
+
+def test_odd_input_and_a_clock_set_back(tmp_path):
+    folder = tmp_path / "readings"
+    key = readings.add(folder, "plant-1")
+    config = readings.config_of(folder)
+    now = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+
+    def body(value="1", word=key):
+        return f'{{"device": "plant-1", "key": "{word}", "values": {{"a": {value}}}}}'.encode()
+
+    for bad, status in ((body("1" + "0" * 400), 400), (body(word="\\ud800"), 401)):
+        with pytest.raises(readings.Refused) as refused:
+            readings.take(folder, config, bad, now, {})
+        assert refused.value.status == status
+    last = {}
+    readings.take(folder, config, body(), now, last)
+    with (folder / "data/plant-1/2026-12.csv").open("ab") as file:
+        file.write(b"\xff\xfe\n")
+    assert readings.take(folder, config, body(), now - timedelta(hours=1), last) == "plant-1"

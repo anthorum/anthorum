@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'models.dart';
+import 'scanner.dart' show normalizeTag;
 
 /// The vault's own events and dated tasks as one iCalendar text (RFC 5545),
 /// for calendars such as Google Calendar and Outlook.
@@ -43,16 +44,22 @@ String exportIcsCalendar(
     required Duration length,
     bool task = false,
   }) {
-    final begin = DateTime.tryParse(start);
-    if (begin == null || title.trim().isEmpty) return;
+    var begin = DateTime.tryParse(start);
+    // A year past 9998, such as a "someday" date, has no room in the file.
+    if (begin == null || begin.year < 1 || begin.year > 9998) return;
+    if (title.trim().isEmpty) return;
     final timed = start.contains('T');
     // A repeat with a time would move by an hour when the clocks change (times
     // are written in UTC), so it goes out as its next date only.
     final rule = timed ? null : _rule(repeat);
+    if (timed) begin = _nextDate(begin, _rule(repeat), now);
     if (rule == null && _day(begin.toLocal()).compareTo(from) < 0) return;
-    // Two pages can carry the same id; the path then tells them apart.
+    // Two pages can carry the same id; the path then tells them apart, and a
+    // count two tasks of one page.
     var uid = _hash(key);
-    if (!ids.add(uid)) ids.add(uid = _hash('$key|$path'));
+    for (var n = 1; !ids.add(uid); n++) {
+      uid = _hash(n == 1 ? '$key|$path' : '$key|$path|$n');
+    }
     final changed = DateTime.fromMillisecondsSinceEpoch(
       index.notesByPath[path]?.modifiedMillis ?? 0,
     );
@@ -85,9 +92,15 @@ String exportIcsCalendar(
   }
 
   // `ext/` holds what other sources own, such as a mounted repository.
-  bool hidden(String path) =>
-      path.startsWith('ext/') ||
-      (index.notesByPath[path]?.tags.contains('private') ?? false);
+  // A task's tags are as written, so `#Private` counts too. A page the index
+  // does not know yet may be private: it waits for the scan.
+  bool private(List<String> tags) => tags.any(
+    (tag) => normalizeTag(tag.replaceFirst(RegExp(r'^\s*#'), '')) == 'private',
+  );
+  bool hidden(String path) {
+    final note = index.notesByPath[path];
+    return note == null || path.startsWith('ext/') || private(note.tags);
+  }
 
   for (final note in index.notes) {
     final properties = note.properties;
@@ -117,7 +130,7 @@ String exportIcsCalendar(
     if (date == null ||
         task.status == 'done' ||
         task.status == 'cancelled' ||
-        task.tags.contains('private') ||
+        private(task.tags) ||
         hidden(task.notePath)) {
       continue;
     }
@@ -146,9 +159,64 @@ String? _moment(String date, Object? value) {
 
 String? _rule(String? repeat) {
   final rule = repeat?.trim().replaceFirst(RegExp(r'^RRULE:'), '') ?? '';
-  return RegExp(r'^FREQ=[A-Z]+(;[A-Z]+=[A-Z0-9,+-]+)*$').hasMatch(rule)
-      ? rule
-      : null;
+  // One rule a calendar cannot read can make it refuse the whole file.
+  if (!RegExp(
+    r'^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;((INTERVAL|COUNT)=[1-9]\d*|'
+    r'UNTIL=\d{8}(T\d{6}Z?)?|(BY[A-Z]+|WKST)=[A-Z0-9,+-]+))*$',
+  ).hasMatch(rule)) {
+    return null;
+  }
+  // A whole-day event ends its repeat on a day, not at a time.
+  return rule.replaceAllMapped(
+    RegExp(r'(UNTIL=\d{8})T\d{6}Z?'),
+    (match) => match[1]!,
+  );
+}
+
+/// The first date of a timed repeat on or after today, for the plain rules the
+/// app writes. Another rule, or one with an end, keeps [first].
+DateTime _nextDate(DateTime first, String? rule, DateTime now) {
+  final parts = RegExp(
+    r'^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(?:;INTERVAL=(\d{1,3}))?'
+    r'(?:;BYDAY=((?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*))?$',
+  ).firstMatch(rule ?? '');
+  if (parts == null) return first;
+  final frequency = parts[1]!;
+  final every = int.parse(parts[2] ?? '1');
+  final days = parts[3]?.split(',');
+  if (days != null && (frequency != 'WEEKLY' || every != 1)) return first;
+  final local = first.toLocal();
+  final today = DateTime(now.year, now.month, now.day);
+  const names = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  // Far enough for a yearly 29 February or a daily task from decades ago.
+  for (var i = 0; i < 40000; i++) {
+    final months = frequency == 'MONTHLY' ? i * every : i * every * 12;
+    final next = switch (frequency) {
+      'DAILY' || 'WEEKLY' => DateTime(
+        local.year,
+        local.month,
+        local.day +
+            i * (days != null ? 1 : every * (frequency == 'DAILY' ? 1 : 7)),
+        local.hour,
+        local.minute,
+      ),
+      _ => DateTime(
+        local.year,
+        local.month + months,
+        local.day,
+        local.hour,
+        local.minute,
+      ),
+    };
+    // A month without that day is skipped, as calendars do.
+    if ((frequency == 'MONTHLY' || frequency == 'YEARLY') &&
+        next.day != local.day) {
+      continue;
+    }
+    if (days != null && !days.contains(names[next.weekday - 1])) continue;
+    if (!next.isBefore(today)) return next;
+  }
+  return first;
 }
 
 String _hash(String key) =>
@@ -165,6 +233,8 @@ String _utc(DateTime value) {
 }
 
 String _escape(String text) => text
+    // Other control characters are not allowed in the file.
+    .replaceAll(RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]'), ' ')
     .replaceAll('\\', r'\\')
     .replaceAll(';', r'\;')
     .replaceAll(',', r'\,')
