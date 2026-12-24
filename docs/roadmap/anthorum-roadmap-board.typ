@@ -291,6 +291,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "ID.46",
+  text: "Linux without a password store (no keyring service running)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
   id: "RN.4",
   text: "Note format upgrades that the app runs by itself, with a backup and a way back, for the next change of the...",
   status: "todo",
@@ -401,7 +409,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "15"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "14"),
 )
 
 #tylog.task(
@@ -1497,7 +1505,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.25",
   text: "List the first packs in the marketplace",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -2089,6 +2097,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "RN.3",
+  text: "Sibling repositories get the new name (tylog-pack-pt-pt is MV.1, the app's repository is MV.3)",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
   id: "WB.1",
   text: "Arrange selected boxes (core)",
   status: "todo",
@@ -2163,14 +2179,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.10",
   text: "Check on the phone and the Mac",
-  status: "todo",
-  tags: ("g8",),
-  properties: (column: "backlog"),
-)
-
-#tylog.task(
-  id: "RN.3",
-  text: "Sibling repositories get the new name (tylog-pack-pt-pt is MV.1, the app's repository is MV.3)",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
@@ -3814,6 +3822,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "MV.6",
+  text: "The vault uses the new repository id",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
   id: "WB.11",
   text: "PureRef's window modes on desktop (always on top, click-through, see-through)",
   status: "todo",
@@ -3824,14 +3840,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WB.12",
   text: "Curved arrows and arrows from any edge",
-  status: "todo",
-  tags: ("later",),
-  properties: (column: "backlog"),
-)
-
-#tylog.task(
-  id: "MV.6",
-  text: "The vault uses the new repository id",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
