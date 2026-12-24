@@ -1537,13 +1537,14 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   /// Adds the chosen pictures as cards that don't overlap, and selects them.
-  Future<void> addPictures(List<PictureFile> files) async {
+  /// [at] is where on the board (a drop); without it, the middle of the view.
+  Future<void> addPictures(List<PictureFile> files, {Offset? at}) async {
     final stored = await storePictures(widget.storage, board.id, files);
     if (!mounted || stored.isEmpty) return;
     final (next, ids) = addPictureCards(
       board,
       stored,
-      centre,
+      at ?? centre,
       DateTime.now().microsecondsSinceEpoch,
     );
     change(next);
@@ -1644,6 +1645,8 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   Future<void> paste() async {
+    // A copied picture or picture file first; else text, as before.
+    if (await pasteBoardPictures(context, addPictures) || !mounted) return;
     final value = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     if (!mounted || value == null || value.isEmpty) return;
     // Copied cards come back as cards, in the middle of the view.
@@ -2995,7 +2998,17 @@ class _WhiteboardState extends State<Whiteboard>
               enabled: family == null,
               onChange: change,
               onClose: () => setState(pen.toggle),
-              child: viewer,
+              child: BoardPictureDrop(
+                onDrop: (files, at) => dropBoardPictures(
+                  context,
+                  files,
+                  (pictures) => addPictures(
+                    pictures,
+                    at: transform.toScene(at) - const Offset(origin, origin),
+                  ),
+                ),
+                child: viewer,
+              ),
             ),
             // The years stay on screen (on paper they are on the board).
             if (years != null)

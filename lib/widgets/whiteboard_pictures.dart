@@ -1,11 +1,16 @@
+import 'dart:io' show File, Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
+import 'package:pasteboard/pasteboard.dart';
 
 import 'constants.dart';
 import 'ds/app_sheet.dart';
+import 'snack.dart';
 import 'whiteboard_selection.dart';
 
 /// Reference pictures on a board, as in PureRef: many added at once and laid
@@ -118,6 +123,165 @@ Future<List<StoredPicture>> storePictures(
     ));
   }
   return stored;
+}
+
+/// The file endings that are taken as pictures from a paste or a drop.
+const boardPictureEndings = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'};
+
+bool _pictureName(String name) {
+  final dot = name.lastIndexOf('.');
+  return dot >= 0 &&
+      boardPictureEndings.contains(name.substring(dot + 1).toLowerCase());
+}
+
+/// The ending for picture bytes that came with no name; null when the bytes
+/// are no picture a board shows.
+String? _pictureEnding(Uint8List bytes) {
+  if (pictureSize(bytes) == null) return null;
+  return switch (bytes[0]) {
+    0x89 => 'png',
+    0x47 => 'gif',
+    0x42 => 'bmp',
+    0x52 => 'webp',
+    _ => 'jpg',
+  };
+}
+
+/// A file dropped on the board: its name, and how to read it.
+typedef DroppedFile = ({String name, Future<Uint8List> Function() read});
+
+/// Where pasted and dropped pictures come from: the clipboard and drop
+/// plugins. A test puts its own in [current], as the plugins need a real
+/// window.
+class BoardPictureSource {
+  const BoardPictureSource({
+    this.image = _clipboardImage,
+    this.files = _clipboardFiles,
+    this.target = _dropTarget,
+  });
+
+  /// The picture on the clipboard, if it holds one.
+  final Future<Uint8List?> Function() image;
+
+  /// The paths of the files on the clipboard (copied in a file manager).
+  final Future<List<String>> Function() files;
+
+  /// Wraps the board so that files dropped on it reach `onDrop`, with the
+  /// place in the wrapped widget's own coordinates.
+  final Widget Function(
+    Widget child,
+    void Function(List<DroppedFile> files, Offset at) onDrop,
+  )
+  target;
+
+  static BoardPictureSource current = const BoardPictureSource();
+
+  // In a widget test the plugin never answers, so the clipboard is empty
+  // there unless the test puts its own source in.
+  static final _test = Platform.environment.containsKey('FLUTTER_TEST');
+  static Future<Uint8List?> _clipboardImage() async =>
+      _test ? null : await Pasteboard.image;
+  static Future<List<String>> _clipboardFiles() async =>
+      _test ? const [] : await Pasteboard.files();
+
+  static Widget _dropTarget(
+    Widget child,
+    void Function(List<DroppedFile> files, Offset at) onDrop,
+  ) => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => DropTarget(
+      onDragDone: (drop) => onDrop([
+        for (final file in drop.files)
+          (name: file.name, read: file.readAsBytes),
+      ], drop.localPosition),
+      child: child,
+    ),
+    _ => child,
+  };
+}
+
+/// The pictures on the clipboard: copied picture files, else a copied
+/// picture. Empty when it holds neither, or cannot be read.
+Future<List<PictureFile>> clipboardPictures() async {
+  final source = BoardPictureSource.current;
+  try {
+    final files = await source.files();
+    if (files.isNotEmpty) {
+      // Copied files that are no pictures: their icon is not wanted either.
+      return [
+        for (final path in files)
+          if (_pictureName(path))
+            (
+              name: path.split(RegExp(r'[/\\]')).last,
+              bytes: await File(path).readAsBytes(),
+            ),
+      ];
+    }
+    final bytes = await source.image();
+    final ending = bytes == null ? null : _pictureEnding(bytes);
+    return [
+      if (ending != null) (name: 'Pasted picture.$ending', bytes: bytes!),
+    ];
+  } catch (_) {
+    // No clipboard on this platform, or a file that is gone.
+    return const [];
+  }
+}
+
+/// Hands the pictures on the clipboard to [add] (the board's one way to add
+/// pictures); false when there are none, so the caller pastes text instead.
+Future<bool> pasteBoardPictures(
+  BuildContext context,
+  Future<void> Function(List<PictureFile> files) add,
+) async {
+  final pictures = await clipboardPictures();
+  if (pictures.isEmpty) return false;
+  try {
+    await add(pictures);
+  } catch (e) {
+    if (context.mounted) showSnack(context, 'Could not paste picture: $e');
+  }
+  return true;
+}
+
+/// Hands the pictures among the dropped [files] to [add]; says once when
+/// some of them are no pictures.
+Future<void> dropBoardPictures(
+  BuildContext context,
+  List<DroppedFile> files,
+  Future<void> Function(List<PictureFile> files) add,
+) async {
+  try {
+    final pictures = <PictureFile>[
+      for (final file in files)
+        if (_pictureName(file.name))
+          (name: file.name, bytes: await file.read()),
+    ];
+    if (pictures.length < files.length && context.mounted) {
+      showSnack(context, 'Only pictures can be dropped on a board.');
+    }
+    if (pictures.isNotEmpty) await add(pictures);
+  } catch (e) {
+    if (context.mounted) showSnack(context, 'Could not add pictures: $e');
+  }
+}
+
+/// The board's canvas as a place to drop picture files (desktop).
+class BoardPictureDrop extends StatelessWidget {
+  const BoardPictureDrop({
+    super.key,
+    required this.onDrop,
+    required this.child,
+  });
+
+  /// The dropped files and where they landed, in [child]'s coordinates.
+  final void Function(List<DroppedFile> files, Offset at) onDrop;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      BoardPictureSource.current.target(child, onDrop);
 }
 
 /// [board] with a card for each of [pictures], in the picture's proportions,

@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 - Whiteboard: shapes (rectangle, ellipse, triangle, diamond) with text inside, the card colours and an outline chosen by hand; arrows start and end at their edge, also in print.
 - Whiteboard: tap a frame's title to rename, colour or delete it (its cards stay), and drag its corner to resize it. A card dropped into a frame joins it and moves with it; one dragged out leaves.
 - Whiteboard: "Image from file" takes several pictures at once and lays them side by side, each in its own proportions. A new Picture menu on the selection makes a picture grey, flips it or crops it; the picture file stays whole. "Tidy by name" and "Tidy by order added" sort the selected cards.
+- Whiteboard: Paste (Ctrl or Cmd+V, or the Paste button) takes a copied picture or copied picture files. On a computer, picture files dragged from another app land where they are dropped, several at once, side by side. One Undo takes them away.
 - Whiteboard: Find on the board, Fit to screen, Zoom to selection and Export as picture (PNG, with pen lines). A board link on its own line in a note shows a small picture that opens the board.
 
 ## 0.49.1+235

@@ -35,6 +35,8 @@ dependencies:
   pub_semver: ^2.1.4
   crypto: ^3.0.7
   perfect_freehand: ^2.5.2 # MIT, draws whiteboard strokes
+  pasteboard: ^0.6.2 # Apache-2.0, reads a copied picture or copied files
+  desktop_drop: ^0.8.4 # Apache-2.0, files dropped onto the whiteboard
   file_picker: ^12.3.0
   path_provider: ^2.1.6
   path_provider_platform_interface: ^2.1.3
