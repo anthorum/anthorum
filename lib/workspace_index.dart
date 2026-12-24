@@ -402,6 +402,20 @@ extension _WorkspaceIndex on WorkspaceController {
     VaultIndex built,
     int generation,
   ) async {
+    try {
+      await _projectNotes(opened, built, generation);
+    } catch (_) {
+      // The vault was closed meanwhile and its database with it: the next
+      // index build adds what is missing.
+      if (_owns(opened, generation)) rethrow;
+    }
+  }
+
+  Future<void> _projectNotes(
+    Vault opened,
+    VaultIndex built,
+    int generation,
+  ) async {
     final activeEntry = entry;
     final db = activeEntry != null && databaseForVault != null
         ? await databaseForVault!(activeEntry)

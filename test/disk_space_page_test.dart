@@ -42,6 +42,43 @@ Future<void> pumpPage(
 }
 
 void main() {
+  test('the disk of a folder that Android shares', () {
+    const tree = 'content://com.android.externalstorage.documents/tree/';
+    expect(
+      diskOfTree('${tree}primary%3ADocuments%2FVault'),
+      '/storage/emulated/0',
+    );
+    expect(diskOfTree('${tree}1A2B-3C4D%3AVault'), '/storage/1A2B-3C4D');
+    expect(diskOfTree('content://com.example.cloud/tree/12%3Aa'), isNull);
+  });
+
+  testWidgets('the vault the app opens is measured as its folder', (
+    tester,
+  ) async {
+    final vault = Directory.systemTemp.createTempSync('disk-vault-');
+    addTearDown(() => vault.deleteSync(recursive: true));
+    File('${vault.path}/a.typ').writeAsStringSync('words');
+    await tester.runAsync(() async {
+      // The app never hands over the folder itself, always this around it.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(Brightness.light),
+          home: DiskSpacePage(
+            storage: CompositeVaultStorage(LocalVaultStorage(vault), {}),
+          ),
+        ),
+      );
+      final summary = find.byKey(const Key('disk-space-summary'));
+      for (var i = 0; i < 100 && summary.evaluate().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await tester.pump();
+      }
+      expect(
+        tester.widget<Text>(summary).data,
+        allOf(contains('1 file'), contains(' free of ')),
+      );
+    });
+  }, skip: Platform.isWindows); // no `df` there
   testWidgets('a folder opens and folds in place', (tester) async {
     await pumpPage(tester);
     expect(box('app'), findsOneWidget);

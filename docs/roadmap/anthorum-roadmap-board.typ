@@ -202,6 +202,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.32",
+  text: "Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -331,7 +339,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g3", "g6"),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet", open-items: "13"),
+  properties: (exit: "Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet", open-items: "9"),
 )
 
 #tylog.task(
@@ -1917,7 +1925,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DL.9",
   text: "Mermaid diagrams in the thesis PDF build",
-  status: "todo",
+  status: "done",
   tags: ("g9",),
   properties: (column: "backlog"),
 )
@@ -1949,7 +1957,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "UD.1",
   text: "UML class diagram (Mermaid classDiagram)",
-  status: "todo",
+  status: "done",
   tags: ("g9",),
   properties: (column: "backlog"),
 )
@@ -1957,7 +1965,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "UD.2",
   text: "UML sequence diagram (Mermaid sequenceDiagram)",
-  status: "todo",
+  status: "done",
   tags: ("g9",),
   properties: (column: "backlog"),
 )
@@ -1965,7 +1973,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "UD.3",
   text: "Both UML diagrams in the note PDF and the thesis PDF",
-  status: "todo",
+  status: "done",
   tags: ("g9",),
   properties: (column: "backlog"),
 )
@@ -2508,7 +2516,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "UD.5",
   text: "UML state, use case and activity diagrams",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )
@@ -2516,7 +2524,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "UD.6",
   text: "Mermaid gantt and timeline",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )
@@ -2524,7 +2532,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "UD.7",
   text: "Mermaid pie and xy charts",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )
@@ -2532,7 +2540,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "UD.8",
   text: "Say it in the note when a diagram type is not supported",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )

@@ -15,6 +15,7 @@ import 'pdf_text_view.dart';
 import '../widgets/banner.dart';
 import '../widgets/snack.dart';
 import '../widgets/constants.dart';
+import '../widgets/ds/page_header.dart' show BarTitle;
 
 /// The vault owns the database; leaving the reader never closes it.
 class PdfReaderScreen extends StatefulWidget {
@@ -491,13 +492,16 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _editPassageComment(Passage passage) async {
     final saveComment = widget.onCommentPassage;
     if (saveComment == null) return;
-    final controller = TextEditingController(text: passage.comment ?? '');
+    // The field keeps its own controller: one disposed here was still in use
+    // while the dialog faded out.
+    var text = passage.comment ?? '';
     final comment = await showDialog<String?>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Comment on passage'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: text,
+          onChanged: (value) => text = value,
           autofocus: true,
           minLines: 1,
           maxLines: 4,
@@ -512,13 +516,12 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
+            onPressed: () => Navigator.pop(context, text),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (!mounted || comment == null) return;
     final saved = await saveComment(
       passage.id,
@@ -625,7 +628,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.path.split('/').last),
+      title: BarTitle(widget.path.split('/').last),
       actions: [
         if (_extraction?.pages.isNotEmpty ?? false)
           TextButton(

@@ -405,22 +405,25 @@ int _sizeOf(File file) {
 Future<({int free, int total})?> diskFree(String path) async {
   if (Platform.isWindows || Platform.isIOS) return null;
   try {
-    final df = await Process.run('df', ['-kP', path]);
+    // -k last: on Android the later of the two sets the size of a block.
+    final df = await Process.run('df', ['-Pk', path]);
     return df.exitCode == 0 ? parseDf('${df.stdout}') : null;
   } on ProcessException {
     return null;
   }
 }
 
-/// Reads the answer of `df -kP`: a head line, then name, blocks, used, free.
+/// Reads the answer of `df -Pk`: a head line with the size of a block, then
+/// name, blocks, used, free.
 ({int free, int total})? parseDf(String text) {
   final match = RegExp(
     r'\s(\d+)\s+(\d+)\s+(\d+)\s+\d+%',
   ).firstMatch(const LineSplitter().convert(text).skip(1).join(' '));
   if (match == null) return null;
+  final block = text.split('\n').first.contains('512-blocks') ? 512 : 1024;
   return (
-    free: int.parse(match.group(3)!) * 1024,
-    total: int.parse(match.group(1)!) * 1024,
+    free: int.parse(match.group(3)!) * block,
+    total: int.parse(match.group(1)!) * block,
   );
 }
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../connectors/connector.dart';
 import '../models.dart';
 import '../olt/olt_cache.dart';
+import 'ds/page_header.dart' show BarTitle;
 
 class ExternalEntityPage extends StatelessWidget {
   const ExternalEntityPage({
@@ -31,7 +32,7 @@ class ExternalEntityPage extends StatelessWidget {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(entity.title)),
+      appBar: AppBar(title: BarTitle(entity.title)),
       body: ListView(
         children: [
           const ListTile(

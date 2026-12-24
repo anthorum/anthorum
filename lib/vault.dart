@@ -154,6 +154,7 @@ class Vault {
     storage,
     indexSaveEvery: deferIndexSaves ? appIndexSaveEvery : Duration.zero,
     donorSaveEvery: deferIndexSaves ? appDonorSaveEvery : Duration.zero,
+    indexSaveIdle: deferIndexSaves ? appIndexSaveIdle : null,
   );
 
   static const indexPath = AnthorumVaultPaths.index;

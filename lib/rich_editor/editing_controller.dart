@@ -213,6 +213,19 @@ class AnthorumEditingController extends TextEditingController {
   bool _updating = false;
 
   /// Chip text of an atom; [attachmentLabel] may override attachment chips.
+  /// The `#let` lines of this note whose name the formula [source] uses.
+  String mathRules(String source) => [
+    for (final block in document.blocks)
+      if (block.isProtected && block.originalSource.startsWith('#let '))
+        for (final line in block.originalSource.split('\n'))
+          if (RegExp(
+                r'^#let ([\p{L}_][\p{L}\p{N}_-]*)',
+                unicode: true,
+              ).firstMatch(line)?[1]
+              case final name? when source.contains(name))
+            line,
+  ].join('\n');
+
   String _chipLabel(AnthorumInline part) {
     final source = part.source!;
     if (attachmentLabel != null && source.startsWith('#tylog.attachment(')) {
@@ -256,6 +269,8 @@ class AnthorumEditingController extends TextEditingController {
     _imageCache.clear();
     _pendingTasks.clear();
     _rebaseTaskIme = null;
+    // Bold switched on and not used yet stays with the page it was meant for.
+    _typingStyle = const AnthorumInlineStyle();
     searchReveal = null; // offsets belong to the previous note
     document = AnthorumDocument.parse(source);
     _syntaxErrorLine = _richSyntaxErrorLine(source);
@@ -755,6 +770,10 @@ class AnthorumEditingController extends TextEditingController {
     _format(() => apply(!_selectionHas(read)));
   }
 
+  /// Whether the selection is bold, or the next typed letters will be.
+  bool get boldOn => _selectionHas((style) => style.bold);
+  bool get italicOn => _selectionHas((style) => style.italic);
+
   void toggleBold() => _toggleFlag(
     read: (style) => style.bold,
     write: (style, value) => style.copyWith(bold: value),
@@ -1249,13 +1268,20 @@ class AnthorumEditingController extends TextEditingController {
         : null;
   }
 
+  static final _typedTask = RegExp(r'^(?:TODO |\[\] |\[ \] )');
+  static final _typedListTask = RegExp(
+    r'^[ \t]*(?:•|\d+\.)[ \t](?:TODO |\[\] |\[ \] )',
+  );
+
   void _convertTypedTask() {
     if (isComposing || !selection.isValid || nextTaskId == null) return;
     final hit = document._blockAt(selection.extentOffset, preferPrevious: true);
-    if (hit == null ||
-        document.blocks[hit.index].style != AnthorumBlockStyle.paragraph) {
-      return;
-    }
+    if (hit == null) return;
+    final style = document.blocks[hit.index].style;
+    final list =
+        style == AnthorumBlockStyle.bulletList ||
+        style == AnthorumBlockStyle.numberedList;
+    if (!list && style != AnthorumBlockStyle.paragraph) return;
     final local = selection.extentOffset - hit.start;
     final lineStart =
         text.lastIndexOf(
@@ -1263,9 +1289,13 @@ class AnthorumEditingController extends TextEditingController {
           (selection.extentOffset - 1).clamp(0, text.length),
         ) +
         1;
-    final prefix = RegExp(
-      r'^(?:TODO |\[\] |\[ \] )',
-    ).matchAsPrefix(text.substring(lineStart));
+    final prefix = (list ? _typedListTask : _typedTask).matchAsPrefix(
+      text.substring(lineStart),
+    );
+    // In a list only as it is typed: an old bullet can say TODO as a word.
+    if (list && prefix?.end != selection.extentOffset - lineStart) {
+      return;
+    }
     if (prefix != null && local >= prefix.end) {
       unawaited(createTaskLine(prefixLength: prefix.end));
     }
@@ -1277,7 +1307,9 @@ class AnthorumEditingController extends TextEditingController {
     final hit = document._blockAt(caret, preferPrevious: true);
     if (hit == null) return;
     final block = document.blocks[hit.index];
-    if (block.style != AnthorumBlockStyle.paragraph || block.isProtected) return;
+    if (block.style != AnthorumBlockStyle.paragraph || block.isProtected) {
+      return;
+    }
     final lineStart =
         text.lastIndexOf('\n', (caret - 1).clamp(0, text.length)) + 1;
     final marker = RegExp(
@@ -1314,11 +1346,11 @@ class AnthorumEditingController extends TextEditingController {
     if (hit == null) return false;
     final block = document.blocks[hit.index];
     final typed = prefixLength > 0 || imeValue != null;
-    final list =
-        !typed &&
-        (block.style == AnthorumBlockStyle.bulletList ||
-            block.style == AnthorumBlockStyle.numberedList);
-    if (!list && block.style != AnthorumBlockStyle.paragraph) return false;
+    final inList =
+        block.style == AnthorumBlockStyle.bulletList ||
+        block.style == AnthorumBlockStyle.numberedList;
+    final list = !typed && inList;
+    if (!inList && block.style != AnthorumBlockStyle.paragraph) return false;
     if (!_pendingTasks.add(block)) return true;
     final local = selection.extentOffset - hit.start;
     final start =
@@ -1346,9 +1378,9 @@ class AnthorumEditingController extends TextEditingController {
       if (start + prefixLength > end) return true;
       if (typed &&
           prefixLength > 0 &&
-          !RegExp(
-            r'^(?:TODO |\[\] |\[ \] )',
-          ).hasMatch(block.visibleText.substring(start))) {
+          !(inList ? _typedListTask : _typedTask).hasMatch(
+            block.visibleText.substring(start),
+          )) {
         return true;
       }
       final oldText = text;
@@ -2228,6 +2260,34 @@ class AnthorumEditingController extends TextEditingController {
           ),
         );
         global++;
+      } else if (block.isProtected && block.protectedLabel == 'Equation') {
+        children.add(
+          widgetSpan(
+            offset: global,
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: EdgeInsets.only(top: stripHeight),
+              child: MathView(
+                key: ValueKey('math-${block.id}'),
+                source: block.originalSource.trim(),
+                rules: mathRules(block.originalSource),
+                style: _styleFor(
+                  context,
+                  style,
+                  AnthorumBlockStyle.paragraph,
+                  1,
+                  const AnthorumInlineStyle(),
+                ),
+                block: true,
+                maxWidth: imageContentWidth,
+                onTap: interactive || tappable
+                    ? () => onProtectedTap(block.id)
+                    : null,
+              ),
+            ),
+          ),
+        );
+        global++;
       } else if (block.isProtected) {
         children.add(
           widgetSpan(
@@ -2263,6 +2323,36 @@ class AnthorumEditingController extends TextEditingController {
             if (issueStatusMetadata.hasMatch(part.source!)) {
               children.add(
                 widgetSpan(offset: global, child: const SizedBox.shrink()),
+              );
+              global++;
+              continue;
+            }
+            if (part.source!.startsWith(r'$')) {
+              final display = isDisplayMath(part.source!);
+              children.add(
+                widgetSpan(
+                  offset: global,
+                  alignment: display
+                      ? PlaceholderAlignment.middle
+                      : PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: MathView(
+                    key: ValueKey('math-${part.id}'),
+                    source: part.source!,
+                    rules: mathRules(part.source!),
+                    style: _styleFor(
+                      context,
+                      style,
+                      block.style,
+                      block.headingLevel,
+                      part.style,
+                    ),
+                    maxWidth: imageContentWidth,
+                    onTap: interactive || tappable
+                        ? () => onProtectedTap(part.id!)
+                        : null,
+                  ),
+                ),
               );
               global++;
               continue;

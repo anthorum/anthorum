@@ -2603,7 +2603,8 @@ void main() {
       expect(
         (await storage.list(recursive: true)).where(
           (file) =>
-              file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
+              file.path.startsWith('.anthorum/undo/') &&
+              file.path.endsWith(path),
         ),
         hasLength(1),
       );
@@ -2721,7 +2722,8 @@ void main() {
       expect(
         (await storage.list(recursive: true)).where(
           (file) =>
-              file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
+              file.path.startsWith('.anthorum/undo/') &&
+              file.path.endsWith(path),
         ),
         hasLength(1),
       );
@@ -5402,6 +5404,30 @@ void main() {
     },
   );
 
+  test('closing the vault while the index goes into its database is no '
+      'error', () async {
+    final root = await Directory.systemTemp.createTemp('closing-');
+    addTearDown(() => deleteTempDir(root));
+    late final WorkspaceController controller;
+    final database = _ClosedDatabase(() => controller.dispose());
+    addTearDown(database.close);
+    // No inspector: only the real worker's way reported it.
+    controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      reconcileTasks: (_) async {},
+      databaseForVault: (_) async => database,
+    );
+    await controller.openVault(
+      VaultEntry(id: 'closing', name: 'Closing', path: root.path),
+    );
+    await LocalVaultStorage(root).writeText(
+      'notes/a.typ',
+      '#show: tylog.note.with(id: "a", title: "A")\nBody',
+    );
+    await controller.refreshIndex(always: true);
+    expect(database.asked, isTrue);
+  });
+
   test('a page sync deleted leaves the index after the poll scan and a '
       'reopen (A24 W45.21)', () async {
     final previousOverrides = HttpOverrides.current;
@@ -6035,5 +6061,20 @@ class _PackageGatedStorage extends _MemoryStorage {
       await release.future;
     }
     return super.list(path: path, recursive: recursive);
+  }
+}
+
+/// Its vault is closed while notes are written to it.
+class _ClosedDatabase extends AnthorumDatabase {
+  _ClosedDatabase(this.onProject) : super(NativeDatabase.memory());
+
+  final void Function() onProject;
+  var asked = false;
+
+  @override
+  Future<void> projectNodes(Iterable<NodeData> projected) async {
+    if (!asked) onProject();
+    asked = true;
+    throw StateError('the connection was closed');
   }
 }

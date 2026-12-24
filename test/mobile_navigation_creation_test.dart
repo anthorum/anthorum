@@ -672,6 +672,35 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('Library from Problems leaves the Search under it too', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    tester
+        .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
+        .onDestinationSelected!(3);
+    await tester.pumpAndSettle();
+    for (final row in ['Settings', 'Maintenance', 'Problems']) {
+      await tester.scrollUntilVisible(
+        find.text(row).last,
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text(row).last);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(KnowledgeScreen), findsOneWidget);
+    tester
+        .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
+        .onDestinationSelected!(1);
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.mode, 'library');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Search opens from the Library bar, its header has no icon', (
     tester,
   ) async {

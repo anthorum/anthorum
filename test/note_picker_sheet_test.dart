@@ -220,7 +220,7 @@ void main() {
       expect(find.text('Dismiss to use no filter'), findsOneWidget);
     });
 
-    testWidgets('legacy create row stays first and returns its sentinel', (
+    testWidgets('legacy create row comes last and returns its sentinel', (
       tester,
     ) async {
       Object? result;
@@ -233,7 +233,7 @@ void main() {
           .widgetList<ListTile>(find.byType(ListTile))
           .map((tile) => (tile.title as Text).data!)
           .toList();
-      expect(titles.first, 'Create note');
+      expect(titles.last, 'Create note');
       await tester.tap(find.text('Create note'));
       await tester.pumpAndSettle();
       expect(result, NotePickerSheet.createSentinel);

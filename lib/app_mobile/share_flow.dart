@@ -65,7 +65,10 @@ extension _ShareFlow on _HomeScreenState {
       _magicFeedback('Note changed before PDF export');
       return;
     }
-    final name = exportPath.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
+    final name = exportFileStem(
+      index?.notesByPath[exportPath]?.title ?? '',
+      fallback: exportPath.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
+    );
     await (widget.onSharePdf ?? _sharePdfBytes)(name, pdf);
   }
 
@@ -212,7 +215,7 @@ extension _ShareFlow on _HomeScreenState {
     required String extension,
     required String mimeType,
   }) async {
-    final safeName = safeNoteFileName(name.replaceAll(RegExp(r'[\r\n]'), '-'));
+    final safeName = exportFileStem(name);
     final filename = '$safeName.$extension';
     // Desktop: a save dialog, since the share sheet there has no "save to file".
     if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
@@ -489,7 +492,10 @@ extension _ShareFlow on _HomeScreenState {
       _queueCloudSync();
       // The PDF is already in outputs/; the share sheet is the natural
       // completion of "create a report", and dismissing it costs nothing.
-      final name = export.path.split('/').last.replaceFirst('.pdf', '');
+      final name = exportFileStem(
+        title,
+        fallback: export.path.split('/').last.replaceFirst('.pdf', ''),
+      );
       await _sharePdfBytes(name, export.bytes);
     }
   }

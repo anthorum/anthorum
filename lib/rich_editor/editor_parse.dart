@@ -78,17 +78,14 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
     // the serializer adds a marker back to exactly the lines that had one.
     // Previously the marker was optional on both sides, so every wrapped line
     // grew a bullet it never had (6152 lines across 457 imported notes).
-    body = source
-        .split('\n')
-        .map((line) {
-          final marker = _listMarker.firstMatch(line);
-          if (marker == null) return line;
-          final indent = marker.group(1)!;
-          final content = line.substring(marker.end);
-          final ordered = marker.group(2) == '+' || marker.group(3) != null;
-          return ordered ? '$indent${number++}. $content' : '$indent• $content';
-        })
-        .join('\n');
+    body = mapLinesOutsideMath(source, (line) {
+      final marker = _listMarker.firstMatch(line);
+      if (marker == null) return line;
+      final indent = marker.group(1)!;
+      final content = line.substring(marker.end);
+      final ordered = marker.group(2) == '+' || marker.group(3) != null;
+      return ordered ? '$indent${number++}. $content' : '$indent• $content';
+    });
   }
   final parts = _parseInline(body);
   if (parts == null) {
@@ -183,6 +180,28 @@ List<AnthorumInline>? _parseInline(
       plain.write(source[i + 1]);
       i += 2;
       continue;
+    }
+    // A formula is one part: nothing in it is markup (`_` is an index).
+    if (source.startsWith(r'$$', i)) {
+      plain.write(r'$$');
+      i += 2;
+      continue;
+    }
+    if (source.codeUnitAt(i) == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) {
+        final raw = source.substring(i, end);
+        flush();
+        parts.add(
+          AnthorumInline.atom(
+            source: raw,
+            label: mathText(raw),
+            id: 'atom-${source.hashCode}-${atom++}',
+          ),
+        );
+        i = end;
+        continue;
+      }
     }
     final styled =
         <(String, AnthorumInlineStyle Function(AnthorumInlineStyle))>[
@@ -282,11 +301,12 @@ List<AnthorumInline>? _parseInline(
     // `]` behind — the round-trip guard then saw a mismatch and silently
     // reverted the user's edit. Three such labels in the vault, in two notes:
     // escaped brackets from the importer, and one real `#link(...)[#link(...)[…]]`.
+    // A full stop or colon after `@key` ends the sentence, not the key.
     final atomMatch = RegExp(
       r'^(#(?:link|tylog\.(?:ref-note|date-ref|attachment))\([^\n]*?\)'
       r'\[(?:\\.|[^\[\]]|\[(?:\\.|[^\[\]])*\])*\]'
       r'|#tylog\.tag\("(?:\\.|[^"])*"\)|#cite\([^)]*\)|#[iI]mage\([^)]*\)'
-      r'|@[A-Za-z0-9_.:+-]+)',
+      r'|@[A-Za-z0-9_.:+-]*[A-Za-z0-9_+-])',
     ).firstMatch(source.substring(i));
     if (atomMatch != null) {
       final raw = atomMatch.group(0)!;
@@ -399,7 +419,10 @@ String? _audioAtomPath(String source) {
 ///
 /// The source of a quote follows its words after a dash, as Typst prints it.
 String _atomBody(String source) {
-  final open = callBodyStart(source) ?? source.indexOf('[');
+  final start = callBodyStart(source);
+  // Its first bracket belongs to the drawing's code, such as an axis label.
+  if (start == null && source.startsWith('#figure(')) return _atomLabel(source);
+  final open = start ?? source.indexOf('[');
   if (open < 0) return source;
   final close = _squareEnd(source, open);
   if (close == null) return source;
@@ -446,6 +469,15 @@ String _atomLabel(String source) {
     r'\[((?:\\.|[^\[\]]|\[(?:\\.|[^\[\]])*\])*)\]$',
   ).firstMatch(source)?.group(1);
   if (content != null && content.isNotEmpty) {
+    if (!_isReferenceAtom(source)) {
+      // Words of a callout or a footnote, without the marks around them.
+      final parts = _parseInline(content);
+      if (parts != null) {
+        return [
+          for (final part in parts) part.isAtom ? part.label! : part.text,
+        ].join();
+      }
+    }
     final label = unescapeMarkup(content);
     // Only for links: a long label on any other atom is authored text.
     return source.startsWith('#link(') ? _shortenUrlLabel(label) : label;
@@ -462,6 +494,13 @@ String _atomLabel(String source) {
         unescapeTypstString(quote),
       );
     }
+  }
+  if (source.startsWith('#figure(')) {
+    // Its first quoted string is part of the drawing's code.
+    final caption = RegExp(
+      r'\bcaption:\s*\[((?:\\.|[^\[\]])*)\]',
+    ).firstMatch(source)?.group(1);
+    return caption == null ? 'Figure' : 'Figure: ${unescapeMarkup(caption)}';
   }
   final quoted = RegExp(r'"((?:\\.|[^"])*)"').firstMatch(source)?.group(1);
   if (quoted != null) {
@@ -496,6 +535,7 @@ IconData _atomIcon(String source, {String? resolvedKind}) {
   if (source.startsWith('#tylog.attachment(')) return Icons.attach_file;
   if (source.startsWith('#tylog.passage(')) return Icons.format_quote;
   if (source.startsWith('#draft[')) return Icons.edit_note;
+  if (source.startsWith('#figure(')) return Icons.insert_chart_outlined;
   if (source.startsWith('#cite(') || source.startsWith('@')) {
     return Icons.format_quote;
   }
@@ -524,6 +564,11 @@ int? _squareEnd(String source, int open) {
       i++;
       continue;
     }
+    if (source.codeUnitAt(i) == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) i = end - 1;
+      continue;
+    }
     if (source.codeUnitAt(i) == 91) depth++;
     if (source.codeUnitAt(i) == 93 && --depth == 0) return i + 1;
   }
@@ -531,11 +576,16 @@ int? _squareEnd(String source, int open) {
 }
 
 int _unescapedIndexOf(String source, String value, int start) {
-  var index = source.indexOf(value, start);
-  while (index >= 0 && index > 0 && source.codeUnitAt(index - 1) == 92) {
-    index = source.indexOf(value, index + 1);
+  for (var i = start; i < source.length; i++) {
+    if (source[i] == value) return i;
+    if (source.codeUnitAt(i) == 92) {
+      i++;
+    } else if (source.codeUnitAt(i) == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) i = end - 1;
+    }
   }
-  return index;
+  return -1;
 }
 
 /// Exclusive end of a balanced, string-aware `(...)` group starting at

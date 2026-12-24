@@ -62,6 +62,8 @@ Future<PkmsValidationReport> validatePkmsStorage(
     'chapter',
     'typst-file',
     'audio',
+    // The page that keeps the highlights and comments of another page.
+    'review',
     'scan',
     'collection',
   };
@@ -166,9 +168,10 @@ Future<PkmsValidationReport> validatePkmsStorage(
       problems.add(
         PkmsProblem(
           code: 'invalid-task-text',
-          severity: PkmsSeverity.error,
+          severity: PkmsSeverity.warning,
           subject: task.id.isEmpty ? task.notePath : task.id,
-          message: 'Task text must be a non-empty string.',
+          message: 'This task has no text.',
+          fix: 'Write what to do, or delete the line.',
         ),
       );
     }

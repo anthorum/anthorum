@@ -206,3 +206,183 @@ String longProcessSample() {
   b.writeln('  P5e --> E([Done])');
   return b.toString();
 }
+
+/// UML diagrams as people write them in notes and theses.
+const umlSamples = <String, String>{
+  'class_vault': '''
+classDiagram
+  direction TB
+  class VaultStorage {
+    <<interface>>
+    +readText(path) Future~String~
+    +writeText(path, text) Future~void~
+    +list(path) List~Entry~
+  }
+  class LocalVaultStorage {
+    -Directory root
+    +readText(path) Future~String~
+  }
+  class NextcloudStorage {
+    -Uri server
+    -String etag
+    +upload(file)
+  }
+  class Note {
+    +String id
+    +String title
+    +List~Tag~ tags
+    +links() List~Note~
+  }
+  class Task {
+    +String text
+    +Date due
+    +bool done
+  }
+  class Person
+  VaultStorage <|.. LocalVaultStorage
+  VaultStorage <|.. NextcloudStorage
+  VaultStorage "1" o-- "0..*" Note : holds
+  Note "1" *-- "0..*" Task : contains
+  Task "0..*" --> "0..1" Person : assigned to
+  Note ..> Person : mentions
+''',
+  'class_study': '''
+classDiagram
+  namespace Study {
+    class Participant {
+      +int age
+      +consent() bool
+    }
+    class Session {
+      +Date start
+      +record()
+    }
+  }
+  class Measurement {
+    <<abstract>>
+    +float value
+    +unit()* String
+  }
+  class HeartRate
+  class Questionnaire
+  Participant "1" --> "1..*" Session : attends
+  Session *-- Measurement
+  Measurement <|-- HeartRate
+  Measurement <|-- Questionnaire
+  note for Measurement "One row per reading"
+''',
+  'state_article': '''
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Submitted : send
+  Submitted --> InReview : editor accepts
+  Submitted --> Rejected : desk reject
+  state InReview {
+    [*] --> Reviewer1
+    Reviewer1 --> Reviewer2
+    Reviewer2 --> [*]
+  }
+  InReview --> Decision
+  state Decision <<choice>>
+  Decision --> Draft : major revision
+  Decision --> Accepted : minor or none
+  Accepted --> [*]
+  Rejected --> [*]
+  note right of Draft : Version 1 is shared with the supervisor
+''',
+  'sequence_sync': '''
+sequenceDiagram
+  autonumber
+  actor Ana
+  participant P as Phone
+  participant N as Nextcloud
+  participant M as Mac
+  Ana->>P: Edit note
+  P->>P: Save locally
+  P->>+N: Upload (ETag 41)
+  alt nobody else changed it
+    N-->>P: 201 stored
+  else changed on the Mac
+    N-->>-P: 412 conflict
+    P->>N: Get the other copy
+    N-->>P: Text of the Mac
+    Note over P,N: Both copies are merged line by line
+  end
+  loop every minute
+    M->>N: Anything new?
+    N-->>M: ETag 42
+  end
+  M-)Ana: Show the note
+''',
+  'usecase_library': '''
+usecase
+  actor Student
+  actor Librarian
+  systemBoundary Library
+    Search(Search catalogue)
+    Borrow(Borrow a book)
+    Login(Sign in)
+    Fine(Pay a fine)
+    Add(Add a new book)
+  end
+  Student --> Search
+  Student --> Borrow
+  Librarian --> Add
+  Borrow ..> Login : include
+  Fine ..> Borrow : extend
+''',
+};
+
+/// Mermaid types drawn along an axis.
+const axisSamples = <String, String>{
+  'gantt_thesis': '''
+gantt
+  title Thesis plan 2027
+  dateFormat YYYY-MM-DD
+  excludes weekends
+  section Reading
+    Literature review      :done, lit, 2027-01-04, 30d
+    Research questions     :active, rq, after lit, 10d
+  section Study
+    Ethics approval        :crit, eth, 2027-02-01, 15d
+    Pilot with 3 people    :pilot, after eth, 5d
+    Main study             :main, after pilot, 25d
+    Data complete          :milestone, after main, 0d
+  section Writing
+    Method chapter         :2027-03-01, 20d
+    Final draft            :crit, after main, 30d
+''',
+  'timeline_typesetting': '''
+timeline
+  title Typesetting
+  section Metal
+    1450 : Gutenberg's press
+    1886 : Linotype : Monotype
+  section Digital
+    1978 : TeX
+    1985 : LaTeX : PostScript
+    2023 : Typst
+''',
+};
+
+/// Mermaid charts: drawn by Typst, no board.
+const chartSamples = <String, String>{
+  'pie_time': '''
+pie showData
+  title Where the week went
+  "Writing" : 14
+  "Reading" : 9.5
+  "Interviews" : 6
+  "Meetings" : 5
+  "Email" : 1
+  "Lab repairs" : 0.5
+''',
+  'xy_scores': '''
+xychart-beta
+  title "Recall by week"
+  x-axis "Week" [w1, w2, w3, w4, w5, w6]
+  y-axis "Correct answers (%)" 0 --> 100
+  bar [42, 51, 58, 66, 71, 78]
+  line [40, 47, 55, 60, 69, 74]
+''',
+};

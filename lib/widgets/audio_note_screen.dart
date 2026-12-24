@@ -24,6 +24,7 @@ import 'constants.dart';
 import 'text_note_widgets.dart';
 import 'ds/app_sheet.dart';
 import 'ds/app_empty_state.dart';
+import 'ds/page_header.dart' show BarTitle;
 import 'loading.dart';
 export 'text_note_widgets.dart' show AudioLanguageBar, AudioTranscriptRow;
 
@@ -638,7 +639,9 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     final active = activeIndex(_comments, _position.inMilliseconds);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_aliases.isEmpty ? widget.note.title : _aliases.first),
+        title: BarTitle(
+          _aliases.isEmpty ? widget.note.title : _aliases.first,
+        ),
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Audio note menu',

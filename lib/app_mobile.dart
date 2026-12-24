@@ -110,7 +110,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         healSha,
         pickTargetRecords;
 import 'widgets/pick_link_target_sheet.dart';
-import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/safe_file_name.dart'
+    show exportFileStem, safeNoteFileName;
 
 import 'ai/ai_settings.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -420,10 +421,20 @@ const _autoRelatedMarker = '// tylog:auto-related';
 /// that carry one; truncating to EOF was correct only for as long as that
 /// holds. The moment a user types below their Related section, a relink would
 /// delete what they wrote, with no error and nothing to undo.
-/// Image asset paths a note's source references (`"assets/…png"`), as written.
-Set<String> referencedAssetPaths(String source) => RegExp(
-  r'"(/?assets/[^"]+\.(?:png|jpe?g|gif|svg|webp|bmp))"',
-  caseSensitive: false,
+/// Asset paths a note's source needs to compile, as written: its images
+/// (`"assets/…png"`) and the data files it [referencedDataPaths] reads.
+Set<String> referencedAssetPaths(String source) => {
+  ...RegExp(
+    r'"(/?assets/[^"]+\.(?:png|jpe?g|gif|svg|webp|bmp))"',
+    caseSensitive: false,
+  ).allMatches(source).map((m) => m.group(1)!),
+  ...referencedDataPaths(source),
+};
+
+/// Files a note's own Typst code reads, such as a chart's
+/// `csv("/assets/data/x.csv")`.
+Set<String> referencedDataPaths(String source) => RegExp(
+  r'\b(?:csv|json|toml|yaml|xml|read)\(\s*"(/?assets/[^"]+)"',
 ).allMatches(source).map((m) => m.group(1)!).toSet();
 
 /// Stable key of [referencedAssetPaths]: equal keys mean no asset to reload.
@@ -454,6 +465,14 @@ String stripAutoRelated(String source) {
       .trimRight();
   return tail.isEmpty ? before : '$before\n\n$tail';
 }
+
+/// Typst for the screen: a formula wider than the page is made smaller, where
+/// it would run off both sides of a phone. On one line, without a line break.
+const shrinkWideFormulas =
+    '#show math.equation.where(block: true): it => layout(size => { '
+    'let wide = measure(it).width; '
+    'if wide <= size.width { it } '
+    'else { scale(size.width / wide * 100%, reflow: true, it) } })';
 
 /// [source] with a `#bibliography` of [paths] appended when it cites
 /// anything, so `@key` and `#cite(<key>)` resolve in a preview.
@@ -805,7 +824,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           String? searchQuery,
           // Shown again over the view: the page was opened out of it.
           Board? board,
-          // The page the board was opened over.
+          // The page the board or the next page was opened over.
           String? note,
         })
       >[];
@@ -841,6 +860,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<NoteRef?> createEntityForTesting() => _createEntity();
 
   @visibleForTesting
+  void resetGraphForTesting() {
+    _atlas = const AtlasState();
+    _graphFocusPath = null;
+  }
+
+  @visibleForTesting
   Future<void> openEntityKindTableForTesting(String kind, {String? partOfId}) =>
       _openEntityKindTable(kind, partOfId: partOfId);
 
@@ -863,6 +888,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     KnowledgeView? knowledge,
     String? searchQuery,
     bool today = false,
+    String? page,
   }) {
     _backViews.add((
       mode: today ? 'today' : mode,
@@ -871,7 +897,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       knowledge: knowledge,
       searchQuery: searchQuery,
       board: null,
-      note: null,
+      note: page,
     ));
   }
 
@@ -2072,7 +2098,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, Uint8List> _typstFiles() {
     final project = _projectPreview;
     if (project != null && project.path == note) {
-      final live = Uint8List.fromList(utf8.encode(sourceController.text));
+      final live = Uint8List.fromList(
+        utf8.encode(withMermaidDrawings(sourceController.text)),
+      );
       return {
         ...typstPackageFiles,
         ...project.files,
@@ -2115,7 +2143,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final project = _projectPreview;
     if (project != null && project.path == note) {
       final main = project.rel == project.mainRel
-          ? sourceController.text
+          ? withMermaidDrawings(sourceController.text)
           : utf8.decode(project.files[project.mainRel] ?? const []);
       return projectPreviewSource(main, project.rel);
     }
@@ -2168,14 +2196,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // ponytail: shifts Typst error line numbers by one in Preview.
   String _screenPage(String source) =>
       '#set page(width: ${_debouncedPreviewWidth}pt, height: auto, '
-      'margin: 12pt)\n$source';
+      'margin: 12pt); $shrinkWideFormulas\n$source';
 
   void _loadSource(String source) {
     sourceController.text = source;
     _controllerRevision = workspace.editRevision;
     richController.foldScope = note;
     richController.loadSource(source);
-    _refreshNoteAssets(source);
+    // A table may have changed since the note was last open.
+    _refreshNoteAssets(source, force: referencedDataPaths(source).isNotEmpty);
     unawaited(_refreshProjectPreview());
   }
 
@@ -3499,8 +3528,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Widget linksPanel, {
     required bool favorite,
     required bool capture,
+    required bool narrow,
   }) {
     final current = _currentNoteRef();
+    final editor = _plainEditorKey.currentState;
     ListAction item(
       _ShellAction action,
       IconData icon,
@@ -3513,6 +3544,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       destructive: destructive,
     );
     return [
+      if (narrow && editor?.canUndo == true && editor?.canRedo == true)
+        ListAction('Redo', Icons.redo, editor!.redo),
+      if (narrow && _historyInBar && _processingJobs.activeCount > 0)
+        ListAction(
+          'Processing · ${_processingJobs.activeCount}',
+          Icons.hourglass_top,
+          () => unawaited(_showProcessing()),
+        ),
       ListAction(
         'Linked pages',
         AppIcons.link,
@@ -3786,7 +3825,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) leave();
           },
-          child: _screenshotView(currentNote!, onBack: leave),
+          // Messages such as Copied need a Scaffold to show on.
+          child: Scaffold(body: _screenshotView(currentNote!, onBack: leave)),
         );
       }
       var savedProgress = 0.0;

@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        CompositeVaultStorage,
         DiskScan,
         LocalVaultStorage,
         SizeNode,
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../platform_file_actions.dart';
+import '../vault_storage.dart' show AndroidTreeVaultStorage;
 import 'app_icons.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
@@ -37,6 +39,22 @@ typedef DiskReader =
       void Function(int files) onProgress,
       Future<void> stop,
     );
+
+/// The disk that holds a folder Android shares with the app, from the folder's
+/// address: `primary:Documents/Vault` is on the phone, `1A2B-3C4D:Vault` on a
+/// card. Null for a folder of another app (a cloud).
+@visibleForTesting
+String? diskOfTree(String uri) {
+  final address = Uri.tryParse(uri);
+  if (address?.host != 'com.android.externalstorage.documents') return null;
+  final parts = address!.pathSegments;
+  final at = parts.indexOf('tree') + 1;
+  if (at == 0 || at == parts.length || !parts[at].contains(':')) return null;
+  final volume = parts[at].split(':').first;
+  return volume == 'primary' || volume == 'home'
+      ? '/storage/emulated/0'
+      : '/storage/$volume';
+}
 
 /// Settings > Maintenance > Disk space: what fills the vault, the app's own
 /// folder or, on a computer, any folder. It shows and highlights; it never
@@ -70,6 +88,13 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
   /// The folder shown; null is the open vault.
   String? _path;
   Completer<void>? _stop;
+
+  /// The vault's own folder: the app hands over a storage that also shows
+  /// connected sources, which are not files of the vault.
+  VaultStorage get _storage => switch (widget.storage) {
+    CompositeVaultStorage(:final main) => main,
+    final storage => storage,
+  };
 
   bool get _desktop =>
       Platform.isMacOS || Platform.isLinux || Platform.isWindows;
@@ -110,7 +135,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
     void Function(int) onProgress,
     Future<void> stop,
   ) async {
-    final storage = widget.storage;
+    final storage = _storage;
     final folder =
         path ?? (storage is LocalVaultStorage ? storage.syncIdentity : null);
     if (folder != null) {
@@ -129,7 +154,13 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
             if (!e.isDirectory) (path: e.path, size: e.size ?? 0),
         ]),
       ),
-      disk: null,
+      disk: switch (storage) {
+        AndroidTreeVaultStorage(:final uri) => switch (diskOfTree(uri)) {
+          final disk? => await diskFree(disk),
+          null => null,
+        },
+        _ => null,
+      },
     );
   }
 
@@ -147,7 +178,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
   }
 
   void _open(String below, SizeNode node) {
-    final storage = widget.storage;
+    final storage = _storage;
     final root =
         _path ?? (storage is LocalVaultStorage ? storage.syncIdentity : null);
     if (root == null) return;

@@ -57,6 +57,56 @@ void main() {
     expect(waysTo([_page], ['Devices']), isEmpty);
   });
 
+  test('the rest: pages with buttons left, and doors never seen', () {
+    const other = {
+      'event': 'page',
+      'page': 'p2',
+      'kind': 'ListScreen|All|over:Menu',
+      'path': [
+        ['button|List|1', 'tap'],
+      ],
+    };
+    Event done(String id) => {'event': 'done', 'id': id, 'page': 'p2'};
+    final rest = restOf(
+      [
+        _start,
+        _page,
+        other,
+        done('ListScreen||over:Menu\tbutton|A|1\ttap'),
+        done('HomeScreen>DevicesPage|\tbutton|B|1\ttap'),
+        _report(
+          seen: [],
+          pressed: [],
+          missing: {
+            'ListScreen||over:Menu\tbutton|C|1\ttap':
+                'ListScreen|All|over:Menu: C (tap): was gone',
+          },
+        ),
+      ],
+      unseen: {'LoginScreen'},
+    );
+    expect(rest.starts, [
+      other['path'],
+      [
+        ['door|LoginScreen', 'tap'],
+      ],
+    ]);
+    // The page with something left is walked whole again.
+    expect(rest.finished, ['HomeScreen>DevicesPage|\tbutton|B|1\ttap']);
+  });
+
+  test('the app\'s own words are controls, also with a number', () {
+    final folder = Directory.systemTemp.createTempSync('button_walk_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    File(
+      '${folder.path}/a.dart',
+    ).writeAsStringSync("Text('Load more'); Text('Hi \$name'); key('id');");
+    final words = wordsIn(folder);
+    expect(words, {'Load more'});
+    expect(isOwn('Load more (12)', words), isTrue);
+    expect(isOwn('Garden (12)', words), isFalse);
+  });
+
   test('a cut line is left out', () {
     final folder = Directory.systemTemp.createTempSync('button_walk_');
     addTearDown(() => folder.deleteSync(recursive: true));
@@ -152,12 +202,36 @@ void main() {
       'elsewhere': 1,
       'unreadable': 0,
     });
-    expect(result.missing, ['B']);
-    expect(result.elsewhere, ['C']);
+    expect(result.missing, ['B; the next start did not come to it']);
+    expect(result.elsewhere, ['C; the next start did not come to it']);
     expect(
       result.report(allPages: {'FirstScreen', 'LoginScreen'}),
       contains('Pages never seen (1):\n- LoginScreen'),
     );
+  });
+
+  test('what only an earlier start left says so', () {
+    final run = RunResult([
+      _start,
+      _report(
+        seen: const ['button|A|tap', 'button|B|tap'],
+        pressed: const [],
+        missing: const {
+          'p\tbutton|A|1\ttap': 'First: A (tap)',
+          'p\tbutton|B|1\ttap': 'First: B (tap)',
+        },
+      ),
+      _start,
+      _report(
+        seen: const ['button|B|tap'],
+        pressed: const [],
+        missing: const {'p\tbutton|B|1\ttap': 'First: B (tap): was gone'},
+      ),
+    ]);
+    expect(run.missing, [
+      'First: A (tap); the next start did not come to it',
+      'First: B (tap): was gone',
+    ]);
   });
 
   test('a run is compared with an earlier one', () {

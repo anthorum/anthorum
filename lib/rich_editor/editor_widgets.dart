@@ -631,8 +631,14 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       for (var n = 2; await storage.exists(boardPath(id)); n++) {
         id = 'mermaid-$n';
       }
-      final board = mermaidBoard(
-        parseMermaid(fences[number].body),
+      final body = fences[number].body;
+      if (isMermaidChart(mermaidHeader(body).kind)) {
+        if (!mounted) return;
+        showSnack(context, 'A chart is drawn in Preview, not on a board');
+        return;
+      }
+      final board = mermaidTextBoard(
+        body,
         id: id,
         title: title,
       );
@@ -647,7 +653,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       c.loadSource(next);
       c.onSourceChanged(c.document.toSource());
     } on MermaidParseError catch (e) {
-      if (mounted) showSnack(context, 'Mermaid line ${e.line}: ${e.text}');
+      if (mounted) showSnack(context, mermaidProblem(e));
     } catch (e) {
       if (mounted) showSnack(context, 'Could not convert the diagram: $e');
     }
@@ -1700,6 +1706,13 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                         ])
                                       IconButton(
                                         tooltip: tip,
+                                        isSelected: switch (icon) {
+                                          Icons.format_bold =>
+                                            widget.controller.boldOn,
+                                          Icons.format_italic =>
+                                            widget.controller.italicOn,
+                                          _ => null,
+                                        },
                                         onPressed: press,
                                         icon: Icon(icon),
                                       ),

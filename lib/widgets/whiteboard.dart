@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
@@ -35,6 +35,7 @@ import 'app_icons.dart';
 import 'snack.dart';
 import 'edge_marks.dart';
 import 'ds/app_empty_state.dart';
+import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
 
@@ -1249,7 +1250,7 @@ class _WhiteboardState extends State<Whiteboard> {
   /// then Share on the snack for AirDrop, Mail, Messages or Telegram.
   /// Phones: the share sheet, which has Save to Files and every app.
   Future<void> exportPdf(String name, Uint8List pdf) async {
-    final filename = '${safeNoteFileName(name)}.pdf';
+    final filename = '${exportFileStem(name)}.pdf';
     if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
       final saved = await FilePicker.saveFile(
         fileName: filename,
@@ -1276,7 +1277,7 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   Future<void> sharePdf(String name, Uint8List pdf) async {
-    final filename = '${safeNoteFileName(name)}.pdf';
+    final filename = '${exportFileStem(name)}.pdf';
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(
       ShareParams(
@@ -2021,12 +2022,19 @@ class _WhiteboardState extends State<Whiteboard> {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-          for (var i = 0; i < rows.length; i++) ...[
-            if (sections.contains(i))
-              Divider(key: ValueKey('record-divider-${card.id}-$i'), height: 1),
+          for (var i = 0; i < rows.length; i++)
             Container(
+              key: sections.contains(i)
+                  ? ValueKey('record-divider-${card.id}-$i')
+                  : null,
               height: 20,
               alignment: Alignment.centerLeft,
+              // A line inside the row, so a divided record still fits.
+              decoration: sections.contains(i)
+                  ? BoxDecoration(
+                      border: Border(top: Divider.createBorderSide(context)),
+                    )
+                  : null,
               padding: const EdgeInsets.symmetric(horizontal: kSpace8),
               child: Text(
                 rows[i],
@@ -2035,7 +2043,6 @@ class _WhiteboardState extends State<Whiteboard> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          ],
         ],
       );
     }
@@ -2145,7 +2152,7 @@ class _WhiteboardState extends State<Whiteboard> {
     appBar: AppBar(
       automaticallyImplyLeading: !widget.embedded,
       leading: widget.embedded ? null : BackButton(onPressed: leave),
-      title: widget.embedded ? null : Text(board.title),
+      title: widget.embedded ? null : BarTitle(board.title),
       // The family tree's one control row (FV.2).
       bottom: family == null
           ? null
@@ -2565,6 +2572,11 @@ class _WhiteboardState extends State<Whiteboard> {
                           child: _bracketed(
                             card,
                             Card(
+                              // Words beside a bar in a plan have no box.
+                              elevation: isPlainText(card) ? kElevation0 : null,
+                              margin: isPlainText(card)
+                                  ? EdgeInsets.zero
+                                  : null,
                               color: selected == card.id
                                   ? Theme.of(
                                       context,
@@ -2595,9 +2607,17 @@ class _WhiteboardState extends State<Whiteboard> {
                                               'stadium' ||
                                               'circle' => EdgeInsets.symmetric(
                                                 horizontal: card.h * 0.25,
-                                                vertical: 6,
+                                                vertical: math.min(
+                                                  6,
+                                                  textMargin(card),
+                                                ),
                                               ),
-                                              _ => const EdgeInsets.all(10),
+                                              _ => EdgeInsets.symmetric(
+                                                horizontal: isPlainText(card)
+                                                    ? 0
+                                                    : 10,
+                                                vertical: textMargin(card),
+                                              ),
                                             },
                                       child: ClipRect(
                                         child: cardShape(card) == null
@@ -2625,34 +2645,38 @@ class _WhiteboardState extends State<Whiteboard> {
                                         ),
                                       ),
                                     ),
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 0,
-                                    child: Semantics(
-                                      label: 'Resize ${cardTitle(card.id)}',
-                                      child: GestureDetector(
-                                        key: ValueKey('resize-${card.id}'),
-                                        onPanUpdate: (d) {
-                                          final scale = transform.value
-                                              .getMaxScaleOnAxis();
-                                          setState(
-                                            () => board = board.resizeCard(
-                                              card.id,
-                                              (card.w + d.delta.dx / scale)
-                                                  .clamp(80, 2000),
-                                              (card.h + d.delta.dy / scale)
-                                                  .clamp(50, 2000),
-                                            ),
-                                          );
-                                          scheduleSave();
-                                        },
-                                        child: const Icon(
-                                          Icons.drag_handle,
-                                          size: kIconSmall,
+                                  // On a small card the handle would cover the
+                                  // text, so it waits until the card is chosen.
+                                  if (selected == card.id ||
+                                      math.min(card.w, card.h) >= 50)
+                                    Positioned(
+                                      right: 0,
+                                      bottom: 0,
+                                      child: Semantics(
+                                        label: 'Resize ${cardTitle(card.id)}',
+                                        child: GestureDetector(
+                                          key: ValueKey('resize-${card.id}'),
+                                          onPanUpdate: (d) {
+                                            final scale = transform.value
+                                                .getMaxScaleOnAxis();
+                                            setState(
+                                              () => board = board.resizeCard(
+                                                card.id,
+                                                (card.w + d.delta.dx / scale)
+                                                    .clamp(80, 2000),
+                                                (card.h + d.delta.dy / scale)
+                                                    .clamp(50, 2000),
+                                              ),
+                                            );
+                                            scheduleSave();
+                                          },
+                                          child: const Icon(
+                                            Icons.drag_handle,
+                                            size: kIconSmall,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ),
@@ -2818,11 +2842,24 @@ class _EdgePainter extends CustomPainter {
   bool shouldRepaint(covariant _EdgePainter oldDelegate) => true;
 }
 
-/// Flowchart outlines: a decision is a diamond, start and end are stadiums.
-/// Null keeps the theme's card shape.
+/// Text without a box: the dates and names beside the bars of a plan.
+bool isPlainText(BoardCard card) =>
+    card.type == 'text' && card.extra['plain'] == true;
+
+/// Space above and below a card's text: 10, or less on a card that is just
+/// high enough for its own lines (20 each, inside the 4 px margin of a box).
+double textMargin(BoardCard card) {
+  final text = card.ref == null ? card.text : null;
+  if (text == null) return 10;
+  final lines = '\n'.allMatches(text).length + 1;
+  final margin = isPlainText(card) ? 0 : 8;
+  return ((card.h - margin - 20 * lines) / 2).clamp(0, 10).toDouble();
+}
+
 /// A card's own colour (`#rrggbb`, e.g. a journey step's score) as a light
 /// tint of the card surface, so text keeps its contrast in both themes.
 Color? cardTint(BuildContext context, BoardCard card) {
+  if (isPlainText(card)) return Colors.transparent;
   final hex = card.color;
   if (hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
   final colour = Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
@@ -2832,7 +2869,10 @@ Color? cardTint(BuildContext context, BoardCard card) {
   );
 }
 
+/// Flowchart outlines: a decision is a diamond, start and end are stadiums.
+/// Null keeps the theme's card shape.
 ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
+  if (isPlainText(card)) return const RoundedRectangleBorder();
   final side = BorderSide(color: Theme.of(context).colorScheme.outline);
   return switch (cardShape(card)) {
     'diamond' => StarBorder.polygon(sides: 4, squash: 1, side: side),

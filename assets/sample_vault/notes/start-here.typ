@@ -19,8 +19,9 @@ Anthorum keeps your days, notes and tasks in one place. Each lesson shows one pa
 - #tylog.ref-note("tour-people")[Lesson 5: People, places and family]
 - #tylog.ref-note("tour-files")[Lesson 6: Pictures, sound and tables]
 - #tylog.ref-note("tour-read")[Lesson 7: Read and collect]
-- #tylog.ref-note("tour-find")[Lesson 8: Find things again]
-- #tylog.ref-note("tour-own")[Lesson 9: Your own notes]
+- #tylog.ref-note("tour-research")[Lesson 8: Formulas, sources and charts]
+- #tylog.ref-note("tour-find")[Lesson 9: Find things again]
+- #tylog.ref-note("tour-own")[Lesson 10: Your own notes]
 
 == The four main places
 

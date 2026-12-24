@@ -8,6 +8,7 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart' show emptyDailyTemplate;
 
 Future<void> _waitUntil(
   bool Function() condition, {
@@ -78,6 +79,34 @@ void main() {
     expect(storage.writes, isNot(contains(_closedPath)));
     await _waitUntil(() => !controller.index!.notesByPath.containsKey(_closedPath));
     expect(controller.index!.notesByPath, contains(_openPath));
+  });
+
+  test('a first line on a day without a page starts its page', () async {
+    final storage = _MemoryStorage();
+    final controller = await _openFixture(storage);
+    final day = await controller.ensureTodayNote(DateTime(2027, 3, 19));
+    expect(await storage.exists(day), isFalse);
+
+    expect(
+      await controller.mutateNote(day, (source) => '$source\n- Concert\n'),
+      isTrue,
+    );
+    final written = await storage.readText(day);
+    expect(written, startsWith(emptyDailyTemplate(day)!));
+    expect(written, endsWith('- Concert\n'));
+    await _waitUntil(() => controller.index!.notesByPath.containsKey(day));
+  });
+
+  test('a change that finds nothing on a day without a page fails', () async {
+    final storage = _MemoryStorage();
+    final controller = await _openFixture(storage);
+    final day = await controller.ensureTodayNote(DateTime(2027, 3, 20));
+
+    await expectLater(
+      controller.mutateNote(day, (source) => source),
+      _deletedNote,
+    );
+    expect(await storage.exists(day), isFalse);
   });
 
   test('mutation queued after deletion reports the note was deleted', () async {

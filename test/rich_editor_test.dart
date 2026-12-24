@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
-import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter/services.dart';
@@ -797,6 +798,31 @@ void main() {
     );
     expect(saved.last, contains('#link("mailto:a@b.com")[a\\@b.com]'));
   });
+
+  test(
+    'a full stop or colon after @key is text; a figure shows its caption',
+    () {
+      final labels = [
+        for (final source in [
+          'as in @fisher1936.',
+          'from Shannon @shannon1948:',
+          '#figure(box(f.at("petal length")), caption: [Petals, in cm])',
+          '#figure(box(f.at("petal length")))',
+        ])
+          AnthorumDocument.parse(source).blocks
+              .expand((block) => block.parts)
+              .where((part) => part.isAtom)
+              .single
+              .label,
+      ];
+      expect(labels, [
+        'fisher1936',
+        'shannon1948',
+        'Figure: Petals, in cm',
+        'Figure',
+      ]);
+    },
+  );
 
   test('a citation @key stays a citation; an email @domain does not', () {
     final document = AnthorumDocument.parse(

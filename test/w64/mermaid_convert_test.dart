@@ -96,7 +96,7 @@ void main() {
     const bad = '= Notes\n\n```mermaid\ngraph TD\nA --> B\nend\n```\n\nNext.\n';
     final e = await pump(tester, bad);
     await convert(tester, () => find.textContaining('Mermaid line').evaluate().isNotEmpty);
-    expect(find.text('Mermaid line 3: end'), findsOneWidget);
+    expect(find.text('Not drawn: Mermaid line 3 is not clear: end'), findsOneWidget);
     expect(await boards(tester), isEmpty);
     expect(e.saved, isEmpty);
     expect(e.controller.document.toSource(), bad);

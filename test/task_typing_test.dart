@@ -101,6 +101,45 @@ void main() {
     }
   });
 
+  test('TODO typed in a list line makes a task, an old bullet stays', () async {
+    for (final (typed, mark) in [
+      ('- one\n- \n', '• '),
+      ('+ one\n+ \n', '2. '),
+    ]) {
+      final c = editor(typed);
+      addTearDown(c.dispose);
+      final at = c.text.lastIndexOf(mark) + mark.length;
+      c.selection = TextSelection.collapsed(offset: at);
+      for (final letter in 'TODO '.split('')) {
+        final caret = c.selection.extentOffset;
+        c.value = TextEditingValue(
+          text: c.text.replaceRange(caret, caret, letter),
+          selection: TextSelection.collapsed(offset: caret + 1),
+        );
+      }
+      await pumpEventQueue();
+      expect(c.onTaskLine, isTrue, reason: c.document.toSource());
+      expect(c.document.toSource(), contains('one'));
+      expect(c.document.toSource(), isNot(contains('TODO')));
+    }
+
+    final old = editor('- TODO is a word here\n');
+    addTearDown(old.dispose);
+    old.selection = TextSelection.collapsed(offset: old.text.length);
+    await pumpEventQueue();
+    expect(old.onTaskLine, isFalse);
+  });
+
+  test('Bold switched on and not used stays with its page', () {
+    final c = editor('First\n');
+    addTearDown(c.dispose);
+    c.selection = TextSelection.collapsed(offset: c.text.length);
+    c.toggleBold();
+    expect(c.boldOn, isTrue);
+    c.loadSource('Second\n');
+    expect(c.boldOn, isFalse);
+  });
+
   test('Task on a heading says that it can not', () async {
     final c = editor('= Plans\n');
     addTearDown(c.dispose);
@@ -759,9 +798,10 @@ void main() {
       ),
     );
     expect(dueLabel.data, '15 Oct');
+    // Only an open task looks overdue (ID.32).
     expect(
       dueLabel.style!.color,
-      Theme.of(tester.element(field)).colorScheme.error,
+      isNot(Theme.of(tester.element(field)).colorScheme.error),
     );
     final span = c.buildTextSpan(
       context: tester.element(field),

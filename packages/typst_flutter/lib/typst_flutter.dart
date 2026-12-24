@@ -15,6 +15,8 @@
 /// ```
 library;
 
+// The app draws formulas from the engine's SVG (lib/rich_editor/math_view.dart).
+export 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 export 'src/compiler.dart';
 export 'src/document.dart';
 export 'src/exceptions.dart';

@@ -850,6 +850,14 @@
       "status": "covered",
       "test": "test/design/diagram_frames_test.dart"
     },
+    "diagram_class": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
+    },
+    "diagram_sequence": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
+    },
     "w64_family_tree_board": {
       "status": "covered",
       "test": "test/w64/family_tree_board_test.dart"
@@ -1434,7 +1442,7 @@
     }
   },
   "baseline": {
-    "covered": 181,
+    "covered": 183,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1484,10 +1492,12 @@
       "incoming_new_page_type": "c96d3ce7d3e17e0c0450d8194d9c6edfcf4c8d3458505c52ab0703198b2fe58e",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
       "repo_map_page": "70b454786333fdd47bbe94875db542d3b912eabf29af72751ed8eb1074f418ab",
-      "repo_map_page_code": "0c8975318e1c4ee0a6f8d1e90708c1dd40cfc37fe8545c6947a84f8c2029c27a",
+      "repo_map_page_code": "d9f5a82acf7dc40d15f82623c1de47b612098cd232dba67e8666224d5a0aff9d",
       "repo_map_page_note": "bcf04c9c9bdfb9753778a2104ed0594d0c4f1c43d44415828761438311cd5b94",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
+      "diagram_class": "728a60781176adddcbf69d371136f22c4a6ba98410738600970aba0679bdcb6b",
+      "diagram_sequence": "b6aafb6df8bcb3802dd551b39d8ea667f2a68eef8b25b2cebc96e9c36e4df7f7",
       "w64_family_tree_board": "1657cd01e9cfe9c123e39802072d58f2756485b318a99409b21e52020981a96a",
       "w64_family_tree_board_zoom": "acb44849a0214db396f4ee104cf1b2a8e0412d1bc0bc3d3c0c00b387d51b7eee",
       "settings_home": "02102e5d5e2d7ba1711a756fea210ebdcf5c1e93dc976374cead98a35f8645ae",
@@ -1616,7 +1626,7 @@
       "library_link_dialog": "e1812cddbbe27f2c0762aeedc9a0054ea8aaab90674ff68a1e8229248142ea96",
       "library_task_dialog": "66b12502a39d64a926bec15326a015344393319732443418cde7bde8f136892b",
       "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
-      "note_page_menu": "1558a900e84bc08666b3503142e9a5815d239ff1f97bdd7c7e981723176bfc3a",
+      "note_page_menu": "30c3fa279552385d582790117bd24ac19f55686396aae7ff1bc27ddde5b48dad",
       "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
       "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07"
     }

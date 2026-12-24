@@ -1,5 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/thesis/project_preview.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show LocalVaultStorage, TypstProject;
 
 import 'fixtures/typst_project.dart';
 
@@ -30,5 +35,32 @@ void main() {
   test('main.typ and the template preview as the whole project', () {
     expect(projectPreviewSource(main, 'main.typ'), main);
     expect(projectPreviewSource(main, 'template.typ'), main);
+  });
+
+  test('a Mermaid diagram in a chapter is drawn in the preview', () async {
+    final dir = await Directory.systemTemp.createTemp('mermaid-preview');
+    addTearDown(() => dir.delete(recursive: true));
+    const chapter =
+        '= Method\n```mermaid\nsequenceDiagram\n  Ana->>Rui: Hello\n```\n';
+    for (final (path, text) in [
+      ('main.typ', '#include "chapters/one.typ"\n'),
+      ('chapters/one.typ', chapter),
+    ]) {
+      final file = File('${dir.path}/projects/thesis/$path');
+      await file.parent.create(recursive: true);
+      await file.writeAsString(text);
+    }
+    final files = await loadProjectFiles(
+      LocalVaultStorage(dir),
+      const TypstProject(root: 'projects/thesis', main: 'main.typ'),
+    );
+    final shown = utf8.decode(files['chapters/one.typ']!);
+    expect(shown, isNot(contains('```mermaid')));
+    expect(shown, contains('@preview/anthorum-diagram:0.1.0'));
+    expect(
+      await File('${dir.path}/projects/thesis/chapters/one.typ').readAsString(),
+      chapter,
+      reason: 'the chapter itself keeps its text',
+    );
   });
 }

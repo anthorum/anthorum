@@ -427,9 +427,14 @@ Three places for actions, so each has one home:
 | Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Share as PDF and the rest, Delete page… last | `note_page_menu` |
 | Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
 
-Under 600 dp the title comes first: "Add a line with the time" moves into the ⋮.
-The Journal keeps favorites in its ⋮, a long page on a phone does too. Every
-entry is listed in `lib/surfaces.dart` with a budget for its place.
+Under 600 dp the title comes first: "Add a line with the time" and favorites
+move into the ⋮, and a long page shows Undo or Redo in the bar only while it can
+do something, one at a time: with both usable Redo is in the ⋮, and so is
+Processing while one of them shows. The Journal keeps favorites in
+its ⋮ at any width. A page's own title in an app bar is a `BarTitle`: a long one
+takes a second line, at the same size, before it is cut; only a word wider than
+the bar's room makes it smaller, so no word breaks. Every entry is listed in
+`lib/surfaces.dart` with a budget for its place.
 
 ## Adding something new
 

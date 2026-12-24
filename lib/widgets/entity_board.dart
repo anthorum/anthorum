@@ -20,6 +20,7 @@ import 'task_fields.dart' show setOneTaskField;
 import 'task_pictures.dart';
 import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
+import 'ds/page_header.dart' show BarTitle;
 import 'note_picker_sheet.dart';
 import 'board_filter.dart';
 import 'board_levels.dart';
@@ -1670,11 +1671,14 @@ class _EntityBoardState extends State<EntityBoard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '${widget.entity.title} Board',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  if (repo == null)
+                    BarTitle('${widget.entity.title} Board')
+                  else
+                    Text(
+                      '${widget.entity.title} Board',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   if (repo != null)
                     Text(
                       repo!,

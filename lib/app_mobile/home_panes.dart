@@ -103,7 +103,7 @@ extension _HomePanes on _HomeScreenState {
       knowledge: place.knowledge,
       searchQuery: place.searchQuery,
       board: board,
-      note: overPage ? from : null,
+      note: overPage ? from : place.note,
     ));
     // The app bar's arrow follows the places kept.
     _redraw();
@@ -191,28 +191,41 @@ extension _HomePanes on _HomeScreenState {
     onPressed: () => unawaited(_captureTimestamp()),
   );
 
+  /// Whether Undo or Redo of the long-note editor stands in a phone's bar.
+  bool get _historyInBar {
+    final editor = _plainEditorKey.currentState;
+    return mode == 'normal' &&
+        _usePlainLongEditor &&
+        (editor?.canUndo == true || editor?.canRedo == true);
+  }
+
   /// Undo and redo of the long-note editor, which has no dock of its own.
-  Widget _plainHistoryButtons() => ListenableBuilder(
+  /// [whenUsable] shows one at a time, only while it can do something: with
+  /// both usable Redo is in the page's ⋮ menu, so the title keeps its room.
+  Widget _plainHistoryButtons({bool whenUsable = false}) => ListenableBuilder(
     listenable: _plainHistoryRevision,
-    builder: (context, _) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Undo',
-          icon: const Icon(Icons.undo),
-          onPressed: _plainEditorKey.currentState?.canUndo == true
-              ? () => _plainEditorKey.currentState?.undo()
-              : null,
-        ),
-        IconButton(
-          tooltip: 'Redo',
-          icon: const Icon(Icons.redo),
-          onPressed: _plainEditorKey.currentState?.canRedo == true
-              ? () => _plainEditorKey.currentState?.redo()
-              : null,
-        ),
-      ],
-    ),
+    builder: (context, _) {
+      final editor = _plainEditorKey.currentState;
+      final canUndo = editor?.canUndo == true;
+      final canRedo = editor?.canRedo == true;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (canUndo || !whenUsable)
+            IconButton(
+              tooltip: 'Undo',
+              icon: const Icon(Icons.undo),
+              onPressed: canUndo ? editor!.undo : null,
+            ),
+          if (!whenUsable || (canRedo && !canUndo))
+            IconButton(
+              tooltip: 'Redo',
+              icon: const Icon(Icons.redo),
+              onPressed: canRedo ? editor!.redo : null,
+            ),
+        ],
+      );
+    },
   );
 
   /// What the Journal shows over today's text: which day it is (swipe it for
@@ -668,14 +681,14 @@ extension _HomePanes on _HomeScreenState {
         Theme.of(context).platform == TargetPlatform.windows ||
         Theme.of(context).platform == TargetPlatform.linux;
     // What belongs to the open page sits in its app bar. On a phone the title
-    // keeps its room: the line with the time moves into the ⋮, and the star
-    // too where Undo and Redo (long pages) or the date (Journal) stand.
+    // keeps its room: the line with the time and the star move into the ⋮, and
+    // the Undo and Redo of long pages wait for an edit. The Journal keeps its
+    // star in the ⋮ too.
     final page = v != null && note != null && documentModes.contains(mode);
     final currentNote = _currentNoteRef();
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final captureInMenu = page && narrow && !journal;
-    final starInMenu =
-        journal || (narrow && mode == 'normal' && _usePlainLongEditor);
+    final starInMenu = journal || narrow;
     final syncButton = ListenableBuilder(
       listenable: Listenable.merge([
         workspace,
@@ -775,15 +788,14 @@ extension _HomePanes on _HomeScreenState {
                     : ValueListenableBuilder<bool>(
                         valueListenable: workspace.dirtyNotifier,
                         builder: (context, dirty, _) {
+                          final text = dirty ? '$currentTitle •' : currentTitle;
+                          if (currentSubtitle == null) return BarTitle(text);
                           final title = Text(
-                            dirty ? '$currentTitle •' : currentTitle,
+                            text,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: currentSubtitle == null
-                                ? null
-                                : Theme.of(context).textTheme.titleMedium,
+                            style: Theme.of(context).textTheme.titleMedium,
                           );
-                          if (currentSubtitle == null) return title;
                           return Column(
                             key: const Key('entity-app-bar-title'),
                             mainAxisSize: MainAxisSize.min,
@@ -806,9 +818,16 @@ extension _HomePanes on _HomeScreenState {
                         },
                       ),
                 actions: [
-                  ProcessingBadge(
-                    jobs: _processingJobs,
-                    onOpen: () => unawaited(_showProcessing()),
+                  // On a phone it makes room for Undo or Redo: then Processing
+                  // is in the page's ⋮ menu.
+                  ListenableBuilder(
+                    listenable: _plainHistoryRevision,
+                    builder: (context, _) => page && narrow && _historyInBar
+                        ? const SizedBox.shrink()
+                        : ProcessingBadge(
+                            jobs: _processingJobs,
+                            onOpen: () => unawaited(_showProcessing()),
+                          ),
                   ),
                   // The Journal has these beside its heading.
                   if (mode != 'library' && !journal && !captureInMenu)
@@ -823,7 +842,7 @@ extension _HomePanes on _HomeScreenState {
                       _usePlainLongEditor &&
                       v != null &&
                       !journal)
-                    _plainHistoryButtons(),
+                    _plainHistoryButtons(whenUsable: narrow),
                   if (journal) syncButton,
                   if (documentModes.contains(mode))
                     PopupMenuButton<String>(
@@ -889,6 +908,7 @@ extension _HomePanes on _HomeScreenState {
                         linksPanel,
                         favorite: starInMenu,
                         capture: captureInMenu,
+                        narrow: narrow,
                       ),
                     ),
                 ],

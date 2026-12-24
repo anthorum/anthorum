@@ -46,9 +46,16 @@ extension _EditorPopup on _AnthorumRichEditorState {
     final selected = current.highlighted < current.mentionItems.length
         ? current.mentionItems[current.highlighted]
         : null;
-    final highlighted = items.indexWhere(
-      (item) => item.key == selected?.key && item.create == selected?.create,
-    );
+    // A create row on top was not picked by hand: it only stood there while
+    // nothing matched, so the highlight moves to the first match.
+    final highlighted = selected?.create == true && current.highlighted == 0
+        ? 0
+        : items.indexWhere(
+            (item) =>
+                item.key == selected?.key &&
+                item.create == selected?.create &&
+                (selected?.create != true || item.noteKind == selected?.noteKind),
+          );
     _autocomplete.value = _AutocompleteState(
       trigger: current.trigger,
       mentionItems: items,

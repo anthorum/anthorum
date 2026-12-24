@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'widgets/constants.dart';
 import 'package:flutter/semantics.dart';
 import 'package:anthorum_core/graph.dart';
-import 'package:anthorum_core/anthorum_core.dart' show KnowledgeStatus, layoutTreeIds;
+import 'package:anthorum_core/anthorum_core.dart'
+    show KnowledgeStatus, layoutTreeIds;
 
 import 'atlas.dart';
 import 'widgets/graph_label.dart';
@@ -340,11 +341,17 @@ class _GraphViewState extends State<GraphView>
   @override
   Widget build(BuildContext context) {
     if (widget.graph.nodes.isEmpty) {
-      return const AppEmptyState(
-        icon: AppIcons.graph,
-        title: 'Graph is empty',
-        hint: 'Link notes to each other and they appear here.',
-      );
+      return widget.atlas.map == 'timeline'
+          ? const AppEmptyState(
+              icon: AppIcons.graph,
+              title: 'Nothing read yet',
+              hint: 'Articles you open or finish appear here, day by day.',
+            )
+          : const AppEmptyState(
+              icon: AppIcons.graph,
+              title: 'Graph is empty',
+              hint: 'Link notes to each other and they appear here.',
+            );
     }
     final displayGraph = widget.graph;
     final selected = displayGraph.nodes
@@ -408,7 +415,7 @@ class _GraphViewState extends State<GraphView>
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '${displayGraph.nodes.length} notes in part-of relations',
+                '${displayGraph.nodes.length} ${displayGraph.nodes.length == 1 ? 'note' : 'notes'} in part-of relations',
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),

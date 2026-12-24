@@ -75,7 +75,7 @@
     },
     {
      "t": "text",
-     "v": "The largest folders and files first. Code that nothing uses, or only tests use, is highlighted. Names are compared, so check before you delete.",
+     "v": "Only code counts here. The largest folders and files first. Code that nothing uses, or only tests use, is highlighted. Names are compared, so check before you delete.",
      "style": "bodySmall"
     },
     {

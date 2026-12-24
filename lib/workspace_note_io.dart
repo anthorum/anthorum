@@ -250,8 +250,21 @@ extension _WorkspaceNoteIo on WorkspaceController {
     final present = await opened.exists(path);
     if (!_owns(opened, generation)) return false;
     if (!present) {
+      // A day has no file until something is written on it: this is the first.
+      final empty = emptyDailyTemplate(path);
+      final first = empty == null ? null : transform(empty);
+      if (first == empty) {
+        _queueMutationRefresh();
+        throw NoteDeletedException();
+      }
+      await opened.storage.createDirectory(
+        path.substring(0, path.lastIndexOf('/')),
+      );
+      if (!_owns(opened, generation)) return false;
+      await opened.storage.writeText(path, first!);
+      await _persistCreatedNote(opened, generation, path);
       _queueMutationRefresh();
-      throw NoteDeletedException();
+      return true;
     }
     final current = await opened.readText(path);
     if (!_owns(opened, generation)) return false;

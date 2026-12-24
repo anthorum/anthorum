@@ -119,6 +119,11 @@ class _ShareFromSheetState extends State<ShareFromSheet> {
               AppSearchField(
                 hintText: 'Search people or pages',
                 onChanged: (value) => setState(() => query = value),
+                onSubmitted: (_) {
+                  if (query.trim().isNotEmpty && visible.isNotEmpty) {
+                    Navigator.pop(context, visible.first);
+                  }
+                },
               ),
               Expanded(
                 child: ListView(

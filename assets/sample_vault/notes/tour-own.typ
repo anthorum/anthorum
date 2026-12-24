@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-own",
-  title: "Lesson 9: Your own notes",
+  title: "Lesson 10: Your own notes",
   kind: "note",
   tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Lesson 9: Your own notes
+= Lesson 10: Your own notes
 
 Ready to write your own?
 
