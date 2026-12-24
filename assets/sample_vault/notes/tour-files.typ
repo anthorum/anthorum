@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-files",
-  title: "Tour 6: Pictures, sound and tables",
+  title: "Lesson 6: Pictures, sound and tables",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 6: Pictures, sound and tables
+= Lesson 6: Pictures, sound and tables
 
 Pictures, recordings and files live next to your notes.
 
@@ -37,4 +37,4 @@ Library, then Screenshots, holds #tylog.ref-note("shot-00000000005a0001")[a post
 *Share as PDF* in the menu at the top makes a PDF of any page.
 
 
-Next: #tylog.ref-note("tour-read")[Tour 7: Read and collect]
+Next: #tylog.ref-note("tour-read")[Lesson 7: Read and collect]

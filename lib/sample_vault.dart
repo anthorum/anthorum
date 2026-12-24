@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
 
-/// The name of the sample vault in the vault list. Opening the sample again
+/// The name of the sample vault in the vault list: people know it as the
+/// tutorial. Opening the sample again
 /// goes back to the vault with this name instead of making a second one.
-const sampleVaultName = 'Sample vault';
+const sampleVaultName = 'Tutorial';
 
 const _root = 'assets/sample_vault/';
 

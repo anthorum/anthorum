@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-write",
-  title: "Tour 1: Write and format",
+  title: "Lesson 1: Write and format",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 1: Write and format
+= Lesson 1: Write and format
 
 Tap a line to edit it. What you type is saved by itself.
 
@@ -57,4 +57,4 @@ Every page is a plain text file in the Typst language. You never need to know it
 - Make one word of it bold
 
 
-Next: #tylog.ref-note("tour-link")[Tour 2: Link pages]
+Next: #tylog.ref-note("tour-link")[Lesson 2: Link pages]

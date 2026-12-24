@@ -162,8 +162,8 @@
          {
           "t": "tile",
           "lead": "explore_outlined",
-          "title": "Open the sample vault",
-          "sub": "A tour with made-up notes; yours stay as they are"
+          "title": "Open the tutorial",
+          "sub": "Short lessons with made-up notes; yours stay as they are"
          }
         ]
        }

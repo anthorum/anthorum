@@ -10,7 +10,7 @@
 
 = The quiet work of soil
 
-_A made-up paper, written for this sample._
+_A made-up paper, written for this tutorial._
 
 == My thoughts
 

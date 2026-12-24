@@ -378,7 +378,7 @@ final List<Feature> features = [
   ),
   _feature(
     'vaults',
-    files: ['app_paths.dart'],
+    files: ['app_paths.dart', 'sample_vault.dart'],
     maps: ['vaults'],
     cli: 'init',
     noMcp: 'no agent needs it: the server runs in one vault',
