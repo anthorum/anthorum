@@ -47,6 +47,7 @@ their history is in the commit log and the GitHub release notes.
 - Extensions from the market offer their updates.
 - Feeds and board readings: one broken feed no longer stops the others, and a clock that was set back no longer silences a board.
 - Clearer words and fewer dead ends, found by the role tests. Pairing without a camera leads to the field for the code; "Signed out" on an OpenLabTwin page and "No AI server yet" lead to the place where you fix it. Error texts, health checks, loans and empty tables speak in plain words. Text in dialogs is no longer cut with large letters, small icons are easier to hit, and more fields and switches have a name for screen readers.
+- Today: a task you tick in the open Agenda sheet leaves the list at once. Before, it was saved as done but stayed there unticked until you closed the sheet.
 - A vault whose settings file is damaged, or that was copied without its hidden `.anthorum` folder, opens again with its notes. Before, a computer opened a new empty vault beside it, as if every note was gone. The damaged file is kept as `.anthorum/settings.damaged.json`.
 - One note with damaged characters no longer stops the index of the whole vault. The note stays in the list with its readable text, and its file is not changed.
 - A vault whose notes were converted to the new name (`anthorum rename-helper`) no longer asks about notes that Nextcloud got newer versions of under the old name: the edit is kept, under one name.

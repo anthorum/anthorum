@@ -54,7 +54,7 @@ class WorkSurface extends StatelessWidget {
 /// non-article kind lets them leak in.
 bool continueReadingEligible(NoteRef note) => note.kind == 'article';
 
-class TodayPage extends StatelessWidget {
+class TodayPage extends StatefulWidget {
   const TodayPage({
     super.key,
     this.events = const [],
@@ -100,6 +100,50 @@ class TodayPage extends StatelessWidget {
   final int referenceCount;
 
   @override
+  State<TodayPage> createState() => _TodayPageState();
+}
+
+class _TodayPageState extends State<TodayPage> {
+  List<CalendarItem> get events => widget.events;
+  DateTime? get shownDay => widget.shownDay;
+  ValueChanged<DateTime>? get onOpenDay => widget.onOpenDay;
+  List<TaskRef> get tasks => widget.tasks;
+  List<(NoteRef note, double progress)> get recent => widget.recent;
+  Widget get editor => widget.editor;
+  ValueChanged<String> get onOpenPath => widget.onOpenPath;
+  Future<void> Function(TaskRef task, String status) get onSetStatus =>
+      widget.onSetStatus;
+  Future<void> Function(TaskRef, String, String)? get onSetField =>
+      widget.onSetField;
+  ValueChanged<String>? get onReadPath => widget.onReadPath;
+  VoidCallback? get onAllTasks => widget.onAllTasks;
+  Map<String, NoteRef> get notes => widget.notes;
+  bool get typing => widget.typing;
+  Widget? get incomingView => widget.incomingView;
+  int get incomingCount => widget.incomingCount;
+  Widget? get referencesView => widget.referencesView;
+  int get referenceCount => widget.referenceCount;
+
+  /// What the open sheet draws, renewed by each build: the sheet is a route of
+  /// its own, so without [_changes] a ticked task stayed there unticked.
+  Map<TodaySection, WidgetBuilder> _sections = const {};
+  final _changes = ValueNotifier(0);
+
+  @override
+  void didUpdateWidget(TodayPage old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _changes.value++;
+    });
+  }
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final today = isoDay(shownDay ?? DateTime.now());
     final ordered = tasksInAgendaOrder(tasks, notes);
@@ -140,6 +184,113 @@ class TodayPage extends StatelessWidget {
         ? DateTime.tryParse(value)?.toLocal()
         : DateTime.tryParse('${date}T$value');
 
+    _sections = {
+      if (agendaCount > 0 || next != null)
+        TodaySection.agenda: (sheetContext) {
+          void openPath(String path) {
+            Navigator.of(sheetContext).pop();
+            onOpenPath(path);
+          }
+
+          Widget taskRow(TaskRef task) => TaskRow(
+            task: task,
+            onSetStatus: onSetStatus,
+            onSetField: onSetField,
+            onOpenPath: openPath,
+          );
+          final timed = [
+            for (final event in todayEvents)
+              if (at(event.date, event.start) case final start?)
+                AgendaEntry(
+                  start: start,
+                  end: at(event.date, event.end),
+                  title: event.title,
+                  detail: event.detail,
+                  onTap: () => openPath(event.notePath),
+                ),
+          ];
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (agendaCount == 0 && next != null)
+                ListTile(
+                  title: Text(
+                    'No classes · Next: ${compactHumanDate(nextDay!, now: nextDay)} ${nextStart == null ? '' : '${localTime(nextStart)} '}${next.title}',
+                  ),
+                  onTap: onOpenDay == null
+                      ? null
+                      : () {
+                          Navigator.of(sheetContext).pop();
+                          onOpenDay!(nextDay);
+                        },
+                ),
+              for (final event in todayEvents)
+                if (at(event.date, event.start) == null)
+                  ListTile(
+                    leading: const Icon(AppIcons.calendarEvent),
+                    title: Text(event.title),
+                    onTap: () => openPath(event.notePath),
+                  ),
+              if (timed.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+                  child: AgendaTimeline(
+                    entries: timed,
+                    showNow: today == isoDay(DateTime.now()),
+                  ),
+                ),
+              for (final task in agenda) taskRow(task),
+              if (overdue.isNotEmpty)
+                ExpansionTile(
+                  key: const PageStorageKey('today-overdue'),
+                  title: Text('Overdue · ${overdue.length}'),
+                  children: [for (final task in overdue) taskRow(task)],
+                ),
+              if (onAllTasks != null)
+                ListTile(
+                  title: const Text('All tasks →'),
+                  // Close the sheet first: the task list opened
+                  // under it (AU.3).
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    onAllTasks!();
+                  },
+                ),
+            ],
+          );
+        },
+      if (recent.isNotEmpty)
+        TodaySection.reading: (sheetContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (note, progress) in recent)
+              Card(
+                margin: const EdgeInsets.symmetric(
+                  horizontal: kSpace12,
+                  vertical: kSpace4,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: const Icon(AppIcons.read),
+                  title: Text(
+                    note.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: LinearProgressIndicator(value: progress),
+                  trailing: Text('${(progress * 100).round()}%'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    (onReadPath ?? onOpenPath)(note.path);
+                  },
+                ),
+              ),
+          ],
+        ),
+      if (incomingCount > 0) TodaySection.incoming: (_) => incomingView!,
+      if (referenceCount > 0) TodaySection.refs: (_) => referencesView!,
+    };
+
     return Column(
       children: [
         Expanded(key: const ValueKey('today-editor'), child: editor),
@@ -156,118 +307,8 @@ class TodayPage extends StatelessWidget {
               context,
               day: shownDay,
               initial: section,
-              sections: {
-                if (agendaCount > 0 || next != null)
-                  TodaySection.agenda: (sheetContext) {
-                    void openPath(String path) {
-                      Navigator.of(sheetContext).pop();
-                      onOpenPath(path);
-                    }
-
-                    Widget taskRow(TaskRef task) => TaskRow(
-                      task: task,
-                      onSetStatus: onSetStatus,
-                      onSetField: onSetField,
-                      onOpenPath: openPath,
-                    );
-                    final timed = [
-                      for (final event in todayEvents)
-                        if (at(event.date, event.start) case final start?)
-                          AgendaEntry(
-                            start: start,
-                            end: at(event.date, event.end),
-                            title: event.title,
-                            detail: event.detail,
-                            onTap: () => openPath(event.notePath),
-                          ),
-                    ];
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (agendaCount == 0 && next != null)
-                          ListTile(
-                            title: Text(
-                              'No classes · Next: ${compactHumanDate(nextDay!, now: nextDay)} ${nextStart == null ? '' : '${localTime(nextStart)} '}${next.title}',
-                            ),
-                            onTap: onOpenDay == null
-                                ? null
-                                : () {
-                                    Navigator.of(sheetContext).pop();
-                                    onOpenDay!(nextDay);
-                                  },
-                          ),
-                        for (final event in todayEvents)
-                          if (at(event.date, event.start) == null)
-                            ListTile(
-                              leading: const Icon(AppIcons.calendarEvent),
-                              title: Text(event.title),
-                              onTap: () => openPath(event.notePath),
-                            ),
-                        if (timed.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: kSpace8,
-                            ),
-                            child: AgendaTimeline(
-                              entries: timed,
-                              showNow: today == isoDay(DateTime.now()),
-                            ),
-                          ),
-                        for (final task in agenda) taskRow(task),
-                        if (overdue.isNotEmpty)
-                          ExpansionTile(
-                            key: const PageStorageKey('today-overdue'),
-                            title: Text('Overdue · ${overdue.length}'),
-                            children: [
-                              for (final task in overdue) taskRow(task),
-                            ],
-                          ),
-                        if (onAllTasks != null)
-                          ListTile(
-                            title: const Text('All tasks →'),
-                            // Close the sheet first: the task list opened
-                            // under it (AU.3).
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              onAllTasks!();
-                            },
-                          ),
-                      ],
-                    );
-                  },
-                if (recent.isNotEmpty)
-                  TodaySection.reading: (sheetContext) => Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final (note, progress) in recent)
-                        Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: kSpace12,
-                            vertical: kSpace4,
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: ListTile(
-                            leading: const Icon(AppIcons.read),
-                            title: Text(
-                              note.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: LinearProgressIndicator(value: progress),
-                            trailing: Text('${(progress * 100).round()}%'),
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              (onReadPath ?? onOpenPath)(note.path);
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                if (incomingCount > 0)
-                  TodaySection.incoming: (_) => incomingView!,
-                if (referenceCount > 0)
-                  TodaySection.refs: (_) => referencesView!,
-              },
+              changes: _changes,
+              sections: () => _sections,
             ),
           ),
       ],
