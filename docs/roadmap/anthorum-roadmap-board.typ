@@ -162,6 +162,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.27",
+  text: "One table for people in the Library",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.28",
+  text: "Who can help whom",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
