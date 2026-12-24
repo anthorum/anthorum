@@ -60,8 +60,9 @@ Besides the required `schema`, `id`, `name`, `version`, `files`:
 - **Publish:** attach the pack to a GitHub Release; users install it from
   the release, and updates come from newer releases
   ([../extension-packs.md](../extension-packs.md) > Update channel). To be
-  listed in Settings > Extensions > Browse, add one `pack` entry to
-  `registry/index.json` with a pull request (Registry and Browse). Put a
+  listed in Settings > Extensions > Browse, add one entry to `index.json` in
+  the [market](https://github.com/berlogabob/anthorum-market) with a pull
+  request; its README has the steps. Put a
   README with one screenshot in the pack's repository.
 - **Test:** on a fixture vault, install, upgrade, then uninstall, and check
   that files you edited by hand are kept (`packages/anthorum_core/test/module_pack_test.dart`

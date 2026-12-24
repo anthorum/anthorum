@@ -157,9 +157,16 @@ trust.
 
 Settings > Extensions > Browse lists what can be installed, by category, with
 a search field; a tap opens a detail page (what it adds, what it may touch,
-Install or Remove). The list is `registry/index.json` in this repository: the
-app ships a copy and reads the live file from the `main` branch through the
-GitHub contents API when Browse opens, so it works offline too. Schema 1:
+Install or Remove). It joins two lists of the same schema:
+
+- `registry/index.json` in this repository ships with the app: the built-in
+  extensions, which update with the app.
+- `index.json` in [anthorum-market](https://github.com/berlogabob/anthorum-market)
+  is read through the GitHub contents API when Browse opens: packs and vaults.
+  Offline, Browse shows the built-in extensions only. The market can't replace
+  or add a built-in extension.
+
+"Start here" comes first; Lab, News and Developer come last. Schema 1:
 
 ```json
 {
@@ -179,20 +186,22 @@ GitHub contents API when Browse opens, so it works offline too. Schema 1:
 ```
 
 `builtin` entries name a first-party extension; Install switches it on.
-`pack` entries name a GitHub `owner/repo` whose latest release has the
+`pack` entries name a GitHub `owner/repo` whose release has the
 `.tylogpack`; Install downloads it and runs the usual install (start date,
 `requires`). An entry with an unknown `kind`, a bad `id` or `repo`, or a
 built-in id this app does not know is skipped, so one broken entry never
-empties Browse. To list a pack, open a pull request that adds one entry.
+empties Browse. To list a pack, open a pull request in the market repository;
+its README has the steps, and a check compares the entry with the pack.
 
 A `pack` entry may also give `tag` (the release to take instead of the latest),
 `version` and `sha256` (lowercase hex of the `.tylogpack`). A `vault` entry
 names a vault pack and must give `repo`, `tag`, `version` and `sha256`. A
 download whose checksum, id or kind differs from its entry is refused.
 
-The market is a second list of the same schema, `index.json` in
-`berlogabob/anthorum-market`. The core can merge it after the shipped list: it
-adds only ids that are free and never a `builtin`. The app does not read it yet.
+A vault opens as a vault of its own in app storage, named after the pack and
+its version ("Tutorial 0.49.0"). A newer version is therefore a fresh copy, and
+the one before stays as it is. A pack or vault whose `requires.app` is above the
+running app is refused with a line that says so.
 
 ## Mounts
 

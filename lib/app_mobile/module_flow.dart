@@ -194,15 +194,28 @@ extension _ModuleFlow on _HomeScreenState {
     }
   }
 
-  /// Extensions > Browse: a registry pack from `owner/repo`'s latest
-  /// release, through the same start-date and install steps.
-  Future<void> _installGitHubPack(String repo) async {
+  /// Extensions > Browse: a listed pack goes through the start-date and
+  /// install steps, a listed vault opens as a vault of its own.
+  Future<void> _installRegistryPack(RegistryEntry entry) async {
     try {
-      final pack = await downloadGitHubModule(
+      if (mounted) showSnack(context, 'Downloading ${entry.name}');
+      final pack = await downloadRegistryPack(
         await workspace.githubClient(),
-        repo,
+        entry,
       );
-      await _installModulePack(pack, github: repo);
+      if (!appSatisfies(pack.requiresApp, await appVersion())) {
+        throw FormatException(
+          '${entry.name} needs Anthorum ${pack.requiresApp}. '
+          'Update the app first.',
+        );
+      }
+      if (pack.isVault) {
+        await _openPackVault(pack);
+      } else {
+        await _installModulePack(pack, github: entry.repo);
+      }
+    } on FormatException catch (error) {
+      if (mounted) showSnack(context, error.message);
     } catch (error) {
       if (mounted) showSnack(context, 'Module operation failed: $error');
     }

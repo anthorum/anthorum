@@ -445,25 +445,40 @@ extension _VaultLifecycle on _HomeScreenState {
 
   /// Opens the sample vault: the one made earlier, or a new one dated around
   /// today. It lives in app storage, apart from the person's own notes.
-  Future<void> _openSampleVault() async {
+  Future<void> _openSampleVault() =>
+      _openMadeVault(sampleVaultName, loadSampleVault);
+
+  /// Extensions > Browse: a vault from the market. A newer version has another
+  /// name, so it is a fresh copy and the one before stays as it is.
+  Future<void> _openPackVault(ModulePack pack) => _openMadeVault(
+    '${pack.name} ${pack.version}',
+    () async => pack.vaultFiles,
+  );
+
+  /// Opens the vault called [name] in app storage, made from [load] the first
+  /// time.
+  Future<void> _openMadeVault(
+    String name,
+    Future<Map<String, List<int>>> Function() load,
+  ) async {
     final registry = vaultRegistry;
     if (registry == null) return;
     if (dirty && !await _save(syncAfter: false)) return;
     final made = registry.entries
-        .where((e) => e.storageKind == 'app-local' && e.name == sampleVaultName)
+        .where((e) => e.storageKind == 'app-local' && e.name == name)
         .firstOrNull;
     VaultEntry? entry = made;
     try {
       if (entry == null) {
-        final files = await loadSampleVault();
-        entry = await registry.createAppLocal(sampleVaultName);
+        final files = await load();
+        entry = await registry.createAppLocal(name);
         await writeSampleVault(entry.storage, files, today: DateTime.now());
       }
     } catch (error) {
-      // Half a sample is no use: take it away, so the next tap starts anew.
+      // Half a vault is no use: take it away, so the next tap starts anew.
       if (made == null && entry != null) await registry.delete(entry);
       if (mounted) {
-        _rebuild(() => status = 'Could not make the sample vault: $error');
+        _rebuild(() => status = 'Could not make the vault $name: $error');
       }
       return;
     }

@@ -76,6 +76,7 @@ void main() {
         'notes/a.typ',
         '_system/databases/a/b.json',
         '_system/templates/t.typ',
+        '_system/bibliography.yml',
         '_system/favorites.json',
         '_system/saved-searches.json',
         '_system/settings/extensions.json',
@@ -92,8 +93,31 @@ void main() {
       expect(zip.sublist(10, 14), [0, 0, 0x21, 0]);
     });
 
+    test('the app\'s own sample folder makes a pack the market can list', () {
+      final root = Directory('../../assets/sample_vault');
+      final files = {
+        for (final f in root.listSync(recursive: true).whereType<File>())
+          f.path.substring(root.path.length + 1).replaceAll(r'\\', '/'): f
+              .readAsBytesSync(),
+      };
+      final bytes = buildVaultPack(
+        id: 'anthorum-tutorial',
+        name: 'Tutorial',
+        version: '1.0.0',
+        files: files,
+      );
+      final pack = ModulePack.parse({
+        for (final f in ZipDecoder().decodeBytes(bytes))
+          if (f.isFile) f.name: f.content,
+      });
+      expect(pack.vaultFiles.keys.toSet(), files.keys.toSet());
+      expect(files, isNotEmpty);
+    });
+
     test('refuses other _system and _index paths and unsafe ones', () {
       for (final path in [
+        '.git/config',
+        'notes/.hidden/a.typ',
         '_system/settings/ai.json',
         '_system/settings/mounts.json',
         '_system/settings/sync.json',

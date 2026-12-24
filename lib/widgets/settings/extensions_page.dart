@@ -8,6 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         ShortCommand,
         Mount,
         MountSource,
+        RegistryEntry,
         InstalledModule,
         listInstalledModules,
         newsPublishMode,
@@ -52,7 +53,7 @@ class ExtensionsPage extends StatefulWidget {
   final Future<void> Function(InstalledModule)? onUpdateModule;
 
   /// Installs a registry pack from `owner/repo` (Browse, CX.7).
-  final Future<void> Function(String repo)? onInstallPack;
+  final Future<void> Function(RegistryEntry entry)? onInstallPack;
 
   /// The GitHub account row; tests pass one that needs no keychain or `gh`.
   final Widget Function(VoidCallback onChanged)? githubSignIn;

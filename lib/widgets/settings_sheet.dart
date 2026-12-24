@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:anthorum_core/storage.dart';
-import 'package:anthorum_core/anthorum_core.dart' show InstalledModule;
+import 'package:anthorum_core/anthorum_core.dart' show InstalledModule, RegistryEntry;
 
 import 'package:material_ui/material_ui.dart';
 import '../battery_mode.dart';
@@ -133,7 +133,7 @@ class SettingsSheet extends StatefulWidget {
   final Future<void> Function(InstalledModule)? onUpdateModule;
 
   /// Installs a registry pack from `owner/repo` (Extensions > Browse).
-  final Future<void> Function(String repo)? onInstallPack;
+  final Future<void> Function(RegistryEntry entry)? onInstallPack;
 
   final VoidCallback? onProblems;
 
