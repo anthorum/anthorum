@@ -607,6 +607,8 @@ class _GanttViewState extends State<GanttView> {
                           ? 'Every task with a due date is on time.'
                           : widget.chips.isNotEmpty
                           ? 'Remove a filter to see more tasks.'
+                          : undated.isEmpty
+                          ? 'Give a task a start or due date to see it here.'
                           : 'Give a task a start or due date, or drag one '
                                 'from the tray below onto a day.',
                     )

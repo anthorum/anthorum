@@ -138,7 +138,9 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
       labelText: label,
       hintText: hint,
       helperText: helper,
+      helperMaxLines: 3,
       errorText: errorText,
+      errorMaxLines: 5,
     ),
   );
 
