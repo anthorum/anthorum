@@ -23,6 +23,46 @@
       "permissions": ["Reads and writes notes in this vault"]
     },
     {
+      "id": "flashcards",
+      "kind": "builtin",
+      "name": "Flashcards",
+      "category": "Learning",
+      "author": "Anthorum",
+      "summary": "Learn words and facts, spaced over days",
+      "adds": ["Flashcards in More: today's cards from pages with the tag flashcards"],
+      "permissions": ["Reads pages with the tag flashcards", "Writes your answers into this vault"]
+    },
+    {
+      "id": "web",
+      "kind": "builtin",
+      "name": "Save from the web",
+      "category": "Writing",
+      "author": "Anthorum",
+      "summary": "Keep the whole text of a web page",
+      "adds": ["Save as article keeps the page's text and pictures at once", "A browser button for Chrome, Edge, Brave and Firefox", "Saved pages in Incoming"],
+      "permissions": ["Fetches the pages you share", "On a computer, takes pages from your browser's Anthorum button"]
+    },
+    {
+      "id": "books",
+      "kind": "builtin",
+      "name": "Books and PDFs",
+      "category": "Reading",
+      "author": "Anthorum",
+      "summary": "Turn e-books and PDFs into pages",
+      "adds": ["Import book or PDF in Library > New: EPUB, FB2, MOBI, AZW3 and PDF", "A page per chapter, listed on the book's page", "Convert in the PDF reader; the PDF stays as it is"],
+      "permissions": ["Reads the file you choose", "Writes notes and pictures in this vault"]
+    },
+    {
+      "id": "highlights",
+      "kind": "builtin",
+      "name": "Book highlights",
+      "category": "Reading",
+      "author": "Anthorum",
+      "summary": "Marked passages from Kindle and others",
+      "adds": ["Import highlights on this extension's page in Settings", "A page per book in Notes, with its passages and your notes"],
+      "permissions": ["Reads the file you choose", "Writes notes in this vault"]
+    },
+    {
       "id": "ai",
       "kind": "builtin",
       "name": "AI helpers",

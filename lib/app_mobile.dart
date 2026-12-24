@@ -14,6 +14,7 @@ import 'widgets/group_sheet.dart';
 import 'group_spaces.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
+import 'widgets/flashcards_screen.dart';
 import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/helper_name.dart';
@@ -121,6 +122,8 @@ import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
 import 'widgets/ai_setup_share_sheet.dart';
 import 'article_jobs.dart';
+import 'web_article.dart';
+import 'web_clip_server.dart';
 import 'bibliography.dart';
 import 'thesis/paper_pages.dart';
 import 'thesis/project_bibliography.dart';
@@ -156,6 +159,9 @@ import 'olt/olt_cache.dart';
 import 'connectors/olt_connector.dart';
 import 'widgets/external_entity_page.dart';
 import 'mobile_share_intake.dart';
+import 'live/live_setting.dart';
+import 'live/live_session.dart';
+import 'live/live_text.dart';
 import 'models.dart';
 import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
@@ -174,6 +180,7 @@ import 'package:anthorum_core/validation.dart';
 import 'platform_file_actions.dart';
 import 'processing_jobs.dart';
 import 'widgets/processing_screen.dart';
+import 'pdf/pdf_convert.dart';
 import 'pdf/pdf_reader_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
@@ -199,6 +206,18 @@ import 'widgets/repo_map_view.dart';
 import 'repo_map_follow.dart';
 import 'github/github_client.dart' show GitHubClient;
 import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
+import 'package:anthorum_core/book_import.dart'
+    show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
+import 'package:pdfrx/pdfrx.dart' show PdfDocument;
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        HighlightedBook,
+        addHighlights,
+        bookPage,
+        highlightsSeenPath,
+        parseHighlights,
+        readHighlightsSeen,
+        writeHighlightsSeen;
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
@@ -380,6 +399,8 @@ part 'app_mobile/enrich_flow.dart';
 part 'app_mobile/incoming_flow.dart';
 part 'app_mobile/article_links_flow.dart';
 part 'app_mobile/audio_flow.dart';
+part 'app_mobile/book_import_flow.dart';
+part 'app_mobile/highlights_flow.dart';
 part 'app_mobile/markdown_import_flow.dart';
 part 'app_mobile/module_flow.dart';
 part 'app_mobile/vault_import_flow.dart';
@@ -400,6 +421,7 @@ part 'app_mobile/shares_flow.dart';
 part 'app_mobile/group_flow.dart';
 part 'app_mobile/review_flow.dart';
 part 'app_mobile/due_offer_flow.dart';
+part 'app_mobile/web_save_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
@@ -685,6 +707,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final AnthorumEditingController richController;
   late final WorkspaceController workspace;
   P2pService? _p2p;
+  bool _inFront = true;
 
   /// P2P services of the closed vaults that have paired devices, by vault id.
   final _p2pClosed = <String, P2pService>{};
@@ -1196,6 +1219,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _loggingArticles = false;
   (Vault?, String, int)? _articlesLoggedAt;
   List<ArticleJob> _articleJobs = const [];
+
+  /// Save from the web: the browser button's server, and when each queued
+  /// page was last tried.
+  Future<WebClipServer?>? _webClipServer;
+  final _pageTries = <String, DateTime>{};
+  bool _savingPages = false;
   final _processingJobs = ProcessingJobs();
   int _articleJobsGeneration = 0;
   (Vault?, bool, int)? _jobsRevision;
@@ -1216,6 +1245,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final previousJobs = _articleJobs;
         setState(() => _articleJobs = jobs);
         unawaited(_relinkFinishedArticles(currentVault, previousJobs, jobs));
+        unawaited(_saveQueuedPages(currentVault, jobs));
       }
     } catch (error) {
       if (mounted) showSnack(context, 'Could not read article jobs: $error');
@@ -1363,9 +1393,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         if (!mounted || !identical(vault, targetVault)) continue;
         if (choice == 'article' && article != null) {
-          await article.enqueue(targetVault.storage);
+          await article.enqueue(targetVault.storage, device: _webSaver);
           _processingJobWritten(targetVault, article.path);
-          if (mounted) _showProcessingQueued();
+          if (mounted) _showPageQueued();
         } else if (choice == 'audio' && path != null) {
           await _saveSharedAudio(
             File(path),
@@ -1566,8 +1596,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       isComposing: () => richController.isComposing,
       databaseForVault: _databaseForVault,
     )..addListener(_workspaceChanged);
+    workspace
+      ..flushEditor = _flushForLive
+      ..onLiveChange = _showLiveChange;
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
+    workspace.enabledExtensions.addListener(_updateWebClipServer);
     kindRegistry.addListener(_kindRegistryChanged);
     labResultsNotifier.addListener(_kindRegistryChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -1632,6 +1666,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _plainHistoryRevision.dispose();
     _shareChannel.setMethodCallHandler(null);
     unawaited(_openRequests?.cancel());
+    unawaited(_webClipServer?.then((server) => server?.close()));
+    workspace.enabledExtensions.removeListener(_updateWebClipServer);
     _previewDebounceTimer?.cancel();
     _dueOfferTimer?.cancel();
     _batteryMode
@@ -2800,6 +2836,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _batteryMode?.pause();
       unawaited(workspace.flushSearch());
       _keepUnsaved();
+      _inFront = false;
+      _followLivePeers();
       // Android may kill the app inside the 400 ms autosave debounce; flush
       // pending edits now so backgrounding never loses keystrokes.
       unawaited(
@@ -2825,6 +2863,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.resumed) {
       _batteryMode?.start();
+      _inFront = true;
+      _followLivePeers();
       workspace.pushPendingInBackground();
       // The background sync or another app may have written the open page
       // while this one was out of view: typing on in the old text would
@@ -3513,6 +3553,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               // Two taps to the tree from anywhere (persona F-004).
               if (vault != null && workspace.shows(Surface.moreFamilyTree))
                 tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
+              if (vault != null && workspace.shows(Surface.moreFlashcards))
+                tile(
+                  _ShellAction.flashcards,
+                  AppIcons.flashcards,
+                  'Flashcards',
+                ),
               // Problems live in Settings > Maintenance (persona audit F-020:
               // one place, fewer More entries).
               const Divider(height: kSpace16),
@@ -3717,6 +3763,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _showVaults();
       case _ShellAction.familyTree:
         await _openFamilyTree();
+      case _ShellAction.flashcards:
+        final v = vault;
+        if (v == null) return;
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FlashcardsScreen(
+              storage: v.storage,
+              notes: index?.notes ?? const [],
+              device: vaultRegistry?.deviceId ?? 'unknown',
+              onOpenPage: (path) {
+                Navigator.pop(context);
+                unawaited(_openPath(path));
+              },
+            ),
+          ),
+        );
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -4507,6 +4570,7 @@ bool canDeletePage(String path) =>
 
 enum _ShellAction {
   familyTree,
+  flashcards,
   digitisation,
   newsDesk,
   channels,

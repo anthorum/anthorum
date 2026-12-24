@@ -366,6 +366,7 @@ class LibraryView extends StatelessWidget {
     required this.onCreateNote,
     required this.onCreateEntity,
     this.onCreateDocument,
+    this.onImportBook,
     required this.onImportMarkdownArticles,
     required this.onReadPath,
     required this.onDeleteArticle,
@@ -439,6 +440,9 @@ class LibraryView extends StatelessWidget {
 
   /// Null hides New document (it comes with the Research extension).
   final VoidCallback? onCreateDocument;
+
+  /// Null hides Import book or PDF (it comes with its extension).
+  final VoidCallback? onImportBook;
   final Future<void> Function() onImportMarkdownArticles;
   final ValueChanged<String> onReadPath;
   final Future<void> Function(NoteRef note) onDeleteArticle;
@@ -484,6 +488,8 @@ class LibraryView extends StatelessWidget {
       ListAction('New person or place', Icons.person_add_alt, onCreateEntity),
       if (onCreateDocument case final create?)
         ListAction('New document', Icons.description_outlined, create),
+      if (onImportBook case final import?)
+        ListAction(Surface.createBook.label, AppIcons.books, import),
     ],
     1 => [
       if (onSaveLink case final save?)

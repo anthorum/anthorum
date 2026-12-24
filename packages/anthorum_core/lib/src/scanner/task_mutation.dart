@@ -217,6 +217,37 @@ String completeTaskOccurrence(String source, String id, String timestamp) {
   return source.replaceRange(call.start, call.end, replacement);
 }
 
+/// The `completed` entries of a task call, as written.
+List<String> taskCompleted(String callSource) {
+  final field = _locateTopLevelField(callSource, 'completed');
+  if (field == null) return const [];
+  return [
+    for (final match in _quoted.allMatches(
+      callSource.substring(field.valueStart, field.valueEnd),
+    ))
+      match.group(1)!,
+  ];
+}
+
+/// Replaces the `completed` entries of a task.
+String setTaskCompleted(String source, String id, List<String> entries) {
+  final call = _locateTaskCall(source, id);
+  final field = _locateTopLevelField(call.source, 'completed');
+  if (field == null && entries.isEmpty) return source;
+  final value = entries.isEmpty
+      ? '()'
+      : '(${entries.map((e) => '${typstString(e)},').join(' ')})';
+  final replacement = field == null
+      ? _appendCallField(
+          call.source,
+          'completed',
+          value,
+          allowed: writableTaskFields,
+        )
+      : call.source.replaceRange(field.valueStart, field.valueEnd, value);
+  return source.replaceRange(call.start, call.end, replacement);
+}
+
 /// Field names Anthorum may write into a `#tylog.task(...)` call.
 ///
 /// Bound to `typst/tylog/lib.typ` by `package_contract_test.dart`: every name

@@ -19,6 +19,10 @@ import 'package:anthorum_core/anthorum_core.dart'
         VaultStorage,
         boardLinkLine,
         boardPath,
+        Habit,
+        habitOf,
+        habitsFence,
+        toggleHabitDay,
         linkBoardUnderFence,
         isMermaidChart,
         mermaidFences,
@@ -31,6 +35,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';
+import 'live/live_text.dart' show movedValue;
 import 'table/to_table_sheet.dart';
 import 'processing_jobs.dart';
 import 'widgets/failed_article_row.dart';
@@ -39,6 +44,7 @@ import 'widgets/app_icons.dart';
 import 'widgets/constants.dart';
 import 'widgets/date_format.dart';
 import 'widgets/fold_store.dart';
+import 'widgets/habit_chart.dart';
 import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;
 import 'editor_autocomplete.dart';
 import 'rich_editor/divider_spec.dart';

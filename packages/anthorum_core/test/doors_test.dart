@@ -50,6 +50,13 @@ final List<Feature> features = [
     mcp: 'search',
   ),
   _feature(
+    'flashcards',
+    files: ['flashcards.dart'],
+    maps: ['flashcards'],
+    noCli: 'a person answers on the screen; cards are lines of a page',
+    noMcp: 'a person answers on the screen; cards are lines of a page',
+  ),
+  _feature(
     'lists, saved views and pictures',
     files: [
       'pictures.dart',
@@ -89,7 +96,8 @@ final List<Feature> features = [
   ),
   _feature(
     'task changes',
-    files: ['scanner/task_mutation.dart'],
+    // A habit is a repeating task; marking it done is its tick for today.
+    files: ['habits.dart', 'scanner/task_mutation.dart'],
     cli: 'task',
     mcp: 'update_task',
   ),
@@ -385,6 +393,35 @@ final List<Feature> features = [
     'loans',
     files: ['loan.dart', 'loan_accept.dart', 'loan_due.dart'],
     cli: 'loans',
+    noMcp: _missing,
+  ),
+  _feature(
+    'book import',
+    files: [
+      'books/book_pages.dart',
+      'books/book_source.dart',
+      'books/epub.dart',
+      'books/fb2.dart',
+      'books/markup.dart',
+      'books/mobi.dart',
+      'books/pdf_reflow.dart',
+      'books/read_book.dart',
+    ],
+    maps: ['extensions'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'book highlights',
+    files: ['highlights_import.dart'],
+    maps: ['extensions'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'calendar file',
+    files: ['calendar_export.dart'],
+    noCli: _missing,
     noMcp: _missing,
   ),
   _feature(

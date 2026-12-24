@@ -1,0 +1,5 @@
+AnthorumLog	KEYWORD1
+add	KEYWORD2
+send	KEYWORD2
+lastStatus	KEYWORD2
+setTimeout	KEYWORD2

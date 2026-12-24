@@ -141,6 +141,9 @@ extension _SettingsFlow on _HomeScreenState {
                   storage: vault?.storage,
                   calendarSettings: workspace.calendarSettings,
                   onConfigureCalendars: workspace.configureCalendars,
+                  onExportCalendar: vault == null || index == null
+                      ? null
+                      : _exportCalendar,
                   vaultPath: vaultPath,
                   cloud: cloud,
                   syncing: syncing,
@@ -317,6 +320,14 @@ extension _SettingsFlow on _HomeScreenState {
                     _closeSettings(context);
                     await _installRegistryPack(entry);
                   },
+                  onImportBook: () async {
+                    _closeSettings(context);
+                    await _importBook();
+                  },
+                  onImportHighlights: () async {
+                    _closeSettings(context);
+                    await _importHighlights();
+                  },
                   // Sheets open over Settings, so Back returns there instead
                   // of dropping the whole Settings stack (AU.3).
                   onInstallModule: () async {
@@ -456,6 +467,7 @@ extension _SettingsFlow on _HomeScreenState {
     String path, {
     Passage? initialPassage,
     bool asPaper = true,
+    bool createPaper = false,
   }) async {
     final v = vault;
     if (v == null || !isSafeVaultPath(path)) return;
@@ -490,25 +502,30 @@ extension _SettingsFlow on _HomeScreenState {
         );
         NoteRef? paper;
         if (paperPages.isEmpty) {
-          final create = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Create a paper page for this PDF?'),
-              content: Text(
-                path.split('/').last.replaceFirst(RegExp(r'\.[^.]*$'), ''),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Just read'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Create'),
-                ),
-              ],
-            ),
-          );
+          final create = createPaper
+              ? true
+              : await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Create a paper page for this PDF?'),
+                    content: Text(
+                      path
+                          .split('/')
+                          .last
+                          .replaceFirst(RegExp(r'\.[^.]*$'), ''),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Just read'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Create'),
+                      ),
+                    ],
+                  ),
+                );
           if (!mounted || create == null || vault != v) return;
           if (!create) return await readOnly();
           final title = path
@@ -616,6 +633,27 @@ extension _SettingsFlow on _HomeScreenState {
               (source) => setPassageComment(source, id, comment),
             ),
             onNewNoteFromPassage: (passage) => createNoteFromPassage(passage),
+            // Pages of this PDF are listed on the paper page already.
+            onConvert:
+                !_bookImportOn ||
+                    paperSource.contains(typstString('${selectedPaper.id}-001'))
+                ? null
+                : (document) => _convertPdf(
+                    selectedPaper,
+                    document,
+                    closeReader: () {
+                      if (readerRoute.isActive) {
+                        Navigator.of(context).removeRoute(readerRoute);
+                      }
+                    },
+                  ),
+            convertDeclined: selectedPaper.properties['convert'] == 'no',
+            onDeclineConvert: () => unawaited(
+              workspace.mutateNote(
+                selectedPaper.path,
+                (source) => replaceNoteProperty(source, 'convert', 'no'),
+              ),
+            ),
           ),
         );
         await Navigator.of(context).push<void>(readerRoute);

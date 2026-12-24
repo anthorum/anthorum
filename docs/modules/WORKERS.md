@@ -6,8 +6,47 @@ runs a worker's code, and a worker never edits the user's notes. This keeps
 extensions to data plus a built-in switch: the logic lives in the worker,
 the vault stays plain files.
 
-Worked example: the News desk and the Amadora news bot,
-[workers/news-desk.md](workers/news-desk.md).
+Worked examples: [workers/news-desk.md](workers/news-desk.md) (the Amadora
+news bot, records in the main vault), [workers/feeds.md](workers/feeds.md)
+(RSS and Atom, a vault of its own) and [workers/readings.md](workers/readings.md)
+(readings from small boards, a vault of its own with no queue).
+
+## Where the records live
+
+| | A vault of its own | The main vault |
+|---|---|---|
+| Pick it when | The worker collects things: feeds, sensor readings, an archive. The default for a new worker | The records belong among the user's own pages, and every device must be able to decide |
+| The app | Connects it read-only: Settings > Extensions > News desk > Add bot vault (computers only today) | Shows the records like any note |
+| The worker writes | Files in its own folder | MCP `upsert_record` |
+| Decisions | `outbox/decisions.jsonl` in that folder | `_system/outbox/<owner>/`, one file each |
+| Example | Feeds | News desk |
+
+The rules below are for both, except where they name a path.
+
+### A vault of its own
+
+```
+bot-vault.json            {"schema": 1, "bot": "<owner>"}: what makes the folder connectable
+items/item-<id>.typ       waits for the user: listed in Incoming, Accept or Reject
+<any other folder>/*.typ  read-only records: search, Library, tables, graph
+outbox/decisions.jsonl    written by the app only, one line per decision
+.anthorum/                the worker's private state; sync leaves it alone
+```
+
+- **`items/` is a queue, not a store.** Every file in it stands in Incoming on
+  the Journal, every day, until the worker takes it away. Keep it short, and
+  put what needs no decision (a reading, an old item) in another folder.
+- `<id>` has only letters, digits, `-` and `_`, and never changes for the same thing.
+- A record imports `/_system/tylog.typ`, the helper every vault has. The
+  worker ships no helper of its own.
+- A decision line is `{"schema": 1, "id", "item_id", "at", "action"}` with
+  `action` `accepted`, `rejected` or `dismissed`. Skip a line without its line
+  break: it is still being written. The first decision on an item wins.
+- The worker is the only writer of everything but the outbox, so copy the
+  folder one way and the outbox the other way when it runs on another machine.
+- **Handing something over:** a worker may add a new page to the user's
+  vault for an accepted item. It creates the file once, without `owner`, under
+  a name that is free, and never opens it again: the page is the user's.
 
 ## The rules
 
@@ -37,7 +76,7 @@ Worked example: the News desk and the Amadora news bot,
 
 - Pick a stable owner name and the record kinds you own; add the kinds to an
   ontology (`ontology.json` in a pack, see [PACK-SPEC.md](PACK-SPEC.md)).
-- Write the contract as one page next to `workers/news-desk.md`: records
+- Write the contract as one page in `workers/`: records
   (who writes each field), outbox actions, schedule.
 - If Anthorum needs screens for your records, that is a built-in extension:
   propose it in an issue first. Most workers need none, because records show

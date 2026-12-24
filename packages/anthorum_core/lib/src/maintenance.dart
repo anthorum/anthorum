@@ -622,7 +622,9 @@ class VaultMaintenance {
       if (soonest == null || wait < soonest) soonest = wait;
     }
     if (soonest == null) return;
-    _saveTimer = Timer(soonest, () async {
+    // Timer drops the part of a millisecond and would fire just before the
+    // time: nothing saved, then overdue, so a full turn of waiting.
+    _saveTimer = Timer(soonest + const Duration(milliseconds: 1), () async {
       try {
         if (!_indexSaveAt().isAfter(DateTime.now())) {
           await _saveIndex(now: true);

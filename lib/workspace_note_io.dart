@@ -386,7 +386,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
     final known = _knownOnDisk[path];
     if (known == null || !await opened.storage.exists(path)) return false;
     final disk = await opened.storage.readText(path);
-    if (disk == value || known.contains(disk) || disk.trim().isEmpty) {
+    if (disk == value ||
+        known.contains(disk) ||
+        disk.trim().isEmpty ||
+        _liveOwns(path, disk)) {
       return false;
     }
     if (!identical(vault, opened)) throw StateError('Vault changed');

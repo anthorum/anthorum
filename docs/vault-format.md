@@ -247,6 +247,30 @@ attached in the text is used. The app stores a person's pictures as
 `assets/people/<hash>.<ext>`. A share or class pack takes the pictures of its
 pages and tasks along.
 
+### Habits
+
+A habit is a task with a `recurrence`. Each time it is done, its time is added
+to `completed`; nothing else is stored. An empty `habits` block draws every
+repeating task of the same note as a year of days, in the editor, in Preview
+and in the PDF:
+
+````typst
+#anthorum.task(
+  id: "read",
+  text: "Read ten pages",
+  recurrence: "RRULE:FREQ=DAILY",
+  completed: ("2026-12-22T20:10:00.000Z", "2026-12-23"),
+)
+
+```habits
+```
+````
+
+An entry of `completed` is a date-time (its day is taken in the reader's time
+zone) or a bare date. In the editor the box beside a habit ticks today, and a
+tap on the year picks another day of the last year. Cancelled tasks are left
+out. Other readers show the block as an empty code block.
+
 ## Issue lines
 
 Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,
@@ -280,6 +304,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/tag-synonyms.json` | Shared tag normalization data. |
 | `_system/revisions/<envelope-id>.json` | Immutable entity revision envelope files. |
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
+| `_system/flashcards/<device>.jsonl` | Append-only flashcard answers, one file per device ([Flashcards](#flashcards)). |
 | `_system/enrich/by-folder/<note folder>/mentions.json` | Derived mention and keyword suggestions, one file per note folder (note file name -> record). The old `_system/enrich/mentions/<note-path-without-.typ>.json` files are still read and are moved into these bundles. |
 | `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. |
 | `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. A computer with the Developer extension on and GitHub signed in updates an existing map when the default branch moves, checking at most every 6 hours; it never makes the first one. |
@@ -396,6 +421,30 @@ links should point to now, or `""` when the page is gone, and `context` says why
 (`merge`, `rename`, `delete`, or `dedupe-split:<path>` when a duplicate id was
 split and the old id still belongs to another page). Merge, rename, delete,
 and `anthorum dedupe --apply` write them; link repair reads them.
+
+## Flashcards
+
+On a page with the tag `flashcards`, each line `front :: back` is a card, with
+a space on both sides of `::`. `front ::: back` is two cards, one each way. A
+list marker, a time and emphasis are not part of the card. Lines in the header,
+in code blocks, in comments and in calls that span lines are not cards.
+
+A card's id is the first 16 hex digits of the SHA-256 of `<page id>`, a line
+break and the front as the reader sees it. So correcting the back, moving the
+line or renaming the page keeps the progress; changing the front starts a new
+card.
+
+Each answer is one JSON line in `_system/flashcards/<device>.jsonl`:
+
+```json
+{"at":"2026-12-24T09:00:00.000Z","day":"2026-12-24","card":"5d1c0f7a9b3e2468","rating":3}
+```
+
+`at` is the UTC time, `day` the calendar day where it was answered. `rating`
+follows FSRS: 1 again, 2 hard, 3 good, 4 easy (the app writes 1 and 3); 0 takes
+back the card's answer before it. Nothing else is stored: the next date is
+worked out from the answers of all devices in time order, with FSRS-6 default
+weights, 90% retention, whole days and no random offset.
 
 ## Enrichment sidecars
 
@@ -545,6 +594,6 @@ a side effect of creating an article.
 
 ## Bot vault handoff
 
-A bot vault is a separate directory mounted by Anthorum, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). Anthorum mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md).
+A bot vault is a separate directory mounted by Anthorum, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). Anthorum mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md), which also describes a worker with a vault of its own.
 
 Records written over MCP live in `notes/records/<kind>/` and carry an `owner` property. Only that owner may change them.

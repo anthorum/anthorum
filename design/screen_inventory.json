@@ -75,6 +75,12 @@
     "FamilyFilterSheet": [
       "w64_family_filters"
     ],
+    "FlashcardsScreen": [
+      "flashcards_question",
+      "flashcards_answer",
+      "flashcards_done",
+      "flashcards_empty"
+    ],
     "GeneralPage": [
       "settings_general"
     ],

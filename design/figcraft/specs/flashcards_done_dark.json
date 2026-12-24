@@ -1,0 +1,25 @@
+{
+ "name": "Flashcards done · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/flashcards_screen.dart",
+ "slot": 925,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Flashcards",
+   "leading": "arrow_back",
+   "actions": [
+    "undo"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "emptystate",
+   "icon": "style_outlined",
+   "title": "Done for today",
+   "hint": "The next cards come on 27 Dec."
+  }
+ ]
+}

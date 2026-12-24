@@ -237,7 +237,25 @@ class AnthorumEditingController extends TextEditingController {
           : attachmentLabel!(unescapeTypstString(path));
       if (custom != null) return custom;
     }
-    return part.label!;
+    final label = part.label!;
+    // A long note would stand in the middle of its sentence.
+    return _isFootnote(part) && label.length > 28
+        ? '${label.substring(0, 27).trimRight()}…'
+        : label;
+  }
+
+  bool _isFootnote(AnthorumInline part) =>
+      part.source?.startsWith('#footnote[') ?? false;
+
+  int _footnoteNumber(AnthorumInline mark) {
+    var number = 0;
+    for (final block in document.blocks) {
+      for (final part in block.parts) {
+        if (_isFootnote(part)) number++;
+        if (identical(part, mark)) return number;
+      }
+    }
+    return number;
   }
 
   int? _syntaxErrorLine;
@@ -266,20 +284,80 @@ class AnthorumEditingController extends TextEditingController {
     super.dispose();
   }
 
-  void loadSource(String source) {
+  /// Shows [source], in which another device changed this same note: the
+  /// caret, the selection and the word being composed stay where they are.
+  void takeSource(String source) {
+    var old = value;
+    final at = old.selection.extentOffset;
+    // An empty line just opened to type on is not in the parsed text, so it
+    // is opened again.
+    final emptyLine =
+        old.selection.isCollapsed &&
+        at > 0 &&
+        old.text[at - 1] == '\n' &&
+        (at == old.text.length || old.text[at] == '\n') &&
+        AnthorumDocument.parse(
+              document.toSource(validate: false),
+            ).visibleText ==
+            old.text.replaceRange(at - 1, at, '');
+    if (emptyLine) {
+      old = TextEditingValue(
+        text: old.text.replaceRange(at - 1, at, ''),
+        selection: TextSelection.collapsed(offset: at - 1),
+      );
+    }
+    loadSource(
+      source,
+      place: (text) {
+        final moved = movedValue(old, text);
+        if (!emptyLine) return moved;
+        final offset = document.insertNewline(moved.selection.extentOffset);
+        return TextEditingValue(
+          text: document.visibleText,
+          selection: TextSelection.collapsed(offset: offset),
+        );
+      },
+    );
+  }
+
+  /// Hands over the word being composed without ending the composition.
+  void handOverComposition() {
+    if (!isComposing || _compositionStart == null) return;
+    final String source;
+    try {
+      source = document.toSource();
+    } catch (_) {
+      _clearComposition(); // Keeps the word or takes it back, as always.
+      return;
+    }
+    onSourceChanged(source);
+  }
+
+  /// [place] puts the caret in the visible text of the same note. Without it
+  /// this is a page that was just opened, and the caret goes to its end.
+  void loadSource(
+    String source, {
+    TextEditingValue Function(String text)? place,
+  }) {
     _updating = true;
-    _imageCache.clear();
     _pendingTasks.clear();
     _rebaseTaskIme = null;
-    // Bold switched on and not used yet stays with the page it was meant for.
-    _typingStyle = const AnthorumInlineStyle();
+    if (place == null) {
+      _imageCache.clear();
+      // Bold switched on and not used yet stays with the page it was meant for.
+      _typingStyle = const AnthorumInlineStyle();
+    }
     searchReveal = null; // offsets belong to the previous note
     document = AnthorumDocument.parse(source);
     _syntaxErrorLine = _richSyntaxErrorLine(source);
-    value = TextEditingValue(
-      text: document.visibleText,
-      selection: TextSelection.collapsed(offset: document.visibleText.length),
-    );
+    value =
+        place?.call(document.visibleText) ??
+        TextEditingValue(
+          text: document.visibleText,
+          selection: TextSelection.collapsed(
+            offset: document.visibleText.length,
+          ),
+        );
     _lastValue = value;
     _compositionStart = null;
     _undo.clear();
@@ -1570,6 +1648,27 @@ class AnthorumEditingController extends TextEditingController {
     );
   }
 
+  /// The repeating tasks of this note, for its ```habits block.
+  List<Habit> _habits() => [
+    for (final block in document.blocks)
+      if (block.style == AnthorumBlockStyle.taskLine)
+        ?habitOf(block.dirty ? _serializeBlock(block) : block.originalSource),
+  ];
+
+  /// Ticks or unticks [habit] on [day], from the year chart.
+  void toggleHabit(Habit habit, DateTime day) {
+    try {
+      _format(
+        () => _updateTaskSources(
+          toggleHabitDay(document.toSource(), habit.id, day, DateTime.now()),
+        ),
+      );
+    } catch (error, stack) {
+      lastErrorStack = stack;
+      onError(error);
+    }
+  }
+
   void toggleTask(String id) {
     final block = document.blocks.firstWhere((block) => block.id == id);
     final base = block.dirty ? _serializeBlock(block) : block.originalSource;
@@ -2262,6 +2361,24 @@ class AnthorumEditingController extends TextEditingController {
           ),
         );
         global++;
+      } else if (block.isProtected && block.protectedLabel == 'Habits') {
+        children.add(
+          widgetSpan(
+            offset: global,
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: EdgeInsets.only(top: stripHeight),
+              child: SizedBox(
+                width: imageContentWidth ?? 320,
+                child: HabitChart(
+                  habits: _habits(),
+                  onToggle: interactive ? toggleHabit : null,
+                ),
+              ),
+            ),
+          ),
+        );
+        global++;
       } else if (block.isProtected && block.protectedLabel == 'Equation') {
         children.add(
           widgetSpan(
@@ -2388,6 +2505,27 @@ class AnthorumEditingController extends TextEditingController {
             // as its real inner text instead of a truncated chip. Known
             // reference atoms (links, tags, citations, mentions) stay chips
             // in both modes since they're navigable, not just prose.
+            if (!interactive && _isFootnote(part)) {
+              children.add(
+                widgetSpan(
+                  offset: global,
+                  alignment: PlaceholderAlignment.top,
+                  child: _FootnoteMark(
+                    number: _footnoteNumber(part),
+                    text: part.label!,
+                    style: _styleFor(
+                      context,
+                      style,
+                      block.style,
+                      block.headingLevel,
+                      part.style,
+                    ),
+                  ),
+                ),
+              );
+              global++;
+              continue;
+            }
             if (!interactive && !_isReferenceAtom(part.source!)) {
               final body = _atomBody(part.source!);
               final nested = _parseInline(body) ?? [AnthorumInline.text(body)];

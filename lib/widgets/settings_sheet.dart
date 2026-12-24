@@ -24,6 +24,7 @@ class SettingsSheet extends StatefulWidget {
     super.key,
     this.calendarSettings = const {},
     this.onConfigureCalendars,
+    this.onExportCalendar,
     required this.vaultPath,
     this.storage,
     this.workspace,
@@ -47,6 +48,8 @@ class SettingsSheet extends StatefulWidget {
     required this.onInstallModule,
     this.onUpdateModule,
     this.onInstallPack,
+    this.onImportHighlights,
+    this.onImportBook,
     this.onProblems,
     this.onRebuildIndex,
     this.onRelinkVault,
@@ -79,6 +82,9 @@ class SettingsSheet extends StatefulWidget {
 
   final Map<String, dynamic> calendarSettings;
   final Future<void> Function(Map<String, dynamic>)? onConfigureCalendars;
+
+  /// Saves own events and dated tasks as an .ics file; null hides the row.
+  final Future<void> Function()? onExportCalendar;
   final Future<AudioPolicy> Function()? audioPolicyRead;
   final Future<void> Function(AudioPolicy)? audioPolicyWrite;
   final Future<void> Function()? onProcessAudio;
@@ -135,6 +141,12 @@ class SettingsSheet extends StatefulWidget {
 
   /// Installs a registry pack from `owner/repo` (Extensions > Browse).
   final Future<void> Function(RegistryEntry entry)? onInstallPack;
+
+  /// Reads a file of book highlights (Extensions > Book highlights).
+  final Future<void> Function()? onImportHighlights;
+
+  /// Reads an e-book or a PDF (Extensions > Books and PDFs).
+  final Future<void> Function()? onImportBook;
 
   final VoidCallback? onProblems;
 

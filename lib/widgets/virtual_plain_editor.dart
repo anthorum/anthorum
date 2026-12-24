@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import '../live/live_text.dart' show movedValue;
 import 'constants.dart';
 
 /// Plain-note editor that keeps only visible rows in the render tree.
@@ -77,6 +79,47 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
       _undo.clear();
       _redo.clear();
     }
+  }
+
+  /// Shows [source], in which another device changed this same note. A line
+  /// that stays keeps its field, so the caret and the keyboard stay too. Call
+  /// [flush] first.
+  void takeSource(String source) {
+    if (source == _source) return;
+    final next = source.split('\n');
+    final old = _controllers;
+    final shortest = min(old.length, next.length);
+    var start = 0;
+    while (start < shortest && old[start].text == next[start]) {
+      start++;
+    }
+    var end = 0;
+    while (end < shortest - start &&
+        old[old.length - 1 - end].text == next[next.length - 1 - end]) {
+      end++;
+    }
+    final kept = [...old.take(start)];
+    for (var i = start; i < next.length - end; i++) {
+      kept.add(
+        i < old.length - end
+            ? (old[i]..value = movedValue(old[i].value, next[i]))
+            : TextEditingController(text: next[i]),
+      );
+    }
+    kept.addAll(old.skip(old.length - end));
+    final gone = [...old]..removeWhere(kept.toSet().contains);
+    setState(() {
+      _source = source;
+      _controllers = kept;
+      _undo.clear();
+      _redo.clear();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final controller in gone) {
+        controller.dispose();
+      }
+    });
+    widget.onHistoryChanged?.call();
   }
 
   String _readSource() =>
@@ -169,6 +212,12 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
         sliver: SliverList.builder(
           itemCount: _controllers.length,
           itemBuilder: _line,
+          findChildIndexCallback: (key) {
+            final line = _controllers.indexWhere(
+              (controller) => identical((key as ObjectKey).value, controller),
+            );
+            return line < 0 ? null : line;
+          },
         ),
       ),
       ...widget.below,
@@ -176,6 +225,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   );
 
   Widget _line(BuildContext context, int index) => TextField(
+    key: ObjectKey(_controllers[index]),
     readOnly: widget.readOnly,
     controller: _controllers[index],
     maxLines: null,

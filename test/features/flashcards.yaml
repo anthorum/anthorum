@@ -1,0 +1,55 @@
+# Written from human logic first; format and rules: devices.yaml.
+id: flashcards
+title: "Flashcards"
+thing: "a card to learn, written as a line on a page"
+why: "remember words and facts without deciding every day what to repeat"
+flows:
+  - id: FC-LEFT
+    verb: scope
+    why: "a person with five minutes wants to know how many cards are left"
+    expect: "Flashcards · 3"
+    on: [flashcards_question]
+  - id: FC-SHOW
+    verb: view
+    why: "the answer must stay hidden until the person has tried"
+    expect: "Show answer"
+    on: [flashcards_question]
+  - id: FC-KNEW
+    verb: act
+    why: "say that it was known, so that it comes later"
+    expect: "Knew it"
+    on: [flashcards_answer]
+  - id: FC-FORGOT
+    verb: act
+    why: "say that it was not known, so that it comes again soon"
+    expect: "Forgot"
+    on: [flashcards_answer]
+  - id: FC-WHEN
+    verb: view
+    why: "the choice shows what it does: when the card comes back"
+    expect: "In 3 days"
+    on: [flashcards_answer]
+  - id: FC-EDIT
+    verb: edit
+    why: "a mistake on a card is seen while learning; the page is one tap away"
+    expect: "edit_outlined"
+    on: [flashcards_question, flashcards_answer]
+  - id: FC-UNDO
+    verb: undo
+    why: "the two answers are next to each other and easy to mix up"
+    expect: "undo"
+    on: [flashcards_answer, flashcards_done]
+  - id: FC-DONE
+    verb: view
+    why: "an end for today, and when to come back"
+    expect: "Done for today"
+    on: [flashcards_done]
+  - id: FC-EMPTY
+    verb: empty
+    why: "the first time there is nothing yet, and nobody guesses the two colons"
+    expect: "No flashcards yet"
+    on: [flashcards_empty]
+not_needed:
+  add: "a card is a line on a page and is written there"
+  remove: "removing the line from its page removes the card"
+  error: "the shared error surface with Retry; test/flashcards_screen_test.dart checks it"

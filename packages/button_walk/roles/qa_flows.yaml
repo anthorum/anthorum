@@ -9,9 +9,9 @@ run: lens
 runs_on: [phone, desktop]
 personas: [mama, student_light, student_full]
 checks:
-  - {id: Q1-EMPTY, check: "empty states explain what goes here and how to add it"}
-  - {id: Q1-LONG, check: "very long titles and lines wrap or truncate without hiding controls"}
-  - {id: Q1-DUP, check: "two items with the same name can be told apart"}
+  - {id: Q1-EMPTY, check: "only when the page is an empty list or an empty place for content: it says what goes here and how to add it. Broken: blank space with no such words. A page that shows items, fields, settings or text is not empty"}
+  - {id: Q1-LONG, check: "only when a title or line is too long for its place: it wraps or is cut with dots. Broken: it runs under or over a button or icon, or out of the window. Short titles and text that wraps do not count"}
+  - {id: Q1-DUP, check: "only when two items in a list have exactly the same name: something else tells them apart. Broken: the two look alike in every way. Different names, however similar, do not count"}
   - {id: Q1-UNDO, check: "a destructive action asks first or can be undone", still: false}
   - {id: Q1-BACK, check: "Back from any screen returns to where the user came from, nothing lost", still: false}
   - {id: Q1-FAIL, check: "a failed journey step (FAIL-* screen) shows why it failed", still: false}

@@ -13,6 +13,10 @@ disableKinds = ["taxonomy", "term"]
 
 [menus]
   [[menus.main]]
+    name = "Story"
+    pageRef = "/story"
+    weight = 5
+  [[menus.main]]
     name = "Blog"
     pageRef = "/blog"
     weight = 10

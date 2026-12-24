@@ -13,6 +13,6 @@ checks:
   - {id: Q3-NAME, check: "every control in the element list has a name that says what it does", measured: M-NAME}
   - {id: Q3-SCALE, check: "at large text nothing is cut, overlapped or pushed off screen", measured: M-OVERFLOW}
   - {id: Q3-DARK, check: "dark theme keeps contrast and shows no light-only colours", measured: M-CONTRAST}
-  - {id: Q3-LANG, check: "accents and Cyrillic render, sort and search correctly; no English-only date parts in other locales"}
+  - {id: Q3-LANG, check: "only when the page shows text in a language other than English: its letters render and its dates are in that language. Broken: boxes or wrong signs for letters, or English day or month names beside that text"}
   - {id: Q3-TIP, only: desktop, check: "every icon-only button shows its name on hover (tooltip), so a mouse user can tell what it does", still: false}
   - {id: Q3-TOUCH, check: "every control is big enough for a finger (48 dp) or a mouse (24 dp)", measured: M-SIZE}

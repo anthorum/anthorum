@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 /// calendarDate -> calendar_month_outlined
 /// calendarEvent -> event_outlined
 /// calendars -> calendar_view_month_outlined
+/// calendarOut -> file_upload_outlined
 /// schedule -> schedule_outlined
 /// queued -> hourglass_empty
 /// agenda -> checklist_outlined
@@ -42,6 +43,7 @@ import 'package:material_ui/material_ui.dart';
 /// photoImport -> add_photo_alternate_outlined
 /// viewFilter -> contrast
 /// skip -> block
+/// flashcards -> style_outlined
 ///
 /// Dates, events and calendar settings are distinct, as are daily notes and
 /// editing. Sync states distinguish missing setup, unavailable storage, paused
@@ -74,6 +76,7 @@ class AppIcons {
   static const IconData calendarDate = Icons.calendar_month_outlined;
   static const IconData calendarEvent = Icons.event_outlined;
   static const IconData calendars = Icons.calendar_view_month_outlined;
+  static const IconData calendarOut = Icons.file_upload_outlined;
   static const IconData schedule = Icons.schedule_outlined;
   static const IconData queued = Icons.hourglass_empty;
   static const IconData agenda = Icons.checklist_outlined;
@@ -107,6 +110,10 @@ class AppIcons {
   static const IconData newsDesk = Icons.newspaper_outlined;
   static const IconData family = Icons.family_restroom_outlined;
   static const IconData research = Icons.menu_book_outlined;
+  static const IconData flashcards = Icons.style_outlined;
+  static const IconData web = Icons.language_outlined;
+  static const IconData books = Icons.auto_stories_outlined;
+  static const IconData highlights = Icons.format_quote_outlined;
   static const IconData aiHelpers = Icons.auto_awesome_outlined;
   static const IconData developer = Icons.code;
   static const IconData channels = Icons.cell_tower_outlined;

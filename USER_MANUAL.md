@@ -53,7 +53,7 @@ Projects and articles are ordinary notes with `kind: "project"` or `kind: "artic
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
+A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your notes: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
@@ -62,6 +62,16 @@ Settings > Extensions lists everything installed in one place: the extensions as
 ## Tutorial
 
 The tutorial shows what Anthorum can do: ten short lessons, with something to try in each, and a small made-up garden project. Open it from the first start (**Start with the tutorial**) or from More > Vaults > **Open the tutorial**. Its dates are set around the day you open it for the first time. It is a vault of its own in app storage: nothing you do there changes your notes. More > Vaults takes you back to yours. To start the tutorial again, delete it there (⋮ > Delete permanently…) and open it once more.
+
+## Flashcards
+
+Learn words or facts from your own pages. Switch on Settings > Extensions > Flashcards.
+
+1. Give a page the tag `flashcards`.
+2. Write one card per line, with a space on both sides of the two colons: `obrigado :: thank you`. Three colons (`bom dia ::: good morning`) ask it in both directions.
+3. Open More > Flashcards. Read the front, tap **Show answer**, then **Knew it** or **Forgot**.
+
+A card you knew comes back after a few days, then after weeks and months; the button shows when. A forgotten card comes again before you finish, and the next day. Up to 20 new cards start each day, so a long list does not come all at once. **Undo last answer** takes a wrong tap back, and **Open page** goes to the page of the card to correct it. Correcting the back keeps the progress; changing the front makes a new card. On a computer, Space goes through the cards. Your answers are saved in the vault, so you can start on the phone and go on at the computer.
 
 ## Family tree
 
@@ -82,6 +92,29 @@ The page's title is the name in use today. In `names` the reason can be `born`, 
 
 Symbols: square = man, circle = woman, diamond = not given, `*` born, `†` died, two joined rings = married, with a stroke = divorced, apart = partners, square brackets and a dashed line = adopted.
 
+## Books and PDFs
+
+Switch on the extension Books and PDFs in Settings > Extensions. Then choose **Import book or PDF** in Library > New, or on the extension's page.
+
+- **EPUB, FB2 (also zipped), MOBI and AZW3:** Anthorum says how many pages and pictures the book has. Choose **Import**: the book gets a page in Notes with its chapters, and each chapter is a page of its own in `notes/books/`. The file you chose is kept in `assets/books/`.
+- **PDF:** it is kept as it is and opens in the reader. The reader offers to read it as pages that fit your screen. Choose **Convert** for that; the pages are listed on the PDF's own page. After **Not now** the offer stays in the **Text** view only. The offer also comes for PDFs you already have.
+
+In reading mode a footnote is a small raised number; tap it to read the note. Importing the same book again opens its page. To import it afresh, delete its page and chapters first. Highlights you import of the same book (see below) go on the same page.
+
+What can go wrong: copy-protected books cannot be read, and a scanned PDF has no text to convert. In a converted PDF, compare tables and drawings with the original; a table the app is not sure about is kept as a picture.
+
+## Book highlights
+
+Switch on the extension Book highlights, open it in Settings > Extensions and tap **Import highlights**. Choose one of:
+
+- **Kindle:** connect it to a computer with its cable and take `My Clippings.txt` from its `documents` folder.
+- **KOReader:** export the highlights as JSON.
+- **Readwise:** export as CSV. This also brings what Readwise collected from other readers.
+
+Anthorum first says how many new highlights and books it found. Each book then gets a page in Notes with the passages in reading order, where they stand and your notes on them. If you already have a page of the kind `book` with the same title, they go there. Today's page lists the books under Reading (up to 10).
+
+Import the same file again whenever you like: only new highlights are added. A passage you rewrote or deleted on the page stays that way; delete the whole page to start it again. A Kindle stops writing passages down when the book's copying limit is reached; Anthorum says how many are missing. Highlights made in the Kindle phone app are not in `My Clippings.txt`.
+
 ## Workspace
 
 Anthorum opens on the Journal: today's page is at the top, ready to write, and the older days follow below it, newest first. Tap a day's arrow to read it there, or its title to open its page. Under today's page a row of buttons opens what there is for the day: Agenda, Reading, Incoming and the pages that link to it.
@@ -91,7 +124,7 @@ The four main places are Journal, Library, Search and More: a bar at the bottom 
 | List | Floating button | In the ⋮ menu |
 | --- | --- | --- |
 | Notes | **New** opens a menu: New page (uses the selected kind chip), New person or place, New document (Research enabled) | |
-| Articles (Research enabled) | **Save link** queues a web article | Import Markdown articles |
+| Articles (Research enabled) | **Save link** queues a web article; with Save from the web on, the app saves its text at once | Import Markdown articles |
 | Screenshots | **Import** picks pictures | |
 | Tasks | **New task** adds a task to today’s page | |
 | Calendar | **New event** starts on the selected day | |
@@ -339,6 +372,8 @@ Choose Anthorum under Settings > Apps > Default apps > Digital assistant app, th
 
 Settings > AI > Screenshots (OCR) sets when screenshots are read: only when you ask, right after a screenshot is added, or every day at a set time. The setting syncs, so you can change it on any device; the Mac running the OCR scripts applies it within a minute (a phone shows "Runs on your Mac; changes apply there after sync"). A Mac that runs both the on-the-fly watcher and the daily catch-up shows "On schedule".
 
+**Save from the web.** Switch it on in Settings > Extensions. On the phone, share a page from the browser to Anthorum and choose **Save as article**: the app reads the page and keeps the article as a note, with its pictures and links and without menus and adverts. On a computer the [browser button](browser/README.md) does the same with the page you have open, also on sites you are signed in to. The note is in `articles/` and in Incoming on that day: tap it to open it, hold it for Add to today, Schedule or Dismiss. A page you saved before is not saved twice, and your note of it is not changed. Without a network the link waits under Processing and the app tries again. A page that has no article text (a video, a sign-in page) stays there as a link.
+
 **Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. The Agenda shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
 
 On the Mac, choose the folder that holds the scripts (default `~/Nextcloud/InstantUpload/Screenshots`); this setting stays on that Mac. `uv` is found in Homebrew, `/usr/local/bin`, `~/.local/bin` or `~/.cargo/bin`. The status line shows the last run and the pipeline's health, or "Screenshot scripts not found in <folder>".
@@ -372,6 +407,8 @@ The Sync dashboard shows the complete bounded diagnostic log, transfer/deletion 
 On Windows, files whose names Windows cannot use are skipped on this computer and listed on the Sync screen; they stay on the server.
 
 Settings > Devices and backup > Devices is the sync dashboard. The card on top is the activity area: what syncs right now with its progress (for example "Family tree · Syncing 40/113"), any failure, this device's name, and how many paired devices are online. Below it, a phone shows a Devices / Vaults switch with one card per row; a computer or tablet in landscape shows devices and vaults side by side as card grids. A device card says whether the device is online now and how ("on this network", "direct" over the internet, "via relay" through a server), or when it last synced, plus its tags and the vaults it gets. A vault card says whether it syncs now, when it last synced, and with which devices. Tap a card to open it. A device's page lists the vaults it gets and does not get, and has Sync now (open vault), Give a vault, Rename (only on this device), Pause syncing (in every vault, until you resume), Remove device (unpairs it everywhere, after a confirmation) and its tags such as "family". A vault's page lists its devices, Add device (open vault) and Pause syncing for that vault. The + button at the top (Add device) opens pairing for the open vault: it shows a one-time QR code at once, with a button to scan the other device's code and **Type or paste a code** for the rest. Every vault with paired devices syncs while Anthorum runs on both devices, whether the vault is open or not: closed vaults sync every 2 minutes on a computer and every 5 minutes on a phone or tablet (only while Anthorum is in front), and the index of a closed vault catches up when you open it. No internet is needed when both devices are on the same router (for example the PC on a cable and the phone on Wi-Fi): pairing uses the code, and afterwards the devices find each other on the network by themselves. To give a vault to a whole group, pick its tag in the row above the cards and tap Give a vault to it: each tagged device that is already paired in some vault gets an offer over that pairing (no new code), shown as a card on that device; Accept adds the vault in app storage and starts syncing it, Decline adds nothing.
+
+When two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It is off until you turn it on on each device: open Sync and switch on Typing together (the row shows when the vault has a paired device). Both devices need the same text to start: if they differ, Anthorum syncs them first (notes over 100,000 characters only sync).
 
 ## Backup and troubleshooting
 

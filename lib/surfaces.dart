@@ -49,6 +49,7 @@ enum Surface {
   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
   moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
+  moreFlashcards(SurfacePlace.more, 'Flashcards', 'flashcards'),
   moreVaults(SurfacePlace.more, 'Vaults'),
   moreSettings(SurfacePlace.more, 'Settings'),
 
@@ -64,6 +65,7 @@ enum Surface {
   createPage(SurfacePlace.create, 'New page'),
   createEntity(SurfacePlace.create, 'New person or place'),
   createDocument(SurfacePlace.create, 'New document', 'research'),
+  createBook(SurfacePlace.create, 'Import book or PDF', 'books'),
 
   // Settings groups.
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),
