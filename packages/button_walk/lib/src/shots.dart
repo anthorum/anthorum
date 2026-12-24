@@ -91,7 +91,8 @@ class Shots {
 
   /// Without a phone text is drawn as boxes until real fonts are loaded.
   Future<void> loadFonts() async {
-    if (_fonts || tester.binding is! AutomatedTestWidgetsFlutterBinding) return;
+    // Not by the binding: a walk without a phone may use the live one too.
+    if (_fonts || !Platform.environment.containsKey('FLUTTER_TEST')) return;
     _fonts = true;
     await tester.runAsync(() async {
       final sdk = File(Platform.resolvedExecutable).parent.parent.parent.path;
