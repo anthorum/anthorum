@@ -168,8 +168,8 @@ void main() {
   ) async {
     final state = await open(tester);
     clipImage = png(40, 20);
-    // The picture wins over text that came with it.
-    clipText = 'a caption';
+    // Text that says nothing does not stand in the picture's way.
+    clipText = ' \n';
     await paste(tester, state);
     final card = (await cards(tester, state, 1)).single;
     expect(card.type, 'asset');
@@ -275,6 +275,62 @@ void main() {
     expect(find.text('Only pictures can be dropped on a board.'), findsOne);
     expect(Directory('${dir.path}/assets').existsSync(), isFalse);
     // Past the snack, so no timer is left.
+    await tester.pump(const Duration(seconds: 5));
+    await close(tester);
+  });
+
+  testWidgets('text copied with a picture of it pastes as text; copied '
+      'picture files still go first', (tester) async {
+    final state = await open(tester);
+    // A spreadsheet offers the copied cells as text and as a picture.
+    clipImage = png(40, 20);
+    clipText = 'Oak\t12';
+    await paste(tester, state);
+    final card = (await cards(tester, state, 1)).single;
+    expect((card.type, card.text), ('text', 'Oak\t12'));
+    expect(Directory('${dir.path}/assets').existsSync(), isFalse);
+
+    final folder = Directory('${dir.path}/outside')..createSync();
+    File('${folder.path}/oak.png').writeAsBytesSync(png(40, 20));
+    clipFiles = ['${folder.path}/oak.png'];
+    await paste(tester, state);
+    final found = await cards(tester, state, 2);
+    expect(found.last.type, 'asset');
+    expect(found.last.extra['name'], 'oak.png');
+    await close(tester);
+  });
+
+  testWidgets('one dropped file that cannot be read does not lose the '
+      'others, and is said once', (tester) async {
+    final state = await open(tester);
+    final files = pictureFiles();
+    drop!([
+      files[0],
+      (
+        name: 'gone.png',
+        read: () async => throw const FileSystemException('gone'),
+      ),
+      files[2],
+      (
+        name: 'locked.png',
+        read: () async => throw const FileSystemException('locked'),
+      ),
+    ], const Offset(300, 250));
+    final found = await cards(tester, state, 2);
+    expect([for (final c in found) c.extra['name']], ['oak.png', 'elm.png']);
+    expect(find.text('2 pictures could not be read.'), findsOne);
+    // Past the snack: in, shown, out.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SnackBar), findsNothing);
+
+    // Copied files, one of them gone since.
+    clipFiles = ['${dir.path}/outside/ash.PNG', '${dir.path}/outside/no.png'];
+    await paste(tester, state);
+    await cards(tester, state, 3);
+    expect(find.text('1 picture could not be read.'), findsOne);
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(seconds: 5));
     await close(tester);
   });

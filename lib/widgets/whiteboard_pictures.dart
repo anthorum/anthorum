@@ -34,7 +34,9 @@ const _side = 240.0;
 const _least = 0.1;
 
 /// The pixel size of a PNG, JPEG, GIF, BMP or WebP picture, read from its
-/// first bytes without decoding it; null for anything else.
+/// first bytes without decoding it; null for anything else. A JPEG that its
+/// EXIF orientation turns on its side (a phone photo taken upright) gives the
+/// size it is shown in.
 Size? pictureSize(Uint8List bytes) {
   final data = ByteData.sublistView(bytes);
   final n = bytes.length;
@@ -85,6 +87,7 @@ Size? pictureSize(Uint8List bytes) {
   if (starts(const [0xFF, 0xD8])) {
     // The frame header (SOF0 to SOF15, but not the tables C4, C8 and CC).
     var at = 2;
+    var turned = false;
     while (at + 9 < n) {
       if (bytes[at] != 0xFF) return null;
       final marker = bytes[at + 1];
@@ -97,9 +100,40 @@ Size? pictureSize(Uint8List bytes) {
           marker != 0xC4 &&
           marker != 0xC8 &&
           marker != 0xCC) {
-        return size(data.getUint16(at + 7), data.getUint16(at + 5));
+        final w = data.getUint16(at + 7), h = data.getUint16(at + 5);
+        return turned ? size(h, w) : size(w, h);
       }
-      at += 2 + data.getUint16(at + 2);
+      final length = data.getUint16(at + 2);
+      if (marker == 0xE1 &&
+          starts(const [0x45, 0x78, 0x69, 0x66, 0, 0], at + 4)) {
+        final end = math.min(n, at + 2 + length);
+        final orientation = _exifOrientation(data, at + 10, end);
+        turned = orientation != null && orientation >= 5 && orientation <= 8;
+      }
+      at += 2 + length;
+    }
+  }
+  return null;
+}
+
+/// The EXIF orientation (tag 0x0112, 1 to 8) of the TIFF block from [start]
+/// to [end]; null when it has none.
+int? _exifOrientation(ByteData data, int start, int end) {
+  if (start + 8 > end) return null;
+  final order = switch (data.getUint16(start)) {
+    0x4949 => Endian.little,
+    0x4D4D => Endian.big,
+    _ => null,
+  };
+  if (order == null) return null;
+  final dir = start + data.getUint32(start + 4, order);
+  if (dir < start || dir + 2 > end) return null;
+  final count = data.getUint16(dir, order);
+  for (var i = 0; i < count; i++) {
+    final entry = dir + 2 + i * 12;
+    if (entry + 12 > end) return null;
+    if (data.getUint16(entry, order) == 0x0112) {
+      return data.getUint16(entry + 8, order);
     }
   }
   return null;
@@ -150,6 +184,34 @@ String? _pictureEnding(Uint8List bytes) {
 
 /// A file dropped on the board: its name, and how to read it.
 typedef DroppedFile = ({String name, Future<Uint8List> Function() read});
+
+/// Reads [files]: those that could be read, and how many could not. One
+/// file that is gone or locked does not lose the others.
+Future<(List<PictureFile>, int)> readPictureFiles(
+  Iterable<DroppedFile> files,
+) async {
+  final read = <PictureFile>[];
+  var failed = 0;
+  for (final file in files) {
+    try {
+      read.add((name: file.name, bytes: await file.read()));
+    } catch (_) {
+      failed++;
+    }
+  }
+  return (read, failed);
+}
+
+/// Says once how many pictures could not be read; nothing for none.
+void showUnreadPictures(BuildContext context, int failed) {
+  if (failed == 0 || !context.mounted) return;
+  showSnack(
+    context,
+    failed == 1
+        ? '1 picture could not be read.'
+        : '$failed pictures could not be read.',
+  );
+}
 
 /// Where pasted and dropped pictures come from: the clipboard and drop
 /// plugins. A test puts its own in [current], as the plugins need a real
@@ -202,42 +264,55 @@ class BoardPictureSource {
   };
 }
 
-/// The pictures on the clipboard: copied picture files, else a copied
-/// picture. Empty when it holds neither, or cannot be read.
-Future<List<PictureFile>> clipboardPictures() async {
+/// The pictures on the clipboard, and how many of its files could not be
+/// read: copied picture files, else a copied picture. With [text] (the
+/// clipboard's plain text) that says something, a copied picture is left for
+/// the text: a spreadsheet or an editor offers a picture of the copied text
+/// too. Empty when it holds neither, or cannot be read.
+Future<(List<PictureFile>, int)> clipboardPictures({String? text}) async {
   final source = BoardPictureSource.current;
   try {
     final files = await source.files();
     if (files.isNotEmpty) {
       // Copied files that are no pictures: their icon is not wanted either.
-      return [
+      return await readPictureFiles([
         for (final path in files)
           if (_pictureName(path))
             (
               name: path.split(RegExp(r'[/\\]')).last,
-              bytes: await File(path).readAsBytes(),
+              read: File(path).readAsBytes,
             ),
-      ];
+      ]);
+    }
+    if (text != null && text.trim().isNotEmpty) {
+      return (const <PictureFile>[], 0);
     }
     final bytes = await source.image();
     final ending = bytes == null ? null : _pictureEnding(bytes);
-    return [
-      if (ending != null) (name: 'Pasted picture.$ending', bytes: bytes!),
-    ];
+    return (
+      <PictureFile>[
+        if (ending != null) (name: 'Pasted picture.$ending', bytes: bytes!),
+      ],
+      0,
+    );
   } catch (_) {
-    // No clipboard on this platform, or a file that is gone.
-    return const [];
+    // No clipboard on this platform.
+    return (const <PictureFile>[], 0);
   }
 }
 
 /// Hands the pictures on the clipboard to [add] (the board's one way to add
-/// pictures); false when there are none, so the caller pastes text instead.
+/// pictures); false when there are none, so the caller pastes [text] (the
+/// clipboard's plain text) instead. Text goes before a copied picture, but
+/// not before copied picture files.
 Future<bool> pasteBoardPictures(
   BuildContext context,
-  Future<void> Function(List<PictureFile> files) add,
-) async {
-  final pictures = await clipboardPictures();
-  if (pictures.isEmpty) return false;
+  Future<void> Function(List<PictureFile> files) add, {
+  String? text,
+}) async {
+  final (pictures, failed) = await clipboardPictures(text: text);
+  if (context.mounted) showUnreadPictures(context, failed);
+  if (pictures.isEmpty) return failed > 0;
   try {
     await add(pictures);
   } catch (e) {
@@ -247,19 +322,22 @@ Future<bool> pasteBoardPictures(
 }
 
 /// Hands the pictures among the dropped [files] to [add]; says once when
-/// some of them are no pictures.
+/// some of them are no pictures, or could not be read.
 Future<void> dropBoardPictures(
   BuildContext context,
   List<DroppedFile> files,
   Future<void> Function(List<PictureFile> files) add,
 ) async {
   try {
-    final pictures = <PictureFile>[
+    final named = [
       for (final file in files)
-        if (_pictureName(file.name))
-          (name: file.name, bytes: await file.read()),
+        if (_pictureName(file.name)) file,
     ];
-    if (pictures.length < files.length && context.mounted) {
+    final (pictures, failed) = await readPictureFiles(named);
+    if (!context.mounted) return;
+    if (failed > 0) {
+      showUnreadPictures(context, failed);
+    } else if (named.length < files.length) {
       showSnack(context, 'Only pictures can be dropped on a board.');
     }
     if (pictures.isNotEmpty) await add(pictures);

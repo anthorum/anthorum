@@ -1685,11 +1685,15 @@ class _WhiteboardState extends State<Whiteboard>
           addCard('url', ref: value.trim());
         }
       } else if (type == 'Image from file') {
+        if (familyTakesNone()) return;
         final result = await FilePicker.pickFiles(type: FileType.image);
-        await addPictures([
+        final (pictures, failed) = await readPictureFiles([
           for (final file in result)
-            (name: file.name, bytes: await file.readAsBytes()),
+            (name: file.name, read: file.readAsBytes),
         ]);
+        if (!mounted) return;
+        showUnreadPictures(context, failed);
+        await addPictures(pictures);
       }
     } catch (e) {
       if (mounted) {
@@ -1705,11 +1709,24 @@ class _WhiteboardState extends State<Whiteboard>
         uri.host.isNotEmpty;
   }
 
+  /// A family tree is drawn from the vault's people: it takes no pictures,
+  /// text or links. True (and says so) on a family tree.
+  bool familyTakesNone() {
+    if (family == null) return false;
+    showSnack(context, 'A family tree takes no pictures or notes.');
+    return true;
+  }
+
   Future<void> paste() async {
-    // A copied picture or picture file first; else text, as before.
-    if (await pasteBoardPictures(context, addPictures) || !mounted) return;
+    if (familyTakesNone()) return;
     final value = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     if (!mounted) return;
+    // Copied picture files first, then text, then a copied picture: an app
+    // that copies text often offers a picture of it too.
+    if (await pasteBoardPictures(context, addPictures, text: value) ||
+        !mounted) {
+      return;
+    }
     // Copied cards, pen lines and frames come back as copies, in the middle
     // of the view. They need no text on the system clipboard: only other
     // text copied since then goes before them.
@@ -3209,14 +3226,19 @@ class _WhiteboardState extends State<Whiteboard>
                 onChange: change,
                 onClose: () => setState(pen.toggle),
                 child: BoardPictureDrop(
-                  onDrop: (files, at) => dropBoardPictures(
-                    context,
-                    files,
-                    (pictures) => addPictures(
-                      pictures,
-                      at: transform.toScene(at) - const Offset(origin, origin),
-                    ),
-                  ),
+                  onDrop: (files, at) {
+                    if (familyTakesNone()) return;
+                    dropBoardPictures(
+                      context,
+                      files,
+                      (pictures) => addPictures(
+                        pictures,
+                        at:
+                            transform.toScene(at) -
+                            const Offset(origin, origin),
+                      ),
+                    );
+                  },
                   child: viewer,
                   ),
               ),

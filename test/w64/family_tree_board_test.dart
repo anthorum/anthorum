@@ -16,7 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/family_tree_view.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/whiteboard_pictures.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
@@ -316,6 +318,77 @@ void main() {
     expect(again.id, 'family-ann');
     expect(again.cards.where((c) => c.type == 'person').length, _people.length);
     expect(await tester.runAsync(() => storage.exists(boardPath('family-ann-2'))), isFalse);
+  });
+
+  testWidgets('a family tree takes no pasted or dropped pictures or text, and says so', (tester) async {
+    void Function(List<DroppedFile>, Offset)? drop;
+    final picture = File('test/fixtures/turned_photo.jpg').readAsBytesSync();
+    BoardPictureSource.current = BoardPictureSource(
+      image: () async => picture,
+      files: () async => const [],
+      target: (child, onDrop) {
+        drop = onDrop;
+        return child;
+      },
+    );
+    addTearDown(() => BoardPictureSource.current = const BoardPictureSource());
+    String? clipText;
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') return clipText == null ? null : {'text': clipText};
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+    final board = await draw(tester);
+    await open(tester, board, Brightness.light);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    final before = jsonEncode((state.board as Board).toJson());
+    const said = 'A family tree takes no pictures or notes.';
+    Future<void> nothingAdded() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(jsonEncode((state.board as Board).toJson()), before);
+      expect(find.text(said), findsOne);
+      // Past the snack, so the next one is a new one.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(said), findsNothing);
+    }
+
+    await tester.runAsync(() => state.paste() as Future<void>);
+    await nothingAdded();
+    clipText = 'a note';
+    await tester.runAsync(() => state.paste() as Future<void>);
+    await nothingAdded();
+    drop!([(name: 'oak.jpg', read: () async => picture)], const Offset(200, 300));
+    await nothingAdded();
+    await tester.runAsync(() => state.add('Image from file') as Future<void>);
+    await nothingAdded();
+    expect(Directory('${dir.path}/assets').existsSync(), isFalse);
+    expect(find.byTooltip('Whole tree'), findsOne);
+  });
+
+  testWidgets('a saved family tree with a stray picture card still opens as a family tree', (tester) async {
+    final first = await draw(tester);
+    Board stray(Board board) => Board.fromJson({
+      ...board.toJson(),
+      'cards': [
+        for (final c in board.cards) c.toJson(),
+        {'id': 'pic', 'type': 'asset', 'ref': 'assets/boards/family-ann/oak.png', 'x': 0, 'y': 900, 'w': 240, 'h': 120},
+      ],
+    });
+    final broken = stray(first);
+    expect(isFamilyBoard(broken), isTrue);
+    // A person's own whiteboard with a person card and a picture is none.
+    expect(isFamilyBoard(stray(Board.fromJson({...first.toJson(), 'scope': {'entity': 'ann'}}))), isFalse);
+    await write(tester, broken);
+    await open(tester, (await draw(tester)), Brightness.light);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    expect(state.family, isNotNull);
+    expect(find.byTooltip('Whole tree'), findsOne);
+    expect(find.byTooltip('Draw'), findsNothing);
   });
 
   testWidgets('render: the whole tree on a wide window', (tester) async {
