@@ -28,6 +28,8 @@ from collections import Counter
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+from typst_text import breaks as _breaks, mark as _mark, string as _string, strings as _list
+
 URL = os.environ.get("CONTACT_BOOK_URL", "http://127.0.0.1:11434")
 MODEL = os.environ.get("CONTACT_BOOK_MODEL", "gemma4:12b")
 STATE = "_system/contact-book/people.json"
@@ -180,10 +182,6 @@ def checked(reply, messages, display):
             "looking_for": _words(reply.get("looking_for"))[:5], "open_to": _words(reply.get("open_to"), OPEN_TO)}
 
 
-def _string(text):
-    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
-
-
 def _url(part):
     kind, text = part.get("type"), part.get("text", "")
     if kind == "text_link":
@@ -208,19 +206,6 @@ def original(message):
             out.append(_mark(text))
     # `;` right after a call would end it silently.
     return re.sub(r"\];", r"]\\;", _breaks("".join(out))).strip()
-
-
-def _mark(text):
-    """`text` as literal Typst: no character of it is markup."""
-    return re.sub(r"""([\\#$*_`<>@=\[\]~/+"'-])""", r"\\\1", text)
-
-
-def _breaks(text):
-    return re.sub(r"(?<=\S)[ \t]*\n(?=[ \t]*\S)", " \\\n", text)
-
-
-def _list(values):
-    return "(" + "".join(_string(v) + ", " for v in values) + ")"
 
 
 def photo_of(member, intro, folder):
