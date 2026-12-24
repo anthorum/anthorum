@@ -18,19 +18,20 @@ Write a formula between two dollar signs. In a line: $e^(i pi) + 1 = 0$. With a 
 
 The Fourier transform of $N$ samples. Cooley and Tukey made it fast by splitting it into even and odd parts @cooley1965:
 
-$ X_k = sum_(n=0)^(N-1) x_n e^(-(2 pi i) / N k n)
-  = underbrace(sum_(m=0)^(N\/2-1) x_(2m) e^(-(2 pi i) / (N\/2) k m), "even")
-  + e^(-(2 pi i) / N k) underbrace(sum_(m=0)^(N\/2-1) x_(2m+1) e^(-(2 pi i) / (N\/2) k m), "odd") $
+$ X_k &= sum_(n=0)^(N-1) x_n e^(-(2 pi i) / N k n) \
+  &= underbrace(sum_(m=0)^(N\/2-1) x_(2m) e^(-(2 pi i) / (N\/2) k m), "even") \
+  &+ e^(-(2 pi i) / N k) underbrace(sum_(m=0)^(N\/2-1) x_(2m+1) e^(-(2 pi i) / (N\/2) k m), "odd") $
 
 How much a noisy line can carry, from Shannon @shannon1948:
 
-$ C = max_(p(x)) I(X; Y) = max_(p(x)) sum_(x, y) p(x) p(y | x) log_2 p(y | x) / (sum_(x') p(x') p(y | x')) $
+$ C &= max_(p(x)) I(X; Y) \
+  &= max_(p(x)) sum_(x, y) p(x) p(y | x) log_2 p(y | x) / (sum_(x') p(x') p(y | x')) $
 
 Gravity as the shape of space and time @einstein1916, here in the notation used today:
 
-$ R_(mu nu) - 1/2 R g_(mu nu) + Lambda g_(mu nu) = (8 pi G) / c^4 T_(mu nu),
-  quad
-  Gamma^lambda_(mu nu) = 1/2 g^(lambda sigma) (partial_mu g_(sigma nu) + partial_nu g_(sigma mu) - partial_sigma g_(mu nu)) $
+$ R_(mu nu) - 1/2 R g_(mu nu) + Lambda g_(mu nu) = (8 pi G) / c^4 T_(mu nu) $
+
+$ Gamma^lambda_(mu nu) = 1/2 g^(lambda sigma) (partial_mu g_(sigma nu) + partial_nu g_(sigma mu) - partial_sigma g_(mu nu)) $
 
 Several steps line up at the `&` sign:
 
@@ -42,12 +43,11 @@ $ (integral_(-oo)^oo e^(-x^2) dif x)^2
 Matrices and cases work too:
 
 $ R(theta) = mat(cos theta, -sin theta; sin theta, cos theta), quad
-  det R(theta) = 1, quad
   abs(x) = cases(x &"if" x >= 0, -x &"if" x < 0) $
 
 == Sources
 
-Type `@` and the key of a source to cite it, as in @fisher1936. Preview and the PDF number the citations and add the list of sources at the end. Tap a citation in the text to open the page of that paper, with your thoughts and the passages you marked: #tylog.ref-note("fisher-iris-1936")[this one] is ready.
+Type `@` and the key of a source to cite it, as in @fisher1936. Preview and the PDF number the citations and add the list of sources at the end. Tap a citation in the text to open the page of that paper, with your thoughts and the passages you marked: #tylog.ref-note("fisher-iris-1936")[this one] is the paper the chart below comes from.
 
 The sources are in one file of the vault, `_system/bibliography.yml`. The four on this page are real papers.
 
@@ -96,7 +96,7 @@ The sources are in one file of the vault, `_system/bibliography.yml`. The four o
 A few words between two lines of backticks draw a diagram.
 
 ```mermaid
-flowchart LR
+flowchart TD
   Q[Question] --> D[Collect data]
   D --> A[Analyse]
   A --> R{Clear answer?}
@@ -106,7 +106,7 @@ flowchart LR
 
 == The map of your sources
 
-Every link and every paper is a dot in the graph. Open More, then Graph, and find this lesson: the papers hang next to it. Structure shows the pages as a tree, and Timeline shows what you read and when.
+Every page is a dot in the graph, and a paper is a page too. Open More, then Graph, and find this lesson: the papers it cites hang next to it. Structure shows the pages as a tree, and Timeline shows what you read and when.
 
 == Try it
 
