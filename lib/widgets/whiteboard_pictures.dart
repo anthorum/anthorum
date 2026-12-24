@@ -384,6 +384,22 @@ BigInt? _made(String id) =>
     BigInt.tryParse(RegExp(r'^\d+').stringMatch(id) ?? '');
 
 bool isPicture(BoardCard card) => card.type == 'asset' && card.ref != null;
+
+/// The file name of a picture card as the user knows it: the name it came
+/// with, else the last part of its path. A path that is only the hash the
+/// vault stores it under gives nothing, as it says nothing to a reader.
+String pictureName(BoardCard card) {
+  final name = card.extra['name'];
+  if (name is String && name.trim().isNotEmpty) return name.trim();
+  final file = (card.ref ?? '').split('/').last;
+  final dot = file.lastIndexOf('.');
+  final stem = (dot < 0 ? file : file.substring(0, dot)).replaceFirst(
+    RegExp(r'(^|[-_.])[0-9a-f]{8,64}$'),
+    '',
+  );
+  return stem.isEmpty ? '' : '$stem${dot < 0 ? '' : file.substring(dot)}';
+}
+
 bool pictureGrey(BoardCard card) => card.extra['grey'] == true;
 bool pictureFlip(BoardCard card) => card.extra['flip'] == true;
 
@@ -462,7 +478,8 @@ Rect shownCrop(BoardCard card) {
       : crop;
 }
 
-const _greyMatrix = ColorFilter.matrix(<double>[
+/// Grey by luminance, as a grey picture card shows.
+const pictureGreyFilter = ColorFilter.matrix(<double>[
   0.2126, 0.7152, 0.0722, 0, 0, //
   0.2126, 0.7152, 0.0722, 0, 0, //
   0.2126, 0.7152, 0.0722, 0, 0, //
@@ -498,7 +515,7 @@ Widget pictureLook(BoardCard card, Widget image) {
   if (pictureGrey(card)) {
     look = ColorFiltered(
       key: ValueKey('picture-grey-${card.id}'),
-      colorFilter: _greyMatrix,
+      colorFilter: pictureGreyFilter,
       child: look,
     );
   }
