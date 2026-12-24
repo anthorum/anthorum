@@ -5,6 +5,9 @@ import 'dart:io';
 
 import 'package:button_walk/src/phone.dart';
 import 'package:button_walk/src/results.dart';
+import 'package:button_walk/src/review.dart';
+import 'package:button_walk/src/reviewer.dart';
+import 'package:button_walk/src/roles.dart';
 
 const _usage = '''
 Presses every button of the app in this folder (settings: button_walk.json).
@@ -13,15 +16,21 @@ Presses every button of the app in this folder (settings: button_walk.json).
   dart run button_walk build                      the test app for a phone
   dart run button_walk phone <serial> <out-dir>   on a phone, installed over the test app
   dart run button_walk report <out-dir>           write the report again
+  dart run button_walk roles <out-dir>            the roles review the pictures
+  dart run button_walk trial <out-dir>            the reviewer against planted faults
+  dart run button_walk daily <folder>             walk, review, one report for the day
 
   --minutes 10            stop after that time (then the run is not full)
+  --shots                 a picture and measurements of every new page
   --repeats               press known buttons (a tab) on every page again
   --against <out-dir>     say what is new since that run
   --pages A,B --from <out-dir>   only these page classes of an earlier run
   --rest --from <out-dir>        only what an earlier run left
   --give name=<path>      phone: hand this file or folder to the test
   --apk <file>            phone: this test app instead of the one just built
-  --put-back <file>       phone: install this app at the end''';
+  --put-back <file>       phone: install this app at the end
+  --model ollama:gemma4:12b   who reviews, or claude:sonnet
+  --questions 12          most questions in one request''';
 
 const _maxStarts = 20;
 const _compiling = Duration(minutes: 10);
@@ -32,7 +41,7 @@ Future<void> main(List<String> arguments) async {
   final options = <String, List<String>>{};
   for (var i = 0; i < arguments.length; i++) {
     final word = arguments[i];
-    if (const {'--repeats', '--rest'}.contains(word)) {
+    if (const {'--repeats', '--rest', '--shots'}.contains(word)) {
       options[word] = [];
     } else if (word.startsWith('--')) {
       if (++i == arguments.length) _stop('$word needs a value');
@@ -43,7 +52,7 @@ Future<void> main(List<String> arguments) async {
   }
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
-    '--apk', '--put-back', '--rest',
+    '--apk', '--put-back', '--rest', '--shots', '--model', '--questions',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -77,6 +86,18 @@ Future<void> main(List<String> arguments) async {
       _report(out, options, settings);
     case ['report', final out]:
       _report(out, options, settings);
+    case ['roles', final out]:
+      final against = options['--against']?.last;
+      await _roles(
+        Directory(out),
+        options,
+        settings,
+        against: against == null ? null : Directory(against),
+      );
+    case ['trial', final out]:
+      await _trial(Directory(out), options, settings);
+    case ['daily', final folder]:
+      await _daily(Directory(folder), options, settings);
     default:
       _stop(_usage);
   }
@@ -132,6 +153,7 @@ Map<String, Object?> _config(
     if (options['--minutes'] case [..., final value])
       'minutes': num.tryParse(value) ?? _stop('--minutes $value'),
     'repeats': options.containsKey('--repeats'),
+    'shots': options.containsKey('--shots'),
     'starts': ?starts,
     'finished': ?finished,
     'pageClasses': _pageClasses(settings).toList(),
@@ -149,6 +171,8 @@ Future<void> _withoutPhone(
   out.createSync(recursive: true);
   final results = File('${out.path}/results.jsonl');
   if (results.existsSync()) results.deleteSync();
+  final shots = Directory('${out.path}/shots');
+  if (shots.existsSync()) shots.deleteSync(recursive: true);
   final log = File('${out.path}/flutter.log')..writeAsStringSync('');
   for (var start = 0; start < _maxStarts; start++) {
     final before = readEvents(results).length;
@@ -239,5 +263,100 @@ void _report(
   File('$out/numbers.json').writeAsStringSync(
     '${const JsonEncoder.withIndent('  ').convert(result.numbers)}\n',
   );
+  stdout.write(text);
+}
+
+Reviewer _reviewer(Map<String, List<String>> options) {
+  try {
+    return Reviewer.of(options['--model']?.last ?? 'ollama:gemma4:12b');
+  } on FormatException catch (error) {
+    _stop(error.message);
+  }
+}
+
+int _questions(Map<String, List<String>> options) {
+  final value = options['--questions']?.last ?? '12';
+  final number = int.tryParse(value);
+  if (number == null || number < 1) _stop('--questions $value');
+  return number;
+}
+
+Future<RoleBook> _book(Map<String, Object?> settings) async {
+  final book = readRoles(
+    settings,
+    app: Directory.current,
+    shared: await packageRoles(),
+  );
+  if (book.roles.isEmpty) _stop('no roles: see "roles" in button_walk.json');
+  return book;
+}
+
+/// Exit code 1 when the review did not finish.
+Future<void> _roles(
+  Directory out,
+  Map<String, List<String>> options,
+  Map<String, Object?> settings, {
+  Directory? against,
+}) async {
+  final reviewer = _reviewer(options);
+  if (reviewer.uploads && isPrivate(out)) {
+    _stop('${out.path} shows real notes: local models only');
+  }
+  final report = await reviewRun(
+    out,
+    book: await _book(settings),
+    reviewer: reviewer,
+    against: against,
+    questions: _questions(options),
+  );
+  if (report == null) {
+    stderr.writeln('No pictures in ${out.path}/shots');
+    exitCode = 1;
+    return;
+  }
+  stdout.write(rolesText(report));
+  if (report['finished'] != true) exitCode = 1;
+}
+
+Future<void> _trial(
+  Directory out,
+  Map<String, List<String>> options,
+  Map<String, Object?> settings,
+) async {
+  final roles = await packageRoles();
+  final pages = File.fromUri(roles!.uri.resolve('../trial/trial.jsonl'));
+  if (!pages.existsSync()) _stop('no ${pages.path}');
+  final trial = await runTrial(
+    out,
+    pages: pages,
+    book: await _book(settings),
+    reviewer: _reviewer(options),
+    questions: _questions(options),
+  );
+  stdout.write(trialText(trial));
+  if (trial['finished'] != true) exitCode = 1;
+}
+
+Future<void> _daily(
+  Directory runs,
+  Map<String, List<String>> options,
+  Map<String, Object?> settings,
+) async {
+  final test = settings['test'] as String?;
+  if (test == null) _stop('button_walk.json has no "test"');
+  // A wrong --model or no roles stops before the long walk.
+  _reviewer(options);
+  _questions(options);
+  await _book(settings);
+  final today = newDayFolder(runs, DateTime.now());
+  final before = lastFinished(runs, today);
+  await _withoutPhone(today, test, {
+    ..._config(options, settings),
+    'shots': true,
+  });
+  _report(today.path, options, settings);
+  await _roles(today, options, settings, against: before);
+  final text = dailyText(today, before);
+  File('${today.path}/daily.md').writeAsStringSync(text);
   stdout.write(text);
 }

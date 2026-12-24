@@ -5,7 +5,7 @@ machines, and there is no Codex quota, so it can run all night.
 
   uv run --no-project python tool/persona_audit/local_review.py <run-dir> <lens> [persona-id]
 
-<lens> is a file in lenses/ or team/<role-id> for a team role (test/personas/team/, needs
+<lens> is a file in lenses/ or team/<role-id> for a team role (role_files.py, needs
 pyyaml); with a persona id the persona file goes along as context. team/a+team/b+... reviews as
 all those roles in one request per screen and writes findings-team-<id>.json for each.
 ANTHORUM_LLM_PARALLEL (default 2) screens are sent at once.
@@ -32,6 +32,8 @@ import base64, hashlib, json, os, re, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import role_files  # noqa: E402
 import app_paths  # noqa: E402
 import worker  # noqa: E402
 
@@ -183,9 +185,9 @@ def spec_context(screen: str) -> str:
 
 
 def team_guide(lens: str, persona: str | None) -> str:
-    """A team role (test/personas/team/<id>.yaml) as a lens: who they are and their checks."""
+    """A team role (team/<id>) as a lens: who they are and their checks."""
     import yaml  # night.py runs with pyyaml; plain lenses need no dependency
-    role = yaml.safe_load((ROOT / f"test/personas/{lens}.yaml").read_text(encoding="utf-8"))
+    role = yaml.safe_load(role_files.path(lens.split("/", 1)[1]).read_text(encoding="utf-8"))
     # one role list for phone and desktop: a check marked `only: desktop` (or phone) is left out
     # on the other (ANTHORUM_REVIEW_PLATFORM, default phone; desktop_round.py sets desktop)
     platform = os.environ.get("ANTHORUM_REVIEW_PLATFORM", "phone")
@@ -238,7 +240,7 @@ def main():
     if batch:
         import yaml
         owner = {c["id"].upper(): r.split("/", 1)[1] for r in roles
-                 for c in yaml.safe_load((ROOT / f"test/personas/{r}.yaml").read_text(encoding="utf-8"))["checks"]}
+                 for c in yaml.safe_load(role_files.path(r.split("/", 1)[1]).read_text(encoding="utf-8"))["checks"]}
         guide = ("You review as several team members at once; each finding's criterion is the check ID of "
                  "the member who would raise it.\n\n" + "\n".join(team_guide(r, persona) for r in roles))
     else:
