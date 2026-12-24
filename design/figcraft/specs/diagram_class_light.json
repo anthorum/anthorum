@@ -1,0 +1,454 @@
+{
+ "name": "Class diagram board · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "slot": 146,
+ "source": "lib/widgets/whiteboard.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "The study",
+   "actions": [
+    "add",
+    "crop_square",
+    "link",
+    "print",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 720,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 68,
+   "y": 60,
+   "node": {
+    "t": "col",
+    "name": "Section Study",
+    "w": 120,
+    "h": 169,
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "small",
+    "c": []
+   }
+  },
+  {
+   "x": 72,
+   "y": 62,
+   "node": {
+    "t": "text",
+    "v": "Study",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 128,
+   "y": 127,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 50,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 128,
+   "y": 219,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 10,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 129,
+   "y": 229,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 50,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 72,
+   "y": 322,
+   "node": {
+    "t": "box",
+    "w": 41,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 72,
+   "y": 322,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 49,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 148,
+   "y": 322,
+   "node": {
+    "t": "box",
+    "w": 40,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 188,
+   "y": 322,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 49,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 290,
+   "y": 156,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 73,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 178,
+   "y": 229,
+   "node": {
+    "t": "box",
+    "w": 112,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 178,
+   "y": 229,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 50,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 86,
+   "y": 144,
+   "node": {
+    "t": "col",
+    "name": "Label 1 attends 1..*",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "1 attends 1..*",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 78,
+   "y": 85,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Participant",
+    "width": 100,
+    "height": 42,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 78,
+   "y": 85,
+   "node": {
+    "t": "col",
+    "name": "Card Participant",
+    "w": 100,
+    "h": 42,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "Participant",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "+int age",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     },
+     {
+      "t": "divider"
+     },
+     {
+      "t": "text",
+      "v": "+consent() bool",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 78,
+   "y": 177,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Session",
+    "width": 100,
+    "height": 42,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 78,
+   "y": 177,
+   "node": {
+    "t": "col",
+    "name": "Card Session",
+    "w": 100,
+    "h": 42,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "Session",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "+Date start",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     },
+     {
+      "t": "divider"
+     },
+     {
+      "t": "text",
+      "v": "+record()",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 55,
+   "y": 279,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint «abstract» Measurement",
+    "width": 149,
+    "height": 42,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 55,
+   "y": 279,
+   "node": {
+    "t": "col",
+    "name": "Card «abstract» Measurement",
+    "w": 149,
+    "h": 42,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "«abstract» Measurement",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "+float value",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     },
+     {
+      "t": "divider"
+     },
+     {
+      "t": "text",
+      "v": "+unit() String",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 10,
+   "y": 371,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint HeartRate",
+    "width": 100,
+    "height": 30,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 10,
+   "y": 371,
+   "node": {
+    "t": "col",
+    "name": "Card HeartRate",
+    "w": 100,
+    "h": 30,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "HeartRate",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 151,
+   "y": 371,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Questionnaire",
+    "width": 100,
+    "height": 30,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 151,
+   "y": 371,
+   "node": {
+    "t": "col",
+    "name": "Card Questionnaire",
+    "w": 100,
+    "h": 30,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "Questionnaire",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 229,
+   "y": 133,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint One row per reading",
+    "width": 121,
+    "height": 22,
+    "props": {
+     "fill": "#FFF8DC",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 229,
+   "y": 133,
+   "node": {
+    "t": "col",
+    "name": "Card One row per reading",
+    "w": 121,
+    "h": 22,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "One row per reading",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  }
+ ]
+}

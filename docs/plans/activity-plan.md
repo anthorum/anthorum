@@ -3422,7 +3422,7 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [x] DL.12 big diagrams in print: never smaller than about 7 pt; compact mode (default) packs blocks cut at natural breaks into columns or rows on as few pages as fit, numbered with "→ N" tags; `compact: false` gives an overview plus a grid of parts. Layout keeps the main path straight (trunk edges weigh 64). Long-process sample: 19 → 5 pages. Andre's old cheat-sheet Typst skill was not found in the reachable repos
 - [ ] `later` DL.13 print dialog option for compact vs. overview + parts (now only `compact:` in Typst); mind map blocks cut the lines from the root
 - [x] DL.8 family tree in a note: a ```family fence naming a person (`[[id]]` or the id) draws `familyBoard(familyOf(...))` in Preview, note PDF and `tylog export` (the CLI loads the vault index only when a family fence is present). Wide trees split into vertical strips in print; splitting by branch is open (DL.13)
-- [ ] `G9` DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
+- [x] `G9` DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
 - [ ] `later` DL.10 mind maps on both sides of the root (half the height, readable in print)
 - [x] DL.11 user journey (`journey`): `parseMermaidJourney` (title, sections, `task: score: actors`), `journeyBoard` (section frames side by side, step height by score, colour red→green via card `color`, now also tinted on the whiteboard by `cardTint`), layout rules in CI, frame `diagram_journey`; compact print never cuts through a frame
 - [x] DL.6 `subgraph` and `A & B` (2026-12-14): `A & B --> C & D` links every node on the left to every one on the right, also inside chains. `subgraph id [Title]` / `subgraph "Title"` / nested subgraphs parse into `MermaidDiagram.groups` (a node belongs to the first subgraph that closes around it, as in Mermaid; `direction` inside a subgraph is skipped; a line to a subgraph goes to its first node, from one leaves its last). `layoutLayerGroups` (`group_layout.dart`) lays each group out on its own and places it as one box in its parent, so a frame never covers another card or frame; lines leave a group through ports on its border. Cards carry `frame`; frames print, and a print block that cuts a wide group still shows its title. Rules in CI (`flow_sync_groups`, `flow_thesis_nested_lr`, TD/BT/LR/RL)
@@ -4067,14 +4067,14 @@ Vault note `20261221-mac-local-models` (section "Screenshot models compared"). O
 
 The owner looked for UML and Mermaid in the roadmap and found neither. Working today (`parseMermaid`): flowchart, ER, mind map and user journey, drawn in Preview, note PDF, `anthorum export` and Convert to board. Class and sequence parsers were cut on 2026-12-05 (W64.32-33, Q10) because UML would come from our own boards, but `umlClassCard` and `sequenceBoard` are only called from tests: no screen, fence or command reaches them, so UML cannot be drawn in the app. The 15 Mermaid fences found in the vault that day also hold 3 gantt, 2 pie, 1 timeline and 1 xychart, which stay as code. Suggested goals: UD.1-UD.3 in G9 (the thesis needs class and sequence figures, next to DL.9), the rest later.
 
-- [ ] `G9` UD.1 UML class diagram: `classDiagram` parser (classes, fields, methods, inheritance, composition, multiplicity) into `umlClassCard`; reverses the W64.32 cut
-- [ ] `G9` UD.2 UML sequence diagram: `sequenceDiagram` parser into `sequenceBoard` (replies, notes, loop/alt frames); reverses the W64.33 cut
-- [ ] `G9` UD.3 print check of both in the note PDF and a thesis build (with DL.9), layout rules in CI like DL.2, FigCraft frames light and dark
+- [x] `G9` UD.1 UML class diagram: `classDiagram` parser (classes, fields, methods, inheritance, composition, multiplicity) into `umlClassCard`; reverses the W64.32 cut
+- [x] `G9` UD.2 UML sequence diagram: `sequenceDiagram` parser into `sequenceBoard` (replies, notes, loop/alt frames); reverses the W64.33 cut
+- [x] `G9` UD.3 print check of both in the note PDF and a thesis build (with DL.9), layout rules in CI like DL.2, FigCraft frames light and dark
 - [ ] `later` UD.4 add a UML class or sequence on the whiteboard by hand (Add menu, edit fields and methods)
-- [ ] `later` UD.5 UML state, use case and activity diagrams (`stateDiagram-v2` first)
-- [ ] `later` UD.6 Mermaid `gantt` and `timeline` fences: draw them (the Gantt view and GR.8's print shape can be reused)
-- [ ] `later` UD.7 Mermaid `pie` and `xychart` fences: draw as charts, not boards (Q16)
-- [ ] `later` UD.8 a fence of an unsupported type says so in the note, instead of silently staying code
+- [x] `later` UD.5 UML state, use case and activity diagrams (`stateDiagram-v2` first)
+- [x] `later` UD.6 Mermaid `gantt` and `timeline` fences: draw them (the Gantt view and GR.8's print shape can be reused)
+- [x] `later` UD.7 Mermaid `pie` and `xychart` fences: draw as charts, not boards (Q16)
+- [x] `later` UD.8 a fence of an unsupported type says so in the note, instead of silently staying code
 - [ ] `later` UD.9 class diagram of a repository from the repo map (needs members and inheritance in the map)
 
 ## Planned work that had no tracker item (RG) (2026-12-22)
@@ -4300,10 +4300,11 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G1` RC.86 A note write can fail while the vault is scanned: `test/w61/part_of_merge_test.dart` ("retargets all supported parent forms") failed once in CI on 22 December with `PathNotFoundException` renaming a temp file in `.anthorum/index_dirty` (`writeFileAtomic`, `packages/anthorum_core/lib/src/storage.dart`, called from `commitIndexWrite`); the cause is a guess: a scan running at the same time removes the temp file. Done 2026-12-24: the guess was wrong (37,849 writes during 1,858 scans, no error; no code deletes a fresh temp file); the write now repeats when the file is lost
 - [x] `G2` RC.87 The digital archive (Digitisation) on the one list system: collections and scans open with cards, table and board, chips by status, search, filter, sort, group and saved views, without leaving the archive (owner 2026-12-23, for 0.48.0)
 - [ ] `G8` RC.88 A small visual report of any table's current slice: archive, family tree, people, screenshots; charts the app already has, such as counts per group, a timeline and places on a map (owner 2026-12-23, after 0.48.0; starts from ID.4)
-- [ ] `G11` RC.89 The repo map lists dead code: functions, classes and files that nothing calls or imports, and those only tests use, each with a reason it may still be needed (owner 2026-12-23, after 0.48.0; `tool/explore.sh --dead`, feeds RC.34)
+- [x] `G11` RC.89 The repo map lists dead code: functions, classes and files that nothing calls or imports, and those only tests use, each with a reason it may still be needed (owner 2026-12-23, after 0.48.0; `tool/explore.sh --dead`, feeds RC.34)
 - [x] `G11` RC.89.1 One tree of sizes for the dead-code check and the disk space checker: name, kind, size, what it is flagged as and why (`size_tree.dart`; owner 2026-12-24)
 - [x] `G11` RC.89.2 Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (`anthorum dead-code`, `tool/explore.sh --dead`; owner 2026-12-24, for 0.49.0)
-- [ ] `G11` RC.89.3 Code atlas: the repo map drawn with the family tree layout and as a graph, unused code highlighted; the same view shows disk space (owner 2026-12-24, for 0.49.0)
+- [x] `G11` RC.89.3 Code atlas: the repo map drawn with the family tree layout and as a graph, unused code highlighted; the same view shows disk space (owner 2026-12-24, for 0.49.0)
+- [x] `G11` RC.90 Disk space checker: a folder as a tree and graph of sizes with trash, caches and build files highlighted and the reason for each; Flutter/Dart, Rust and Python from the start; Settings > Maintenance > Disk space and `anthorum disk-space`; it deletes nothing (owner 2026-12-24, for 0.49.0; `docs/research/2026-12-24-disk-space-checker.md`)
 
 ## Move to the anthorum organization (MV) (2026-12-24)
 
@@ -4339,8 +4340,9 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.27 One table for people in the Library: with the People chip on, the Library's own table shows Shelf, Part of and Tags, but not the fields of a person, and a second, nearly identical table button opens the real People table. One button, one table with the fields of the chosen kind (found 2026-12-24 with the contact book)
 - [ ] `idea` ID.28 Who can help whom: a person's "looking for" matched with other people's keywords, shown on the page and in the graph (found 2026-12-24 with the contact book)
 - [ ] `idea` ID.29 Defence sessions: results of the IADE counter in the app. The counter itself stays on the web; each session becomes a page with its report, each team a table row (score, talk and Q&A time, delay, notes), with infographics from the table report RC.88 (owner 2026-12-24; real sessions stay in the vault, made-up ones in tests)
-- [ ] `idea` ID.31 Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed: long page titles are cut to a few letters on a phone; "Create person Sam" is listed above the existing Sam Reed; a finished task still shows its date in red; a search result can show table code; the shared PDF has the file's name instead of the page's title; callouts show `*Note*` with its stars while editing.
+- [ ] `idea` ID.32 Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed: long page titles are cut to a few letters on a phone; "Create person Sam" is listed above the existing Sam Reed; a finished task still shows its date in red; a search result can show table code; the shared PDF has the file's name instead of the page's title; callouts show `*Note*` with its stars while editing.
 - [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
+- [ ] `idea` ID.31 Disk space: find duplicate files too; needs the content of large files of the same size to be read (left out of RC.90)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

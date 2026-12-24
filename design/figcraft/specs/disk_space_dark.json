@@ -1,0 +1,167 @@
+{
+ "name": "Disk space \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/disk_space_page.dart",
+ "slot": 907,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Disk space",
+   "leading": "arrow_back",
+   "actions": [
+    "folder_open_outlined"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Disk space",
+   "pad": "s16",
+   "gap": "s8",
+   "c": [
+    {
+     "t": "text",
+     "v": "demo \u00b7 9 files \u00b7 14 GB free of 460 GB",
+     "style": "bodyMedium",
+     "w": "fill"
+    },
+    {
+     "t": "row",
+     "name": "Total and view",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "8.6 GB",
+         "style": "titleMedium"
+        },
+        {
+         "t": "text",
+         "v": "6.2 GB highlighted",
+         "style": "bodySmall"
+        }
+       ]
+      },
+      {
+       "t": "segmented",
+       "items": [
+        "Tree",
+        "Graph"
+       ],
+       "icons": [
+        "account_tree_outlined",
+        "hub_outlined"
+       ],
+       "sel": 0,
+       "labels": false
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tree",
+     "w": "fill",
+     "h": 380,
+     "radius": "medium",
+     "bg": "surfaceContainerLow",
+     "pad": "s24",
+     "gap": "s24",
+     "cross": "center",
+     "c": [
+      {
+       "t": "card",
+       "w": 148,
+       "radius": "small",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": 0,
+       "name": "demo",
+       "c": [
+        {
+         "t": "text",
+         "v": "demo",
+         "style": "labelMedium"
+        },
+        {
+         "t": "text",
+         "v": "8.6 GB",
+         "style": "labelSmall"
+        },
+        {
+         "t": "text",
+         "v": "6.2 GB highlighted",
+         "style": "labelSmall"
+        }
+       ],
+       "border": "outlineVariant"
+      },
+      {
+       "t": "card",
+       "w": 148,
+       "radius": "small",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": 0,
+       "name": "app",
+       "c": [
+        {
+         "t": "text",
+         "v": "app",
+         "style": "labelMedium"
+        },
+        {
+         "t": "text",
+         "v": "5 GB",
+         "style": "labelSmall"
+        },
+        {
+         "t": "text",
+         "v": "4.9 GB highlighted",
+         "style": "labelSmall"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Highlighted, largest first"
+    },
+    {
+     "t": "row",
+     "name": "Filters",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "Build files \u00b7 5.3 GB"
+      },
+      {
+       "t": "chip",
+       "v": "Cache \u00b7 700 MB"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Highlighted",
+     "lead": "build_outlined",
+     "title": "app/build",
+     "sub": "Build files \u00b7 Flutter builds it again",
+     "trail": "3.8 GB"
+    }
+   ]
+  }
+ ]
+}

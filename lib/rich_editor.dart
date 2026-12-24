@@ -19,11 +19,13 @@ import 'package:anthorum_core/anthorum_core.dart'
         boardLinkLine,
         boardPath,
         linkBoardUnderFence,
-        mermaidBoard,
+        isMermaidChart,
         mermaidFences,
+        mermaidHeader,
+        mermaidProblem,
+        mermaidTextBoard,
         parseDateWords,
         parseAsciiTree,
-        parseMermaid,
         writeBoard;
 import 'package:anthorum_core/values.dart';
 
@@ -38,6 +40,8 @@ import 'widgets/date_format.dart';
 import 'widgets/fold_store.dart';
 import 'editor_autocomplete.dart';
 import 'rich_editor/divider_spec.dart';
+import 'rich_editor/math_syntax.dart';
+import 'rich_editor/math_view.dart';
 import 'widgets/loading.dart';
 import 'widgets/search_reveal.dart';
 import 'widgets/task_checkbox.dart';

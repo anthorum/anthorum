@@ -130,7 +130,12 @@ class GraphView extends StatefulWidget {
     this.initialSelectedPath,
     this.onSelectionChanged,
     this.onProposedTap,
+    this.nodeColors = const {},
   });
+
+  /// Node path -> its own fill, for a graph where colour has a meaning of its
+  /// own (what is highlighted in a tree of sizes). The others keep the lens.
+  final Map<String, Color> nodeColors;
 
   final NoteGraph graph;
   final String? currentPath;
@@ -589,6 +594,7 @@ class _GraphViewState extends State<GraphView>
                     clusters: _zoneCommunities == null ? null : _clusters,
                     viewport: viewport,
                     transform: _transform,
+                    nodeColors: widget.nodeColors,
                   ),
                 ),
               ),
@@ -1458,7 +1464,11 @@ class GraphPainter extends CustomPainter {
     this.query = '',
     this.clusterNames = const {},
     this.clusters,
+    this.nodeColors = const {},
   }) : super(repaint: transform);
+
+  /// See [GraphView.nodeColors].
+  final Map<String, Color> nodeColors;
 
   static const nodeRadius = 22.0;
 
@@ -1709,6 +1719,7 @@ class GraphPainter extends CustomPainter {
       final isProposed = node.noteKind == 'proposed';
       final radius = _radiusFor(node);
       final baseColor =
+          nodeColors[node.path] ??
           lensColor(node, lens, colorScheme, communities: communities) ??
           (isEntity
               ? colorScheme.tertiaryContainer
@@ -1883,6 +1894,7 @@ class GraphPainter extends CustomPainter {
       colorScheme != oldDelegate.colorScheme ||
       labelStyle != oldDelegate.labelStyle ||
       clusters != oldDelegate.clusters ||
+      !mapEquals(nodeColors, oldDelegate.nodeColors) ||
       viewport != oldDelegate.viewport ||
       !setEquals(visibleEdgeKinds, oldDelegate.visibleEdgeKinds);
 

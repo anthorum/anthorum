@@ -2091,7 +2091,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, Uint8List> _typstFiles() {
     final project = _projectPreview;
     if (project != null && project.path == note) {
-      final live = Uint8List.fromList(utf8.encode(sourceController.text));
+      final live = Uint8List.fromList(
+        utf8.encode(withMermaidDrawings(sourceController.text)),
+      );
       return {
         ...typstPackageFiles,
         ...project.files,
@@ -2134,7 +2136,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final project = _projectPreview;
     if (project != null && project.path == note) {
       final main = project.rel == project.mainRel
-          ? sourceController.text
+          ? withMermaidDrawings(sourceController.text)
           : utf8.decode(project.files[project.mainRel] ?? const []);
       return projectPreviewSource(main, project.rel);
     }

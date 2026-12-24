@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/thesis/project_build.dart';
-import 'package:anthorum_core/anthorum_core.dart' show LocalVaultStorage, TypstProject;
+import 'package:anthorum_core/anthorum_core.dart'
+    show LocalVaultStorage, TypstProject;
 
 import 'fixtures/typst_project.dart';
 
@@ -24,6 +25,12 @@ void main() {
     expect(projectFilePath(dir, '../x.typ'), isNull);
     expect(projectFilePath(dir, '/../../_system/tylog.typ'), isNull);
     expect(projectFilePath(dir, ''), isNull);
+    expect(
+      projectFilePath(dir, '/_system/packages/preview/x/0.1.0/lib.typ'),
+      '_system/packages/preview/x/0.1.0/lib.typ',
+      reason: 'the packages of the vault serve every project',
+    );
+    expect(projectFilePath(dir, '/_system/packages/../../notes/a.typ'), isNull);
   });
 
   test('a Final build checks citations against the bibliography', () async {

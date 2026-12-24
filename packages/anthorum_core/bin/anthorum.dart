@@ -76,6 +76,7 @@ Future<int> runTylog(List<String> arguments) async {
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
     'dead-code' => _deadCode(args),
+    'disk-space' => _diskSpace(args),
     'facts' => _facts(args),
     'graph' => _graph(args),
     'explore' => _explore(args),
@@ -221,6 +222,35 @@ Future<int> _preview(List<String> args) async {
       report();
     });
   }
+  return 0;
+}
+
+Future<int> _diskSpace(List<String> args) async {
+  String? dir;
+  var json = false, limit = 20;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json') {
+      json = true;
+    } else if (arg == '--limit' && i + 1 < args.length) {
+      final value = int.tryParse(args[++i]);
+      if (value == null || value < 1) {
+        throw _UsageException('--limit needs a number from 1');
+      }
+      limit = value;
+    } else if (arg.startsWith('-') || dir != null) {
+      throw _UsageException('Invalid disk-space option: $arg');
+    } else {
+      dir = arg;
+    }
+  }
+  if (dir == null) throw _UsageException('disk-space needs a folder');
+  final scan = scanDiskSpace(dir);
+  stdout.writeln(
+    json
+        ? jsonEncode(scan.tree.toJson())
+        : diskSpaceText(scan, limit: limit, disk: await diskFree(dir)),
+  );
   return 0;
 }
 
