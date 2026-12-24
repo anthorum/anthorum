@@ -22,6 +22,8 @@ start_page_dark.json	stale
 start_page_desktop_dark.json	stale
 start_page_desktop_light.json	stale
 start_page_light.json	stale
+sync_dashboard_paired_cloud_dark.json	stale
+sync_dashboard_paired_cloud_light.json	stale
 vaults_sheet_dark.json	stale
 vaults_sheet_light.json	stale
 w64_family_card_menu_dark.json	stale

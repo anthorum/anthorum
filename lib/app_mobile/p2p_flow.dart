@@ -101,6 +101,18 @@ extension _P2pFlow on _HomeScreenState {
     }
   }
 
+  /// The Sync page's switch: this device's own choice, at once.
+  Future<void> _setLiveOn(bool on) async {
+    final opened = workspace.vault;
+    if (opened == null) return;
+    await writeLiveOn(opened.storage, on);
+    final service = _p2p;
+    if (service != null && identical(service.vault, opened)) {
+      service.liveOn = on;
+    }
+    _followLivePeers();
+  }
+
   /// Hands over the word being composed and the last 300 ms on a long page,
   /// and leaves the keyboard as it is.
   void _flushForLive() {

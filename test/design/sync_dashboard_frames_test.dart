@@ -70,7 +70,7 @@ void main() {
     testWidgets('sync_dashboard_paired_cloud ${brightness.name} frame', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(360, 960);
+      tester.view.physicalSize = const Size(360, 1280);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -95,6 +95,7 @@ void main() {
                 nodeId: 'node-mac',
               ),
               cloudVia: 'MacBook',
+              liveOn: false,
             ),
             onSync: () async {},
             onConfigure: () async => true,
@@ -102,6 +103,7 @@ void main() {
             onResolveAll: (_) async {},
             onCopyDiagnostics: () async {},
             onDevices: () async {},
+            onLive: (_) async {},
           ),
         ),
       );
