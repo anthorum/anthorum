@@ -9,6 +9,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Settings > Calendars: "Secret link for Google and Outlook" puts your own events and tasks with a date in a file on your Nextcloud and makes a link that both calendars can subscribe to. They then update by themselves, often hours later. Off by default. Anyone with the link can read the titles, dates and places; switching it off ends the link and deletes the file.
 - Settings > Calendars: "Save events and tasks as a file" writes your own events and tasks with a date as an .ics file that Google Calendar and Outlook import. It holds titles, dates and places only. Finished tasks, pages tagged `private` and events that came from another calendar stay out.
+- Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 
 ## 0.49.1+235
 
@@ -18,6 +19,7 @@ their history is in the commit log and the GitHub release notes.
 - Family tree: cards show the birth name, birth and death years and the sex shape; adopted people stand in square brackets, couples' lines carry a ring sign. Switch these off under Filters, "On the cards". With Years on, dotted year lines cross the tree and the years stay at the edge of the screen. Print shows the same.
 - Family tree: Life lines, a bar per life on a year axis whose name changes where the person's name changed, with marriages, divorces, births and adoptions. A new Layout menu holds it with the two directions and By birth year. "How are we related?" names half-brothers, step-sisters and adoptive siblings.
 - Sharing with limited living people cuts the dates of their adoption and partnerships to the year.
+- Typing together: when two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It works on one router with the internet off. It is off until you turn it on on both devices: Sync, Typing together.
 
 ### Changed
 

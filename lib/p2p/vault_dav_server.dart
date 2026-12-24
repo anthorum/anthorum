@@ -42,7 +42,15 @@ class VaultDavServer {
     this.sharePackage,
     this.onDrop,
     this.dropResults,
+    this.onLive,
   });
+
+  /// Path of [onLive].
+  static const livePath = '/anthorum-live';
+
+  /// A device paired with the vault opened a live WebSocket: [from] is its
+  /// node id. Share recipients are refused before this.
+  void Function(String from, WebSocket socket)? onLive;
 
   /// Family AI (decision 0059): a recipient of share `<id>` sends a
   /// screenshot with `PUT /tylog-drop/<id>/<file>` and fetches its finished
@@ -143,6 +151,7 @@ class VaultDavServer {
   /// credentials the request carries, so one tunnel port serves every vault.
   Future<void> handle(HttpRequest request) async {
     final response = request.response;
+    var upgraded = false;
     try {
       if (!accepts(request)) {
         response.statusCode = HttpStatus.unauthorized;
@@ -161,6 +170,22 @@ class VaultDavServer {
       if (shares != null) {
         await request.drain<void>();
         response.statusCode = HttpStatus.forbidden;
+        return;
+      }
+      if (request.method == 'GET' &&
+          request.uri.path == livePath &&
+          WebSocketTransformer.isUpgradeRequest(request)) {
+        final handler = onLive;
+        if (handler == null) {
+          response.statusCode = HttpStatus.notFound;
+          return;
+        }
+        // The socket owns the response from here on.
+        upgraded = true;
+        handler(
+          _user(request) ?? '',
+          await WebSocketTransformer.upgrade(request),
+        );
         return;
       }
       if (request.method == 'POST' && request.uri.path == offerPath) {
@@ -231,9 +256,11 @@ class VaultDavServer {
         // Headers already sent; closing below still ends the response.
       }
     } finally {
-      try {
-        await response.close();
-      } catch (_) {}
+      if (!upgraded) {
+        try {
+          await response.close();
+        } catch (_) {}
+      }
     }
   }
 
