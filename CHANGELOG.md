@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - A tutorial: nine short lessons and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Start with the tutorial" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
+- Browse extensions (Settings > Extensions) now reads the Anthorum market on GitHub, so new packs appear without an app update. A pack can be a whole vault, such as the newest tutorial: "Open" makes it a vault of its own, beside yours. Extensions for a lab, a news desk or developers are listed last.
 - The Typst package has the app's name: `@preview/anthorum`, for writing notes, links and tasks outside a vault. The app and the command line read files made with it. Notes in a vault keep their `tylog.` form, and nothing in them changes.
 
 ### Changed
@@ -16,6 +17,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync: a file written by a bot (news channels, news items) no longer stops on "both copies changed" between two paired devices; the bot's newest version from Nextcloud settles it, also for conflicts already waiting. A conflict with a paired device no longer keeps a newer Nextcloud copy of that file out.
+- Graph: a tag that only repeats what a page is, such as `person` on every person, no longer joins all those pages to one big circle in Network and Neighbourhood.
 - Search shows every task that matches. Before, it kept one result per page, so a task could be hidden by the page it is written on or by another task there.
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 

@@ -3,6 +3,7 @@
 
     python3 tool/contact_book.py import EXPORT VAULT [--limit N] [--dry-run]
     python3 tool/contact_book.py pdf VAULT [--title TITLE]
+    python3 tool/contact_book.py tags VAULT
     python3 tool/contact_book.py remove VAULT TELEGRAM_ID
 
 EXPORT is Telegram Desktop's result.json, its folder, or a folder of ChatExport_* folders (the newest export of
@@ -12,6 +13,9 @@ lists area, keywords, city, what the person looks for and is open to.
 
 Run it again on a newer export and it adds only new people. It never changes a page it wrote, except to add the photo
 an earlier export left out. A page deleted in the vault, or removed with `remove`, does not come back.
+
+Area and keywords are written as tags too, because the app's graph joins pages by tag. `tags` adds them to pages that
+an older version wrote; it only adds, and changes nothing else on the page.
 """
 import argparse
 import hashlib
@@ -258,7 +262,7 @@ def page(uid, person, chat, aliases, picture):
         f"  title: {_string(person['name'])},\n"
         '  kind: "person",\n'
         f"  date: {_string(intro[0]['date'][:10])},\n"
-        '  tags: ("person", ),\n'
+        f"  tags: {_list(dict.fromkeys(['person', *person['area'], *person['keywords']]))},\n"
         f"  aliases: {_list(aliases)},\n"
         "  project: none,\n"
         "  properties: (" + "".join(f"{_string(key)}: {value}, " for key, value in fields) + "),\n"
@@ -319,6 +323,26 @@ def keywords_in(vault, most=400):
         match = re.search(r'"keywords": \((.*?), \)', file.read_text("utf-8"))
         count.update(re.findall(r'"((?:[^"\\]|\\.)+)"', match.group(1)) if match else [])
     return [word for word, _ in count.most_common(most)]
+
+
+def add_tags(vault):
+    """Adds area and keywords to the tags of the pages that lack them; returns how many pages changed."""
+    strings = re.compile(r'"(?:[^"\\]|\\.)*"')  # still quoted and escaped, as they stand in the file
+    changed = 0
+    for file in pages(Path(vault).expanduser()).values():
+        source = file.read_text("utf-8")
+        line = re.search(r"^  tags: \((.*)\),$", source, re.M)
+        if not line:
+            continue
+        words = [word for key in ("area", "keywords") for match in [re.search(rf'"{key}": \((.*?), \)', source)] if match
+                 for word in strings.findall(match.group(1))]
+        old = strings.findall(line.group(1))
+        tags = list(dict.fromkeys(old + words))
+        if tags != old:
+            file.write_text(source[:line.start()] + f"  tags: ({''.join(tag + ', ' for tag in tags)}),"
+                            + source[line.end():], "utf-8")
+            changed += 1
+    return changed
 
 
 def run(export, vault, *, ask=None, limit=None, dry_run=False, log=print):
@@ -542,6 +566,8 @@ def main():
     three = commands.add_parser("pdf")
     three.add_argument("vault")
     three.add_argument("--title")
+    four = commands.add_parser("tags")
+    four.add_argument("vault")
     two = commands.add_parser("remove")
     two.add_argument("vault")
     two.add_argument("telegram_id")
@@ -551,6 +577,9 @@ def main():
         sys.exit(1 if counts.get("failed") else 0)
     if args.command == "pdf":
         print(pdf(args.vault, args.title))
+        return
+    if args.command == "tags":
+        print(f"{add_tags(args.vault)} pages got tags")
         return
     print("removed" if remove(args.vault, args.telegram_id) else "no page; the import will skip this person")
 

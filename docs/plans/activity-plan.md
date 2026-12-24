@@ -3894,6 +3894,7 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 - [ ] `G8` WEB.3 (site live since 2026-12-20; left: Enforce HTTPS, plain http still answers 2026-12-22) owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
 - [ ] `G8` WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
 - [ ] `later` WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
+- [ ] `later` WEB.6 Visitor counter on anthorum.org with GoatCounter, no cookies (owner 2026-12-24: "not now"; the owner creates the free account; `site/content/privacy.md` gets a sentence about it in the same change)
 
 ## Open-source app stores (STORE) (2026-12-16, next step, not now)
 
@@ -3982,6 +3983,7 @@ Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 20
   - Repo map: areas graph and layers diagram (`lib/widgets/repo_map_graph.dart`)
   - Family tree board (`lib/widgets/family_tree_view.dart`), entity timeline and agenda timeline (`lib/widgets/entity_timeline.dart`, `agenda_timeline.dart`), whiteboard tree layout, Kanban, sequence board, Gantt
   - Known limits in code: every force map is cut to the 200 best-linked notes and 500 links (`boundGraphForLayout`), so Network never shows the whole vault the way Obsidian does; the layout is O(n²) Fruchterman-Reingold (comment says Barnes-Hut needed past ~2k); zoomed out, each community collapses into one glyph instead of showing the nodes
+  - Seen 2026-12-24 with 159 made-up people (0.48.0, Linux): Territory, Topics and Neighbourhood are good; Network opens zoomed out as large circles on top of each other without names, because a zone reaches to its farthest member, and is readable only after zooming in
   - Output per map: screenshot light/dark on a real vault, works / broken / looks wrong, then the fix list for RM-OA.5
 
 ## One readable graph format (GF) (2026-12-21)
@@ -4128,6 +4130,7 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
 - [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
 - [ ] `G1` AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
+- [x] `G1` AC.4 a bot's records never ask between paired devices, and a conflict with a paired device lets a newer Nextcloud copy in (2026-12-24: the phone showed 17 conflicts, mostly news channels, after the Mac had been closed for 7 hours)
 
 ## Faster development (FAST) (2026-12-22)
 
@@ -4169,6 +4172,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` ID.14 Picky designer: a fourth designer role for the test team (test/personas/team/design_picky.yaml), Material 3 first, then common sense; tool/persona_audit/design_shots.py photographs and measures every menu, sheet and dialog at phone and Mac size (owner's "do it" 2026-12-22)
 - [ ] `G11` ID.16 Before something new is built, the picky designer asks the owner one hard question at a time and saves the answers as proposed decisions (split from ID.14; reference: https://www.skills.sh/mattpocock/skills/grill-me)
 - [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
+- [ ] `G11` FAST.36 One test package for Anthorum and FlowGroove: the every-button walk in `packages/button_walk`, then the roles the same way (owner, 2026-12-23); done-when: both apps run it from the package, Anthorum's P30 run works, the roles have a shared part; files: packages/button_walk, integration_test/every_button_test.dart, tool/persona_audit
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 
@@ -4216,10 +4220,10 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G7` RC.23 Due dates of a course pack show in the main agenda (owner 2026-12-21: yes)
 - [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
 - [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
-- [ ] `G7` RC.25.1 The app reads the market's list (`berlogabob/anthorum-market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
+- [x] `G7` RC.25.1 The app reads the market's list (`anthorum/market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
 - [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
-- [ ] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
-- [ ] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
+- [x] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
+- [x] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
 - [ ] `G8` RC.27 One name for each feature in the whole app, as a list for the guide and onboarding (owner 2026-12-22)
 - [ ] `G8` RC.28 User guide and first steps for new people (uses the feature names)
@@ -4316,6 +4320,10 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.24 Archive scans as searchable pages: export a collection as a searchable PDF (PDF/A), the flat `page.jpg` as the picture with the read text as an invisible layer on top; `original.jpg` stays untouched; DjVu as an optional second export. Needed first: where each word or line stands on the page, from a second reader such as Tesseract, matched to the checked text (a look at the code found no positions kept); without them the text can only be attached per page (owner's question 2026-12-23)
 - [ ] `idea` ID.25 Small faults left over from the full P30 round (2026-12-23), the rest is fixed in 0.48.0: a deleted screenshot leaves its picture file under assets, because a page, a whiteboard or a picture list may still show it; a cleanup of pictures nothing uses has to know all three. Family tree can be missing from More until the vault folder is open. A board opened with a page's own Board button goes Back to the old place.
 - [ ] `idea` ID.26 Two small faults seen while making the sample vault (2026-12-24, Linux): Search for a project's own title lists one of its tasks instead of the project page; Read shows a quote with a source as the source only, the quoted words are missing.
+- [ ] `idea` ID.27 One table for people in the Library: with the People chip on, the Library's own table shows Shelf, Part of and Tags, but not the fields of a person, and a second, nearly identical table button opens the real People table. One button, one table with the fields of the chosen kind (found 2026-12-24 with the contact book)
+- [ ] `idea` ID.28 Who can help whom: a person's "looking for" matched with other people's keywords, shown on the page and in the graph (found 2026-12-24 with the contact book)
+- [ ] `idea` ID.29 Defence sessions: results of the IADE counter in the app. The counter itself stays on the web; each session becomes a page with its report, each team a table row (score, talk and Q&A time, delay, notes), with infographics from the table report RC.88 (owner 2026-12-24; real sessions stay in the vault, made-up ones in tests)
+- [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

@@ -162,6 +162,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.27",
+  text: "One table for people in the Library",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.28",
+  text: "Who can help whom",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.29",
+  text: "Defence sessions: results of the IADE counter in the app",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -265,7 +289,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "20"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "17"),
 )
 
 #tylog.task(
@@ -317,7 +341,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10"),
 )
 
 #tylog.task(
@@ -1270,8 +1294,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.25.1",
-  text: "The app reads the market's list (berlogabob/anthorum-market) and a pack can be a whole vault (kind",
-  status: "todo",
+  text: "The app reads the market's list (anthorum/market) and a pack can be a whole vault (kind",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -1287,7 +1311,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.25.3",
   text: "An Extensions page on anthorum.org made from the same market list",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -1295,7 +1319,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.25.4",
   text: "\"Make your own extension\" page on the website",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -2349,6 +2373,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g11",),
 )
 
+#tylog.task(
+  id: "FAST.36",
+  text: "One test package for Anthorum and FlowGroove",
+  status: "todo",
+  tags: ("g11",),
+)
+
 == Later: parked, no date
 
 === Diagrams
@@ -3370,6 +3401,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.16",
   text: "Local model reviews each pull request",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WEB.6",
+  text: "Visitor counter on anthorum.org with GoatCounter (no cookies)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.30",
+  text: "Think through: a Nextcloud app for Typst files, and maybe a vault, on the web",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),

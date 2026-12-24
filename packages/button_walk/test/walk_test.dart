@@ -1,11 +1,11 @@
-// The walker of integration_test/every_button_test.dart, on a small app.
+// The walker on small apps.
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../integration_test/support/button_walk.dart';
+import 'package:button_walk/button_walk.dart';
 
 class _Small extends WalkApp {
   _Small(this.pressed);
@@ -291,6 +291,174 @@ class _Moving extends _Small {
   }
 }
 
+/// Each tab shows its own buttons, and a choice goes back to the first tab.
+class _Modes extends _Small {
+  _Modes(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var mode = 'Listen';
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (context, setState) => Column(
+              children: [
+                for (final name in ['Listen', 'Play'])
+                  TextButton(
+                    onPressed: () => setState(() => mode = name),
+                    child: Text(name),
+                  ),
+                if (mode == 'Play')
+                  for (final name in ['Low', 'High'])
+                    TextButton(
+                      onPressed: () {
+                        pressed.add(name);
+                        setState(() => mode = 'Listen');
+                        showDialog<void>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            content: Text('$name tone'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => pressed.add('$name louder'),
+                                child: const Text('Louder'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                      child: Text(name),
+                    ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bar at the bottom lies over a row until the list is scrolled.
+class _Covered extends _Small {
+  _Covered(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Stack(
+              children: [
+                ListView(
+                  children: [
+                    for (var row = 0; row < 20; row++)
+                      ListTile(
+                        title: Text('Row ${'abcdefghijklmnopqrst'[row]}'),
+                        onTap: () => pressed.add('row $row'),
+                      ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: () {},
+                    child: const SizedBox(height: 100, width: 800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// A page that only a link from outside opens.
+class _Door extends _Small {
+  _Door(super.pressed);
+
+  late WidgetTester _tester;
+
+  Future<void> _show(Key key, String name) => _tester.pumpWidget(
+    MaterialApp(
+      key: key,
+      home: Center(
+        child: TextButton(
+          onPressed: () => pressed.add(name),
+          child: Text(name),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Future<void> start(WidgetController tester) {
+    _tester = tester as WidgetTester;
+    return _show(UniqueKey(), 'inside');
+  }
+
+  @override
+  Future<bool> home(WidgetController tester) async => false;
+
+  @override
+  Map<String, Future<void> Function()> get doors => {
+    '/shared': () => _show(const ValueKey('door'), 'behind the door'),
+  };
+}
+
+/// A menu's button shows the last choice; a screen reader can't press the tab.
+class _Menu extends _Small {
+  _Menu(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var chosen = 'Auto';
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) => Column(
+              children: [
+                PopupMenuButton<String>(
+                  tooltip: '',
+                  onSelected: (name) => setState(() {
+                    pressed.add(name);
+                    chosen = name;
+                  }),
+                  itemBuilder: (_) => [
+                    for (final name in ['Auto', 'Slow', 'Fast'])
+                      PopupMenuItem(value: name, child: Text('Take $name')),
+                  ],
+                  child: Text('$chosen speed'),
+                ),
+                GestureDetector(
+                  excludeFromSemantics: true,
+                  onTap: () => pressed.add('tab'),
+                  child: Semantics(
+                    button: true,
+                    excludeSemantics: true,
+                    label: 'Songs',
+                    child: const SizedBox(
+                      width: 80,
+                      height: 40,
+                      child: Text('x'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Settings lie behind a long chain of pages and behind a tab.
 class _Deep extends _Small {
   _Deep(super.pressed);
@@ -501,6 +669,36 @@ void main() {
     final (report, pressed, _) = await walk(tester, app: _Moving.new);
     expect(pressed, {'typed'});
     expect(report['problems'], isEmpty);
+  });
+
+  testWidgets('taps again what lay under a bar', (tester) async {
+    final (_, pressed, _) = await walk(tester, app: _Covered.new);
+    // The last rows stay under the bar however far the list is scrolled.
+    expect(
+      pressed,
+      containsAll([for (var row = 0; row < 18; row++) 'row $row']),
+    );
+  });
+
+  testWidgets('goes in through doors that no button leads to', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Door.new);
+    expect(pressed, {'inside', 'behind the door'});
+    expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('opens a menu again whose button shows the last choice', (
+    tester,
+  ) async {
+    final (report, pressed, _) = await walk(tester, app: _Menu.new);
+    expect(pressed, {'Auto', 'Slow', 'Fast', 'tab'});
+    expect(report['missing'], isEmpty);
+    expect(report['unreadable'], ['First: "Songs" without a tap action']);
+  });
+
+  testWidgets('brings back what only a tab or filter shows', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Modes.new);
+    expect(pressed, containsAll(['Low', 'High']));
+    expect(report['missing'], isEmpty);
   });
 
   testWidgets('finds a page again when its row says something else', (

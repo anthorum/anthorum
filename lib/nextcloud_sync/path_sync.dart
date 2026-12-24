@@ -349,6 +349,8 @@ extension _PathSync on NextcloudSync {
     var repaired = 0;
     var deletedRemote = 0;
     var deletedLocal = 0;
+    // Skipped while the two copies still differ: the next pass looks again.
+    var leaveCursor = false;
 
     var verifiedRevision = false;
     if (unresolvedConflict != null &&
@@ -371,6 +373,23 @@ extension _PathSync on NextcloudSync {
         // A cached poll only knows paths with a cursor; a conflicted new file
         // has none. Ask the disk before discarding the only evidence.
         !await vault.storage.exists(path)) {
+      await _discardConflictsForPath(vault, path);
+      unresolvedConflict = null;
+    }
+
+    // A conflict with a paired device holds the path for the server too. When
+    // this device has nothing unsent and the server has a newer copy, take it:
+    // the paired device still has its own copy, and the next sync with it asks
+    // again if the two really differ.
+    if (unresolvedConflict != null &&
+        !config.isPeer &&
+        unresolvedConflict.peerId != null &&
+        localExists &&
+        remoteExists &&
+        remoteChanged &&
+        !localChanged &&
+        !stateRecovered &&
+        previous!.remoteConfirmed) {
       await _discardConflictsForPath(vault, path);
       unresolvedConflict = null;
     }
@@ -432,7 +451,14 @@ extension _PathSync on NextcloudSync {
           unresolvedConflict = null;
           verifiedRevision = true;
         }
-        if (!isMachineRevisionPath(path)) {
+        // The server's copy is the one already here, which says nothing about
+        // a question between this device and a paired one.
+        final peerQuestion =
+            !config.isPeer &&
+            unresolvedConflict?.peerId != null &&
+            !localChanged &&
+            !remoteChanged;
+        if (!isMachineRevisionPath(path) && !peerQuestion) {
           final remoteHash = await _sha256(captured.file);
           final latest = (await _loadSyncState(vault)).cursors[nfcPath(path)];
           if (remoteHash == previous?.uploadedSha256 ||
@@ -451,15 +477,17 @@ extension _PathSync on NextcloudSync {
             adoptRemoteConflict = true;
           }
         }
-        // A conflict recorded before the app could merge this file, or by an
-        // upload race, would wait for a choice forever: merge it now.
+        // A conflict recorded before the app could settle this file, or by an
+        // upload race, would wait for a choice forever: settle it now.
+        final remoteBytes = await captured.file.readAsBytes();
         if (unresolvedConflict != null &&
-            _mergeAppState(
+            (_mergeAppState(local: bytes, remote: remoteBytes, path: path) !=
+                    null ||
+                agentRecordFromServer(
                   local: bytes,
-                  remote: await captured.file.readAsBytes(),
+                  remote: remoteBytes,
                   path: path,
-                ) !=
-                null) {
+                ))) {
           await _discardConflictsForPath(vault, path);
           unresolvedConflict = null;
           adoptRemoteConflict = true;
@@ -573,8 +601,11 @@ extension _PathSync on NextcloudSync {
       // whenever the remote moves again — permanently, since nothing here
       // ever refreshed it. Catch up the record so the guard can pass once
       // the user reviews the current remote content.
-      if (unresolvedConflict.local) {
-        // Nothing of it came from the server.
+      if (unresolvedConflict.local ||
+          unresolvedConflict.peerId != null &&
+              unresolvedConflict.peerId != config.pendingKey) {
+        // Nothing of it came from this remote: refreshing it here would put
+        // the server's copy in place of the paired device's.
       } else if (remoteFile != null) {
         if (NextcloudSync._normEtag(remoteFile.etag) !=
             NextcloudSync._normEtag(unresolvedConflict.remoteEtag)) {
@@ -774,6 +805,20 @@ extension _PathSync on NextcloudSync {
           downloaded++;
           repaired++;
           reason = 'cache-refetched';
+        } else if (config.isPeer &&
+            await vault.storage.exists('.anthorum/sync_state.json') &&
+            agentRecordFromServer(
+              local: localBytes ?? await vault.storage.readBytes(path),
+              remote: await captured.file.readAsBytes(),
+              path: path,
+            )) {
+          // Two versions of an agent's record, and the server has the agent's
+          // newest. Taking an older one from the paired device would send it
+          // up over the newest, so both devices wait for the server's.
+          await captured.file.delete();
+          skipped++;
+          leaveCursor = true;
+          reason = 'agent-record-left-to-server';
         } else if (_bothChangedWinner(
               local: localBytes ?? await vault.storage.readBytes(path),
               remote: await captured.file.readAsBytes(),
@@ -1182,6 +1227,7 @@ extension _PathSync on NextcloudSync {
     // A conflict on this device keeps the old cursor: with a new one the text
     // the person chooses would count as sent already.
     if (action != SyncAction.conflict &&
+        !leaveCursor &&
         !(unresolvedConflict?.local ?? false)) {
       final nextRemoteExists =
           action != SyncAction.deleteRemote &&
@@ -1528,9 +1574,10 @@ extension _PathSync on NextcloudSync {
 }
 
 /// A copy both sides changed where one side is safe to keep without asking:
-/// an append-only edit ([fastForwardWinner]), or an agent's record coming from
-/// the server ([agentRecordFromServer]). The second value names the agent rule
-/// for the trace.
+/// an append-only edit ([fastForwardWinner]), or an agent's record: the
+/// server's copy, or the newer one between two devices that have no server
+/// ([agentRecordFromServer], [newerAgentRecord]). The second value names the
+/// agent rule for the trace.
 (SyncConflictResolution, String?)? _bothChangedWinner({
   required List<int> local,
   required List<int> remote,
@@ -1539,9 +1586,13 @@ extension _PathSync on NextcloudSync {
 }) {
   final winner = fastForwardWinner(local: local, remote: remote, path: path);
   if (winner != null) return (winner, null);
-  if (fromServer &&
-      agentRecordFromServer(local: local, remote: remote, path: path)) {
-    return (SyncConflictResolution.keepRemote, 'auto-resolved-agent-record');
+  if (agentRecordFromServer(local: local, remote: remote, path: path)) {
+    return (
+      fromServer
+          ? SyncConflictResolution.keepRemote
+          : newerAgentRecord(local: local, remote: remote),
+      'auto-resolved-agent-record',
+    );
   }
   return null;
 }

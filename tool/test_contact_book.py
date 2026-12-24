@@ -152,6 +152,19 @@ def test_a_place_or_another_member_is_not_their_link_and_keywords_are_reused(tmp
     assert book.keywords_in(vault) == ["керамика"]
 
 
+def test_tags_repeat_area_and_keywords_and_older_pages_get_them_once(tmp_path):
+    vault = tmp_path / "v"
+    book.run(_export(tmp_path / "e", _message(1, 5, INTRO)), vault, log=lambda _: None,
+             ask=lambda _: _answer([1], keywords=["керамика", 'глина "белая"', "ремесло"]))
+    new = _page(vault)
+    full = r'  tags: ("person", "ремесло", "керамика", "глина \"белая\"", ),'
+    assert full in new and book.add_tags(vault) == 0
+    file = next((vault / "notes").glob("*.typ"))
+    file.write_text(new.replace(full, '  tags: ("person", "мой", ),'), "utf-8")
+    assert book.add_tags(vault) == 1
+    assert _page(vault) == new.replace(full, full.replace('"person", ', '"person", "мой", '))
+
+
 def test_the_book_shows_each_person_once_and_skips_who_said_no(tmp_path):
     vault = tmp_path / "v"
     export = _export(tmp_path / "e", _message(1, 5, INTRO), _message(2, 6, INTRO, name="Rui \"R\" Exemplo"), _message(3, 7, INTRO, name="Eva Exemplo"))
