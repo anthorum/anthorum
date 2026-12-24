@@ -1581,7 +1581,8 @@ User 2026-11-30 (from the 11:26 daily line): save a chat with a local agent (Her
 
 ## N3 feature showcase (LATER, user 2026-11-30)
 User 11:37 daily line: a test vault or file like Logseq's `notes/Feature showcase.typ` (10 sections: formatting, links, headings, lists, blocks, tasks, properties, embeds, queries, callouts) or Tine's. Open question when resumed: who is it for (user page / first-start example vault / CI fixture; proposal: one file set for all three).
-- [ ] `later` N3.0 (later) resume the design talk
+- [x] `later` N3.0 (later) resume the design talk (owner 2026-12-24: "lets create sample tutorial vault", like Logseq had; one file set for all three uses)
+- [x] `g8` N3.1 Sample vault with a tour of the features, opened from the first start and from Vaults (`docs/sample-vault.md`)
 
 ## Wave 52: PT tables, Recent + Favorites, then release 0.28.0 (user 2026-12-01: asked 27.x, then chose "28")
 User 2026-11-30 23:40-23:58: table view for the PT extension; Logseq-like Recent + Favorites (users asked); release a fresh update after all tasks. Executors: codex luna/terra, Ornith 35b on Studio via Tailscale (`ornith` worker), Sonnet/Haiku subagents for reviews and drafts. Device checks on the P30 `.profiletest` only; the A24 updates via Obtainium. Finding: all 175 PT lesson tables use `table.header(...)` (12 also `#strong`), which `typstTableCells` rejects, so none opens in the table view today.
@@ -4299,6 +4300,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.23 Borrow four rules from a public UI/UX skill (github.com/smokeeaasd/flawless-ui-ux, not installed, in our own words): (1) where the keyboard focus goes after something opens, closes or is deleted, with a keyboard path for the main desktop tasks; (2) follow the system's reduced-motion setting (a text search of `lib/` found no handling, not checked by running the app); (3) three different layouts before a new screen or a big redesign, the winner drawn in FigCraft; (4) a reviewer's finding names the place and conditions, the consequence, the fix, and what was not checked (owner's question 2026-12-23)
 - [ ] `idea` ID.24 Archive scans as searchable pages: export a collection as a searchable PDF (PDF/A), the flat `page.jpg` as the picture with the read text as an invisible layer on top; `original.jpg` stays untouched; DjVu as an optional second export. Needed first: where each word or line stands on the page, from a second reader such as Tesseract, matched to the checked text (a look at the code found no positions kept); without them the text can only be attached per page (owner's question 2026-12-23)
 - [ ] `idea` ID.25 Small faults left over from the full P30 round (2026-12-23), the rest is fixed in 0.48.0: a deleted screenshot leaves its picture file under assets, because a page, a whiteboard or a picture list may still show it; a cleanup of pictures nothing uses has to know all three. Family tree can be missing from More until the vault folder is open. A board opened with a page's own Board button goes Back to the old place.
+- [ ] `idea` ID.26 Two small faults seen while making the sample vault (2026-12-24, Linux): Search for a project's own title lists one of its tasks instead of the project page; Read shows a quote with a source as the source only, the quoted words are missing.
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

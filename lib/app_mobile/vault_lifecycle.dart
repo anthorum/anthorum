@@ -131,13 +131,17 @@ extension _VaultLifecycle on _HomeScreenState {
         await Vault.withStorage(active.storage).ensureCreated();
       }
       await _openVault(active, trigger: 'startup');
-      if (start?.way == StartWay.fresh) await _settleNewVault();
+      if (start?.way case StartWay.fresh || StartWay.sample) {
+        await _settleNewVault();
+      }
       if (start?.way
           case final way? && (StartWay.device || StartWay.nextcloud)) {
         unawaited(_connectStart(way));
       } else if (!registry.onboardingComplete) {
         await registry.completeOnboarding();
       }
+      // Their own empty vault is ready behind it, for when they are done.
+      if (start?.way == StartWay.sample) await _openSampleVault();
     } catch (e) {
       _closeVault('Open failed: $e', nextCloud: _activeRegistryEntry?.cloud);
     }
@@ -166,6 +170,11 @@ extension _VaultLifecycle on _HomeScreenState {
         if (way == StartWay.device || way == StartWay.nextcloud) continue;
         if (way == StartWay.fresh) {
           await _settleNewVault();
+          break;
+        }
+        if (way == StartWay.sample) {
+          await _settleNewVault();
+          await _openSampleVault();
           break;
         }
         if (next.existing case final existing?) {
@@ -432,6 +441,33 @@ extension _VaultLifecycle on _HomeScreenState {
         _rebuild(() => status = 'Could not save the extensions: $error');
       }
     }
+  }
+
+  /// Opens the sample vault: the one made earlier, or a new one dated around
+  /// today. It lives in app storage, apart from the person's own notes.
+  Future<void> _openSampleVault() async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    if (dirty && !await _save(syncAfter: false)) return;
+    final made = registry.entries
+        .where((e) => e.storageKind == 'app-local' && e.name == sampleVaultName)
+        .firstOrNull;
+    VaultEntry? entry = made;
+    try {
+      if (entry == null) {
+        final files = await loadSampleVault();
+        entry = await registry.createAppLocal(sampleVaultName);
+        await writeSampleVault(entry.storage, files, today: DateTime.now());
+      }
+    } catch (error) {
+      // Half a sample is no use: take it away, so the next tap starts anew.
+      if (made == null && entry != null) await registry.delete(entry);
+      if (mounted) {
+        _rebuild(() => status = 'Could not make the sample vault: $error');
+      }
+      return;
+    }
+    await _switchVault(entry);
   }
 
   Future<bool> _createAppLocalVault() async {

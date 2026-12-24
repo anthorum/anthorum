@@ -3039,7 +3039,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "N3.0",
   text: "Feature showcase: resume the design talk",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )

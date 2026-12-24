@@ -140,6 +140,12 @@
        {
         "t": "button",
         "kind": "text",
+        "v": "Look at a sample first",
+        "w": "fill"
+       },
+       {
+        "t": "button",
+        "kind": "text",
         "v": "I already use Anthorum",
         "w": "fill"
        },
