@@ -422,7 +422,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "68"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "67"),
 )
 
 #tylog.task(
@@ -2055,7 +2055,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "MV.4",
   text: "After the move, same day: new addresses, website and signing checks",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-28",
   due: "2026-12-28",
   dependencies: ("MV.3",),
