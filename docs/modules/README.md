@@ -13,7 +13,7 @@ which kind to write and where the details are.
 |---|---|---|---|
 | Data pack | A `.anthorumpack`: notes, assets, an ontology, short commands | You add content or vocabulary: lessons, templates, a domain's kinds | Meu português, a chemistry course |
 | Pack + built-in | A data pack whose manifest `requires` a first-party extension | Your content needs screens Anthorum already has behind a switch | A family tree share needs Family tree |
-| Pack + worker | A data pack plus a program elsewhere that writes records and reads decisions | Logic must run on a schedule or talk to another service | Amadora news bot and the News desk |
+| Pack + worker | A data pack plus a program elsewhere that writes records and reads decisions | Logic must run on a schedule or talk to another service | Amadora news bot and the News desk; [feeds](workers/feeds.md) |
 
 Start with a data pack. A new built-in (app code) is for screens no pack can
 make; propose it in an issue first.

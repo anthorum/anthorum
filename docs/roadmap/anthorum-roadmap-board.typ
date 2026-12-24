@@ -245,7 +245,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.40",
   text: "Calendar in and out (.ics), tasks to Google and Outlook",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -269,7 +269,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.43",
   text: "Feeds (RSS) as a second job of the news bot",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -425,7 +425,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "20"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "19"),
 )
 
 #tylog.task(
