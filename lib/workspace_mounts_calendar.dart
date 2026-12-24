@@ -229,6 +229,101 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         const JsonEncoder.withIndent('  ').convert({'feeds': feeds}),
       );
 
+  String _ownCalendar(VaultIndex current) => exportIcsCalendar(
+    current,
+    now: _now(),
+    feedPaths: {for (final event in feedEvents) event.path},
+  );
+
+  Future<void> _setCalendarLink(bool on) {
+    final operation = _calendarLinkTail.then((_) async {
+      final opened = vault;
+      final generation = _vaultGeneration;
+      final config = cloud;
+      final current = index;
+      if (opened == null || (calendarLink != null) == on) return;
+      if (config == null || !CalendarLinkServer.canUse(config)) {
+        throw StateError('Connect Nextcloud first');
+      }
+      final server = CalendarLinkServer(config);
+      if (on) {
+        if (current == null) throw StateError('Notes are still loading');
+        final ics = _ownCalendar(current);
+        final link = (await server.create(ics)).sent(_calendarDigest(ics));
+        try {
+          if (!_owns(opened, generation)) throw StateError('The vault closed');
+          await _saveCalendarLink(opened, link);
+          if (!_owns(opened, generation)) throw StateError('The vault closed');
+        } catch (_) {
+          // A link this device can't remember could never be switched off.
+          await server.remove(link);
+          rethrow;
+        }
+        calendarLink = link;
+      } else {
+        await server.remove(calendarLink!);
+        if (!_owns(opened, generation)) return;
+        await _saveCalendarLink(opened, null);
+        calendarLink = null;
+      }
+      calendarLinkError = null;
+      notifyListeners();
+    });
+    _calendarLinkTail = operation.then<void>((_) {}, onError: (_, _) {});
+    return operation;
+  }
+
+  Future<void> _saveCalendarLink(Vault opened, CalendarLink? link) =>
+      _writeSettings(opened, (settings) {
+        if (link == null) {
+          settings.remove('calendarLink');
+        } else {
+          settings['calendarLink'] = link.toJson();
+        }
+      });
+
+  String _calendarDigest(String ics) =>
+      sha256.convert(utf8.encode(ics)).toString();
+
+  /// Sends a changed calendar a little later, so a run of edits is one upload.
+  void _queueCalendarLink() {
+    if (calendarLink == null || _disposed) return;
+    _calendarLinkTimer?.cancel();
+    _calendarLinkTimer = Timer(calendarLinkDelay, () {
+      _calendarLinkTail = _calendarLinkTail.then((_) => _sendCalendar());
+    });
+  }
+
+  Future<void> _sendCalendar() async {
+    final opened = vault;
+    final generation = _vaultGeneration;
+    final config = cloud;
+    final current = index;
+    final link = calendarLink;
+    if (opened == null || current == null || link == null) return;
+    String? failed;
+    try {
+      if (config == null || !CalendarLinkServer.canUse(config)) {
+        throw StateError('Nextcloud is not connected');
+      }
+      final ics = _ownCalendar(current);
+      final digest = _calendarDigest(ics);
+      if (digest != link.digest) {
+        await CalendarLinkServer(config).update(link, ics);
+        if (!_owns(opened, generation)) return;
+        final sent = link.sent(digest);
+        await _saveCalendarLink(opened, sent);
+        if (!_owns(opened, generation)) return;
+        calendarLink = sent;
+      }
+    } catch (error) {
+      failed = calendarLinkReason(error);
+    }
+    if (!_owns(opened, generation) || calendarLinkError == failed) return;
+    calendarLinkError = failed;
+    notifyListeners();
+  }
+
   Future<List<Map<String, dynamic>>?> _readSharedCalendars(Vault opened) async {
     try {
       final path = await settingsPathFor(
@@ -254,6 +349,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       final settings =
           jsonDecode(await opened.storage.readText(Vault.settingsPath))
               as Map<String, dynamic>;
+      if (!_owns(opened, generation)) return;
+      calendarLink ??= CalendarLink.fromJson(settings['calendarLink']);
       var config = Map<String, dynamic>.from(
         settings['calendars'] as Map? ?? {},
       );

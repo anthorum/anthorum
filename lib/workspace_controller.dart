@@ -16,7 +16,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         mountsSettingsPath,
         CompositeVaultStorage,
         runClusterStep,
-        ClusterSnapshot;
+        ClusterSnapshot,
+        exportIcsCalendar;
 import 'package:anthorum_core/enrich.dart' show selfHealAutoEntities;
 import 'package:anthorum_core/safe_file_name.dart';
 
@@ -50,6 +51,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'bot_vault/decisions.dart' show checkBotManifest;
 import 'calendar_feeds.dart';
+import 'calendar_link.dart';
 import 'connectors/connector.dart';
 import 'github/github_auth.dart';
 import 'github/github_client.dart';
@@ -357,6 +359,13 @@ class WorkspaceController extends ChangeNotifier {
 
   final Future<String> Function(String) fetchFeed;
   List<FeedEvent> feedEvents = [];
+
+  /// The secret link that shows this calendar to Google and Outlook; null
+  /// while it is off (Settings > Calendars).
+  CalendarLink? calendarLink;
+  String? calendarLinkError;
+  Timer? _calendarLinkTimer;
+  Future<void> _calendarLinkTail = Future.value();
   Map<String, dynamic> calendarSettings = {};
   Timer? _feedTimer;
   Future<void>? _feedFlight;
@@ -952,6 +961,20 @@ class WorkspaceController extends ChangeNotifier {
       '${jsonEncode({'note': note.path, 'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
     );
   }
+
+  /// How long a calendar change waits before it goes to the secret link.
+  @visibleForTesting
+  Duration calendarLinkDelay = const Duration(seconds: 30);
+
+  /// Makes the secret link, or ends it and deletes its file. Throws when the
+  /// server refuses; the link is then as it was.
+  Future<void> setCalendarLink(bool on) => _setCalendarLink(on);
+
+  /// Own events and dated tasks as .ics text; null while there is no index.
+  String? ownCalendar() => switch (index) {
+    final current? => _ownCalendar(current),
+    null => null,
+  };
 
   Future<void> configureCalendars(Map<String, dynamic> config) async {
     await _feedFlight;
@@ -1977,6 +2000,7 @@ class WorkspaceController extends ChangeNotifier {
     flushEditor = null;
     livePeers = null;
     _disposed = true;
+    _calendarLinkTimer?.cancel();
     _stopVaultWatch();
     if (_foregroundGeneration != null) {
       _foregroundGeneration = null;
