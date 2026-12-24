@@ -18,6 +18,7 @@
     <h2>{{ .name }}</h2>
     <p>{{ .summary }}</p>
     {{ with .adds }}<ul>{{ range . }}<li>{{ . }}</li>{{ end }}</ul>{{ end }}
+    {{ with site.GetPage (printf "/extensions/%s" .id) }}<p><a href="{{ .RelPermalink }}">Guide</a></p>{{ end }}
     <span class="tag">{{ .category }}</span>
     {{ if eq .kind "builtin" }}<span class="tag">Built in</span>
     {{ else }}<span class="tag">{{ .version }}</span> <a href="https://github.com/{{ .repo }}">{{ .author }}</a>{{ end }}

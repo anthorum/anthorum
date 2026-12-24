@@ -54,7 +54,7 @@ for your machine:
 ```json
 {
   "mcpServers": {
-    "tylog": {
+    "anthorum": {
       "command": "/Users/YOU/.local/share/anthorum-cli/anthorum",
       "args": ["mcp", "/absolute/path/to/vault"]
     }
@@ -359,7 +359,7 @@ Register the server for your user from any directory. Replace the checkout and
 vault paths with absolute local paths:
 
 ```sh
-claude mcp add --transport stdio --scope user tylog -- \
+claude mcp add --transport stdio --scope user anthorum -- \
   dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
   mcp /absolute/path/to/vault
 ```
@@ -371,7 +371,7 @@ the first time Claude Code uses them.
 ```json
 {
   "mcpServers": {
-    "tylog": {
+    "anthorum": {
       "type": "stdio",
       "command": "dart",
       "args": [
@@ -395,7 +395,7 @@ paths with absolute local paths:
 
 ```yaml
 mcp_servers:
-  tylog:
+  anthorum:
     command: dart
     args:
       - run

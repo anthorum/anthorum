@@ -14,6 +14,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Sync reads the server's file list faster in large vaults.
+- The app writes less to disk while you work: the note index is saved every few minutes, and at once when you close the vault or leave the app.
 - The package that prints boards and Mermaid drawings is now called `anthorum-diagram`. A vault keeps the old folder, so a note that imports `tylog-diagram` still works.
 
 ### Fixed
@@ -27,9 +29,17 @@ their history is in the commit log and the GitHub release notes.
 - Problems no longer lists the page that keeps an article's highlights and comments.
 - Graph: a page that cites a paper is joined to that paper's page. Before, the paper's page stood alone and the citation was a second dot.
 - In the editor, a full stop or colon after a citation is no longer part of it, and a figure shows its caption instead of a piece of its code.
+- After a note changes, the app reads again only the templates, pictures and data files that changed too, not all of them.
+- Digitisation: a collection that did not change opens without reading every scan again. The first opening on a device still reads them all.
 - Sync: a file written by a bot (news channels, news items) no longer stops on "both copies changed" between two paired devices; the bot's newest version from Nextcloud settles it, also for conflicts already waiting. A conflict with a paired device no longer keeps a newer Nextcloud copy of that file out.
 - Graph: a tag that only repeats what a page is, such as `person` on every person, no longer joins all those pages to one big circle in Network and Neighbourhood.
 - Search shows every task that matches. Before, it kept one result per page, so a task could be hidden by the page it is written on or by another task there.
+- Reading a quote that names its source shows the quoted words again, followed by the source. Before, only the source was shown.
+- A page opened from a board that was itself opened with a page's Board button goes Back to that board.
+- More shows Family tree and the other extensions as soon as the notes are open, also when More was opened before that.
+- Deleting a screenshot also deletes its picture, unless a page or a whiteboard still shows it.
+- Saving a page no longer fails when something else removes the temporary file it is written through.
+- Browse extensions names today's menus: Build PDF is in a page's menu, and the Idea hub and lab lines are on the Journal.
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 
 ## 0.48.0+233

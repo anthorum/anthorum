@@ -251,6 +251,7 @@ class _VaultWorker {
   _VaultWorker(this._boot)
     : _vault = Vault.withStorage(
         CompositeVaultStorage(_boot.entry.storage, {}),
+        deferIndexSaves: true,
       );
 
   final VaultWorkerBoot _boot;
@@ -282,7 +283,7 @@ class _VaultWorker {
     final replies = _flushReplies.toList();
     _flushReplies.clear();
     try {
-      await _vault.maintenance.flushSearch();
+      await _flushFiles();
       for (final reply in replies) {
         reply.send(null);
       }
@@ -290,6 +291,15 @@ class _VaultWorker {
       for (final reply in replies) {
         reply.send(error.toString());
       }
+    }
+  }
+
+  /// The index and the search cache; one failing must not skip the other.
+  Future<void> _flushFiles() async {
+    try {
+      await _vault.maintenance.flushIndex();
+    } finally {
+      await _vault.maintenance.flushSearch();
     }
   }
 
@@ -341,7 +351,7 @@ class _VaultWorker {
     });
     await _stopped.future;
     _searchIdleTimer?.cancel();
-    await _vault.maintenance.flushSearch();
+    await _flushFiles();
     _commands.close();
     _inspector?.dispose();
   }

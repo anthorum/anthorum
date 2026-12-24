@@ -11,6 +11,7 @@ import 'package:anthorum_scan/anthorum_scan.dart';
 
 import '../table/content_list.dart';
 import '../table/content_picture.dart';
+import '../vault_storage.dart' show deviceLocalStorage;
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
 import '../widgets/ds/app_empty_state.dart';
@@ -95,7 +96,10 @@ String? scanAccuracyLine(ScanAccuracy accuracy) {
 }
 
 class _DigitisationScreenState extends State<DigitisationScreen> {
-  late final archive = ScanArchive(widget.storage);
+  late final archive = ScanArchive(
+    widget.storage,
+    summaries: deviceLocalStorage(widget.storage),
+  );
   List<ScanShelf>? _collections;
   bool _searching = false;
 

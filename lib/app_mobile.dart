@@ -230,6 +230,7 @@ import 'vault_lock.dart';
 import 'sync_notices.dart';
 import 'widgets/background_sync_notice.dart';
 import 'vault_registry.dart';
+import 'unused_pictures.dart';
 import 'vault_storage.dart';
 import 'widgets/start_page.dart';
 import 'widgets/anthorum_password_dialog.dart';
@@ -702,6 +703,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       workspace.awaitingIndex || (vault == null && _vaultOpening);
   final Completer<void> _vaultOpened = Completer<void>();
   bool _editScreenshot = false;
+
+  /// Pictures of deleted screenshots, waiting for [_dropPicture].
+  final _picturesToDrop = <String>{};
+  Vault? _picturesVault;
+  bool _droppingPictures = false;
 
   /// Review annotations of the note open in reading mode (RT.2).
   List<Annotation> _readAnnotations = const [];
@@ -3462,9 +3468,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               title: title,
               onTap: () => Navigator.pop(context, action),
             );
-        // It can be opened before the vault's extensions are read.
+        // It can be opened before the vault's extensions are read,
         return ListenableBuilder(
-          listenable: workspace.enabledExtensions,
+          // or before the vault itself is open.
+          listenable: Listenable.merge([
+            workspace,
+            workspace.enabledExtensions,
+          ]),
           builder: (context, _) => AppSheet(
             title: 'More',
             children: [
