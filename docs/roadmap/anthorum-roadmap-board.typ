@@ -1302,7 +1302,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "MV.2",
-  text: "List the Portuguese course in the market (kind",
+  text: "List the Portuguese course in the market",
   status: "todo",
   scheduled: "2026-12-28",
   due: "2026-12-28",
@@ -1758,7 +1758,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "MV.1",
-  text: "Move the course to anthorum/course-pt-pt, as a rehearsal (from berlogabob/tylog-pack-pt-pt",
+  text: "Move the Portuguese course to anthorum/course-pt-pt, as a rehearsal",
   status: "todo",
   scheduled: "2026-12-28",
   due: "2026-12-28",
@@ -1768,7 +1768,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "MV.3",
-  text: "Move the app to anthorum/anthorum (from berlogabob/TypstSeq, transfer and new name in one step",
+  text: "Move the app to anthorum/anthorum",
   status: "todo",
   scheduled: "2026-12-28",
   due: "2026-12-28",
@@ -1779,7 +1779,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "MV.4",
-  text: "Same day",
+  text: "After the move, same day: new addresses, website and signing checks",
   status: "todo",
   scheduled: "2026-12-28",
   due: "2026-12-28",
@@ -1790,7 +1790,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "MV.5",
-  text: "The first release from the new address reaches an installed 0.48.0 on Mac and phone through the old...",
+  text: "An installed 0.48.0 on Mac and phone finds the first release after the move",
   status: "todo",
   dependencies: ("MV.4",),
   tags: ("g8",),
