@@ -246,8 +246,9 @@ NoteGraph buildNoteGraph(VaultIndex index, {List<Claim>? claims}) {
   };
   links.citations.forEach((from, keys) {
     for (final to in {for (final key in keys) ?paperPages[key]}) {
-      if (to == from || links.links(from, to) || links.links(to, from))
+      if (to == from || links.links(from, to) || links.links(to, from)) {
         continue;
+      }
       edges.add(GraphEdge(from: from, to: to, kind: GraphEdgeKind.citation));
     }
   });
