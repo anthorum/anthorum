@@ -66,6 +66,20 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 
 `dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run.
 
+## The review by roles
+
+`roles <out-dir>` reads the pictures of a walk (`shots/shots.jsonl`) and asks a model closed questions, once per page for all roles. `trial <out-dir>` shows it made-up pages with and without a planted fault (`trial/trial.jsonl`). `daily <folder>` does the walk and the review in a folder per day and compares with the run before.
+
+`--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request.
+
+Roles are YAML files with `run: lens`, in the package's `roles/` and in the app's folders, named in `button_walk.json`:
+
+```json
+"roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "a notes app"}
+```
+
+A check with `measured: M-CUT` is answered by code and not asked. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted. Put `trial.json` in the folder of the runs, and questions that failed the trial are only counted.
+
 ## What a run leaves
 
 - `report.md`: read this one.
