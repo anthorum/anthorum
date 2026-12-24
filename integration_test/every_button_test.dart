@@ -8,10 +8,13 @@ import 'dart:io';
 
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/models.dart' show TaskRef;
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/task_row.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show IconButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -298,6 +301,10 @@ class _Anthorum extends WalkApp {
       for (final note in _home.workspace.index.notes)
         if (note.kind == 'project') note.title as String,
     ].firstOrNull;
+    final task = [
+      for (final task in _home.workspace.index.tasks)
+        if (task.status == 'todo' && task.recurrence == null) task,
+    ].firstOrNull;
     if (title == null) {
       return results..['search'] = 'no project in the test vault';
     }
@@ -335,7 +342,77 @@ class _Anthorum extends WalkApp {
       found = hits.evaluate().length > 1;
     }
     results['search'] = found ? null : 'an existing title is not found';
+    if (task == null) {
+      return results..['find a task by its text'] = 'no open task in the vault';
+    }
+    await _query(field.first, task.text as String);
+    final named = _tasks((t) => t.id == task.id);
+    for (var i = 0; i < 20 && named.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    results['find a task by its text'] = named.evaluate().isEmpty
+        ? '"${task.text}" is not among the results'
+        : null;
+    await _query(field.first, '');
+    results['tick a task in Search'] = await _tick(walk);
     return results;
+  }
+
+  Future<void> _query(Finder field, String text) async {
+    tester
+        .state<EditableTextState>(field)
+        .updateEditingValue(
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+          ),
+        );
+    // The list is built anew while the answers come in.
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Finder _tasks(bool Function(TaskRef task) test) => find.descendant(
+    of: find.byType(KnowledgeScreen),
+    matching: find.byWidgetPredicate((w) => w is TaskRow && test(w.task)),
+  );
+
+  /// The circle of a task in Search: it writes the file first and shows the
+  /// tick when the note is read again, later than the walk looks.
+  Future<String?> _tick(ButtonWalk walk) async {
+    if (!await walk.pressNamed('All') || !await walk.pressNamed('Tasks')) {
+      return 'no filter "Tasks"';
+    }
+    final open = _tasks((t) => t.status == 'todo' && t.recurrence == null);
+    for (var i = 0; i < 20 && open.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (open.evaluate().isEmpty) return 'Search lists no open task';
+    final task = tester.widget<TaskRow>(open.first).task;
+    final row = _tasks((t) => t.id == task.id && t.notePath == task.notePath);
+    final file = File('${_vault!.path}/${task.notePath}');
+    final before = await file.readAsString();
+    await tester.tap(
+      find.descendant(of: row, matching: find.byType(IconButton)).first,
+    );
+    final clock = Stopwatch()..start();
+    int? written;
+    while (clock.elapsed < const Duration(seconds: 10)) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (written == null && await file.readAsString() != before) {
+        written = clock.elapsedMilliseconds;
+      }
+      if (row.evaluate().isEmpty ||
+          tester.widget<TaskRow>(row).task.status == 'done') {
+        debugPrint(
+          'EVERY_BUTTON tick in Search: file $written ms, '
+          'list ${clock.elapsedMilliseconds} ms',
+        );
+        return written == null ? 'ticked, but not in the file' : null;
+      }
+    }
+    return written == null
+        ? 'nothing happened'
+        : 'in the file after $written ms, but the list still shows it open';
   }
 
   @override

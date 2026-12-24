@@ -7,6 +7,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math' show max;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/rendering.dart';
@@ -216,6 +217,11 @@ class ButtonWalk {
 
   /// Why the last way did not work.
   var _lost = '';
+
+  /// With [starts] only those pages: what lies behind them comes at the end.
+  late final int _depth = starts.isEmpty
+      ? maxDepth
+      : starts.map((path) => path.length).reduce(max);
 
   bool get _timeUp => limit != null && _clock.elapsed >= limit!;
 
@@ -524,6 +530,12 @@ class ButtonWalk {
     caseSensitive: false,
   );
 
+  /// Leaves the page, so it comes after what else is on it.
+  static final _closes = RegExp(
+    r'^(back|cancel|close( sheet)?|dismiss( menu)?|scrim|done)$',
+    caseSensitive: false,
+  );
+
   /// The main places of the app, as Flutter names them for a screen reader.
   /// Pressed first, so that the ways to all other pages are short.
   static final _tabs = RegExp(r'\bTab \d+ of \d+$');
@@ -534,7 +546,7 @@ class ButtonWalk {
   List<String> _things(WalkPage page, WalkTarget t, Press how) =>
       _content['${_sort(page.kind)}|${t.shape}|${how.name}'] ??= [];
 
-  /// The next press on this page: tabs, other taps, then typing, which changes the page,
+  /// The next press on this page: tabs, what stays or opens, then typing, which changes the page,
   /// then what deletes it.
   (WalkTarget, Press)? _next(WalkPage page, _Screen screen) {
     for (final t in screen.targets) {
@@ -544,8 +556,10 @@ class ButtonWalk {
     }
     int turn(String label) => _tabs.hasMatch(label)
         ? 0
-        : _ends.hasMatch(label)
+        : _closes.hasMatch(label)
         ? 2
+        : _ends.hasMatch(label)
+        ? 3
         : 1;
     for (final (how, order) in [
       (Press.tap, 0),
@@ -553,6 +567,7 @@ class ButtonWalk {
       (Press.long, null),
       (Press.type, null),
       (Press.tap, 2),
+      (Press.tap, 3),
     ]) {
       for (final t in screen.targets) {
         if (order != null && turn(t.label) != order) continue;
@@ -663,7 +678,7 @@ class ButtonWalk {
         final way = [...page.path, step];
         if (to != null) {
           _way(to, way);
-        } else if (way.length <= maxDepth) {
+        } else if (way.length <= _depth) {
           await _finish(_pageOf(after, way));
         } else {
           _queue.add(_pageOf(after, way));
@@ -723,8 +738,21 @@ class ButtonWalk {
   Future<String> _type(WalkTarget target, {required bool check}) async {
     await tester.tapAt(target.point);
     await settle();
-    final field = _focused();
-    if (field == null) return 'PROBLEM: no focus after a tap';
+    var field = _focused();
+    if (field == null) {
+      // An open list of suggestions lay over it, and the tap closed that; or
+      // the phone's keyboard moved it between looking and tapping.
+      await tester.pump(const Duration(milliseconds: 500));
+      await settle();
+      final again = _look().targets
+          .where((t) => t.field && t.key == target.key)
+          .firstOrNull;
+      if (again == null) return 'the field was gone before typing';
+      await tester.tapAt(again.point);
+      await settle();
+      field = _focused();
+    }
+    if (field == null) return 'PROBLEM: no focus after two taps';
     final old = field.widget.controller.text;
     final number =
         field.widget.keyboardType.index == TextInputType.number.index;
