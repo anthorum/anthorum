@@ -364,16 +364,17 @@ class _Anthorum extends WalkApp {
         (w) => w is TaskRow && w.task.id == task.id,
       ),
     );
-    for (var i = 0; i < 20 && row.evaluate().isEmpty; i++) {
-      await tester.pump(const Duration(milliseconds: 250));
-    }
-    if (row.evaluate().isEmpty) return 'the task is not found';
+    final circle = find.descendant(of: row, matching: find.byType(IconButton));
     String status() => tester.widget<TaskRow>(row).task.status;
     final file = File('${_vault!.path}/${task.notePath}');
     final before = await file.readAsString();
-    await tester.tap(
-      find.descendant(of: row, matching: find.byType(IconButton)).first,
-    );
+    // The list is built anew while the answers come in.
+    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 20 && circle.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (circle.evaluate().isEmpty) return 'the task is not found';
+    await tester.tap(circle.first);
     final clock = Stopwatch()..start();
     int? written;
     while (clock.elapsed < const Duration(seconds: 10)) {

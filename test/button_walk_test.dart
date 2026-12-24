@@ -232,7 +232,12 @@ class _Renamed extends _Small {
                         builder: (context) => AlertDialog(
                           content: const Text('Lamp'),
                           actions: [
-                            for (final name in ['Lend', 'Sell', 'Keep'])
+                            for (final name in [
+                              'Cancel',
+                              'Lend',
+                              'Sell',
+                              'Keep',
+                            ])
                               TextButton(
                                 onPressed: () {
                                   pressed.add(name);
@@ -502,7 +507,13 @@ void main() {
     tester,
   ) async {
     final (report, pressed, lines) = await walk(tester, app: _Renamed.new);
-    expect(pressed, {'Lend', 'Sell', 'Keep'});
+    expect(pressed, {'Cancel', 'Lend', 'Sell', 'Keep'});
+    // What closes the page comes last.
+    final order = [
+      for (final line in lines)
+        if (line['event'] == 'press') line['label'],
+    ];
+    expect(order.indexOf('Cancel'), greaterThan(order.indexOf('Keep')));
     expect(report['missing'], isEmpty);
     expect(lines.where((line) => line['event'] == 'unreached'), isEmpty);
   });

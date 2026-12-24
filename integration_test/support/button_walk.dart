@@ -524,6 +524,12 @@ class ButtonWalk {
     caseSensitive: false,
   );
 
+  /// Leaves the page, so it comes after what else is on it.
+  static final _closes = RegExp(
+    r'^(back|cancel|close( sheet)?|dismiss( menu)?|scrim|done)$',
+    caseSensitive: false,
+  );
+
   /// The main places of the app, as Flutter names them for a screen reader.
   /// Pressed first, so that the ways to all other pages are short.
   static final _tabs = RegExp(r'\bTab \d+ of \d+$');
@@ -534,7 +540,7 @@ class ButtonWalk {
   List<String> _things(WalkPage page, WalkTarget t, Press how) =>
       _content['${_sort(page.kind)}|${t.shape}|${how.name}'] ??= [];
 
-  /// The next press on this page: tabs, other taps, then typing, which changes the page,
+  /// The next press on this page: tabs, what stays or opens, then typing, which changes the page,
   /// then what deletes it.
   (WalkTarget, Press)? _next(WalkPage page, _Screen screen) {
     for (final t in screen.targets) {
@@ -544,8 +550,10 @@ class ButtonWalk {
     }
     int turn(String label) => _tabs.hasMatch(label)
         ? 0
-        : _ends.hasMatch(label)
+        : _closes.hasMatch(label)
         ? 2
+        : _ends.hasMatch(label)
+        ? 3
         : 1;
     for (final (how, order) in [
       (Press.tap, 0),
@@ -553,6 +561,7 @@ class ButtonWalk {
       (Press.long, null),
       (Press.type, null),
       (Press.tap, 2),
+      (Press.tap, 3),
     ]) {
       for (final t in screen.targets) {
         if (order != null && turn(t.label) != order) continue;
