@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../p2p/peer_entry.dart';
 import '../../p2p/sync_attention.dart';
 import '../../p2p/sync_overview.dart';
+import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
@@ -15,8 +16,11 @@ import '../ds/app_tile.dart';
 import '../loading.dart';
 import '../snack.dart';
 import 'sync_detail_pages.dart';
+import 'sync_waiting_page.dart';
 
+export '../../p2p/sync_record.dart' show SyncRecordSize;
 export 'sync_detail_pages.dart';
+export 'sync_waiting_page.dart';
 
 /// Tags offered on every device even before one is used.
 const suggestedDeviceTags = ['family'];
@@ -39,6 +43,12 @@ class SyncActions {
     this.probe,
     this.openSync,
     this.openActivity,
+    this.waiting,
+    this.syncVault,
+    this.openVersions,
+    this.openFolder,
+    this.vaultSize,
+    this.skippedNames,
   });
 
   final Future<void> Function(String nodeId, List<String> tags) setTags;
@@ -46,7 +56,7 @@ class SyncActions {
   /// Pairs a new device with the open vault.
   final Future<void> Function()? addDevice;
 
-  /// Syncs the open vault with one device now; false on failure.
+  /// Syncs every vault shared with one device now; false on failure.
   final Future<bool> Function(String nodeId)? syncNow;
 
   /// Offers a vault to devices (SO.2); returns how many took the offer in.
@@ -70,6 +80,24 @@ class SyncActions {
 
   /// The history of synced files, all of it or one device's or vault's.
   final Future<void> Function({String? nodeId, String? vaultId})? openActivity;
+
+  /// The files that wait for a device, in every vault this device has loaded.
+  final List<SyncWaitingFile> Function()? waiting;
+
+  /// Syncs one vault with its devices now; false on failure.
+  final Future<bool> Function(String vaultId)? syncVault;
+
+  /// The copies sync kept of a vault's files.
+  final Future<void> Function(String vaultId)? openVersions;
+
+  /// Desktop only: the vault's folder in the file manager.
+  final Future<void> Function(String vaultId)? openFolder;
+
+  /// Files and size from the saved sync record; null when unknown.
+  final Future<SyncRecordSize?> Function(String vaultId)? vaultSize;
+
+  /// The files of a vault skipped here for their names.
+  final List<String> Function(String vaultId)? skippedNames;
 }
 
 /// Settings > Devices: every vault and every paired device, Syncthing style.

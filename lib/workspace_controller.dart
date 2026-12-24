@@ -1391,6 +1391,13 @@ class WorkspaceController extends ChangeNotifier {
     await scanWhenRested();
   }
 
+  /// [applyExternalChanges] for a file the app itself put back. An older copy
+  /// can equal the last save, which must not count as the editor's own text.
+  Future<void> applyRestored(String path) {
+    if (path == _lastSavedPath) _lastSavedPath = null;
+    return applyExternalChanges({path});
+  }
+
   DateTime? _lastFocusScan;
 
   /// Picks up notes other tools wrote to the vault folder (agents, the
