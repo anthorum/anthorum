@@ -149,7 +149,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.25",
   text: "Small faults left over from the full P30 round (2026-12-23)",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
@@ -157,7 +157,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.26",
   text: "Two small faults seen while making the sample vault (2026-12-24, Linux)",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
@@ -198,7 +198,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "15"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
 )
 
 #tylog.task(
@@ -467,7 +467,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.86",
   text: "A note write can fail while the vault is scanned",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 

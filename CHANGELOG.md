@@ -20,6 +20,11 @@ their history is in the commit log and the GitHub release notes.
 - Sync: a file written by a bot (news channels, news items) no longer stops on "both copies changed" between two paired devices; the bot's newest version from Nextcloud settles it, also for conflicts already waiting. A conflict with a paired device no longer keeps a newer Nextcloud copy of that file out.
 - Graph: a tag that only repeats what a page is, such as `person` on every person, no longer joins all those pages to one big circle in Network and Neighbourhood.
 - Search shows every task that matches. Before, it kept one result per page, so a task could be hidden by the page it is written on or by another task there.
+- Reading a quote that names its source shows the quoted words again, followed by the source. Before, only the source was shown.
+- A page opened from a board that was itself opened with a page's Board button goes Back to that board.
+- More shows Family tree and the other extensions as soon as the notes are open, also when More was opened before that.
+- Deleting a screenshot also deletes its picture, unless a page or a whiteboard still shows it.
+- Saving a page no longer fails when something else removes the temporary file it is written through.
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 
 ## 0.48.0+233

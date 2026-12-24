@@ -161,6 +161,71 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Back from a page of a board opened by its own page returns to '
+      'the board', (tester) async {
+    final (home, storage) = await openJournal(tester, days: {0: 'Walk.\n'});
+    final pages = [
+      _page('garden', 'Garden', kind: 'project'),
+      _page('seeds', 'Seed list'),
+    ];
+    for (final page in pages) {
+      await storage.writeText(
+        page.path,
+        '#show: tylog.note.with(id: "${page.id}", '
+        'title: "${page.title}", kind: "${page.kind}")\n',
+      );
+    }
+    home.workspace.index = _indexOf(pages);
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(mainPlace('Library'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Garden').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(home.note, 'notes/garden.typ');
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('entity-board-button')));
+    await tester.pumpAndSettle();
+    final board = find.byType(UnifiedBoard);
+    // As a card does: the board closes, then its page opens.
+    final open = tester.widget<UnifiedBoard>(board).onOpenPath!;
+    Navigator.of(tester.element(board)).pop();
+    open('notes/seeds.typ');
+    await tester.pumpAndSettle();
+    expect(home.note, 'notes/seeds.typ');
+    expect(board, findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(board, findsOneWidget);
+    expect(tester.widget<UnifiedBoard>(board).entity.id, 'garden');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(board, findsNothing);
+    expect(home.note, 'notes/garden.typ');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('More opened before the vault gets Family tree when it opens', (
+    tester,
+  ) async {
+    final (home, storage) = await openJournal(tester, days: {0: 'Walk.\n'});
+    home.workspace.enabledExtensions.value = {'family'};
+    home.workspace.vault = null;
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(mainPlace('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Family tree'), findsNothing);
+
+    home.workspace.vault = Vault.withStorage(storage);
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Family tree'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('More shows Family tree before the kinds are read', (
     tester,
   ) async {
