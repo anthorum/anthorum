@@ -63,6 +63,11 @@ flows:
     why: "I want to know what is wrong before I touch anything"
     expect: "Problems"
     on: [settings_maintenance]
+  - id: SET-DISK-SPACE
+    verb: view
+    why: "a full disk stops everything, so I must see what fills it and what can go"
+    expect: "Disk space"
+    on: [settings_maintenance, disk_space]
   - id: SET-IMPORT
     verb: add
     why: "bring an old vault in instead of starting from scratch"

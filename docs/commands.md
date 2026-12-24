@@ -222,6 +222,14 @@ anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--a
 
 Maps the source files of a folder and prints an overview; `--out` saves the map.
 
+### disk-space
+
+```text
+anthorum disk-space <dir> [--limit N] [--json]
+```
+
+Shows what fills a folder, and which parts are trash, caches or build files. It deletes nothing. `--json` prints the whole tree.
+
 ### session-log
 
 ```text

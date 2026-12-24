@@ -4300,6 +4300,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G11` RC.89.1 One tree of sizes for the dead-code check and the disk space checker: name, kind, size, what it is flagged as and why (`size_tree.dart`; owner 2026-12-24)
 - [ ] `G11` RC.89.2 Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (`anthorum dead-code`, `tool/explore.sh --dead`; owner 2026-12-24, for 0.49.0)
 - [ ] `G11` RC.89.3 Code atlas: the repo map drawn with the family tree layout and as a graph, unused code highlighted; the same view shows disk space (owner 2026-12-24, for 0.49.0)
+- [x] `G11` RC.90 Disk space checker: a folder as a tree and graph of sizes with trash, caches and build files highlighted and the reason for each; Flutter/Dart, Rust and Python from the start; Settings > Maintenance > Disk space and `anthorum disk-space`; it deletes nothing (owner 2026-12-24, for 0.49.0; `docs/research/2026-12-24-disk-space-checker.md`)
 
 ## Move to the anthorum organization (MV) (2026-12-24)
 
@@ -4336,6 +4337,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.28 Who can help whom: a person's "looking for" matched with other people's keywords, shown on the page and in the graph (found 2026-12-24 with the contact book)
 - [ ] `idea` ID.29 Defence sessions: results of the IADE counter in the app. The counter itself stays on the web; each session becomes a page with its report, each team a table row (score, talk and Q&A time, delay, notes), with infographics from the table report RC.88 (owner 2026-12-24; real sessions stay in the vault, made-up ones in tests)
 - [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
+- [ ] `idea` ID.31 Disk space: find duplicate files too; needs the content of large files of the same size to be read (left out of RC.90)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
