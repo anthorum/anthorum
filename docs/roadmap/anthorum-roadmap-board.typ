@@ -3377,7 +3377,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "WEB.6",
-  text: "Visitor counter on anthorum.org with GoatCounter, no cookies (owner 2026-12-24",
+  text: "Visitor counter on anthorum.org with GoatCounter (no cookies)",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
