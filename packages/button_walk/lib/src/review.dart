@@ -984,9 +984,10 @@ Future<Map<String, Object?>> runTrial(
       _writeJson(file, trial);
     }
   }
-  if (pageLimit == null) _writeJson(file, trial);
-  if (pageLimit == null)
+  if (pageLimit == null) {
+    _writeJson(file, trial);
     File('${out.path}/trial.md').writeAsStringSync(trialText(trial));
+  }
   return {...trial, 'finished': finished};
 }
 
