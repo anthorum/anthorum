@@ -154,6 +154,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.26",
+  text: "Two small faults seen while making the sample vault (2026-12-24, Linux)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -3071,7 +3079,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "N3.0",
   text: "Feature showcase: resume the design talk",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )

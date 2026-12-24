@@ -109,6 +109,22 @@ flutter:
     - typst/vault/
     - typst/packages/tylog-diagram/0.1.0/
     - typst/packages/tylog-diagram/0.1.0/src/
+    # The sample vault (docs/sample-vault.md): every folder with files in it.
+    - assets/sample_vault/_system/
+    - assets/sample_vault/_system/settings/
+    - assets/sample_vault/articles/
+    - assets/sample_vault/assets/audio/
+    - assets/sample_vault/assets/data/
+    - assets/sample_vault/assets/pictures/
+    - assets/sample_vault/assets/screenshots/__ym_m2__/
+    - assets/sample_vault/boards/
+    - assets/sample_vault/daily/__ym_m0__/
+    - assets/sample_vault/daily/__ym_m1__/
+    - assets/sample_vault/daily/__ym_m3__/
+    - assets/sample_vault/events/
+    - assets/sample_vault/notes/
+    - assets/sample_vault/projects/
+    - assets/sample_vault/screenshots/__ym_m2__/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

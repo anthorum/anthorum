@@ -7,16 +7,17 @@ import 'app_icons.dart';
 import 'constants.dart';
 import 'ds/app_sheet.dart';
 
-/// How a person starts on this device: with an empty journal, or with the
-/// notes they already have.
-enum StartWay { fresh, device, nextcloud, folder }
+/// How a person starts on this device: with an empty journal, with a look at
+/// the sample vault first, or with the notes they already have.
+enum StartWay { fresh, sample, device, nextcloud, folder }
 
 /// What the start page returns. [folder] is a computer's own place for the
 /// Anthorum folder (docs/app-folders.md), null for Documents › Anthorum.
 typedef StartChoice = ({StartWay way, String? folder});
 
 /// The first thing a new person sees, on every device: one button that opens
-/// today's page, and one for people who already have notes. It asks nothing
+/// today's page, one that shows a sample first, and one for people who already
+/// have notes. It asks nothing
 /// about vaults, folders or extensions; those wait in Settings.
 class StartPage extends StatefulWidget {
   const StartPage({super.key, this.onChangeFolder, this.canOpenFolder = true});
@@ -66,6 +67,11 @@ class _StartPageState extends State<StartPage> {
           key: const ValueKey('start-fresh'),
           onPressed: () => _start(StartWay.fresh),
           child: const Text('Start writing'),
+        ),
+        TextButton(
+          key: const ValueKey('start-sample'),
+          onPressed: () => _start(StartWay.sample),
+          child: const Text('Look at a sample first'),
         ),
         TextButton(
           key: const ValueKey('start-existing'),

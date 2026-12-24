@@ -1,0 +1,37 @@
+#import "/_system/tylog.typ" as tylog
+
+#show: tylog.note.with(
+  id: "tour-find",
+  title: "Tour 8: Find things again",
+  kind: "note",
+  tags: ("tour",),
+  properties: ("part_of": ("start-here",),),
+)
+
+= Tour 8: Find things again
+
+You don't need to file things neatly. You can always find them again.
+
+== Search
+
+Search looks through pages, tasks, articles and the words in screenshots. Try `tomatoes`. Save a search you use often: here, *Garden* is already saved.
+
+== Favorites and Recent
+
+Library, then Notes, has a chip for the pages with a star and one for the pages you opened lately.
+
+== Every list works the same way
+
+Cards or table, search, filter chips, and *Filter and group* for the rest. What you learn in one list works in all of them.
+
+== The graph
+
+More, then Graph, shows all pages as a map. Timeline shows them in time.
+
+== Try it
+
+- Search for `poster` and find the screenshot
+- Go back to this page with Recent
+
+
+Next: #tylog.ref-note("tour-own")[Tour 9: Your own notes]
