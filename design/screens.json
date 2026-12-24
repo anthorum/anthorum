@@ -802,6 +802,14 @@
       "status": "covered",
       "test": "test/w64/whiteboard_print_test.dart"
     },
+    "whiteboard_find": {
+      "status": "covered",
+      "test": "test/whiteboard_find_test.dart"
+    },
+    "whiteboard_ink": {
+      "status": "covered",
+      "test": "test/whiteboard_ink_test.dart"
+    },
     "w67_block_palette": {
       "status": "covered",
       "test": "test/w67/block_palette_sheet_test.dart"
@@ -1172,6 +1180,28 @@
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
     },
+    "w64_whiteboard_selection": {
+      "status": "covered",
+      "knownDrift": [
+        "Kitchen plan"
+      ],
+      "driftReasons": {
+        "Kitchen plan": "frame: the app bar node is titleLarge; the board draws its title with BarTitle"
+      },
+      "test": "test/whiteboard_selection_bar_test.dart"
+    },
+    "whiteboard_shapes": {
+      "status": "covered",
+      "test": "test/whiteboard_shapes_test.dart"
+    },
+    "w64_whiteboard_frame_menu": {
+      "status": "covered",
+      "test": "test/whiteboard_frames_test.dart"
+    },
+    "w64_whiteboard_crop": {
+      "status": "covered",
+      "test": "test/whiteboard_pictures_test.dart"
+    },
     "w64_whiteboard_removed": {
       "status": "covered",
       "test": "test/w64/whiteboard_undo_test.dart"
@@ -1443,12 +1473,28 @@
     "note_habits": {
       "status": "covered",
       "test": "test/design/habit_chart_frames_test.dart"
+    },
+    "flashcards_question": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_answer": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_done": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_empty": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 184,
+    "covered": 194,
     "manual": 14,
-    "drift": 258,
+    "drift": 259,
     "hashes": {
       "db_add_field": "71b5aa195603534c943e66700bb95dedd032f71185e29d7d068c420a304a86d5",
       "db_board": "33ed936c9ee867590c39b32b5db962d34f542e437f1876ccba3202be10fb3696",
@@ -1488,6 +1534,8 @@
       "w64_person_family_tree": "6ecefb3c85e1e628e2164a9ac849687a47a21bd93e6c372317ac4837b906cb56",
       "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
       "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
+      "whiteboard_find": "a8e063cb9d5c936d2d1769231929a80931e5f510b8689d2bcbed0eec3e74fd29",
+      "whiteboard_ink": "ebd2d919ee1cf2913c06fcd5749657e87bacb2149f602de48870c5b399ed89ea",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
       "sync_devices_page": "b60e41225436afaa3d8086ed0d8f9a83224d0b659f3cf1807c5a5b5b1a209ad4",
       "sync_conflict_resolve": "d566ab8fee73cb08de8e9076056dce5e3a9cf2e3626150bcff323bed3394257f",
@@ -1519,7 +1567,7 @@
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "7b297c649ef1d4e1962c18e4f0c7c3bd4a6b5b9d298cd44afeb3864ff0917029",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
-      "settings_extensions": "c793853de4242e00082ea970a0a0201e67dd9400c623829240245b8f01211984",
+      "settings_extensions": "e78d4a926c7dc22480117773a7e6be6be1ee5f2824a1bb936ed9f75e75b40a7b",
       "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
       "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
@@ -1550,7 +1598,7 @@
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
       "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
-      "extensions_browse": "cb2d58a53adad4de2b7a40280a40858cc6e2052bc961680f0c6d1a429c971c97",
+      "extensions_browse": "d232ba5568e80cb8e2e85ca6d7e5b3752331ec4f81e91f549c4d65b8c8483722",
       "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
@@ -1569,6 +1617,10 @@
       "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
       "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
       "settings_calendars_removed": "3d67c51df5cfd3600c029f651cc458269574a3b0db246bd7f7c1b96df959bd83",
+      "w64_whiteboard_selection": "245720c3cf0212ee471eeb3885ce440553ef1537ecb2299e4c70db4a810c23bf",
+      "whiteboard_shapes": "e54251fe5eaf242e89e4a71870ea52bdf8e4c71260077412f20e34ec1baca4a8",
+      "w64_whiteboard_frame_menu": "178de78203840071475c716856740cbaec51c219a72502bae15ae8f43789eb2e",
+      "w64_whiteboard_crop": "e264b5b936eb24fb2c5edc8673d86cc98788e4dd7a9408c3c34bc3bf3ee7ab0d",
       "w64_whiteboard_removed": "2765f4bdfa5502ec16c664082226f33edbcb3fcbcde601124c8fb9e3f3a6dd49",
       "extension_detail_off": "ff255e2665f6e89f70c0cc5443a2db89a74b927fa1e4d43941c6889403304956",
       "sync_device_remove_dialog": "2cbdcfbc1c0aca4f79bb4bbd8d4217e056d3c35e7ddec85af7e835cf4593e28b",
@@ -1633,7 +1685,11 @@
       "note_page_menu": "30c3fa279552385d582790117bd24ac19f55686396aae7ff1bc27ddde5b48dad",
       "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
       "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07",
-      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e"
+      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e",
+      "flashcards_question": "aff9d0c4e1a66e6e543414896cacd4bfe7443de1b56ca1bc6bab926e096384b8",
+      "flashcards_answer": "5fa0f31515f9b61816c2000723686af1a11604944618335e0728cb29ca4e9304",
+      "flashcards_done": "2d8b9b20132d0545c4db8a39e55a6d8cde8dbc831657e0cdce7caad563e17ca2",
+      "flashcards_empty": "096dfe91a18b8ac12aaac94b44c7518cfb2ad59e49b27273f687133e3bd2fb40"
     }
   }
 }

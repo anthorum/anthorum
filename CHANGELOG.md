@@ -7,10 +7,26 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Flashcards, an extension: give a page the tag `flashcards` and write lines such as `obrigado :: thank you`. More > Flashcards shows today's cards one by one; a card you knew comes back after a longer time, a forgotten one the same day. `:::` makes a card for each direction. Answers are kept in the vault, so all your devices follow one schedule. The tutorial has a page to try it.
 - Settings > Calendars: "Secret link for Google and Outlook" puts your own events and tasks with a date in a file on your Nextcloud and makes a link that both calendars can subscribe to. They then update by themselves, often hours later. Off by default. Anyone with the link can read the titles, dates and places; switching it off ends the link and deletes the file.
 - Settings > Calendars: "Save events and tasks as a file" writes your own events and tasks with a date as an .ics file that Google Calendar and Outlook import. It holds titles, dates and places only. Finished tasks, pages tagged `private` and events that came from another calendar stay out.
+- Readings from small boards: `tool/readings_worker.py` takes numbers that an ESP32 or ESP8266 sends over the home network and keeps a page per device (latest values, today's range, last readings) in a vault of its own. The board side is the Arduino library in `arduino/AnthorumLog`: `add` a value, `send`. No cloud and no account ([contract](docs/modules/workers/readings.md)).
 - Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 - Habits: a page with repeating tasks can show them as a year of days. Write a code block named `habits` (three backticks and the word, then three backticks) and each repeating task of the page gets a box for today and a square for every day of the last year, with the days in a row. Tap the year to tick a day you missed. Preview and the PDF draw it too.
+- Books and PDFs, a new extension that is off until you switch it on (Settings > Extensions). **Import book or PDF** in Library > New turns an EPUB, FB2, MOBI or AZW3 book into a page per chapter, with its pictures, tables and footnotes, that fits any screen and can be edited, linked and searched like your other notes. A PDF opens as it is and the reader offers **Convert**; the PDF stays beside the new pages. Highlights of the same book go on the same page.
+- A footnote reads as a small raised number; tap it for the note. Before, its words stood in the middle of the sentence.
+- Book highlights, a new extension: choose a Kindle's `My Clippings.txt`, a KOReader export or a Readwise file, and every book gets a page with its marked passages and your notes on them. Importing the file again adds only what is new; what you rewrote or deleted stays that way. Off until you switch it on in Settings > Extensions.
+- Whiteboard: select several cards (Shift or Ctrl click, a mouse drag over empty board, a long press and Select more, or Select all) and move, delete, duplicate, copy and paste them together. Undo and redo for every change of the board.
+- Whiteboard: one bar for the selection aligns, spreads, sizes, tidies, groups, orders, locks and colours it. Select all takes frames and pen lines too. A mouse drag on empty board moves the board again; hold Shift to draw a selection box.
+- Whiteboard: pen, highlighter and eraser (whole stroke or a part), colours, three widths, dashes, three saved pens, Shift or a long hold for a straight line. A stylus draws while a finger moves the board. Strokes undo and print.
+- Whiteboard: shapes (rectangle, ellipse, triangle, diamond) with text inside, the card colours and an outline chosen by hand; arrows start and end at their edge, also in print.
+- Whiteboard: tap a frame's title to rename, colour or delete it (its cards stay), and drag its corner to resize it. A card dropped into a frame joins it and moves with it; one dragged out leaves.
+- Whiteboard: "Image from file" takes several pictures at once and lays them side by side, each in its own proportions. A new Picture menu on the selection makes a picture grey, flips it or crops it; the picture file stays whole. "Tidy by name" and "Tidy by order added" sort the selected cards.
+- Whiteboard: Find on the board, Fit to screen, Zoom to selection and Export as picture (PNG, with pen lines). A board link on its own line in a note shows a small picture that opens the board.
+
+### Fixed
+
+- A note index that waits to be saved is saved on time. Now and then it waited up to an hour, so the next start read those notes again.
 
 ## 0.49.1+235
 

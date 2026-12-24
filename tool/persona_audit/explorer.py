@@ -389,7 +389,7 @@ if os.environ.get("ANTHORUM_SEED_VAULT"):  # a private local test vault, for exa
     if not made_up:
         (out / "PRIVATE").write_text("real notes on these screens: local reviewers only\n", encoding="utf-8")
 LINK_NAMES |= link_names(SEED)
-EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
+EXTENSIONS = ["olt", "scan", "news", "family", "research", "web", "books", "highlights", "ai", "dev"]  # extension_settings.dart
 PHONE_VAULT = opt("--phone-vault", None)  # night.py --vault: the phone's test vault folder
 
 

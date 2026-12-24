@@ -39,7 +39,7 @@ HOME = Path.home() / ".cache/anthorum-worker"
 REPLY = 2500  # characters that go back to the thread
 LOCAL_INPUT = 24_000  # characters of files for the local model
 PAUSE = 3600  # seconds a worker rests after its limit
-LIMIT = re.compile(r"(hit your|reached your|usage|session|weekly|rate)[ -]limit|limit reached|too many requests", re.I)
+LIMIT = re.compile(r"((hit|reached) your( [\w-]+)?|usage|session|weekly|rate)[ -]limit|limit reached|too many requests", re.I)
 READ = ["Read", "Grep", "Glob", "Bash(git log:*)", "Bash(git show:*)", "Bash(git diff:*)", "Bash(git grep:*)",
         "Bash(tool/explore.sh:*)", "Bash(python3 tool/roadmap.py show:*)", "Bash(python3 tool/brief.py:*)"]
 WRITE = [*READ, "Edit", "Write", "Bash(dart format:*)", "Bash(dart analyze:*)", "Bash(flutter analyze:*)",

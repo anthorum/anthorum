@@ -38,6 +38,15 @@ import 'ds/app_empty_state.dart';
 import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
+import 'whiteboard_export.dart';
+import 'whiteboard_find.dart';
+import 'whiteboard_frames.dart';
+import 'whiteboard_history.dart';
+import 'whiteboard_ink.dart';
+import 'whiteboard_pictures.dart';
+import 'whiteboard_selection.dart';
+import 'whiteboard_selection_bar.dart';
+import 'whiteboard_shapes.dart';
 
 String boardNotePreview(String source, {String? title}) {
   final text = source.trimLeft();
@@ -597,8 +606,10 @@ class Whiteboard extends StatefulWidget {
   State<Whiteboard> createState() => _WhiteboardState();
 }
 
-class _WhiteboardState extends State<Whiteboard> {
+class _WhiteboardState extends State<Whiteboard>
+    implements BoardSelectionHost {
   static const origin = 50000.0;
+  @override
   late Board board = _drawn(widget.board);
 
   /// A family tree saved before 0.47.0 can have a small step in the line to
@@ -613,9 +624,14 @@ class _WhiteboardState extends State<Whiteboard> {
   bool saveFailed = false;
   int generation = 0;
   bool leaving = false;
-  String? selected;
-  String? selectedEdge;
+  @override
+  final selection = BoardSelection();
+  final history = BoardHistory();
+  late final pen = BoardPen(widget.prefs, widget.onPrefs);
+  BoardMarquee? marquee;
+  Offset _marqueeDown = Offset.zero;
   bool connecting = false;
+  bool finding = false;
   final viewerKey = GlobalKey();
   final canvasFocus = FocusNode();
   Offset dragPosition = Offset.zero;
@@ -667,8 +683,7 @@ class _WhiteboardState extends State<Whiteboard> {
     setState(() {
       if (familyView.isDefault) familyDefault = board;
       familyView = next;
-      selected = null;
-      selectedEdge = null;
+      selection.clear();
       board = next.isDefault
           ? familyDefault
           : familyViewBoard(
@@ -939,14 +954,113 @@ class _WhiteboardState extends State<Whiteboard> {
     },
   );
 
-  void moveSelected(Offset delta) {
-    final card = board.cards.where((c) => c.id == selected).firstOrNull;
-    if (card == null) return;
-    setState(
-      () =>
-          board = board.moveCard(card.id, card.x + delta.dx, card.y + delta.dy),
-    );
+  /// A change of what is on the board: one step to undo, then saved. A drawn
+  /// family view is not the saved board and keeps no steps.
+  @override
+  void change(Board next) {
+    next = joinFrames(board, next);
+    if (familyView.isDefault) history.push(board, next);
+    setState(() => board = next);
     scheduleSave();
+  }
+
+  /// The board as a drag found it: at its end cards join and leave frames.
+  Board? _dragFrom;
+
+  void _startDrag() {
+    _dragFrom = board;
+    if (familyView.isDefault) history.start(board);
+  }
+
+  void _endDrag() {
+    setState(() {
+      board = joinFrames(_dragFrom ?? board, board);
+      history.end(board);
+    });
+    _dragFrom = null;
+    scheduleSave();
+  }
+
+  bool get canUndo => familyView.isDefault && history.canUndo;
+  bool get canRedo => familyView.isDefault && history.canRedo;
+
+  void undo() {
+    if (canUndo) _restore(history.undo(board)!);
+  }
+
+  void redo() {
+    if (canRedo) _restore(history.redo(board)!);
+  }
+
+  void _restore(Board next) {
+    setState(() {
+      board = next;
+      selection.prune(next);
+    });
+    scheduleSave();
+  }
+
+  bool get _adding {
+    final keys = HardwareKeyboard.instance;
+    return keys.isShiftPressed || keys.isControlPressed || keys.isMetaPressed;
+  }
+
+  void tapCard(String id) {
+    canvasFocus.requestFocus();
+    setState(
+      () => selection.more || _adding
+          ? selection.toggle(id, board)
+          : selection.only(id, board),
+    );
+  }
+
+  @override
+  void selectAll() {
+    if (!_hasItems) return;
+    setState(
+      () => selection.all(
+        board.cards.map((c) => c.id),
+        strokeIds: board.strokes.map((s) => s.id),
+        frameIds: board.frames.map((f) => f.id),
+      ),
+    );
+  }
+
+  bool get _hasItems =>
+      board.cards.isNotEmpty ||
+      board.frames.isNotEmpty ||
+      board.strokes.isNotEmpty;
+
+  @override
+  void toggleSelectMore() => setState(() {
+    if (selection.more) {
+      selection.clear();
+    } else {
+      selection.more = true;
+    }
+  });
+
+  void moveSelected(Offset delta) =>
+      change(moveBoardItems(board, board, selection, delta));
+
+  BoardClip _clip() => BoardClip.of(board, selection.every, titleOf: cardTitle);
+
+  void _addClip(BoardClip clip, Offset by) {
+    final (next, ids) = clip.addTo(board, by, newId());
+    change(next);
+    setState(() => selection.take(next, ids));
+  }
+
+  @override
+  void duplicateSelected() {
+    if (selection.every.isNotEmpty) _addClip(_clip(), const Offset(24, 24));
+  }
+
+  @override
+  void copySelected() {
+    if (selection.every.isEmpty) return;
+    final clip = BoardClip.copied = _clip();
+    unawaited(Clipboard.setData(ClipboardData(text: clip.text)));
   }
 
   @override
@@ -1156,7 +1270,11 @@ class _WhiteboardState extends State<Whiteboard> {
             savedHash = sha256.convert(utf8.encode(text)).toString();
             generation++;
             if (mounted) {
-              setState(() => board = _drawn(synced));
+              setState(() {
+                board = _drawn(synced);
+                selection.clear();
+                history.clear();
+              });
               final v = synced.viewport;
               transform.removeListener(viewportChanged);
               transform.value = Matrix4.identity()
@@ -1218,6 +1336,51 @@ class _WhiteboardState extends State<Whiteboard> {
     canvasFocus.dispose();
     familyTableRows?.dispose();
     super.dispose();
+  }
+
+  /// The entries of [boardViewItems] (WB.8).
+  void viewAction(String value) {
+    switch (value) {
+      case 'view:find':
+        setState(() => finding = true);
+      case 'view:fit':
+        showBounds(boardBounds(shownBoard));
+      case 'view:zoom':
+        showBounds(boardBounds(board, selection.every), maxZoom: 2);
+      case 'view:picture':
+        unawaited(
+          exportBoardPicture(
+            context,
+            shownBoard,
+            titleOf: cardTitle,
+            readPicture: imageContent,
+          ),
+        );
+    }
+  }
+
+  void showBounds(Rect? bounds, {double maxZoom = 1}) {
+    if (bounds == null || size.isEmpty) return;
+    transform.value = boardViewOf(
+      bounds,
+      size,
+      origin: origin,
+      maxZoom: maxZoom,
+    );
+  }
+
+  void showFound(String id) {
+    final card = board.cards.firstWhere((c) => c.id == id);
+    setState(() => selection.only(id));
+    showBounds(
+      Rect.fromLTWH(
+        card.x.toDouble(),
+        card.y.toDouble(),
+        card.w.toDouble(),
+        card.h.toDouble(),
+      ),
+      maxZoom: math.max(readableZoom, transform.value.getMaxScaleOnAxis()),
+    );
   }
 
   Future<void> printBoard() async {
@@ -1298,53 +1461,56 @@ class _WhiteboardState extends State<Whiteboard> {
     );
   }
 
-  /// Removes the selected card (with its edges) or edge at once and offers
+  /// Removes the selected cards (with their edges) or edge at once and offers
   /// Undo, which puts back what went and leaves later work alone.
+  @override
   void delete() {
-    if (selected == null && selectedEdge == null) return;
+    if (selection.isEmpty) return;
     final before = board;
-    final (gone, goneEdge) = (selected, selectedEdge);
-    final what = gone != null ? 'card' : 'link';
-    setState(() {
-      if (selected != null) board = board.removeCard(selected!);
-      if (selectedEdge != null) {
-        board = Board.fromJson({
-          ...board.toJson(),
-          'edges': [
-            for (final edge in board.edges)
-              if (edge.id != selectedEdge) edge.toJson(),
-          ],
-        });
-      }
-      selected = null;
-      selectedEdge = null;
-    });
-    scheduleSave();
+    final (gone, goneEdge) = (selection.every, selection.edge);
+    final onlyCards = gone.length == selection.cards.length;
+    final what = switch (gone.length) {
+      0 => 'link',
+      1 => onlyCards ? 'card' : 'item',
+      final n => onlyCards ? '$n cards' : '$n items',
+    };
+    var next = removeBoardItems(board, gone);
+    if (goneEdge != null) {
+      next = Board.fromJson({
+        ...next.toJson(),
+        'edges': [
+          for (final edge in next.edges)
+            if (edge.id != goneEdge) edge.toJson(),
+        ],
+      });
+    }
+    setState(selection.clear);
+    change(next);
     showUndoSnack(context, 'Removed $what', () {
       if (!mounted) return;
       final now = board;
       final cards = {for (final card in now.cards) card.id};
       final edges = {for (final edge in now.edges) edge.id};
-      setState(
-        () => board = Board.fromJson({
+      change(
+        Board.fromJson({
           ...now.toJson(),
           'cards': [
             for (final card in now.cards) card.toJson(),
             for (final card in before.cards)
-              if (card.id == gone && cards.add(card.id)) card.toJson(),
+              if (gone.contains(card.id) && cards.add(card.id)) card.toJson(),
           ],
           'edges': [
             for (final edge in now.edges) edge.toJson(),
             for (final edge in before.edges)
               if ((edge.id == goneEdge ||
-                      edge.from == gone ||
-                      edge.to == gone) &&
+                      gone.contains(edge.from) ||
+                      gone.contains(edge.to)) &&
                   edges.add(edge.id))
                 edge.toJson(),
           ],
+          ...restoredBoardItems(now, before, gone),
         }),
       );
-      scheduleSave();
     });
   }
 
@@ -1356,8 +1522,8 @@ class _WhiteboardState extends State<Whiteboard> {
 
   void addCard(String type, {String? ref, String? text}) {
     final point = centre;
-    setState(
-      () => board = board.addCard(
+    change(
+      board.addCard(
         BoardCard(
           id: newId(),
           type: type,
@@ -1368,7 +1534,20 @@ class _WhiteboardState extends State<Whiteboard> {
         ),
       ),
     );
-    scheduleSave();
+  }
+
+  /// Adds the chosen pictures as cards that don't overlap, and selects them.
+  Future<void> addPictures(List<PictureFile> files) async {
+    final stored = await storePictures(widget.storage, board.id, files);
+    if (!mounted || stored.isEmpty) return;
+    final (next, ids) = addPictureCards(
+      board,
+      stored,
+      centre,
+      DateTime.now().microsecondsSinceEpoch,
+    );
+    change(next);
+    setState(() => selection.all(ids));
   }
 
   Future<String?> prompt(String title, {String initial = ''}) async {
@@ -1427,6 +1606,14 @@ class _WhiteboardState extends State<Whiteboard> {
           ),
         );
         if (task != null && mounted) addCard('task', ref: task.id);
+      } else if (type == 'Shape') {
+        final card = await pickBoardShape(
+          context,
+          id: newId(),
+          centre: centre,
+          text: () => prompt('Text'),
+        );
+        if (card != null && mounted) change(board.addCard(card));
       } else if (type == 'Text') {
         final value = await prompt('Text');
         if (value != null && mounted) addCard('text', text: value);
@@ -1437,20 +1624,10 @@ class _WhiteboardState extends State<Whiteboard> {
         }
       } else if (type == 'Image from file') {
         final result = await FilePicker.pickFiles(type: FileType.image);
-        if (result.isEmpty) return;
-        final file = result.single;
-        final bytes = await file.readAsBytes();
-        final ext = file.extension?.toLowerCase();
-        if (ext == null || !RegExp(r'^[a-z0-9]+$').hasMatch(ext)) {
-          return;
-        }
-        final path = await storeBoardAsset(
-          widget.storage,
-          board.id,
-          bytes,
-          ext,
-        );
-        if (mounted) addCard('asset', ref: path);
+        await addPictures([
+          for (final file in result)
+            (name: file.name, bytes: await file.readAsBytes()),
+        ]);
       }
     } catch (e) {
       if (mounted) {
@@ -1469,7 +1646,11 @@ class _WhiteboardState extends State<Whiteboard> {
   Future<void> paste() async {
     final value = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     if (!mounted || value == null || value.isEmpty) return;
-    if (validUrl(value.trim())) {
+    // Copied cards come back as cards, in the middle of the view.
+    final clip = BoardClip.copied;
+    if (clip != null && clip.text == value) {
+      _addClip(clip, centre - clip.bounds.center);
+    } else if (validUrl(value.trim())) {
       addCard('url', ref: value.trim());
     } else {
       addCard('text', text: value);
@@ -1480,8 +1661,8 @@ class _WhiteboardState extends State<Whiteboard> {
     if (card.type == 'text') {
       final value = await prompt('Text', initial: card.text ?? '');
       if (value != null && mounted) {
-        setState(
-          () => board = Board.fromJson({
+        change(
+          Board.fromJson({
             ...board.toJson(),
             'cards': [
               for (final c in board.cards)
@@ -1492,7 +1673,6 @@ class _WhiteboardState extends State<Whiteboard> {
             ],
           }),
         );
-        scheduleSave();
       }
     } else if (card.type == 'url' && card.ref != null && validUrl(card.ref!)) {
       await launchUrl(
@@ -1520,8 +1700,8 @@ class _WhiteboardState extends State<Whiteboard> {
     final title = await prompt('Frame title');
     if (title == null || !mounted) return;
     final p = centre;
-    setState(
-      () => board = Board.fromJson({
+    change(
+      Board.fromJson({
         ...board.toJson(),
         'frames': [
           ...board.frames.map((f) => f.toJson()),
@@ -1536,7 +1716,6 @@ class _WhiteboardState extends State<Whiteboard> {
         ],
       }),
     );
-    scheduleSave();
   }
 
   void finishEdge(BoardCard from, Offset global) {
@@ -1558,12 +1737,9 @@ class _WhiteboardState extends State<Whiteboard> {
         )
         .firstOrNull;
     if (target == null) return;
-    setState(
-      () => board = board.addEdge(
-        BoardEdge(id: newId(), from: from.id, to: target.id),
-      ),
+    change(
+      board.addEdge(BoardEdge(id: newId(), from: from.id, to: target.id)),
     );
-    scheduleSave();
   }
 
   Widget edgeHitTarget(BoardEdge edge, Rect from, Rect to) {
@@ -1600,12 +1776,7 @@ class _WhiteboardState extends State<Whiteboard> {
             child: GestureDetector(
               key: ValueKey('edge-${edge.id}'),
               behavior: HitTestBehavior.translucent,
-              onTap: () {
-                setState(() {
-                  selectedEdge = edge.id;
-                  selected = null;
-                });
-              },
+              onTap: () => setState(() => selection.link(edge.id)),
               child: SizedBox(width: delta.distance, height: 24),
             ),
           ),
@@ -1643,8 +1814,8 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   void applyEdge(BoardEdge edge) {
-    setState(
-      () => board = Board.fromJson({
+    change(
+      Board.fromJson({
         ...board.toJson(),
         'edges': [
           for (final e in board.edges)
@@ -1652,14 +1823,13 @@ class _WhiteboardState extends State<Whiteboard> {
         ],
       }),
     );
-    scheduleSave();
   }
 
   /// The bar of the selected arrow, placed at its line. A drawn family view
   /// is not saved, so it is read only and has none.
   Widget? edgeBar() {
     if (!familyView.isDefault) return null;
-    final edge = board.edges.where((e) => e.id == selectedEdge).firstOrNull;
+    final edge = board.edges.where((e) => e.id == selection.edge).firstOrNull;
     if (edge == null) return null;
     final from = board.cards.where((c) => c.id == edge.from).firstOrNull;
     final to = board.cards.where((c) => c.id == edge.to).firstOrNull;
@@ -1810,6 +1980,7 @@ class _WhiteboardState extends State<Whiteboard> {
         ),
       );
     }
+    if (familyView.isDefault) history.push(board, next);
     setState(() => board = next);
     save();
   }
@@ -1977,7 +2148,9 @@ class _WhiteboardState extends State<Whiteboard> {
       return FutureBuilder<Uint8List?>(
         future: imageContent(ref),
         builder: (_, snapshot) => snapshot.hasData
-            ? Image.memory(
+            ? pictureLook(
+                card,
+                Image.memory(
                 snapshot.data!,
                 fit: BoxFit.cover,
                 cacheWidth: math.max(
@@ -1991,6 +2164,7 @@ class _WhiteboardState extends State<Whiteboard> {
                       .round(),
                 ),
                 errorBuilder: (_, _, _) => const Text('missing'),
+                ),
               )
             : snapshot.connectionState == ConnectionState.done
             ? const Text('missing')
@@ -2148,6 +2322,10 @@ class _WhiteboardState extends State<Whiteboard> {
 
   bool get phone => MediaQuery.sizeOf(context).width < 600;
 
+  /// Every button of the top bar, with Undo and Redo, needs this much; below
+  /// it the wide and the less used ones are under More.
+  bool get narrowBar => MediaQuery.sizeOf(context).width < 960;
+
   Widget buildCanvas() => Scaffold(
     appBar: AppBar(
       automaticallyImplyLeading: !widget.embedded,
@@ -2161,8 +2339,21 @@ class _WhiteboardState extends State<Whiteboard> {
               child: familyToolbar(),
             ),
       actions: [
+        // There once a change was made, so a fresh board keeps its room.
+        if (canUndo || canRedo) ...[
+          IconButton(
+            tooltip: 'Undo',
+            onPressed: canUndo ? undo : null,
+            icon: const Icon(Icons.undo),
+          ),
+          IconButton(
+            tooltip: 'Redo',
+            onPressed: canRedo ? redo : null,
+            icon: const Icon(Icons.redo),
+          ),
+        ],
         // Phone: this text button pushed More off screen (P30, 2026-12-05); it lives in More there.
-        if (board.scopeEntity != null && !phone)
+        if (board.scopeEntity != null && !narrowBar)
           TextButton(
             key: const Key('board-add-contents'),
             onPressed: pinTree,
@@ -2184,6 +2375,7 @@ class _WhiteboardState extends State<Whiteboard> {
               'Note/entity',
               'Task',
               'Text',
+              'Shape',
               'Link',
               'Image from file',
             ])
@@ -2207,12 +2399,29 @@ class _WhiteboardState extends State<Whiteboard> {
             onPressed: addFrame,
             icon: const Icon(Icons.crop_square),
           ),
-        if (selected != null)
+        if (!narrowBar && family == null)
+          IconButton(
+            tooltip: pen.on ? 'Stop drawing' : 'Draw',
+            isSelected: pen.on,
+            onPressed: () => setState(pen.toggle),
+            icon: const Icon(Icons.draw_outlined),
+          ),
+        if (selection.single case final id?)
           IconButton(
             tooltip: 'Open selected card',
             onPressed: () =>
-                openCard(board.cards.firstWhere((c) => c.id == selected)),
+                openCard(board.cards.firstWhere((c) => c.id == id)),
             icon: const Icon(Icons.open_in_new),
+          ),
+        if (!narrowBar)
+          PopupMenuButton<String>(
+            tooltip: 'Find and share',
+            icon: const Icon(Icons.search),
+            onSelected: viewAction,
+            itemBuilder: (_) => boardViewItems(
+              hasItems: _hasItems,
+              hasSelection: selection.every.isNotEmpty,
+            ),
           ),
         if (!phone)
           IconButton(
@@ -2221,7 +2430,7 @@ class _WhiteboardState extends State<Whiteboard> {
             onPressed: printBoard,
             icon: const Icon(Icons.print),
           ),
-        if (phone)
+        if (narrowBar)
           PopupMenuButton<String>(
             tooltip: 'More',
             onSelected: (v) {
@@ -2236,52 +2445,78 @@ class _WhiteboardState extends State<Whiteboard> {
                   setState(() => connecting = !connecting);
                 case 'Print':
                   unawaited(printBoard());
-                default:
+                case 'All':
+                  selectAll();
+                case 'Draw':
+                  setState(pen.toggle);
+                case 'Delete':
                   delete();
+                default:
+                  viewAction(v);
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'Frame', child: Text('Add a frame')),
-              PopupMenuItem(
-                value: 'Connect',
-                child: Text(
-                  connecting
-                      ? 'Stop drawing lines'
-                      : 'Draw a line between cards',
+              if (phone)
+                const PopupMenuItem(
+                  value: 'Frame',
+                  child: Text('Add a frame'),
                 ),
-              ),
-              const PopupMenuItem(
-                key: ValueKey('board-print'),
-                value: 'Print',
-                child: Text('Print or export PDF'),
-              ),
+              if (family == null)
+                PopupMenuItem(
+                  value: 'Draw',
+                  child: Text(pen.on ? 'Stop drawing' : 'Draw'),
+                ),
+              if (phone) ...[
+                PopupMenuItem(
+                  value: 'Connect',
+                  child: Text(
+                    connecting
+                        ? 'Stop drawing lines'
+                        : 'Draw a line between cards',
+                  ),
+                ),
+                const PopupMenuItem(
+                  key: ValueKey('board-print'),
+                  value: 'Print',
+                  child: Text('Print or export PDF'),
+                ),
+              ],
               if (board.scopeEntity != null)
                 const PopupMenuItem(
                   key: Key('board-add-contents'),
                   value: 'Contents',
                   child: Text('Add contained pages'),
                 ),
-              const PopupMenuItem(value: 'Paste', child: Text('Paste')),
+              if (phone)
+                const PopupMenuItem(value: 'Paste', child: Text('Paste')),
               PopupMenuItem(
-                value: 'Delete',
-                enabled: selected != null || selectedEdge != null,
-                child: const Text('Delete selected card'),
+                value: 'All',
+                enabled: _hasItems,
+                child: const Text('Select all'),
+              ),
+              if (phone)
+                PopupMenuItem(
+                  value: 'Delete',
+                  enabled: !selection.isEmpty,
+                  child: const Text('Delete selected card'),
+                ),
+              ...boardViewItems(
+                hasItems: _hasItems,
+                hasSelection: selection.every.isNotEmpty,
               ),
             ],
-          )
-        else
+          ),
+        if (!phone)
           IconButton(
             tooltip: 'Delete selected card',
-            onPressed: selected == null && selectedEdge == null ? null : delete,
+            onPressed: selection.isEmpty ? null : delete,
             icon: const Icon(AppIcons.delete),
           ),
       ],
     ),
     body: GestureDetector(
-      // A tap on the empty canvas puts the arrow bar away.
-      onTap: selectedEdge == null
-          ? null
-          : () => setState(() => selectedEdge = null),
+      // A tap on the empty canvas lets go of the selection.
+      onTap: selection.isEmpty ? null : () => setState(selection.clear),
       excludeFromSemantics: true,
       child: Stack(
         fit: StackFit.expand,
@@ -2293,6 +2528,20 @@ class _WhiteboardState extends State<Whiteboard> {
           // Beside the canvas, not inside it: a Backspace in the label field
           // must not remove the arrow.
           if (edgeBar() case final bar?) Positioned.fill(child: bar),
+          if (selection.showBar)
+            Positioned.fill(child: BoardSelectionBar(host: this)),
+          if (finding)
+            Positioned.fill(
+              child: BoardFindBar(
+                board: shownBoard,
+                titleOf: cardTitle,
+                onShow: showFound,
+                onClose: () {
+                  setState(() => finding = false);
+                  canvasFocus.requestFocus();
+                },
+              ),
+            ),
         ],
       ),
     ),
@@ -2302,27 +2551,34 @@ class _WhiteboardState extends State<Whiteboard> {
     focusNode: canvasFocus,
     autofocus: true,
     onKeyEvent: (_, event) {
-      if (event is KeyDownEvent &&
-          event.logicalKey == LogicalKeyboardKey.escape &&
-          selectedEdge != null) {
-        setState(() => selectedEdge = null);
+      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+      final key = event.logicalKey;
+      final keys = HardwareKeyboard.instance;
+      if (keys.isControlPressed || keys.isMetaPressed) {
+        final run = switch (key) {
+          LogicalKeyboardKey.keyV => paste,
+          LogicalKeyboardKey.keyC => copySelected,
+          LogicalKeyboardKey.keyA => selectAll,
+          LogicalKeyboardKey.keyF => () => viewAction('view:find'),
+          LogicalKeyboardKey.keyZ => keys.isShiftPressed ? redo : undo,
+          _ => null,
+        };
+        if (run != null) {
+          run();
+          return KeyEventResult.handled;
+        }
+      }
+      if (key == LogicalKeyboardKey.escape && !selection.isEmpty) {
+        setState(selection.clear);
         return KeyEventResult.handled;
       }
-      if (event is KeyDownEvent &&
-          event.logicalKey == LogicalKeyboardKey.keyV &&
-          (HardwareKeyboard.instance.isControlPressed ||
-              HardwareKeyboard.instance.isMetaPressed)) {
-        paste();
-        return KeyEventResult.handled;
-      }
-      if (event is KeyDownEvent &&
-          (event.logicalKey == LogicalKeyboardKey.delete ||
-              event.logicalKey == LogicalKeyboardKey.backspace)) {
+      if (key == LogicalKeyboardKey.delete ||
+          key == LogicalKeyboardKey.backspace) {
         delete();
         return KeyEventResult.handled;
       }
-      if (event is KeyDownEvent && selected != null) {
-        final delta = switch (event.logicalKey) {
+      if (selection.every.isNotEmpty) {
+        final delta = switch (key) {
           LogicalKeyboardKey.arrowLeft => const Offset(-8, 0),
           LogicalKeyboardKey.arrowRight => const Offset(8, 0),
           LogicalKeyboardKey.arrowUp => const Offset(0, -8),
@@ -2333,11 +2589,12 @@ class _WhiteboardState extends State<Whiteboard> {
           moveSelected(delta);
           return KeyEventResult.handled;
         }
-        if (event.logicalKey == LogicalKeyboardKey.enter ||
-            event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-          openCard(board.cards.firstWhere((c) => c.id == selected));
-          return KeyEventResult.handled;
-        }
+      }
+      if (selection.single case final id?
+          when key == LogicalKeyboardKey.enter ||
+              key == LogicalKeyboardKey.numpadEnter) {
+        openCard(board.cards.firstWhere((c) => c.id == id));
+        return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;
     },
@@ -2392,13 +2649,36 @@ class _WhiteboardState extends State<Whiteboard> {
           boundaryMargin: const EdgeInsets.all(double.infinity),
           minScale: 0.1,
           maxScale: 4,
-          child: SizedBox(
+          // A drag over empty board moves it. With Shift, or under Select
+          // more, it draws a box instead. Cards, frame titles and handles are
+          // deeper and win their own drags.
+          child: BoardBoxGesture(
+            wanted: () =>
+                selection.more || HardwareKeyboard.instance.isShiftPressed,
+            onDown: (at) => _marqueeDown = at - const Offset(origin, origin),
+            onStart: () {
+              canvasFocus.requestFocus();
+              final more = selection.more;
+              final kept = more || _adding ? {...selection.cards} : <String>{};
+              setState(() {
+                selection.clear();
+                selection.more = more;
+                marquee = BoardMarquee(_marqueeDown, kept);
+              });
+            },
+            onUpdate: (at) => setState(() {
+              marquee!.to = at - const Offset(origin, origin);
+              selection.all(marquee!.pick(board));
+              selection.expand(board);
+            }),
+            onEnd: () => setState(() => marquee = null),
+            child: SizedBox(
             width: 100000,
             height: 100000,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (board.cards.isEmpty)
+                if (board.cards.isEmpty && board.strokes.isEmpty && !pen.on)
                   Positioned(
                     left:
                         centre.dx - math.min(size.width - 32, 360) / 2 + origin,
@@ -2432,55 +2712,43 @@ class _WhiteboardState extends State<Whiteboard> {
                     top: frame.y.toDouble() + origin,
                     width: frame.w.toDouble(),
                     height: frame.h.toDouble(),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest
-                            .withValues(alpha: 0.3),
-                      ),
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        child: GestureDetector(
-                          key: ValueKey('frame-${frame.id}'),
-                          onPanStart: (_) {
-                            dragPosition = Offset(
-                              frame.x.toDouble(),
-                              frame.y.toDouble(),
-                            );
-                            frameCardIds = board.cards
-                                .where(
-                                  (c) =>
-                                      c.x + c.w / 2 >= frame.x &&
-                                      c.x + c.w / 2 <= frame.x + frame.w &&
-                                      c.y + c.h / 2 >= frame.y &&
-                                      c.y + c.h / 2 <= frame.y + frame.h,
-                                )
-                                .map((c) => c.id)
-                                .toSet();
-                          },
-                          onPanUpdate: (d) {
-                            dragPosition +=
-                                d.delta / transform.value.getMaxScaleOnAxis();
-                            setState(
-                              () => board = board.moveFrame(
-                                frame.id,
-                                dragPosition.dx,
-                                dragPosition.dy,
-                                cardIds: frameCardIds,
-                              ),
-                            );
-                            scheduleSave();
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(kSpace8),
-                            child: Text(frame.title),
+                    child: BoardFrameView(
+                      frame: frame,
+                      selected: selection.frames.contains(frame.id),
+                      board: () => board,
+                      change: change,
+                      rename: (title) =>
+                          prompt('Frame title', initial: title),
+                      scale: () => transform.value.getMaxScaleOnAxis(),
+                      onDragStart: () {
+                        _startDrag();
+                        dragPosition = Offset(
+                          frame.x.toDouble(),
+                          frame.y.toDouble(),
+                        );
+                        frameCardIds = frameMembers(board, frame);
+                      },
+                      onDragUpdate: (delta) {
+                        dragPosition += delta;
+                        setState(
+                          () => board = board.moveFrame(
+                            frame.id,
+                            dragPosition.dx,
+                            dragPosition.dy,
+                            cardIds: frameCardIds,
                           ),
-                        ),
-                      ),
+                        );
+                        scheduleSave();
+                      },
+                      onDragEnd: _endDrag,
+                      onResizeStart: _startDrag,
+                      onResize: (w, h) {
+                        setState(
+                          () => board = editFrame(board, frame.id, w: w, h: h),
+                        );
+                        scheduleSave();
+                      },
+                      onResizeEnd: _endDrag,
                     ),
                   ),
                 if (years != null)
@@ -2504,7 +2772,7 @@ class _WhiteboardState extends State<Whiteboard> {
                       painter: _EdgePainter(
                         visibleEdges,
                         rects,
-                        selectedEdge,
+                        selection.edge,
                         Theme.of(context).colorScheme,
                         Theme.of(context).textTheme.bodySmall,
                         {
@@ -2530,42 +2798,45 @@ class _WhiteboardState extends State<Whiteboard> {
                     height: card.h.toDouble(),
                     child: Semantics(
                       label: '${card.type} card ${cardTitle(card.id)}',
-                      selected: selected == card.id,
+                      selected: selection.contains(card.id),
                       child: GestureDetector(
                         key: ValueKey('board-card-${card.id}'),
                         behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          setState(() {
-                            selected = card.id;
-                            selectedEdge = null;
-                          });
-                        },
+                        onTap: () => tapCard(card.id),
                         onLongPressStart:
                             family != null && card.type == 'person'
                             ? (d) => familyMenu(card.id, d.globalPosition)
-                            : null,
+                            : (_) => setState(() {
+                                if (!selection.contains(card.id)) {
+                                  selection.only(card.id, board);
+                                }
+                                selection.bar = true;
+                              }),
                         onPanStart: (_) {
-                          dragPosition = Offset(
-                            card.x.toDouble(),
-                            card.y.toDouble(),
-                          );
+                          dragPosition = Offset.zero;
+                          _startDrag();
                           setState(() {
-                            selected = card.id;
-                            selectedEdge = null;
+                            if (!selection.contains(card.id)) {
+                              selection.more || _adding
+                                  ? selection.toggle(card.id, board)
+                                  : selection.only(card.id, board);
+                            }
                           });
                         },
                         onPanUpdate: (d) {
                           final scale = transform.value.getMaxScaleOnAxis();
                           dragPosition += d.delta / scale;
                           setState(
-                            () => board = board.moveCard(
-                              card.id,
-                              dragPosition.dx,
-                              dragPosition.dy,
+                            () => board = moveBoardItems(
+                              board,
+                              _dragFrom!,
+                              selection,
+                              dragPosition,
                             ),
                           );
                           scheduleSave();
                         },
+                        onPanEnd: (_) => _endDrag(),
                         child: Opacity(
                           // Faded by a family tree filter or path (FV.2).
                           opacity: card.extra['faded'] == true ? 0.3 : 1,
@@ -2577,7 +2848,7 @@ class _WhiteboardState extends State<Whiteboard> {
                               margin: isPlainText(card)
                                   ? EdgeInsets.zero
                                   : null,
-                              color: selected == card.id
+                              color: selection.contains(card.id)
                                   ? Theme.of(
                                       context,
                                     ).colorScheme.secondaryContainer
@@ -2590,7 +2861,9 @@ class _WhiteboardState extends State<Whiteboard> {
                                   Positioned.fill(
                                     child: Padding(
                                       // A record fills its card edge to edge, like the print.
-                                      padding: card.type == 'record'
+                                      padding: isBoardShape(card)
+                                          ? boardShapePadding(card)
+                                          : card.type == 'record'
                                           ? EdgeInsets.zero
                                           : card.type == 'person'
                                           // Two lines of name and one below fit.
@@ -2647,8 +2920,9 @@ class _WhiteboardState extends State<Whiteboard> {
                                     ),
                                   // On a small card the handle would cover the
                                   // text, so it waits until the card is chosen.
-                                  if (selected == card.id ||
-                                      math.min(card.w, card.h) >= 50)
+                                  if (!card.locked &&
+                                      (selection.contains(card.id) ||
+                                          math.min(card.w, card.h) >= 50))
                                     Positioned(
                                       right: 0,
                                       bottom: 0,
@@ -2656,6 +2930,8 @@ class _WhiteboardState extends State<Whiteboard> {
                                         label: 'Resize ${cardTitle(card.id)}',
                                         child: GestureDetector(
                                           key: ValueKey('resize-${card.id}'),
+                                          onPanStart: (_) => _startDrag(),
+                                          onPanEnd: (_) => _endDrag(),
                                           onPanUpdate: (d) {
                                             final scale = transform.value
                                                 .getMaxScaleOnAxis();
@@ -2685,14 +2961,42 @@ class _WhiteboardState extends State<Whiteboard> {
                       ),
                     ),
                   ),
+                if (marquee case final box?)
+                  Positioned.fromRect(
+                    rect: box.rect.shift(const Offset(origin, origin)),
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        key: const Key('board-marquee'),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
+          ),
           ),
         );
         return Stack(
           fit: StackFit.expand,
           children: [
-            viewer,
+            BoardInkSurface(
+              pen: pen,
+              board: board,
+              transform: transform,
+              origin: origin,
+              focus: canvasFocus,
+              enabled: family == null,
+              onChange: change,
+              onClose: () => setState(pen.toggle),
+              child: viewer,
+            ),
             // The years stay on screen (on paper they are on the board).
             if (years != null)
               FamilyYearRuler(
@@ -2707,7 +3011,9 @@ class _WhiteboardState extends State<Whiteboard> {
   );
 
   Widget _bracketed(BoardCard card, Widget child) =>
-      card.extra['adopted'] == true
+      isBoardShape(card) && child is Card
+      ? BoardShapeView(card: card, fill: child.color, child: child.child!)
+      : card.extra['adopted'] == true
       ? CustomPaint(
           key: ValueKey('family-adopted-${card.id}'),
           foregroundPainter: FamilyBracketsPainter(

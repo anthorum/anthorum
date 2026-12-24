@@ -1,0 +1,68 @@
+{
+ "name": "Whiteboard pen · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "slot": 153,
+ "source": "lib/widgets/whiteboard_ink.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Sketch",
+   "actions": [
+    "add",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 688,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 60,
+   "y": 736,
+   "node": {
+    "t": "row",
+    "name": "Pen bar",
+    "w": 240,
+    "h": 48,
+    "main": "center",
+    "gap": "s16",
+    "bg": "surfaceContainerLow",
+    "radius": "medium",
+    "c": [
+     { "t": "icon", "v": "edit_outlined" },
+     { "t": "icon", "v": "circle" },
+     { "t": "icon", "v": "line_weight" },
+     { "t": "icon", "v": "bookmarks_outlined" },
+     { "t": "icon", "v": "close" }
+    ]
+   }
+  },
+  {
+   "x": 60,
+   "y": 540,
+   "node": {
+    "t": "col",
+    "name": "Tool menu",
+    "w": 240,
+    "pad": "s12",
+    "gap": "s16",
+    "bg": "surfaceContainer",
+    "radius": "medium",
+    "c": [
+     { "t": "text", "v": "Pen" },
+     { "t": "text", "v": "Highlighter" },
+     { "t": "text", "v": "Eraser" },
+     { "t": "text", "v": "Erase part of a stroke" }
+    ]
+   }
+  }
+ ]
+}

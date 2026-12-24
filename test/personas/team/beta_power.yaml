@@ -10,8 +10,8 @@ run: lens
 runs_on: [phone, desktop]
 personas: [student_full, professor]
 checks:
-  - {id: B3-SPEED, check: "lists stay usable with many items: search, sort, group, jump"}
-  - {id: B3-BULK, check: "a repeated action can be done for many items at once"}
+  - {id: B3-SPEED, check: "only when the page is a list of hundreds of items or more: it has a way to search, sort, group or jump. Broken: the only way through is scrolling or loading a few more at a time. Short lists and other pages do not count"}
+  - {id: B3-BULK, check: "only when the page is a long list where each item has the same action: it can be done for many at once. Broken: there is only the action on each item, with no select or all-at-once control. Lists of settings or places do not count"}
   - {id: B3-KEYS, check: "every frequent action has a shortcut (desktop) or long-press (phone)", still: false}
-  - {id: B3-DEPTH, check: "advanced options exist but stay out of the way of the main task"}
+  - {id: B3-DEPTH, check: "only when the page has technical options that few people change: they are folded away from the main task. Broken: several of them lie open between the person and the main button"}
   - {id: B3-FOCUS, only: desktop, check: "the field you would type in next is visibly focused or one click away; Tab moves through the fields in order", still: false}

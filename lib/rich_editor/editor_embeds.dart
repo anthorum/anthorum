@@ -829,6 +829,41 @@ class _DividerPainter extends CustomPainter {
       old.color != color;
 }
 
+/// A raised number while reading; a tap shows the note's words.
+class _FootnoteMark extends StatelessWidget {
+  const _FootnoteMark({
+    required this.number,
+    required this.text,
+    required this.style,
+  });
+
+  final int number;
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: text,
+    triggerMode: TooltipTriggerMode.tap,
+    showDuration: const Duration(minutes: 1),
+    margin: const EdgeInsets.symmetric(horizontal: kSpace16),
+    textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onInverseSurface,
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: kSpace4),
+      child: Text(
+        '$number',
+        semanticsLabel: 'Footnote $number',
+        style: style.copyWith(
+          fontSize: (style.fontSize ?? 16) * .75,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+    ),
+  );
+}
+
 class _ProtectedChip extends StatelessWidget {
   const _ProtectedChip({
     required this.label,

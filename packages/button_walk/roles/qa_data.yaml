@@ -10,7 +10,7 @@ run: lens
 runs_on: [phone, desktop]
 personas: [student_light, student_full]
 checks:
-  - {id: Q2-SAVED, check: "the screen shows whether the current text is saved"}
+  - {id: Q2-SAVED, check: "only when the page is where a person writes a longer text: it shows whether that text is saved. Broken: there is neither a word or mark saying it is saved or not, nor a Save button. Search boxes and short forms do not count"}
   - {id: Q2-OFFLINE, check: "no action silently needs the network; offline is stated", still: false}
-  - {id: Q2-CONFLICT, check: "a sync conflict is shown with both versions, never dropped"}
-  - {id: Q2-STATE, check: "sync and backup status is visible and in plain words"}
+  - {id: Q2-CONFLICT, check: "only when the page says that two copies or devices changed the same thing: both versions are shown to choose from or keep. Broken: one version is missing, dropped or replaced without a choice"}
+  - {id: Q2-STATE, check: "only when the page is about sync or backup: it says in plain words how things stand. Broken: no status at all, or one made of codes and abbreviations. Other pages do not count"}

@@ -1,0 +1,105 @@
+{
+ "name": "Flashcards answer · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/flashcards_screen.dart",
+ "slot": 923,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Flashcards · 2",
+   "leading": "arrow_back",
+   "actions": [
+    "undo",
+    "edit_outlined"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Card",
+   "h": "fill",
+   "main": "center",
+   "gap": "s16",
+   "pad": "s24",
+   "c": [
+    {
+     "t": "text",
+     "v": "Portuguese, week 1",
+     "style": "bodySmall",
+     "align": "center",
+     "w": "fill",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "obrigado",
+     "style": "headlineSmall",
+     "align": "center",
+     "w": "fill"
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "text",
+     "v": "thank you",
+     "style": "headlineSmall",
+     "align": "center",
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Actions",
+   "pad": "s16",
+   "gap": "s4",
+   "c": [
+    {
+     "t": "row",
+     "gap": "s16",
+     "c": [
+      {
+       "t": "text",
+       "v": "Again today",
+       "style": "bodySmall",
+       "align": "center",
+       "w": "fill",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "text",
+       "v": "In 3 days",
+       "style": "bodySmall",
+       "align": "center",
+       "w": "fill",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "gap": "s16",
+     "c": [
+      {
+       "t": "button",
+       "v": "Forgot",
+       "kind": "outlined",
+       "w": "fill"
+      },
+      {
+       "t": "button",
+       "v": "Knew it",
+       "kind": "filled",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

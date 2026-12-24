@@ -1,0 +1,25 @@
+{
+ "name": "Flashcards done · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/flashcards_screen.dart",
+ "slot": 924,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Flashcards",
+   "leading": "arrow_back",
+   "actions": [
+    "undo"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "emptystate",
+   "icon": "style_outlined",
+   "title": "Done for today",
+   "hint": "The next cards come on 27 Dec."
+  }
+ ]
+}

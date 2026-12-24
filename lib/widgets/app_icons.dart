@@ -43,6 +43,7 @@ import 'package:material_ui/material_ui.dart';
 /// photoImport -> add_photo_alternate_outlined
 /// viewFilter -> contrast
 /// skip -> block
+/// flashcards -> style_outlined
 ///
 /// Dates, events and calendar settings are distinct, as are daily notes and
 /// editing. Sync states distinguish missing setup, unavailable storage, paused
@@ -109,7 +110,10 @@ class AppIcons {
   static const IconData newsDesk = Icons.newspaper_outlined;
   static const IconData family = Icons.family_restroom_outlined;
   static const IconData research = Icons.menu_book_outlined;
+  static const IconData flashcards = Icons.style_outlined;
   static const IconData web = Icons.language_outlined;
+  static const IconData books = Icons.auto_stories_outlined;
+  static const IconData highlights = Icons.format_quote_outlined;
   static const IconData aiHelpers = Icons.auto_awesome_outlined;
   static const IconData developer = Icons.code;
   static const IconData channels = Icons.cell_tower_outlined;

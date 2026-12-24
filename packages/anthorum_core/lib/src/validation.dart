@@ -66,6 +66,8 @@ Future<PkmsValidationReport> validatePkmsStorage(
     'review',
     'scan',
     'collection',
+    // A page with a book's highlights (highlights_import.dart).
+    'book',
   };
   const priorities = {'low', 'normal', 'high', 'urgent'};
 

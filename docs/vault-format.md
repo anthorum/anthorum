@@ -52,6 +52,7 @@ Common user data paths:
 | `projects/<name>.typ` | Project pages; the `projects/` path alone does not define the note kind. |
 | `articles/`, `research/`, `ideas/`, `events/` | Common note groupings; article and other producers may choose a different safe path. |
 | `assets/` | Images, audio, PDFs, and other attached bytes. |
+| `boards/<id>.board.json` | Boards and whiteboards (see Boards). |
 | `outputs/` | Generated reports and export files. |
 
 Paths and filenames are not identities. A note's `id` is its stable identity;
@@ -303,6 +304,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/tag-synonyms.json` | Shared tag normalization data. |
 | `_system/revisions/<envelope-id>.json` | Immutable entity revision envelope files. |
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
+| `_system/flashcards/<device>.jsonl` | Append-only flashcard answers, one file per device ([Flashcards](#flashcards)). |
 | `_system/enrich/by-folder/<note folder>/mentions.json` | Derived mention and keyword suggestions, one file per note folder (note file name -> record). The old `_system/enrich/mentions/<note-path-without-.typ>.json` files are still read and are moved into these bundles. |
 | `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. |
 | `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. A computer with the Developer extension on and GitHub signed in updates an existing map when the default branch moves, checking at most every 6 hours; it never makes the first one. |
@@ -420,6 +422,30 @@ links should point to now, or `""` when the page is gone, and `context` says why
 split and the old id still belongs to another page). Merge, rename, delete,
 and `anthorum dedupe --apply` write them; link repair reads them.
 
+## Flashcards
+
+On a page with the tag `flashcards`, each line `front :: back` is a card, with
+a space on both sides of `::`. `front ::: back` is two cards, one each way. A
+list marker, a time and emphasis are not part of the card. Lines in the header,
+in code blocks, in comments and in calls that span lines are not cards.
+
+A card's id is the first 16 hex digits of the SHA-256 of `<page id>`, a line
+break and the front as the reader sees it. So correcting the back, moving the
+line or renaming the page keeps the progress; changing the front starts a new
+card.
+
+Each answer is one JSON line in `_system/flashcards/<device>.jsonl`:
+
+```json
+{"at":"2026-12-24T09:00:00.000Z","day":"2026-12-24","card":"5d1c0f7a9b3e2468","rating":3}
+```
+
+`at` is the UTC time, `day` the calendar day where it was answered. `rating`
+follows FSRS: 1 again, 2 hard, 3 good, 4 easy (the app writes 1 and 3); 0 takes
+back the card's answer before it. Nothing else is stored: the next date is
+worked out from the answers of all devices in time order, with FSRS-6 default
+weights, 90% retention, whole days and no random offset.
+
 ## Enrichment sidecars
 
 The external enrichment worker writes one record per note into its folder's
@@ -507,6 +533,41 @@ findings, each with a vault-relative `path` and a `code` such as
 `typst-compile-error`. The compile cursor is operational state, not a finding.
 Reports are dated snapshots; the latest filename is not a replacement for
 the individual source notes.
+
+## Boards
+
+A board is one JSON object in `boards/<id>.board.json`. A writer keeps every
+key it does not know, on the board and on each thing in it. A whiteboard has
+`cards`, `frames`, `edges` and `viewport`, and `strokes` once something is
+drawn; a board without strokes needs no `strokes` key.
+
+```json
+"strokes": [
+  {
+    "id": "s1",
+    "tool": "pen",
+    "color": "#d32f2f",
+    "width": 3,
+    "points": [[10, 20, 0.4], [14.5, 22, 0.6]],
+    "dash": true,
+    "group": "g1",
+    "locked": true
+  }
+]
+```
+
+| Key | Meaning |
+| --- | --- |
+| `tool` | `pen` or `highlighter`. |
+| `color` | Colour of the line; left out for the default. |
+| `width` | Line width in board units. |
+| `points` | `[x, y, pressure]` in board units, pressure from 0 to 1 (0.5 if unknown). |
+| `dash` | `true` for a dashed line, otherwise left out. |
+| `group` | Cards and strokes with the same value belong together. Also on a card. |
+| `locked` | `true`: not to be changed or erased, otherwise left out. Also on a card. |
+
+Card and stroke ids are unique within a board, across both lists. Erasing a
+part of a stroke can leave several strokes: the first keeps the id.
 
 ## Compatibility and ownership summary
 

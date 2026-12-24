@@ -1,0 +1,23 @@
+{
+ "name": "Flashcards empty · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/flashcards_screen.dart",
+ "slot": 927,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Flashcards",
+   "leading": "arrow_back",
+   "actions": []
+  }
+ ],
+ "body": [
+  {
+   "t": "emptystate",
+   "icon": "style_outlined",
+   "title": "No flashcards yet",
+   "hint": "Give a page the tag flashcards and write lines like “obrigado :: thank you”."
+  }
+ ]
+}

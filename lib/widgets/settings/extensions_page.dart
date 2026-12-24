@@ -18,7 +18,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         setNewsPublishMode;
 
 import '../../bot_vault/decisions.dart';
+import '../../play_build.dart';
 import '../../short_command_registry.dart';
+import '../../surfaces.dart' show Surface;
 import '../../workspace_controller.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
@@ -45,6 +47,8 @@ class ExtensionsPage extends StatefulWidget {
     this.pickDirectory,
     this.onUpdateModule,
     this.onInstallPack,
+    this.onImportHighlights,
+    this.onImportBook,
     this.githubSignIn,
     this.only,
   });
@@ -60,6 +64,12 @@ class ExtensionsPage extends StatefulWidget {
 
   /// Installs a registry pack from `owner/repo` (Browse, CX.7).
   final Future<void> Function(RegistryEntry entry)? onInstallPack;
+
+  /// Reads a file of book highlights; its row is on that extension's page.
+  final Future<void> Function()? onImportHighlights;
+
+  /// Reads an e-book or a PDF; its row is on that extension's page.
+  final Future<void> Function()? onImportBook;
 
   /// The GitHub account row; tests pass one that needs no keychain or `gh`.
   final Widget Function(VoidCallback onChanged)? githubSignIn;
@@ -572,22 +582,25 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                 // Every first-party extension, off in a new vault (CX.2).
                 for (final MapEntry(key: id, value: name)
                     in optionalBuiltInExtensions.entries)
-                  AppTile(
-                    key: ValueKey('extensions-$id'),
-                    icon: extensionIcons[id] ?? Icons.extension_outlined,
-                    title: name,
-                    subtitle: builtInExtensionSummaries[id] ?? '',
-                    trailing: _extensionSwitch(id, enabled),
-                    onTap: () => _open(
-                      ExtensionsPage(
-                        workspace: workspace,
-                        pickDirectory: widget.pickDirectory,
-                        onInstallPack: widget.onInstallPack,
-                        githubSignIn: widget.githubSignIn,
-                        only: id,
+                  if (extensionOffered(id))
+                    AppTile(
+                      key: ValueKey('extensions-$id'),
+                      icon: extensionIcons[id] ?? Icons.extension_outlined,
+                      title: name,
+                      subtitle: builtInExtensionSummaries[id] ?? '',
+                      trailing: _extensionSwitch(id, enabled),
+                      onTap: () => _open(
+                        ExtensionsPage(
+                          workspace: workspace,
+                          pickDirectory: widget.pickDirectory,
+                          onInstallPack: widget.onInstallPack,
+                          onImportHighlights: widget.onImportHighlights,
+                          onImportBook: widget.onImportBook,
+                          githubSignIn: widget.githubSignIn,
+                          only: id,
+                        ),
                       ),
                     ),
-                  ),
                 // Every installed pack: from GitHub, or made on this vault
                 // (Meu português has no GitHub source; EXT.1). Its row opens
                 // the pack's short commands.
@@ -653,6 +666,27 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           subtitle: 'How to add it to Chrome, Edge, Brave or Firefox',
           trailing: const Icon(Icons.open_in_new, size: kIcon),
           onTap: () => unawaited(launchUrl(Uri.parse(kBrowserButtonGuide))),
+        ),
+      if (id == 'books')
+        AppTile(
+          key: const ValueKey('extensions-books-import'),
+          icon: Icons.file_upload_outlined,
+          title: Surface.createBook.label,
+          subtitle: 'EPUB, FB2, MOBI, AZW3 or PDF',
+          onTap: workspace?.vault == null || _busy
+              ? null
+              : () => unawaited(widget.onImportBook?.call()),
+        ),
+      if (id == 'highlights')
+        AppTile(
+          key: const ValueKey('extensions-highlights-import'),
+          icon: Icons.file_upload_outlined,
+          title: 'Import highlights',
+          subtitle:
+              'Kindle (My Clippings.txt), KOReader (.json) or Readwise (.csv)',
+          onTap: workspace?.vault == null || _busy
+              ? null
+              : () => unawaited(widget.onImportHighlights?.call()),
         ),
       if (id == 'news') ...[
         SwitchListTile(

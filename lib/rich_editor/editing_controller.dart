@@ -237,7 +237,25 @@ class AnthorumEditingController extends TextEditingController {
           : attachmentLabel!(unescapeTypstString(path));
       if (custom != null) return custom;
     }
-    return part.label!;
+    final label = part.label!;
+    // A long note would stand in the middle of its sentence.
+    return _isFootnote(part) && label.length > 28
+        ? '${label.substring(0, 27).trimRight()}…'
+        : label;
+  }
+
+  bool _isFootnote(AnthorumInline part) =>
+      part.source?.startsWith('#footnote[') ?? false;
+
+  int _footnoteNumber(AnthorumInline mark) {
+    var number = 0;
+    for (final block in document.blocks) {
+      for (final part in block.parts) {
+        if (_isFootnote(part)) number++;
+        if (identical(part, mark)) return number;
+      }
+    }
+    return number;
   }
 
   int? _syntaxErrorLine;
@@ -2487,6 +2505,27 @@ class AnthorumEditingController extends TextEditingController {
             // as its real inner text instead of a truncated chip. Known
             // reference atoms (links, tags, citations, mentions) stay chips
             // in both modes since they're navigable, not just prose.
+            if (!interactive && _isFootnote(part)) {
+              children.add(
+                widgetSpan(
+                  offset: global,
+                  alignment: PlaceholderAlignment.top,
+                  child: _FootnoteMark(
+                    number: _footnoteNumber(part),
+                    text: part.label!,
+                    style: _styleFor(
+                      context,
+                      style,
+                      block.style,
+                      block.headingLevel,
+                      part.style,
+                    ),
+                  ),
+                ),
+              );
+              global++;
+              continue;
+            }
             if (!interactive && !_isReferenceAtom(part.source!)) {
               final body = _atomBody(part.source!);
               final nested = _parseInline(body) ?? [AnthorumInline.text(body)];
@@ -2565,6 +2604,46 @@ class AnthorumEditingController extends TextEditingController {
                 ? () => onProtectedTap(part.id!)
                 : null;
             final resolvedKind = _refNoteKind(part.source!, resolveKind);
+            // A board link alone on its line is a small picture of the board.
+            final boardId =
+                imageResolver != null &&
+                    block.parts.where((p) => p.text.trim().isNotEmpty).length ==
+                        1
+                ? linkedBoardId(part.source!)
+                : null;
+            if (boardId != null) {
+              final open = interactive || tappable
+                  ? () => onProtectedTap(part.id!)
+                  : null;
+              children.add(
+                widgetSpan(
+                  offset: global,
+                  alignment: PlaceholderAlignment.middle,
+                  child: BoardPreview(
+                    key: ValueKey(part.id),
+                    id: boardId,
+                    title: _chipLabel(part),
+                    load: imageResolver!,
+                    onTap: open,
+                    fallback: _ProtectedChip(
+                      label: _chipLabel(part),
+                      block: false,
+                      onTap: open,
+                      icon: _atomIcon(part.source!),
+                      textStyle: _styleFor(
+                        context,
+                        style,
+                        block.style,
+                        block.headingLevel,
+                        part.style,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              global++;
+              continue;
+            }
             final isImage =
                 imagePath != null &&
                 (imageResolver != null || _imageLayout(part.source!) != null);

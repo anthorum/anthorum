@@ -1,4 +1,5 @@
-// Who answers the questions: a local model, or the owner's personal Claude.
+// Who answers the questions: a local model, the owner's personal Claude, or
+// the helpers of an agent that started the run.
 // The calls are those of tool/persona_audit/local_review.py. No Flutter here.
 import 'dart:async';
 import 'dart:convert';
@@ -27,7 +28,10 @@ abstract class Reviewer {
     return switch (colon < 0 ? '' : name.substring(0, colon)) {
       'ollama' => OllamaReviewer(model),
       'claude' => ClaudeReviewer(model),
-      _ => throw FormatException('--model ollama:<model> or claude:<model>'),
+      'agents' => DeskReviewer(model),
+      _ => throw FormatException(
+        '--model ollama:<model>, claude:<model> or agents:<model>',
+      ),
     };
   }
 }
@@ -106,7 +110,7 @@ class OllamaReviewer implements Reviewer {
 }
 
 final _limit = RegExp(
-  r'(hit your|reached your|usage|session|weekly|rate)[ -]limit'
+  r'((hit|reached) your( [\w-]+)?|usage|session|weekly|rate)[ -]limit'
   r'|limit reached|too many requests',
   caseSensitive: false,
 );
@@ -203,4 +207,67 @@ class ClaudeReviewer implements Reviewer {
       empty.deleteSync(recursive: true);
     }
   }
+}
+
+/// The question is written down, the answer is not there yet.
+class Waiting implements Exception {
+  Waiting(this.folder);
+  final String folder;
+}
+
+/// Questions as files, for an agent whose helpers read them: `<id>.md` with
+/// its picture and the rules it names, answered in `<id>.json`. The same
+/// command again picks the answers up. The names say nothing about the page.
+class DeskReviewer implements Reviewer {
+  DeskReviewer(this.model, {Directory? desk})
+    : desk =
+          desk ??
+          Directory(
+            Platform.environment['REVIEW_DESK'] ??
+                '${Directory.systemTemp.path}/review-desk',
+          );
+  final String model;
+  final Directory desk;
+
+  @override
+  String get name => 'agents:$model';
+
+  @override
+  bool get uploads => true;
+
+  @override
+  Future<String> ask(String system, String user, File? picture) async {
+    if (picture != null && isPrivate(picture.parent)) {
+      throw StateError('${picture.path} shows real notes: local models only');
+    }
+    final bytes = picture?.readAsBytesSync();
+    final id = shortHash(
+      '$model\n$system\n$user\n${bytes == null ? '' : base64Encode(bytes)}',
+    );
+    final answer = File('${desk.path}/$id.json');
+    if (answer.existsSync()) return answer.readAsStringSync();
+    desk.createSync(recursive: true);
+    // Most pages share their questions: one file for all of them.
+    final at = user.indexOf('Questions:\n');
+    final rules = '$system\n\n${at < 0 ? '' : user.substring(at)}\n';
+    final rulesName = 'rules-${shortHash(rules)}.md';
+    File('${desk.path}/$rulesName').writeAsStringSync(rules);
+    if (bytes != null) File('${desk.path}/$id.png').writeAsBytesSync(bytes);
+    File('${desk.path}/$id.md').writeAsStringSync(
+      'Rules and questions: $rulesName\n'
+      '${bytes == null ? 'No picture' : 'Picture: $id.png'}\n'
+      'Answer: $id.json\n\n${at < 0 ? user : user.substring(0, at)}',
+    );
+    throw Waiting(desk.path);
+  }
+}
+
+/// FNV-1a: a short name for a long text.
+String shortHash(String text) {
+  var hash = 0xcbf29ce484222325;
+  for (final byte in utf8.encode(text)) {
+    hash = (hash ^ byte) * 0x100000001b3;
+  }
+  return '${hash.toUnsigned(32).toRadixString(16)}-'
+      '${(hash >> 32).toUnsigned(32).toRadixString(16)}';
 }

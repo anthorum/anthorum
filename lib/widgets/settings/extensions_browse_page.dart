@@ -17,6 +17,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         withAllBuiltins;
 
 import '../../workspace_controller.dart';
+import '../../play_build.dart';
 import '../app_icons.dart';
 import '../constants.dart';
 import '../dialogs.dart';
@@ -34,7 +35,10 @@ const extensionIcons = <String, IconData>{
   'news': AppIcons.newsDesk,
   'family': AppIcons.family,
   'research': AppIcons.research,
+  'flashcards': AppIcons.flashcards,
   'web': AppIcons.web,
+  'books': AppIcons.books,
+  'highlights': AppIcons.highlights,
   'ai': AppIcons.aiHelpers,
   'dev': AppIcons.developer,
 };
@@ -57,6 +61,10 @@ Stream<List<RegistryEntry>> loadExtensionRegistry(
   } catch (_) {
     // The names and summaries in the code are enough.
   }
+  shipped = [
+    for (final entry in shipped)
+      if (!entry.isBuiltin || extensionOffered(entry.id)) entry,
+  ];
   yield shipped;
   if (workspace == null) return;
   try {

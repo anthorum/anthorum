@@ -1,4 +1,5 @@
 import '../board.dart';
+import '../board_ink.dart';
 import 'edge_style.dart';
 
 Map<String, Object?> diagramNode(
@@ -40,6 +41,8 @@ Map<String, Object?> diagramNode(
     'color': card.color,
     'frame': card.frame,
     'outline': ?cardShape(card),
+    'stroke': ?card.extra['stroke'],
+    'stroke-width': ?card.extra['strokeWidth'],
     if (card.type == 'person') ...{
       'lines': ?card.extra['lines'],
       'sex': ?card.extra['sex'],
@@ -107,6 +110,31 @@ List<Map<String, Object?>> _yearGuides(Board board) {
   ];
 }
 
+Map<String, Object?> _diagramStroke(BoardStroke stroke) {
+  final xs = [for (final p in stroke.points) p.x];
+  final ys = [for (final p in stroke.points) p.y];
+  final half = stroke.width / 2;
+  final left = xs.reduce((a, b) => a < b ? a : b) - half;
+  final top = ys.reduce((a, b) => a < b ? a : b) - half;
+  final highlight = stroke.tool == 'highlighter';
+  final color = stroke.color;
+  return {
+    'x': left,
+    'y': top,
+    'w': xs.reduce((a, b) => a > b ? a : b) + half - left,
+    'h': ys.reduce((a, b) => a > b ? a : b) + half - top,
+    'points': [
+      for (final p in stroke.points) [p.x, p.y],
+    ],
+    'width': stroke.width,
+    'color': color != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)
+        ? color
+        : (highlight ? '#fbc02d' : '#141414'),
+    'highlight': highlight,
+    'dash': stroke.dash,
+  };
+}
+
 Map<String, Object?> boardDiagramData(
   Board board, {
   required String Function(String ref) titleOf,
@@ -131,6 +159,12 @@ Map<String, Object?> boardDiagramData(
           if (cards[edge.to] case final to?)
             diagramEdge(edge, from: from, to: to),
     ],
+    // Pen strokes, each with its box for the page's bounds.
+    if (board.strokes.any((s) => s.points.isNotEmpty))
+      'strokes': [
+        for (final stroke in board.strokes)
+          if (stroke.points.isNotEmpty) _diagramStroke(stroke),
+      ],
     'frames': [
       for (final frame in board.frames)
         {

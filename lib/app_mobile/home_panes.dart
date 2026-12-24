@@ -78,6 +78,7 @@ extension _HomePanes on _HomeScreenState {
     onCreateDocument: workspace.shows(Surface.createDocument)
         ? () => unawaited(_newDocument())
         : null,
+    onImportBook: _bookImportOn ? () => unawaited(_importBook()) : null,
     onOpenKindTable: (kind) => unawaited(_openEntityKindTable(kind)),
     onImportMarkdownArticles: _importMarkdownArticles,
     onReadPath: _readPath,

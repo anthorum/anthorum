@@ -2,6 +2,14 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 extensions_browse_dark.json	stale
 extensions_browse_light.json	stale
+flashcards_answer_dark.json	missing
+flashcards_answer_light.json	missing
+flashcards_done_dark.json	missing
+flashcards_done_light.json	missing
+flashcards_empty_dark.json	missing
+flashcards_empty_light.json	missing
+flashcards_question_dark.json	missing
+flashcards_question_light.json	missing
 note_habits_dark.json	missing
 note_habits_light.json	missing
 settings_calendars_dark.json	stale
@@ -16,3 +24,15 @@ sync_dashboard_paired_cloud_dark.json	stale
 sync_dashboard_paired_cloud_light.json	stale
 w64_family_life_lines_dark.json	stale
 w64_family_life_lines_light.json	stale
+w64_whiteboard_crop_dark.json	missing
+w64_whiteboard_crop_light.json	missing
+w64_whiteboard_frame_menu_dark.json	missing
+w64_whiteboard_frame_menu_light.json	missing
+w64_whiteboard_selection_dark.json	missing
+w64_whiteboard_selection_light.json	missing
+whiteboard_find_dark.json	missing
+whiteboard_find_light.json	missing
+whiteboard_ink_dark.json	missing
+whiteboard_ink_light.json	missing
+whiteboard_shapes_dark.json	missing
+whiteboard_shapes_light.json	missing

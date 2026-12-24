@@ -10,9 +10,11 @@ preserved when editing a record. Start at [modules/README.md](modules/README.md)
 
 ## First-party extensions
 
-Eight first-party extensions ship inside the app and stay off in a new vault
+Eleven first-party extensions ship inside the app and stay off in a new vault
 (decision 0057): `olt` OpenLabTwin, `scan` Digitisation, `news` News desk,
-`family` Family tree, `research` Research, `web` Save from the web, `ai` AI helpers and `dev`
+`family` Family tree, `research` Research, `flashcards` Flashcards,
+`web` Save from the web, `books` Books and PDFs,
+`highlights` Book highlights, `ai` AI helpers and `dev`
 Developer. The vault records each choice in
 `_system/settings/extensions.json` as `{"enabled": {"<id>": true}, "inferred": 1}`;
 `inferred` marks the one-time check that turned on what an older vault
@@ -67,7 +69,7 @@ into an existing vault. Allowed paths and `anthorum pack-vault`:
 
 Optional `requires` names what the pack needs: `app` (a version range string,
 for example `">=0.41.0"`; an older app refuses the pack and says so) and `builtin`, a list of
-first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `web`, `ai`,
+first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `web`, `books`, `highlights`, `ai`,
 `dev`). An unknown id rejects the pack. Installing the pack switches those
 extensions on; uninstalling the last pack that needs one switches it off
 again, unless the user had it on before. A family-tree share package, for

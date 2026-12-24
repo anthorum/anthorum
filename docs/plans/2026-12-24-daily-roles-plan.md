@@ -85,3 +85,14 @@ Role files are YAML, `id, title, who, run, runs_on, personas, checks: [{id, chec
 - **Shared roles** move to `packages/button_walk/roles/`: every lens role whose text names nothing of Anthorum (design_interaction, design_picky, design_system, design_words, privacy, qa_data, qa_flows, qa_reach). The Python tools of `tool/persona_audit` and `test/personas/team_files_test.dart` read both folders, the Python ones through one small helper. Their tests and the README table stay right.
 - **Trial pages**: `packages/button_walk/trial/pages.dart` builds each page as a small Flutter page (Material, ordinary app content, made-up names, nothing of Anthorum), and `packages/button_walk/test/trial_pages_test.dart` photographs them with `Shots` into `trial/` when `TRIAL_OUT` is set. For every question that is still asked: two pairs, each the same page twice, once with the fault and once without, and otherwise equal. The fault is one a careful person would call clear. The present five text pairs are replaced. The pictures are committed (small: 1 pixel per dp is enough for them).
 - Tests for all of it in `review_test.dart`.
+
+### Part E: stricter trust, more than one model, clearer questions
+
+- Trust belongs to the model and its questions per request; `trial --pages 40` is a quick, unsaved look.
+
+The first trial trusted questions that then named many good pages of other questions (Q1-EMPTY 14 of 76). Others failed it and accused many (D4-SIZE 25, D2-THUMB 19, B1-START 18).
+
+- **Trust**: every planted fault found, no good twin accused, and named on at most 1 of the good pages of other pairs where it was asked. The trial table and `trial.json` show that count ("elsewhere") and the number of pages. So `trial` asks every open question on all good pages where it applies; a page counts once.
+- **A list of models**, cheapest first (`--model ollama:gemma4:12b,claude:sonnet`): each question goes to the first one trusted for it, one that nobody is trusted for is not asked. `trial` asks a model only what those before it are not trusted for, `--all` everything; `trial.json` keeps the results per model. Without a `trial.json` everything goes to the first. A model at its limit or not running: the others are reported, the run is not finished. `roles.md` has numbers per model; a finding names its model.
+- **Finding `trial.json`**: in the run's folder, then up to 3 folders above it, there also in `trial*`, the newest first. `roles.md` names the file.
+- **Wording**: 30 questions that accused good pages or found nothing got a condition ("only when ...") and a line on what counts as broken. Worded from the first pair of each; the second pair is the check. The trial has not been run with them yet, and the trial pages are unchanged.

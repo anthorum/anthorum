@@ -103,10 +103,49 @@
     },
     {
      "t": "tile",
+     "name": "Flashcards",
+     "lead": "style_outlined",
+     "title": "Flashcards",
+     "sub": "Learn words and facts, spaced over days",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
      "name": "Save from the web",
      "lead": "language_outlined",
      "title": "Save from the web",
      "sub": "Keep the whole text of a web page",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Books and PDFs",
+     "lead": "auto_stories_outlined",
+     "title": "Books and PDFs",
+     "sub": "Turn e-books and PDFs into pages",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Book highlights",
+     "lead": "format_quote_outlined",
+     "title": "Book highlights",
+     "sub": "Marked passages from Kindle and others",
      "trail": [
       {
        "t": "switch",
