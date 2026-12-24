@@ -357,7 +357,7 @@ Runs the MCP server for agents on standard input and output.
 anthorum call <vault> <tool> ['{json arguments}']
 ```
 
-Runs one MCP tool once (for scripts and the tylog agent skill); without a tool, lists them.
+Runs one MCP tool once (for scripts and the Anthorum agent skill); without a tool, lists them.
 
 ### lsp
 
