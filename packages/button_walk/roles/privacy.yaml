@@ -10,7 +10,7 @@ run: lens
 runs_on: [phone, desktop]
 personas: [mama, student_full]
 checks:
-  - {id: PR-TOLD, check: "before anything leaves the device the screen says where it goes"}
-  - {id: PR-AI, check: "AI features say which model and where it runs (this device, owner's PC, cloud)"}
+  - {id: PR-TOLD, check: "only when a button here sends, publishes or uploads something: the screen says where it goes. Broken: no words on the screen name the service, site or person that receives it"}
+  - {id: PR-AI, check: "only when the page offers an AI feature: it says which model and where it runs (this device, owner's PC, cloud). Broken: either of the two is missing"}
   - {id: PR-SHARE, check: "a share link says who can open it and how to stop it"}
-  - {id: PR-SECRET, check: "no key, token or private path is shown on screen"}
+  - {id: PR-SECRET, check: "no key, token or private path is shown on screen. Broken: the characters of a secret or a full folder path can be read. A label that only mentions a key, or a hidden or masked value, does not count"}

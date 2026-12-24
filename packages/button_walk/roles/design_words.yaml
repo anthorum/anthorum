@@ -9,7 +9,7 @@ run: lens
 runs_on: [phone, desktop]
 personas: [mama, student_light]
 checks:
-  - {id: D3-PLAIN, check: "labels use everyday words (the persona's words_to_avoid never appear)"}
+  - {id: D3-PLAIN, check: "labels use everyday words (the persona's words_to_avoid never appear). Broken: a programmer's or specialist's term that the persona would have to look up. Names, file names and ordinary app words such as search, share, export or settings do not count"}
   - {id: D3-ONE, check: "one name per thing across screens (page vs note)", still: false}
   - {id: D3-ERROR, check: "errors say what happened and what to do next"}
   - {id: D3-SHORT, check: "labels fit without truncation at the persona's text size", measured: M-CUT}

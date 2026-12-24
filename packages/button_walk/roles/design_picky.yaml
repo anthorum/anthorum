@@ -13,13 +13,13 @@ run: lens
 runs_on: [phone, desktop]
 personas: [mama, student_full, professor]
 checks:
-  - {id: D4-WHO, check: "say who is here, at which moment and on which device, then judge: a choice that suits none of them is weak however tidy it looks"}
+  - {id: D4-WHO, check: "only when the title or content shows what the person is busy doing right now: the page suits them at that moment. Broken: it shows codes, tiny figures or raw data where they need the next thing to do in words they can read at a glance"}
   - {id: D4-M3, check: "the right Material 3 component for this window: a bottom sheet is for phones and small tablets and never wider than 640 dp; on a desktop window a short list of actions is a menu (112 to 280 dp wide, next to the button that opened it) and longer content a side sheet or a dialog (280 to 560 dp)", measured: M-WIDE}
   - {id: D4-SILLY, check: "would Notes, Things, Notion, Obsidian or any good app do it this way? if none would, say what they do instead"}
-  - {id: D4-SIZE, check: "sizes follow the content: a tile or row is not many times bigger than its icon and label, and a choice of a few words does not cover the window"}
+  - {id: D4-SIZE, check: "only when a tile, card or row holds just an icon and a few words: its size follows them. Broken: it is three or more times taller than they are. Ordinary list rows, buttons, fields and the empty space under a short page do not count"}
   - {id: D4-ALL, check: "all choices of a menu are visible at once, on any device, without scrolling; more than about ten are grouped, searched or cut", measured: M-MENU}
   - {id: D4-NEAR, check: "what opens appears near the thing that was pressed, so eyes and pointer do not cross the window", still: false}
   - {id: D4-WHY, check: "every control earns its place: two controls that do the same, a control nobody would miss, or a technical value a person cannot judge is named"}
   - {id: D4-COST, check: "the most common act on the screen is the easiest one, and a rare or dangerous one is not the loudest"}
-  - {id: D4-GROUP, check: "grouping and size show what belongs together and what matters most; empty space separates or calms, it is not left over from a stretched layout"}
+  - {id: D4-GROUP, check: "only when the page has five or more settings or actions of different subjects: what belongs together stands together. Broken: subjects are mixed in one run without headings or dividers. A short page and plain empty space do not count"}
   - {id: D4-STATES, check: "empty, loading, error and done each say what happened and what to do next"}

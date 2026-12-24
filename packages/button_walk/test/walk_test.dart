@@ -438,6 +438,48 @@ class _Slow extends _Small {
   ];
 }
 
+/// A dialog that closes first and opens its page a while later.
+class _SlowMenu extends _Small {
+  _SlowMenu(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () async {
+                  final yes = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Tree'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (yes != true) return;
+                  await Future<void>.delayed(const Duration(milliseconds: 900));
+                  if (!context.mounted) return;
+                  await Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => _Late(() => pressed.add('behind it')),
+                    ),
+                  );
+                },
+                child: const Text('Choose'),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _Late extends StatelessWidget {
   const _Late(this.onPressed);
 
@@ -912,6 +954,17 @@ void main() {
     expect(
       lines.where((line) => line['label'] == 'Open').last['result'],
       startsWith('-> Second'),
+    );
+  });
+
+  testWidgets('waits for a page that opens after its dialog closed', (
+    tester,
+  ) async {
+    final (_, pressed, lines) = await walk(tester, app: _SlowMenu.new);
+    expect(pressed, {'behind it'});
+    expect(
+      lines.where((line) => line['label'] == 'Tree').first['result'],
+      isNot('-> First|'),
     );
   });
 
