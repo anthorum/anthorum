@@ -150,6 +150,7 @@ extension _SyncFlow on _HomeScreenState {
           onResolveAll: _resolveAllSyncConflicts,
           onCopyDiagnostics: _copySyncDiagnostics,
           onDevices: _showSyncOverview,
+          onLive: _setLiveOn,
         ),
       ),
     );
@@ -212,6 +213,7 @@ extension _SyncFlow on _HomeScreenState {
       conflicts: syncConflicts,
       events: events.reversed.toList(),
       pairedDevices: entry.peers.length,
+      liveOn: entry.peers.isEmpty ? null : await readLiveOn(v.storage),
       cloudHint: hint,
       cloudVia: hint == null ? null : cloudHintVia(hint, entry.peers),
     );

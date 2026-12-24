@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Save to Anthorum",
+  "version": "1.0.0",
+  "description": "Saves the open page's article to the Anthorum app on this computer.",
+  "homepage_url": "https://anthorum.org",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "128": "icon128.png" },
+  "action": {
+    "default_title": "Save to Anthorum",
+    "default_icon": { "16": "icon16.png", "32": "icon32.png" }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; connect-src http://127.0.0.1:29170"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "save-to-anthorum@anthorum.org",
+      "strict_min_version": "121.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}

@@ -213,7 +213,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.36",
   text: "Starter sets as packs: recipes, trip plan, books and films, home papers",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -221,7 +221,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.37",
   text: "AI in one tap: setup packs for Ollama and Claude",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -237,7 +237,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.39",
   text: "Save from the web",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -301,6 +301,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RN.4",
   text: "Note format upgrades that the app runs by itself, with a backup and a way back, for the next change of the...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.47",
+  text: "A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.48",
+  text: "Books and documents as pages",
   status: "todo",
   tags: ("idea",),
   properties: (column: "ideas"),
@@ -383,7 +399,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "36"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "39"),
 )
 
 #tylog.task(
@@ -409,7 +425,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "23"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "20"),
 )
 
 #tylog.task(
@@ -422,7 +438,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "68"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "67"),
 )
 
 #tylog.task(
@@ -1352,6 +1368,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "LV.4",
+  text: "Show who else has the note open and where their caret is (after LV.3",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.5",
+  text: "Mac and phone check of typing together, on one router with the internet off (after LV.3",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.6",
+  text: "Group space members reach each other over the live link, and their changes travel by themselves instead of...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
@@ -2055,7 +2095,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "MV.4",
   text: "After the move, same day: new addresses, website and signing checks",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-28",
   due: "2026-12-28",
   dependencies: ("MV.3",),
