@@ -107,8 +107,8 @@ flutter:
     - registry/index.json
     - typst/tylog/
     - typst/vault/
-    - typst/packages/tylog-diagram/0.1.0/
-    - typst/packages/tylog-diagram/0.1.0/src/
+    - typst/packages/anthorum-diagram/0.1.0/
+    - typst/packages/anthorum-diagram/0.1.0/src/
     # The sample vault (docs/sample-vault.md): every folder with files in it.
     - assets/sample_vault/_system/
     - assets/sample_vault/_system/settings/

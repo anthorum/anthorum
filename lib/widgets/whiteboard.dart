@@ -2666,7 +2666,7 @@ ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
 
 /// Print and export layouts for a board: the whole board on one page (A4, A3,
 /// or a full-size poster a print dialog scales to any paper), or readable A4
-/// pages. Pops `(fit,)`, the tylog-diagram `fit` option (null = pages).
+/// pages. Pops `(fit,)`, the anthorum-diagram `fit` option (null = pages).
 class BoardPrintSheet extends StatelessWidget {
   const BoardPrintSheet({super.key});
 

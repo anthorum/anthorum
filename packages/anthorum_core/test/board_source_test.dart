@@ -30,10 +30,10 @@ Future<Uint8List> _compile(String source) async {
 
   final root = _repoRoot();
   final packageSource = Directory(
-    '${root.path}/typst/packages/tylog-diagram/0.1.0',
+    '${root.path}/typst/packages/anthorum-diagram/0.1.0',
   );
   final packageCache = Directory(
-    '${dir.path}/cache/preview/tylog-diagram/0.1.0',
+    '${dir.path}/cache/preview/anthorum-diagram/0.1.0',
   )..createSync(recursive: true);
   for (final entity in packageSource.listSync(recursive: true)) {
     final relative = entity.path.substring(packageSource.path.length + 1);
@@ -64,7 +64,7 @@ Directory _repoRoot() {
   var current = Directory.current;
   while (true) {
     if (Directory(
-      '${current.path}/typst/packages/tylog-diagram/0.1.0',
+      '${current.path}/typst/packages/anthorum-diagram/0.1.0',
     ).existsSync()) {
       return current;
     }
@@ -90,7 +90,7 @@ void main() {
 
     expect(
       boardTypstSource(data),
-      '#import "@preview/tylog-diagram:0.1.0": board\n'
+      '#import "@preview/anthorum-diagram:0.1.0": board\n'
       '#board(json(bytes(${typstStringLiteral(jsonEncode(data))})))\n',
     );
   });
@@ -213,7 +213,7 @@ void mainDiagramsInNotes() {
       expect(
         out,
         startsWith(
-          '#import "@preview/tylog-diagram:0.1.0": board as tylog-board\n',
+          '#import "@preview/anthorum-diagram:0.1.0": board as tylog-board\n',
         ),
       );
       await _compile(out);

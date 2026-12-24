@@ -8,6 +8,11 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - A tutorial: nine short lessons and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Start with the tutorial" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
+- The Typst package has the app's name: `@preview/anthorum`, for writing notes, links and tasks outside a vault. The app and the command line read files made with it. Notes in a vault keep their `tylog.` form, and nothing in them changes.
+
+### Changed
+
+- The package that prints boards and Mermaid drawings is now called `anthorum-diagram`. A vault keeps the old folder, so a note that imports `tylog-diagram` still works.
 
 ### Fixed
 

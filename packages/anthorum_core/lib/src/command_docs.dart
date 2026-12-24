@@ -396,8 +396,8 @@ String cliHelp() {
   final out = StringBuffer('''Anthorum repository CLI
 Anthorum was called TyLog; the command was `tylog`.
 
-Typst package: https://typst.app/universe/package/tylog
-(outside a vault: #import "@preview/tylog:0.3.0" as tylog)
+Typst package: https://typst.app/universe/package/anthorum
+(outside a vault: #import "@preview/anthorum:0.4.0" as anthorum)
 
 `anthorum --version` says which app version this tool belongs to.
 

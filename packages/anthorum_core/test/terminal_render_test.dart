@@ -111,14 +111,14 @@ Lisbon #sym.dot +351
     );
   });
 
-  test('the CLI names the current tylog Universe package version', () {
-    final toml = File('../../typst/tylog/typst.toml').readAsStringSync();
+  test('the CLI names the current anthorum Universe package version', () {
+    final toml = File('../../typst/anthorum/typst.toml').readAsStringSync();
     final version = RegExp(
       r'^version = "([^"]+)"',
       multiLine: true,
     ).firstMatch(toml)!.group(1);
     final cli = File('bin/anthorum.dart').readAsStringSync();
-    final named = RegExp(r'@preview/tylog:([\d.]+)').allMatches(cli);
+    final named = RegExp(r'@preview/anthorum:([\d.]+)').allMatches(cli);
     expect(named, isNotEmpty);
     for (final m in named) {
       expect(m.group(1), version);

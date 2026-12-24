@@ -93,7 +93,7 @@ Linux is built and published on release tags, like the other platforms.
 
 ## License
 
-Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst packages (`typst/tylog`, `typst/packages/tylog-diagram`) are under the MIT License, and `packages/typst_flutter` keeps its own Apache-2.0 licence.
+Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst packages (`typst/anthorum`, `typst/tylog`, `typst/packages/anthorum-diagram`) are under the MIT License, and `packages/typst_flutter` keeps its own Apache-2.0 licence.
 
 ## Documentation
 
@@ -101,7 +101,7 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [Using the Amadora news bot from Anthorum](docs/news-bot-guide.md)
 - [Anthorum ecosystem and CLI](docs/tylog-ecosystem.md)
 - [Anthorum Format v1](spec/tylog-format-v1.md)
-- [Typst package](typst/tylog/README.md)
+- [Typst package](typst/anthorum/README.md)
 - [Anthorum in your editor (`anthorum lsp`)](docs/editors.md)
 - [Where Anthorum keeps files outside the vault](docs/app-folders.md)
 - [CLI vs Tinymist: comparison and plan](docs/research/2026-12-15-tinymist-comparison.md)

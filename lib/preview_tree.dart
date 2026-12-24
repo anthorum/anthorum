@@ -19,5 +19,5 @@ String withTreeBlocks(String source) {
     return '#tylog-tree(($items))';
   });
   if (!replaced) return source;
-  return '#import "@preview/tylog-diagram:0.1.0": tree as tylog-tree\n$transformed';
+  return '#import "@preview/anthorum-diagram:0.1.0": tree as tylog-tree\n$transformed';
 }

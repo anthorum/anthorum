@@ -278,7 +278,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "51"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "52"),
 )
 
 #tylog.task(
@@ -1732,6 +1732,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.88",
   text: "A small visual report of any table's current slice",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RN.2",
+  text: "@preview/anthorum on Typst Universe, so the new name can be shared",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
