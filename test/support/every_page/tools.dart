@@ -15,6 +15,7 @@ import 'package:anthorum/widgets/audio_sheets.dart';
 import 'package:anthorum/widgets/github_project_board.dart';
 import 'package:anthorum/widgets/settings/github_sign_in.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
+import 'package:anthorum/widgets/whiteboard_colors.dart';
 import 'package:anthorum/widgets/year_recap_page.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -99,6 +100,8 @@ final Map<String, OpenPage> toolPages = {
       HealthReportPage(storage: storage, path: path, onOpenPath: (_) {}),
     );
   },
+  'BoardPaletteSheet': (context) =>
+      openSheet(context, BoardPaletteSheet(bytes: Future.value(_photo()))),
   'YearRecapPage': (context) => openPage(
     context,
     YearRecapPage(
