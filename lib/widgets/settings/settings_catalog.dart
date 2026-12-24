@@ -92,7 +92,9 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   ),
   SettingsSearchEntry(
     title: 'Maintenance',
-    keywords: 'problems duplicates index import relink modules semantic search',
+    keywords:
+        'problems duplicates index import relink modules semantic search '
+        'disk space storage free trash cache size',
     path: 'Maintenance',
     routeName: '$kSettingsRoute/page',
     builder: _maintenance,

@@ -232,6 +232,14 @@ Lists declarations and files of a checkout that nothing uses, or only tests use;
 
 Matching is by name: an entry marked unsure has a reason it may still be needed.
 
+### disk-space
+
+```text
+anthorum disk-space <dir> [--limit N] [--json]
+```
+
+Shows what fills a folder, and which parts are trash, caches or build files. It deletes nothing. `--json` prints the whole tree.
+
 ### session-log
 
 ```text

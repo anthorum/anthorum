@@ -21,6 +21,7 @@ import '../settings_sheet.dart';
 import 'settings_page.dart';
 import '../constants.dart';
 import '../date_format.dart';
+import '../disk_space_page.dart';
 import '../snack.dart';
 import '../ds/app_empty_state.dart';
 import '../dialogs.dart';
@@ -62,6 +63,19 @@ class MaintenancePage extends StatelessWidget {
                   MaterialPageRoute<void>(
                     builder: (_) =>
                         _DuplicatesPage(workspace: settings.workspace!),
+                  ),
+                ),
+        ),
+        AppTile(
+          icon: Icons.donut_large_outlined,
+          title: 'Disk space',
+          subtitle: 'What fills a folder, with trash and caches highlighted',
+          onTap: settings.storage == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: '$kSettingsRoute/disk'),
+                    builder: (_) => DiskSpacePage(storage: settings.storage!),
                   ),
                 ),
         ),

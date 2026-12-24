@@ -118,8 +118,60 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// A small made-up project with one unused function and one only a test uses.
+RepoMap _codeMap() {
+  final files = {
+    for (final e in const {
+      'lib/main.dart':
+          "import 'src/app.dart';\n\nvoid main() {\n  runDemo();\n}\n",
+      'lib/src/app.dart':
+          'void runDemo() {}\n'
+          'void oldExport() {\n  1;\n  2;\n  3;\n  4;\n}\n'
+          'void onlyTested() {\n  1;\n  2;\n}\n',
+      'test/app_test.dart':
+          "import '../lib/src/app.dart';\nvoid main() {\n  onlyTested();\n}\n",
+    }.entries)
+      e.key: utf8.encode(e.value),
+  };
+  final map = buildRepoMap(files, repo: 'me/demo', commit: 'abcdef0123456789')
+    ..at = '2026-12-22';
+  return map..dead = findDeadCode(files, map).certain;
+}
+
 void main() {
   for (final brightness in Brightness.values) {
+    testWidgets('repo_map_page_code ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Scaffold(
+            appBar: AppBar(title: const Text('me/demo')),
+            body: RepoMapView(
+              repo: const GitHubRepoRef('me', 'demo'),
+              map: _codeMap(),
+              now: () => DateTime(2026, 12, 22),
+              onOpenUrl: (_) {},
+              onUpdate: (_) async => _codeMap(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Code and unused code'));
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('repo_map_page_code', brightness)),
+        brightness: brightness,
+        // Beside the title, so read before the line under it.
+        unordered: const {'6 lines'},
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+
     testWidgets('repo_map_page_note ${brightness.name} frame', (tester) async {
       await _pump(
         tester,
