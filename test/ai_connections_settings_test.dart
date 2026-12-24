@@ -284,7 +284,7 @@ void main() {
       await tap(tester, find.text('Auto (ollama/ornith-1.5:35b)').last);
       expect(saved!.translate.model, isNull);
       await tap(tester, dropdown('Server').first);
-      await tap(tester, find.text('Default (worker config)').last);
+      await tap(tester, find.text('Default (set on your computer)').last);
       expect(saved!.translate.connection, isNull);
       expect(saved!.translate.toJson(), {'quality': 'best'});
       await tester.pumpWidget(const SizedBox.shrink());

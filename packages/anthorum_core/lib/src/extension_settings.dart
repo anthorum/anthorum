@@ -33,7 +33,7 @@ const builtInExtensionSummaries = {
   'web': 'Keep the whole text of a web page',
   'books': 'Turn e-books and PDFs into pages',
   'highlights': 'Marked passages from Kindle and others',
-  'ai': 'Fill info, suggestions, transcription, OCR',
+  'ai': 'Fill info, suggestions, transcription, OCR by the AI you connect',
   'dev': 'GitHub sources, repo maps, agent memory',
 };
 

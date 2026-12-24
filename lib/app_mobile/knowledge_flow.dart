@@ -70,7 +70,8 @@ extension _KnowledgeFlow on _HomeScreenState {
                         _rebuild(() => primaryDestination = searchDestination);
                         showSnack(
                           context,
-                          "Couldn't open ${ix.notesByPath[path]?.title ?? path}: the note could not be loaded",
+                          "Couldn't open ${ix.notesByPath[path]?.title ?? 'that page'}. "
+                          'Try again, or search for it by name.',
                         );
                       }
                       return;

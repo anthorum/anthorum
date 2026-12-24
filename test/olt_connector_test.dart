@@ -56,5 +56,20 @@ void main() {
     expect(find.text('Child'), findsOneWidget);
     expect(find.text('Reference'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
+
+    var signIns = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExternalEntityPage(
+          entity: entity,
+          notes: notes,
+          onOpen: (_) {},
+          signedOut: true,
+          onSignIn: () => signIns++,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Signed out · tap to sign in'));
+    expect(signIns, 1);
   });
 }

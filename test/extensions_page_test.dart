@@ -307,6 +307,14 @@ void main() {
       );
     });
     await _pumpUntilText(tester, 'Off');
+    // A screen reader hears which switch this is.
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel(RegExp('^OpenLabTwin')), findsWidgets);
+    semantics.dispose();
+    expect(
+      extensionErrorText(const FormatException('Enter owner/repo')),
+      'Type the repository as owner/name, for example octocat/hello-world.',
+    );
     await tester.runAsync(() => tester.tap(find.text('Off')));
     await settleUntil(
       tester,

@@ -1461,7 +1461,7 @@ void main() {
     expect(home.workspace.note, 'daily/2026/10/2026-10-14.typ');
     expect(
       find.text(
-        "Couldn't open notes/current.typ: the note could not be loaded",
+        "Couldn't open that page. Try again, or search for it by name.",
       ),
       findsOneWidget,
     );

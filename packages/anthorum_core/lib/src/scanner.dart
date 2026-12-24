@@ -1359,7 +1359,8 @@ PkmsProblem _fallbackProblem(String path) => PkmsProblem(
   code: 'metadata-fallback',
   severity: PkmsSeverity.warning,
   subject: path,
-  message: 'Typst metadata was unavailable; using legacy parsing.',
+  message:
+      'The title and details at the top of this page could not be read fully.',
   fix: 'Convert this note to the managed metadata header.',
 );
 
