@@ -4320,6 +4320,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.26 Two small faults seen while making the sample vault (2026-12-24, Linux): Search for a project's own title lists one of its tasks instead of the project page; Read shows a quote with a source as the source only, the quoted words are missing.
 - [ ] `idea` ID.27 One table for people in the Library: with the People chip on, the Library's own table shows Shelf, Part of and Tags, but not the fields of a person, and a second, nearly identical table button opens the real People table. One button, one table with the fields of the chosen kind (found 2026-12-24 with the contact book)
 - [ ] `idea` ID.28 Who can help whom: a person's "looking for" matched with other people's keywords, shown on the page and in the graph (found 2026-12-24 with the contact book)
+- [ ] `idea` ID.29 Defence sessions: results of the IADE counter in the app. The counter itself stays on the web; each session becomes a page with its report, each team a table row (score, talk and Q&A time, delay, notes), with infographics from the table report RC.88 (owner 2026-12-24; real sessions stay in the vault, made-up ones in tests)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
