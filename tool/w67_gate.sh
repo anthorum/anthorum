@@ -7,7 +7,7 @@
 #   core <test>...    anthorum_core: analyze clean, the given tests + test/table pass
 #   tf <test>         test-first, app: same rule as tf-core with flutter
 #   check <test>      app: the given test passes as written (no fails-first)
-#   typst             compile every typst/packages/tylog-diagram/*/tests/*.typ with the CLI, then tool/diagram_goldens.sh
+#   typst             compile every typst/packages/anthorum-diagram/*/tests/*.typ with the CLI, then tool/diagram_goldens.sh
 #   tf-py <cmd...>   test-first for a python test: <cmd> (e.g. python3 -m pytest f.py) FAILS on an assertion
 #   py <cmd...>       python test as written: <cmd> passes
 #   app <test>...     app: analyze clean; given tests + test/w49 test/w50 test/w52
@@ -76,7 +76,7 @@ case "$mode" in
       limit flutter test "$@" test/w49 test/w50 test/w52 test/w53 test/w55 test/w56 $([ -d test/w57 ] && echo test/w57) test/w58 $([ -d test/w59 ] && echo test/w59) $([ -d test/w60 ] && echo test/w60) $([ -d test/w67 ] && echo test/w67) $([ -d test/design ] && echo test/design) test/rich_editor_test.dart ;;
   typst)
     rc=0
-    for t in typst/packages/tylog-diagram/*/tests/*.typ; do
+    for t in typst/packages/anthorum-diagram/*/tests/*.typ; do
       limit typst compile --root . "$t" "/tmp/w67-$(basename "$t" .typ).pdf" || { echo "FAIL: $t"; rc=1; }
     done
     bash tool/diagram_goldens.sh || rc=1

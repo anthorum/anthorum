@@ -11,7 +11,7 @@ ER, family tree, UML and Mermaid import are **generators that return a `Board`**
   chronos are not shipped (chronos would also have needed a second cetz, 0.4.2).
 - Our own package ships like `typst/tylog/`: files under `typst/packages/<name>/<version>/` go to
   `_system/packages/<name>/<version>/` (`TylogAssets.managedVaultFiles`). A note or print source imports
-  it as `@preview/tylog-diagram:0.1.0` (the engine maps `@preview` to `_system/packages`, offline).
+  it as `@preview/anthorum-diagram:0.1.0` (the engine maps `@preview` to `_system/packages`, offline).
 
 ## New card types and fields (all through existing fields or `extra`; no board schema bump)
 | card `type` | meaning | fields used |
@@ -42,10 +42,10 @@ Old apps keep these keys untouched (`extra` round-trips) and draw a plain line.
 - Coordinates are board pixels, top-left origin, y down, exactly as stored on the board. The renderer
   scales the bounding box of all nodes and frames to the page (A4; landscape when wider than tall).
 - `boardTypstSource(data)` returns:
-  `#import "@preview/tylog-diagram:0.1.0": board` + `#board(json(bytes("<escaped JSON>")))`.
+  `#import "@preview/anthorum-diagram:0.1.0": board` + `#board(json(bytes("<escaped JSON>")))`.
   Typst 0.15 `json` takes bytes; the JSON string is escaped as a Typst string literal.
 
-## Typst package `typst/packages/tylog-diagram/0.1.0/` (MIT, compiler 0.15.0, no imports)
+## Typst package `typst/packages/anthorum-diagram/0.1.0/` (MIT, compiler 0.15.0, no imports)
 - `board(data, page: auto)`: sets the page, draws frames, then edges, then nodes. `page: none` draws inside
   the surrounding text (a note's Mermaid fence), shrunk to the text width and 85% of the page height.
 - Big boards (`src/compact.typ`, `src/paginate.typ`): a board whose text would print smaller than

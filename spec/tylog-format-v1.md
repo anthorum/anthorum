@@ -19,7 +19,9 @@ each metadata value rather than by changing the vault layout.
 
 Every v1 value is a Typst dictionary containing `schema: 1`, an `entity`
 matching the record type, and the fields below. Labels are intentionally
-unchanged so existing Typst queries continue to work.
+unchanged so existing Typst queries continue to work. The published package
+`@preview/anthorum` (source `typst/anthorum`) writes the same records under
+`<anthorum-…>` instead of `<tylog-…>`; readers accept both.
 
 | Label | Entity | Required fields | Optional fields |
 | --- | --- | --- | --- |

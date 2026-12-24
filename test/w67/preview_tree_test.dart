@@ -16,7 +16,7 @@ void main() {
     final out = withTreeBlocks(_src);
     expect(
       out,
-      startsWith('#import "@preview/tylog-diagram:0.1.0": tree as tylog-tree\n'),
+      startsWith('#import "@preview/anthorum-diagram:0.1.0": tree as tylog-tree\n'),
     );
     expect(out, contains('#tylog-tree((('));
     expect(out, contains('(1, "SKILL.md", "entry point", false)'));
@@ -34,8 +34,8 @@ void main() {
   test('the transformed note compiles with the diagram package', () async {
     final dir = await Directory.systemTemp.createTemp('w67_tree_');
     addTearDown(() => deleteTempDir(dir));
-    final pkg = Directory('${dir.path}/pkgs/preview/tylog-diagram/0.1.0');
-    const from = 'typst/packages/tylog-diagram/0.1.0';
+    final pkg = Directory('${dir.path}/pkgs/preview/anthorum-diagram/0.1.0');
+    const from = 'typst/packages/anthorum-diagram/0.1.0';
     for (final f in Directory(from).listSync(recursive: true)) {
       if (f is File && !f.path.contains('/tests/')) {
         final target = File('${pkg.path}/${f.path.substring(from.length + 1)}');

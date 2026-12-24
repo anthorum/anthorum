@@ -3,15 +3,16 @@
 #import "shape_person.typ": person-shape
 
 #let draw-node(n) = {
-  if n.shape == "point" {
+  let kind = n.at("shape", default: "card")
+  if kind == "point" {
     []
   } else {
-    let shape = if n.shape == "record" {
+    let shape = if kind == "record" {
       record-shape(n)
-    } else if n.shape == "person" {
+    } else if kind == "person" {
       person-shape(n)
-    } else if n.shape == "text" {
-      box(width: n.w * 1pt, height: n.h * 1pt)[#n.title]
+    } else if kind == "text" {
+      box(width: n.w * 1pt, height: n.h * 1pt)[#n.at("title", default: "")]
     } else {
       card-shape(n)
     }

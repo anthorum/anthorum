@@ -3667,7 +3667,7 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 - [x] TV.1 Universe check: `@preview/tylog:0.3.0` is identical to `typst/tylog` on main (only the README spec link differs: Universe pins a commit), so no update is due. `tylog-diagram` is not on Universe; notes that import `@preview/tylog-diagram` compile only inside TyLog or `tylog export`.
 - [x] TV.2 `tylog show <file | id | title>`: glow-like terminal view of a note (source-only, no compile), `lib/src/terminal_render.dart`, tests in `test/terminal_render_test.dart`
 - [x] TV.4 CLI downloads for Linux x64 and Windows x64 next to the macOS one in each release (linux.yml, release.yml)
-- [ ] `G8` TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
+- [ ] `G8` TV.3 publish the diagram package as `anthorum-diagram` 0.1.0 on Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst; done when typst/packages has merged it (renamed from `tylog-diagram`, owner 2026-12-24)
 
 ## Core and extensions (CX) (2026-12-15)
 
@@ -3957,7 +3957,7 @@ Owner 2026-12-20: add a Gantt chart as another view of the board data, research 
 - [ ] `G2` GR.5b device check after the release: phone long-press drag, Mac drag, tray drop
 - [ ] `G2` GR.6 roadmap level (projects as bars, milestones)
 - [x] GR.7 triage the open items of this file into goals G1-G9 or `later` (done 2026-12-20: `docs/plans/2026-12-20-roadmap-triage.md`)
-- [ ] `later` GR.8 `gantt` shape in `tylog-diagram` for print
+- [ ] `later` GR.8 `gantt` shape in `anthorum-diagram` for print
 - [ ] `G2` GR.9 baseline snapshot (plan vs reality)
 
 ## GitHub board two-way (2026-12-20)
@@ -4118,7 +4118,8 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [x] `G8` FS.1 A simple first start: one page with "Start writing" and "I already use Anthorum", no question about vaults, folders or extensions (owner 2026-12-23; replaces the purpose picker CX.6 and the first-start folder sheet AF.6; `lib/widgets/start_page.dart`)
 - [ ] `G8` GP.2 Automatic error reports from testers: the test version asks once on first launch, then collects as much as it can by itself: crashes, errors, freezes, the last screens and buttons, failed syncs, slow starts and screens, app and phone details, and the vault's size as numbers. Never notes, typed text, file names or secrets. A short tester code in Settings tells whose report it is. No Telegram features (owner 2026-12-23, planned for the same day; part of GP.1; the app already keeps a local error log, W62.I4a)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
-- [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
+- [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories and the vault rewrite (needs the owner's yes; the vault rewrite only after testing, maybe in 2027, owner 2026-12-24)
+- [ ] `G8` RN.2 `@preview/anthorum` on Typst Universe, so the new name can be shared: source `typst/anthorum`, done when typst/packages has merged it (owner 2026-12-24)
 
 ## App files never ask in sync (AC) (2026-12-22)
 

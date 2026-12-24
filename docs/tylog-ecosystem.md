@@ -53,8 +53,15 @@ Task and tag views can change without altering metadata. The canonical task
 form is `tylog.task(text: "...")` because the metadata contract requires a
 plain string.
 
-Registry publication is deferred. Vaults use the vendored package and do not
-depend on `@preview` or network access.
+Vaults use this vendored package and do not depend on `@preview` or network
+access. The version for everybody else is
+[`typst/anthorum`](../typst/anthorum/README.md), published as
+`@preview/anthorum`: the same functions and records, with `<anthorum-…>`
+labels. The scanner reads both labels. A field added to one is added to the
+other (`package_contract_test.dart`), and a published version never changes, so
+a change there needs a new version in `typst/anthorum/typst.toml`.
+`typst/packages/anthorum-diagram` is the board drawing package, published under
+the same name. `tylog` 0.3.0 stays on Universe for old files.
 
 ### Flutter-independent core
 
@@ -105,9 +112,9 @@ dart run bin/anthorum.dart --help
 ```
 
 `anthorum --help` prints the authoritative list. It and
-`init` also point to the [tylog Typst package](https://typst.app/universe/package/tylog):
+`init` also point to the [anthorum Typst package](https://typst.app/universe/package/anthorum):
 vault notes keep importing the vendored facade (offline compile, vault
-theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
+theme), and files outside a vault use `#import "@preview/anthorum:0.4.0" as anthorum`.
 
 - `init` creates a generation-5 vault and installs its managed Typst files.
 - `index` writes `_index/index.json` and `_index/search-index.json.gz`.
