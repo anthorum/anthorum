@@ -4289,6 +4289,9 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.87 The digital archive (Digitisation) on the one list system: collections and scans open with cards, table and board, chips by status, search, filter, sort, group and saved views, without leaving the archive (owner 2026-12-23, for 0.48.0)
 - [ ] `G8` RC.88 A small visual report of any table's current slice: archive, family tree, people, screenshots; charts the app already has, such as counts per group, a timeline and places on a map (owner 2026-12-23, after 0.48.0; starts from ID.4)
 - [ ] `G11` RC.89 The repo map lists dead code: functions, classes and files that nothing calls or imports, and those only tests use, each with a reason it may still be needed (owner 2026-12-23, after 0.48.0; `tool/explore.sh --dead`, feeds RC.34)
+- [x] `G11` RC.89.1 One tree of sizes for the dead-code check and the disk space checker: name, kind, size, what it is flagged as and why (`size_tree.dart`; owner 2026-12-24)
+- [ ] `G11` RC.89.2 Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (`anthorum dead-code`, `tool/explore.sh --dead`; owner 2026-12-24, after 0.49.0)
+- [ ] `G11` RC.89.3 Code atlas: the repo map drawn with the family tree layout and as a graph, unused code highlighted; the same view shows disk space (owner 2026-12-24, after 0.49.0)
 
 ## Move to the anthorum organization (MV) (2026-12-24)
 
