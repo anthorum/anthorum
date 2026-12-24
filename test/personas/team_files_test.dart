@@ -1,5 +1,6 @@
-// Team roles (test/personas/team/*.yaml) are data for the night runner
-// (tool/persona_audit/night.py --team): this keeps them loadable and complete.
+// Team roles (test/personas/team/ and the shared packages/button_walk/roles/) are
+// data for the night runner (tool/persona_audit/night.py --team): this keeps them
+// loadable and complete.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +9,13 @@ import 'package:yaml/yaml.dart';
 import 'persona.dart';
 
 void main() {
-  final files =
-      Directory('test/personas/team')
+  final files = [
+    for (final folder in ['packages/button_walk/roles', 'test/personas/team'])
+      ...Directory(folder)
           .listSync()
           .whereType<File>()
-          .where((f) => f.path.endsWith('.yaml'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+          .where((f) => f.path.endsWith('.yaml')),
+  ]..sort((a, b) => a.path.compareTo(b.path));
   final roles = [
     for (final f in files) (f.path, loadYaml(f.readAsStringSync()) as YamlMap),
   ];
