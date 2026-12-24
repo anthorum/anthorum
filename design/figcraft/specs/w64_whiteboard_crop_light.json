@@ -1,0 +1,220 @@
+{
+ "name": "Whiteboard crop picture · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "slot": 912,
+ "source": "lib/widgets/whiteboard_pictures.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Mood board",
+   "actions": [
+    "undo",
+    "redo",
+    "add",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 688,
+   "pad": "s8",
+   "gap": "s24",
+   "c": [
+    {
+     "t": "row",
+     "main": "center",
+     "w": "fill",
+     "c": [
+      {
+       "t": "card",
+       "dir": "h",
+       "name": "Selection bar",
+       "pad": "s4",
+       "cross": "center",
+       "c": [
+        {
+         "t": "button",
+         "kind": "text",
+         "v": "Select more"
+        },
+        {
+         "t": "iconbtn",
+         "v": "layers_outlined"
+        },
+        {
+         "t": "iconbtn",
+         "v": "palette_outlined"
+        },
+        {
+         "t": "iconbtn",
+         "v": "image_outlined"
+        },
+        {
+         "t": "iconbtn",
+         "v": "more_horiz"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Picture card",
+     "w": 240,
+     "h": 120,
+     "bg": "secondaryContainer",
+     "c": []
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Crop",
+      "sub": "The picture file stays whole.",
+      "trailing": {
+       "t": "button",
+       "kind": "text",
+       "v": "Whole picture"
+      },
+      "gap": "s8",
+      "c": [
+       {
+        "t": "text",
+        "v": "Across",
+        "style": "titleSmall",
+        "color": "onSurface"
+       },
+       {
+        "t": "text",
+        "v": "0% – 100%",
+        "style": "bodyMedium"
+       },
+       {
+        "t": "row",
+        "name": "Range slider",
+        "h": "tap",
+        "w": "fill",
+        "cross": "center",
+        "pad": [
+         0,
+         "s12"
+        ],
+        "c": [
+         {
+          "t": "box",
+          "w": 20,
+          "h": 20,
+          "circle": true,
+          "bg": "primary"
+         },
+         {
+          "t": "box",
+          "w": "fill",
+          "h": 4,
+          "bg": "primary",
+          "radius": "full"
+         },
+         {
+          "t": "box",
+          "w": 20,
+          "h": 20,
+          "circle": true,
+          "bg": "primary"
+         }
+        ]
+       },
+       {
+        "t": "text",
+        "v": "Down",
+        "style": "titleSmall",
+        "color": "onSurface"
+       },
+       {
+        "t": "text",
+        "v": "0% – 100%",
+        "style": "bodyMedium"
+       },
+       {
+        "t": "row",
+        "name": "Range slider",
+        "h": "tap",
+        "w": "fill",
+        "cross": "center",
+        "pad": [
+         0,
+         "s12"
+        ],
+        "c": [
+         {
+          "t": "box",
+          "w": 20,
+          "h": 20,
+          "circle": true,
+          "bg": "primary"
+         },
+         {
+          "t": "box",
+          "w": "fill",
+          "h": 4,
+          "bg": "primary",
+          "radius": "full"
+         },
+         {
+          "t": "box",
+          "w": 20,
+          "h": 20,
+          "circle": true,
+          "bg": "primary"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "main": "end",
+        "w": "fill",
+        "c": [
+         {
+          "t": "button",
+          "v": "Crop",
+          "kind": "filled"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

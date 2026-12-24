@@ -1,0 +1,110 @@
+{
+ "name": "Whiteboard frame menu · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "slot": 155,
+ "source": "lib/widgets/whiteboard_frames.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Byron family",
+   "actions": [
+    "add",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 688,
+   "pad": "s16",
+   "c": [
+    {
+     "t": "col",
+     "name": "Frame",
+     "w": 320,
+     "h": 240,
+     "pad": "s8",
+     "bg": "surfaceContainerHighest",
+     "border": "outline",
+     "c": [
+      {
+       "t": "text",
+       "v": "Ancestors",
+       "style": "bodyMedium",
+       "color": "onSurface"
+      },
+      {
+       "t": "spacer"
+      },
+      {
+       "t": "row",
+       "c": [
+        {
+         "t": "spacer"
+        },
+        {
+         "t": "icon",
+         "v": "drag_handle",
+         "size": "small",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 56,
+   "y": 144,
+   "node": {
+    "t": "col",
+    "name": "Menu",
+    "w": 200,
+    "gap": 0,
+    "pad": [
+     "s8",
+     0
+    ],
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "extraSmall",
+    "c": [
+     {
+      "t": "tile",
+      "title": "Rename frame",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     },
+     {
+      "t": "tile",
+      "title": "Frame colour",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     },
+     {
+      "t": "tile",
+      "title": "Delete frame",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     }
+    ]
+   }
+  }
+ ]
+}
