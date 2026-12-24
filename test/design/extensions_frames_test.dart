@@ -13,7 +13,12 @@ import 'package:anthorum/widgets/settings/extensions_browse_page.dart';
 import 'package:anthorum/widgets/settings/extensions_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show Mount, MountSource, parseExtensionRegistry, withAllBuiltins;
+    show
+        Mount,
+        MountSource,
+        mergeRegistries,
+        parseExtensionRegistry,
+        withAllBuiltins;
 
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
@@ -283,6 +288,51 @@ void main() {
       await closeWorkspace(tester, root, workspace);
     });
   }
+
+  testWidgets('Browse lists a market vault first and opens it', (tester) async {
+    tester.view.physicalSize = const Size(360, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (root, workspace) = await openWorkspace(tester);
+    final market = parseExtensionRegistry(
+      jsonEncode({
+        'schema': 1,
+        'entries': [
+          {
+            'id': 'made-up-tutorial',
+            'kind': 'vault',
+            'name': 'Made-up tutorial',
+            'category': 'Start here',
+            'repo': 'owner/market',
+            'tag': 'made-up-tutorial-1.0.0',
+            'version': '1.0.0',
+            'sha256': 'a' * 64,
+          },
+        ],
+      }),
+    );
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExtensionsBrowsePage(
+          workspace: workspace,
+          registry: Stream.value(mergeRegistries(registry, market)),
+          onInstallPack: (entry) async => opened.add(entry.id),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Made-up tutorial'), lessThan(top('Family tree')));
+    expect(top('Family tree'), lessThan(top('OpenLabTwin')));
+    await tester.tap(find.text('Made-up tutorial'));
+    await tester.pumpAndSettle();
+    expect(find.text('owner/market · 1.0.0'), findsOneWidget);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(opened, ['made-up-tutorial']);
+    await closeWorkspace(tester, root, workspace);
+  });
 
   testWidgets('Browse searches; Install switches a built-in on', (
     tester,

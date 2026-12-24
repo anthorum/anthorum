@@ -11,7 +11,11 @@ void main() {
     final root = Directory('typst/packages');
     final onDisk = [
       for (final f in root.listSync(recursive: true))
-        if (f is File && f.path.endsWith('.typ') && !f.path.contains('/tests/'))
+        // Tests and the README's examples are no part of what a board needs.
+        if (f is File &&
+            f.path.endsWith('.typ') &&
+            !f.path.contains('/tests/') &&
+            !f.path.contains('/examples/'))
           '_system/packages/${f.path.substring('typst/packages/'.length)}',
     ];
     expect(onDisk, isNotEmpty);

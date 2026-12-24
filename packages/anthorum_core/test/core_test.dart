@@ -28,6 +28,38 @@ void main() {
     expect(v1.tags, legacy.tags);
   });
 
+  test('records of the published anthorum package read like the vault ones', () {
+    final decoded = decodeAnthorumMetadataRecords(const [
+      TypstMetadataRecord(
+        label: '<anthorum-note>',
+        value: {
+          'schema': 1,
+          'entity': 'note',
+          'id': 'n1',
+          'title': 'Note',
+          'kind': 'note',
+        },
+      ),
+      TypstMetadataRecord(
+        label: '<anthorum-link>',
+        value: {'schema': 1, 'entity': 'link', 'target': 'n2'},
+      ),
+      TypstMetadataRecord(
+        label: '<anthorum-task>',
+        value: {'schema': 1, 'entity': 'task', 'id': 't1', 'text': ''},
+      ),
+    ]);
+
+    expect(decoded.note?['id'], 'n1');
+    expect(decoded.links, ['n2']);
+    expect(decoded.tasks.single['id'], 't1');
+    // Checked like any other record: a task without text is a problem.
+    expect(
+      decoded.problems.map((problem) => problem.code),
+      contains('invalid-metadata-required-field'),
+    );
+  });
+
   test(
     'scanVaultStorage queries once and matches fallback index content',
     () async {

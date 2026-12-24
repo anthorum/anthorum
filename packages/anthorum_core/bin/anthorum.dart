@@ -2476,7 +2476,7 @@ Future<int> _export(List<String> args) async {
   final root = await _vaultRoot(input.parent);
   // Mermaid fences print as drawings, like the app's preview and PDF: a
   // transformed copy beside the input (so relative paths still work) and the
-  // tylog-diagram package on a temporary package path.
+  // anthorum-diagram package on a temporary package path.
   final source = await input.readAsString();
   // A family fence needs the vault's people; without an index it stays text.
   final index = source.contains('```family')
@@ -2491,15 +2491,15 @@ Future<int> _export(List<String> args) async {
     copy = File('${input.parent.path}/.$name.export.typ');
     await copy.writeAsString(drawn);
     packages = await Directory.systemTemp.createTemp('anthorum-packages');
-    final target = Directory('${packages.path}/preview/tylog-diagram/0.1.0');
+    final target = Directory('${packages.path}/preview/anthorum-diagram/0.1.0');
     Directory? from;
     try {
       from = Directory(
-        '${_findRepositoryRoot().path}/typst/packages/tylog-diagram/0.1.0',
+        '${_findRepositoryRoot().path}/typst/packages/anthorum-diagram/0.1.0',
       );
     } catch (_) {}
     if (from == null || !await from.exists()) {
-      from = Directory('${root.path}/_system/packages/tylog-diagram/0.1.0');
+      from = Directory('${root.path}/_system/packages/anthorum-diagram/0.1.0');
     }
     if (await from.exists()) {
       await for (final entity in from.list(recursive: true)) {
@@ -3456,7 +3456,7 @@ class _UsageException implements Exception {
 }
 
 const _packageHint =
-    'Notes use the tylog Typst package, vendored in _system/ so the vault '
+    'Notes use the tylog Typst helper, vendored in _system/ so the vault '
     'compiles offline. Outside a vault: '
-    '#import "@preview/tylog:0.3.0" as tylog '
-    '(https://typst.app/universe/package/tylog)';
+    '#import "@preview/anthorum:0.4.0" as anthorum '
+    '(https://typst.app/universe/package/anthorum)';

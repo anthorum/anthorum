@@ -70,7 +70,7 @@ graphify-out/graph.html
 audit/
 
 # Local fixture vault; tests use test/fixtures/tylog_format_v1
-sample_vault/
+/sample_vault/
 
 # Private embedding benchmark vectors.
 *.npy

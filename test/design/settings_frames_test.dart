@@ -312,6 +312,7 @@ void main() {
                     onDeleteVault: (_) {},
                     onOpenSharedFile: () {},
                     onNewGroupSpace: () {},
+                    onOpenSample: () {},
                     sharedSubtitles: const {
                       'family': 'Shared by Ana · read-only · version 3',
                     },

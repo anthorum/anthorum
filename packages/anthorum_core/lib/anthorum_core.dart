@@ -76,6 +76,7 @@ export 'src/class_pack.dart';
 export 'src/ontology.dart';
 export 'src/ontology_edit.dart';
 export 'src/report.dart';
+export 'src/sample_vault.dart';
 export 'src/scanner.dart';
 export 'src/search_index.dart';
 export 'src/slm_readiness.dart';

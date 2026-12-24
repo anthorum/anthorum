@@ -56,7 +56,7 @@ void paintEdgeLine(
 
 /// The mark at one end of an arrow, pointing from [from] to [tip]. The canvas
 /// and the arrow bar's menus draw with this. [surface] fills hollow marks.
-// Marks follow typst/packages/tylog-diagram heads.typ and heads_crow.typ.
+// Marks follow typst/packages/anthorum-diagram heads.typ and heads_crow.typ.
 void paintEdgeEnd(
   Canvas canvas,
   String kind,

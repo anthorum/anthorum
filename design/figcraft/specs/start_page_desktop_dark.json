@@ -146,6 +146,12 @@
          {
           "t": "button",
           "kind": "text",
+          "v": "Start with the tutorial",
+          "w": "fill"
+         },
+         {
+          "t": "button",
+          "kind": "text",
           "v": "I already use Anthorum",
           "w": "fill"
          },

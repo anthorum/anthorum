@@ -5,7 +5,7 @@
     stroke: (dash: "dashed", paint: luma(150), thickness: 0.8pt),
     radius: 4pt,
   ))
-  #if f.title != "" {
+  #if f.at("title", default: "") != "" {
     place(top + left, dx: f.x * 1pt, dy: f.y * 1pt, box(
       width: f.w * 1pt,
       inset: 4pt,

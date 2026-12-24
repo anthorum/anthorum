@@ -124,5 +124,5 @@ String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
     }
   });
   if (!replaced) return source;
-  return '#import "@preview/tylog-diagram:0.1.0": board as tylog-board\n$transformed';
+  return '#import "@preview/anthorum-diagram:0.1.0": board as tylog-board\n$transformed';
 }

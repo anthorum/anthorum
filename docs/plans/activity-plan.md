@@ -1581,7 +1581,8 @@ User 2026-11-30 (from the 11:26 daily line): save a chat with a local agent (Her
 
 ## N3 feature showcase (LATER, user 2026-11-30)
 User 11:37 daily line: a test vault or file like Logseq's `notes/Feature showcase.typ` (10 sections: formatting, links, headings, lists, blocks, tasks, properties, embeds, queries, callouts) or Tine's. Open question when resumed: who is it for (user page / first-start example vault / CI fixture; proposal: one file set for all three).
-- [ ] `later` N3.0 (later) resume the design talk
+- [x] `later` N3.0 (later) resume the design talk (owner 2026-12-24: "lets create sample tutorial vault", like Logseq had; one file set for all three uses)
+- [x] `g8` N3.1 Tutorial vault: nine lessons and a made-up project, opened from the first start and from Vaults (`docs/sample-vault.md`)
 
 ## Wave 52: PT tables, Recent + Favorites, then release 0.28.0 (user 2026-12-01: asked 27.x, then chose "28")
 User 2026-11-30 23:40-23:58: table view for the PT extension; Logseq-like Recent + Favorites (users asked); release a fresh update after all tasks. Executors: codex luna/terra, Ornith 35b on Studio via Tailscale (`ornith` worker), Sonnet/Haiku subagents for reviews and drafts. Device checks on the P30 `.profiletest` only; the A24 updates via Obtainium. Finding: all 175 PT lesson tables use `table.header(...)` (12 also `#strong`), which `typstTableCells` rejects, so none opens in the table view today.
@@ -3666,7 +3667,7 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 - [x] TV.1 Universe check: `@preview/tylog:0.3.0` is identical to `typst/tylog` on main (only the README spec link differs: Universe pins a commit), so no update is due. `tylog-diagram` is not on Universe; notes that import `@preview/tylog-diagram` compile only inside TyLog or `tylog export`.
 - [x] TV.2 `tylog show <file | id | title>`: glow-like terminal view of a note (source-only, no compile), `lib/src/terminal_render.dart`, tests in `test/terminal_render_test.dart`
 - [x] TV.4 CLI downloads for Linux x64 and Windows x64 next to the macOS one in each release (linux.yml, release.yml)
-- [ ] `G8` TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
+- [ ] `G8` TV.3 publish the diagram package as `anthorum-diagram` 0.1.0 on Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst; done when typst/packages has merged it (renamed from `tylog-diagram`, owner 2026-12-24)
 
 ## Core and extensions (CX) (2026-12-15)
 
@@ -3893,6 +3894,7 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 - [ ] `G8` WEB.3 (site live since 2026-12-20; left: Enforce HTTPS, plain http still answers 2026-12-22) owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
 - [ ] `G8` WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
 - [ ] `later` WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
+- [ ] `later` WEB.6 Visitor counter on anthorum.org with GoatCounter, no cookies (owner 2026-12-24: "not now"; the owner creates the free account; `site/content/privacy.md` gets a sentence about it in the same change)
 
 ## Open-source app stores (STORE) (2026-12-16, next step, not now)
 
@@ -3956,7 +3958,7 @@ Owner 2026-12-20: add a Gantt chart as another view of the board data, research 
 - [ ] `G2` GR.5b device check after the release: phone long-press drag, Mac drag, tray drop
 - [ ] `G2` GR.6 roadmap level (projects as bars, milestones)
 - [x] GR.7 triage the open items of this file into goals G1-G9 or `later` (done 2026-12-20: `docs/plans/2026-12-20-roadmap-triage.md`)
-- [ ] `later` GR.8 `gantt` shape in `tylog-diagram` for print
+- [ ] `later` GR.8 `gantt` shape in `anthorum-diagram` for print
 - [ ] `G2` GR.9 baseline snapshot (plan vs reality)
 
 ## GitHub board two-way (2026-12-20)
@@ -3981,6 +3983,7 @@ Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 20
   - Repo map: areas graph and layers diagram (`lib/widgets/repo_map_graph.dart`)
   - Family tree board (`lib/widgets/family_tree_view.dart`), entity timeline and agenda timeline (`lib/widgets/entity_timeline.dart`, `agenda_timeline.dart`), whiteboard tree layout, Kanban, sequence board, Gantt
   - Known limits in code: every force map is cut to the 200 best-linked notes and 500 links (`boundGraphForLayout`), so Network never shows the whole vault the way Obsidian does; the layout is O(n²) Fruchterman-Reingold (comment says Barnes-Hut needed past ~2k); zoomed out, each community collapses into one glyph instead of showing the nodes
+  - Seen 2026-12-24 with 159 made-up people (0.48.0, Linux): Territory, Topics and Neighbourhood are good; Network opens zoomed out as large circles on top of each other without names, because a zone reaches to its farthest member, and is readable only after zooming in
   - Output per map: screenshot light/dark on a real vault, works / broken / looks wrong, then the fix list for RM-OA.5
 
 ## One readable graph format (GF) (2026-12-21)
@@ -4117,7 +4120,8 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [x] `G8` FS.1 A simple first start: one page with "Start writing" and "I already use Anthorum", no question about vaults, folders or extensions (owner 2026-12-23; replaces the purpose picker CX.6 and the first-start folder sheet AF.6; `lib/widgets/start_page.dart`)
 - [ ] `G8` GP.2 Automatic error reports from testers: the test version asks once on first launch, then collects as much as it can by itself: crashes, errors, freezes, the last screens and buttons, failed syncs, slow starts and screens, app and phone details, and the vault's size as numbers. Never notes, typed text, file names or secrets. A short tester code in Settings tells whose report it is. No Telegram features (owner 2026-12-23, planned for the same day; part of GP.1; the app already keeps a local error log, W62.I4a)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
-- [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
+- [ ] `G8` RN.1 rename leftovers: sibling repositories and the vault rewrite (the app's repository is MV.3; needs the owner's yes; the vault rewrite only after testing, maybe in 2027, owner 2026-12-24)
+- [ ] `G8` RN.2 `@preview/anthorum` on Typst Universe, so the new name can be shared: source `typst/anthorum`, done when typst/packages has merged it (owner 2026-12-24)
 
 ## App files never ask in sync (AC) (2026-12-22)
 
@@ -4215,10 +4219,10 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G7` RC.23 Due dates of a course pack show in the main agenda (owner 2026-12-21: yes)
 - [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
 - [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
-- [ ] `G7` RC.25.1 The app reads the market's list (`berlogabob/anthorum-market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
+- [x] `G7` RC.25.1 The app reads the market's list (`anthorum/market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
 - [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
-- [ ] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
-- [ ] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
+- [x] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
+- [x] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
 - [ ] `G8` RC.27 One name for each feature in the whole app, as a list for the guide and onboarding (owner 2026-12-22)
 - [ ] `G8` RC.28 User guide and first steps for new people (uses the feature names)
@@ -4284,6 +4288,16 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G8` RC.88 A small visual report of any table's current slice: archive, family tree, people, screenshots; charts the app already has, such as counts per group, a timeline and places on a map (owner 2026-12-23, after 0.48.0; starts from ID.4)
 - [ ] `G11` RC.89 The repo map lists dead code: functions, classes and files that nothing calls or imports, and those only tests use, each with a reason it may still be needed (owner 2026-12-23, after 0.48.0; `tool/explore.sh --dead`, feeds RC.34)
 
+## Move to the anthorum organization (MV) (2026-12-24)
+
+Owner 2026-12-24: the app and the Portuguese course go to the GitHub organization `anthorum`, where the market is, "so all will be in one place". Plan only until the owner says go: nothing is transferred or renamed before that. Plan: vault note `20261224-move-to-anthorum`. The course goes first, as a rehearsal. Quiet moment for the app: no open pull request, no release in progress.
+
+- [ ] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
+- [ ] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
+- [ ] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
+- [ ] `G8` MV.4 Same day: new addresses and checks (one pull request: `lib/desktop_updater.dart`, `extension_registry.dart`, `tool/roadmap_sync.py`, `Makefile`, `site/`, README, guides, tests, both `typst.toml`, the market's `tutorial.yml`; Pages source, domain and HTTPS of anthorum.org; the rule "main: test must pass" and auto-merge still on; a signed trial run of `play.yml`; `git remote set-url` on the Mac; the project's repository list; after MV.3)
+- [ ] `G8` MV.5 The first release from the new address reaches an installed 0.48.0 on Mac and phone through the old address (device check; after MV.4)
+
 ## Ideas (ID) (2026-12-22)
 
 What the owner raised without asking for it now (an idea, a check, a question). Nobody works on these; the next planning session gives each one a goal, links it to a feature or drops it (`docs/ROADMAP.md`, Ideas).
@@ -4304,6 +4318,9 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.23 Borrow four rules from a public UI/UX skill (github.com/smokeeaasd/flawless-ui-ux, not installed, in our own words): (1) where the keyboard focus goes after something opens, closes or is deleted, with a keyboard path for the main desktop tasks; (2) follow the system's reduced-motion setting (a text search of `lib/` found no handling, not checked by running the app); (3) three different layouts before a new screen or a big redesign, the winner drawn in FigCraft; (4) a reviewer's finding names the place and conditions, the consequence, the fix, and what was not checked (owner's question 2026-12-23)
 - [ ] `idea` ID.24 Archive scans as searchable pages: export a collection as a searchable PDF (PDF/A), the flat `page.jpg` as the picture with the read text as an invisible layer on top; `original.jpg` stays untouched; DjVu as an optional second export. Needed first: where each word or line stands on the page, from a second reader such as Tesseract, matched to the checked text (a look at the code found no positions kept); without them the text can only be attached per page (owner's question 2026-12-23)
 - [ ] `idea` ID.25 Small faults left over from the full P30 round (2026-12-23), the rest is fixed in 0.48.0: a deleted screenshot leaves its picture file under assets, because a page, a whiteboard or a picture list may still show it; a cleanup of pictures nothing uses has to know all three. Family tree can be missing from More until the vault folder is open. A board opened with a page's own Board button goes Back to the old place.
+- [ ] `idea` ID.26 Two small faults seen while making the sample vault (2026-12-24, Linux): Search for a project's own title lists one of its tasks instead of the project page; Read shows a quote with a source as the source only, the quoted words are missing.
+- [ ] `idea` ID.27 One table for people in the Library: with the People chip on, the Library's own table shows Shelf, Part of and Tags, but not the fields of a person, and a second, nearly identical table button opens the real People table. One button, one table with the fields of the chosen kind (found 2026-12-24 with the contact book)
+- [ ] `idea` ID.28 Who can help whom: a person's "looking for" matched with other people's keywords, shown on the page and in the graph (found 2026-12-24 with the contact book)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

@@ -1,0 +1,27 @@
+{
+  "schema": 2,
+  "id": "spring-planting",
+  "title": "Spring planting",
+  "layout": "columns",
+  "scope": {
+    "entity": "spring-planting"
+  },
+  "columns": {
+    "field": "status",
+    "values": [
+      "todo",
+      "doing",
+      "done"
+    ],
+    "showCancelled": false
+  },
+  "order": {},
+  "cards": [],
+  "frames": [],
+  "edges": [],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

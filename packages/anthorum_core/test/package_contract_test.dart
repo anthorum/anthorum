@@ -93,6 +93,33 @@ void main() {
     );
   });
 
+  test('the published anthorum package has the API of the vault helper', () {
+    // Two copies on purpose: a published version never changes, and the vault
+    // keeps its `tylog` names until its notes are rewritten.
+    final functions = RegExp(r'^#let ([a-z][a-z-]*)\(', multiLine: true);
+    final vault = packagePath.readAsStringSync();
+    final published = File(
+      '../../typst/anthorum/lib.typ',
+    ).readAsStringSync();
+    List<String> names(String source) => [
+      for (final match in functions.allMatches(source)) match.group(1)!,
+    ];
+    expect(names(published), names(vault));
+    for (final function in ['note', 'task']) {
+      expect(
+        declaredParameters(published, function),
+        declaredParameters(vault, function),
+      );
+    }
+    final label = RegExp(r'<(tylog|anthorum)-([a-z]+)>');
+    List<String?> labels(String source, String prefix) => [
+      for (final match in label.allMatches(source))
+        if (match.group(1) == prefix) match.group(2),
+    ];
+    expect(labels(published, 'anthorum'), labels(vault, 'tylog'));
+    expect(labels(published, 'tylog'), isEmpty);
+  });
+
   test('the check would catch an undeclared field', () {
     final source = packagePath.readAsStringSync();
     final task = declaredParameters(source, 'task');

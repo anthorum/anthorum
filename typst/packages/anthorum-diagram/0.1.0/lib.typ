@@ -1,4 +1,4 @@
-// tylog-diagram: draws a laid-out board. Contract: docs/plans/w64/diagram-data.md
+// anthorum-diagram: draws a laid-out board. The data format is in README.md.
 #import "src/tree.typ": tree
 #import "src/page.typ": bounds, page-fit
 #import "src/paginate.typ": min-scale, tiles-for, markers, tile-view, overview

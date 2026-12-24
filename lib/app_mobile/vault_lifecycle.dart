@@ -131,13 +131,17 @@ extension _VaultLifecycle on _HomeScreenState {
         await Vault.withStorage(active.storage).ensureCreated();
       }
       await _openVault(active, trigger: 'startup');
-      if (start?.way == StartWay.fresh) await _settleNewVault();
+      if (start?.way case StartWay.fresh || StartWay.sample) {
+        await _settleNewVault();
+      }
       if (start?.way
           case final way? && (StartWay.device || StartWay.nextcloud)) {
         unawaited(_connectStart(way));
       } else if (!registry.onboardingComplete) {
         await registry.completeOnboarding();
       }
+      // Their own empty vault is ready behind it, for when they are done.
+      if (start?.way == StartWay.sample) await _openSampleVault();
     } catch (e) {
       _closeVault('Open failed: $e', nextCloud: _activeRegistryEntry?.cloud);
     }
@@ -166,6 +170,11 @@ extension _VaultLifecycle on _HomeScreenState {
         if (way == StartWay.device || way == StartWay.nextcloud) continue;
         if (way == StartWay.fresh) {
           await _settleNewVault();
+          break;
+        }
+        if (way == StartWay.sample) {
+          await _settleNewVault();
+          await _openSampleVault();
           break;
         }
         if (next.existing case final existing?) {
@@ -432,6 +441,64 @@ extension _VaultLifecycle on _HomeScreenState {
         _rebuild(() => status = 'Could not save the extensions: $error');
       }
     }
+  }
+
+  /// Opens the sample vault: the one made earlier, or a new one dated around
+  /// today. It lives in app storage, apart from the person's own notes.
+  Future<void> _openSampleVault() => _openMadeVault(
+    sampleVaultName,
+    known: 'notes/start-here.typ',
+    load: loadSampleVault,
+  );
+
+  /// Extensions > Browse: a vault from the market. A newer version has another
+  /// name, so it is a fresh copy and the one before stays as it is.
+  Future<void> _openPackVault(ModulePack pack) => _openMadeVault(
+    '${pack.name} ${pack.version}',
+    // A path without a date in it: those change from day to day.
+    known: pack.vaultFiles.keys.firstWhere(
+      (path) => !path.contains('__'),
+      orElse: () => pack.vaultFiles.keys.first,
+    ),
+    load: () async => pack.vaultFiles,
+  );
+
+  /// Opens the vault called [name] in app storage, made from [load] the first
+  /// time. [known] is a file only that vault has.
+  Future<void> _openMadeVault(
+    String name, {
+    required String known,
+    required Future<Map<String, List<int>>> Function() load,
+  }) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    if (dirty && !await _save(syncAfter: false)) return;
+    VaultEntry? made;
+    VaultEntry? entry;
+    try {
+      for (final e in registry.entries) {
+        // A vault of their own may have the same name.
+        if (e.storageKind == 'app-local' &&
+            e.name == name &&
+            await e.storage.exists(known)) {
+          entry = made = e;
+          break;
+        }
+      }
+      if (entry == null) {
+        final files = await load();
+        entry = await registry.createAppLocal(name);
+        await writeSampleVault(entry.storage, files, today: DateTime.now());
+      }
+    } catch (error) {
+      // Half a vault is no use: take it away, so the next tap starts anew.
+      if (made == null && entry != null) await registry.delete(entry);
+      if (mounted) {
+        _rebuild(() => status = 'Could not make the vault $name: $error');
+      }
+      return;
+    }
+    await _switchVault(entry);
   }
 
   Future<bool> _createAppLocalVault() async {

@@ -17,6 +17,7 @@ class VaultsSheet extends StatelessWidget {
     this.onMoveToAppStorage,
     this.onOpenSharedFile,
     this.onNewGroupSpace,
+    this.onOpenSample,
     this.sharedSubtitles = const {},
   });
 
@@ -33,6 +34,9 @@ class VaultsSheet extends StatelessWidget {
 
   /// Starts a group space (docs/sharing.md, Group spaces); null hides it.
   final VoidCallback? onNewGroupSpace;
+
+  /// Opens the sample vault that shows what the app can do; null hides it.
+  final VoidCallback? onOpenSample;
 
   /// "Shared by … · read-only" for shared spaces, by vault id.
   final Map<String, String> sharedSubtitles;
@@ -121,6 +125,16 @@ class VaultsSheet extends StatelessWidget {
           onTap: () {
             Navigator.pop(context);
             onOpenSharedFile!();
+          },
+        ),
+      if (onOpenSample != null)
+        AppTile(
+          icon: Icons.explore_outlined,
+          title: 'Open the tutorial',
+          subtitle: 'Short lessons with made-up notes; yours stay as they are',
+          onTap: () {
+            Navigator.pop(context);
+            onOpenSample!();
           },
         ),
     ],

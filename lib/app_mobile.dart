@@ -17,9 +17,11 @@ import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show AppPaths, adoptLegacyVaultState;
+    show AppPaths, adoptLegacyVaultState, writeSampleVault;
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        appSatisfies,
+        RegistryEntry,
         EnrichArticleTag,
         HealRecord,
         enrichArticleTags,
@@ -235,6 +237,7 @@ import 'folder_secrets.dart';
 import 'anthorum_home.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show applyInferredExtensions, vaultIsFresh;
+import 'sample_vault.dart';
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
@@ -2885,6 +2888,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           act();
           unawaited(_newGroupSpace());
         },
+        onOpenSample:
+            registry == null ||
+                registry.active.storageKind == 'app-local' &&
+                    registry.active.name == sampleVaultName
+            ? null
+            : () {
+                act();
+                unawaited(_openSampleVault());
+              },
         sharedSubtitles: {
           for (final e in shared.entries) e.key: sharedSpaceSubtitle(e.value),
           for (final e in groups.entries) e.key: groupSpaceSubtitle(e.value),
