@@ -263,6 +263,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a day picked in the calendar reaches the task', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final set = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskRow(
+            task: const TaskRef(id: 't', notePath: 't.typ', text: 'Task'),
+            onOpenPath: (_) {},
+            onSetField: (_, field, value) async => set.add('$field $value'),
+          ),
+        ),
+      ),
+    );
+    await openTaskField(tester, 't', 'due');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Calendar'));
+    await tester.pumpAndSettle();
+    // The popup must not lie on the days.
+    expect(find.byKey(const Key('task-field-popup')), findsNothing);
+    await tester.tap(find.text('20'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(set.single, matches(RegExp(r'^due \d{4}-\d\d-20$')));
+  });
+
   testWidgets(
     'list date hint aligns with none and Back closes each popup first',
     (tester) async {

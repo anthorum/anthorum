@@ -42,6 +42,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Tasks in lists (Search, Journal, Calendar): a due or start date chosen in the calendar is saved. Before, a small panel stayed on top of the calendar and the chosen day was lost.
 - A book or web page with a chapter named "1. Something" no longer shows "1\. Something" in links and lists.
 - A PDF that can't be opened says so in plain words. Before, it filled the screen with a developer's error text.
 - Settings > Extensions > Browse says when the market can't be reached and when a search finds nothing. Before, the packs were missing without a word.

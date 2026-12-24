@@ -85,6 +85,7 @@ class _TaskRowState extends State<TaskRow> {
             field: field,
             anchor: anchor,
             bounds: bounds,
+            onCalendar: _menu.remove,
             onPicked: (value) {
               _menu.remove();
               unawaited(
