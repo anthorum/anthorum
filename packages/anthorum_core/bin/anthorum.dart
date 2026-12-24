@@ -266,6 +266,7 @@ Future<int> _repoMap(List<String> args) async {
     commit: commit,
     skipped: tooBig,
   )..at = DateTime.now().toIso8601String().substring(0, 10);
+  map.dead = findDeadCode(files, map).certain;
   if (out != null) {
     final file = File(out).absolute;
     await file.writeAsString(map.encode());
@@ -327,6 +328,21 @@ Future<int> _deadCode(List<String> args) async {
     throw _UsageException('No such folder: ${root.path}');
   }
   final (files, tooBig) = await readRepoDirectory(root);
+  // In a git checkout only its own files: no build output or caches.
+  try {
+    final git = await Process.run(
+      'git',
+      ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      workingDirectory: root.path,
+      stdoutEncoding: utf8,
+    );
+    if (git.exitCode == 0) {
+      final own = (git.stdout as String).split('\x00').toSet();
+      files.removeWhere((path, _) => !own.contains(path));
+    }
+  } on ProcessException {
+    // No git here: every file counts.
+  }
   final map = buildRepoMap(files, repo: dir, skipped: tooBig);
   var report = findDeadCode(files, map, entries: entries);
   if (under != null) report = report.under(under);

@@ -10,6 +10,8 @@ import 'dart:math' as math;
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
+import 'dead_code.dart';
+
 const repoMapExtractor = 'repo-map';
 const repoMapVersion = 1;
 const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
@@ -21,7 +23,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// per file, so "unchanged" means byte-identical (agent memory citations,
 /// ADR 0009). 4: Dart call sites per top-level declaration (calls), exports and parts per Dart file.
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
-const repoMapRules = 5;
+/// 6: unused code ([RepoMap.dead]).
+const repoMapRules = 6;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -286,6 +289,7 @@ class RepoMap {
     this.skipped = 0,
     this.rules = repoMapRules,
     this.change,
+    this.dead,
     this.at,
   });
   final String repo;
@@ -298,6 +302,10 @@ class RepoMap {
 
   /// What changed since the previous pinned commit, when there was one.
   RepoMapChange? change;
+
+  /// Code that nothing, or only tests, use ([findDeadCode]), the sure ones;
+  /// null when nobody looked (it needs the files' text, not the map alone).
+  DeadCodeReport? dead;
   final String? commit;
 
   /// sha1 over every input path and its content hash: the derivation key.
@@ -333,6 +341,7 @@ class RepoMap {
     'areaEdges': [for (final e in areaEdges) e.toJson()],
     'external': external,
     'change': ?change?.toJson(),
+    'dead': ?dead?.toJson(),
     'files': [for (final f in files) f.toJson()],
   };
 
@@ -352,6 +361,9 @@ class RepoMap {
       rules: json['rules'] as int? ?? 1,
       change: json['change'] is Map
           ? RepoMapChange.fromJson(json['change'] as Map<String, dynamic>)
+          : null,
+      dead: json['dead'] is Map
+          ? DeadCodeReport.fromJson(json['dead'] as Map<String, dynamic>)
           : null,
       areas: [
         for (final a in json['areas'] as List)
@@ -2000,6 +2012,14 @@ String repoMapSummary(RepoMap map, {String? area, int budget = 6000}) {
       ];
       if (named.isNotEmpty) add('  ${named.join(', ')}');
     }
+  }
+  final dead = map.dead;
+  if (dead != null && area == null && dead.declarations.isNotEmpty) {
+    add(
+      'Unused or used only by tests: ${dead.declarations.length} declarations, '
+      '${dead.files.length} files. Largest: '
+      '${dead.declarations.take(5).map((d) => '${d.path}#${d.name}').join(', ')}',
+    );
   }
   if (area != null) {
     final files = map.files.where((f) => f.area == area).toList()

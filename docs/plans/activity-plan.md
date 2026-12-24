@@ -4234,6 +4234,10 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G8` RC.32 Long note names in links look right, and a saved web page opens from its link (owner, daily notes)
 - [ ] `G8` RC.33 Note history: see, compare and bring back older versions of a note (owner 2026-12-16; the versions are already in `_system/revisions`)
 - [ ] `G8` RC.34 Clean-up of code and app: unused code, slow parts, old TyLog names (owner's audit request)
+- [ ] `G8` RC.34.1 Mac: one copy of the Typst engine, shared by the app, Quick Look and the thumbnails (three copies today; up to 56 of 162 MB download and 142 MB on disk; owner 2026-12-24, right after 0.49.0)
+- [ ] `G8` RC.34.2 Mac: a separate build for Intel Macs, so the Apple silicon download gets smaller by about 37 MB; the self-update picks the right one (owner 2026-12-24, right after 0.49.0)
+- [ ] `G8` RC.34.3 Phone: smaller engine build (packed relocations, no unwind tables; about 8 MB, an estimate) and Dart debug info kept beside the release instead of in the app (2.7 MB, measured); AI search stays in the app (owner 2026-12-24, right after 0.49.0)
+- [ ] `idea` RC.34.4 Code only tests use: the portable snapshot, import and merge in `lib/database/portable_*.dart` (about 900 lines); keep for a planned feature or remove (found by RC.89.2)
 - [ ] `G8` RC.35 Updates on the computer: say clearly what was updated and when
 - [ ] `G8` RC.36 Trademark search, and register anthorum.com, .app and .dev
 - [ ] `G8` RC.37 Contributor agreement before outside code is accepted (AGPL app, needed for later choices)
@@ -4290,7 +4294,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G8` RC.88 A small visual report of any table's current slice: archive, family tree, people, screenshots; charts the app already has, such as counts per group, a timeline and places on a map (owner 2026-12-23, after 0.48.0; starts from ID.4)
 - [ ] `G11` RC.89 The repo map lists dead code: functions, classes and files that nothing calls or imports, and those only tests use, each with a reason it may still be needed (owner 2026-12-23, after 0.48.0; `tool/explore.sh --dead`, feeds RC.34)
 - [x] `G11` RC.89.1 One tree of sizes for the dead-code check and the disk space checker: name, kind, size, what it is flagged as and why (`size_tree.dart`; owner 2026-12-24)
-- [ ] `G11` RC.89.2 Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (`anthorum dead-code`, `tool/explore.sh --dead`; owner 2026-12-24, for 0.49.0)
+- [x] `G11` RC.89.2 Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (`anthorum dead-code`, `tool/explore.sh --dead`; owner 2026-12-24, for 0.49.0)
 - [ ] `G11` RC.89.3 Code atlas: the repo map drawn with the family tree layout and as a graph, unused code highlighted; the same view shows disk space (owner 2026-12-24, for 0.49.0)
 
 ## Move to the anthorum organization (MV) (2026-12-24)
