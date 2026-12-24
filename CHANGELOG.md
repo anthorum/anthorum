@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- Search shows every task that matches. Before, it kept one result per page, so a task could be hidden by the page it is written on or by another task there.
+
 ## 0.48.0+233
 
 ### Added
