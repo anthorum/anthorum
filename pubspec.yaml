@@ -67,6 +67,8 @@ dependencies:
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.5.1
 dev_dependencies:
+  button_walk:
+    path: packages/button_walk
   flutter_launcher_icons: ^0.14.4
   flutter_test:
     sdk: flutter

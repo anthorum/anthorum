@@ -1,9 +1,7 @@
 // Presses every button of a running Flutter app from inside it: no adb, no
 // screen dumps. A page is opened again by playing back the presses that lead
 // to it, so a way that does not work costs a second and not a restart.
-// The app under test is given as a [WalkApp]; every_button_test.dart has ours.
-// The rules for "the same page" and "the same button" are those of
-// tool/persona_audit/explorer.py, so the two lists can be compared.
+// The app under test is given as a [WalkApp].
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
@@ -25,8 +23,16 @@ abstract class WalkApp {
   /// False when a press took the test data away (another vault, none).
   bool get healthy => true;
 
+  /// The page classes in the app's code, from "pages" in button_walk.json.
+  Set<String> pageClasses = const {};
+
   /// The names of the page classes on screen, outermost first.
-  List<String> pages(WidgetController tester) => const [];
+  List<String> pages(WidgetController tester) =>
+      pagesOnScreen(tester, pageClasses.contains);
+
+  /// Places that no button on the first page leads to (the login page, what a
+  /// shared link opens), and how to get there.
+  Map<String, Future<void> Function()> get doors => const {};
 
   /// True for a page that lists the user's own things (notes, tasks): a few
   /// of them are pressed. Elsewhere each row can do something else.
@@ -43,12 +49,43 @@ abstract class WalkApp {
   /// what it is, and what is wrong or null.
   Future<Map<String, String?>> check(ButtonWalk walk) async => const {};
 
+  /// The app's own package name: its lines of a stack trace are kept. Null:
+  /// every line that is not Flutter's.
+  String? get package => null;
+
+  /// True when pages of this kind are told apart by their title (a settings
+  /// page that shows any of ten groups). Not for the user's own things: each
+  /// note would be a page.
+  bool titleCounts(String kind) => false;
+
+  /// True for a label that is content (a link inside a text), so that a page
+  /// with other content is not another page.
+  bool isContent(String label) => false;
+
   /// What the app asked the system for since the last call (a browser, a file
   /// picker). The test answers those itself, so nothing leaves the app.
   List<String> takeOutside() => const [];
 }
 
 enum Press { tap, long, type }
+
+/// The classes of the widgets on screen that [isPage] knows, for
+/// [WalkApp.pages]: the two innermost, because the first page is under
+/// everything.
+List<String> pagesOnScreen(
+  WidgetController tester,
+  bool Function(String name) isPage,
+) {
+  final found = <String>[];
+  void visit(Element element) {
+    final name = '${element.widget.runtimeType}';
+    if (isPage(name) && !found.contains(name)) found.add(name);
+    element.debugVisitOnstageChildren(visit);
+  }
+
+  tester.binding.rootElement?.visitChildren(visit);
+  return found.length > 2 ? found.sublist(found.length - 2) : found;
+}
 
 final _volatile = RegExp(
   r'\b(?:january|february|march|april|may|june|july|august|september|october'
@@ -141,6 +178,18 @@ class WalkPage {
   final seen = <WalkStep, String>{};
   final done = <WalkStep, String>{};
 
+  /// The presses on this page that brought a button up (a tab, a filter, an
+  /// unfolded part), for those that were not there when it opened.
+  final behind = <String, List<WalkStep>>{};
+  final keys = <String>{};
+
+  /// How often the presses of [behind] were repeated to get to what is left.
+  final tried = <String, int>{};
+
+  /// Where a button was when a tap on it did nothing: something may have lain
+  /// over it (a bar at the bottom), so it is tapped once more elsewhere.
+  final still = <WalkStep, double>{};
+
   /// What the rows of each shape did.
   final rows = <String, List<String>>{};
   var visits = 0;
@@ -203,6 +252,12 @@ class ButtonWalk {
   final errors = <Map<String, Object?>>[];
   final classes = <String>{};
   final checks = <String, String?>{};
+
+  /// Buttons that a screen reader can't press or name.
+  final unreadable = <String>{};
+
+  /// Where each button was last seen, by page and key.
+  final _places = <String, Rect>{};
   final _queue = Queue<WalkPage>();
   final _results = <(String, Press), List<String>>{};
 
@@ -256,11 +311,7 @@ class ButtonWalk {
 
   void _error(Object error, StackTrace? stack, String? context) {
     final text = '$error'.split('\n').take(3).join(' ');
-    final frames = '$stack'
-        .split('\n')
-        .where((line) => line.contains('package:anthorum'))
-        .take(4)
-        .toList();
+    final frames = '$stack'.split('\n').where(_ours).take(4).toList();
     final known = errors.any(
       (e) => e['error'] == text && '${e['frames']}' == '$frames',
     );
@@ -274,6 +325,14 @@ class ButtonWalk {
     errors.add(entry);
     log(jsonEncode({'event': 'error', ...entry}));
   }
+
+  static final _framework = RegExp(
+    r'package:(flutter|flutter_test|button_walk|test_api|stack_trace)/',
+  );
+
+  bool _ours(String line) => app.package == null
+      ? line.contains('package:') && !_framework.hasMatch(line)
+      : line.contains('package:${app.package}/');
 
   Future<void> _walk() async {
     _clock.start();
@@ -290,13 +349,22 @@ class ButtonWalk {
     log(jsonEncode({'event': 'checks', 'checks': checks}));
     if (checks.isNotEmpty) await _restart();
     if (starts.isEmpty) _queue.add(_pageOf(_look(), const []));
-    for (final path in starts) {
+    for (final path in [
+      ...starts,
+      if (starts.isEmpty)
+        for (final door in app.doors.keys) [('$_door$door', Press.tap)],
+    ]) {
       if (await app.home(tester)) {
         await settle();
       } else {
         await _restart();
       }
-      if (await _play(path)) {
+      var there = await _play(path);
+      if (!there) {
+        await _restart();
+        there = await _play(path);
+      }
+      if (there) {
         final page = _pageOf(_look(), path);
         if (!_queue.contains(page)) _queue.add(page);
       } else {
@@ -336,6 +404,8 @@ class ButtonWalk {
     final targets = <WalkTarget>[];
     final selected = <String>[];
     final texts = <String>[];
+    final headers = <String>[];
+    final mute = <String>[];
     final content = StringBuffer();
     final view = tester.binding.renderViews.first;
     final ratio = view.flutterView.devicePixelRatio;
@@ -371,15 +441,27 @@ class ButtonWalk {
       final field = flags.isTextField && !flags.isReadOnly;
       final can = {
         if (field) Press.type,
-        if (!field && data.hasAction(SemanticsAction.tap)) Press.tap,
+        // A button that lacks the action can still be tapped, only not with a
+        // screen reader.
+        if (!field && (data.hasAction(SemanticsAction.tap) || flags.isButton))
+          Press.tap,
         if (!field && data.hasAction(SemanticsAction.longPress)) Press.long,
       };
       final visible = rect.width > 4 && rect.height > 4;
       if (label.isNotEmpty && can.isEmpty) texts.add(label);
+      if (flags.isHeader && label.isNotEmpty) headers.add(label);
       if (flags.isSelected == Tristate.isTrue && label.isNotEmpty) {
         selected.add(label.replaceAll(_volatile, '#'));
       }
       if (can.isNotEmpty && visible && flags.isEnabled != Tristate.isFalse) {
+        if (label.isEmpty) {
+          mute.add('${field ? 'a field' : 'a button'} without a name');
+        } else if (can.contains(Press.tap) &&
+            !data.hasAction(SemanticsAction.tap)) {
+          mute.add(
+            '"${label.replaceAll(_volatile, '#')}" without a tap action',
+          );
+        }
         targets.add(
           WalkTarget(
             label,
@@ -414,15 +496,20 @@ class ButtonWalk {
         'close sheet',
       }.contains(t.label.toLowerCase()),
     );
+    final classLine = classesHere.join('>');
+    unreadable.addAll([for (final what in mute) '$classLine: $what']);
+    final title = headers.lastOrNull?.replaceAll(_volatile, '#');
     String kind(String selected) => [
-      classesHere.join('>'),
+      title != null && app.titleCounts(classLine)
+          ? '$classLine>"$title"'
+          : classLine,
       selected,
       if (overlay) 'over:${texts.firstOrNull?.replaceAll(_volatile, '#')}',
     ].join('|');
     return _Screen(targets, kind(selected.take(4).join(',')), kind(''), {
       for (final t in targets)
         // List rows and links in a note are content, not another page.
-        if (!t.row && !t.label.contains('protected Typst')) t.name,
+        if (!t.row && !app.isContent(t.label)) t.name,
     }, content.toString());
   }
 
@@ -572,7 +659,13 @@ class ButtonWalk {
       for (final t in screen.targets) {
         if (order != null && turn(t.label) != order) continue;
         final step = (t.key, how);
-        if (!t.can.contains(how) || page.done.containsKey(step)) continue;
+        if (!t.can.contains(how)) continue;
+        final still = page.still[step];
+        if (still != null && (still - t.rect.center.dy).abs() > 20) {
+          page.still.remove(step);
+          return (t, how);
+        }
+        if (page.done.containsKey(step)) continue;
         if (finished.contains(id(page.base, step))) {
           page.done[step] = 'earlier run';
           continue;
@@ -600,7 +693,7 @@ class ButtonWalk {
         // list, where each row does something else, is pressed row by row.
         final rows = page.rows['${t.shape}|${how.name}'] ?? const <String>[];
         if (t.row &&
-            (rows.length >= 30 ||
+            (rows.length >= (how == Press.long ? rowsPerList : 30) ||
                 rows.length >= rowsPerList &&
                     rows.first.startsWith('->') &&
                     rows.toSet().length == 1)) {
@@ -615,17 +708,28 @@ class ButtonWalk {
 
   Future<void> _finish(WalkPage page) async {
     page.visits++;
+    log(jsonEncode({'event': 'visit', 'page': page.name}));
     if (!await _open(page)) {
       _leave(page);
       return;
     }
     var screen = _look();
+    _remember(page, screen, const []);
     var scrolls = 0;
     while (!_timeUp) {
       final next = _next(page, screen);
       if (next == null) {
-        if (scrolls++ >= 25 || !await _scroll()) return;
+        if (scrolls++ >= 25 || !await _scroll()) {
+          if (await _bringBack(page)) {
+            screen = _look();
+            scrolls = 0;
+            continue;
+          }
+          log(jsonEncode({'event': 'complete', 'page': page.name}));
+          return;
+        }
         screen = _look();
+        _remember(page, screen, const []);
         if (screen.base == page.base && _known(screen, page) == null) {
           page.views.add(screen.controls);
         }
@@ -633,6 +737,7 @@ class ButtonWalk {
       }
       final (target, how) = next;
       final step = (target.key, how);
+      final again = page.done.containsKey(step);
       final result = await _press(page, target, how);
       page.done[step] = result;
       final after = _look();
@@ -650,6 +755,9 @@ class ButtonWalk {
         outcome = '$outcome; asked for ${outside.join(', ')}';
       }
       page.done[step] = outcome;
+      if (outcome == 'no change' && how == Press.tap && !again) {
+        page.still[step] = target.rect.center.dy;
+      }
       (_results[(target.name, how)] ??= []).add(outcome);
       if (app.listsContent(page.kind)) {
         _things(page, target, how).add(_sort(outcome));
@@ -675,7 +783,7 @@ class ButtonWalk {
       } else if (!identical(to, page)) {
         // A new page is done while it is open: the way back to it may be gone
         // later (a day that was unfolded, a note that was deleted).
-        final way = [...page.path, step];
+        final way = [...page.path, ...?page.behind[target.key], step];
         if (to != null) {
           _way(to, way);
         } else if (way.length <= _depth) {
@@ -688,9 +796,44 @@ class ButtonWalk {
           if (!await _open(page)) return _leave(page);
         }
         scrolls = 0;
+      } else {
+        _remember(page, after, [...?page.behind[target.key], step]);
       }
       screen = _look();
     }
+  }
+
+  /// Notes for the buttons that are new on this page which presses brought them
+  /// up; none for those that were there from the start.
+  void _remember(WalkPage page, _Screen screen, List<WalkStep> presses) {
+    for (final target in screen.targets) {
+      _places['${page.base}\t${target.key}'] = target.rect;
+      if (page.keys.add(target.key) &&
+          presses.isNotEmpty &&
+          presses.length <= 4) {
+        page.behind[target.key] = presses;
+      }
+    }
+  }
+
+  /// Repeats the presses that brought up a button which was seen, not pressed
+  /// and is gone: first on the page as it is, then after a fresh start. False
+  /// when nothing is left to try.
+  Future<bool> _bringBack(WalkPage page) async {
+    for (final step in page.seen.keys.toList()) {
+      final presses = page.behind[step.$1];
+      if (page.done.containsKey(step) || presses == null) continue;
+      final times = page.tried.update(
+        '$presses',
+        (n) => n + 1,
+        ifAbsent: () => 1,
+      );
+      if (times > 2) continue;
+      if (times == 2) await _restart();
+      if (await _open(page) && await _play(presses)) return true;
+    }
+    // Where the page stands when there is nothing more to bring back.
+    return false;
   }
 
   /// A page that could not be opened again is tried once more at the end.
@@ -756,15 +899,25 @@ class ButtonWalk {
     final old = field.widget.controller.text;
     final number =
         field.widget.keyboardType.index == TextInputType.number.index;
-    final text = number ? '${7 + _texts++ % 90}' : 'Tea with Lena ${++_texts}';
-    final whole = old.isEmpty || number ? text : '$old $text';
-    field.updateEditingValue(
-      TextEditingValue(
-        text: whole,
-        selection: TextSelection.collapsed(offset: whole.length),
-      ),
-    );
-    await settle();
+    var text = number ? '${7 + _texts++ % 90}' : 'Tea with Lena ${++_texts}';
+    Future<void> enter(String whole) async {
+      field!.updateEditingValue(
+        TextEditingValue(
+          text: whole,
+          selection: TextSelection.collapsed(offset: whole.length),
+        ),
+      );
+      await settle();
+    }
+
+    await enter(old.isEmpty || number ? text : '$old $text');
+    if (field.mounted &&
+        (field.widget.inputFormatters?.isNotEmpty ?? false) &&
+        !field.widget.controller.text.contains(text)) {
+      // The field takes only some characters: a number, a colour, a code.
+      text = '12';
+      await enter(text);
+    }
     if (!field.mounted) return 'the field closed after typing';
     final now = field.widget.controller.text;
     if (!now.contains(text)) return 'PROBLEM: the text was not taken';
@@ -790,6 +943,8 @@ class ButtonWalk {
   // ---- Moving ----
 
   Future<void> _back() async {
+    // What the phone's Back does.
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     await tester.binding.handlePopRoute();
     await settle();
     app.takeOutside();
@@ -835,8 +990,16 @@ class ButtonWalk {
     return false;
   }
 
+  static const _door = 'door|';
+
   Future<bool> _play(List<WalkStep> path) async {
     for (final (key, how) in path) {
+      if (key.startsWith(_door)) {
+        _where = key;
+        await app.doors[key.substring(_door.length)]?.call();
+        await settle();
+        continue;
+      }
       final target = await _find(key);
       if (target == null) {
         _lost = 'no "$key" on ${_look().kind}';
@@ -849,8 +1012,9 @@ class ButtonWalk {
   }
 
   /// The button of a way, scrolled to when needed. When it is gone, one that
-  /// moved sideways, or the only one that begins the same: a row that says
-  /// "Overdue" or "synced" since.
+  /// moved sideways, or the only one that begins the same (a row that says
+  /// "Overdue" or "synced" since), or the one in its place (a menu's button
+  /// that shows the last choice).
   Future<WalkTarget?> _find(String key) async {
     final name = key.substring(0, key.lastIndexOf('|'));
     for (final exact in const [true, false]) {
@@ -870,7 +1034,18 @@ class ButtonWalk {
         if (!await _scroll()) break;
       }
     }
-    return null;
+    await _toTop();
+    final screen = _look();
+    final place = _places['${screen.base}\t$key'];
+    if (place == null) return null;
+    return screen.targets
+        .where(
+          (t) =>
+              t.field == key.startsWith('field') &&
+              (t.rect.centerLeft - place.centerLeft).distance < 12 &&
+              (t.rect.height - place.height).abs() < 12,
+        )
+        .firstOrNull;
   }
 
   Future<void> _toTop() async {
@@ -917,7 +1092,7 @@ class ButtonWalk {
     final all = <String>{};
     final hit = <String>{};
     final problems = <String>[];
-    final missing = <String>[];
+    final missing = <String, String>{};
     final alike = <String, String>{};
     for (final page in pages) {
       for (final MapEntry(key: step, value: label) in page.seen.entries) {
@@ -927,7 +1102,8 @@ class ButtonWalk {
         all.add(name);
         final result = page.done[step];
         if (result == null) {
-          missing.add('${page.kind}: $label (${step.$2.name})');
+          missing[id(page.base, step)] =
+              '${page.kind}: $label (${step.$2.name})';
         } else if (pressed(result)) {
           hit.add(name);
         } else {
@@ -939,6 +1115,7 @@ class ButtonWalk {
       }
     }
     return {
+      'broken': failure != null,
       'finished': failure == null && !_timeUp && _queue.isEmpty,
       'seconds': _clock.elapsed.inSeconds,
       'presses': presses,
@@ -947,17 +1124,22 @@ class ButtonWalk {
       'pages': pages.length,
       'buttons': all.length,
       'pressed': hit.length,
+      // By name, so that the parts of a run that was started again add up.
+      'seenNames': all.toList(),
+      'pressedNames': hit.toList(),
       'pageClasses': classes.toList()..sort(),
+      'unreadable': unreadable.toList(),
       'unreached': [
         for (final page in pages)
           if (page.visits > 0 && page.done.isEmpty) '${page.name} ${page.kind}',
       ],
+      // By the id of the press: another start may have done it.
       'missing': missing,
       // Never pressed anywhere, only something that looks the same.
-      'alike': [
+      'alike': {
         for (final MapEntry(key: name, value: text) in alike.entries)
-          if (!hit.contains(name)) text,
-      ],
+          if (!hit.contains(name)) name: text,
+      },
       'checks': checks,
       'problems': [
         for (final MapEntry(key: what, value: wrong) in checks.entries)

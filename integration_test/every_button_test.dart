@@ -1,6 +1,6 @@
 // Presses every button, long press and text field of the app from inside it,
 // on a throwaway vault in a folder of its own. Run it with
-// tool/every_button.py, which builds, installs over the test app and collects
+// `dart run button_walk`, which builds, installs over the test app and collects
 // the result; docs/dev/every-button.md says how.
 import 'dart:async';
 import 'dart:convert';
@@ -11,8 +11,9 @@ import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/models.dart' show TaskRef;
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/task_row.dart';
-import 'package:flutter/services.dart';
+import 'package:button_walk/button_walk.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show IconButton;
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../test/support/main_places.dart';
-import 'support/button_walk.dart';
 
 const _extensions = ['olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'];
 
@@ -31,24 +31,10 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('every button', (tester) async {
-    // Handed over with adb: seed/, screen_inventory.json, config.json.
+    // Handed over with adb: seed/ and config.json.
     final box = Directory(
-      '${(await getExternalStorageDirectory())!.path}/every_button',
+      '${(await getExternalStorageDirectory())!.path}/button_walk',
     );
-    final config =
-        jsonDecode(File('${box.path}/config.json').readAsStringSync()) as Map;
-    final inventory =
-        jsonDecode(File('${box.path}/screen_inventory.json').readAsStringSync())
-            as Map;
-    final results = File('${box.path}/results.jsonl');
-    final resume = config['resume'] == true;
-    final finished = resume && results.existsSync()
-        ? _finished(results.readAsLinesSync())
-        : <String>{};
-    final sink = results.openSync(
-      mode: resume ? FileMode.append : FileMode.write,
-    );
-
     final base = PathProviderPlatform.instance;
     final own = Directory(
       '${await base.getApplicationSupportPath()}/every_button',
@@ -58,74 +44,47 @@ void main() {
     // Settings, database and vault list of this run only: the vaults that the
     // test app already has are not read or changed.
     PathProviderPlatform.instance = _OwnFolders(own.path);
-    HttpOverrides.global = _Offline();
-    final system = _System(tester.binding.defaultBinaryMessenger);
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    final semantics = tester.ensureSemantics();
-
-    final minutes = config['minutes'] as num?;
-    final walk = ButtonWalk(
-      tester,
-      _Anthorum(tester, own, Directory('${box.path}/seed'), system, {
-        ...(inventory['framed'] as Map).keys.cast<String>(),
-        ...(inventory['unframed'] as Map).keys.cast<String>(),
-      }),
-      limit: minutes == null ? null : Duration(seconds: (minutes * 60).round()),
-      checkFirst: !resume,
-      repeats: config['repeats'] == true,
-      finished: finished,
-      starts: [
-        for (final path in config['starts'] as List? ?? const [])
-          [
-            for (final step in path as List)
-              (step[0] as String, Press.values.byName(step[1] as String)),
-          ],
-      ],
-      // Written through at once: the last line survives a crash of the app.
-      log: (line) => sink
-        ..writeStringSync('$line\n')
-        ..flushSync(),
+    HttpOverrides.global = OfflineHttp();
+    final system = SystemAnswers(
+      tester.binding.defaultBinaryMessenger,
+      outside: RegExp('anthorum.app/updater'),
+      // Our own Android code that opens a system screen.
+      outsideCalls: const {
+        'org.anthorum.app/': {
+          'open',
+          'pickTree',
+          'requestAccess',
+          'openBatterySettings',
+          'startSyncForeground',
+        },
+      },
     );
-    final report = await walk.run();
-    semantics.dispose();
+    final report = await walkIn(
+      box,
+      tester,
+      _Anthorum(tester, own, Directory('${box.path}/seed'), system),
+    );
     system.release();
-    sink.closeSync();
     await tester.pumpWidget(const SizedBox());
     expect(report['errors'], isEmpty);
     expect(report['problems'], isEmpty);
   }, timeout: Timeout.none);
 }
 
-/// The presses that are done, and those that ended the app: both are not
-/// pressed again.
-Set<String> _finished(List<String> lines) => {
-  for (final line in lines)
-    if (_event(line) case {'event': 'press' || 'done', 'id': final String id})
-      id,
-};
-
-Map<String, Object?> _event(String line) {
-  try {
-    return jsonDecode(line) as Map<String, Object?>;
-  } on FormatException {
-    return const {}; // cut off when the app died
-  }
-}
-
 class _Anthorum extends WalkApp {
-  _Anthorum(this.tester, this.own, this.seed, this.system, this.screens);
+  _Anthorum(this.tester, this.own, this.seed, this.system);
 
   final WidgetTester tester;
   final Directory own;
   final Directory seed;
-  final _System system;
-  final Set<String> screens;
+  final SystemAnswers system;
   var _run = 0;
   Directory? _vault;
 
   dynamic get _home => tester.state(find.byType(HomeScreen));
+
+  @override
+  String get package => 'anthorum';
 
   @override
   Future<void> start(WidgetController _) async {
@@ -204,19 +163,14 @@ class _Anthorum extends WalkApp {
     r'|^HomeScreen\|(Agenda|Journal)',
   );
 
+  /// One class for several pages: Search and Problems, all extensions.
   @override
-  List<String> pages(WidgetController _) {
-    final found = <String>[];
-    void visit(Element element) {
-      final name = '${element.widget.runtimeType}';
-      if (screens.contains(name)) found.add(name);
-      element.debugVisitOnstageChildren(visit);
-    }
+  bool titleCounts(String kind) =>
+      kind.endsWith('KnowledgeScreen') || kind.endsWith('ExtensionDetailPage');
 
-    tester.binding.rootElement?.visitChildren(visit);
-    // The home screen is under everything; the innermost page is on top.
-    return found.length > 2 ? found.sublist(found.length - 2) : found;
-  }
+  /// Links in a note.
+  @override
+  bool isContent(String label) => label.contains('protected Typst');
 
   @override
   Future<String?> typed(
@@ -296,6 +250,7 @@ class _Anthorum extends WalkApp {
       return {...results, 'search': 'the first page did not open'};
     }
     await walk.settle();
+    results['tick a task in an earlier day'] = await _tickEarlier();
     // Asked before Search covers the home screen.
     final title = [
       for (final note in _home.workspace.index.notes)
@@ -371,8 +326,11 @@ class _Anthorum extends WalkApp {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  Finder _tasks(bool Function(TaskRef task) test) => find.descendant(
-    of: find.byType(KnowledgeScreen),
+  Finder _tasks(
+    bool Function(TaskRef task) test, [
+    Type list = KnowledgeScreen,
+  ]) => find.descendant(
+    of: find.byType(list),
     matching: find.byWidgetPredicate((w) => w is TaskRow && test(w.task)),
   );
 
@@ -387,8 +345,54 @@ class _Anthorum extends WalkApp {
       await tester.pump(const Duration(milliseconds: 250));
     }
     if (open.evaluate().isEmpty) return 'Search lists no open task';
-    final task = tester.widget<TaskRow>(open.first).task;
-    final row = _tasks((t) => t.id == task.id && t.notePath == task.notePath);
+    return _tickRow(
+      'Search',
+      KnowledgeScreen,
+      tester.widget<TaskRow>(open.first).task,
+    );
+  }
+
+  /// The same in the Journal, in the latest earlier day with an open task.
+  Future<String?> _tickEarlier() async {
+    final today = DateTime.now().toIso8601String().split('T').first;
+    final days = {
+      for (final note in _home.workspace.index.notes)
+        if (note.kind == 'daily') note.path as String,
+    };
+    final tasks = [
+      for (final task in _home.workspace.index.tasks)
+        if (task.status == 'todo' &&
+            task.recurrence == null &&
+            days.contains(task.notePath) &&
+            !task.notePath.contains(today))
+          task as TaskRef,
+    ]..sort((a, b) => b.notePath.compareTo(a.notePath));
+    if (tasks.isEmpty) return 'no earlier day with an open task in the vault';
+    final task = tasks.first;
+    final day = task.notePath.split('/').last.split('.').first;
+    final arrow = find.byKey(ValueKey('journal-arrow-$day'));
+    for (var i = 0; i < 20 && arrow.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (arrow.evaluate().isEmpty) return '$day is not in the Journal';
+    await tester.ensureVisible(arrow);
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(arrow);
+    final row = _tasks((t) => t.id == task.id, JournalFeed);
+    for (var i = 0; i < 20 && row.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (row.evaluate().isEmpty) return '"${task.text}" is not shown on $day';
+    await tester.ensureVisible(row);
+    await tester.pump(const Duration(milliseconds: 250));
+    return _tickRow('the Journal', JournalFeed, task);
+  }
+
+  Future<String?> _tickRow(String where, Type list, TaskRef task) async {
+    final row = _tasks(
+      (t) => t.id == task.id && t.notePath == task.notePath,
+      list,
+    );
     final file = File('${_vault!.path}/${task.notePath}');
     final before = await file.readAsString();
     await tester.tap(
@@ -405,7 +409,7 @@ class _Anthorum extends WalkApp {
           tester.widget<TaskRow>(row).task.status == 'done') {
         final shown = clock.elapsedMilliseconds;
         debugPrint(
-          'EVERY_BUTTON tick in Search: file $written ms, list $shown ms',
+          'EVERY_BUTTON tick in $where: file $written ms, list $shown ms',
         );
         if (written == null) return 'ticked, but not in the file';
         return shown > 2000
@@ -436,133 +440,6 @@ Future<void> _copy(Directory from, Directory to) async {
       await entry.copy(path);
     }
   }
-}
-
-/// Answers for the system: whatever would open another app, a picker or a
-/// permission question is written down and answered as cancelled, and logins
-/// are kept in memory, away from the test app's own.
-class _System {
-  _System(this.messenger) {
-    messenger.allMessagesHandler = _handle;
-  }
-
-  final TestDefaultBinaryMessenger messenger;
-  final _asked = <String>[];
-  final _secrets = <String, String>{};
-
-  static const _codec = StandardMethodCodec();
-  static const _secure = 'plugins.it_nomads.com/flutter_secure_storage';
-  static final _outside = RegExp(
-    'url_launcher|plus/share|filepicker|file_picker|mobile_scanner'
-    '|record|local_notifications|anthorum.app/updater',
-  );
-
-  /// Calls of Flutter itself that leave the app.
-  static const _leaves = {
-    'SystemNavigator.pop',
-    'Share.invoke',
-    'SearchWeb.invoke',
-    'LookUp.invoke',
-  };
-
-  /// Calls of our own Android code that open a system screen.
-  static const _ownOutside = {
-    'open',
-    'pickTree',
-    'requestAccess',
-    'openBatterySettings',
-    'startSyncForeground',
-  };
-
-  List<String> take() {
-    final all = _asked.toSet().toList();
-    _asked.clear();
-    return all;
-  }
-
-  void release() => messenger.allMessagesHandler = null;
-
-  Future<ByteData?>? _handle(
-    String channel,
-    MessageHandler? handler,
-    ByteData? message,
-  ) {
-    if (channel == _secure) return Future.value(_secret(message));
-    // The menu of a selected text lists other apps (a translator, a chat):
-    // it gets none, because a press would hand them the text.
-    if (channel == 'flutter/processtext') {
-      return Future.value(_codec.encodeSuccessEnvelope(<Object?, Object?>{}));
-    }
-    if (channel == 'flutter/platform') {
-      final method = const JSONMethodCodec().decodeMethodCall(message).method;
-      if (_leaves.contains(method)) {
-        _asked.add(method);
-        return Future.value(
-          const JSONMethodCodec().encodeSuccessEnvelope(null),
-        );
-      }
-    }
-    if (channel.contains('.pigeon.')) {
-      if (channel.contains('camera_android') &&
-          channel.endsWith('requestCameraPermissions')) {
-        _asked.add('camera');
-        // No answer: the page stays as it is while the question is open.
-        return Completer<ByteData?>().future;
-      }
-      if (_outside.hasMatch(channel)) {
-        _asked.add(channel.split('.').last);
-        // Pigeon: a list with the answer. True: it was opened.
-        return Future.value(const StandardMessageCodec().encodeMessage([true]));
-      }
-    } else if (_outside.hasMatch(channel) ||
-        channel.startsWith('org.anthorum.app/') &&
-            _ownOutside.contains(_codec.decodeMethodCall(message).method)) {
-      _asked.add('${channel.split('/').last} ${_method(message)}');
-      return Future.value(_codec.encodeSuccessEnvelope(null));
-    }
-    return handler != null
-        ? handler(message)
-        : messenger.delegate.send(channel, message);
-  }
-
-  String _method(ByteData? message) {
-    try {
-      return _codec.decodeMethodCall(message).method;
-    } catch (_) {
-      return '';
-    }
-  }
-
-  ByteData _secret(ByteData? message) {
-    final call = _codec.decodeMethodCall(message);
-    final arguments = call.arguments as Map? ?? const {};
-    final key = arguments['key'] as String?;
-    Object? answer;
-    switch (call.method) {
-      case 'read':
-        answer = _secrets[key];
-      case 'write':
-        _secrets[key!] = arguments['value'] as String;
-      case 'delete':
-        _secrets.remove(key);
-      case 'deleteAll':
-        _secrets.clear();
-      case 'readAll':
-        answer = {..._secrets};
-      case 'containsKey':
-        answer = _secrets.containsKey(key);
-    }
-    return _codec.encodeSuccessEnvelope(answer);
-  }
-}
-
-/// No press reaches the internet: nothing is downloaded, published or sent.
-class _Offline extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) =>
-      super.createHttpClient(context)
-        ..connectionFactory = (uri, proxyHost, proxyPort) =>
-            throw SocketException('Offline in this test', port: uri.port);
 }
 
 class _OwnFolders extends PathProviderPlatform {

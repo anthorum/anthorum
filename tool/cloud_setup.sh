@@ -45,7 +45,7 @@ ln -sf "$sdk/bin/flutter" "$sdk/bin/dart" /usr/local/bin/
 cd "$root"
 flutter --disable-analytics >/dev/null 2>&1 || true
 ANTHORUM_SKIP_SOURCE_BUILD=1 ./tool/setup_typst_native.sh >/dev/null
-for package in anthorum_core anthorum_scan; do
-  (cd "packages/$package" && dart pub get >/dev/null)
+for package in anthorum_core anthorum_scan button_walk; do
+  (cd "packages/$package" && flutter pub get >/dev/null)
 done
 echo "cloud_setup: Flutter $flutter_version, $(typst --version 2>/dev/null || echo 'no typst'), packages ready"

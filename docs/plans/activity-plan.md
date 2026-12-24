@@ -4172,6 +4172,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` ID.14 Picky designer: a fourth designer role for the test team (test/personas/team/design_picky.yaml), Material 3 first, then common sense; tool/persona_audit/design_shots.py photographs and measures every menu, sheet and dialog at phone and Mac size (owner's "do it" 2026-12-22)
 - [ ] `G11` ID.16 Before something new is built, the picky designer asks the owner one hard question at a time and saves the answers as proposed decisions (split from ID.14; reference: https://www.skills.sh/mattpocock/skills/grill-me)
 - [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
+- [ ] `G11` FAST.36 One test package for Anthorum and FlowGroove: the every-button walk in `packages/button_walk`, then the roles the same way (owner, 2026-12-23); done-when: both apps run it from the package, Anthorum's P30 run works, the roles have a shared part; files: packages/button_walk, integration_test/every_button_test.dart, tool/persona_audit
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 

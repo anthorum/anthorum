@@ -1,0 +1,221 @@
+// The runner, started in the app's folder: dart run button_walk <command>.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:button_walk/src/phone.dart';
+import 'package:button_walk/src/results.dart';
+
+const _usage = '''
+Presses every button of the app in this folder (settings: button_walk.json).
+
+  dart run button_walk test <out-dir>             without a phone
+  dart run button_walk build                      the test app for a phone
+  dart run button_walk phone <serial> <out-dir>   on a phone, installed over the test app
+  dart run button_walk report <out-dir>           write the report again
+
+  --minutes 10            stop after that time (then the run is not full)
+  --repeats               press known buttons (a tab) on every page again
+  --against <out-dir>     say what is new since that run
+  --pages A,B --from <out-dir>   only these page classes of an earlier run
+  --give name=<path>      phone: hand this file or folder to the test
+  --apk <file>            phone: this test app instead of the one just built
+  --put-back <file>       phone: install this app at the end''';
+
+const _maxStarts = 20;
+const _compiling = Duration(minutes: 10);
+const _silent = Duration(minutes: 1);
+
+Future<void> main(List<String> arguments) async {
+  final words = <String>[];
+  final options = <String, List<String>>{};
+  for (var i = 0; i < arguments.length; i++) {
+    final word = arguments[i];
+    if (word == '--repeats') {
+      options[word] = [];
+    } else if (word.startsWith('--')) {
+      if (++i == arguments.length) _stop('$word needs a value');
+      (options[word] ??= []).add(arguments[i]);
+    } else {
+      words.add(word);
+    }
+  }
+  const known = {
+    '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
+    '--apk', '--put-back',
+  };
+  final strange = options.keys.where((name) => !known.contains(name));
+  if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
+  final settingsFile = File('button_walk.json');
+  final settings = settingsFile.existsSync()
+      ? jsonDecode(settingsFile.readAsStringSync()) as Map<String, Object?>
+      : const <String, Object?>{};
+
+  switch (words) {
+    case ['test', final out]:
+      final test = settings['test'] as String?;
+      if (test == null) _stop('button_walk.json has no "test"');
+      await _withoutPhone(Directory(out), test, _config(options, settings));
+      _report(out, options, settings);
+    case ['build']:
+      await PhoneRun.fromSettings(settings).build();
+    case ['phone', final serial, final out]:
+      final phone = PhoneRun.fromSettings(settings);
+      await phone.run(
+        serial,
+        Directory(out),
+        _config(options, settings),
+        give: {
+          for (final pair in options['--give'] ?? const <String>[])
+            if (pair.split('=') case [final name, ...final path])
+              name: path.join('='),
+        },
+        apk: options['--apk']?.last,
+        putBack: options['--put-back']?.last,
+      );
+      _report(out, options, settings);
+    case ['report', final out]:
+      _report(out, options, settings);
+    default:
+      _stop(_usage);
+  }
+}
+
+Never _stop(String why) {
+  stderr.writeln(why);
+  exit(64);
+}
+
+/// "pages" in the settings: a pattern for the class names in lib/, or a JSON
+/// file that lists them: {"file": path, "keys": [the maps in it]}.
+Set<String> _pageClasses(Map<String, Object?> settings) =>
+    switch (settings['pages']) {
+      final String pattern => pageClassesIn(Directory('lib'), RegExp(pattern)),
+      {'file': final String file, 'keys': final List<Object?> keys} => {
+        for (final key in keys)
+          ...((jsonDecode(File(file).readAsStringSync()) as Map)[key] as Map)
+              .keys
+              .cast<String>(),
+      },
+      _ => const {},
+    };
+
+Map<String, Object?> _config(
+  Map<String, List<String>> options,
+  Map<String, Object?> settings,
+) {
+  final pages = options['--pages']?.last;
+  final from = options['--from']?.last;
+  if ((pages == null) != (from == null)) {
+    _stop('--pages and --from go together');
+  }
+  final starts = pages == null
+      ? null
+      : waysTo(readEvents(File('$from/results.jsonl')), pages.split(','));
+  if (starts != null && starts.isEmpty) _stop('no page of $pages in $from');
+  return {
+    if (options['--minutes'] case [..., final value])
+      'minutes': num.tryParse(value) ?? _stop('--minutes $value'),
+    'repeats': options.containsKey('--repeats'),
+    'starts': ?starts,
+    'pageClasses': _pageClasses(settings).toList(),
+  };
+}
+
+/// `flutter test`, started again as long as a press breaks the app and the run
+/// still gets further.
+Future<void> _withoutPhone(
+  Directory out,
+  String test,
+  Map<String, Object?> config,
+) async {
+  out.createSync(recursive: true);
+  final results = File('${out.path}/results.jsonl');
+  if (results.existsSync()) results.deleteSync();
+  final log = File('${out.path}/flutter.log')..writeAsStringSync('');
+  for (var start = 0; start < _maxStarts; start++) {
+    final before = readEvents(results).length;
+    File(
+      '${out.path}/config.json',
+    ).writeAsStringSync(jsonEncode({...config, 'resume': start > 0}));
+    final hung = await _flutterTest(test, out, results, log);
+    final events = readEvents(results);
+    if (events.length == before) {
+      stderr.writeln('The walk did not start: see ${log.path}');
+      exitCode = 1;
+      return;
+    }
+    final last = events.last;
+    if (last['event'] == 'report' && last['broken'] != true) return;
+    if (openPages(events).isEmpty) return;
+    stdout.writeln(
+      'A press ${hung ? 'hung' : 'broke'} the app after ${events.length} lines; '
+      'going on after it',
+    );
+  }
+}
+
+/// One start. True when it was stopped because nothing happened any more.
+Future<bool> _flutterTest(
+  String test,
+  Directory out,
+  File results,
+  File log,
+) async {
+  final process = await Process.start(
+    'flutter',
+    ['test', '--no-pub', test],
+    environment: {'BUTTON_WALK': out.absolute.path},
+    runInShell: Platform.isWindows,
+  );
+  final sink = log.openWrite(mode: FileMode.append);
+  final written = [
+    for (final output in [process.stdout, process.stderr])
+      output.listen(sink.add).asFuture<void>(),
+  ];
+  var size = -1;
+  var changed = DateTime.now();
+  var hung = false;
+  final watch = Timer.periodic(const Duration(seconds: 2), (_) {
+    final now = results.existsSync() ? results.lengthSync() : 0;
+    if (now != size) {
+      size = now;
+      changed = DateTime.now();
+      // Before the first line the app is still being compiled.
+    } else if (DateTime.now().difference(changed) >
+        (now == 0 ? _compiling : _silent)) {
+      hung = true;
+      process.kill(); // flutter ends its test process itself
+    }
+  });
+  await process.exitCode;
+  watch.cancel();
+  await Future.wait(written);
+  await sink.close();
+  return hung;
+}
+
+void _report(
+  String out,
+  Map<String, List<String>> options,
+  Map<String, Object?> settings,
+) {
+  final events = readEvents(File('$out/results.jsonl'));
+  if (events.isEmpty) {
+    exitCode = 1;
+    return;
+  }
+  final result = RunResult(events);
+  final against = options['--against']?.last;
+  final text = result.report(
+    before: against == null
+        ? null
+        : RunResult(readEvents(File('$against/results.jsonl'))),
+    allPages: _pageClasses(settings),
+  );
+  File('$out/report.md').writeAsStringSync(text);
+  File('$out/numbers.json').writeAsStringSync(
+    '${const JsonEncoder.withIndent('  ').convert(result.numbers)}\n',
+  );
+  stdout.write(text);
+}
