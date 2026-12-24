@@ -13,23 +13,42 @@ class BarTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
+      final base = DefaultTextStyle.of(context).style;
+      final scaler = MediaQuery.textScalerOf(context);
       final painter = TextPainter(
-        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style),
+        text: TextSpan(text: text, style: base),
         textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
+        textScaler: scaler,
         maxLines: 1,
       )..layout(maxWidth: box.maxWidth);
       final long = painter.didExceedMaxLines;
+      final longScaler = scaler.clamp(maxScaleFactor: 1.1);
+      var fit = 1.0;
+      if (long) {
+        // The widest word: broken in two it is hard to read.
+        painter
+          ..textScaler = longScaler
+          ..text = TextSpan(
+            text: text.split(RegExp(r'\s+')).join('\n'),
+            style: base,
+          )
+          ..maxLines = null
+          ..layout();
+        if (painter.width > box.maxWidth) {
+          fit = (box.maxWidth / painter.width * 0.98).clamp(0.7, 1.0);
+        }
+      }
       painter.dispose();
       return Text(
         text,
         maxLines: long ? 2 : 1,
         overflow: TextOverflow.ellipsis,
-        // The same size, set closer so both lines fit the bar.
-        style: long ? const TextStyle(height: 1.15) : null,
-        textScaler: long
-            ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1)
+        // The same size, set closer so both lines fit the bar; smaller only
+        // for a word that is wider than the bar's room.
+        style: long
+            ? TextStyle(height: 1.15, fontSize: (base.fontSize ?? 22) * fit)
             : null,
+        textScaler: long ? longScaler : null,
       );
     },
   );

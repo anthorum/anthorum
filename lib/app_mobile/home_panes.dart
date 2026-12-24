@@ -189,6 +189,14 @@ extension _HomePanes on _HomeScreenState {
     onPressed: () => unawaited(_captureTimestamp()),
   );
 
+  /// Whether Undo or Redo of the long-note editor stands in a phone's bar.
+  bool get _historyInBar {
+    final editor = _plainEditorKey.currentState;
+    return mode == 'normal' &&
+        _usePlainLongEditor &&
+        (editor?.canUndo == true || editor?.canRedo == true);
+  }
+
   /// Undo and redo of the long-note editor, which has no dock of its own.
   /// [whenUsable] shows one at a time, only while it can do something: with
   /// both usable Redo is in the page's ⋮ menu, so the title keeps its room.
@@ -808,9 +816,16 @@ extension _HomePanes on _HomeScreenState {
                         },
                       ),
                 actions: [
-                  ProcessingBadge(
-                    jobs: _processingJobs,
-                    onOpen: () => unawaited(_showProcessing()),
+                  // On a phone it makes room for Undo or Redo: then Processing
+                  // is in the page's ⋮ menu.
+                  ListenableBuilder(
+                    listenable: _plainHistoryRevision,
+                    builder: (context, _) => page && narrow && _historyInBar
+                        ? const SizedBox.shrink()
+                        : ProcessingBadge(
+                            jobs: _processingJobs,
+                            onOpen: () => unawaited(_showProcessing()),
+                          ),
                   ),
                   // The Journal has these beside its heading.
                   if (mode != 'library' && !journal && !captureInMenu)
@@ -891,7 +906,7 @@ extension _HomePanes on _HomeScreenState {
                         linksPanel,
                         favorite: starInMenu,
                         capture: captureInMenu,
-                        redo: narrow,
+                        narrow: narrow,
                       ),
                     ),
                 ],

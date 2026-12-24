@@ -12,6 +12,7 @@ Future<dynamic> openPage(
   WidgetTester tester, {
   required String? title,
   String source = 'Some words.',
+  Map<String, String> files = const {},
   Future<void> Function(String name, Uint8List pdf)? onSharePdf,
 }) async {
   tester.view.physicalSize = const Size(360, 780);
@@ -23,6 +24,13 @@ Future<dynamic> openPage(
   final vault = Vault.withStorage(storage);
   await tester.runAsync(() => vault.ensureCreated());
   await storage.writeText(path, source);
+  for (final MapEntry(:key, :value) in files.entries) {
+    final parts = key.split('/');
+    for (var i = 1; i < parts.length; i++) {
+      await storage.createDirectory(parts.take(i).join('/'));
+    }
+    await storage.writeText(key, value);
+  }
   await tester.pumpWidget(
     MaterialApp(
       home: HomeScreen(

@@ -1,4 +1,5 @@
 import 'package:anthorum/table/list_shell.dart' show ListAction;
+import 'package:anthorum/widgets/ds/page_header.dart' show BarTitle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,5 +83,54 @@ void main() {
     expect(find.text('edited again'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Processing leaves the bar while Undo is there', (tester) async {
+    await openPage(
+      tester,
+      title: _title,
+      source: List.filled(200, 'paragraph').join('\n\n'),
+      files: {
+        '_system/jobs/articles/one.json':
+            '{"status":"queued","url":"https://example.org/fern"}',
+      },
+    );
+    expect(_inBar(find.byTooltip('Processing · 1')), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'edited');
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.pumpAndSettle();
+    expect(_inBar(find.byTooltip('Undo')), findsOneWidget);
+    expect(_inBar(find.byTooltip('Processing · 1')), findsNothing);
+    await tester.tap(find.byTooltip('Page actions'));
+    await tester.pumpAndSettle();
+    expect(_menu(tester), contains('Processing · 1'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a word wider than the bar makes the title smaller', (
+    tester,
+  ) async {
+    Future<Text> title(String text) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 160,
+              child: DefaultTextStyle(
+                style: const TextStyle(fontSize: 20),
+                child: BarTitle(text),
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.widget<Text>(find.text(text));
+    }
+
+    // The test font is as wide as it is high: 8 letters fit, 10 do not.
+    expect((await title('Wild fern and ivy')).style!.fontSize, 20);
+    final smaller = (await title('Terrariums and ivy')).style!.fontSize!;
+    expect(smaller, lessThan(16.1));
+    expect(smaller, greaterThan(14));
   });
 }

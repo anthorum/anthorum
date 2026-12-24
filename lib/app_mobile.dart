@@ -3528,7 +3528,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Widget linksPanel, {
     required bool favorite,
     required bool capture,
-    required bool redo,
+    required bool narrow,
   }) {
     final current = _currentNoteRef();
     final editor = _plainEditorKey.currentState;
@@ -3544,8 +3544,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       destructive: destructive,
     );
     return [
-      if (redo && editor?.canUndo == true && editor?.canRedo == true)
+      if (narrow && editor?.canUndo == true && editor?.canRedo == true)
         ListAction('Redo', Icons.redo, editor!.redo),
+      if (narrow && _historyInBar && _processingJobs.activeCount > 0)
+        ListAction(
+          'Processing · ${_processingJobs.activeCount}',
+          Icons.hourglass_top,
+          () => unawaited(_showProcessing()),
+        ),
       ListAction(
         'Linked pages',
         AppIcons.link,
