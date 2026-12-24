@@ -65,6 +65,15 @@ void main() {
       );
     });
 
+    test('a comment is not read out, an escaped underscore is', () {
+      expect(_sides('a :: b // check this\n/* c :: d\ne :: f */\n'), [
+        ('a', 'b'),
+      ]);
+      expect(_sides(r'snake\_case :: name\_style'), [
+        ('snake_case', 'name_style'),
+      ]);
+    });
+
     test('a corrected back keeps the card; the same front counts once', () {
       List<Flashcard> cards(String body) =>
           flashcardsIn(_page(), _source(body));
@@ -188,6 +197,33 @@ void main() {
       expect(schedule.queue(cards, tuesday), hasLength(newFlashcardsPerDay));
     });
   });
+
+  test(
+    'a damaged log and a second copy of it lose and double nothing',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('flashcards-');
+      addTearDown(() => dir.delete(recursive: true));
+      final storage = LocalVaultStorage(dir);
+      FlashcardReview answer(int day) => FlashcardReview.now(
+        _id('bom dia'),
+        FlashcardAnswer.knew,
+        DateTime(2026, 12, day, 9),
+      );
+      await saveFlashcardReview(storage, 'phone', answer(24));
+      // The app was closed while writing.
+      final log = File('${dir.path}/$flashcardsDir/phone.jsonl');
+      await log.writeAsString('{"at":"2026-12', mode: FileMode.append);
+      await saveFlashcardReview(storage, 'phone', answer(25));
+      await log.copy('${dir.path}/$flashcardsDir/phone (conflict).jsonl');
+      await File(
+        '${dir.path}/$flashcardsDir/old.jsonl',
+      ).writeAsBytes([0xff, 0xfe, 10]);
+      expect(
+        [for (final r in await loadFlashcardReviews(storage)) r.day.day],
+        [24, 25],
+      );
+    },
+  );
 
   test('answers of all devices make one schedule', () async {
     final dir = await Directory.systemTemp.createTemp('flashcards');

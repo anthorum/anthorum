@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:anthorum/widgets/flashcards_screen.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -17,6 +18,9 @@ class MemoryVaultStorage extends Fake implements VaultStorage {
 
   @override
   Future<String> readText(String path) async => files[path]!;
+
+  @override
+  Future<Uint8List> readBytes(String path) async => utf8.encode(files[path]!);
 
   @override
   Future<void> writeText(String path, String value) async =>
