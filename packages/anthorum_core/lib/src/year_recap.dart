@@ -19,6 +19,7 @@ class YearRecap {
     required this.articles,
     required this.pictures,
     required this.recordings,
+    this.longPages = 0,
   });
 
   final int year;
@@ -32,6 +33,9 @@ class YearRecap {
   /// People whose page a note of the year links to.
   final int people;
   final int articles, pictures, recordings;
+
+  /// Pages left out of the words for having more than [longPageWords].
+  final int longPages;
 
   Set<DateTime> get days => wordsByDay.keys.toSet();
 
@@ -88,12 +92,12 @@ class YearRecap {
     'articles': articles,
     'pictures': pictures,
     'recordings': recordings,
+    'longPages': longPages,
   };
 }
 
 /// The year a recap is about on [today]: in January the one that just ended.
-int recapYear(DateTime today) =>
-    today.month == 1 ? today.year - 1 : today.year;
+int recapYear(DateTime today) => today.month == 1 ? today.year - 1 : today.year;
 
 final _pathDay = RegExp(r'(?:^|/)(\d{4})-?(\d{2})-?(\d{2})(?!\d)[^/]*\.typ$');
 
@@ -124,6 +128,10 @@ bool isOwnWriting(NoteRef note) =>
     !note.properties.containsKey('agent') &&
     !note.properties.containsKey('owner') &&
     !note.path.startsWith('notes/records/');
+
+/// Nobody types this much on one page in a day: it was pasted or made by a
+/// program, and one such page can outweigh a month of writing.
+const longPageWords = 10000;
 
 const _spoken = {
   'tylog.ref-note',
@@ -189,7 +197,7 @@ Future<YearRecap> countYear(
   ];
 
   final wordsByDay = <DateTime, int>{};
-  var words = 0, notes = 0, done = 0;
+  var words = 0, notes = 0, done = 0, longPages = 0;
   const together = 16;
   for (var i = 0; i < own.length; i += together) {
     final batch = own.skip(i).take(together).toList();
@@ -204,6 +212,10 @@ Future<YearRecap> countYear(
       done++;
       // An opened but empty daily page is not a day of writing.
       if (count == 0) continue;
+      if (count > longPageWords) {
+        longPages++;
+        continue;
+      }
       notes++;
       words += count;
       wordsByDay.update(
@@ -253,6 +265,7 @@ Future<YearRecap> countYear(
           if (file.kind == 'image') file.path,
     }.length,
     recordings: ofKind('audio'),
+    longPages: longPages,
   );
 }
 

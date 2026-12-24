@@ -4,7 +4,14 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show UsageCount, YearRecap, habitDay, scrolledAs, wayToMoon, wordsAsBook;
+    show
+        UsageCount,
+        YearRecap,
+        habitDay,
+        longPageWords,
+        scrolledAs,
+        wayToMoon,
+        wordsAsBook;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -183,7 +190,8 @@ class _YearRecapPageState extends State<YearRecapPage> {
               ),
               Text(
                 'Counted on this device from your own notes. The picture has '
-                'numbers only, and nobody sees it until you share it.',
+                'numbers only, and nobody sees it until you share it.'
+                '${_leftOut(recap.longPages)}',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -241,6 +249,14 @@ class _YearRecapPageState extends State<YearRecapPage> {
     );
   }
 }
+
+/// Why a very long page is missing from the words, or nothing.
+String _leftOut(int pages) => pages == 0
+    ? ''
+    : ' ${_count1(pages, 'page')} with more than '
+          '${_number.format(longPageWords)} words '
+          '${pages == 1 ? 'is' : 'are'} left out: that much is usually '
+          'pasted or made by a program.';
 
 String _count1(int n, String one) =>
     '${_number.format(n)} ${n == 1 ? one : '${one}s'}';

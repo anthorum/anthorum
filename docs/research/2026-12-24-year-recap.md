@@ -14,8 +14,9 @@ What went wrong there and what we did about it:
 - Clipped articles, papers, text read from pictures and recordings, and pages an agent saved are not the person's words and are not counted as such.
 - The picture to share holds numbers only. A name or a page title in it could show something private.
 - Letters typed and the way scrolled cannot be found in old notes. The app counts them from the version that has this page: a sum per year in `usage.json` in the app's own folder, per device, not in the vault and never sent.
+- A page with more than 10,000 words is left out of the words, and the recap says so. One long generated list can otherwise outweigh a month of writing and make its day the fullest of the year.
 
-Limits: words are counted as the page is now, not as it was typed; a pasted text on an own page counts; a screen's real size is unknown, so the way scrolled assumes 160 points to the inch on a phone and 110 on a computer.
+Limits: a page an agent wrote straight into a file, without `agent` in its header, cannot be told from the person's own; a novel kept on one page is left out as too long; words are counted as the page is now, not as it was typed; a pasted text on an own page counts; a screen's real size is unknown, so the way scrolled assumes 160 points to the inch on a phone and 110 on a computer.
 
 Gap closed: nothing in the app looked back at a year.
 

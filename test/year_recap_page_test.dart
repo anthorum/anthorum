@@ -9,18 +9,22 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/year_recap.dart';
 
-YearRecap _recap({Map<DateTime, int> days = const {}, int tasksDone = 0}) =>
-    YearRecap(
-      year: 2026,
-      wordsByDay: days,
-      words: days.values.fold(0, (sum, n) => sum + n),
-      notes: days.length,
-      tasksDone: tasksDone,
-      people: 0,
-      articles: 0,
-      pictures: 0,
-      recordings: 0,
-    );
+YearRecap _recap({
+  Map<DateTime, int> days = const {},
+  int tasksDone = 0,
+  int longPages = 0,
+}) => YearRecap(
+  year: 2026,
+  wordsByDay: days,
+  words: days.values.fold(0, (sum, n) => sum + n),
+  notes: days.length,
+  tasksDone: tasksDone,
+  people: 0,
+  articles: 0,
+  pictures: 0,
+  recordings: 0,
+  longPages: longPages,
+);
 
 void main() {
   Future<void> pump(
@@ -92,7 +96,7 @@ void main() {
     await pump(
       tester,
       (_) async => (
-        recap: _recap(days: {DateTime.utc(2026, 12, 24): 1}),
+        recap: _recap(days: {DateTime.utc(2026, 12, 24): 1}, longPages: 1),
         usage: const UsageCount(),
       ),
     );
@@ -100,6 +104,10 @@ void main() {
     expect(find.text('My start in 2026'), findsOneWidget);
     expect(find.text('Longest run: 1 day in a row'), findsOneWidget);
     expect(find.text('scrolled'), findsNothing);
+    expect(
+      find.textContaining('1 page with more than 10,000 words is left out'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('ticked tasks without a written word still make a recap', (

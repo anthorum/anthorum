@@ -158,6 +158,25 @@ void main() {
     expect(recap.isEmpty, isFalse);
   });
 
+  test('a page too long to be typed in a day is left out and said', () async {
+    final notes = [
+      _note('daily/2026/03/2026-03-01.typ', 'daily', date: '2026-03-01'),
+      _note('notes/20260302-list.typ', 'note'),
+    ];
+    final recap = await countYear(
+      VaultIndex(
+        notesByPath: {for (final note in notes) note.path: note},
+        backlinksByTarget: const {},
+        problems: const [],
+      ),
+      2026,
+      today: today,
+      read: (path) async =>
+          path.startsWith('daily') ? 'one two' : 'word ' * (longPageWords + 1),
+    );
+    expect((recap.words, recap.days.length, recap.longPages), (2, 1, 1));
+  });
+
   test('in January the recap is about the year that ended', () {
     expect(recapYear(DateTime(2026, 12)), 2026);
     expect(recapYear(DateTime(2027, 1, 31)), 2026);
