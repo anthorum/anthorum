@@ -10,6 +10,8 @@ flashcards_empty_dark.json	missing
 flashcards_empty_light.json	missing
 flashcards_question_dark.json	missing
 flashcards_question_light.json	missing
+main_more_sheet_dark.json	stale
+main_more_sheet_light.json	stale
 note_habits_dark.json	missing
 note_habits_light.json	missing
 settings_calendars_dark.json	stale
@@ -36,3 +38,5 @@ whiteboard_ink_dark.json	missing
 whiteboard_ink_light.json	missing
 whiteboard_shapes_dark.json	missing
 whiteboard_shapes_light.json	missing
+year_recap_dark.json	missing
+year_recap_light.json	missing

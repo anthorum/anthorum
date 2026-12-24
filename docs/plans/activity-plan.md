@@ -4408,6 +4408,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.50 DjVu in Books and PDFs (after ID.48; owner 2026-12-24: later): read a DjVu file's text layer as one more book format; look at the same time at writing DjVu for a scanned archive, the picture with its text in a clear layer above (owner's question 2026-12-23)
 - [ ] `idea` ID.51 Comics and manga in Books and PDFs (after ID.48; owner 2026-12-24): read CBZ as it is, one or two pages, right-to-left, zoom, remembers the page. CBZ only, no RAR code; if CBR is ever asked for, look at libarchive
 - [x] `idea` ID.52 `tool/worker.py` does not see that Claude is at its limit when the message reads "hit your 5-hour limit", so it does not go on to Codex by itself; its `LIMIT` pattern needs that wording (found 2026-12-24 while building WB, faster development) (done with PR 481)
+- [x] `G7` ID.53 Your year: a recap in numbers from the person's own notes, counted on the device only when it is opened, with one picture to share (numbers only); letters typed and the way scrolled are counted on the device from now on. done-when: core tests count a made-up year with both helper names; a widget test shares the picture only on a tap; the count is checked on the owner's vault on their Mac. files: `packages/anthorum_core/lib/src/year_recap.dart`, `lib/widgets/year_recap_page.dart`, `lib/usage_counter.dart` (owner 2026-12-24, for the New Year release)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

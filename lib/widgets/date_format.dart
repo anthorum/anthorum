@@ -21,6 +21,10 @@ const _monthNames = [
   'December',
 ];
 
+/// "July", or "Jul" when [short]; January is 1.
+String monthName(int month, {bool short = false}) =>
+    short ? _monthNames[month - 1].substring(0, 3) : _monthNames[month - 1];
+
 /// "Mon, July 6"; the year is appended only when it is not the current year.
 // ponytail: English-only names, add intl if localization is ever needed.
 String humanDate(DateTime day, {DateTime? now}) {

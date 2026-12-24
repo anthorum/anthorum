@@ -2,7 +2,7 @@
  "name": "More sheet · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Vaults, Settings)",
+ "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Your year, Vaults, Settings)",
  "slot": 10,
  "top": [
   {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "offline_pin", "edit", "more_vert"]}
@@ -86,6 +86,7 @@
        {"t": "tile", "lead": "hourglass_top", "title": "Processing", "minH": 48},
        {"t": "tile", "lead": "newspaper", "title": "News desk", "minH": 48},
        {"t": "tile", "lead": "cell_tower", "title": "Channels", "minH": 48},
+       {"t": "tile", "lead": "auto_awesome", "title": "Your year", "minH": 48},
        {"t": "divider"},
        {"t": "tile", "lead": "folder", "title": "Vaults", "minH": 48},
        {"t": "tile", "lead": "settings", "title": "Settings", "minH": 48}

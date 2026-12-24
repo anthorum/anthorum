@@ -423,7 +423,7 @@ Three places for actions, so each has one home:
 
 | Action | Where | Frame |
 |---|---|---|
-| Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
+| Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, Your year, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
 | Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Share as PDF and the rest, Delete page… last | `note_page_menu` |
 | Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
 

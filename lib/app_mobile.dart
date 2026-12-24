@@ -23,6 +23,8 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/anthorum_core.dart'
     show
         appSatisfies,
+        countYear,
+        recapYear,
         RegistryEntry,
         EnrichArticleTag,
         HealRecord,
@@ -307,6 +309,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         moduleProgress,
         rescheduleModule;
 
+import 'usage_counter.dart';
+import 'widgets/year_recap_page.dart';
 import 'widgets/audio_inline_card.dart';
 import 'widgets/audio_note_screen.dart';
 import 'widgets/audio_shelf.dart';
@@ -586,6 +590,11 @@ class _AnthorumAppState extends State<AnthorumApp> {
       theme: anthorumTheme(Brightness.light),
       darkTheme: anthorumTheme(Brightness.dark),
       themeMode: _themeMode,
+      builder: (context, child) =>
+          NotificationListener<ScrollUpdateNotification>(
+            onNotification: UsageCounter.instance.scrolled,
+            child: child!,
+          ),
       home: HomeScreen(
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
@@ -2028,6 +2037,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _queueAutosave() {
     if (workspace.noteIsExtension) return;
     _refreshNoteAssets(_currentSource());
+    UsageCounter.instance.typed(
+      workspace.source.length,
+      sourceController.text.length,
+    );
     workspace.edit(_currentSource());
     _controllerRevision = workspace.editRevision;
   }
@@ -2832,6 +2845,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
+      unawaited(UsageCounter.instance.flush());
       _semantic?.pause();
       _batteryMode?.pause();
       unawaited(workspace.flushSearch());
@@ -3559,6 +3573,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   AppIcons.flashcards,
                   'Flashcards',
                 ),
+              if (vault != null)
+                tile(
+                  _ShellAction.yearRecap,
+                  Icons.auto_awesome_outlined,
+                  'Your year',
+                ),
               // Problems live in Settings > Maintenance (persona audit F-020:
               // one place, fewer More entries).
               const Divider(height: kSpace16),
@@ -3780,6 +3800,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
         );
+      case _ShellAction.yearRecap:
+        await _openYearRecap();
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -3824,6 +3846,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.review:
         await _showEnrichIncoming();
     }
+  }
+
+  Future<void> _openYearRecap() async {
+    final storage = vault?.storage;
+    if (storage == null) return;
+    final now = DateTime.now();
+    final year = recapYear(now);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => YearRecapPage(
+          year: year,
+          count: (onProgress) async {
+            // Opened before the first scan is through: wait for the index.
+            // Without connected vaults: those are not this person's writing.
+            if (workspace.index == null) await workspace.refreshIndex();
+            final pages = workspace.index;
+            if (pages == null) throw StateError('The notes are not read yet');
+            return (
+              recap: await countYear(
+                pages,
+                year,
+                today: now,
+                read: (path) async {
+                  try {
+                    return await storage.readText(path);
+                  } catch (_) {
+                    return null;
+                  }
+                },
+                onProgress: onProgress,
+              ),
+              usage: await UsageCounter.instance.of(year),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Widget _screenshotView(NoteRef screenshot, {VoidCallback? onBack}) {
@@ -4569,6 +4628,7 @@ bool canDeletePage(String path) =>
     !path.startsWith('screenshots/');
 
 enum _ShellAction {
+  yearRecap,
   familyTree,
   flashcards,
   digitisation,

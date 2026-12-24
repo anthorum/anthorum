@@ -247,6 +247,12 @@ final List<Feature> features = [
     noMcp: 'it reads folders outside the vault; agents run the command',
   ),
   _feature(
+    'year recap',
+    files: ['year_recap.dart'],
+    cli: 'recap',
+    noMcp: 'private: the numbers are for the person, not for an agent',
+  ),
+  _feature(
     'tests reached by a change',
     files: ['test_reach.dart'],
     cli: 'explore',

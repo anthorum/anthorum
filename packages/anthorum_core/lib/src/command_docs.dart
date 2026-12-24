@@ -262,6 +262,15 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ],
     ),
     CliCommand(
+      'recap',
+      ['anthorum recap <vault> [--year YYYY]'],
+      [
+        'Prints your year in numbers as JSON: words, days, longest streak, '
+            'tasks done and so on. It is counted on this computer from the '
+            'saved index and the pages; nothing is written or sent.',
+      ],
+    ),
+    CliCommand(
       'session-log',
       [
         'anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]',

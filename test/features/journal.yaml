@@ -155,6 +155,11 @@ flows:
     why: "finding a task, event or note across today and earlier days should be reachable from here"
     expect: "Search"
     on: [main_journal_wide, main_journal, today_a_sheet, today_c_agenda]
+  - id: JRN-YEAR
+    verb: view
+    why: "at New Year I want to see what my year of writing came to, and show it without showing a note"
+    expect: "Your 2026"
+    on: [year_recap]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   JRN-AGENDA: missing

@@ -909,7 +909,7 @@ void main() {
       ];
       // Review and Processing come with AI helpers; Problems is in
       // Settings > Maintenance (persona audit F-020).
-      expect(tiles(), ['Graph', 'Vaults', 'Settings']);
+      expect(tiles(), ['Graph', 'Your year', 'Vaults', 'Settings']);
       final divider = find.descendant(
         of: find.byType(AppSheet),
         matching: find.byType(Divider),
@@ -972,6 +972,7 @@ void main() {
         'Channels',
         'Family tree',
         'Flashcards',
+        'Your year',
         'Vaults',
         'Settings',
       ]);
