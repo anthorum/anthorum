@@ -253,7 +253,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.41",
   text: "Flashcards",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -409,7 +409,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "21"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "20"),
 )
 
 #tylog.task(
