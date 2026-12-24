@@ -109,6 +109,10 @@ Share as setup does the same. Plan and the family route
 (processing on the owner's machine over the share link):
 `docs/plans/2026-12-15-ai-setup-packs.md`.
 
+Before an install the app shows what the pack brings, with the servers of an AI
+setup by name. It asks for a start day only when a note counts from one
+(`{{due:N}}`, [modules/PACK-SPEC.md](modules/PACK-SPEC.md)).
+
 ## Install record
 
 The app stores one record at `_system/modules/<id>.json`. `files` maps each

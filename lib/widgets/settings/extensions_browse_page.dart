@@ -47,7 +47,8 @@ IconData _iconOf(RegistryEntry entry) =>
     extensionIcons[entry.id] ?? Icons.extension_outlined;
 
 /// The built-in extensions the app ships with, then the same with the market's
-/// packs and vaults added (RC.25). A failed fetch keeps the shipped list.
+/// packs and vaults added (RC.25). A failed fetch (offline, rate-limited) ends
+/// the stream with an error after the shipped list, and the page says so.
 Stream<List<RegistryEntry>> loadExtensionRegistry(
   WorkspaceController? workspace,
 ) async* {
@@ -67,20 +68,16 @@ Stream<List<RegistryEntry>> loadExtensionRegistry(
   ];
   yield shipped;
   if (workspace == null) return;
-  try {
-    final client = await workspace.githubClient();
-    final file = await client.getContent(
-      extensionMarketRepo,
-      extensionMarketPath,
-      'main',
-    );
-    yield mergeRegistries(
-      shipped,
-      parseExtensionRegistry(utf8.decode(file.bytes)),
-    );
-  } catch (_) {
-    // Offline or rate-limited: the shipped copy stays.
-  }
+  final client = await workspace.githubClient();
+  final file = await client.getContent(
+    extensionMarketRepo,
+    extensionMarketPath,
+    'main',
+  );
+  yield mergeRegistries(
+    shipped,
+    parseExtensionRegistry(utf8.decode(file.bytes)),
+  );
 }
 
 /// Categories in the order they are listed: where to start, then what anyone
@@ -121,15 +118,23 @@ class _ExtensionsBrowsePageState extends State<ExtensionsBrowsePage> {
   List<RegistryEntry> _entries = const [];
   Set<String> _packs = const {};
   String _query = '';
+
+  /// The market's own list did not come: only what ships with the app shows.
+  bool _marketMissing = false;
   StreamSubscription<List<RegistryEntry>>? _subscription;
 
   @override
   void initState() {
     super.initState();
     _subscription = (widget.registry ?? loadExtensionRegistry(widget.workspace))
-        .listen((entries) {
-          if (mounted) setState(() => _entries = entries);
-        });
+        .listen(
+          (entries) {
+            if (mounted) setState(() => _entries = entries);
+          },
+          onError: (Object _) {
+            if (mounted) setState(() => _marketMissing = true);
+          },
+        );
     unawaited(_loadPacks());
   }
 
@@ -171,6 +176,14 @@ class _ExtensionsBrowsePageState extends State<ExtensionsBrowsePage> {
                 onChanged: (value) => setState(() => _query = value),
               ),
             ),
+            if (_marketMissing)
+              const AppTile(
+                icon: AppIcons.warning,
+                title: 'The market can\'t be reached',
+                subtitle: 'Check the connection and open this page again.',
+              ),
+            if (shown.isEmpty && _query.trim().isNotEmpty)
+              const AppTile(icon: Icons.search_off, title: 'No matches'),
             for (final (index, category) in categories.indexed)
               AppSection(
                 title: category,

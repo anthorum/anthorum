@@ -29,7 +29,7 @@ class HabitChart extends StatelessWidget {
     DateTime local(DateTime d) => DateTime(d.year, d.month, d.day);
     final picked = await showDatePicker(
       context: context,
-      helpText: 'Tick or untick a day: ${habit.text}',
+      helpText: 'Tick or untick a day',
       initialDate: local(day),
       firstDate: local(habitYearStart(day)),
       lastDate: local(day),

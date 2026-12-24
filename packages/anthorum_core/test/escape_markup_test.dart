@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_core/values.dart';
+import 'package:anthorum_core/src/values.dart';
 
 void main() {
   // A backtick opened raw text and `<x>` became a label, so a title or label
@@ -11,6 +11,10 @@ void main() {
 
   test('escaped text reads back unchanged', () {
     expect(unescapeMarkup(escapeMarkup(text)), text);
+    // A chapter's name on the page of its book: `1\. Moss` was shown.
+    for (final title in ['1. Moss', '- a', '= b', '/ c', 'http://d ~ e']) {
+      expect(unescapeMarkup(escapeProse(title)), title);
+    }
   });
 
   test('escaped text compiles as a heading', () async {
