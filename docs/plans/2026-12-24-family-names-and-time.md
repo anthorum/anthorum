@@ -22,6 +22,12 @@ Code, in `family_notes.dart`:
 
 `family_pack.dart`: the fields `names` (text, many) and `sex` (choice or text, as the ontology allows). A vault that still has the previous pack unchanged gets the new one, as `isFamilyPackV1` does now. A shared tree already removes unknown fields of living people (`_limitedKeep`): add a test that `names` and `sex` go too.
 
+Three cases from the owner (24 Dec), covered by tests with made-up people:
+
+- **Half-brother** (same mother, another father): each child lists its own two parents, the mother lists both `partners`. She stands between them. "How are we related?" says half-brother, step-brother or adoptive brother (`familySibling`); with a parent missing it says nothing.
+- **Maiden name**: `"Nora Lind, born"`. The Surname chips count and match earlier surnames too.
+- **One surname, two Latin spellings** (transliteration rules changed): `"Dina Beliak, spelled 2014"`, kind `spelling`. Not a name change, so no line on the card and no new part of a life line (`familyNameInUse`). `familySurnameKey` compares Cyrillic and all common Latin spellings as one.
+
 ## FV.9 cards
 
 - A card: the sex shape (square, circle, diamond when not given; nothing at all when no one in the tree has `sex`), the title, the birth line, then `* 1931  † 2009`. The first line of the note, shown today, gives way when there is a birth line or dates. The card's size stays; large text sizes must not overflow.

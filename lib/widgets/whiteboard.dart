@@ -790,6 +790,7 @@ class _WhiteboardState extends State<Whiteboard> {
           from: from,
           path: path,
           titleOf: familyTitle,
+          data: data,
         );
       }
     }
@@ -815,6 +816,7 @@ class _WhiteboardState extends State<Whiteboard> {
         from: familyView.pathFrom ?? home,
         path: familyView.path,
         titleOf: familyTitle,
+        data: family,
       ),
       onTable: showFamilyTable,
       onClearTable: clearFamilyTable,

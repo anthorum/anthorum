@@ -28,7 +28,13 @@ typedef FamilyTreeData = ({
   Map<String, String> adopted,
 });
 
-enum FamilyNameKind { birth, married, adopted, changed, aka }
+/// Why a person has a name. [spelling] is the same name in other letters or
+/// by other transliteration rules (`"Diana Belyak, spelled 2005"`), as papers
+/// write it: not another name, so no line or bar changes for it.
+enum FamilyNameKind { birth, married, adopted, changed, spelling, aka }
+
+/// Whether [kind] is a name the person went by, one after another.
+bool familyNameInUse(FamilyNameKind kind) => kind != FamilyNameKind.spelling && kind != FamilyNameKind.aka;
 
 typedef FamilyName = ({String name, FamilyNameKind kind, String? from});
 
@@ -44,6 +50,7 @@ FamilyNameKind? _nameKind(String words) {
   final w = words.toLowerCase();
   if (RegExp(r'\balso known as\b|\baka\b').hasMatch(w)) return FamilyNameKind.aka;
   if (RegExp(r'\b(born|birth|nee)\b|\bnée(\s|$)').hasMatch(w)) return FamilyNameKind.birth;
+  if (RegExp(r'\bspel(led|t|ling)\b').hasMatch(w)) return FamilyNameKind.spelling;
   if (w.contains('married')) return FamilyNameKind.married;
   if (w.contains('adopted')) return FamilyNameKind.adopted;
   if (w.contains('changed')) return FamilyNameKind.changed;
@@ -73,7 +80,8 @@ FamilyName? _familyName(Object? item) {
   return (name: name, kind: kind ?? (from == null ? FamilyNameKind.aka : FamilyNameKind.changed), from: from);
 }
 
-/// The names in `names`, in time order: birth first, `aka` last, and names
+/// The names in `names`, in time order: birth first, then spellings and `aka`
+/// last, and names
 /// without a date stay where they were written.
 List<FamilyName> familyNames(Object? raw) {
   final all = [for (final item in raw is List ? raw : [?raw]) ?_familyName(item)];
@@ -81,7 +89,7 @@ List<FamilyName> familyNames(Object? raw) {
     for (final n in all)
       if (test(n.kind)) n,
   ];
-  final used = of((k) => k != FamilyNameKind.birth && k != FamilyNameKind.aka);
+  final used = of((k) => k != FamilyNameKind.birth && familyNameInUse(k));
   // Sort the dated names among their own places; the index keeps ties stable.
   final dated = [
     for (var i = 0; i < used.length; i++)
@@ -91,13 +99,15 @@ List<FamilyName> familyNames(Object? raw) {
   return [
     ...of((k) => k == FamilyNameKind.birth),
     for (final n in used) n.from == null ? n : dated[next++].$2,
+    ...of((k) => k == FamilyNameKind.spelling),
     ...of((k) => k == FamilyNameKind.aka),
   ];
 }
 
 /// The line under a card's title: `born Lind, then Moss`, with the whole name
 /// where more than the surname (the last word) differs from [title]. Empty
-/// without a birth name, or when it is the title. `aka` names are left out.
+/// without a birth name, or when it is the title. Spellings and `aka` names
+/// are left out.
 String familyBirthLine(String title, List<FamilyName> names) {
   List<String> words(String s) => s.trim().split(RegExp(r'\s+'));
   String given(String s) {
@@ -111,7 +121,7 @@ String familyBirthLine(String title, List<FamilyName> names) {
   final seen = {foldPageName(short(title)), foldPageName(short(birth.name))};
   final then = [
     for (final n in names)
-      if (n.kind != FamilyNameKind.birth && n.kind != FamilyNameKind.aka && foldPageName(n.name) != foldPageName(title))
+      if (n.kind != FamilyNameKind.birth && familyNameInUse(n.kind) && foldPageName(n.name) != foldPageName(title))
         if (seen.add(foldPageName(short(n.name)))) short(n.name),
   ];
   return ['born ${short(birth.name)}', for (final n in then) 'then $n'].join(', ');

@@ -209,6 +209,42 @@ List<FamilyStep> familyPath(FamilyTreeData data, String from, String to) {
   return steps.reversed.toList();
 }
 
+/// How [a] and [b] are brother or sister to each other.
+enum FamilySibling { full, half, adoptive, step }
+
+/// Whether [a] and [b] share parents, from what is written: both birth
+/// parents (full), one of two known ones (half), a parent by adoption, or no
+/// one while a parent of [a] and a parent of [b] are partners (step). Null for
+/// anything else, and when a missing parent leaves full or half open.
+FamilySibling? familySibling(FamilyTreeData data, String a, String b) {
+  if (a == b) return null;
+  Set<String> birth(String id) => {...?data.people.where((p) => p.id == id).firstOrNull?.parents};
+  Set<String> adoptive(String id) => {...?data.extras.adoptiveParents[id]};
+  final pa = birth(a), pb = birth(b);
+  final shared = pa.intersection(pb);
+  if (shared.length >= 2) return FamilySibling.full;
+  if (shared.length == 1) return pa.length >= 2 && pb.length >= 2 ? FamilySibling.half : null;
+  final allA = {...pa, ...adoptive(a)}, allB = {...pb, ...adoptive(b)};
+  if (allA.intersection(allB).isNotEmpty) return FamilySibling.adoptive;
+  final partners = _partnersOf(data, _parentsOf(data));
+  return allA.any((p) => partners[p]?.any(allB.contains) ?? false) ? FamilySibling.step : null;
+}
+
+/// `Half-brother`, `Step-sister`, or `Half-sibling` without a known [sex].
+String familySiblingName(FamilySibling kind, FamilySex? sex) {
+  final word = switch (sex) {
+    FamilySex.male => 'brother',
+    FamilySex.female => 'sister',
+    _ => 'sibling',
+  };
+  return switch (kind) {
+    FamilySibling.full => '${word[0].toUpperCase()}${word.substring(1)}',
+    FamilySibling.half => 'Half-$word',
+    FamilySibling.adoptive => 'Adoptive $word',
+    FamilySibling.step => 'Step-$word',
+  };
+}
+
 /// The sides of [focus]'s family, one per known parent (birth parents first,
 /// then adoptive): that parent, their ancestors, everyone descended from
 /// those ancestors, and the partners of all of them. Keyed by the parent's
@@ -234,17 +270,35 @@ Map<String, Set<String>> familySides(FamilyTreeData data, String focus) {
   };
 }
 
-/// A surname reduced to its shared stem, so male and female forms meet:
-/// `Ivanova` and `Ivanov`, `Dainovskaya` and `Dainovskiy` (and the same in
-/// Cyrillic; folding turns й into и). Case and accents are ignored.
+const _latin = {
+  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'к': 'k', //
+  'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', //
+  'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ъ': '', 'ы': 'i', 'ь': '', 'э': 'e', //
+  'ю': 'iu', 'я': 'ia', 'і': 'i', 'є': 'ie', 'ґ': 'g',
+};
+
+/// A surname reduced to its shared stem, for comparing only:
+/// - one name in Cyrillic and in Latin letters, by any of the usual rules
+///   (passports wrote я as `ya` and later as `ia`): `Беляк`, `Belyak`,
+///   `Beliak`;
+/// - male and female forms: `Ivanova` and `Ivanov`, `Dainovskaya` and
+///   `Dainovskiy`.
+///
+/// Case and accents are ignored.
 String familySurnameKey(String word) {
-  final w = foldPageName(word.replaceAll(RegExp(r'[()\[\],.]'), '')).trim();
-  for (final end in const ['skaya', 'skiy', 'skii', 'sky', 'ская', 'скии', 'цкая', 'цкии']) {
-    if (w.length > end.length + 2 && w.endsWith(end)) {
-      return w.substring(0, w.length - end.length) + end.substring(0, 2);
-    }
+  final folded = foldPageName(word.replaceAll(RegExp(r"[()\[\],.'’ʹ]"), '')).trim();
+  // A soft sign before a vowel is heard, and mostly written, as an i.
+  final heard = folded.replaceAll(RegExp('ь(?=[аеиоуэюя])'), 'и');
+  final w = [for (final c in heard.split('')) _latin[c] ?? c].join()
+      .replaceAll(RegExp('[yj]'), 'i')
+      .replaceAll('w', 'v')
+      .replaceAll('tz', 'ts')
+      .replaceAll('x', 'ks')
+      .replaceAll(RegExp('i{2,}'), 'i');
+  for (final end in const ['skaia', 'ski']) {
+    if (w.length > end.length + 2 && w.endsWith(end)) return '${w.substring(0, w.length - end.length)}sk';
   }
-  for (final end in const ['ова', 'ева', 'ина', 'ына', 'ova', 'eva', 'ina', 'yna']) {
+  for (final end in const ['ova', 'eva', 'ina']) {
     if (w.length > end.length + 2 && w.endsWith(end)) return w.substring(0, w.length - 1);
   }
   return w;
@@ -303,6 +357,12 @@ Map<String, String> familySurnameWords(FamilyTreeData data) {
     for (final w in e.value) {
       people.putIfAbsent(familySurnameKey(w), () => {}).add(e.key);
     }
+    // A daughter's birth name tells which word is her parents' surname.
+    for (final name in data.names[e.key] ?? const <FamilyName>[]) {
+      for (final w in _nameWords(name.name)) {
+        people.putIfAbsent(familySurnameKey(w), () => {}).add(e.key);
+      }
+    }
   }
   final relatives = <String, Set<String>>{};
   for (final p in data.people) {
@@ -350,16 +410,29 @@ Map<String, String> familySurnameWords(FamilyTreeData data) {
   return out;
 }
 
-/// Surname chips for a tree: each person's surname ([familySurnameWords]),
-/// by [familySurnameKey], with how many people share it. Only surnames of
+/// Surname chips for a tree: each person's surname ([familySurnameWords]) and
+/// the ones they had before ([FamilyTreeData.names]), by [familySurnameKey],
+/// with how many people share it. Only surnames of
 /// two or more people; most common first, then by name. The label is the
 /// form that occurs most often.
 List<({String key, String label, int count})> familySurnames(FamilyTreeData data) {
   final forms = <String, Map<String, int>>{};
-  for (final word in familySurnameWords(data).values) {
-    final key = familySurnameKey(word);
-    final m = forms.putIfAbsent(key, () => {});
-    m[word] = (m[word] ?? 0) + 1;
+  final now = familySurnameWords(data);
+  final keys = {for (final word in now.values) familySurnameKey(word)};
+  for (final p in data.people) {
+    // One form for each surname of a person: the one in the title first.
+    final own = <String, String>{if (now[p.id] case final word?) familySurnameKey(word): word};
+    for (final name in data.names[p.id] ?? const <FamilyName>[]) {
+      final words = _nameWords(name.name);
+      if (words.length < 2) continue;
+      // Written first or last: the word that is a surname in this tree.
+      final word = words.where((w) => keys.contains(familySurnameKey(w))).firstOrNull;
+      if (word != null) own.putIfAbsent(familySurnameKey(word), () => word);
+    }
+    for (final e in own.entries) {
+      final m = forms.putIfAbsent(e.key, () => {});
+      m[e.value] = (m[e.value] ?? 0) + 1;
+    }
   }
   final out = [
     for (final e in forms.entries)

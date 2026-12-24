@@ -481,12 +481,35 @@ String familyRelationLabel(String relation) => switch (relation) {
   _ => relation,
 };
 
+/// `Half-brother of …` where step [i] comes down again to a brother or sister
+/// of someone earlier on the path (through a parent, or a parent's partner).
+String? _siblingOnPath(
+  FamilyTreeData? data,
+  String from,
+  List<FamilyStep> path,
+  int i,
+  String Function(String id) titleOf,
+) {
+  if (data == null || path[i].relation != 'child') return null;
+  for (final back in const [2, 3]) {
+    if (i - back < -1) continue;
+    final other = i - back < 0 ? from : path[i - back].id;
+    final kind = familySibling(data, other, path[i].id);
+    if (kind == null) continue;
+    // The steps through both parents say it already.
+    if (kind == FamilySibling.full) return null;
+    return '${familySiblingName(kind, data.sexes[path[i].id])} of ${titleOf(other)}';
+  }
+  return null;
+}
+
 /// "How are we related?": each step from [from] to the last person.
 Future<void> showFamilyPath(
   BuildContext context, {
   required String from,
   required List<FamilyStep> path,
   required String Function(String id) titleOf,
+  FamilyTreeData? data,
 }) => showAppSheet<void>(
   context,
   builder: (context) => AppSheet(
@@ -508,7 +531,10 @@ Future<void> showFamilyPath(
           leading: const Icon(Icons.subdirectory_arrow_right),
           title: Text(titleOf(step.id)),
           subtitle: Text(
-            '${familyRelationLabel(step.relation)} of ${titleOf(i == 0 ? from : path[i - 1].id)}',
+            [
+              '${familyRelationLabel(step.relation)} of ${titleOf(i == 0 ? from : path[i - 1].id)}',
+              ?_siblingOnPath(data, from, path, i, titleOf),
+            ].join('\n'),
           ),
         ),
     ],

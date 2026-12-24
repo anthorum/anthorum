@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/family_tree_view.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -532,4 +533,42 @@ void main() {
       },
     );
   }
+
+  testWidgets('a half-brother of a parent is named on the path', (t) async {
+    NoteRef person(String id, Map<String, Object?> properties) => NoteRef(
+      id: id,
+      path: 'people/$id.typ',
+      title: id,
+      kind: 'person',
+      outgoingLinks: const [],
+      properties: properties,
+    );
+    final data = familyOf('Kid', [
+      person('Kid', {'parents': '[[Dad]]'}),
+      person('Dad', {'parents': '[[Gran]], [[Second]]'}),
+      person('Gran', {}),
+      person('First', {}),
+      person('Second', {}),
+      person('Uncle', {'parents': '[[Gran]], [[First]]', 'sex': 'male'}),
+    ]);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showFamilyPath(
+              context,
+              from: 'Kid',
+              path: familyPath(data, 'Kid', 'Uncle'),
+              titleOf: (id) => id,
+              data: data,
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+    expect(find.text('Child of Gran\nHalf-brother of Dad'), findsOneWidget);
+  });
 }
