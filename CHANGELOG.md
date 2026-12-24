@@ -26,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- One note with damaged characters no longer stops the index of the whole vault. The note stays in the list with its readable text, and its file is not changed.
 - A note index that waits to be saved is saved on time. Now and then it waited up to an hour, so the next start read those notes again.
 
 ## 0.49.1+235
