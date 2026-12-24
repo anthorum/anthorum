@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 - Book highlights, a new extension: choose a Kindle's `My Clippings.txt`, a KOReader export or a Readwise file, and every book gets a page with its marked passages and your notes on them. Importing the file again adds only what is new; what you rewrote or deleted stays that way. Off until you switch it on in Settings > Extensions.
 
 ### Fixed

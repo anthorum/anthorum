@@ -50,6 +50,31 @@ void main() {
     },
   );
 
+  test('a job this device takes is finished or given back', () async {
+    final shared = SharedArticle.parse('https://example.org/a')!;
+    await shared.enqueue(storage, device: 'phone-a');
+    expect((await loadArticleJobs(storage)).single.device, 'phone-a');
+
+    await releaseArticleJob(storage, shared.path, reason: 'no text');
+    final given = (await loadArticleJobs(storage)).single;
+    expect((given.status, given.device), ('queued', null));
+    expect(
+      jsonDecode(await storage.readText(shared.path)),
+      containsPair('app_error', 'no text'),
+    );
+
+    await finishArticleJob(storage, shared.path, notePath: 'articles/a.typ');
+    expect(await loadArticleJobs(storage), isEmpty);
+    expect(
+      jsonDecode(await storage.readText(shared.path)),
+      allOf(
+        containsPair('status', 'done'),
+        containsPair('note_path', 'articles/a.typ'),
+        containsPair('url', 'https://example.org/a'),
+      ),
+    );
+  });
+
   test(
     'loads only pending jobs, tolerates incomplete or invalid JSON',
     () async {

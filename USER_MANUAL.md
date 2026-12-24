@@ -53,7 +53,7 @@ Projects and articles are ordinary notes with `kind: "project"` or `kind: "artic
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
+A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Save from the web (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your notes: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
@@ -103,7 +103,7 @@ The four main places are Journal, Library, Search and More: a bar at the bottom 
 | List | Floating button | In the ⋮ menu |
 | --- | --- | --- |
 | Notes | **New** opens a menu: New page (uses the selected kind chip), New person or place, New document (Research enabled) | |
-| Articles (Research enabled) | **Save link** queues a web article | Import Markdown articles |
+| Articles (Research enabled) | **Save link** queues a web article; with Save from the web on, the app saves its text at once | Import Markdown articles |
 | Screenshots | **Import** picks pictures | |
 | Tasks | **New task** adds a task to today’s page | |
 | Calendar | **New event** starts on the selected day | |
@@ -350,6 +350,8 @@ Choose Anthorum under Settings > Apps > Default apps > Digital assistant app, th
 ## Screenshots
 
 Settings > AI > Screenshots (OCR) sets when screenshots are read: only when you ask, right after a screenshot is added, or every day at a set time. The setting syncs, so you can change it on any device; the Mac running the OCR scripts applies it within a minute (a phone shows "Runs on your Mac; changes apply there after sync"). A Mac that runs both the on-the-fly watcher and the daily catch-up shows "On schedule".
+
+**Save from the web.** Switch it on in Settings > Extensions. On the phone, share a page from the browser to Anthorum and choose **Save as article**: the app reads the page and keeps the article as a note, with its pictures and links and without menus and adverts. On a computer the [browser button](browser/README.md) does the same with the page you have open, also on sites you are signed in to. The note is in `articles/` and in Incoming on that day: tap it to open it, hold it for Add to today, Schedule or Dismiss. A page you saved before is not saved twice, and your note of it is not changed. Without a network the link waits under Processing and the app tries again. A page that has no article text (a video, a sign-in page) stays there as a link.
 
 **Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. The Agenda shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
 

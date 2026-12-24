@@ -121,6 +121,8 @@ import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
 import 'widgets/ai_setup_share_sheet.dart';
 import 'article_jobs.dart';
+import 'web_article.dart';
+import 'web_clip_server.dart';
 import 'bibliography.dart';
 import 'thesis/paper_pages.dart';
 import 'thesis/project_bibliography.dart';
@@ -418,6 +420,7 @@ part 'app_mobile/shares_flow.dart';
 part 'app_mobile/group_flow.dart';
 part 'app_mobile/review_flow.dart';
 part 'app_mobile/due_offer_flow.dart';
+part 'app_mobile/web_save_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
@@ -1215,6 +1218,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _loggingArticles = false;
   (Vault?, String, int)? _articlesLoggedAt;
   List<ArticleJob> _articleJobs = const [];
+
+  /// Save from the web: the browser button's server, and when each queued
+  /// page was last tried.
+  Future<WebClipServer?>? _webClipServer;
+  final _pageTries = <String, DateTime>{};
+  bool _savingPages = false;
   final _processingJobs = ProcessingJobs();
   int _articleJobsGeneration = 0;
   (Vault?, bool, int)? _jobsRevision;
@@ -1235,6 +1244,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final previousJobs = _articleJobs;
         setState(() => _articleJobs = jobs);
         unawaited(_relinkFinishedArticles(currentVault, previousJobs, jobs));
+        unawaited(_saveQueuedPages(currentVault, jobs));
       }
     } catch (error) {
       if (mounted) showSnack(context, 'Could not read article jobs: $error');
@@ -1382,9 +1392,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         if (!mounted || !identical(vault, targetVault)) continue;
         if (choice == 'article' && article != null) {
-          await article.enqueue(targetVault.storage);
+          await article.enqueue(targetVault.storage, device: _webSaver);
           _processingJobWritten(targetVault, article.path);
-          if (mounted) _showProcessingQueued();
+          if (mounted) _showPageQueued();
         } else if (choice == 'audio' && path != null) {
           await _saveSharedAudio(
             File(path),
@@ -1590,6 +1600,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ..onLiveChange = _showLiveChange;
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
+    workspace.enabledExtensions.addListener(_updateWebClipServer);
     kindRegistry.addListener(_kindRegistryChanged);
     labResultsNotifier.addListener(_kindRegistryChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -1654,6 +1665,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _plainHistoryRevision.dispose();
     _shareChannel.setMethodCallHandler(null);
     unawaited(_openRequests?.cancel());
+    unawaited(_webClipServer?.then((server) => server?.close()));
+    workspace.enabledExtensions.removeListener(_updateWebClipServer);
     _previewDebounceTimer?.cancel();
     _dueOfferTimer?.cancel();
     _batteryMode

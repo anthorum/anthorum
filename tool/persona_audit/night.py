@@ -93,7 +93,7 @@ def review_explored() -> int:
 
 
 font = None  # the size being tested, set again after a restart
-EXTENSIONS = ["olt", "scan", "news", "family", "research", "highlights", "ai", "dev"]  # extension_settings.dart
+EXTENSIONS = ["olt", "scan", "news", "family", "research", "web", "highlights", "ai", "dev"]  # extension_settings.dart
 
 
 SEED = ROOT / "test/personas/seed"
