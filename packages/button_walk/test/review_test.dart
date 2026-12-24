@@ -283,33 +283,60 @@ void main() {
     String model = 'pretend:one',
   ]) => (((trial['models'] as Map)[model] as Map)['checks'] as Map)[id] as Map;
 
-  test('question counts belong to each trial and a quick trial is not saved', () async {
-    final pages = trialPages();
-    final one = names({'W-PLAIN': 'ad'}, name: 'one');
-    final two = names({'W-ERROR': 'c'}, name: 'two');
-    final result = await runTrial(runs, pages: pages, book: book,
-        reviewers: [one, two], all: true,
-        questionCounts: {'one': 1, 'two': 2}, log: (_) {});
-    expect((result['models'] as Map)['one']['questions'], 1);
-    expect((result['models'] as Map)['two']['questions'], 2);
-    expect(trialText(result), contains('one, 1 questions per request'));
-    final file = File('${runs.path}/trial.json');
-    final before = file.readAsStringSync();
-    await runTrial(runs, pages: pages, book: book, reviewers: [one],
-        pageLimit: 2, log: (_) {});
-    expect(file.readAsStringSync(), before);
-  });
+  test(
+    'question counts belong to each trial and a quick trial is not saved',
+    () async {
+      final pages = trialPages();
+      final one = names({'W-PLAIN': 'ad'}, name: 'one');
+      final two = names({'W-ERROR': 'c'}, name: 'two');
+      final result = await runTrial(
+        runs,
+        pages: pages,
+        book: book,
+        reviewers: [one, two],
+        all: true,
+        questionCounts: {'one': 1, 'two': 2},
+        log: (_) {},
+      );
+      expect((result['models'] as Map)['one']['questions'], 1);
+      expect((result['models'] as Map)['two']['questions'], 2);
+      expect(trialText(result), contains('one, 1 questions per request'));
+      final file = File('${runs.path}/trial.json');
+      final before = file.readAsStringSync();
+      await runTrial(
+        runs,
+        pages: pages,
+        book: book,
+        reviewers: [one],
+        pageLimit: 2,
+        log: (_) {},
+      );
+      expect(file.readAsStringSync(), before);
+    },
+  );
 
   test('a different requested count excludes a tried model', () async {
     final out = run('day', [shot('s')]);
-    File('${runs.path}/trial.json').writeAsStringSync(jsonEncode({
-      'models': {'pretend:one': {'questions': 1, 'checks': {
-        'W-PLAIN': {'trusted': true}
-      }}}
-    }));
+    File('${runs.path}/trial.json').writeAsStringSync(
+      jsonEncode({
+        'models': {
+          'pretend:one': {
+            'questions': 1,
+            'checks': {
+              'W-PLAIN': {'trusted': true},
+            },
+          },
+        },
+      }),
+    );
     final reviewer = Pretend((_) => '[]');
-    final report = (await reviewRun(out, book: book, reviewers: [reviewer],
-        questionCounts: {'pretend:one': 2}, log: (_) {}))!;
+    final report = (await reviewRun(
+      out,
+      book: book,
+      reviewers: [reviewer],
+      questionCounts: {'pretend:one': 2},
+      log: (_) {},
+    ))!;
     expect(reviewer.asks, 0);
     expect(rolesText(report), contains('trial used 1'));
   });

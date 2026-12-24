@@ -280,7 +280,10 @@ List<Reviewer> _reviewers(Map<String, List<String>> options) {
   }
 }
 
-Map<String, int>? _questions(Map<String, List<String>> options, List<Reviewer> reviewers) {
+Map<String, int>? _questions(
+  Map<String, List<String>> options,
+  List<Reviewer> reviewers,
+) {
   final value = options['--questions']?.last;
   if (value == null) return null;
   final numbers = value.split(',').map(int.tryParse).toList();
@@ -288,8 +291,10 @@ Map<String, int>? _questions(Map<String, List<String>> options, List<Reviewer> r
       numbers.any((n) => n == null || n < 1)) {
     _stop('--questions $value');
   }
-  return {for (var i = 0; i < reviewers.length; i++)
-    reviewers[i].name: numbers[numbers.length == 1 ? 0 : i]!};
+  return {
+    for (var i = 0; i < reviewers.length; i++)
+      reviewers[i].name: numbers[numbers.length == 1 ? 0 : i]!,
+  };
 }
 
 Future<RoleBook> _book(Map<String, Object?> settings) async {

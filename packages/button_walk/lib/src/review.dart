@@ -849,13 +849,19 @@ Future<Map<String, Object?>?> reviewRun(
   final eligible = <String>[];
   for (final r in reviewers) {
     final count = questionCounts?[r.name];
-    if (trial != null && count != null && count != trialQuestions(trial, r.name)) {
-      mismatches.add('${r.name}: $count questions requested; trial used ${trialQuestions(trial, r.name)}');
+    if (trial != null &&
+        count != null &&
+        count != trialQuestions(trial, r.name)) {
+      mismatches.add(
+        '${r.name}: $count questions requested; trial used ${trialQuestions(trial, r.name)}',
+      );
     } else {
       eligible.add(r.name);
     }
   }
-  final routes = eligible.isEmpty ? <String, Set<String>>{} : route(book, eligible, trial);
+  final routes = eligible.isEmpty
+      ? <String, Set<String>>{}
+      : route(book, eligible, trial);
   final answers = Answers(File('${runs.path}/answers.jsonl'));
   final parts = <Part>[];
   for (final reviewer in reviewers) {
@@ -868,7 +874,9 @@ Future<Map<String, Object?>?> reviewRun(
       book: book,
       reviewer: reviewer,
       answers: answers,
-      questions: trial == null ? (questionCounts?[reviewer.name] ?? questions) : trialQuestions(trial, reviewer.name),
+      questions: trial == null
+          ? (questionCounts?[reviewer.name] ?? questions)
+          : trialQuestions(trial, reviewer.name),
       without: without,
       log: log,
     );
@@ -922,15 +930,22 @@ Future<Map<String, Object?>> runTrial(
   out.createSync(recursive: true);
   final file = File('${out.path}/trial.json');
   final models = <String, Object?>{
-    if (pageLimit == null) ...?readTrial(file)?['models'] as Map<String, Object?>?,
+    if (pageLimit == null)
+      ...?readTrial(file)?['models'] as Map<String, Object?>?,
   };
   final trial = <String, Object?>{'models': models};
   final answers = Answers(File('${out.path}/answers.jsonl'));
   final before = <String>[];
   var finished = true;
   for (final reviewer in reviewers) {
-    final count = questionCounts?[reviewer.name] ?? questions;
-    if (models.containsKey(reviewer.name) && trialQuestions(trial, reviewer.name) != count) {
+    // Not given: as it was tried before.
+    final count =
+        questionCounts?[reviewer.name] ??
+        (models.containsKey(reviewer.name)
+            ? trialQuestions(trial, reviewer.name)
+            : questions);
+    if (models.containsKey(reviewer.name) &&
+        trialQuestions(trial, reviewer.name) != count) {
       models.remove(reviewer.name);
     }
     final open = {
@@ -965,10 +980,13 @@ Future<Map<String, Object?>> runTrial(
         ...result['checks']! as Map<String, Object?>,
       },
     };
-    if (pageLimit == null) _writeJson(file, trial);
+    if (pageLimit == null) {
+      _writeJson(file, trial);
+    }
   }
   if (pageLimit == null) _writeJson(file, trial);
-  if (pageLimit == null) File('${out.path}/trial.md').writeAsStringSync(trialText(trial));
+  if (pageLimit == null)
+    File('${out.path}/trial.md').writeAsStringSync(trialText(trial));
   return {...trial, 'finished': finished};
 }
 
