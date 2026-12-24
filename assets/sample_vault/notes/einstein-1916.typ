@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "einstein-1916",
   title: "Die Grundlage der allgemeinen Relativitätstheorie",
   kind: "paper",

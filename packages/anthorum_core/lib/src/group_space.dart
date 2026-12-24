@@ -1,7 +1,7 @@
 /// Group spaces (GW.1): a small vault that several people edit, each member
 /// reaching the others by the transport they have (P2P, an offline file,
 /// Nextcloud, GitHub; owner's choice 2026-12-15). Every transport carries the
-/// same thing: a `.tylogsync` bundle of changes. A change names its file,
+/// same thing: a `.anthorumsync` bundle of changes. A change names its file,
 /// the digest it was made from (`base`) and the digest it makes, and has an
 /// id built from those, so the same change arriving by two routes is applied
 /// once. A change whose base is not the file's current content keeps both:
@@ -21,6 +21,9 @@ import 'package:crypto/crypto.dart';
 
 import 'storage.dart';
 import 'validation.dart' show isSafeVaultPath;
+
+/// Bundles made before 0.49.1 say `tylogsync`.
+const _groupBundleKinds = {'anthorumsync', 'tylogsync'};
 
 const groupSpacePath = '_system/group.json';
 const groupStatePath = '_system/group/state.json';
@@ -189,7 +192,7 @@ class GroupChange {
   }
 }
 
-/// A built `.tylogsync`.
+/// A built `.anthorumsync`.
 class GroupBundle {
   const GroupBundle({required this.zip, required this.changes});
   final Uint8List zip;
@@ -269,7 +272,7 @@ Future<List<GroupChange>> pendingGroupChanges(
   return changes;
 }
 
-/// Builds the `.tylogsync` of [memberId]'s pending edits and takes them as
+/// Builds the `.anthorumsync` of [memberId]'s pending edits and takes them as
 /// agreed (they are on their way). Throws [StateError] when [storage] is
 /// not a group space, [memberId] is not a member, or nothing changed.
 Future<GroupBundle> buildGroupBundle(
@@ -291,7 +294,7 @@ Future<GroupBundle> buildGroupBundle(
   final archive = Archive();
   final manifest = {
     'schema': 1,
-    'kind': 'tylogsync',
+    'kind': 'anthorumsync',
     'space': space.id,
     'from': memberId,
     'builtAt': now.toUtc().toIso8601String(),
@@ -355,7 +358,7 @@ class GroupApplyResult {
   final List<String> kept;
 }
 
-/// Applies a `.tylogsync` to the group space [storage]. Throws
+/// Applies a `.anthorumsync` to the group space [storage]. Throws
 /// [FormatException] for a broken bundle and [StateError] for a bundle of
 /// another space.
 Future<GroupApplyResult> applyGroupBundle(
@@ -369,7 +372,7 @@ Future<GroupApplyResult> applyGroupBundle(
   try {
     archive = ZipDecoder().decodeBytes(bundle);
   } catch (_) {
-    throw const FormatException('Not a .tylogsync file');
+    throw const FormatException('Not a .anthorumsync file');
   }
   final files = {
     for (final f in archive.files)
@@ -384,9 +387,9 @@ Future<GroupApplyResult> applyGroupBundle(
     throw const FormatException('Broken manifest');
   }
   if (manifest is! Map ||
-      manifest['kind'] != 'tylogsync' ||
+      !_groupBundleKinds.contains(manifest['kind']) ||
       manifest['schema'] != 1) {
-    throw const FormatException('Not a .tylogsync file');
+    throw const FormatException('Not a .anthorumsync file');
   }
   if (manifest['space'] != space.id) {
     throw StateError('This file belongs to another group space');
@@ -477,7 +480,7 @@ Future<String> _freeCopyPath(
   }
 }
 
-/// Builds an invite: a `.tylogsync` with every file of the space as a new
+/// Builds an invite: a `.anthorumsync` with every file of the space as a new
 /// file, so a member who has nothing yet starts from the whole space.
 /// Changes nothing in [storage].
 Future<GroupBundle> buildGroupInvite(
@@ -508,7 +511,7 @@ Future<GroupBundle> buildGroupInvite(
   }
   final manifest = {
     'schema': 1,
-    'kind': 'tylogsync',
+    'kind': 'anthorumsync',
     'space': space.id,
     'name': space.name,
     'invite': true,
@@ -526,7 +529,7 @@ Future<GroupBundle> buildGroupInvite(
   );
 }
 
-/// The space a `.tylogsync` belongs to, read from its manifest without
+/// The space a `.anthorumsync` belongs to, read from its manifest without
 /// applying it; null when [bytes] is not one.
 ({String space, String name, String from, bool invite})? peekGroupBundle(
   List<int> bytes,
@@ -536,7 +539,9 @@ Future<GroupBundle> buildGroupInvite(
     final file = archive.findFile('manifest.json');
     if (file == null) return null;
     final manifest = jsonDecode(utf8.decode(file.content as List<int>));
-    if (manifest is! Map || manifest['kind'] != 'tylogsync') return null;
+    if (manifest is! Map || !_groupBundleKinds.contains(manifest['kind'])) {
+      return null;
+    }
     final space = manifest['space'], from = manifest['from'];
     if (space is! String || from is! String) return null;
     final name = manifest['name'];

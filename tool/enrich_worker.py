@@ -23,6 +23,7 @@ from urllib.request import Request, urlopen
 
 import enrich_store
 import fill_worker
+import helper_name
 import transcribe_worker as tw
 
 
@@ -59,6 +60,7 @@ def reviewed_shas(vault):
 
 def content_sha(text):
     """Hash the complete note, matching enrichContentSha (Dart)."""
+    text = helper_name.old_names(text)
     return hashlib.sha256((text.rstrip(" \t\r\n") + "\n").encode("utf-8")).hexdigest()
 
 
@@ -69,15 +71,16 @@ def body_lines(text):
     `- Added:` lines
     (the `== Reading` section has no end marker; user text follows it).
     """
+    text = helper_name.old_names(text)
     lines = text.split("\n")
     kept, in_header, in_translation = [], False, False
     for number, line in enumerate(lines, 1):
         stripped = line.strip()
         if stripped.startswith("="):
             in_translation = stripped.startswith("== Translation")  # audio: same words in another language
-        if in_translation or stripped.startswith(("#import", "#tylog.attachment", "#image(")):
+        if in_translation or stripped.startswith(("#import", "#tylog.attachment", "#anthorum.attachment", "#image(")):
             continue
-        if stripped.startswith("#show: tylog.note.with("):
+        if stripped.startswith(("#show: tylog.note.with(", "#show: anthorum.note.with(")):
             in_header = not stripped.endswith(")")
             continue
         if in_header:
@@ -177,7 +180,7 @@ def select_candidates(lines, entities, recent=(), limit=30):
 
 def _plain(line):
     """A journal line as the user reads it: no list marker, time or markup."""
-    line = re.sub(r"#tylog\.[\w-]+\([^)]*\)(\[([^\]]*)\])?", r"\2", line)
+    line = re.sub(r"#(?:tylog|anthorum)\.[\w-]+\([^)]*\)(\[([^\]]*)\])?", r"\2", line)
     line = re.sub(r"^\s*(?:\\-|[-+*]|\d+\.)\s+", "", line)
     return re.sub(r"^\d{1,2}:\d{2}\s+", "", line).strip()
 
@@ -188,7 +191,7 @@ MIN_MARKER_USES = 5
 MAX_MARKERS = 12
 MARKER_RECENT_DAYS = 365  # a marker not used for a year has gone stale
 _LINE_START_LINK = re.compile(
-    r'^\s*(?:(?:\\-|[-+*]|\d+\.)\s+)?(?:\d{1,2}:\d{2}\s+)?#tylog\.ref-note\("([^"]+)"\)(\[[^\]]*\])?')
+    r'^\s*(?:(?:\\-|[-+*]|\d+\.)\s+)?(?:\d{1,2}:\d{2}\s+)?#(?:tylog|anthorum)\.ref-note\("([^"]+)"\)(\[[^\]]*\])?')
 
 
 def load_markers(vault, task, index):
@@ -532,7 +535,7 @@ def recent_entity_ids(vault, index, day_iso, days=7):
         ids = []
         data = enrich_store.read(vault, relative)
         ids.extend(item.get("entity") for item in data.get("mentions", []) if isinstance(item, dict))
-        ids.extend(match.group(1) for match in re.finditer(r'#tylog\.ref-note\("([^"\\]+)"\)',
+        ids.extend(match.group(1) for match in re.finditer(r'#(?:tylog|anthorum)\.ref-note\("([^"\\]+)"\)',
                                                            note.read_text(encoding="utf-8") if note.exists() else ""))
         for name in ids:
             entity_id = names.get(name)

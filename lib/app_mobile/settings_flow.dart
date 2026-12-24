@@ -403,11 +403,11 @@ extension _SettingsFlow on _HomeScreenState {
                 Wrap(
                   spacing: kSpace8,
                   children: [
-                    for (final entry in const {
+                    for (final entry in {
                       'Heading': '= Heading',
-                      'Note link': '#tylog.ref-note("note-id")[Title]',
-                      'Tag': '#tylog.tag("topic")',
-                      'Date': '#tylog.date-ref("2026-07-05")[5 July]',
+                      'Note link': '#$helperName.ref-note("note-id")[Title]',
+                      'Tag': '#$helperName.tag("topic")',
+                      'Date': '#$helperName.date-ref("2026-07-05")[5 July]',
                       'Task': 'Task',
                     }.entries)
                       ActionChip(
@@ -523,7 +523,7 @@ extension _SettingsFlow on _HomeScreenState {
           final attached = await workspace.mutateNote(
             paperPath,
             (source) =>
-                '${source.trimRight()}\n\n#tylog.attachment(${typstString('/$path')}, kind: "file")[PDF]\n',
+                '${source.trimRight()}\n\n#$helperName.attachment(${typstString('/$path')}, kind: "file")[PDF]\n',
           );
           if (!attached) {
             throw StateError('Could not attach PDF to its paper page');
@@ -579,7 +579,7 @@ extension _SettingsFlow on _HomeScreenState {
           );
           final notePath = await workspace.createPage(title);
           final ref =
-              '#tylog.ref-note(${typstString(selectedPaper.id)})[${escapeMarkup(selectedPaper.title)}, p. ${passage.page}]';
+              '#$helperName.ref-note(${typstString(selectedPaper.id)})[${escapeMarkup(selectedPaper.title)}, p. ${passage.page}]';
           final body = '$ref\n\n#quote[${escapeMarkup(passage.quote)}]';
           await workspace.mutateNote(
             notePath,
@@ -776,7 +776,7 @@ extension _SettingsFlow on _HomeScreenState {
     await _shareFileBytes(
       choice.name,
       bytes,
-      extension: 'tylogpack',
+      extension: 'anthorumpack',
       mimeType: 'application/zip',
     );
   }

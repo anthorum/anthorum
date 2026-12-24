@@ -11,7 +11,7 @@ runs_on: [phone, desktop]
 personas: [student_light, mama]
 checks:
   - {id: B1-START, check: "the first screen says what to do next in one short sentence"}
-  - {id: B1-WORDS, check: "no word needs explaining (vault, index, Typst, sync, entity)"}
+  - {id: B1-WORDS, check: "no word needs explaining (vault, index, Typst, sync, entity)", measured: M-WORD}
   - {id: B1-FIRST, check: "the first note can be written in two taps from launch"}
-  - {id: B1-FIND, check: "what was just written is visible or one tap away"}
+  - {id: B1-FIND, check: "what was just written is visible or one tap away", still: false}
   - {id: B1-QUIT, check: "nothing on the screen would make them give up (empty grey screen, error, wall of options)"}

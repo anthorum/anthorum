@@ -96,7 +96,7 @@ void main() {
       addTearDown(f.close);
       final card = await _oneCard(f, now: now);
       expect(card.record.detector, 'drop-link');
-      expect(card.before, contains('#tylog.ref-note("abc-2")[the post]'));
+      expect(card.before, contains('#anthorum.ref-note("abc-2")[the post]'));
       expect(card.after, contains('the post'));
     },
   );
@@ -163,7 +163,7 @@ void main() {
   test(
     'accepting create-page writes page source but leaves broken link',
     () async {
-      const source = '#tylog.ref-note("Maria Lopes")[Maria]';
+      const source = '#anthorum.ref-note("Maria Lopes")[Maria]';
       final f = await _fixture({'notes/a.typ': source});
       addTearDown(f.close);
       final card = await _oneCard(f, now: now);
@@ -312,7 +312,7 @@ void main() {
       'notes/a.typ',
       await f.storage.readText('notes/a.typ'),
     );
-    f.controller.edit('see #tylog.ref-note("abc-2")[the post] end');
+    f.controller.edit('see #anthorum.ref-note("abc-2")[the post] end');
     expect(await f.controller.acceptHealCard(card, now: now), HealOutcome.done);
     expect(f.controller.source, endsWith('see the post end'));
   });

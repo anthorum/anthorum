@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'helper_name.dart';
 import 'models.dart';
 import 'scanner.dart';
 import 'storage.dart';
@@ -28,6 +29,10 @@ abstract final class AnthorumVaultPaths {
   static const index = '_index/index.json';
   static const searchIndex = '_index/search-index.json.gz';
   static const helper = '_system/tylog.typ';
+
+  /// The same helper under the app's name. Every vault has both, so a note
+  /// compiles whichever name it calls.
+  static const newHelper = '_system/anthorum.typ';
   static const theme = '_system/theme.typ';
   static const export = '_system/export.typ';
   static const bibliography = '_system/bibliography.yml';
@@ -223,6 +228,9 @@ Future<void> initializeVaultStorage(
       AnthorumVaultPaths.settings,
       jsonEncode({'name': 'Anthorum', 'version': 5}),
     );
+    if (!await storage.exists(helperNamePath)) {
+      await storage.writeText(helperNamePath, helperNameSetting(newHelperName));
+    }
   }
 
   if (!await storage.exists(AnthorumVaultPaths.helper)) {
@@ -244,6 +252,17 @@ Future<void> initializeVaultStorage(
       );
     }
   }
+  final renamed = managedFiles[AnthorumVaultPaths.newHelper];
+  if (renamed != null &&
+      (!await storage.exists(AnthorumVaultPaths.newHelper) ||
+          classifyAnthorumHelper(
+                await storage.readText(AnthorumVaultPaths.newHelper),
+                current: utf8.decode(renamed),
+              ) ==
+              AnthorumHelperKind.outdated)) {
+    await storage.writeBytes(AnthorumVaultPaths.newHelper, renamed);
+  }
+  await loadHelperName(storage);
   for (final path in [AnthorumVaultPaths.theme, AnthorumVaultPaths.export]) {
     if (!await storage.exists(path) ||
         (path == AnthorumVaultPaths.theme &&

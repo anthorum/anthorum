@@ -4122,7 +4122,7 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
 - [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
 - [ ] `G5` SR.7 introducer: a paired device shares the devices it knows (step 3)
-- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later
+- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later (built as section DD; Jobs is DV.7)
 - [ ] `G5` SR.9 links across vaults: `@` finds items of a connected archive vault, a read-only link with the saved title (step 5)
 - [ ] `later` SR.10 vault checker: compare note and file counts across devices
 - [ ] `later` SR.11 merge two vaults
@@ -4140,7 +4140,8 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [x] `G8` FS.1 A simple first start: one page with "Start writing" and "I already use Anthorum", no question about vaults, folders or extensions (owner 2026-12-23; replaces the purpose picker CX.6 and the first-start folder sheet AF.6; `lib/widgets/start_page.dart`)
 - [ ] `G8` GP.2 Automatic error reports from testers: the test version asks once on first launch, then collects as much as it can by itself: crashes, errors, freezes, the last screens and buttons, failed syncs, slow starts and screens, app and phone details, and the vault's size as numbers. Never notes, typed text, file names or secrets. A short tester code in Settings tells whose report it is. No Telegram features (owner 2026-12-23, planned for the same day; part of GP.1; the app already keeps a local error log, W62.I4a)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
-- [ ] `G8` RN.1 rename leftovers: sibling repositories and the vault rewrite (the app's repository is MV.3; needs the owner's yes; the vault rewrite only after testing, maybe in 2027, owner 2026-12-24)
+- [ ] `G8` RN.1 Vault notes say `anthorum.` instead of `tylog.`: 0.49.1 reads both, new vaults and files use the new name, `anthorum rename-helper` converts a vault with a backup (owner 2026-12-24: before other people use the app). Done when 0.49.1 is on the Mac and the phone, the owner's vault is converted and both devices show the same notes
+- [ ] `G8` RN.3 Sibling repositories get the new name (`tylog-pack-pt-pt` is MV.1, the app's repository is MV.3)
 - [ ] `G8` RN.2 `@preview/anthorum` on Typst Universe, so the new name can be shared: source `typst/anthorum`, done when typst/packages has merged it (owner 2026-12-24)
 
 ## App files never ask in sync (AC) (2026-12-22)
@@ -4193,6 +4194,8 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [ ] `G11` ID.16 Before something new is built, the picky designer asks the owner one hard question at a time and saves the answers as proposed decisions (split from ID.14; reference: https://www.skills.sh/mattpocock/skills/grill-me)
 - [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
 - [ ] `G11` FAST.36 One test package for Anthorum and FlowGroove: the every-button walk in `packages/button_walk`, then the roles the same way (owner, 2026-12-23); done-when: both apps run it from the package, Anthorum's P30 run works, the roles have a shared part; files: packages/button_walk, integration_test/every_button_test.dart, tool/persona_audit
+- [ ] `G11` FAST.38 The button walk photographs and measures every page (docs/plans/2026-12-24-daily-roles-plan.md, part A); done-when: `button_walk test OUT --shots` leaves shots.jsonl and readable pictures, and the checks find their planted faults; files: packages/button_walk
+- [ ] `G11` FAST.39 Role review of the pictures: only changed pages, all roles at once, reviewer tested with planted faults, one daily command (same plan, part B); done-when: `button_walk daily` runs twice on Anthorum and the second run says what is new in numbers; files: packages/button_walk, button_walk.json, test/personas
 - [x] `G11` FAST.37 The start brief reaches every session on the Mac: the main checkout, where the Claude app reads the hooks, follows main by itself
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
@@ -4240,9 +4243,9 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G6` RC.22 Put the scan reading scripts in a repository
 - [ ] `G7` RC.23 Due dates of a course pack show in the main agenda (owner 2026-12-21: yes)
 - [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
-- [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
+- [x] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
 - [x] `G7` RC.25.1 The app reads the market's list (`anthorum/market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
-- [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
+- [x] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
 - [x] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
 - [x] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
@@ -4322,11 +4325,29 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 
 Owner 2026-12-24: the app and the Portuguese course go to the GitHub organization `anthorum`, where the market is, "so all will be in one place". Plan only until the owner says go: nothing is transferred or renamed before that. Plan: vault note `20261224-move-to-anthorum`. The course goes first, as a rehearsal. Quiet moment for the app: no open pull request, no release in progress.
 
-- [ ] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
-- [ ] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
-- [ ] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
+- [x] `G8` MV.1 Move the course to `anthorum/course-pt-pt`, as a rehearsal (from `berlogabob/tylog-pack-pt-pt`; done when the old address leads to the new one for the page, `git fetch`, the releases API and the download of pack 1.3.2)
+- [x] `G7` MV.2 List the Portuguese course in the market (`kind: pack`, tag `v1.3.2`, with its sha256; the summary says that the explanations are in Russian; its README says Anthorum; after MV.1)
+- [x] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
 - [ ] `G8` MV.4 Same day: new addresses and checks (one pull request: `lib/desktop_updater.dart`, `extension_registry.dart`, `tool/roadmap_sync.py`, `Makefile`, `site/`, README, guides, tests, both `typst.toml`, the market's `tutorial.yml`; Pages source, domain and HTTPS of anthorum.org; the rule "main: test must pass" and auto-merge still on; a signed trial run of `play.yml`; `git remote set-url` on the Mac; the project's repository list; after MV.3)
 - [ ] `G8` MV.5 The first release from the new address reaches an installed 0.48.0 on Mac and phone through the old address (device check; after MV.4)
+- [ ] `later` MV.6 The vault uses the new repository id: repo map, accepted decisions and the project note still say `berlogabob/TypstSeq`, and `tool/explore.sh` maps the new address to it (after MV.5)
+
+## Whiteboard tools (WB) (2026-12-24)
+
+Owner 2026-12-24: research what people ask of a whiteboard, then plan and add a pen, aligning selected blocks, grouping, at least everything the old Logseq whiteboard had, and PureRef's features; work in parallel. Research and what each task answers: `docs/research/2026-12-24-whiteboard-tools.md` (vault note `20261224-whiteboard-tools-plan`). Takes over the ideas ID.33 to ID.35 of the comparison (vault note `20261224-whiteboard-comparison`). Order: WB.1, WB.2 and WB.3 side by side; then WB.4 to WB.9, each in its own file beside `lib/widgets/whiteboard.dart`; WB.10 last.
+
+- [ ] `G8` WB.1 Arrange selected boxes (core): align left, centre, right, top, middle, bottom; distribute across and down; same width, height, size; tidy into rows (pack); stack; front and back. Pure functions on `Board`, nothing drawn. done-when: `dart test` in the core proves each on three boxes of different sizes, and a locked card stays. files: `packages/anthorum_core/lib/src/board_arrange.dart`, `packages/anthorum_core/test/board_arrange_test.dart`
+- [ ] `G8` WB.2 Strokes, groups and locks in the board file (core): `strokes` (id, tool pen or highlighter, colour, width, points x y pressure, dash), `group` and `locked` on a card and a stroke; group and ungroup; erase a whole stroke and cut a part out of one; thin out points. A file from before reads the same and writes the same; an older app keeps what it doesn't know. done-when: core tests prove the round trip, the cut and that a board without strokes writes byte-equal. files: `packages/anthorum_core/lib/src/board.dart`, `packages/anthorum_core/lib/src/board_ink.dart`, `docs/vault-format.md`
+- [ ] `G8` WB.3 Select several and undo: Shift or Ctrl tap and a drag on empty board (desktop), "Select more" after a long press (phone), Select all; move, delete, duplicate, copy and paste the selection together; undo and redo for every change of the board (Ctrl+Z, Shift+Ctrl+Z, two buttons). The selection and the history move out of `whiteboard.dart` into their own files, with one place where later tools add their button. done-when: widget tests move two cards together and undo it. files: `lib/widgets/whiteboard.dart`, `lib/widgets/whiteboard_selection.dart`, `lib/widgets/whiteboard_history.dart`, `test/whiteboard_test.dart`
+- [ ] `G8` WB.4 Selection bar: with two or more things selected one bar offers Align, Distribute, Same size, Tidy, Group and Ungroup, Front and Back, Lock, Colour (one menu each, no row of buttons on a phone). Needs WB.1 to WB.3. done-when: a widget test aligns three cards left and groups them, then one drag moves all three; frame light and dark. files: `lib/widgets/whiteboard_selection_bar.dart`, `design/figcraft/specs/`
+- [ ] `G8` WB.5 Pen, highlighter, eraser: colour menu, three widths, three saved pens, dashed line, Shift or a long hold for a straight line; a stylus draws while a finger moves the board; the eraser removes a stroke or cuts a part; every stroke can be undone; strokes print in the PDF. `perfect_freehand` 2.5.2 (MIT) draws them. Needs WB.2, WB.3. done-when: a widget test draws a stroke, leaves and opens the board again and finds it; frame light and dark. files: `lib/widgets/whiteboard_ink.dart`, `pubspec.yaml`
+- [ ] `G8` WB.6 Shapes: rectangle, ellipse, triangle and diamond with text inside, colour and outline by hand; an arrow can start and end at a shape. Needs WB.3. done-when: a widget test adds an ellipse, types in it and finds both after a reload. files: `lib/widgets/whiteboard_shapes.dart`
+- [ ] `G8` WB.7 Frames as groups: rename, resize and delete a frame (its cards stay); a card dropped into a frame joins it and one dragged out leaves; colour of a frame. Needs WB.3. done-when: widget tests for join by drop and for delete keeping the cards. files: `lib/widgets/whiteboard_frames.dart`
+- [ ] `G8` WB.8 Find and share: Fit to screen and Zoom to selection; Find on the board (text of cards, titles of notes); Export as a picture (PNG, with strokes); a board shown inside a note as a small picture that opens it. Needs WB.3. done-when: tests for find and for a PNG with the right size; a note with a board link shows its preview. files: `lib/widgets/whiteboard_find.dart`, `lib/widgets/whiteboard_export.dart`
+- [ ] `G8` WB.9 Reference pictures (PureRef): paste or drop many pictures at once, they land tidy; per picture grey, flip and crop, kept on the card while the file stays whole; arrange by name or by order added. Needs WB.1, WB.3. done-when: a widget test pastes three pictures and finds three cards that don't overlap. files: `lib/widgets/whiteboard_pictures.dart`
+- [ ] `G8` WB.10 Check on the phone and the Mac: pen with a finger and a stylus, selection bar at 360 dp, a board of 300 cards with 200 strokes still pans smoothly. Needs the owner's phone.
+- [ ] `later` WB.11 PureRef's window modes on desktop (always on top, click-through, see-through): needs a window plug-in per system; compare `window_manager` and others first
+- [ ] `later` WB.12 Curved arrows and arrows from any edge; text card into a page; import and export of JSON Canvas (`.canvas`); web page, PDF and video cards
 
 ## Ideas (ID) (2026-12-22)
 
@@ -4355,7 +4376,19 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.32 Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed: long page titles are cut to a few letters on a phone; "Create person Sam" is listed above the existing Sam Reed; a finished task still shows its date in red; a search result can show table code; the shared PDF has the file's name instead of the page's title; callouts show `*Note*` with its stars while editing. The command line still says "Typst metadata query failed" for a page with a citation; the app no longer does. Enter after a task, with the new task left empty, puts two red errors in Problems. Fixed 2026-12-24 (PR 439 and the one after it).
 - [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
 - [ ] `idea` ID.31 Disk space: find duplicate files too; needs the content of large files of the same size to be read (left out of RC.90)
-- [ ] `idea` ID.33 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
+- [ ] `idea` RN.4 Note format upgrades that the app runs by itself, with a backup and a way back, for the next change of the format in other people's vaults (the 2026-12-24 conversion is run once by hand; its core, `renameVaultHelper`, can be the first step)
+- [ ] `idea` ID.36 Market: starter sets as packs with made-up content: Recipes and meal plan with a shopping list, Trip plan, Books and films log, Home papers (warranties, manuals); no app code (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.37 Market: AI in one tap, setup packs "Local AI (Ollama)" and "Claude" (the AI setup pack kind exists, the market lists none) (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.38 Market and website: show "Move in from Obsidian or Logseq" as an entry, so a visitor sees the import before trying the app (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.39 Save from the web: a browser button for the desktop, and the phone share keeps the whole article text, into Incoming (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.40 Calendar in and out: subscribe to an .ics address and publish the own calendar as one (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.41 Flashcards: review lines marked as cards, spaced over days; first user is the Portuguese course pack (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.42 Habits: a daily tick list with a year heatmap, as a pack plus one chart (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.43 Feeds (RSS) as a second job of the news bot: items go into their own read-only vault, keep copies one into own notes (with EV.2); no reader screen (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.44 Highlights: Kindle clippings and reader exports become a book page with the marked passages (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.45 Makers: a "Maker notebook" pack (project page, parts list, pin table, wiring) first; later an Arduino library that sends readings to a small worker, which writes records with a chart (with LAN.4) (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
+- [ ] `idea` ID.47 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
@@ -4384,3 +4417,21 @@ The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file sy
 
 - [ ] `G4` STU.1 Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and somebody at the PC)
 - [ ] `G4` STU.2 Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and check sync and one local AI job
+
+## Devices dashboard at Syncthing's level (DD) (2026-12-24)
+
+Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improve it, a full copy of the tools and features but in our way, with the good ideas of the earlier comparison. Research: `docs/research/2026-12-24-syncthing-dashboard.md`. Plan: `docs/plans/2026-12-24-devices-dashboard-plan.md`. DD.1 to DD.6 don't change how sync works; DD.7 to DD.12 wait for the notes conversion and RC.1.
+
+- [ ] `G5` DD.1 History of synced files: what came, what went, from which device, kept on this device
+- [ ] `G5` DD.2 Dashboard says what needs you: one honest state, connection and data apart, failures of closed vaults
+- [ ] `G5` DD.3 Activity page: every synced change, filtered by device and kind
+- [ ] `G5` DD.4 Device and vault pages: files waiting, number and size of files, device ID, last seen
+- [ ] `G5` DD.5 Older versions: see and restore the copies sync keeps for 30 days
+- [ ] `G5` DD.6 Dashboard together: wiring, frames, manual, check on phone and Mac
+- [ ] `G5` DD.7 Direction per vault and device: both ways, only send, only receive (after RC.1)
+- [ ] `G5` DD.8 Choose what a device keeps: whole vault, no large files, or picked folders (after RC.1)
+- [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1)
+- [ ] `G5` DD.10 Accept vaults from a trusted device without asking, off by default (after RC.1, with SR.7)
+- [ ] `G5` DD.11 Devices tell each other name, app version, free space and vault name (after RC.1)
+- [ ] `G5` DD.12 How this device can be reached: network, internet, relay, Windows firewall hint (after RC.1)
+- [ ] `later` DD.13 A device that stores an encrypted copy it cannot read

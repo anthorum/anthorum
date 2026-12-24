@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/helper_name.dart';
+import 'package:anthorum_core/scanner.dart' show renameHelperCalls;
+
 /// Merges two versions of a note that both gained lines since they split,
 /// or returns null when they really disagree.
 ///
@@ -48,6 +51,10 @@ Uint8List? mergeAddedLines({
     return null;
   }
   if (localText == remoteText) return null;
+  if (_mergeRenamed(localText, remoteText, path: path, base: base)
+      case final merged?) {
+    return merged;
+  }
   final crlf = localText.contains('\r\n');
   if (crlf != remoteText.contains('\r\n')) return null;
   final newline = crlf ? '\r\n' : '\n';
@@ -135,6 +142,42 @@ Uint8List? mergeAddedLines({
   if (!flush()) return null;
   final text = merged.join(newline) + (trailing ? newline : '');
   return utf8.encode(text);
+}
+
+/// Merges a note whose Typst helper one side renamed (`anthorum
+/// rename-helper`) while the other side was edited: under one name the rename
+/// is no change, so only the edit is left. Null when both sides use the same
+/// name, or when they disagree beyond it.
+Uint8List? _mergeRenamed(
+  String local,
+  String remote, {
+  required String path,
+  List<int>? base,
+}) {
+  String? name(String text) => helperImport.firstMatch(text)?.group(1);
+  final names = {name(local), name(remote)};
+  if (names.length < 2 || names.contains(null)) return null;
+  String renamed(String text) => renameHelperCalls(text).text;
+  final a = renamed(local);
+  final b = renamed(remote);
+  if (a == b) return utf8.encode(b);
+  List<int>? from;
+  if (base != null) {
+    try {
+      final text = renamed(utf8.decode(base));
+      if (text == a) return utf8.encode(b);
+      if (text == b) return utf8.encode(a);
+      from = utf8.encode(text);
+    } on FormatException {
+      // Not text: merge without it.
+    }
+  }
+  return mergeAddedLines(
+    local: utf8.encode(a),
+    remote: utf8.encode(b),
+    path: path,
+    base: from,
+  );
 }
 
 /// Stands in for a base line the other side removed; dropped on flush.

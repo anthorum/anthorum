@@ -179,7 +179,8 @@ void main() {
         password: false,
       ),
     );
-    expect(mightBeShareFile('Family.tylogshare', null), isTrue);
+    expect(mightBeShareFile('Family.anthorumshare', null), isTrue);
+    expect(mightBeShareFile('Old.TYLOGSHARE', null), isTrue);
     expect(mightBeShareFile('file-123', 'application/octet-stream'), isTrue);
     expect(mightBeShareFile('photo.jpg', 'image/jpeg'), isFalse);
     expect(looksLikeShareFile('file-123', file.bytes), isTrue);

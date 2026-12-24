@@ -15,6 +15,7 @@
 library;
 
 import 'heal_apply.dart';
+import 'helper_name.dart';
 import 'scanner.dart';
 import 'values.dart';
 
@@ -233,7 +234,7 @@ MergeRepair? repairMergeResidue(String source, {String path = ''}) {
               final dates = _isoDate.allMatches(plain).map((m) => m[0]!);
               if (dates.isNotEmpty) {
                 terms.add(
-                  '- ${p.label}: ${dates.map((d) => '#tylog.date-ref("$d")[$d]').join(', ')}',
+                  '- ${p.label}: ${dates.map((d) => '#$helperName.date-ref("$d")[$d]').join(', ')}',
                 );
               }
             case _ when _dropKeys.contains(p.key) || plain.isEmpty:

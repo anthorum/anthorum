@@ -11,7 +11,7 @@ class RichEditorSyntaxError implements Exception {
 int? _richSyntaxErrorLine(String source) {
   // Detect known task corruption and unclosed Typst calls.
   final pattern = RegExp(
-    r'text\s*:\s*"(?:\\.|[^"\\])*#tylog\.ref-note\s*\(\s*"',
+    r'text\s*:\s*"(?:\\.|[^"\\])*#(?:tylog|anthorum)\.ref-note\s*\(\s*"',
   );
   for (final block in parseControlledTypst(source).blocks) {
     if (block.kind == ControlledBlockKind.table) {
@@ -26,7 +26,7 @@ int? _richSyntaxErrorLine(String source) {
     if (block.kind != ControlledBlockKind.task) continue;
     final match = pattern.firstMatch(block.source);
     if (match == null) {
-      final start = block.source.indexOf('#tylog.task(');
+      final start = indexOfHelperCall(block.source, 'task');
       if (start >= 0 && inlineCallEnd(block.source, start) == null) {
         final offset = block.start + start;
         return '\n'.allMatches(source.substring(0, offset)).length + 1;
@@ -34,7 +34,9 @@ int? _richSyntaxErrorLine(String source) {
       continue;
     }
     final offset =
-        block.start + match.start + match.group(0)!.indexOf('#tylog.ref-note');
+        block.start +
+        match.start +
+        indexOfHelperCall(match.group(0)!, 'ref-note');
     return '\n'.allMatches(source.substring(0, offset)).length + 1;
   }
   final blocks = parseControlledTypst(source).blocks;
@@ -228,7 +230,7 @@ class AnthorumEditingController extends TextEditingController {
 
   String _chipLabel(AnthorumInline part) {
     final source = part.source!;
-    if (attachmentLabel != null && source.startsWith('#tylog.attachment(')) {
+    if (attachmentLabel != null && startsWithHelperCall(source, 'attachment')) {
       final path = RegExp(r'"((?:\\.|[^"])*)"').firstMatch(source)?.group(1);
       final custom = path == null
           ? null
@@ -2583,7 +2585,7 @@ class AnthorumEditingController extends TextEditingController {
                   interactive &&
                       onProtectedLongPress != null &&
                       RegExp(
-                        r'^#tylog\.ref-note\s*\(',
+                        r'^#(?:tylog|anthorum)\.ref-note\s*\(',
                       ).hasMatch(part.source!.trimLeft())
                   ? () => onProtectedLongPress!(part.id!)
                   : null,

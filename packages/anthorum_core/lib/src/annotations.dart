@@ -13,6 +13,7 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'helper_name.dart';
 import 'validation.dart' show isSafeVaultPath;
 
 /// Folder of the owner's review notes (a note root, so search finds them).
@@ -298,9 +299,9 @@ String renderReviewNote({
   String date = '',
 }) {
   final buffer = StringBuffer()
-    ..writeln('#import "/_system/tylog.typ" as tylog')
+    ..writeln('#import "/_system/$helperName.typ" as $helperName')
     ..writeln()
-    ..writeln('#show: tylog.note.with(')
+    ..writeln('#show: $helperName.note.with(')
     ..writeln('  id: ${_typstString(reviewNoteId(target))},')
     ..writeln('  title: ${_typstString('Review: $targetTitle')},')
     ..writeln('  kind: "review",')
@@ -312,7 +313,7 @@ String renderReviewNote({
     ..writeln(')')
     ..writeln()
     ..writeln(
-      '#tylog.ref-note(${_typstString(target)})[${_typstText(targetTitle)}]',
+      '#$helperName.ref-note(${_typstString(target)})[${_typstText(targetTitle)}]',
     );
   for (final a in annotations) {
     buffer
@@ -327,12 +328,14 @@ String renderReviewNote({
         buffer.write(quoted);
       case AnnotationKind.tag:
         buffer.write(quoted);
-        if (a.tag != null) buffer.write(' #tylog.tag(${_typstString(a.tag!)})');
+        if (a.tag != null) {
+          buffer.write(' #$helperName.tag(${_typstString(a.tag!)})');
+        }
       case AnnotationKind.entity:
         buffer.write(
           a.entity == null
               ? quoted
-              : '#tylog.ref-note(${_typstString(a.entity!)})[$quoted]',
+              : '#$helperName.ref-note(${_typstString(a.entity!)})[$quoted]',
         );
     }
     if (a.comment != null && a.comment!.trim().isNotEmpty) {

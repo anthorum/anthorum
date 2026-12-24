@@ -70,7 +70,7 @@ void main() {
     // No .sha256 file in the release: the stable URL, so GitHub's digest is used.
     expect(
       info.digestUrl,
-      'https://github.com/berlogabob/TypstSeq/releases/latest/download/anthorum-android.apk.sha256',
+      'https://github.com/anthorum/anthorum/releases/latest/download/anthorum-android.apk.sha256',
     );
   });
 }

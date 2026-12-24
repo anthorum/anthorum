@@ -112,6 +112,8 @@ class PhoneRun {
     out.createSync(recursive: true);
     final results = File('${out.path}/results.jsonl');
     if (results.existsSync()) results.deleteSync();
+    final shots = Directory('${out.path}/shots');
+    if (shots.existsSync()) shots.deleteSync(recursive: true);
     final before = {
       for (final name in [...untouched, package]) name: await installed(name),
     };
@@ -199,6 +201,9 @@ class PhoneRun {
       }
     } finally {
       await adb(['shell', 'am', 'force-stop', package], check: false);
+      if (config['shots'] == true) {
+        await adb(['pull', '$_box/shots', out.path], check: false);
+      }
       if (int.tryParse(screen) != null) {
         await adb([
           'shell', 'settings', 'put', 'system', 'screen_off_timeout', //

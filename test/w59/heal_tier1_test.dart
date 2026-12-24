@@ -201,7 +201,7 @@ void main() {
     expect((await _ledger(f)).single['status'], 'reverted');
     expect(
       await f.storage.readText('notes/a.typ'),
-      contains('#tylog.ref-note'),
+      contains('#anthorum.ref-note'),
     );
   });
 

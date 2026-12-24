@@ -6,7 +6,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     final template = emptyDailyTemplate(path);
     return template != null &&
             source.trim().isNotEmpty &&
-            !source.contains(noteHeaderMarker)
+            !hasNoteHeader(source)
         ? '$template$source'
         : source;
   }

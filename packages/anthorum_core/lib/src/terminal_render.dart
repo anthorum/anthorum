@@ -412,14 +412,14 @@ class _Parsed {
 }
 
 final _named = RegExp(r'^\s*([a-z][\w-]*)\s*:');
-final _callName = RegExp(r'#((?:tylog\.)?[a-z][\w-]*)');
+final _callName = RegExp(r'#((?:(?:tylog|anthorum)\.)?[a-z][\w-]*)');
 
 /// Parses a call starting at the `#` at [start], or returns null when the
 /// text there is not a call with balanced brackets.
 _Parsed? _parseCall(String text, int start) {
   final m = _callName.matchAsPrefix(text, start);
   if (m == null) return null;
-  final name = m.group(1)!.replaceFirst('tylog.', '');
+  final name = m.group(1)!.replaceFirst(RegExp(r'^(?:tylog|anthorum)\.'), '');
   var i = m.end;
   var args = <String>[];
   if (i < text.length && text[i] == '(') {

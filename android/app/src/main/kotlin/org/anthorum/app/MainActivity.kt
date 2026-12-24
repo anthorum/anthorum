@@ -78,7 +78,7 @@ class MainActivity : FlutterActivity() {
         if (intent == null || (intent.action != Intent.ACTION_SEND &&
                 intent.action != Intent.ACTION_SEND_MULTIPLE &&
                 intent.action != Intent.ACTION_VIEW)) return
-        // ACTION_VIEW: "Open with Anthorum" on a file, such as a .tylogshare a
+        // ACTION_VIEW: "Open with Anthorum" on a file, such as a .anthorumshare a
         // messenger received; the Dart side opens shares and offers the rest.
         val streams = if (intent.action == Intent.ACTION_VIEW) {
             listOfNotNull(intent.data)

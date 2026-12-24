@@ -485,7 +485,7 @@ extension _KnowledgeFlow on _HomeScreenState {
       if (note == null) continue;
       var changed = false;
       if (!await workspace.mutateNote(problem.subject, (source) {
-        if (source.contains('tylog.note.with(')) {
+        if (hasNoteHeader(source)) {
           // The header is fine — the note is flagged because Typst couldn't
           // verify it (engine timeout/death). Rewriting the header from
           // fallback-parsed metadata fixes nothing and risks baking

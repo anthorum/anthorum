@@ -148,7 +148,9 @@ class DocumentInboxLine {
   final String text;
 }
 
-final _tagCall = RegExp(r'''#tylog\.tag\(\s*"((?:\\.|[^"\\])*)"\s*\)''');
+final _tagCall = RegExp(
+  r'''#(?:tylog|anthorum)\.tag\(\s*"((?:\\.|[^"\\])*)"\s*\)''',
+);
 
 /// Lines of [source] (a daily page at [path]) carrying one of [tags], top
 /// to bottom.
@@ -176,7 +178,7 @@ List<DocumentInboxLine> documentInboxLines(
 String _readable(String line) => line
     .replaceAll(_tagCall, '')
     .replaceAllMapped(
-      RegExp(r'#tylog\.[\w-]+\([^()]*\)\[([^\]]*)\]'),
+      RegExp(r'#(?:tylog|anthorum)\.[\w-]+\([^()]*\)\[([^\]]*)\]'),
       (m) => m.group(1)!,
     )
     .replaceFirst(RegExp(r'^\s*(?:[-+]|\d+\.)\s*(?:\[[ xX]\]\s*)?'), '')

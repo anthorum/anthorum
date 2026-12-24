@@ -7,9 +7,9 @@ disableKinds = ["taxonomy", "term"]
 [params]
   description = "A local-first notes, journal and research app. Your notes stay plain Typst files on your own devices."
   tagline = "Remember. Connect. Reflect."
-  repo = "https://github.com/berlogabob/TypstSeq"
+  repo = "https://github.com/anthorum/anthorum"
   market = "https://raw.githubusercontent.com/anthorum/market/main/index.json"
-  download = "https://github.com/berlogabob/TypstSeq/releases/latest"
+  download = "https://github.com/anthorum/anthorum/releases/latest"
 
 [menus]
   [[menus.main]]
@@ -30,11 +30,11 @@ disableKinds = ["taxonomy", "term"]
     weight = 25
   [[menus.main]]
     name = "Download"
-    url = "https://github.com/berlogabob/TypstSeq/releases/latest"
+    url = "https://github.com/anthorum/anthorum/releases/latest"
     weight = 30
   [[menus.main]]
     name = "GitHub"
-    url = "https://github.com/berlogabob/TypstSeq"
+    url = "https://github.com/anthorum/anthorum"
     weight = 40
 
 [outputs]

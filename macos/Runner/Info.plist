@@ -63,6 +63,7 @@
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
+					<string>anthorumshare</string>
 					<string>tylogshare</string>
 				</array>
 			</dict>

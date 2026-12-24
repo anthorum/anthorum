@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
@@ -30,5 +31,5 @@ Future<String> createDataTable(
 
 /// The attachment atom the editor inserts for a vault [path].
 String dataTableAttachmentSource(String path) =>
-    '#tylog.attachment(${typstString('/$path')}, kind: "file")'
+    '#$helperName.attachment(${typstString('/$path')}, kind: "file")'
     '[${escapeMarkup(path.split('/').last)}]';

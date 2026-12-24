@@ -7,6 +7,7 @@ import 'surfaces.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:typst_flutter/typst_flutter.dart';
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Mount,
@@ -971,6 +972,8 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     final generation = _vaultGeneration;
     if (opened == null) return;
+    await loadHelperName(opened.storage);
+    if (!_owns(opened, generation)) return;
     try {
       // First: menus show an extension's entries by it, and the kinds of a
       // big vault take seconds to read.
@@ -1280,12 +1283,11 @@ class WorkspaceController extends ChangeNotifier {
       // rename window and load an empty template over a real note.
       final value = await opened.readText(path);
       if (!_owns(opened, generation)) throw StateError('Vault changed');
-      if (emptyDailyTemplate(path) != null &&
-          !value.contains(noteHeaderMarker)) {
+      if (emptyDailyTemplate(path) != null && !hasNoteHeader(value)) {
         await _queueNoteMutation(path, () async {
           if (!_owns(opened, generation)) throw StateError('Vault changed');
           final current = await opened.readText(path);
-          if (!current.contains(noteHeaderMarker)) {
+          if (!hasNoteHeader(current)) {
             await _persistNote(
               opened,
               path,

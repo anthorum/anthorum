@@ -61,6 +61,8 @@ fi
 origin=$(git -C "$root" remote get-url origin 2>/dev/null || true)
 repo=$(printf '%s' "$origin" | sed -E 's#^(git@github\.com:|https?://github\.com/)##; s#\.git$##')
 case "$repo" in
+  # Moved on 2026-12-24; the decisions and the vault's map keep the old id.
+  anthorum/anthorum) repo=berlogabob/TypstSeq ;;
   */*) ;;
   *) repo="local/$(basename "$root")" ;;
 esac

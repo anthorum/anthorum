@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "fern-soil-2019",
   title: "The quiet work of soil",
   kind: "paper",
@@ -14,8 +14,8 @@ _A made-up paper, written for this tutorial._
 
 == My thoughts
 
-Fits with #tylog.ref-note("living-soil")[What living soil needs]: covering the bed matters more than digging it.
+Fits with #anthorum.ref-note("living-soil")[What living soil needs]: covering the bed matters more than digging it.
 
 == Marked passages
 
-#tylog.passage(id: "fern2019-p3-a1b", page: 3, quote: "Covered beds needed half the water.", comment: "Try this on bed 2.")
+#anthorum.passage(id: "fern2019-p3-a1b", page: 3, quote: "Covered beds needed half the water.", comment: "Try this on bed 2.")

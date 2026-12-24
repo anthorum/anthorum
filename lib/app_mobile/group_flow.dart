@@ -1,7 +1,7 @@
 part of '../app_mobile.dart';
 
 /// Group spaces in the app (GW.1b, docs/sharing.md → Group spaces): start
-/// one, send changes or an invite as a `.tylogsync`, open one someone sent,
+/// one, send changes or an invite as a `.anthorumsync`, open one someone sent,
 /// and settle keep-both copies.
 extension _GroupFlow on _HomeScreenState {
   /// Vaults → New group space: a new app-storage vault, you as the first
@@ -77,7 +77,7 @@ extension _GroupFlow on _HomeScreenState {
       await _shareFileBytes(
         invite ? '${space.name} invite' : '${space.name} changes',
         bundle.zip,
-        extension: 'tylogsync',
+        extension: 'anthorumsync',
         mimeType: 'application/octet-stream',
       );
     } on StateError catch (error) {
@@ -113,7 +113,7 @@ extension _GroupFlow on _HomeScreenState {
     unawaited(workspace.refreshIndex(always: true));
   }
 
-  /// A `.tylogsync` from Open shared file (or the OS): into its space, or
+  /// A `.anthorumsync` from Open shared file (or the OS): into its space, or
   /// a new space from an invite.
   Future<void> _openGroupBytes(
     VaultRegistry registry,

@@ -23,7 +23,7 @@ void main() {
         },
       }),
     );
-    final out = '${dir.path}/pc.tylogpack';
+    final out = '${dir.path}/pc.anthorumpack';
     final r = await Process.run(Platform.resolvedExecutable, [
       'run',
       'bin/anthorum.dart',

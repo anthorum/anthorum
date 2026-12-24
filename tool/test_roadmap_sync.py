@@ -181,7 +181,8 @@ def mac(tmp_path, monkeypatch):
     git("clone", "-q", str(remote), str(work), cwd=tmp_path)
     git("checkout", "-q", "-b", "main")
     for path, text in ((sync.COPY, COPY), (sync.TRACKER, TRACKER),
-                       ("tool/roadmap.py", Path(roadmap.__file__).read_text())):
+                       ("tool/roadmap.py", Path(roadmap.__file__).read_text()),
+                       ("tool/helper_name.py", Path(roadmap.__file__).with_name("helper_name.py").read_text())):
         (work / path).parent.mkdir(parents=True, exist_ok=True)
         (work / path).write_text(text)
     git("add", "-A"), git("commit", "-qm", "start"), git("push", "-q", "origin", "main")

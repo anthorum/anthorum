@@ -102,8 +102,9 @@ Owner, 2026-12-17: the same roles and rules on the phone and the desktop; only c
 
 ## Team roles
 
-Beside the personas (who uses the app), `test/personas/team/<id>.yaml` holds the test team (who
-checks it), chosen by the owner on 2026-12-16: 3 beta testers by experience (first day, one
+Beside the personas (who uses the app), the role files hold the test team (who checks it): the
+roles that fit any app in `packages/button_walk/roles/<id>.yaml`, Anthorum's own in
+`test/personas/team/<id>.yaml` (`role_files.py` reads both). The team was chosen by the owner on 2026-12-16: 3 beta testers by experience (first day, one
 month, power user), 3 QA by zone (flows, data, reach), 3 designers by layer (system,
 interaction, words), and a performance engineer, privacy reviewer, product owner and chaos
 monkey; plus the explorer the owner added the same day. Each has `who`, `checks` (IDs the reviewer cites) and `run`:

@@ -143,7 +143,8 @@ def life_lines(parts):
     # The surnames take the colours in the order they appear, as in the app.
     colours = list(dict.fromkeys(p["color"] for p in parts))
     today = max(p["rect"][0] + p["rect"][2] for p in parts)
-    nodes = [{"t": "text", "v": "Fit", "style": "labelLarge", "color": "primary", "abs": [304, 14]}]
+    nodes = [{"t": "text", "v": "Fit", "style": "labelLarge", "color": "primary", "w": 40, "maxLines": 1,
+              "abs": [304, 14]}]
     for y in (1950, 2000):
         nodes.append({"t": "text", "v": str(y), "style": "labelSmall", "color": "onSurfaceVariant",
                       "abs": [round(at(y)) + 4, 56]})
@@ -158,7 +159,7 @@ def life_lines(parts):
         if p["name"] not in named:
             named.add(p["name"])
             nodes.append({"t": "text", "v": p["name"], "style": "bodyMedium", "color": "onSurface",
-                          "abs": [16, round(y) + 6]})
+                          "w": 106, "maxLines": 1, "abs": [16, round(y) + 6]})
         nodes.append({"t": "box", "name": f"Life {p['name']}", "w": round(w), "h": round(h), "radius": "small",
                       "bg": tokens[colours.index(p["color"]) % 4], "abs": [round(x), round(y)]})
         if "text" in p:
