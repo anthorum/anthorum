@@ -211,30 +211,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "ID.33",
-  text: "Market",
-  status: "todo",
-  tags: ("idea",),
-  properties: (column: "ideas"),
-)
-
-#tylog.task(
-  id: "ID.34",
-  text: "Market",
-  status: "todo",
-  tags: ("idea",),
-  properties: (column: "ideas"),
-)
-
-#tylog.task(
-  id: "ID.35",
-  text: "Market and website",
-  status: "todo",
-  tags: ("idea",),
-  properties: (column: "ideas"),
-)
-
-#tylog.task(
   id: "ID.36",
   text: "Save from the web",
   status: "todo",
@@ -284,6 +260,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "ID.42",
+  text: "Makers",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.43",
+  text: "Feeds (RSS) as a second job of the news bot",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.44",
+  text: "Highlights",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.45",
   text: "Makers",
   status: "todo",
   tags: ("idea",),
