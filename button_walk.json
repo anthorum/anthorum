@@ -1,0 +1,13 @@
+{
+  "pages": {"file": "design/screen_inventory.json", "keys": ["framed", "unframed"]},
+  "phone": {
+    "package": "org.anthorum.app.profiletest",
+    "activity": "org.anthorum.app.MainActivity",
+    "untouched": ["org.anthorum.app", "org.tylog.tylog"],
+    "build": [
+      "flutter", "build", "apk", "--profile", "--target-platform", "android-arm64",
+      "-P", "tylogProfileSuffix=.profiletest", "-t", "integration_test/every_button_test.dart"
+    ],
+    "apk": "build/app/outputs/flutter-apk/app-profile.apk"
+  }
+}

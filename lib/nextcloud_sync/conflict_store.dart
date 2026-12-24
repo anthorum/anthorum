@@ -111,6 +111,35 @@ bool agentRecordFromServer({
   return mine != null && mine == owner(remote);
 }
 
+/// The newer of two copies of an agent's record, by the latest time written in
+/// it; the other device's copy when neither says. Only for a vault without a
+/// server, where the agent's next version cannot settle it.
+SyncConflictResolution newerAgentRecord({
+  required List<int> local,
+  required List<int> remote,
+}) {
+  DateTime? latest(List<int> bytes) {
+    DateTime? newest;
+    for (final match in _recordTime.allMatches(
+      utf8.decode(bytes, allowMalformed: true),
+    )) {
+      final time = DateTime.tryParse(match.group(1)!);
+      if (time != null && (newest == null || time.isAfter(newest))) {
+        newest = time;
+      }
+    }
+    return newest;
+  }
+
+  final mine = latest(local);
+  final theirs = latest(remote);
+  return mine != null && (theirs == null || mine.isAfter(theirs))
+      ? SyncConflictResolution.keepLocal
+      : SyncConflictResolution.keepRemote;
+}
+
+final _recordTime = RegExp(r'"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}[^"\n]*)"');
+
 /// Which side to keep when one copy is byte-for-byte the other plus more
 /// appended — an append-only edit, where keeping the longer side is lossless
 /// by definition. Null when neither extends the other.

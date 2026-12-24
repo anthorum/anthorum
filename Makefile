@@ -46,6 +46,7 @@ test-rust:
 	@cargo clippy --manifest-path packages/anthorum_engine/Cargo.toml --all-targets -q -- -D warnings
 	@cargo test --manifest-path packages/anthorum_engine/Cargo.toml
 	@cd packages/anthorum_scan && dart test
+	@cd packages/button_walk && flutter test
 	@cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib
 
