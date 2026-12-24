@@ -162,6 +162,9 @@ class VaultMaintenance {
   /// only the links of the notes it changed.
   final NoteClaimsCache claimsCache = NoteClaimsCache();
 
+  /// The scan's support files, so a repeat pass reads only the changed ones.
+  final SupportFilesCache supportFiles = SupportFilesCache();
+
   Future<PkmsSearchIndex> loadSearch() async {
     if (_lastSearch != null) return _lastSearch!;
     _lastSearchWrite =
@@ -375,6 +378,7 @@ class VaultMaintenance {
       },
       force: force,
       claimsCache: claimsCache,
+      supportFiles: supportFiles,
       stale: stale,
       onProgress: onProgress,
       isCancelled: isCancelled,
