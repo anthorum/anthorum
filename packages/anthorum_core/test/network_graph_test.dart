@@ -60,6 +60,33 @@ void main() {
     ]);
   });
 
+  test('a tag that repeats the kind of a page is no hub', () {
+    NoteRef person(String path, String keyword) => NoteRef(
+      id: path,
+      path: path,
+      title: path,
+      kind: 'person',
+      outgoingLinks: const [],
+      tags: ['person', '2025', 'journal', keyword],
+    );
+    final people = [
+      person('a.typ', 'guitar'),
+      person('b.typ', 'guitar'),
+      person('c.typ', 'film'),
+    ];
+    final graph = buildNoteGraph(
+      VaultIndex(
+        notesByPath: {for (final note in people) note.path: note},
+        backlinksByTarget: const {},
+      ),
+    );
+
+    expect(_pairs(graph), [
+      ['a.typ', 'concept:guitar'],
+      ['b.typ', 'concept:guitar'],
+    ]);
+  });
+
   test('keeps only hubs joining at least two selected notes', () {
     final graph = buildNetworkGraph(index, maxNotes: 4);
 

@@ -224,10 +224,13 @@ NoteGraph buildNoteGraph(VaultIndex index, {List<Claim>? claims}) {
   ];
   // Tags and citations become their own hub nodes with note->entity spokes,
   // rather than fanning every co-occurring pair of notes into a clique. Single-
-  // note tags are dropped (leaf hubs that connect nothing).
+  // note tags are dropped (leaf hubs that connect nothing), and so are tags
+  // that only repeat a page's kind: `person` would join everybody in a contact
+  // book to one hub.
+  final isTopic = _topicTagTest(index);
   _addEntityNodes(
     index.notes,
-    (note) => note.tags,
+    (note) => note.tags.where(isTopic),
     GraphNodeKind.concept,
     'concept',
     GraphEdgeKind.tag,
@@ -435,6 +438,18 @@ NoteGraph buildConceptMap(
 final _structuralTags = {'journal', 'daily', 'inbox'};
 final _digitOnlyTagPattern = RegExp(r'^\d+$');
 
+/// Whether a tag names a topic, not a page's kind or a structural tag.
+bool Function(String tag) _topicTagTest(VaultIndex index) {
+  final kindTags = {
+    for (final note in index.notesByPath.values)
+      if (note.kind != 'note') normalizeTag(note.kind),
+  };
+  return (tag) =>
+      !kindTags.contains(tag) &&
+      !_structuralTags.contains(tag) &&
+      !_digitOnlyTagPattern.hasMatch(tag);
+}
+
 /// Maps each tag to the set of note paths carrying it — one cheap pass, shared
 /// by the concept map and community detection.
 /// ponytail: plain helper, not a memoized field — `VaultIndex` is a const model
@@ -447,18 +462,11 @@ Map<String, Set<String>> tagToNotes(VaultIndex index) {
   // communities, and the Voronoi treemap all skip them in one place. Structural
   // tags ('journal' on every daily, 'inbox', digit-only years) are likewise
   // skipped: on a real vault they sit on many notes but say nothing about topic.
-  final kindTags = {
-    for (final note in index.notesByPath.values)
-      if (note.kind != 'note') normalizeTag(note.kind),
-  };
+  final isTopic = _topicTagTest(index);
   final byTag = <String, Set<String>>{};
   for (final note in index.notesByPath.values) {
     for (final tag in note.tags) {
-      if (kindTags.contains(tag) ||
-          _structuralTags.contains(tag) ||
-          _digitOnlyTagPattern.hasMatch(tag)) {
-        continue;
-      }
+      if (!isTopic(tag)) continue;
       byTag.putIfAbsent(tag, () => {}).add(note.path);
     }
   }
