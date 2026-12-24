@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:test/test.dart';
@@ -9,6 +10,28 @@ Map<String, List<int>> _files(Map<String, String> files) => {
 };
 
 void main() {
+  test('another checkout inside a folder is not part of its map', () async {
+    final root = await Directory.systemTemp.createTemp('repo-map');
+    addTearDown(() => root.delete(recursive: true));
+    for (final path in [
+      '.git/HEAD',
+      'lib/a.dart',
+      'trees/one/.git',
+      'trees/one/lib/a.dart',
+      'module/.git/HEAD',
+      'module/b.dart',
+      'node_modules/x/c.js',
+      'trees/readme.md',
+    ]) {
+      final file = File('${root.path}/$path');
+      await file.parent.create(recursive: true);
+      await file.writeAsString('x');
+    }
+    final (files, tooBig) = await readRepoDirectory(root);
+    expect(files.keys.toSet(), {'lib/a.dart', 'trees/readme.md'});
+    expect(tooBig, 0);
+  });
+
   group('parseGitHubRepo', () {
     test('reads owner/name from repository pages', () {
       expect(
