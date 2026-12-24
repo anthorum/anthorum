@@ -719,12 +719,21 @@ void main() {
       final daily = File('${vault.path}/$dailyPath');
       final source = await daily.readAsString();
       // The app's own starter page, then the linked line.
-      expect(source, startsWith(emptyDailyTemplate(dailyPath)!));
+      // The server is another process: a new vault is written with the new name.
+      expect(
+        source,
+        startsWith(
+          renameHelperCalls(
+            emptyDailyTemplate(dailyPath)!,
+            to: newHelperName,
+          ).text,
+        ),
+      );
       expect(
         source,
         matches(
           RegExp(
-            '- [0-2][0-9]:[0-5][0-9] #tylog\\.ref-note\\("${RegExp.escape(saved['id'] as String)}"\\)\\[No daily\\]\\n\$',
+            '- [0-2][0-9]:[0-5][0-9] #anthorum\\.ref-note\\("${RegExp.escape(saved['id'] as String)}"\\)\\[No daily\\]\\n\$',
           ),
         ),
       );

@@ -1185,9 +1185,10 @@ Future<Object> callMcpTool(
       final random = Random.secure();
       final taskId =
           'mcp-${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
+      // The page can still use the helper's other name.
       var updated = appendAboveAutoBlock(
         source,
-        '#$helperName.task(id: ${typstString(taskId)}, text: ${typstString(text)})',
+        '#${helperNameIn(source)}.task(id: ${typstString(taskId)}, text: ${typstString(text)})',
       );
       var stopped = const <String>[];
       if (args.keys.any(TaskChange.names.contains)) {
@@ -1480,7 +1481,7 @@ Future<Object> callMcpTool(
       await file.writeAsString(source);
       final dailyLine =
           // A past day gets no clock time: the time of saving is not when the work happened.
-          '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#$helperName.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
+          '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#${helperNameIn(dailySource ?? '')}.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
       if (dailySource != null) {
         await storage.writeText(
           dailyPath,

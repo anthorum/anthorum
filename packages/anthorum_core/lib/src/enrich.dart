@@ -1408,7 +1408,7 @@ String linkMentionInline(String source, EnrichMention mention, NoteRef target) {
     return source;
   }
   lines[i] =
-      '$before#$helperName.ref-note(${typstString(target.id)})'
+      '$before#${helperNameIn(source)}.ref-note(${typstString(target.id)})'
       '[${line.substring(at, at + mention.surface.length)}]${line.substring(at + mention.surface.length)}';
   return lines.join('\n');
 }

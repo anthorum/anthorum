@@ -2151,7 +2151,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final bib = bibliographySource.trim();
     return withTreeBlocks(
       withBibliography(
-        withMermaidDrawings(sourceController.text, notes: index?.notes),
+        withMermaidDrawings(
+          // As saving does: an inserted call takes the name the page imports.
+          withHelperImport(sourceController.text),
+          notes: index?.notes,
+        ),
         [
           if (bib.isNotEmpty && bib != '{}') '/${Vault.bibliographyPath}',
           if (zoteroBibSource.trim().isNotEmpty) '/${Vault.zoteroBibPath}',

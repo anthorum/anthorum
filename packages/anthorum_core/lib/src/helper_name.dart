@@ -39,6 +39,11 @@ Future<void> loadHelperName(VaultStorage storage) async {
   helperName = name;
 }
 
+/// The name to use for a call put into [text]: what the page imports, or
+/// [helperName] when it imports neither.
+String helperNameIn(String text) =>
+    helperImport.firstMatch(text)?.group(1) ?? helperName;
+
 String helperPathFor(String name) => '_system/$name.typ';
 
 const _functions =

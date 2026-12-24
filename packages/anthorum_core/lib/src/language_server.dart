@@ -500,7 +500,7 @@ class AnthorumLanguageServer {
       if (note.path == path) continue;
       final text = refOpen != null
           ? note.id
-          : '#$helperName.ref-note(${typstString(note.id)})'
+          : '#${helperNameIn(source)}.ref-note(${typstString(note.id)})'
                 '[${escapeMarkup(note.title)}]';
       items.add({
         'label': note.title,

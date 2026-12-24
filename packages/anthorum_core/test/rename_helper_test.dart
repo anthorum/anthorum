@@ -91,6 +91,14 @@ void main() {
     expect(noteHeaderEnd(renamed), isNotNull);
   });
 
+  test('a call put into a page takes the name the page imports', () {
+    final before = helperName;
+    addTearDown(() => helperName = before);
+    helperName = newHelperName;
+    expect(helperNameIn('#import "/_system/tylog.typ" as tylog\n'), 'tylog');
+    expect(helperNameIn('plain'), 'anthorum');
+  });
+
   group('withHelperImport', () {
     test('calls take the name the page imports', () {
       final page = renameHelperCalls(_page).text;
