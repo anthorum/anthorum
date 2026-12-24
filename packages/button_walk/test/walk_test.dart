@@ -340,6 +340,106 @@ class _Modes extends _Small {
   }
 }
 
+/// A button that works for a second before its page opens.
+class _Slow extends _Small {
+  _Slow(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () async {
+                  await Future<void>.delayed(const Duration(seconds: 1));
+                  if (!context.mounted) return;
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _Late(() => pressed.add('behind it')),
+                    ),
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  List<String> pages(WidgetController tester) => [
+    if (find.byType(_Late).evaluate().isNotEmpty) 'Second' else 'First',
+  ];
+}
+
+class _Late extends StatelessWidget {
+  const _Late(this.onPressed);
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: TextButton(onPressed: onPressed, child: const Text('Behind it')),
+  );
+}
+
+/// Two main tabs; the second is also reached from a page of the first.
+class _TwoTabs extends _Small {
+  _TwoTabs(super.pressed);
+
+  String _shown = 'One';
+  late StateSetter _set;
+
+  void _show(String name) => _set(() => _shown = name);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    _shown = 'One';
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) {
+              _set = setState;
+              return Column(
+                children: [
+                  if (!_shown.startsWith('Page'))
+                    TextButton(
+                      onPressed: () => _show('Page of $_shown'),
+                      child: const Text('Deeper'),
+                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      for (final (i, name) in ['One', 'Two'].indexed)
+                        TextButton(
+                          onPressed: () => _show(name),
+                          child: Text('$name Tab ${i + 1} of 2'),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<bool> home(WidgetController tester) async {
+    _show('One');
+    return true;
+  }
+
+  @override
+  List<String> pages(WidgetController tester) => [_shown];
+}
+
 /// A bar at the bottom lies over a row until the list is scrolled.
 class _Covered extends _Small {
   _Covered(super.pressed);
@@ -669,6 +769,28 @@ void main() {
     final (report, pressed, _) = await walk(tester, app: _Moving.new);
     expect(pressed, {'typed'});
     expect(report['problems'], isEmpty);
+  });
+
+  testWidgets('waits for a page that opens late', (tester) async {
+    final (_, pressed, lines) = await walk(tester, app: _Slow.new);
+    expect(pressed, {'behind it'});
+    expect(
+      lines.where((line) => line['label'] == 'Open').last['result'],
+      startsWith('-> Second'),
+    );
+  });
+
+  testWidgets('starts a way at its last main tab', (tester) async {
+    final (report, _, lines) = await walk(tester, app: _TwoTabs.new);
+    expect(report['missing'], isEmpty);
+    final paths = {
+      for (final line in lines)
+        if (line['event'] == 'page') line['kind']: line['path'],
+    };
+    expect(paths['Page of Two|'], [
+      ['button|Two Tab # of #|10', 'tap'],
+      ['button|Deeper|6', 'tap'],
+    ]);
   });
 
   testWidgets('taps again what lay under a bar', (tester) async {

@@ -139,6 +139,8 @@ class _Anthorum extends WalkApp {
         .state<NavigatorState>(find.byType(Navigator).first)
         .popUntil((route) => route.isFirst);
     FocusManager.instance.primaryFocus?.unfocus();
+    // The graph keeps its map and filters; the ways begin at the first map.
+    _home.resetGraphForTesting();
     await tester.pump(const Duration(milliseconds: 50));
     final journal = mainPlace('Journal').hitTestable();
     if (journal.evaluate().isEmpty) return false;
@@ -163,10 +165,13 @@ class _Anthorum extends WalkApp {
     r'|^HomeScreen\|(Agenda|Journal)',
   );
 
-  /// One class for several pages: Search and Problems, all extensions.
+  /// One class for several pages: Search and Problems, all extensions, the
+  /// list of them and the part for one.
   @override
   bool titleCounts(String kind) =>
-      kind.endsWith('KnowledgeScreen') || kind.endsWith('ExtensionDetailPage');
+      kind.endsWith('KnowledgeScreen') ||
+      kind.endsWith('ExtensionDetailPage') ||
+      kind.endsWith('ExtensionsPage');
 
   /// Links in a note.
   @override

@@ -835,6 +835,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<NoteRef?> createEntityForTesting() => _createEntity();
 
   @visibleForTesting
+  void resetGraphForTesting() {
+    _atlas = const AtlasState();
+    _graphFocusPath = null;
+  }
+
+  @visibleForTesting
   Future<void> openEntityKindTableForTesting(String kind, {String? partOfId}) =>
       _openEntityKindTable(kind, partOfId: partOfId);
 

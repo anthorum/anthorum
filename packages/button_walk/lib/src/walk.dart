@@ -258,6 +258,7 @@ class ButtonWalk {
 
   /// Where each button was last seen, by page and key.
   final _places = <String, Rect>{};
+  final _mainTabs = <String>{};
   final _queue = Queue<WalkPage>();
   final _results = <(String, Press), List<String>>{};
 
@@ -348,7 +349,14 @@ class ButtonWalk {
     }
     log(jsonEncode({'event': 'checks', 'checks': checks}));
     if (checks.isNotEmpty) await _restart();
-    if (starts.isEmpty) _queue.add(_pageOf(_look(), const []));
+    if (starts.isEmpty) {
+      final first = _look();
+      _queue.add(_pageOf(first, const []));
+      _mainTabs.addAll([
+        for (final t in first.targets)
+          if (_tabs.hasMatch(t.label)) t.key,
+      ]);
+    }
     for (final path in [
       ...starts,
       if (starts.isEmpty)
@@ -399,6 +407,25 @@ class ButtonWalk {
       quiet = binding.hasScheduledFrame ? 0 : quiet + 1;
     }
   }
+
+  /// What a press opens only after some work of the app: one more look, at
+  /// most [_patience] long, for a button that did nothing at first.
+  Future<_Screen> _late(_Screen before) async {
+    var now = before;
+    for (
+      var waited = Duration.zero;
+      waited < _patience && now.content == before.content;
+      waited += const Duration(milliseconds: 250)
+    ) {
+      await tester.pump(const Duration(milliseconds: 250));
+      now = _look();
+    }
+    if (now.content == before.content) return now;
+    await settle();
+    return _look();
+  }
+
+  static const _patience = Duration(milliseconds: 1500);
 
   _Screen _look() {
     final targets = <WalkTarget>[];
@@ -550,6 +577,14 @@ class ButtonWalk {
       _lost = 'the way ended on another page like ${screen.kind}';
     }
     return fresh;
+  }
+
+  /// The way from the last main tab on it: that tab is on the first page too,
+  /// so the presses before it are not needed.
+  List<WalkStep> _fromTab(List<WalkStep> way) {
+    if (starts.isNotEmpty) return way;
+    final last = way.lastIndexWhere((step) => _mainTabs.contains(step.$1));
+    return last <= 0 ? way : way.sublist(last);
   }
 
   /// Remembers another way to a page, and takes it when it is shorter.
@@ -740,7 +775,12 @@ class ButtonWalk {
       final again = page.done.containsKey(step);
       final result = await _press(page, target, how);
       page.done[step] = result;
-      final after = _look();
+      var after = _look();
+      if (how == Press.tap &&
+          !_results.containsKey((target.name, how)) &&
+          after.content == screen.content) {
+        after = await _late(after);
+      }
       final to = _known(after, page);
       var outcome = result;
       if (result.isEmpty) {
@@ -783,13 +823,19 @@ class ButtonWalk {
       } else if (!identical(to, page)) {
         // A new page is done while it is open: the way back to it may be gone
         // later (a day that was unfolded, a note that was deleted).
-        final way = [...page.path, ...?page.behind[target.key], step];
+        final whole = [...page.path, ...?page.behind[target.key], step];
+        final way = _fromTab(whole);
         if (to != null) {
           _way(to, way);
-        } else if (way.length <= _depth) {
-          await _finish(_pageOf(after, way));
         } else {
-          _queue.add(_pageOf(after, way));
+          final fresh = _pageOf(after, way);
+          // For a page that did depend on what came before the tab.
+          if (way.length < whole.length) fresh.others.add(whole);
+          if (way.length <= _depth) {
+            await _finish(fresh);
+          } else {
+            _queue.add(fresh);
+          }
         }
         if (!await _onward(page)) {
           await _back();
@@ -967,10 +1013,24 @@ class ButtonWalk {
   /// then on a fresh start, then on the other ways that led to it.
   Future<bool> _open(WalkPage page) async {
     if (app.healthy && await _onward(page)) return true;
+    final from = _clock.elapsedMilliseconds;
     final why = <String>[];
     var fresh = false;
+    var tries = 0;
+    void note({required bool opened}) => log(
+      jsonEncode({
+        'event': 'open',
+        'page': page.name,
+        'opened': opened,
+        'tries': tries,
+        'fresh': fresh,
+        'lost': why,
+        'ms': _clock.elapsedMilliseconds - from,
+      }),
+    );
     for (final path in [page.path, page.path, ...page.others]) {
       replays++;
+      tries++;
       fresh = fresh || !app.healthy || !await app.home(tester);
       if (fresh) await _restart();
       await settle();
@@ -981,12 +1041,14 @@ class ButtonWalk {
             ..add(page.path);
           page.path = path;
         }
+        note(opened: true);
         return true;
       }
       if (!why.contains(_lost)) why.add(_lost);
       fresh = true;
     }
     _lost = why.join('; ');
+    note(opened: false);
     return false;
   }
 
