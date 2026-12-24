@@ -6,7 +6,9 @@ void main() {
   SettingsSheet sheet({
     Map<String, dynamic> calendars = const {},
     Future<void> Function(Map<String, dynamic>)? onConfigure,
+    Future<void> Function()? onExport,
   }) => SettingsSheet(
+    onExportCalendar: onExport,
     calendarSettings: calendars,
     onConfigureCalendars: onConfigure,
     vaultPath: '/vault',
@@ -24,6 +26,20 @@ void main() {
     onImportVault: () async {},
     onInstallModule: () async {},
   );
+
+  testWidgets('own calendar is saved as a file from Calendars', (tester) async {
+    var saved = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: sheet(onExport: () async => saved++)),
+      ),
+    );
+    await tester.tap(find.text('Calendars'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save events and tasks as a file'));
+    await tester.pumpAndSettle();
+    expect(saved, 1);
+  });
 
   testWidgets('Other ICS calendar can be added and rejects http', (
     tester,

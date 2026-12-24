@@ -5,6 +5,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/battery_mode.dart';
+import 'package:anthorum/calendar_link.dart';
+import 'package:anthorum/nextcloud_sync.dart' show NextcloudConfig;
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
@@ -54,6 +56,7 @@ SettingsSheet _settings({
   workspace: workspace,
   onShareAiSetup: onShareAiSetup,
   batteryMode: batteryMode,
+  onExportCalendar: () async {},
   calendarSettings: const {
     'feeds': [
       {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
@@ -114,6 +117,27 @@ const _vaults = [
     storageKind: 'app-local',
   ),
 ];
+
+/// A workspace whose calendar has a secret link.
+WorkspaceController _linkedCalendar() {
+  final workspace = WorkspaceController(
+    taskScheduler: TaskScheduler(),
+    reconcileTasks: (_) async {},
+  );
+  addTearDown(workspace.dispose);
+  return workspace
+    ..cloud = const NextcloudConfig(
+      serverUrl: 'https://cloud.example.org',
+      username: 'ana',
+      password: 'example',
+    )
+    ..calendarLink = const CalendarLink(
+      shareId: '7',
+      url: 'https://cloud.example.org/s/example/download',
+      path: 'Anthorum calendar/calendar-example.ics',
+      account: 'ana https://cloud.example.org',
+    );
+}
 
 Future<void> _pump(
   WidgetTester tester,
@@ -197,14 +221,22 @@ void main() {
     });
 
     testWidgets('settings_calendars ${brightness.name} frame', (tester) async {
-      await _pump(tester, brightness, CalendarsPage(settings: _settings()));
+      await _pump(
+        tester,
+        brightness,
+        CalendarsPage(settings: _settings(workspace: _linkedCalendar())),
+      );
       _expectFrame(tester, 'settings_calendars', brightness);
     });
 
     testWidgets('settings_calendars_removed ${brightness.name} frame', (
       tester,
     ) async {
-      await _pump(tester, brightness, CalendarsPage(settings: _settings()));
+      await _pump(
+        tester,
+        brightness,
+        CalendarsPage(settings: _settings(workspace: _linkedCalendar())),
+      );
       await tester.tap(find.byTooltip('Remove calendar').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

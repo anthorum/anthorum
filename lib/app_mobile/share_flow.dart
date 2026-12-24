@@ -206,6 +206,22 @@ extension _ShareFlow on _HomeScreenState {
     }
   }
 
+  /// Settings > Calendars: own events and dated tasks as one .ics file.
+  Future<void> _exportCalendar() async {
+    final ics = workspace.ownCalendar();
+    if (ics == null) return;
+    try {
+      await _shareFileBytes(
+        'Anthorum calendar',
+        utf8.encode(ics),
+        extension: 'ics',
+        mimeType: 'text/calendar',
+      );
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not save the calendar: $error');
+    }
+  }
+
   Future<void> _sharePdfBytes(String name, Uint8List pdf) =>
       _shareFileBytes(name, pdf, extension: 'pdf', mimeType: 'application/pdf');
 
