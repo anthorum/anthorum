@@ -26,6 +26,31 @@ void main() {
     expect(merged.length, 43);
   });
 
+  test('every task of a page is found, beside the page itself', () {
+    PkmsSearchResult r(String id, String title, String kind) =>
+        PkmsSearchResult(
+          id: id,
+          path: 'daily/2026-10-22.typ',
+          title: title,
+          kind: kind,
+          tags: const [],
+          score: 1,
+        );
+    final day = r('day', '2026-10-22', 'daily');
+    final call = r('t1', 'Call Ines about Sunday', 'task');
+    final paint = r('t2', 'Paint the fence', 'task');
+    final keyword = mergeKeywordResults([day], [call, paint, day]);
+    expect(keyword, unorderedEquals([day, call, paint]));
+    // The page's own vector hit stays with the page and hides no task.
+    final merged = mergeHybridSearchResults(
+      keywordResults: keyword,
+      vectorHits: const [VectorHit(id: 'daily/2026-10-22.typ', score: 0.9)],
+      query: 'call ines',
+    );
+    expect(merged, unorderedEquals([day, call, paint]));
+    expect(merged.first, call);
+  });
+
   test('resolves a long locator and title without splitting semicolons', () {
     const path = 'articles/long;title.typ';
     expect(

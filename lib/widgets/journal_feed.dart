@@ -71,6 +71,7 @@ class JournalFeed extends StatefulWidget {
     this.events = const [],
     required this.vault,
     required this.index,
+    this.indexRevision = 0,
     required this.onOpenPath,
     this.before,
     this.resolveKind,
@@ -85,6 +86,10 @@ class JournalFeed extends StatefulWidget {
   final List<CalendarItem> events;
   final Vault? vault;
   final VaultIndex? index;
+
+  /// Changes with the contents of [index]: a scan fills the same object again,
+  /// so its identity says nothing.
+  final int indexRevision;
   final ValueChanged<String> onOpenPath;
   final ValueChanged<String>? onAtomTap;
   final ProcessingJobs? processingJobs;
@@ -112,7 +117,7 @@ class _JournalFeedState extends State<JournalFeed> {
     }
   }
 
-  VaultIndex? _daysIndex;
+  (VaultIndex?, int)? _daysFor;
   List<NoteRef>? _cachedDays;
   final _tasksByNote = <String, Map<String, TaskRef>>{};
 
@@ -159,13 +164,14 @@ class _JournalFeedState extends State<JournalFeed> {
   /// scanner now derives the day from the path, and this fallback keeps a
   /// stray null from ever outranking a real day.
   List<NoteRef> _days() {
-    if (identical(_daysIndex, widget.index) && _cachedDays != null) {
+    final key = (widget.index, widget.indexRevision);
+    if (_daysFor == key && _cachedDays != null) {
       return _cachedDays!;
     }
     final previous = {
       for (final day in _cachedDays ?? const <NoteRef>[]) day.path: day,
     };
-    _daysIndex = widget.index;
+    _daysFor = key;
     _tasksByNote.clear();
     for (final task in widget.index?.tasks ?? const <TaskRef>[]) {
       (_tasksByNote[task.notePath] ??= {}).putIfAbsent(task.id, () => task);

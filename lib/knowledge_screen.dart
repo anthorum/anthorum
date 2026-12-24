@@ -42,6 +42,7 @@ class KnowledgeScreen extends StatefulWidget {
     this.searchState,
     this.searchReady,
     this.searchRevision,
+    this.indexRevision = 0,
     this.indexing,
     this.vectorSearch,
     this.resolveMissing,
@@ -112,6 +113,10 @@ class KnowledgeScreen extends StatefulWidget {
   final Listenable? searchState;
   final bool Function()? searchReady;
   final int Function()? searchRevision;
+
+  /// Changes with the contents of [index]: a scan fills the same object again,
+  /// so its identity says nothing.
+  final int indexRevision;
 
   /// A scan runs: changes from elsewhere may not be found yet.
   final bool Function()? indexing;
@@ -315,7 +320,11 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   /// [all] with the recently opened notes first, newest first. A recent note
   /// the browse list left out (it is capped) is looked up by path.
   List<PkmsSearchResult> _recentFirst(List<PkmsSearchResult> all) {
-    final byPath = {for (final r in all) r.path: r};
+    // A task has the path of its page, and is not that page.
+    final byPath = {
+      for (final r in all)
+        if (r.kind != 'task') r.path: r,
+    };
     final recent = <PkmsSearchResult>[];
     for (final path in widget.recentPaths) {
       final hit = byPath[path] ?? widget.resolveMissing?.call(path);
@@ -326,7 +335,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     return [
       ...recent,
       for (final r in all)
-        if (!_recentShown.contains(r.path)) r,
+        if (r.kind == 'task' || !_recentShown.contains(r.path)) r,
     ];
   }
 
@@ -564,29 +573,31 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   // Derived from the whole vault index (13k notes in Andre's vault), so they
   // are kept until the index or the results change instead of being rebuilt
   // on every keystroke and every workspace notification.
-  VaultIndex? _tagCountsFor;
+  (VaultIndex, int)? _tagCountsFor;
   Map<String, int> _tagCounts = const {};
-  VaultIndex? _tasksFor;
+  (VaultIndex, int)? _tasksFor;
   Map<(String, String), TaskRef> _tasksByKey = const {};
-  (VaultIndex, List<PkmsSearchResult>)? _treeFor;
+  (VaultIndex, int, List<PkmsSearchResult>)? _treeFor;
   List<EntityTreeNode> _treeNodes = const [];
 
   Map<String, int> _tagCountsOf(VaultIndex index) {
-    if (identical(_tagCountsFor, index)) return _tagCounts;
+    final key = (index, widget.indexRevision);
+    if (_tagCountsFor == key) return _tagCounts;
     final counts = <String, int>{};
     for (final note in index.notes) {
       for (final tag in note.tags) {
         counts[tag] = (counts[tag] ?? 0) + 1;
       }
     }
-    _tagCountsFor = index;
+    _tagCountsFor = key;
     return _tagCounts = counts;
   }
 
   TaskRef? _taskFor(PkmsSearchResult result) {
     final index = widget.index;
-    if (!identical(_tasksFor, index)) {
-      _tasksFor = index;
+    final key = (index, widget.indexRevision);
+    if (_tasksFor != key) {
+      _tasksFor = key;
       _tasksByKey = {for (final t in index.tasks) (t.id, t.notePath): t};
     }
     return _tasksByKey[(result.id, result.path)];
@@ -599,10 +610,11 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     final key = _treeFor;
     if (key != null &&
         identical(key.$1, widget.index) &&
-        identical(key.$2, shown)) {
+        key.$2 == widget.indexRevision &&
+        identical(key.$3, shown)) {
       return _treeNodes;
     }
-    _treeFor = (widget.index, shown);
+    _treeFor = (widget.index, widget.indexRevision, shown);
     return _treeNodes = buildEntityTree(
       widget.index.notes,
       matchedPaths,
