@@ -187,6 +187,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "RC.34.4",
+  text: "Code only tests use",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
   id: "ID.31",
   text: "Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed",
   status: "todo",
@@ -310,7 +318,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "56"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "59"),
 )
 
 #tylog.task(
@@ -349,7 +357,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
 )
 
 #tylog.task(
@@ -1829,6 +1837,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "RC.34.1",
+  text: "Mac",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.34.2",
+  text: "Mac",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.34.3",
+  text: "Phone",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -2391,7 +2423,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.89.2",
   text: "Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (anthorum...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

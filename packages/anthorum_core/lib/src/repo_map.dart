@@ -10,6 +10,8 @@ import 'dart:math' as math;
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
+import 'dead_code.dart';
+
 const repoMapExtractor = 'repo-map';
 const repoMapVersion = 1;
 const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
@@ -21,7 +23,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// per file, so "unchanged" means byte-identical (agent memory citations,
 /// ADR 0009). 4: Dart call sites per top-level declaration (calls), exports and parts per Dart file.
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
-const repoMapRules = 5;
+/// 6: unused code ([RepoMap.dead]).
+const repoMapRules = 6;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -286,6 +289,7 @@ class RepoMap {
     this.skipped = 0,
     this.rules = repoMapRules,
     this.change,
+    this.dead,
     this.at,
   });
   final String repo;
@@ -298,6 +302,10 @@ class RepoMap {
 
   /// What changed since the previous pinned commit, when there was one.
   RepoMapChange? change;
+
+  /// Code that nothing, or only tests, use ([findDeadCode]), the sure ones;
+  /// null when nobody looked (it needs the files' text, not the map alone).
+  DeadCodeReport? dead;
   final String? commit;
 
   /// sha1 over every input path and its content hash: the derivation key.
@@ -333,6 +341,7 @@ class RepoMap {
     'areaEdges': [for (final e in areaEdges) e.toJson()],
     'external': external,
     'change': ?change?.toJson(),
+    'dead': ?dead?.toJson(),
     'files': [for (final f in files) f.toJson()],
   };
 
@@ -352,6 +361,9 @@ class RepoMap {
       rules: json['rules'] as int? ?? 1,
       change: json['change'] is Map
           ? RepoMapChange.fromJson(json['change'] as Map<String, dynamic>)
+          : null,
+      dead: json['dead'] is Map
+          ? DeadCodeReport.fromJson(json['dead'] as Map<String, dynamic>)
           : null,
       areas: [
         for (final a in json['areas'] as List)
@@ -718,24 +730,38 @@ const repoMapMaxFileBytes = 5 * 1024 * 1024;
 /// Reads a checked-out repository (or an extension's mount cache) for
 /// [buildRepoMap], leaving out generated folders and files over
 /// [repoMapMaxFileBytes]. Returns the files and how many were too big.
+///
+/// A folder inside it with its own `.git` is another checkout (a work tree, a
+/// submodule), not part of this repository. Folders left out are not entered:
+/// 31 work trees under one checkout made this read run for minutes.
 Future<(Map<String, List<int>>, int)> readRepoDirectory(Directory root) async {
   final files = <String, List<int>>{};
   var tooBig = 0;
   final prefix = root.absolute.path.length + 1;
-  await for (final entry in root.absolute.list(
-    recursive: true,
-    followLinks: false,
-  )) {
-    if (entry is! File) continue;
-    final path = entry.path
-        .substring(prefix)
-        .replaceAll(Platform.pathSeparator, '/');
-    if (repoMapSkips(path)) continue;
-    if (await entry.length() > repoMapMaxFileBytes) {
-      tooBig++;
-      continue;
+  final folders = [root.absolute];
+  while (folders.isNotEmpty) {
+    final entries = await folders
+        .removeLast()
+        .list(followLinks: false)
+        .toList();
+    for (final entry in entries) {
+      final path = entry.path
+          .substring(prefix)
+          .replaceAll(Platform.pathSeparator, '/');
+      if (repoMapSkips(path)) continue;
+      if (entry is Directory) {
+        final git = '${entry.path}${Platform.pathSeparator}.git';
+        if (await FileSystemEntity.type(git) == FileSystemEntityType.notFound) {
+          folders.add(entry);
+        }
+      } else if (entry is File) {
+        if (await entry.length() > repoMapMaxFileBytes) {
+          tooBig++;
+        } else {
+          files[path] = await entry.readAsBytes();
+        }
+      }
     }
-    files[path] = await entry.readAsBytes();
   }
   return (files, tooBig);
 }
@@ -2001,6 +2027,14 @@ String repoMapSummary(RepoMap map, {String? area, int budget = 6000}) {
       if (named.isNotEmpty) add('  ${named.join(', ')}');
     }
   }
+  final dead = map.dead;
+  if (dead != null && area == null && dead.declarations.isNotEmpty) {
+    add(
+      'Unused or used only by tests: ${dead.declarations.length} declarations, '
+      '${dead.files.length} files. Largest: '
+      '${dead.declarations.take(5).map((d) => '${d.path}#${d.name}').join(', ')}',
+    );
+  }
   if (area != null) {
     final files = map.files.where((f) => f.area == area).toList()
       ..sort(
@@ -2427,9 +2461,14 @@ String _afterParens(String line, int start) {
   return '';
 }
 
+/// [_dartCode] for readers of names (dead_code.dart): string contents go to
+/// [strings], and `$name` interpolation stays code like `${...}`.
+String dartCodeAndStrings(String text, StringSink strings) =>
+    _dartCode(text, strings: strings);
+
 /// [text] with comments and string contents blanked to spaces (line breaks
 /// kept); code inside `${...}` stays, since it can hold calls.
-String _dartCode(String text) {
+String _dartCode(String text, {StringSink? strings}) {
   final s = text.codeUnits;
   final out = List<int>.of(s);
   final n = s.length;
@@ -2461,18 +2500,34 @@ String _dartCode(String text) {
       final c = s[i];
       if (c == q && (!triple || (at(i + 1, q) && at(i + 2, q)))) {
         blank(i, i += width);
+        strings?.write('\n');
         return;
       }
       if (!triple && c == newline) return;
       if (!raw && c == backslash) {
+        strings?.write(' ');
         blank(i, i += 2);
         continue;
       }
       if (!raw && c == dollar && at(i + 1, open)) {
         blank(i, i += 2);
+        strings?.write(' ');
         code(true);
         continue;
       }
+      if (strings != null && !raw && c == dollar) {
+        var j = i + 1;
+        while (j < n && s[j] != dollar && ident(s[j])) {
+          j++;
+        }
+        if (j > i + 1) {
+          strings.write(' ');
+          blank(i, i + 1); // the `$`, so the name reads as written
+          i = j;
+          continue;
+        }
+      }
+      strings?.writeCharCode(c);
       blank(i, ++i);
     }
   }

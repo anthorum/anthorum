@@ -9,6 +9,7 @@ their history is in the commit log and the GitHub release notes.
 
 - A page can draw a chart from a table in the vault: `csv("/assets/data/…")` in a page's Typst code now works in Preview and in Share as PDF, and follows changes in the table.
 - A tutorial: ten short lessons, one of them for research with formulas, sources, a chart and a diagram, and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Start with the tutorial" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
+- Command line: `anthorum dead-code <folder>` lists the functions, classes and files that nothing uses, or only tests use. It works on any project in Dart, Rust or Python. The repo map keeps the list too.
 - Browse extensions (Settings > Extensions) now reads the Anthorum market on GitHub, so new packs appear without an app update. A pack can be a whole vault, such as the newest tutorial: "Open" makes it a vault of its own, beside yours. Extensions for a lab, a news desk or developers are listed last.
 - The Typst package has the app's name: `@preview/anthorum`, for writing notes, links and tasks outside a vault. The app and the command line read files made with it. Notes in a vault keep their `tylog.` form, and nothing in them changes.
 
@@ -41,6 +42,7 @@ their history is in the commit log and the GitHub release notes.
 - Saving a page no longer fails when something else removes the temporary file it is written through.
 - Browse extensions names today's menus: Build PDF is in a page's menu, and the Idea hub and lab lines are on the Journal.
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
+- Command line: `anthorum repo-map` leaves out other checkouts inside the folder, such as git work trees. With many of them it ran for minutes and counted their files too.
 
 ## 0.48.0+233
 

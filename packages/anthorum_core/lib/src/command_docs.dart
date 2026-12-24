@@ -230,6 +230,18 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ],
     ),
     CliCommand(
+      'dead-code',
+      [
+        'anthorum dead-code <dir> [--under PATH] [--entry PATH]... [--json] [--limit N]',
+      ],
+      [
+        'Lists declarations and files of a checkout that nothing uses, or only '
+            'tests use; reads only.',
+        'Matching is by name: an entry marked unsure has a reason it may '
+            'still be needed.',
+      ],
+    ),
+    CliCommand(
       'session-log',
       [
         'anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]',
