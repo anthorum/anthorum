@@ -67,11 +67,12 @@ class BookPages {
     for (final entry in contents) ?entry.chapter,
   ];
 
-  String get folder => bookAssets(id);
-
   String get _fileStem => exportFileStem(source.title, fallback: id);
 
-  /// Where chapter [index] goes, below the folder of this book.
+  /// The name of the folder in `notes/books/` for this book's chapters.
+  String get folderName => _fileStem;
+
+  /// Where chapter [index] goes, below that folder.
   String chapterFile(int index) {
     final digits = '${chapters.length}'.length.clamp(2, 9);
     return '${'${index + 1}'.padLeft(digits, '0')} '
@@ -79,7 +80,8 @@ class BookPages {
   }
 
   /// A name for the kept original.
-  String originalPath(String extension) => '$folder/$_fileStem.$extension';
+  String originalPath(String extension) =>
+      '${bookAssets(id)}/$_fileStem.$extension';
 
   /// The source of chapter [index]; [parentId] and [parentTitle] name the
   /// page it belongs to.
@@ -134,7 +136,7 @@ class BookPages {
       ].join('\n'),
     ].join('\n\n');
     final below = RegExp(
-      r'^== (?:Highlights|Marked passages)[ \t]*$',
+      r'^={1,2} (?:Highlights|Marked passages)[ \t]*$',
       multiLine: true,
     ).firstMatch(source);
     if (below == null) return '${source.trimRight()}\n\n$blocks\n';
@@ -143,14 +145,16 @@ class BookPages {
   }
 }
 
-String bookAssets(String id) => 'assets/books/$id';
+String bookAssets(String id) =>
+    'assets/books/${exportFileStem(id, fallback: 'book')}';
 
 String _ref(String id, String title) =>
     '#$helperName.ref-note(${typstString(id)})[${escapeProse(title)}]';
 
-/// The pages of [source].
-BookPages bookPages(BookSource source) {
-  final id = HighlightedBook(source.title, source.author).id;
+/// The pages of [source]. [id] is the page the text belongs to, when there is
+/// one already; else the book gets the id its highlights go by.
+BookPages bookPages(BookSource source, {String? id}) {
+  id ??= HighlightedBook(source.title, source.author).id;
   final writer = _Writer(source, id)..run();
   final contents = _chapters(source, id, writer);
   final cover = source.cover;
@@ -628,7 +632,7 @@ class _Writer {
     final bytes = book.pictures[key];
     final type = bytes == null ? null : _pictureType(bytes);
     if (type == null) {
-      left.add(key);
+      if (bytes != null) left.add(key);
       return null;
     }
     final stem = exportFileStem(
@@ -1089,8 +1093,9 @@ List<({String title, BookChapter? chapter})> _chapters(
       continue;
     }
     if (text.isEmpty) {
-      if (title.isNotEmpty && start > 0)
+      if (title.isNotEmpty && start > 0) {
         entries.add((title: title, part: null));
+      }
       continue;
     }
     // Before the first chapter: the title page and what follows it.

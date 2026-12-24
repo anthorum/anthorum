@@ -33,6 +33,9 @@ class PdfReaderScreen extends StatefulWidget {
     this.onCommentPassage,
     this.onNewNoteFromPassage,
     this.initialPassage,
+    this.onConvert,
+    this.onDeclineConvert,
+    this.convertDeclined = false,
   });
   final Uint8List bytes;
   final String path;
@@ -46,6 +49,13 @@ class PdfReaderScreen extends StatefulWidget {
   final Future<bool> Function(String id, String? comment)? onCommentPassage;
   final void Function(Passage)? onNewNoteFromPassage;
   final Passage? initialPassage;
+
+  /// Turns the PDF into pages that reflow; null offers nothing.
+  final Future<void> Function(PdfDocument)? onConvert;
+  final VoidCallback? onDeclineConvert;
+
+  /// The offer was turned down: it stays in the text view only.
+  final bool convertDeclined;
 
   @override
   State<PdfReaderScreen> createState() => _PdfReaderScreenState();
@@ -67,6 +77,24 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   var _viewerGeneration = 0;
   var _passwordAttempts = 0;
   var _passwordRequired = false;
+  late var _convertDeclined = widget.convertDeclined;
+  var _converting = false;
+
+  bool get _offersConvert =>
+      widget.onConvert != null &&
+      _extraction != null &&
+      _extraction!.status != PdfExtractionStatus.unsupported &&
+      (_document?.permissions?.allowsCopying ?? true) &&
+      (!_convertDeclined || _showTextView);
+
+  Future<void> _convert() async {
+    setState(() => _converting = true);
+    try {
+      await widget.onConvert!(_document!);
+    } finally {
+      if (mounted) setState(() => _converting = false);
+    }
+  }
 
   @override
   void initState() {
@@ -772,6 +800,29 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           Padding(
             padding: const EdgeInsets.all(kSpace8),
             child: Text(_status!),
+          ),
+        if (_offersConvert)
+          appBanner(
+            key: const ValueKey('pdf-convert-offer'),
+            backgroundColor: null,
+            content: const Text(
+              'Read it as pages that fit your screen? The PDF stays as it is.',
+            ),
+            actions: [
+              if (!_convertDeclined)
+                TextButton(
+                  onPressed: () {
+                    setState(() => _convertDeclined = true);
+                    widget.onDeclineConvert?.call();
+                  },
+                  child: const Text('Not now'),
+                ),
+              TextButton(
+                key: const ValueKey('pdf-convert'),
+                onPressed: _converting ? null : () => unawaited(_convert()),
+                child: const Text('Convert'),
+              ),
+            ],
           ),
         if (_reassigningAnnotation != null)
           appBanner(

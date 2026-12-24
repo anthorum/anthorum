@@ -19,6 +19,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import '../../bot_vault/decisions.dart';
 import '../../play_build.dart';
 import '../../short_command_registry.dart';
+import '../../surfaces.dart' show Surface;
 import '../../workspace_controller.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
@@ -42,6 +43,7 @@ class ExtensionsPage extends StatefulWidget {
     this.onUpdateModule,
     this.onInstallPack,
     this.onImportHighlights,
+    this.onImportBook,
     this.githubSignIn,
     this.only,
   });
@@ -60,6 +62,9 @@ class ExtensionsPage extends StatefulWidget {
 
   /// Reads a file of book highlights; its row is on that extension's page.
   final Future<void> Function()? onImportHighlights;
+
+  /// Reads an e-book or a PDF; its row is on that extension's page.
+  final Future<void> Function()? onImportBook;
 
   /// The GitHub account row; tests pass one that needs no keychain or `gh`.
   final Widget Function(VoidCallback onChanged)? githubSignIn;
@@ -585,6 +590,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                           pickDirectory: widget.pickDirectory,
                           onInstallPack: widget.onInstallPack,
                           onImportHighlights: widget.onImportHighlights,
+                          onImportBook: widget.onImportBook,
                           githubSignIn: widget.githubSignIn,
                           only: id,
                         ),
@@ -647,6 +653,16 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           when id == 'dev' || id == 'news')
         AppTile(icon: AppIcons.warning, title: warning),
       if (id == 'olt') const OltSection(),
+      if (id == 'books')
+        AppTile(
+          key: const ValueKey('extensions-books-import'),
+          icon: Icons.file_upload_outlined,
+          title: Surface.createBook.label,
+          subtitle: 'EPUB, FB2, MOBI, AZW3 or PDF',
+          onTap: workspace?.vault == null || _busy
+              ? null
+              : () => unawaited(widget.onImportBook?.call()),
+        ),
       if (id == 'highlights')
         AppTile(
           key: const ValueKey('extensions-highlights-import'),

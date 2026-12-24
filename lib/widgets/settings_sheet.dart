@@ -48,6 +48,7 @@ class SettingsSheet extends StatefulWidget {
     this.onUpdateModule,
     this.onInstallPack,
     this.onImportHighlights,
+    this.onImportBook,
     this.onProblems,
     this.onRebuildIndex,
     this.onRelinkVault,
@@ -139,6 +140,9 @@ class SettingsSheet extends StatefulWidget {
 
   /// Reads a file of book highlights (Extensions > Book highlights).
   final Future<void> Function()? onImportHighlights;
+
+  /// Reads an e-book or a PDF (Extensions > Books and PDFs).
+  final Future<void> Function()? onImportBook;
 
   final VoidCallback? onProblems;
 

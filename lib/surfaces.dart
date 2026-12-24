@@ -64,6 +64,7 @@ enum Surface {
   createPage(SurfacePlace.create, 'New page'),
   createEntity(SurfacePlace.create, 'New person or place'),
   createDocument(SurfacePlace.create, 'New document', 'research'),
+  createBook(SurfacePlace.create, 'Import book or PDF', 'books'),
 
   // Settings groups.
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),

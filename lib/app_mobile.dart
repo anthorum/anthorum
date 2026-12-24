@@ -177,6 +177,7 @@ import 'package:anthorum_core/validation.dart';
 import 'platform_file_actions.dart';
 import 'processing_jobs.dart';
 import 'widgets/processing_screen.dart';
+import 'pdf/pdf_convert.dart';
 import 'pdf/pdf_reader_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
@@ -202,6 +203,9 @@ import 'widgets/repo_map_view.dart';
 import 'repo_map_follow.dart';
 import 'github/github_client.dart' show GitHubClient;
 import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
+import 'package:anthorum_core/book_import.dart'
+    show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
+import 'package:pdfrx/pdfrx.dart' show PdfDocument;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         HighlightedBook,
@@ -392,6 +396,7 @@ part 'app_mobile/enrich_flow.dart';
 part 'app_mobile/incoming_flow.dart';
 part 'app_mobile/article_links_flow.dart';
 part 'app_mobile/audio_flow.dart';
+part 'app_mobile/book_import_flow.dart';
 part 'app_mobile/highlights_flow.dart';
 part 'app_mobile/markdown_import_flow.dart';
 part 'app_mobile/module_flow.dart';

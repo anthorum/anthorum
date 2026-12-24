@@ -1,0 +1,244 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:anthorum_core/book_import.dart';
+import 'package:anthorum_core/anthorum_core.dart' show HighlightedBook;
+import 'package:archive/archive.dart';
+import 'package:test/test.dart';
+
+Uint8List _zip(Map<String, String> files) {
+  final archive = Archive();
+  for (final MapEntry(:key, :value) in files.entries) {
+    final bytes = utf8.encode(value);
+    archive.addFile(ArchiveFile(key, bytes.length, bytes));
+  }
+  return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
+const _container =
+    '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    '<rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>';
+
+String _opf(int chapters) =>
+    '''
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:title>Tides</dc:title><dc:creator>Ona Velmar</dc:creator>
+<dc:language>en</dc:language></metadata>
+<manifest>
+<item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>
+${[for (var i = 1; i <= chapters; i++) '<item id="c$i" href="c$i.xhtml" media-type="application/xhtml+xml"/>'].join('\n')}
+</manifest>
+<spine>${[for (var i = 1; i <= chapters; i++) '<itemref idref="c$i"/>'].join()}</spine>
+</package>''';
+
+String _page(String body) =>
+    '<html xmlns="http://www.w3.org/1999/xhtml" '
+    'xmlns:epub="http://www.idpf.org/2007/ops"><body>$body</body></html>';
+
+// Long enough to be a page of its own.
+final _filler =
+    '<p>${'The lamp on the harbour wall was lit again. ' * 120}</p>';
+
+Uint8List _epub({Map<String, String> more = const {}}) => _zip({
+  'mimetype': 'application/epub+zip',
+  'META-INF/container.xml': _container,
+  'OPS/book.opf': _opf(2),
+  'OPS/nav.xhtml': _page(
+    '<nav epub:type="toc"><ol><li><a href="c1.xhtml">Fog</a></li>'
+    '<li><a href="c2.xhtml">Harbour</a></li></ol></nav>',
+  ),
+  'OPS/c1.xhtml': _page(
+    '<h1>Fog</h1><p>It <em>began</em> with #fog and \$5'
+    '<a epub:type="noteref" href="#n1">1</a>.</p>$_filler'
+    '<p>See <a href="c2.xhtml">the harbour</a>.</p>'
+    '<aside epub:type="footnote" id="n1"><p>A cold one.</p></aside>',
+  ),
+  'OPS/c2.xhtml': _page(
+    '<h1>Harbour</h1><table><tr><th>Boat</th><th>Crew</th></tr>'
+    '<tr><td>Ona</td><td>2</td></tr></table>$_filler',
+  ),
+  ...more,
+});
+
+PdfPageLetters _pdfPage(
+  List<({String text, double x, double y, double size})> lines,
+) {
+  final text = StringBuffer();
+  final boxes = <PdfBox>[];
+  for (final line in lines) {
+    for (var i = 0; i < line.text.length; i++) {
+      final left = line.x + i * line.size * .5;
+      boxes.add((
+        left: left,
+        top: line.y + line.size * .7,
+        right: left + line.size * .5,
+        bottom: line.y,
+      ));
+    }
+    text.write(line.text);
+    // A line end is a letter without a box.
+    text.write('\n');
+    boxes.add((left: 0, top: 0, right: 0, bottom: 0));
+  }
+  return (width: 400, height: 600, text: '$text', boxes: boxes);
+}
+
+void main() {
+  test('an EPUB becomes a book page and a page per chapter', () {
+    final pages = bookPages(readBook(_epub(), 'tides.epub'));
+    // The id highlights from the same book use.
+    expect(pages.id, HighlightedBook('Tides', 'Ona Velmar').id);
+    expect([for (final it in pages.chapters) it.title], ['Fog', 'Harbour']);
+
+    final first = pages.chapterSource(0, pages.id, 'Tides');
+    expect(first, contains('kind: "chapter"'));
+    expect(first, contains('"part_of": ("[[${pages.id}|Tides]]",)'));
+    expect(first, contains(r'It _began_ with \#fog and \$5'));
+    expect(first, contains('#footnote[A cold one.]'));
+    expect(first, contains('ref-note("${pages.id}-002")[the harbour]'));
+    expect(first, contains('Next: '));
+
+    final second = pages.chapterSource(1, pages.id, 'Tides');
+    expect(second, contains('table.header([Boat], [Crew])'));
+    expect(second, isNot(contains('Next: ')));
+
+    final book = pages.bookSource(null, original: pages.originalPath('epub'));
+    expect(book, contains('kind: "book"'));
+    expect(book, contains('"author": "Ona Velmar"'));
+    expect(book, contains('[Original EPUB]'));
+    expect(book, contains('ref-note("${pages.id}-001")[Fog]'));
+  });
+
+  test('chapters go above the highlights a page has already', () {
+    final pages = bookPages(readBook(_epub(), 'tides.epub'));
+    for (final heading in ['== Highlights', '= Marked passages']) {
+      final book = pages.bookSource('= Tides\n\nMine.\n\n$heading\n\nOne.\n');
+      expect(book.indexOf('Mine.'), lessThan(book.indexOf('== Chapters')));
+      expect(book.indexOf('== Chapters'), lessThan(book.indexOf(heading)));
+      expect(book, endsWith('One.\n'));
+    }
+  });
+
+  test('a locked book, a broken one and another file say why', () {
+    Matcher problem(String part) => throwsA(
+      isA<BookProblem>().having((it) => it.message, 'message', contains(part)),
+    );
+    final locked = _epub(
+      more: {
+        'META-INF/encryption.xml':
+            '<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+            '<EncryptedData xmlns="http://www.w3.org/2001/04/xmlenc#">'
+            '<EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/>'
+            '<CipherData><CipherReference URI="OPS/c1.xhtml"/></CipherData>'
+            '</EncryptedData></encryption>',
+      },
+    );
+    expect(() => readBook(locked, 'tides.epub'), problem('copy-protected'));
+    expect(
+      () => readBook(Uint8List.fromList([1, 2, 3]), 'tides.epub'),
+      throwsA(isA<BookProblem>()),
+    );
+    expect(
+      () => readBook(Uint8List.fromList(utf8.encode('Hello')), 'a.mobi'),
+      throwsA(isA<BookProblem>()),
+    );
+  });
+
+  test('an FB2 book, also in a zip', () {
+    final fb2 =
+        '''
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info><author><first-name>Ona</first-name><last-name>Velmar</last-name></author>
+<book-title>Tides</book-title><lang>en</lang></title-info></description>
+<body><section><title><p>Fog</p></title><p>It <emphasis>began</emphasis><a l:href="#n1" type="note">1</a>.</p>$_filler</section>
+<section><title><p>Harbour</p></title><poem><stanza><v>Boats out</v><v>Boats in</v></stanza></poem>$_filler</section></body>
+<body name="notes"><section id="n1"><title><p>1</p></title><p>A cold one.</p></section></body>
+</FictionBook>'''
+            .trim();
+    for (final (bytes, name) in [
+      (Uint8List.fromList(utf8.encode(fb2)), 'tides.fb2'),
+      (_zip({'tides.fb2': fb2}), 'tides.fb2.zip'),
+    ]) {
+      final pages = bookPages(readBook(bytes, name));
+      expect(pages.id, HighlightedBook('Tides', 'Ona Velmar').id);
+      expect([for (final it in pages.chapters) it.title], ['Fog', 'Harbour']);
+      expect(
+        pages.chapters.first.body,
+        contains('_began_#footnote[A cold one.]'),
+      );
+      expect(pages.chapters.last.body, contains('Boats out \\\nBoats in'));
+    }
+  });
+
+  // Made-up text, written with pandoc and Calibre.
+  for (final name in ['made-up.mobi', 'made-up.azw3']) {
+    test('a Kindle book: $name', () {
+      final pages = bookPages(
+        readBook(File('test/fixtures/books/$name').readAsBytesSync(), name),
+      );
+      expect(pages.source.title, 'The Made-up Book: a test');
+      expect(pages.source.author, 'Ana Example, Rui Sample');
+      expect(pages.source.language, 'pt');
+      expect(pages.pictures, hasLength(1));
+      final body = [for (final it in pages.chapters) it.body].join('\n');
+      expect(body, contains('_a dark_ and *stormy* night'));
+      expect(body, contains('#footnote[A note with _style_'));
+      expect(body, contains('[b\\*], [2]'));
+      expect(body, contains('- two with _em_\n\n  second paragraph'));
+      expect('#quote('.allMatches(body), hasLength(1));
+      expect(body, contains('"/${pages.pictures.keys.single}"'));
+    });
+  }
+
+  test('a PDF reflows: headings, joined lines, no page numbers', () {
+    PdfPageLetters page(int number, String heading) => _pdfPage([
+      (text: heading, x: 50, y: 540, size: 20),
+      for (var i = 0; i < 12; i++)
+        (
+          text: i == 11
+              ? 'and the boats came in.'
+              : i == 3
+              ? 'the lamp was lit on the har-'
+              : i == 4
+              ? 'bour wall, as every evening, and'
+              : 'the fog stayed over the water and',
+          x: 50,
+          y: 500 - i * 14,
+          size: 10,
+        ),
+      (text: 'Tides', x: 50, y: 580, size: 8),
+      (text: '$number', x: 200, y: 20, size: 8),
+    ]);
+    final read = reflowPdf([
+      page(1, 'Fog'),
+      page(2, 'Harbour'),
+      page(3, 'Lamps'),
+      page(4, 'Boats'),
+    ]);
+    final pages = bookPages(
+      BookSource(title: 'Tides', docs: read.docs, toc: read.toc),
+      id: 'paper-1',
+    );
+    final body = [for (final it in pages.chapters) it.body].join('\n');
+    expect(pages.chapters.first.id, 'paper-1-001');
+    expect(
+      body,
+      contains('lit on the harbour wall, as every evening, and the'),
+    );
+    expect(body, contains('Harbour'));
+    expect(body, isNot(contains('Tides')));
+    expect(body, isNot(matches(RegExp(r'^\d$', multiLine: true))));
+  });
+
+  test('a PDF of pictures only says so', () {
+    expect(
+      () => reflowPdf([
+        (width: 400.0, height: 600.0, text: '', boxes: const <PdfBox>[]),
+      ]),
+      throwsA(isA<BookProblem>()),
+    );
+  });
+}

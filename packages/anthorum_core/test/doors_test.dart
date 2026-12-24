@@ -385,6 +385,22 @@ final List<Feature> features = [
     noMcp: _missing,
   ),
   _feature(
+    'book import',
+    files: [
+      'books/book_pages.dart',
+      'books/book_source.dart',
+      'books/epub.dart',
+      'books/fb2.dart',
+      'books/markup.dart',
+      'books/mobi.dart',
+      'books/pdf_reflow.dart',
+      'books/read_book.dart',
+    ],
+    maps: ['extensions'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
     'book highlights',
     files: ['highlights_import.dart'],
     maps: ['extensions'],

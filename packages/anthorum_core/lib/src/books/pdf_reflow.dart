@@ -504,7 +504,7 @@ class _Reflow {
     ];
     final placed = <int>{};
     final notes = <String>{};
-    for (final (at, column) in columns.indexed) {
+    for (final column in columns) {
       final lines = column.lines;
       final from = _notesFrom(page, lines);
       for (final line in lines.skip(from)) {
@@ -518,9 +518,13 @@ class _Reflow {
             final title = _fold(entry.title);
             if (title.isEmpty) continue;
             final own = _fold(line.plain);
+            final bare = _fold(
+              entry.title.replaceFirst(RegExp(r'^[\dA-Z][\d.]*\s+'), ''),
+            );
             final both = next == null ? own : '$own${_fold(next.plain)}';
             bool same(String text) =>
                 text == title ||
+                text == bare ||
                 text.length < title.length + 12 && text.endsWith(title);
             final one = same(own);
             if (!one &&
