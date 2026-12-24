@@ -2,7 +2,7 @@ SHELL := /bin/bash
 
 APP_NAME := anthorum
 BRANCH := $(shell git branch --show-current)
-OWNER_REPO ?= berlogabob/TypstSeq
+OWNER_REPO ?= anthorum/anthorum
 
 .PHONY: help setup-native test-core test-rust test-typst test test-once verify verify-android verify-real-vault build-android install-indexer release
 

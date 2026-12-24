@@ -28,7 +28,7 @@ Anthorum › System › bin and makes `anthorum` a terminal command
 computer without the app.
 
 On Apple Silicon, download `anthorum-cli-macos-arm64.tar.gz` and its `.sha256`
-file from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases).
+file from [GitHub Releases](https://github.com/anthorum/anthorum/releases).
 In the download directory, verify and install them:
 
 ```sh

@@ -3483,3 +3483,11 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("later",),
   properties: (column: "backlog"),
 )
+
+#tylog.task(
+  id: "MV.6",
+  text: "The vault uses the new repository id",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)

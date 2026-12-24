@@ -4319,6 +4319,7 @@ Owner 2026-12-24: the app and the Portuguese course go to the GitHub organizatio
 - [ ] `G8` MV.3 Move the app to `anthorum/anthorum` (from `berlogabob/TypstSeq`, transfer and new name in one step; before it: the signing key's copy on the Mac is found, no open pull request, no release running; never create a repository at the old address, that ends the redirects; after MV.1)
 - [ ] `G8` MV.4 Same day: new addresses and checks (one pull request: `lib/desktop_updater.dart`, `extension_registry.dart`, `tool/roadmap_sync.py`, `Makefile`, `site/`, README, guides, tests, both `typst.toml`, the market's `tutorial.yml`; Pages source, domain and HTTPS of anthorum.org; the rule "main: test must pass" and auto-merge still on; a signed trial run of `play.yml`; `git remote set-url` on the Mac; the project's repository list; after MV.3)
 - [ ] `G8` MV.5 The first release from the new address reaches an installed 0.48.0 on Mac and phone through the old address (device check; after MV.4)
+- [ ] `later` MV.6 The vault uses the new repository id: repo map, accepted decisions and the project note still say `berlogabob/TypstSeq`, and `tool/explore.sh` maps the new address to it (after MV.5)
 
 ## Ideas (ID) (2026-12-22)
 

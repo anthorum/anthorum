@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- The app's home on GitHub is now `anthorum/anthorum`. Updates, Browse extensions and the links on the website use the new address; versions before this one still find updates through the old one.
+
 ## 0.49.0+234
 
 ### Added

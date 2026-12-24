@@ -30,7 +30,7 @@ from pathlib import Path
 
 import roadmap
 
-REPO = "berlogabob/TypstSeq"
+REPO = "anthorum/anthorum"
 BRANCH = "roadmap/vault-sync"
 TRACKER = "docs/plans/activity-plan.md"
 COPY = "docs/roadmap/anthorum-roadmap-board.typ"

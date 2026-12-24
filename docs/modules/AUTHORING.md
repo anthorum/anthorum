@@ -2,7 +2,7 @@
 
 A practical guide for building a `.tylogpack` (a data-only zip; nothing in a
 pack executes). Based on `PACK-SPEC.md`, `manifest.schema.json`, the example
-pack [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt), and
+pack [course-pt-pt](https://github.com/anthorum/course-pt-pt), and
 `packages/anthorum_core/lib/src/module_pack.dart`. Which kind of extension to
 write (data pack, pack + built-in, pack + worker): [README.md](README.md).
 
@@ -223,7 +223,7 @@ something like `lessons` to read `3/72 lessons`. The install record retains the
 ## Building
 
 Assemble the zip with a script (like `tools/pack.py` in
-[tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt)):
+[course-pt-pt](https://github.com/anthorum/course-pt-pt)):
 
 - Walk `notes/` and `assets/`, read each file's bytes.
 - Compute `sha256` hex for each and build `manifest.json`'s `files[]`.
@@ -279,7 +279,7 @@ Attach the `.tylogpack` to a GitHub release. Readers install it from the
 downloaded file via Settings > Maintenance > Modules > Install from file…. To appear in
 Settings > Extensions > Browse, add one entry to `index.json` in the
 [market](https://github.com/anthorum/market) with a pull request. The worked example
-with full tooling lives at [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt).
+with full tooling lives at [course-pt-pt](https://github.com/anthorum/course-pt-pt).
 
 ## Common mistakes
 
