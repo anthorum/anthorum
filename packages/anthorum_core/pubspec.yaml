@@ -10,6 +10,7 @@ dependencies:
   archive: ^4.0.9
   crypto: ^3.0.7
   cryptography: ^2.9.0
+  fsrs: ^2.0.1
   pointycastle: ^4.0.0
   unorm_dart: ^0.3.2
 

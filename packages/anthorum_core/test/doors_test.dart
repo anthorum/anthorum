@@ -50,6 +50,13 @@ final List<Feature> features = [
     mcp: 'search',
   ),
   _feature(
+    'flashcards',
+    files: ['flashcards.dart'],
+    maps: ['flashcards'],
+    noCli: 'a person answers on the screen; cards are lines of a page',
+    noMcp: 'a person answers on the screen; cards are lines of a page',
+  ),
+  _feature(
     'lists, saved views and pictures',
     files: [
       'pictures.dart',

@@ -1,0 +1,59 @@
+{
+ "name": "Flashcards question · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/flashcards_screen.dart",
+ "slot": 920,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Flashcards · 3",
+   "leading": "arrow_back",
+   "actions": [
+    "edit_outlined"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Card",
+   "h": "fill",
+   "main": "center",
+   "gap": "s16",
+   "pad": "s24",
+   "c": [
+    {
+     "t": "text",
+     "v": "Portuguese, week 1",
+     "style": "bodySmall",
+     "align": "center",
+     "w": "fill",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "bom dia",
+     "style": "headlineSmall",
+     "align": "center",
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Actions",
+   "pad": "s16",
+   "c": [
+    {
+     "t": "button",
+     "v": "Show answer",
+     "kind": "filled",
+     "w": "fill"
+    }
+   ]
+  }
+ ]
+}

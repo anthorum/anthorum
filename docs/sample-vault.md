@@ -18,8 +18,9 @@ A small made-up vault that shows a new person what Anthorum can do. Everything i
 | people, places, an organization, an event | entity pages, links both ways, the family tree |
 | article, paper, screenshot, recording, picture, CSV table | one of each kind the Library lists |
 | `notes/tour-research.typ`, `_system/bibliography.yml`, `assets/data/iris.csv` | hard formulas, real sources, a chart drawn from a table |
+| `notes/garden-words.typ` | a page of flashcards, used in lesson 7 |
 
-Family tree and Research are on in it, because the lessons show them. A person's own new vault still starts with every extension off.
+Family tree, Flashcards and Research are on in it, because the lessons show them. A person's own new vault still starts with every extension off.
 
 ## Dates
 

@@ -150,6 +150,6 @@ void main() {
 
   test('only the extensions the tour uses are on', () async {
     final choices = await readExtensionChoices(storage);
-    expect(choices, {'family': true, 'research': true});
+    expect(choices, {'family': true, 'flashcards': true, 'research': true});
   });
 }

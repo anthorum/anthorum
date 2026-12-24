@@ -23,6 +23,16 @@
       "permissions": ["Reads and writes notes in this vault"]
     },
     {
+      "id": "flashcards",
+      "kind": "builtin",
+      "name": "Flashcards",
+      "category": "Learning",
+      "author": "Anthorum",
+      "summary": "Learn words and facts, spaced over days",
+      "adds": ["Flashcards in More: today's cards from pages with the tag flashcards"],
+      "permissions": ["Reads pages with the tag flashcards", "Writes your answers into this vault"]
+    },
+    {
       "id": "ai",
       "kind": "builtin",
       "name": "AI helpers",

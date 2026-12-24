@@ -122,3 +122,4 @@ export 'src/size_tree.dart';
 export 'src/test_reach.dart';
 export 'src/dead_code.dart';
 export 'src/fact_store.dart';
+export 'src/flashcards.dart';

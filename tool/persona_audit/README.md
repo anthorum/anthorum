@@ -18,7 +18,7 @@ Maestro flows, `lenses/design-system.md`.
 | `id` | snake_case, same as the file name |
 | `who` | two or three sentences: age, device habits, what they know |
 | `purpose` | first-run purpose: `journal`, `family`, `research`, `lab`, `everything` |
-| `extensions` | first-party extension ids this persona has on (`optionalBuiltInExtensions`: olt, scan, news, family, research, ai, dev); the walk switches them on |
+| `extensions` | first-party extension ids this persona has on (`optionalBuiltInExtensions`: olt, scan, news, family, research, flashcards, ai, dev); the walk switches them on |
 | `device` | `platform`, `width_dp`, `height_dp`, `text_scale`, `theme` |
 | `surface_budget` | most entries they should see: `nav_destinations`, `library_tabs`, `more_entries` |
 | `journeys` | `id`, `goal`, `steps`, `pass` (pass criteria in plain words, measurable where possible) |

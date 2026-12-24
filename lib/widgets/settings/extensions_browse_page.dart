@@ -34,6 +34,7 @@ const extensionIcons = <String, IconData>{
   'news': AppIcons.newsDesk,
   'family': AppIcons.family,
   'research': AppIcons.research,
+  'flashcards': AppIcons.flashcards,
   'ai': AppIcons.aiHelpers,
   'dev': AppIcons.developer,
 };

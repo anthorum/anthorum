@@ -1439,10 +1439,26 @@
     "scan_collection_table": {
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
+    },
+    "flashcards_question": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_answer": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_done": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_empty": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 183,
+    "covered": 187,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1515,7 +1531,7 @@
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "7b297c649ef1d4e1962c18e4f0c7c3bd4a6b5b9d298cd44afeb3864ff0917029",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
-      "settings_extensions": "eddc1ebbe53eb2869b020249aeaf066777971203aa93cadbc15f637b73ac043a",
+      "settings_extensions": "6c02a663ff50f86d74e043069ccdf8e99133a94fcfd0d63f8dee73627733bead",
       "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
       "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
@@ -1546,7 +1562,7 @@
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
       "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
-      "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
+      "extensions_browse": "5d6f70365934724a67a212e5c332a0631a86cddbae097ff5af03f53305d2092a",
       "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
@@ -1628,7 +1644,11 @@
       "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
       "note_page_menu": "30c3fa279552385d582790117bd24ac19f55686396aae7ff1bc27ddde5b48dad",
       "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
-      "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07"
+      "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07",
+      "flashcards_question": "aff9d0c4e1a66e6e543414896cacd4bfe7443de1b56ca1bc6bab926e096384b8",
+      "flashcards_answer": "5fa0f31515f9b61816c2000723686af1a11604944618335e0728cb29ca4e9304",
+      "flashcards_done": "2d8b9b20132d0545c4db8a39e55a6d8cde8dbc831657e0cdce7caad563e17ca2",
+      "flashcards_empty": "096dfe91a18b8ac12aaac94b44c7518cfb2ad59e49b27273f687133e3bd2fb40"
     }
   }
 }

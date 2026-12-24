@@ -10,9 +10,9 @@ preserved when editing a record. Start at [modules/README.md](modules/README.md)
 
 ## First-party extensions
 
-Seven first-party extensions ship inside the app and stay off in a new vault
+Eight first-party extensions ship inside the app and stay off in a new vault
 (decision 0057): `olt` OpenLabTwin, `scan` Digitisation, `news` News desk,
-`family` Family tree, `research` Research, `ai` AI helpers and `dev`
+`family` Family tree, `research` Research, `flashcards` Flashcards, `ai` AI helpers and `dev`
 Developer. The vault records each choice in
 `_system/settings/extensions.json` as `{"enabled": {"<id>": true}, "inferred": 1}`;
 `inferred` marks the one-time check that turned on what an older vault
