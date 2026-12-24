@@ -295,7 +295,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "30"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "27"),
 )
 
 #tylog.task(
@@ -1171,7 +1171,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "LV.1",
   text: "Live text",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1179,7 +1179,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "LV.2",
   text: "Live link",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -1187,7 +1187,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "LV.3",
   text: "Typing in a note open on two devices shows on the other within a second and the caret stays in its place",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
