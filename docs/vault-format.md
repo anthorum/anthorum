@@ -520,6 +520,10 @@ drawn; a board without strokes needs no `strokes` key.
 Card and stroke ids are unique within a board, across both lists. Erasing a
 part of a stroke can leave several strokes: the first keeps the id.
 
+A whiteboard can keep a palette: `"palette": ["#1e88e5", "#fdd835"]`, the
+colours picked on it as `#rrggbb`, the newest first, at most 24 and none
+twice. A board without a palette needs no `palette` key.
+
 ## Compatibility and ownership summary
 
 | Data | Authoritative? | Safe producer behavior |

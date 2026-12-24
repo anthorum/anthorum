@@ -1,0 +1,109 @@
+{
+ "name": "Whiteboard colour picker · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "slot": 915,
+ "source": "lib/widgets/whiteboard_colors.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Sketch",
+   "actions": [
+    "add",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 688,
+   "main": "max",
+   "cross": "center",
+   "pad": "s8",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Palette bar",
+     "cross": "center",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "icon",
+       "v": "colorize_outlined",
+       "size": "small"
+      },
+      {
+       "t": "text",
+       "v": "#1e88e5",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "box",
+       "name": "Swatch",
+       "w": 24,
+       "h": 24,
+       "circle": true,
+       "bg": "primary",
+       "border": "outlineVariant"
+      },
+      {
+       "t": "box",
+       "name": "Swatch",
+       "w": 24,
+       "h": 24,
+       "circle": true,
+       "bg": "tertiary",
+       "border": "outlineVariant"
+      },
+      {
+       "t": "box",
+       "name": "Swatch",
+       "w": 24,
+       "h": 24,
+       "circle": true,
+       "bg": "error",
+       "border": "outlineVariant"
+      },
+      {
+       "t": "iconbtn",
+       "v": "close"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 60,
+   "y": 560,
+   "node": {
+    "t": "col",
+    "name": "Swatch menu",
+    "w": 240,
+    "pad": "s12",
+    "gap": "s16",
+    "bg": "surfaceContainer",
+    "radius": "extraSmall",
+    "c": [
+     {
+      "t": "text",
+      "v": "Copy hex"
+     },
+     {
+      "t": "text",
+      "v": "Use for the pen"
+     },
+     {
+      "t": "text",
+      "v": "Remove"
+     }
+    ]
+   }
+  }
+ ]
+}

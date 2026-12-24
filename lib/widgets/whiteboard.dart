@@ -42,6 +42,7 @@ import 'whiteboard_export.dart';
 import 'whiteboard_find.dart';
 import 'whiteboard_frames.dart';
 import 'whiteboard_history.dart';
+import 'whiteboard_colors.dart';
 import 'whiteboard_ink.dart';
 import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
@@ -607,7 +608,7 @@ class Whiteboard extends StatefulWidget {
 }
 
 class _WhiteboardState extends State<Whiteboard>
-    implements BoardSelectionHost {
+    implements BoardSelectionHost, BoardPictureBytes {
   static const origin = 50000.0;
   @override
   late Board board = _drawn(widget.board);
@@ -628,6 +629,7 @@ class _WhiteboardState extends State<Whiteboard>
   final selection = BoardSelection();
   final history = BoardHistory();
   late final pen = BoardPen(widget.prefs, widget.onPrefs);
+  late final colors = BoardColors(pen);
   BoardMarquee? marquee;
   Offset _marqueeDown = Offset.zero;
   bool connecting = false;
@@ -926,6 +928,7 @@ class _WhiteboardState extends State<Whiteboard>
     }
   }
 
+  @override
   Future<Uint8List?> imageContent(String ref) =>
       imageFutures.putIfAbsent(ref, () async {
         try {
@@ -2130,10 +2133,20 @@ class _WhiteboardState extends State<Whiteboard>
   Widget content(BoardCard card) {
     final ref = card.ref;
     if (card.type == 'text') {
+      final swatch = card.extra['swatch'] == true
+          ? cardTint(context, card)
+          : null;
       return Text(
         card.text ?? '',
         maxLines: 6,
         overflow: TextOverflow.ellipsis,
+        style: swatch == null
+            ? null
+            : TextStyle(
+                color: swatch.computeLuminance() > 0.5
+                    ? Colors.black
+                    : Colors.white,
+              ),
       );
     }
     if (card.type == 'url' &&
@@ -2409,6 +2422,13 @@ class _WhiteboardState extends State<Whiteboard>
             onPressed: () => setState(pen.toggle),
             icon: const Icon(Icons.draw_outlined),
           ),
+        if (!narrowBar && family == null)
+          IconButton(
+            tooltip: colors.on ? 'Stop picking colours' : 'Pick colour',
+            isSelected: colors.on,
+            onPressed: () => setState(colors.toggle),
+            icon: const Icon(boardPickIcon),
+          ),
         if (selection.single case final id?)
           IconButton(
             tooltip: 'Open selected card',
@@ -2452,6 +2472,8 @@ class _WhiteboardState extends State<Whiteboard>
                   selectAll();
                 case 'Draw':
                   setState(pen.toggle);
+                case 'Pick':
+                  setState(colors.toggle);
                 case 'Delete':
                   delete();
                 default:
@@ -2468,6 +2490,13 @@ class _WhiteboardState extends State<Whiteboard>
                 PopupMenuItem(
                   value: 'Draw',
                   child: Text(pen.on ? 'Stop drawing' : 'Draw'),
+                ),
+              if (family == null)
+                PopupMenuItem(
+                  value: 'Pick',
+                  child: Text(
+                    colors.on ? 'Stop picking colours' : 'Pick colour',
+                  ),
                 ),
               if (phone) ...[
                 PopupMenuItem(
@@ -2570,6 +2599,10 @@ class _WhiteboardState extends State<Whiteboard>
           run();
           return KeyEventResult.handled;
         }
+      }
+      if (key == LogicalKeyboardKey.escape && colors.on) {
+        setState(colors.toggle);
+        return KeyEventResult.handled;
       }
       if (key == LogicalKeyboardKey.escape && !selection.isEmpty) {
         setState(selection.clear);
@@ -2989,25 +3022,32 @@ class _WhiteboardState extends State<Whiteboard>
         return Stack(
           fit: StackFit.expand,
           children: [
-            BoardInkSurface(
-              pen: pen,
-              board: board,
-              transform: transform,
-              origin: origin,
+            BoardColorSurface(
+              colors: colors,
+              host: this,
               focus: canvasFocus,
               enabled: family == null,
-              onChange: change,
-              onClose: () => setState(pen.toggle),
-              child: BoardPictureDrop(
-                onDrop: (files, at) => dropBoardPictures(
-                  context,
-                  files,
-                  (pictures) => addPictures(
-                    pictures,
-                    at: transform.toScene(at) - const Offset(origin, origin),
+              onChanged: () => setState(() {}),
+              child: BoardInkSurface(
+                pen: pen,
+                board: board,
+                transform: transform,
+                origin: origin,
+                focus: canvasFocus,
+                enabled: family == null && !colors.on,
+                onChange: change,
+                onClose: () => setState(pen.toggle),
+                child: BoardPictureDrop(
+                  onDrop: (files, at) => dropBoardPictures(
+                    context,
+                    files,
+                    (pictures) => addPictures(
+                      pictures,
+                      at: transform.toScene(at) - const Offset(origin, origin),
+                    ),
                   ),
-                ),
-                child: viewer,
+                  child: viewer,
+                  ),
               ),
             ),
             // The years stay on screen (on paper they are on the board).
@@ -3182,6 +3222,8 @@ Color? cardTint(BuildContext context, BoardCard card) {
   final hex = card.color;
   if (hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
   final colour = Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
+  // A palette colour is shown as it is, not as a tint.
+  if (card.extra['swatch'] == true) return colour;
   return Color.alphaBlend(
     colour.withValues(alpha: 0.28),
     Theme.of(context).colorScheme.surfaceContainerLow,
