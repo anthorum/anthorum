@@ -1,0 +1,30 @@
+#import "/_system/tylog.typ" as tylog
+
+#show: tylog.note.with(
+  id: "tour-read",
+  title: "Lesson 7: Read and collect",
+  kind: "note",
+  tags: ("tutorial",),
+  properties: ("part_of": ("start-here",),),
+)
+
+= Lesson 7: Read and collect
+
+Keep what you read next to what you think about it.
+
+== Articles
+
+#tylog.ref-note("living-soil")[What living soil needs] is a saved article. In Library, then Articles, *Save link* keeps a page from the web. When you finish one, rate it, and your journal remembers that you read it.
+
+== Mark what matters
+
+Open the article in reading mode and select a sentence. You can highlight it, comment on it or tag it. The article itself does not change.
+
+== Papers and documents
+
+#tylog.ref-note("fern-soil-2019")[The quiet work of soil] is a paper page, with room for your thoughts and the passages you mark. *New document* starts a longer text, such as a thesis, that is built as a PDF.
+
+Articles, papers and documents belong to the Research extension. It is on in this tutorial.
+
+
+Next: #tylog.ref-note("tour-find")[Lesson 8: Find things again]

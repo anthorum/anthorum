@@ -158,6 +158,12 @@
           "lead": "file_open_outlined",
           "title": "Open shared file",
           "sub": "A share, review or group changes someone sent you"
+         },
+         {
+          "t": "tile",
+          "lead": "explore_outlined",
+          "title": "Open the tutorial",
+          "sub": "Short lessons with made-up notes; yours stay as they are"
          }
         ]
        }

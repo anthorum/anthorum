@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- A tutorial: nine short lessons and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Start with the tutorial" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
+
 ### Fixed
 
 - Search shows every task that matches. Before, it kept one result per page, so a task could be hidden by the page it is written on or by another task there.

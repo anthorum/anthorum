@@ -21,6 +21,8 @@ sees, on every device:
   in the Anthorum folder on a computer, a vault in app storage on a phone. It
   asks nothing about vaults, folders or extensions; extensions stay off until
   Settings › Extensions turns them on.
+- **Start with the tutorial** makes the same first vault and then opens the
+  tutorial, which lives in app storage (`docs/sample-vault.md`).
 - **I already use Anthorum** asks where the notes are: on another device (opens
   Add device), in Nextcloud (opens the sign-in) or in a folder on this device
   (a vault, or a copied Anthorum folder with its `System/`; not on iPhone).

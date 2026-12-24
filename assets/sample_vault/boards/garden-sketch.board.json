@@ -1,0 +1,91 @@
+{
+  "schema": 2,
+  "id": "garden-sketch",
+  "title": "Garden sketch",
+  "layout": "free",
+  "columns": {
+    "field": "status",
+    "values": [
+      "todo",
+      "doing",
+      "done"
+    ],
+    "showCancelled": false
+  },
+  "order": {},
+  "cards": [
+    {
+      "id": "c1",
+      "x": 40,
+      "y": 60,
+      "w": 200,
+      "h": 90,
+      "color": null,
+      "frame": null,
+      "type": "text",
+      "text": "Bed 1: tomatoes and basil"
+    },
+    {
+      "id": "c2",
+      "x": 40,
+      "y": 180,
+      "w": 200,
+      "h": 90,
+      "color": null,
+      "frame": null,
+      "type": "text",
+      "text": "Bed 2: beans and flowers"
+    },
+    {
+      "id": "c3",
+      "x": 340,
+      "y": 60,
+      "w": 200,
+      "h": 90,
+      "color": null,
+      "frame": null,
+      "type": "entity",
+      "ref": "mill-lane-garden"
+    },
+    {
+      "id": "c4",
+      "x": 340,
+      "y": 180,
+      "w": 200,
+      "h": 90,
+      "color": null,
+      "frame": null,
+      "type": "entity",
+      "ref": "sam-reed"
+    }
+  ],
+  "frames": [
+    {
+      "id": "f1",
+      "title": "Beds",
+      "x": 20,
+      "y": 20,
+      "w": 240,
+      "h": 270
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c3",
+      "to": "c1",
+      "label": "has"
+    },
+    {
+      "id": "e2",
+      "from": "c4",
+      "to": "c2",
+      "label": "waters"
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}
