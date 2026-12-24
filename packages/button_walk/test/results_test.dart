@@ -194,4 +194,29 @@ void main() {
     );
     expect(frontApp(''), isNull);
   });
+
+  test('compares with a run of the first version', () {
+    final before = RunResult([
+      {'event': 'page', 'page': 'p0', 'kind': 'HomeScreen>DevicesPage|'},
+      {'event': 'done', 'id': 'k\tbutton|Pair|2\ttap', 'result': 'no change'},
+      {
+        'event': 'error', 'error': 'disposed Provider#fd95e', //
+        'after': 'x', 'frames': <Object?>[],
+      },
+      {
+        'event': 'report', 'finished': true, 'seconds': 60, 'buttons': 4, //
+        'missing': ['A'], 'alike': <Object?>[],
+      },
+    ]);
+    final now = RunResult([
+      {
+        'event': 'error', 'error': 'disposed Provider#2e26b', //
+        'after': 'x', 'frames': <Object?>[],
+      },
+    ]).report(before: before);
+    expect(now, contains('Before: 1 of 4 pressed, 1.0 min, 1 errors'));
+    expect(now, contains('Pages seen before, not now (2)'));
+    expect(now, contains('- button|Pair|tap'));
+    expect(now, isNot(contains('New errors')));
+  });
 }

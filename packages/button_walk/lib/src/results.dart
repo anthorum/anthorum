@@ -153,21 +153,42 @@ class RunResult {
           seconds += part ~/ 1000;
           part = 0;
         case 'page':
-          pages.add('${event['kind']}');
+          final kind = '${event['kind']}';
+          pages.add(kind);
+          classes.addAll(
+            kind.split('|').first.split('>').where((name) => name.isNotEmpty),
+          );
         case 'done':
           presses++;
           done.add(event['id'] as String);
         case 'error':
-          errors.putIfAbsent('${event['error']}', () => event);
+          // Riverpod and Flutter name an object by a hash, new on each run.
+          errors.putIfAbsent(
+            '${event['error']}'.replaceAll(RegExp(r'#[0-9a-f]{5}\b'), ''),
+            () => event,
+          );
         case 'report':
           ended = event['finished'] == true;
           part = (event['seconds'] as int) * 1000;
-          seen.addAll((event['seenNames'] as List).cast());
-          pressed.addAll((event['pressedNames'] as List).cast());
-          classes.addAll((event['pageClasses'] as List).cast());
-          unreadable.addAll((event['unreadable'] as List).cast());
-          missing.addAll((event['missing'] as Map).cast());
-          alike.addAll((event['alike'] as Map).cast());
+          // An older run may lack some of these, or have them as lists.
+          Iterable<String> all(String name) => switch (event[name]) {
+            final List<Object?> list => list.cast(),
+            _ => const [],
+          };
+          Map<String, String> texts(String name) => switch (event[name]) {
+            final Map<String, Object?> map => map.cast(),
+            _ => const {},
+          };
+          seen.addAll(all('seenNames'));
+          pressed.addAll(all('pressedNames'));
+          classes.addAll(all('pageClasses'));
+          unreadable.addAll(all('unreadable'));
+          missing.addAll(texts('missing'));
+          alike.addAll(texts('alike'));
+          if (event['seenNames'] == null) {
+            pressed.addAll(done.map(_name));
+            _buttons = event['buttons'] as int?;
+          }
       }
     }
     seconds += part ~/ 1000;
@@ -199,6 +220,9 @@ class RunResult {
 
   /// The last start came to its own end: nothing reachable is left.
   bool ended = false;
+
+  /// Of a run by the first version, which gave no names.
+  int? _buttons;
   int starts = 0;
   int seconds = 0;
   int presses = 0;
@@ -220,7 +244,7 @@ class RunResult {
     'finished': ended,
     'seconds': seconds,
     'presses': presses,
-    'buttons': seen.length,
+    'buttons': _buttons ?? seen.length,
     'pressed': pressed.length,
     'pages': pages.length,
     'starts': starts,
@@ -263,7 +287,8 @@ class RunResult {
         '${(e['frames'] as List).isEmpty ? '' : '\n  ${(e['frames'] as List).first}'}';
     if (before != null) {
       out.write(
-        '\nBefore: ${before.pressed.length} of ${before.seen.length} pressed, '
+        '\nBefore: ${before.pressed.length} of ${before.numbers['buttons']} '
+        'pressed, '
         '${(before.seconds / 60).toStringAsFixed(1)} min, '
         '${before.errors.length} errors\n',
       );
@@ -271,6 +296,7 @@ class RunResult {
         for (final MapEntry(:key, :value) in errors.entries)
           if (!before.errors.containsKey(key)) error(value),
       ]);
+      list('Pages seen before, not now', before.classes.difference(classes));
       list('Pressed before, not now', before.pressed.difference(pressed));
     }
     list('The app died after', deaths(events).map(_at));
