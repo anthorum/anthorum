@@ -845,15 +845,27 @@ extension _NavigationFlow on _HomeScreenState {
               horizontal: kSpace4,
               vertical: kSpace12,
             ),
-            child: MonthCalendar(
-              screenshotDays: {
-                for (final n in index?.notes ?? const <NoteRef>[])
-                  if (n.kind == 'screenshot' && n.date != null) n.date!,
-              },
-              dayMarks: workspace.calendarDayMarks,
-              initialMonth: open,
-              currentDay: open,
-              onOpenDay: (day) => Navigator.pop(context, day),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  MonthCalendar(
+                    screenshotDays: {
+                      for (final n in index?.notes ?? const <NoteRef>[])
+                        if (n.kind == 'screenshot' && n.date != null) n.date!,
+                    },
+                    dayMarks: workspace.calendarDayMarks,
+                    initialMonth: open,
+                    currentDay: open,
+                    onOpenDay: (day) => Navigator.pop(context, day),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

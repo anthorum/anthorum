@@ -129,14 +129,11 @@ class AppSheet extends StatelessWidget {
             : theme.textTheme.titleLarge,
       ),
     );
-    // A mouse user has no drag gesture to close a sheet: on a desktop a
-    // dismissible sheet gets a Close button (desktop tester D-CLOSE,
-    // 2026-12-17: "Choose note" could only be dragged down).
+    // A drag handle alone is no way out for a mouse user or for someone who
+    // doesn't know the gesture: every dismissible sheet has a Close button
+    // (desktop tester D-CLOSE, 2026-12-17; role tests PT.9, 2026-12-24).
     final route = ModalRoute.of(context);
-    final close =
-        _desktop(theme.platform) &&
-            route is ModalBottomSheetRoute &&
-            route.isDismissible
+    final close = route is ModalBottomSheetRoute && route.isDismissible
         ? IconButton(
             icon: const Icon(AppIcons.close),
             tooltip: 'Close',
@@ -193,13 +190,6 @@ class AppSheet extends StatelessWidget {
       ),
     );
   }
-
-  static bool _desktop(TargetPlatform platform) => switch (platform) {
-    TargetPlatform.windows ||
-    TargetPlatform.macOS ||
-    TargetPlatform.linux => true,
-    _ => false,
-  };
 
   Widget _content(List<Widget> content) => body != null
       ? Column(
