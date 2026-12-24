@@ -80,7 +80,7 @@ class _EntityTimelineState extends State<EntityTimeline> {
             (target) => resolver.resolve(target).path == widget.entity.path,
           ) ||
           RegExp(
-                r'(?:#tylog\.ref-note\(\s*["\x27]([^"\x27]+)["\x27]|\[\[([^\]]+)\]\])',
+                r'(?:#(?:tylog|anthorum)\.ref-note\(\s*["\x27]([^"\x27]+)["\x27]|\[\[([^\]]+)\]\])',
               )
               .allMatches(task.text)
               .any(

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart' show unescapeMarkup;
 import 'package:anthorum_core/values.dart';
 
@@ -132,7 +133,7 @@ int? _semanticBlockEnd(String source, int start, int limit) {
   // a list item, not a heading, and classifying it as one crashes _parseBlock
   // on a null `^=+` match.
   final callStart = contentStart + (_listItemMarker.firstMatch(line)?.end ?? 0);
-  for (final prefix in const ['#tylog.task(', '#table(']) {
+  for (final prefix in const ['#tylog.task(', '#anthorum.task(', '#table(']) {
     if (!source.startsWith(prefix, callStart)) continue;
     final open = source.indexOf('(', callStart);
     final close = _balancedParenEnd(source, open);
@@ -231,9 +232,11 @@ List<({String text, String? heading, String? label})> mentionParts(
   return result;
 }
 
-final _refNoteTarget = RegExp(r'#tylog\.ref-note\("((?:\\.|[^"])*)"');
+final _refNoteTarget = RegExp(
+  r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"])*)"',
+);
 final _refNoteCall = RegExp(
-  r'#tylog\.ref-note\("((?:\\.|[^"])*)"((?:\s*,\s*[\w-]+\s*:\s*"(?:\\.|[^"])*")*)',
+  r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"])*)"((?:\s*,\s*[\w-]+\s*:\s*"(?:\\.|[^"])*")*)',
 );
 final _atMention = RegExp(r'(?:^|[\s\[(])@([A-Za-z0-9_.:+-]*[A-Za-z0-9_+-])');
 final _wikiTarget = RegExp(r'\[\[([^\]]+)\]\]');
@@ -256,7 +259,9 @@ ControlledBlock _block(String source, int start, int end) {
   final raw = source.substring(start, end);
   final trimmed = raw.trimLeft();
   final kind = switch (trimmed) {
-    String value when _startsCall(value, '#tylog.task(') =>
+    String value
+        when _startsCall(value, '#tylog.task(') ||
+            _startsCall(value, '#anthorum.task(') =>
       ControlledBlockKind.task,
     String value when _startsCall(value, '#table(') =>
       ControlledBlockKind.table,
@@ -390,7 +395,7 @@ String _inlinePreview(String source) {
   var value = source.replaceAll(issueStatusMetadata, '');
   for (final pattern in [
     RegExp(
-      '#tylog\\.(?:ref-note|date-ref|attachment)$_callArgs'
+      '#(?:tylog|anthorum)\\.(?:ref-note|date-ref|attachment)$_callArgs'
       r'\[([^\]]*)\]',
     ),
     RegExp(
@@ -408,7 +413,7 @@ String _inlinePreview(String source) {
   }
   value = value
       .replaceAllMapped(
-        RegExp(r'#tylog\.tag\("((?:\\.|[^"])*)"\)'),
+        RegExp(r'#(?:tylog|anthorum)\.tag\("((?:\\.|[^"])*)"\)'),
         (match) => unescapeTypstString(match.group(1)!),
       )
       // Only a citation `@key` at a break loses its `@`; an email's `@domain`
@@ -436,7 +441,9 @@ String issuePreview(String source) {
   // Board context supplies the project and marker; keep their reference
   // titles out of the readable issue text (the marker is shown as a chip).
   readable = readable.replaceFirst(
-    RegExp(r'^(?:#tylog\.ref-note\("(?:\\.|[^"])*"\)\[[^\]]*\]\s*)+'),
+    RegExp(
+      r'^(?:#(?:tylog|anthorum)\.ref-note\("(?:\\.|[^"])*"\)\[[^\]]*\]\s*)+',
+    ),
     '',
   );
   final preview = _inlinePreview(readable).trim();
@@ -453,7 +460,7 @@ String unescapeTypstString(String value) =>
 
 int _bodyStart(String source) {
   final match = RegExp(
-    r'#show\s*:\s*tylog\.note\.with\s*\(',
+    r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\(',
   ).firstMatch(source);
   if (match == null) return 0;
   final open = source.indexOf('(', match.start);
@@ -541,7 +548,7 @@ String? deterministicTypstFix(String error, String source) {
   if (!source.contains('#$word')) return null;
   return 'Typst treats #$word as code. Use $word for plain text, '
       r'\#'
-      '$word for a literal hashtag, or #tylog.tag("$word") for a tag.';
+      '$word for a literal hashtag, or #$helperName.tag("$word") for a tag.';
 }
 
 class MagicRequest {
@@ -591,7 +598,7 @@ String imageAttachmentSource(
   int width = 60,
   String align = 'center',
 }) =>
-    '#tylog.attachment(${typstString(path)}, kind: "image")[#align($align, image(${typstString(path)}, width: $width%))]';
+    '#$helperName.attachment(${typstString(path)}, kind: "image")[#align($align, image(${typstString(path)}, width: $width%))]';
 
 SourceEdit applyMagicEdit(
   String source,
@@ -606,15 +613,15 @@ SourceEdit applyMagicEdit(
   final value = request.value?.trim();
   final replacement = switch (request.action) {
     MagicAction.noteLink || MagicAction.project =>
-      '#tylog.ref-note(${typstString(request.id ?? value ?? selected)}'
+      '#$helperName.ref-note(${typstString(request.id ?? value ?? selected)}'
           '${request.heading == null ? '' : ', heading: ${typstString(request.heading!)}'}'
           '${request.label == null ? '' : ', label: ${typstString(request.label!)}'})[${escapeMarkup(selected.isEmpty ? value ?? '' : selected)}]',
     // Same shape as noteLink: the old '@'-prefixed body was a second on-disk
     // spelling of the same reference that previews had to strip again.
     // Existing notes keep their '@Title' bodies; only new insertions change.
     MagicAction.mention =>
-      '#tylog.ref-note(${typstString(request.id ?? value ?? selected)})[${escapeMarkup(value ?? selected)}]',
-    MagicAction.tag => '#tylog.tag(${typstString(value ?? selected)})',
+      '#$helperName.ref-note(${typstString(request.id ?? value ?? selected)})[${escapeMarkup(value ?? selected)}]',
+    MagicAction.tag => '#$helperName.tag(${typstString(value ?? selected)})',
     // The body is the user's own Typst markup, checked for balanced brackets.
     MagicAction.draft => '#draft[${value ?? escapeMarkup(selected)}]',
     MagicAction.task => taskSnippet(
@@ -624,13 +631,13 @@ SourceEdit applyMagicEdit(
       project: request.project,
     ),
     MagicAction.date =>
-      '#tylog.date-ref(${typstString(value ?? selected)})[${escapeMarkup(selected.isEmpty ? value ?? '' : selected)}]',
+      '#$helperName.date-ref(${typstString(value ?? selected)})[${escapeMarkup(selected.isEmpty ? value ?? '' : selected)}]',
     MagicAction.time => value ?? localTime(DateTime.now()),
     MagicAction.citation => '@${_citationKey(value ?? selected)}',
     MagicAction.attachment when request.kind == 'image' =>
       imageAttachmentSource(value ?? ''),
     MagicAction.attachment || MagicAction.audio =>
-      '#tylog.attachment(${typstString(value ?? '')}, kind: ${typstString(request.kind ?? 'file')})[${escapeMarkup(selected.isEmpty ? value?.split('/').last ?? '' : selected)}]',
+      '#$helperName.attachment(${typstString(value ?? '')}, kind: ${typstString(request.kind ?? 'file')})[${escapeMarkup(selected.isEmpty ? value?.split('/').last ?? '' : selected)}]',
     MagicAction.heading =>
       '= ${escapeMarkup(selected.isEmpty ? value ?? '' : selected)}',
     MagicAction.bold => '#strong[${escapeMarkup(selected)}]',
@@ -749,7 +756,7 @@ String taskSnippet({
   String? project,
   String? assignee,
 }) =>
-    '#tylog.task(\n'
+    '#$helperName.task(\n'
     '  id: ${typstString(id)},\n'
     '  text: ${typstString(text)},\n'
     '  due: ${due == null ? 'none' : typstString(due)},\n'

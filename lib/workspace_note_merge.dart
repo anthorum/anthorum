@@ -120,9 +120,9 @@ extension _DuplicateMerge on WorkspaceController {
       if (compiler != null) {
         try {
           final document = await compiler.compile(
-            source: '#import "/_system/tylog.typ" as tylog\n$body',
+            source: '#import "/_system/$helperName.typ" as $helperName\n$body',
             files: {
-              '/_system/tylog.typ': Uint8List.fromList(
+              '/_system/$helperName.typ': Uint8List.fromList(
                 utf8.encode(_mergeHelperStub),
               ),
             },
@@ -438,9 +438,13 @@ Future<void> _validateTypstBodyWithCli(String body) async {
   try {
     final helper = Directory('${root.path}/_system');
     await helper.create(recursive: true);
-    await File('${helper.path}/tylog.typ').writeAsString(_mergeHelperStub);
+    await File(
+      '${helper.path}/$helperName.typ',
+    ).writeAsString(_mergeHelperStub);
     final source = File('${root.path}/body.typ');
-    await source.writeAsString('#import "/_system/tylog.typ" as tylog\n$body');
+    await source.writeAsString(
+      '#import "/_system/$helperName.typ" as $helperName\n$body',
+    );
     final process = await Process.start('typst', [
       'compile',
       '--root',

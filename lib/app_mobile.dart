@@ -16,6 +16,7 @@ import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show AppPaths, adoptLegacyVaultState, writeSampleVault;
 import 'package:anthorum_core/anthorum_core.dart'
@@ -451,7 +452,7 @@ String stripAutoRelated(String source) {
       .replaceFirst(RegExp(r'[\r\n]+$'), '');
   final lines = source.substring(marker.end).split('\n');
   final relatedHeading = RegExp(r'^\s*=+\s');
-  final refItem = RegExp(r'^\s*(?:[-+*]\s*)?#tylog\.ref-note\(');
+  final refItem = RegExp(r'^\s*(?:[-+*]\s*)?#(?:tylog|anthorum)\.ref-note\(');
   var i = 0;
   if (i < lines.length && relatedHeading.hasMatch(lines[i])) i++;
   while (i < lines.length &&

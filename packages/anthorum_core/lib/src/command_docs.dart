@@ -44,6 +44,18 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['Says how the groups of notes changed between two saved days.'],
     ),
     CliCommand(
+      'rename-helper',
+      ['anthorum rename-helper <vault> [--to tylog|anthorum] [--backup <dir>]'],
+      [
+        'Counts the notes that call the Typst helper by its old name '
+            '`tylog`, or with `--backup` renames it to `anthorum` in all of '
+            'them, after copying each original to the backup folder.',
+        '`--to tylog` renames it back.',
+        'Quit the app first. Every device needs 0.49.1 or later: older ones '
+            'cannot read the renamed notes.',
+      ],
+    ),
+    CliCommand(
       'clean-legacy',
       ['anthorum clean-legacy [--apply]'],
       [

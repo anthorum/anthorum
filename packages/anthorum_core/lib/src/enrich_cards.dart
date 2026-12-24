@@ -134,7 +134,9 @@ List<EnrichLineCard> enrichLineCards({
   final numbers = {...byLine.keys, ...loansByLine.keys}.toList()
     ..removeWhere((line) => _startsUnclosedCall(lines[line - 1]))
     ..sort();
-  final markup = RegExp(r'#tylog\.ref-note\("((?:\\.|[^"\\])*)"\)\[([^\]]*)\]');
+  final markup = RegExp(
+    r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"\\])*)"\)\[([^\]]*)\]',
+  );
   return [
     for (final line in numbers)
       (() {

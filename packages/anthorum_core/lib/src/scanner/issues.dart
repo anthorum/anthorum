@@ -14,13 +14,15 @@ final _issueDoneWord = RegExp(
 final _issueGithub = RegExp(
   r'#metadata\(\(\s*"tylog-issue-gh"\s*:\s*(\d+)\s*,?\s*\)\)',
 );
-final _issueLink = RegExp(r'#tylog\.ref-note\("([^"\n]+)"\)(?:\[[^\]\n]*\])?');
+final _issueLink = RegExp(
+  r'#(?:tylog|anthorum)\.ref-note\("([^"\n]+)"\)(?:\[[^\]\n]*\])?',
+);
 final _issuePrefix = RegExp(
   r'^\s*(?:(?:\\-|[-+*]|\d+\.)\s+)?(?:\d{1,2}:\d{2}\s+)?',
 );
 final _issueImport = RegExp(r'#import\s+"[^"]*"(?:\s+as\s+\w+)?');
 final _issueShow = RegExp(r'#show:[^\n]*');
-final _issueCall = RegExp(r'#tylog\.[\w-]+');
+final _issueCall = RegExp(r'#(?:tylog|anthorum)\.[\w-]+');
 final _issueMetadata = RegExp(r'#metadata\(\([^)]*\)\)');
 
 String _issueProse(String text) {

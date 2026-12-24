@@ -303,9 +303,9 @@ List<AnthorumInline>? _parseInline(
     // escaped brackets from the importer, and one real `#link(...)[#link(...)[…]]`.
     // A full stop or colon after `@key` ends the sentence, not the key.
     final atomMatch = RegExp(
-      r'^(#(?:link|tylog\.(?:ref-note|date-ref|attachment))\([^\n]*?\)'
+      r'^(#(?:link|(?:tylog|anthorum)\.(?:ref-note|date-ref|attachment))\([^\n]*?\)'
       r'\[(?:\\.|[^\[\]]|\[(?:\\.|[^\[\]])*\])*\]'
-      r'|#tylog\.tag\("(?:\\.|[^"])*"\)|#cite\([^)]*\)|#[iI]mage\([^)]*\)'
+      r'|#(?:tylog|anthorum)\.tag\("(?:\\.|[^"])*"\)|#cite\([^)]*\)|#[iI]mage\([^)]*\)'
       r'|@[A-Za-z0-9_.:+-]*[A-Za-z0-9_+-])',
     ).firstMatch(source.substring(i));
     if (atomMatch != null) {
@@ -361,10 +361,10 @@ List<AnthorumInline>? _parseInline(
 bool _isReferenceAtom(String source) =>
     source.startsWith('@') ||
     source.startsWith('#link(') ||
-    source.startsWith('#tylog.ref-note(') ||
-    source.startsWith('#tylog.date-ref(') ||
-    source.startsWith('#tylog.attachment(') ||
-    source.startsWith('#tylog.tag(') ||
+    startsWithHelperCall(source, 'ref-note') ||
+    startsWithHelperCall(source, 'date-ref') ||
+    startsWithHelperCall(source, 'attachment') ||
+    startsWithHelperCall(source, 'tag') ||
     source.startsWith('#cite(') ||
     source.startsWith('#image(') ||
     source.startsWith('#Image(');
@@ -394,7 +394,7 @@ Widget _foldedStrip(Widget picture) => Align(
 String? _imageAtomPath(String source) {
   final image = RegExp(r'^#[iI]mage\("((?:\\.|[^"])*)"').firstMatch(source);
   if (image != null) return unescapeTypstString(image.group(1)!);
-  if (source.startsWith('#tylog.attachment(') &&
+  if (startsWithHelperCall(source, 'attachment') &&
       RegExp(r'kind:\s*"image"').hasMatch(source)) {
     final path = RegExp(r'"((?:\\.|[^"])*)"').firstMatch(source)?.group(1);
     if (path != null) return unescapeTypstString(path);
@@ -404,7 +404,7 @@ String? _imageAtomPath(String source) {
 
 /// Asset path of an audio attachment atom; null for other atoms.
 String? _audioAtomPath(String source) {
-  if (!source.startsWith('#tylog.attachment(') ||
+  if (!startsWithHelperCall(source, 'attachment') ||
       !RegExp(r'kind:\s*"audio"').hasMatch(source)) {
     return null;
   }
@@ -482,7 +482,7 @@ String _atomLabel(String source) {
     // Only for links: a long label on any other atom is authored text.
     return source.startsWith('#link(') ? _shortenUrlLabel(label) : label;
   }
-  if (source.startsWith('#tylog.passage(')) {
+  if (startsWithHelperCall(source, 'passage')) {
     // The first quoted string is the passage id; show what was marked.
     final page = RegExp(r'\bpage:\s*(\d+)').firstMatch(source)?.group(1);
     final quote = RegExp(
@@ -530,16 +530,16 @@ IconData _atomIcon(String source, {String? resolvedKind}) {
         RegExp(r'^#link\("((?:\\.|[^"])*)"').firstMatch(source)?.group(1) ?? '';
     return url.startsWith('mailto:') ? Icons.alternate_email : AppIcons.link;
   }
-  if (source.startsWith('#tylog.tag(')) return Icons.tag;
-  if (source.startsWith('#tylog.date-ref(')) return AppIcons.calendarDate;
-  if (source.startsWith('#tylog.attachment(')) return Icons.attach_file;
-  if (source.startsWith('#tylog.passage(')) return Icons.format_quote;
+  if (startsWithHelperCall(source, 'tag')) return Icons.tag;
+  if (startsWithHelperCall(source, 'date-ref')) return AppIcons.calendarDate;
+  if (startsWithHelperCall(source, 'attachment')) return Icons.attach_file;
+  if (startsWithHelperCall(source, 'passage')) return Icons.format_quote;
   if (source.startsWith('#draft[')) return Icons.edit_note;
   if (source.startsWith('#figure(')) return Icons.insert_chart_outlined;
   if (source.startsWith('#cite(') || source.startsWith('@')) {
     return Icons.format_quote;
   }
-  if (source.startsWith('#tylog.ref-note(')) {
+  if (startsWithHelperCall(source, 'ref-note')) {
     return switch (resolvedKind) {
       'unresolved' => Icons.add_circle_outline,
       'ambiguous' => Icons.error_outline,
@@ -550,9 +550,9 @@ IconData _atomIcon(String source, {String? resolvedKind}) {
 }
 
 String? _refNoteKind(String source, String? Function(String id)? resolveKind) {
-  if (!source.startsWith('#tylog.ref-note(')) return null;
+  if (!startsWithHelperCall(source, 'ref-note')) return null;
   final id = RegExp(
-    r'^#tylog\.ref-note\("((?:\\.|[^"])*)"',
+    r'^#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"])*)"',
   ).firstMatch(source)?.group(1);
   return id == null ? null : resolveKind?.call(unescapeTypstString(id));
 }

@@ -40,11 +40,13 @@ Future<int> runTylog(List<String> arguments) async {
   }
   final command = arguments.first;
   final args = arguments.skip(1).toList();
+  await _loadHelperName(args);
   return switch (command) {
     'init' => _init(args),
     'import-contacts' => _importContacts(args),
     'index' => _index(args),
     'clean-legacy' => _cleanLegacy(args),
+    'rename-helper' => _renameHelper(args),
     'cluster' => _cluster(args),
     'eval-links' => _evalLinks(args),
     'cluster-diff' => _clusterDiff(args),
@@ -950,7 +952,9 @@ Future<String> generateHealthReport(Directory root) async {
         issues.add({'path': path, 'code': 'unreadable'});
         continue;
       }
-      if (!RegExp(r'#show\s*:\s*tylog\.note\.with\s*\(').hasMatch(source) &&
+      if (!RegExp(
+            r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\(',
+          ).hasMatch(source) &&
           !RegExp(
             r'^#metadata\(.*\)\s*<tylog-note>',
             multiLine: true,
@@ -1234,7 +1238,7 @@ Future<int> _migrateMentions(List<String> args) async {
     while (count < lines.length &&
         (lines[count].trim().isEmpty ||
             RegExp(
-              r'^\s*(?:[-+*]\s*)?#tylog\.(?:ref-note|tag)\(',
+              r'^\s*(?:[-+*]\s*)?#(?:tylog|anthorum)\.(?:ref-note|tag)\(',
             ).hasMatch(lines[count]))) {
       entries.add(lines[count++]);
     }
@@ -1246,10 +1250,10 @@ Future<int> _migrateMentions(List<String> args) async {
         remaining = <String>[];
     for (final line in entries) {
       final link = RegExp(
-        r'^\s*[-+*]\s*#tylog\.ref-note\("([^"\\]+)"\)\[([^\[\]]+)\]\s*\r?$',
+        r'^\s*[-+*]\s*#(?:tylog|anthorum)\.ref-note\("([^"\\]+)"\)\[([^\[\]]+)\]\s*\r?$',
       ).firstMatch(line);
       final tagLine = RegExp(
-        r'^\s*(?:#tylog\.tag\("[^"\\]+"\)\s*)+\r?$',
+        r'^\s*(?:#(?:tylog|anthorum)\.tag\("[^"\\]+"\)\s*)+\r?$',
       ).hasMatch(line);
       if (link != null) {
         final id = link[1]!, surface = link[2]!;
@@ -1278,7 +1282,7 @@ Future<int> _migrateMentions(List<String> args) async {
         }
       } else if (tagLine) {
         final tags = RegExp(
-          r'#tylog\.tag\("([^"\\]+)"\)',
+          r'#(?:tylog|anthorum)\.tag\("([^"\\]+)"\)',
         ).allMatches(line).map((m) => m[1]!).toList();
         final next = addEnrichHeaderTags(body, relative, tags);
         if (next != body ||
@@ -2023,7 +2027,9 @@ Future<int> _packValidate(List<String> args) async {
     if (!entry.key.endsWith('.typ')) continue;
     for (final line in utf8.decode(entry.value).split('\n')) {
       final m = RegExp(r'^\s*#import\s+"([^"]+)"').firstMatch(line);
-      if (m != null && m[1] != '/_system/tylog.typ') {
+      if (m != null &&
+          m[1] != '/_system/tylog.typ' &&
+          m[1] != '/_system/anthorum.typ') {
         stderr.writeln('${entry.key}: unsupported import ${m[1]}');
         problems++;
       }
@@ -2108,6 +2114,65 @@ Future<int> _index(List<String> args) async {
 /// littering `_system/index/` with a new donor per invocation.
 /// Lists (default) or moves the old TyLog files outside the vault into the
 /// app folders (docs/app-folders.md). Never touches notes.
+/// New text calls the helper by the name of the vault a command works on.
+Future<void> _loadHelperName(List<String> args) async {
+  for (final path in [...args, Directory.current.path]) {
+    if (path.startsWith('--') || !FileSystemEntity.isDirectorySync(path)) {
+      continue;
+    }
+    final storage = LocalVaultStorage(await _vaultRoot(Directory(path)));
+    if (await storage.exists(helperNamePath)) {
+      return loadHelperName(storage);
+    }
+  }
+}
+
+Future<int> _renameHelper(List<String> args) async {
+  String? to, backup;
+  final paths = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    if (args[i] == '--to' && i + 1 < args.length) {
+      to = args[++i];
+    } else if (args[i] == '--backup' && i + 1 < args.length) {
+      backup = args[++i];
+    } else {
+      paths.add(args[i]);
+    }
+  }
+  if (paths.length != 1 ||
+      paths.single.startsWith('--') ||
+      (to != null && !helperNames.contains(to))) {
+    throw _UsageException(
+      'rename-helper <vault> [--to tylog|anthorum] [--backup <dir>]',
+    );
+  }
+  final root = Directory(paths.single).absolute;
+  final storage = LocalVaultStorage(root);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw _UsageException('${root.path} is not an Anthorum vault');
+  }
+  final backupFolder = backup == null ? null : Directory(backup).absolute;
+  if (backupFolder != null &&
+      '${backupFolder.path}/'.startsWith('${root.path}/')) {
+    throw _UsageException('The backup folder must be outside the vault');
+  }
+  final name = to ?? newHelperName;
+  if (backupFolder != null) await _openVault(storage);
+  final result = await renameVaultHelper(root, to: name, backup: backupFolder);
+  stdout.writeln(
+    '${result.changed} of ${result.notes} notes '
+    '${backup == null ? 'would call' : 'now call'} the helper `$name`',
+  );
+  for (final path in result.left) {
+    stdout.writeln('the other name stays in code or a comment: $path');
+  }
+  for (final entry in result.skipped.entries) {
+    stdout.writeln('skipped, ${entry.value}: ${entry.key}');
+  }
+  return result.skipped.isEmpty ? 0 : 1;
+}
+
 Future<int> _cleanLegacy(List<String> args) async {
   final apply = args.contains('--apply');
   if (args.any((arg) => arg != '--apply')) {
@@ -2718,7 +2783,7 @@ Future<File?> _findNote(Directory root, String target) async {
     } on FileSystemException {
       continue;
     }
-    if (!source.contains('tylog.note.with')) continue;
+    if (!hasNoteHeader(source)) continue;
     if (source.contains(idPattern)) {
       if (scanNote(rel, source).id == target) return entity;
     }
@@ -2765,12 +2830,14 @@ class _RepositoryAssets {
     final vaultAssets = Directory('${root.path}/typst/vault');
     final package = Directory('${root.path}/typst/tylog');
     final current = File('${vaultAssets.path}/tylog.typ');
+    final renamed = File('${vaultAssets.path}/anthorum.typ');
     final legacy = File('${vaultAssets.path}/legacy-v5-tylog.typ');
     if (!await current.exists() || !await package.exists()) {
       throw StateError('Anthorum repository Typst assets are unavailable');
     }
     final files = <String, List<int>>{
       AnthorumVaultPaths.helper: await current.readAsBytes(),
+      AnthorumVaultPaths.newHelper: await renamed.readAsBytes(),
       AnthorumVaultPaths.theme: await File(
         '${vaultAssets.path}/theme.typ',
       ).readAsBytes(),

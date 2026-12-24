@@ -595,7 +595,7 @@ TypstCellText typstCellText(String body) {
           continue;
         }
         final match = RegExp(
-          r'^#(?:strong|emph|underline)\[|^#(?:link|tylog\.ref-note|tylog\.date-ref)\("(?:\\.|[^"\\])*"\)\[',
+          r'^#(?:strong|emph|underline)\[|^#(?:link|(?:tylog|anthorum)\.ref-note|(?:tylog|anthorum)\.date-ref)\("(?:\\.|[^"\\])*"\)\[',
         ).firstMatch(rest);
         if (match == null) return null;
         final start = pos + match.end;
@@ -643,7 +643,7 @@ TypstCellText typstCellText(String body) {
 ({String open, String inner})? typstCellWrapper(String body) {
   final raw = body.trim();
   final head = RegExp(
-    r'^#(?:strong|emph|underline)\[|^#(?:link|tylog\.ref-note|tylog\.date-ref)\("(?:\\.|[^"\\])*"\)\[',
+    r'^#(?:strong|emph|underline)\[|^#(?:link|(?:tylog|anthorum)\.ref-note|(?:tylog|anthorum)\.date-ref)\("(?:\\.|[^"\\])*"\)\[',
   ).firstMatch(raw);
   if (head == null || !raw.endsWith(']')) return null;
   final inner = raw.substring(head.end, raw.length - 1);

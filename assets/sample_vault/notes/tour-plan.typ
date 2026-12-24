@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "tour-plan",
   title: "Lesson 4: Projects, boards and plans",
   kind: "note",
@@ -14,7 +14,7 @@ A project is a page with tasks. The same tasks can be shown as a list, a board, 
 
 == Look at one
 
-- Open #tylog.ref-note("spring-planting")[Spring planting]. It is a small project with a plan.
+- Open #anthorum.ref-note("spring-planting")[Spring planting]. It is a small project with a plan.
 - Tap the three dots below its title and choose *Board*. There, switch between the columns, the table, the timeline (Gantt) and the whiteboard.
 - Move a card to another column and its task changes too. In the timeline, drag a bar and its dates change.
 - *Filter and group* narrows down any of these views. *Save as view* keeps the result.
@@ -37,7 +37,7 @@ flowchart TD
 
 == Try it
 
-#tylog.task(id: "plan-board", text: "Move a card on the board of Spring planting", status: "todo")
+#anthorum.task(id: "plan-board", text: "Move a card on the board of Spring planting", status: "todo")
 
 
-Next: #tylog.ref-note("tour-people")[Lesson 5: People, places and family]
+Next: #anthorum.ref-note("tour-people")[Lesson 5: People, places and family]

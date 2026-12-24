@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "mill-lane-garden",
   title: "Mill Lane Garden",
   kind: "place",
@@ -13,4 +13,4 @@
 
 A shared garden behind the old mill. Twelve beds, one shed and a very old pear tree.
 
-The #tylog.ref-note("seed-library")[Harbour Seed Library] gives us seeds.
+The #anthorum.ref-note("seed-library")[Harbour Seed Library] gives us seeds.

@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "__iso_m3__",
   title: "__iso_m3__",
   kind: "daily",
@@ -9,5 +9,5 @@
 
 = __iso_m3__
 
-- 10:00 First walk through #tylog.ref-note("mill-lane-garden")[Mill Lane Garden]. Two beds are free.
-- 16:45 Read half of #tylog.ref-note("living-soil")[What living soil needs] #tylog.tag("reading")
+- 10:00 First walk through #anthorum.ref-note("mill-lane-garden")[Mill Lane Garden]. Two beds are free.
+- 16:45 Read half of #anthorum.ref-note("living-soil")[What living soil needs] #anthorum.tag("reading")

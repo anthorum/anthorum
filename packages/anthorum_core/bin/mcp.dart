@@ -936,7 +936,7 @@ Future<Object> callMcpTool(
         NoteMetadataDraft(id: id, title: title, kind: kind, properties: merged),
       );
       final source =
-          '#import "/_system/tylog.typ" as tylog\n\n$header\n\n${escapeMarkup(body as String? ?? '')}\n';
+          '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n${escapeMarkup(body as String? ?? '')}\n';
       guardNoteWrite(path, utf8.encode(source));
       if (existing) {
         final random = Random.secure();
@@ -1019,7 +1019,7 @@ Future<Object> callMcpTool(
       final source = await storage.readText(note.path);
       guardNoteWrite(note.path, utf8.encode(source));
       if (!RegExp(
-            r'^\s*#show\s*:\s*tylog\.note\.with\s*\([\s\S]*?\)',
+            r'^\s*#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\([\s\S]*?\)',
             multiLine: true,
           ).hasMatch(source) ||
           scanNote(note.path, source).id != id ||
@@ -1104,7 +1104,7 @@ Future<Object> callMcpTool(
       final source = await storage.readText(path);
       guardNoteWrite(path, utf8.encode(source));
       final header = RegExp(
-        r'^\s*#show\s*:\s*tylog\.note\.with\s*\([\s\S]*?\)',
+        r'^\s*#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\([\s\S]*?\)',
         multiLine: true,
       ).firstMatch(source);
       final before = scanNote(path, source);
@@ -1174,7 +1174,7 @@ Future<Object> callMcpTool(
       final source = await storage.readText(path);
       guardNoteWrite(path, utf8.encode(source));
       if (!RegExp(
-            r'^\s*#show\s*:\s*tylog\.note\.with\s*\([\s\S]*?\)',
+            r'^\s*#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\([\s\S]*?\)',
             multiLine: true,
           ).hasMatch(source) ||
           scanNote(path, source).id != id) {
@@ -1185,7 +1185,7 @@ Future<Object> callMcpTool(
           'mcp-${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
       var updated = appendAboveAutoBlock(
         source,
-        '#tylog.task(id: ${typstString(taskId)}, text: ${typstString(text)})',
+        '#$helperName.task(id: ${typstString(taskId)}, text: ${typstString(text)})',
       );
       var stopped = const <String>[];
       if (args.keys.any(TaskChange.names.contains)) {
@@ -1414,7 +1414,7 @@ Future<Object> callMcpTool(
         guardNoteWrite(dailyPath, utf8.encode(dailySource));
         final note = scanNote(dailyPath, dailySource);
         if (!RegExp(
-              r'^\s*#show\s*:\s*tylog\.note\.with\s*\([\s\S]*?\)',
+              r'^\s*#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\([\s\S]*?\)',
               multiLine: true,
             ).hasMatch(dailySource) ||
             note.kind != 'daily' ||
@@ -1470,7 +1470,7 @@ Future<Object> callMcpTool(
                 )
                 .join('\n\n');
       final source =
-          '#import "/_system/tylog.typ" as tylog\n\n$header\n\n$body';
+          '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n$body';
       guardNoteWrite(path, utf8.encode(source));
       // Exclusive creation avoids replacing a file created after the collision check.
       final file = File('${root.path}/$path');
@@ -1478,7 +1478,7 @@ Future<Object> callMcpTool(
       await file.writeAsString(source);
       final dailyLine =
           // A past day gets no clock time: the time of saving is not when the work happened.
-          '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#tylog.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
+          '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#$helperName.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
       if (dailySource != null) {
         await storage.writeText(
           dailyPath,
@@ -1578,7 +1578,7 @@ Future<Object> callMcpTool(
       guardNoteWrite(path, utf8.encode(source));
       final note = scanNote(path, source);
       if (!RegExp(
-            r'^\s*#show\s*:\s*tylog\.note\.with\s*\([\s\S]*?\)',
+            r'^\s*#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\([\s\S]*?\)',
             multiLine: true,
           ).hasMatch(source) ||
           note.kind != 'daily' ||

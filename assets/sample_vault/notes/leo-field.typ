@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "leo-field",
   title: "Leo Field",
   kind: "person",
@@ -9,4 +9,4 @@
 
 = Leo Field
 
-Younger brother of #tylog.ref-note("nora-field")[Nora Field].
+Younger brother of #anthorum.ref-note("nora-field")[Nora Field].

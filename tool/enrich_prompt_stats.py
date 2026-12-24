@@ -15,7 +15,7 @@ def _truth(note, vault, index):
     data = enrich_store.read(vault, note.relative_to(vault))
     found = {item.get("entity") for item in data.get("mentions", []) if isinstance(item, dict)}
     text = note.read_text(encoding="utf-8")
-    found.update(names[name] for name in re.findall(r'#tylog\.ref-note\("([^"\\]+)"\)', text) if name in names)
+    found.update(names[name] for name in re.findall(r'#(?:tylog|anthorum)\.ref-note\("([^"\\]+)"\)', text) if name in names)
     return {entity_id for entity_id in found if entity_id in {e["id"] for e in enrich.known_entities(index)}}
 
 

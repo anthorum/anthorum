@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import 'enrich.dart';
 import 'enrich_alias.dart';
+import 'helper_name.dart';
 import 'loan_due.dart';
 import 'models.dart';
 import 'scanner.dart';
@@ -246,7 +247,7 @@ List<EnrichLoanOffer> typedLoanOffers(
       continue;
     }
     if (raw || code.contains(i + 1)) continue;
-    if (line.contains('#tylog.task(')) continue;
+    if (hasHelperCall(line, 'task')) continue;
     final match = _typedLoan.firstMatch(line);
     if (match == null) continue;
     final verb = match[1]?.toLowerCase();
@@ -382,7 +383,7 @@ String typedLoanCommand(EnrichLoanOffer offer) {
 
 String _taskText(String line) => line
     .replaceAllMapped(
-      RegExp(r'#tylog\.[\w-]+\([^)]*\)(\[([^\]]*)\])?'),
+      RegExp(r'#(?:tylog|anthorum)\.[\w-]+\([^)]*\)(\[([^\]]*)\])?'),
       (m) => m.group(2) ?? '',
     )
     .replaceFirst(RegExp(r'^\s*(?:\\-|-)\s+'), '');
@@ -402,7 +403,7 @@ List<EnrichLoanOffer> enrichLoanOffers(
       continue;
     }
     final line = lines[hint.line - 1];
-    if (line.trimLeft().startsWith('#tylog.task(') ||
+    if (startsWithHelperCall(line.trimLeft(), 'task') ||
         memory.isRejected(enrichPlainLine(line), enrichLoanEntity)) {
       continue;
     }
@@ -417,7 +418,7 @@ List<EnrichLoanOffer> enrichLoanOffers(
     }
 
     for (final match in RegExp(
-      r'#tylog\.ref-note\("((?:\\.|[^"\\])*)"\)',
+      r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"\\])*)"\)',
     ).allMatches(line)) {
       final target = match
           .group(1)!
@@ -500,7 +501,7 @@ String trackAsLoan(
   if (offer.line < 1 ||
       offer.line > lines.length ||
       enrichCodeLines(source).contains(offer.line) ||
-      lines[offer.line - 1].contains('#tylog.task(') ||
+      hasHelperCall(lines[offer.line - 1], 'task') ||
       _taskText(lines[offer.line - 1]) != offer.text ||
       RegExp(
         r'\bid\s*:\s*' + RegExp.escape(typstString(id)) + r'(?=\s*[,\)])',
@@ -522,7 +523,7 @@ String trackAsLoan(
     if (offer.topic != null) '"topic": ${typstString(offer.topic!)}',
   ];
   lines[offer.line - 1] =
-      '#tylog.task(\n'
+      '#$helperName.task(\n'
       '  id: ${typstString(id)},\n'
       '  text: ${typstString(_taskText(lines[offer.line - 1]))},\n'
       '${offer.person == null ? '' : '  assignees: (${typstString(offer.person!.id)},),\n'}'

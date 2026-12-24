@@ -260,7 +260,7 @@ class AnthorumDocument {
 
   static AnthorumDocument parse(String source) {
     final managedImport = RegExp(
-      r'^#import "/_system/tylog\.typ" as tylog(?:\r?\n(?:[ \t]*\r?\n)*|$)',
+      r'^#import "/_system/(?:tylog|anthorum)\.typ" as (?:tylog|anthorum)(?:\r?\n(?:[ \t]*\r?\n)*|$)',
     ).matchAsPrefix(source);
     if (managedImport != null) {
       final document = _parseBody(source.substring(managedImport.end));
@@ -279,7 +279,7 @@ class AnthorumDocument {
     var first = 0;
     var prefixEnd = parsed.blocks.first.start;
     final hasGeneratedHeader = RegExp(
-      r'#show\s*:\s*tylog\.note\.with\s*\(',
+      r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\(',
     ).hasMatch(source);
     if (hasGeneratedHeader &&
         parsed.blocks.first.kind == ControlledBlockKind.heading) {
@@ -293,7 +293,7 @@ class AnthorumDocument {
     for (var i = first; i < parsed.blocks.length; i++) {
       var block = parsed.blocks[i];
       if (block.kind == ControlledBlockKind.task) {
-        final start = block.source.indexOf('#tylog.task(');
+        final start = indexOfHelperCall(block.source, 'task');
         if (start >= 0 && inlineCallEnd(block.source, start) == null) {
           block = ControlledBlock(
             start: block.start,
@@ -910,7 +910,8 @@ class AnthorumDocument {
 
   int insertImage(TextRange selection, String source) {
     final hit = _blockAt(selection.start, preferPrevious: true);
-    if (hit != null && blocks[hit.index].style != AnthorumBlockStyle.paragraph) {
+    if (hit != null &&
+        blocks[hit.index].style != AnthorumBlockStyle.paragraph) {
       return insertSource(selection, source, label: _atomLabel(source));
     }
     replace(selection.start, selection.end, '');
@@ -1020,7 +1021,7 @@ class AnthorumDocument {
         : path != null
         ? part.source!.replaceAllMapped(
             RegExp(
-              r'((?:#tylog\.attachment|#?[iI]mage)\(\s*)"((?:\\.|[^"])*)"',
+              r'((?:#(?:tylog|anthorum)\.attachment|#?[iI]mage)\(\s*)"((?:\\.|[^"])*)"',
             ),
             (match) => '${match.group(1)}${typstString(path)}',
           )
@@ -1417,7 +1418,8 @@ class AnthorumDocument {
     prev.dirty = true;
     if (index == blocks.length - 1) prev.separator = cur.separator;
     blocks.removeAt(index);
-    if (prev.style == AnthorumBlockStyle.numberedList) _renumberBlock(index - 1);
+    if (prev.style == AnthorumBlockStyle.numberedList)
+      _renumberBlock(index - 1);
     return joinOffset + glyph.length;
   }
 

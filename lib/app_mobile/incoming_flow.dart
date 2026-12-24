@@ -99,7 +99,7 @@ extension _IncomingFlow on _HomeScreenState {
         final separator = before.isEmpty || before.endsWith('\n') ? '' : '\n';
         String? sender;
         final fromLinks = RegExp(
-          r'^From:[ \t]*#tylog\.ref-note\([ \t]*("(?:\\["\\/bfnrt]|\\u[0-9a-fA-F]{4}|[^"\\\r\n])*")[ \t]*\)',
+          r'^From:[ \t]*#(?:tylog|anthorum)\.ref-note\([ \t]*("(?:\\["\\/bfnrt]|\\u[0-9a-fA-F]{4}|[^"\\\r\n])*")[ \t]*\)',
           multiLine: true,
         ).allMatches(before);
         for (final match in fromLinks) {
@@ -378,7 +378,7 @@ extension _IncomingFlow on _HomeScreenState {
       final path = await workspace.ensureTodayNote(day);
       await workspace.mutateNote(path, (source) {
         final line =
-            '- #tylog.ref-note(${typstString(note.id)})[${escapeMarkup(note.title)}]';
+            '- #$helperName.ref-note(${typstString(note.id)})[${escapeMarkup(note.title)}]';
         if (source.contains('ref-note(${typstString(note.id)})')) return source;
         return appendAboveAutoBlock(source, line);
       });

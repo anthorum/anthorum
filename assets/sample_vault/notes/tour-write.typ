@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "tour-write",
   title: "Lesson 1: Write and format",
   kind: "note",
@@ -57,4 +57,4 @@ Every page is a plain text file in the Typst language. You never need to know it
 - Make one word of it bold
 
 
-Next: #tylog.ref-note("tour-link")[Lesson 2: Link pages]
+Next: #anthorum.ref-note("tour-link")[Lesson 2: Link pages]
