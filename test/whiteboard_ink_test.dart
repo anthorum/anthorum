@@ -37,7 +37,7 @@ void main() {
   Future<void> open(
     WidgetTester tester,
     Board board, {
-    Size size = const Size(900, 700),
+    Size size = const Size(1100, 700),
     Brightness brightness = Brightness.light,
   }) async {
     tester.view.physicalSize = size;

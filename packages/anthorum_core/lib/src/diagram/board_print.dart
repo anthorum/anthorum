@@ -41,6 +41,8 @@ Map<String, Object?> diagramNode(
     'color': card.color,
     'frame': card.frame,
     'outline': ?cardShape(card),
+    'stroke': ?card.extra['stroke'],
+    'stroke-width': ?card.extra['strokeWidth'],
     if (card.type == 'person') ...{
       'lines': ?card.extra['lines'],
       'sex': ?card.extra['sex'],

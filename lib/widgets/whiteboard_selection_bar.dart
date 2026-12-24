@@ -6,6 +6,7 @@ import 'app_icons.dart';
 import 'constants.dart';
 import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
+import 'whiteboard_shapes.dart';
 
 /// Below this width the bar keeps one menu for each kind of action, so it
 /// stays one row.
@@ -319,6 +320,7 @@ class BoardSelectionBar extends StatelessWidget {
                   if (wide) ...edit.map(_button),
                   ...boardArrangeActions(host, wide: wide).map(_button),
                   ...boardPictureActions(host, context).map(_button),
+                  ...boardShapeActions(host).map(_button),
                   if (!wide)
                     _button(
                       BoardSelectionAction(

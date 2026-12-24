@@ -38,12 +38,15 @@ import 'ds/app_empty_state.dart';
 import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
+import 'whiteboard_export.dart';
+import 'whiteboard_find.dart';
 import 'whiteboard_frames.dart';
 import 'whiteboard_history.dart';
 import 'whiteboard_ink.dart';
 import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
+import 'whiteboard_shapes.dart';
 
 String boardNotePreview(String source, {String? title}) {
   final text = source.trimLeft();
@@ -628,6 +631,7 @@ class _WhiteboardState extends State<Whiteboard>
   BoardMarquee? marquee;
   Offset _marqueeDown = Offset.zero;
   bool connecting = false;
+  bool finding = false;
   final viewerKey = GlobalKey();
   final canvasFocus = FocusNode();
   Offset dragPosition = Offset.zero;
@@ -1334,6 +1338,51 @@ class _WhiteboardState extends State<Whiteboard>
     super.dispose();
   }
 
+  /// The entries of [boardViewItems] (WB.8).
+  void viewAction(String value) {
+    switch (value) {
+      case 'view:find':
+        setState(() => finding = true);
+      case 'view:fit':
+        showBounds(boardBounds(shownBoard));
+      case 'view:zoom':
+        showBounds(boardBounds(board, selection.every), maxZoom: 2);
+      case 'view:picture':
+        unawaited(
+          exportBoardPicture(
+            context,
+            shownBoard,
+            titleOf: cardTitle,
+            readPicture: imageContent,
+          ),
+        );
+    }
+  }
+
+  void showBounds(Rect? bounds, {double maxZoom = 1}) {
+    if (bounds == null || size.isEmpty) return;
+    transform.value = boardViewOf(
+      bounds,
+      size,
+      origin: origin,
+      maxZoom: maxZoom,
+    );
+  }
+
+  void showFound(String id) {
+    final card = board.cards.firstWhere((c) => c.id == id);
+    setState(() => selection.only(id));
+    showBounds(
+      Rect.fromLTWH(
+        card.x.toDouble(),
+        card.y.toDouble(),
+        card.w.toDouble(),
+        card.h.toDouble(),
+      ),
+      maxZoom: math.max(readableZoom, transform.value.getMaxScaleOnAxis()),
+    );
+  }
+
   Future<void> printBoard() async {
     final picked = await showAppSheet<(String?,)>(
       context,
@@ -1557,6 +1606,14 @@ class _WhiteboardState extends State<Whiteboard>
           ),
         );
         if (task != null && mounted) addCard('task', ref: task.id);
+      } else if (type == 'Shape') {
+        final card = await pickBoardShape(
+          context,
+          id: newId(),
+          centre: centre,
+          text: () => prompt('Text'),
+        );
+        if (card != null && mounted) change(board.addCard(card));
       } else if (type == 'Text') {
         final value = await prompt('Text');
         if (value != null && mounted) addCard('text', text: value);
@@ -2265,6 +2322,10 @@ class _WhiteboardState extends State<Whiteboard>
 
   bool get phone => MediaQuery.sizeOf(context).width < 600;
 
+  /// Every button of the top bar, with Undo and Redo, needs this much; below
+  /// it the wide and the less used ones are under More.
+  bool get narrowBar => MediaQuery.sizeOf(context).width < 960;
+
   Widget buildCanvas() => Scaffold(
     appBar: AppBar(
       automaticallyImplyLeading: !widget.embedded,
@@ -2292,7 +2353,7 @@ class _WhiteboardState extends State<Whiteboard>
           ),
         ],
         // Phone: this text button pushed More off screen (P30, 2026-12-05); it lives in More there.
-        if (board.scopeEntity != null && !phone)
+        if (board.scopeEntity != null && !narrowBar)
           TextButton(
             key: const Key('board-add-contents'),
             onPressed: pinTree,
@@ -2314,6 +2375,7 @@ class _WhiteboardState extends State<Whiteboard>
               'Note/entity',
               'Task',
               'Text',
+              'Shape',
               'Link',
               'Image from file',
             ])
@@ -2337,7 +2399,7 @@ class _WhiteboardState extends State<Whiteboard>
             onPressed: addFrame,
             icon: const Icon(Icons.crop_square),
           ),
-        if (!phone && family == null)
+        if (!narrowBar && family == null)
           IconButton(
             tooltip: pen.on ? 'Stop drawing' : 'Draw',
             isSelected: pen.on,
@@ -2351,6 +2413,16 @@ class _WhiteboardState extends State<Whiteboard>
                 openCard(board.cards.firstWhere((c) => c.id == id)),
             icon: const Icon(Icons.open_in_new),
           ),
+        if (!narrowBar)
+          PopupMenuButton<String>(
+            tooltip: 'Find and share',
+            icon: const Icon(Icons.search),
+            onSelected: viewAction,
+            itemBuilder: (_) => boardViewItems(
+              hasItems: _hasItems,
+              hasSelection: selection.every.isNotEmpty,
+            ),
+          ),
         if (!phone)
           IconButton(
             key: const ValueKey('board-print'),
@@ -2358,7 +2430,7 @@ class _WhiteboardState extends State<Whiteboard>
             onPressed: printBoard,
             icon: const Icon(Icons.print),
           ),
-        if (phone)
+        if (narrowBar)
           PopupMenuButton<String>(
             tooltip: 'More',
             onSelected: (v) {
@@ -2377,50 +2449,64 @@ class _WhiteboardState extends State<Whiteboard>
                   selectAll();
                 case 'Draw':
                   setState(pen.toggle);
-                default:
+                case 'Delete':
                   delete();
+                default:
+                  viewAction(v);
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'Frame', child: Text('Add a frame')),
+              if (phone)
+                const PopupMenuItem(
+                  value: 'Frame',
+                  child: Text('Add a frame'),
+                ),
               if (family == null)
                 PopupMenuItem(
                   value: 'Draw',
                   child: Text(pen.on ? 'Stop drawing' : 'Draw'),
                 ),
-              PopupMenuItem(
-                value: 'Connect',
-                child: Text(
-                  connecting
-                      ? 'Stop drawing lines'
-                      : 'Draw a line between cards',
+              if (phone) ...[
+                PopupMenuItem(
+                  value: 'Connect',
+                  child: Text(
+                    connecting
+                        ? 'Stop drawing lines'
+                        : 'Draw a line between cards',
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                key: ValueKey('board-print'),
-                value: 'Print',
-                child: Text('Print or export PDF'),
-              ),
+                const PopupMenuItem(
+                  key: ValueKey('board-print'),
+                  value: 'Print',
+                  child: Text('Print or export PDF'),
+                ),
+              ],
               if (board.scopeEntity != null)
                 const PopupMenuItem(
                   key: Key('board-add-contents'),
                   value: 'Contents',
                   child: Text('Add contained pages'),
                 ),
-              const PopupMenuItem(value: 'Paste', child: Text('Paste')),
+              if (phone)
+                const PopupMenuItem(value: 'Paste', child: Text('Paste')),
               PopupMenuItem(
                 value: 'All',
                 enabled: _hasItems,
                 child: const Text('Select all'),
               ),
-              PopupMenuItem(
-                value: 'Delete',
-                enabled: !selection.isEmpty,
-                child: const Text('Delete selected card'),
+              if (phone)
+                PopupMenuItem(
+                  value: 'Delete',
+                  enabled: !selection.isEmpty,
+                  child: const Text('Delete selected card'),
+                ),
+              ...boardViewItems(
+                hasItems: _hasItems,
+                hasSelection: selection.every.isNotEmpty,
               ),
             ],
-          )
-        else
+          ),
+        if (!phone)
           IconButton(
             tooltip: 'Delete selected card',
             onPressed: selection.isEmpty ? null : delete,
@@ -2444,6 +2530,18 @@ class _WhiteboardState extends State<Whiteboard>
           if (edgeBar() case final bar?) Positioned.fill(child: bar),
           if (selection.showBar)
             Positioned.fill(child: BoardSelectionBar(host: this)),
+          if (finding)
+            Positioned.fill(
+              child: BoardFindBar(
+                board: shownBoard,
+                titleOf: cardTitle,
+                onShow: showFound,
+                onClose: () {
+                  setState(() => finding = false);
+                  canvasFocus.requestFocus();
+                },
+              ),
+            ),
         ],
       ),
     ),
@@ -2461,6 +2559,7 @@ class _WhiteboardState extends State<Whiteboard>
           LogicalKeyboardKey.keyV => paste,
           LogicalKeyboardKey.keyC => copySelected,
           LogicalKeyboardKey.keyA => selectAll,
+          LogicalKeyboardKey.keyF => () => viewAction('view:find'),
           LogicalKeyboardKey.keyZ => keys.isShiftPressed ? redo : undo,
           _ => null,
         };
@@ -2762,7 +2861,9 @@ class _WhiteboardState extends State<Whiteboard>
                                   Positioned.fill(
                                     child: Padding(
                                       // A record fills its card edge to edge, like the print.
-                                      padding: card.type == 'record'
+                                      padding: isBoardShape(card)
+                                          ? boardShapePadding(card)
+                                          : card.type == 'record'
                                           ? EdgeInsets.zero
                                           : card.type == 'person'
                                           // Two lines of name and one below fit.
@@ -2910,7 +3011,9 @@ class _WhiteboardState extends State<Whiteboard>
   );
 
   Widget _bracketed(BoardCard card, Widget child) =>
-      card.extra['adopted'] == true
+      isBoardShape(card) && child is Card
+      ? BoardShapeView(card: card, fill: child.color, child: child.child!)
+      : card.extra['adopted'] == true
       ? CustomPaint(
           key: ValueKey('family-adopted-${card.id}'),
           foregroundPainter: FamilyBracketsPainter(
