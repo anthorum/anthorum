@@ -34,3 +34,18 @@ Before the walk it checks results that a press doesn't show: typing into a note 
 **Left out on purpose:** more than three rows of a list that all open the same kind of page, more than three long presses per list, and a button that did the same on two pages before. Both are listed in the report as "Left out as like the others".
 
 **How it works:** the walk is a package of its own, `packages/button_walk`, which FlowGroove uses too; its README says how to add it to an app. `integration_test/every_button_test.dart` is Anthorum's side of it and `button_walk.json` has the settings. The base is Flutter's `integration_test`.
+
+## Every day, with the roles
+
+```bash
+dart run button_walk daily <folder> --model claude:sonnet --questions 40
+```
+
+The walk without a phone photographs every page and measures it (size, name, cut text, contrast, a way out), also in dark and with large text. Then the roles' other questions go to the model, only for pages that look different from the last time. `daily.md` in the day's folder has the numbers beside those of the day before, and what is new and gone.
+
+Measured on 24 December 2026: 43 minutes for the walk and 3 for the review; 1,056 of 1,157 buttons, 96 of 97 pages, 269 pictures, 162 of them from memory. Two walks of the same code press the same buttons. Checked by hand: 28 of 34 findings of the model and 27 of 33 measured ones were real.
+
+- **A finding is wrong or known:** write its id with a verdict into `test/personas/known.json`. A false one is not listed again. Take a line out when its fault is fixed.
+- **A question is worded differently:** run the trial again (`dart run button_walk trial <out-dir>`), because its trust belongs to the wording.
+- **The reviewer:** Sonnet passes 33 of 38 questions of the trial, Gemma 4 12B on the Mac only 4. That trial was done with `agents:sonnet`, an agent's own helpers; `claude:sonnet` (the owner's personal Claude) needs its own trial first. Only made-up data: a folder marked `PRIVATE` is refused.
+- **Not covered by one picture:** Back, Undo, offline, two devices, speed: see `tool/persona_audit/README.md`.

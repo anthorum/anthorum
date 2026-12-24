@@ -11,6 +11,8 @@ What is generic (moves to the shared repo): this README, `lenses/` except
 schema below. What stays per app: persona files, seed data, layer-1 harness,
 Maestro flows, `lenses/design-system.md`.
 
+The daily way since 24 December 2026: the button walk photographs every page once and all lens roles review those pictures, see `docs/dev/every-button.md`. The scripts here remain for what needs a real device or two of them.
+
 ## Persona file (`test/personas/<id>.yaml`)
 
 | Field | Meaning |
