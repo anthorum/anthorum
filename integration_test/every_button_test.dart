@@ -353,7 +353,9 @@ class _Anthorum extends WalkApp {
   Future<String?> _tick(ButtonWalk walk, Finder field, TaskRef task) async {
     final text = task.text;
     // Without the notes and people that would stand above it.
-    if (!await walk.pressNamed('Tasks')) return 'no filter "Tasks"';
+    if (!await walk.pressNamed('All') || !await walk.pressNamed('Tasks')) {
+      return 'no filter "Tasks"';
+    }
     tester
         .state<EditableTextState>(field)
         .updateEditingValue(

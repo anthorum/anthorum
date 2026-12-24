@@ -740,8 +740,8 @@ class ButtonWalk {
     await settle();
     var field = _focused();
     if (field == null) {
-      // The phone's keyboard slides in and out: the field may have moved
-      // between looking and tapping.
+      // An open list of suggestions lay over it, and the tap closed that; or
+      // the phone's keyboard moved it between looking and tapping.
       await tester.pump(const Duration(milliseconds: 500));
       await settle();
       final again = _look().targets
