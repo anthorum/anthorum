@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import answers  # noqa: E402
+import main_folder  # noqa: E402
 import roadmap  # noqa: E402
 
 LIMIT = 2000
@@ -77,7 +78,8 @@ def fit(parts, limit=LIMIT):
 def brief(words, board, tracker, ask=recall):
     known = {t.lower() for t in roadmap.board_tasks(board) if t}
     if not words:
-        return fit(["Goals in progress:", *goals(board), "", "Can start now:", roadmap.next_tasks(board, limit=5),
+        old = main_folder.problem()
+        return fit([*([old, ""] if old else []), "Goals in progress:", *goals(board), "", "Can start now:", roadmap.next_tasks(board, limit=5),
                     "", "One task with its decisions: python3 tool/brief.py ID"])
     parts, asked = [], words
     if words.lower() in known or roadmap.sections(tracker, words):

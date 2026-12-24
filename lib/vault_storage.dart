@@ -133,8 +133,10 @@ class AndroidTreeVaultStorage extends VaultStorage {
   }) => _list('list', path: path, recursive: recursive);
 
   @override
-  Future<List<VaultStorageEntry>> listNow({String path = ''}) =>
-      _list('listNow', path: path, recursive: false);
+  Future<List<VaultStorageEntry>> listNow({
+    String path = '',
+    bool recursive = false,
+  }) => _list('listNow', path: path, recursive: recursive);
 
   Future<List<VaultStorageEntry>> _list(
     String method, {

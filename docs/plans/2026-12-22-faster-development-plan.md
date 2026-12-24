@@ -63,7 +63,9 @@ So what sessions must think of is not used, and what they run anyway is. Therefo
 
 Taken out of `AGENTS.md`, the code stays (`tool/explore.sh` prints how): listing the tests for a change, used once, and proposing a decision after a second try, used 0 times. The local model had 1 of 32 runs; it stays, as the owner asked for it.
 
-Not solved: a session started from the phone or the cloud on the Mac did not get the start brief, while one started in the terminal does. The reason is not known, so hooks may not run there; `tool/quiet.sh` does. In four cloud threads, 23% of the tokens of the last steps went into waking up for checks that needed nothing.
+Solved on 24 December: sessions started from the phone or the cloud on the Mac did not get the start brief. The Claude app reads the hooks from the main checkout, not from the session's work tree, and that checkout stood on a branch from 17 December. On main, the brief arrived in the next session. `tool/main_folder.py` keeps it there: each session start fast-forwards it when it is on main without changes, and `tool/brief.py` says so when it is on another branch.
+
+In four cloud threads, 23% of the tokens of the last steps went into waking up for checks that needed nothing.
 
 ## Choices made (the owner can change any)
 
