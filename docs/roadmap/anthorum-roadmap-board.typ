@@ -1270,7 +1270,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.25.1",
-  text: "The app reads the market's list (berlogabob/anthorum-market) and a pack can be a whole vault (kind",
+  text: "The app reads the market's list (anthorum/market) and a pack can be a whole vault (kind",
   status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),

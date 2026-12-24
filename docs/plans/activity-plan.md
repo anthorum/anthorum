@@ -4215,7 +4215,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G7` RC.23 Due dates of a course pack show in the main agenda (owner 2026-12-21: yes)
 - [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
 - [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
-- [x] `G7` RC.25.1 The app reads the market's list (`berlogabob/anthorum-market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
+- [x] `G7` RC.25.1 The app reads the market's list (`anthorum/market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
 - [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
 - [x] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
 - [x] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)

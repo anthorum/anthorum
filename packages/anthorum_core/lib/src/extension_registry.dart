@@ -11,7 +11,7 @@ const extensionRegistryPath = 'registry/index.json';
 
 /// The market: a second registry in its own repository, for vault and other
 /// packs ([mergeRegistries]).
-const extensionMarketRepo = 'berlogabob/anthorum-market';
+const extensionMarketRepo = 'anthorum/market';
 const extensionMarketPath = 'index.json';
 
 /// One extension on offer: a first-party extension (`kind: builtin`,

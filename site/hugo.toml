@@ -8,7 +8,7 @@ disableKinds = ["taxonomy", "term"]
   description = "A local-first notes, journal and research app. Your notes stay plain Typst files on your own devices."
   tagline = "Remember. Connect. Reflect."
   repo = "https://github.com/berlogabob/TypstSeq"
-  market = "https://raw.githubusercontent.com/berlogabob/anthorum-market/main/index.json"
+  market = "https://raw.githubusercontent.com/anthorum/market/main/index.json"
   download = "https://github.com/berlogabob/TypstSeq/releases/latest"
 
 [menus]

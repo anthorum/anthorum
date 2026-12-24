@@ -61,7 +61,7 @@ Besides the required `schema`, `id`, `name`, `version`, `files`:
   the release, and updates come from newer releases
   ([../extension-packs.md](../extension-packs.md) > Update channel). To be
   listed in Settings > Extensions > Browse, add one entry to `index.json` in
-  the [market](https://github.com/berlogabob/anthorum-market) with a pull
+  the [market](https://github.com/anthorum/market) with a pull
   request; its README has the steps. Put a
   README with one screenshot in the pack's repository.
 - **Test:** on a fixture vault, install, upgrade, then uninstall, and check

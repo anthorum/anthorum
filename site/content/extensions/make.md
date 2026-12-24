@@ -23,7 +23,7 @@ An extension you make is a pack: one file with notes, pictures, sound and a shor
 3. **Check it.** `anthorum pack-validate my-tutorial.tylogpack` names anything that is wrong.
 4. **Try it.** In the app, open Settings > Modules > Install from file. Use a test vault for a pack; a vault opens on its own.
 5. **Publish it.** Attach the file to a release of your own public GitHub repository.
-6. **Send it in.** Add a few lines about it to the list in the [market repository](https://github.com/berlogabob/anthorum-market#add-your-extension) and open a pull request.
+6. **Send it in.** Add a few lines about it to the list in the [market repository](https://github.com/anthorum/market#add-your-extension) and open a pull request.
 
 An automatic check downloads your pack and compares it with your lines. Then a person looks at it and accepts it. After that it is in the app and on this website.
 

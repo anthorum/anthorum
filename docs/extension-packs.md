@@ -161,7 +161,7 @@ Install or Remove). It joins two lists of the same schema:
 
 - `registry/index.json` in this repository ships with the app: the built-in
   extensions, which update with the app.
-- `index.json` in [anthorum-market](https://github.com/berlogabob/anthorum-market)
+- `index.json` in [anthorum/market](https://github.com/anthorum/market)
   is read through the GitHub contents API when Browse opens: packs and vaults.
   Offline, Browse shows the built-in extensions only. The market can't replace
   or add a built-in extension.
