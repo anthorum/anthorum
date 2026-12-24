@@ -238,6 +238,12 @@ final List<Feature> features = [
     noMcp: 'no agent needs it: it reads a checkout',
   ),
   _feature(
+    'dead code',
+    files: ['dead_code.dart'],
+    cli: 'dead-code',
+    noMcp: 'no agent needs it: it reads a checkout',
+  ),
+  _feature(
     'agent memory',
     files: ['agent_facts.dart', 'fact_store.dart'],
     cli: 'recall',
@@ -471,6 +477,8 @@ const List<({String function, String cli, String? mcp})> doors = [
   (function: 'exploreGraph', cli: 'explore', mcp: 'explore'),
   // FAST.10: reads a checkout, so no MCP tool.
   (function: 'testsReaching', cli: 'explore', mcp: null),
+  // RC.89: reads a checkout, so no MCP tool.
+  (function: 'findDeadCode', cli: 'dead-code', mcp: null),
   // GF.4b: agents propose decisions; recall answers as of a day.
   (function: 'checkFactProposal', cli: 'facts propose', mcp: 'remember'),
   (function: 'factIsMemoryOn', cli: 'recall', mcp: 'recall'),

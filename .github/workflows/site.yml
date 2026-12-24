@@ -19,8 +19,10 @@ permissions:
   pages: write
   id-token: write
 
+# One group per branch: in a shared one, a pull request's build pushed the
+# waiting publish from main out of the queue (2026-12-24).
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 env:
