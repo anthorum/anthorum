@@ -11,6 +11,7 @@ import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_tile.dart';
 import 'package:anthorum/widgets/settings/extensions_browse_page.dart';
 import 'package:anthorum/widgets/settings/extensions_page.dart';
+import 'package:anthorum/widgets/settings_sheet.dart' show kSettingsRoute;
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -312,8 +313,10 @@ void main() {
       }),
     );
     final opened = <String>[];
+    final pages = _Pages();
     await tester.pumpWidget(
       MaterialApp(
+        navigatorObservers: [pages],
         home: ExtensionsBrowsePage(
           workspace: workspace,
           registry: Stream.value(mergeRegistries(registry, market)),
@@ -331,6 +334,28 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(opened, ['made-up-tutorial']);
+    // The app closes every page whose name starts so; one without a name
+    // stayed on top of the vault it had just opened (0.49.0).
+    expect(pages.names, ['/', startsWith(kSettingsRoute)]);
+    await closeWorkspace(tester, root, workspace);
+  });
+
+  testWidgets('a page of an extension is part of Settings', (tester) async {
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (root, workspace) = await openWorkspace(tester);
+    final pages = _Pages();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [pages],
+        home: ExtensionsPage(workspace: workspace),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('extensions-family')));
+    await tester.pumpAndSettle();
+    expect(pages.names, ['/', startsWith(kSettingsRoute)]);
     await closeWorkspace(tester, root, workspace);
   });
 
@@ -375,4 +400,12 @@ void main() {
     expect(find.text('Installed'), findsOneWidget);
     await closeWorkspace(tester, root, workspace);
   });
+}
+
+class _Pages extends NavigatorObserver {
+  final names = <String?>[];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      names.add(route.settings.name);
 }

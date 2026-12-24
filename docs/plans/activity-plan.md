@@ -4242,9 +4242,9 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G6` RC.22 Put the scan reading scripts in a repository
 - [ ] `G7` RC.23 Due dates of a course pack show in the main agenda (owner 2026-12-21: yes)
 - [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
-- [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
+- [x] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
 - [x] `G7` RC.25.1 The app reads the market's list (`anthorum/market`) and a pack can be a whole vault (`kind: vault`) that opens as its own vault (owner 2026-12-24)
-- [ ] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
+- [x] `G7` RC.25.2 Market repository: the list, a check on every added entry, and the sample vault rebuilt from each app release (owner 2026-12-24)
 - [x] `G7` RC.25.3 An Extensions page on anthorum.org made from the same market list; the site reads the list when it builds, once a day and at each change of the site (owner 2026-12-24, after RC.25.1)
 - [x] `G7` RC.25.4 "Make your own extension" page on the website: make a data pack, check it with `anthorum pack-validate`, attach it to a release, open a pull request to the market; the guides in `docs/` send authors to the market repository instead of `registry/index.json` (owner 2026-12-24)
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
@@ -4384,6 +4384,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.43 Feeds (RSS) as a second job of the news bot: items go into their own read-only vault, keep copies one into own notes (with EV.2); no reader screen (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
 - [ ] `idea` ID.44 Highlights: Kindle clippings and reader exports become a book page with the marked passages (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
 - [ ] `idea` ID.45 Makers: a "Maker notebook" pack (project page, parts list, pin table, wiring) first; later an Arduino library that sends readings to a small worker, which writes records with a chart (with LAN.4) (owner 2026-12-24, market research; vault note 20261224-new-extensions-for-the-market)
+- [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
