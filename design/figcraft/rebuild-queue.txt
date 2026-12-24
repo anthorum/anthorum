@@ -2,6 +2,10 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 disk_space_dark.json	missing
 disk_space_light.json	missing
+repo_map_page_code_dark.json	missing
+repo_map_page_code_light.json	missing
+repo_map_page_dark.json	stale
+repo_map_page_light.json	stale
 settings_about_dark.json	stale
 settings_about_light.json	stale
 settings_maintenance_dark.json	stale

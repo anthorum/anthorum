@@ -256,6 +256,6 @@ if __name__ == "__main__":
     final flagged = tree.flagged.single;
     expect(flagged.path, 'lib/src/a.dart/left');
     expect((flagged.node.flag, flagged.node.size), ('unused', 3));
-    expect(flagged.node.why, 'Nothing uses this function, line 3');
+    expect(flagged.node.why, 'function, line 3');
   });
 }

@@ -267,6 +267,7 @@ A note about a GitHub repository shows **Repo map · owner/name** above its text
 
 - **Map this repository** pins the latest commit of the default branch, downloads it once and reads its folders, declarations and imports. No AI is used. **Update to latest commit** downloads again only when the commit changed.
 - **Areas** are folders. Big container folders such as `lib`, `src` or `packages` split into their subfolders. The drawing sizes each area by its files and draws a line where one area imports another; tap an area to list its files. With more than 24 areas the page is a list only.
+- **Code** (the third button beside Areas) draws the project's folders, files and functions, largest first, as a tree or as a graph. Code that nothing uses, or only tests use, is highlighted and listed below. Tap an entry to see it in the tree, then **Open** for its line on GitHub. It works for Dart and Flutter, Rust and Python and compares names, so check before you delete. A map made before this version needs **Update to latest commit** once.
 - Files are sorted by how many other files import them (↑). A tap opens the file on GitHub at the pinned commit.
 - The map is saved in the vault (`_system/derived/repo-map@1/`), so your other devices and agents (MCP `repo_map`) read it without downloading. Calls between functions are not traced yet.
 

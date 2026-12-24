@@ -842,8 +842,8 @@ SizeTree codeSizeTree(RepoMap map) {
         f.lines,
         flag: deadFiles[f.path]?.status,
         why: switch (deadFiles[f.path]?.status) {
-          'unused' => 'No file imports it',
-          'testOnly' => 'Only tests import it',
+          'unused' => 'no file imports it',
+          'testOnly' => 'only tests import it',
           _ => null,
         },
         children: [
@@ -855,11 +855,9 @@ SizeTree codeSizeTree(RepoMap map) {
                   (i + 1 < defs.length ? defs[i + 1].line : f.lines + 1) -
                       d.line,
               flag: decls['${f.path}#${d.line}']?.status,
-              why: switch (decls['${f.path}#${d.line}']?.status) {
-                'unused' => 'Nothing uses this ${d.kind}, line ${d.line}',
-                'testOnly' => 'Only tests use this ${d.kind}, line ${d.line}',
-                _ => null,
-              },
+              why: decls.containsKey('${f.path}#${d.line}')
+                  ? '${d.kind}, line ${d.line}'
+                  : null,
             ),
         ],
       ),
