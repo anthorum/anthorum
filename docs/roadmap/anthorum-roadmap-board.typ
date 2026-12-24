@@ -190,7 +190,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "15"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "19"),
 )
 
 #tylog.task(
@@ -459,6 +459,34 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.86",
   text: "A note write can fail while the vault is scanned",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3g",
+  text: "support files are read again only when they changed (owner 2026-12-24, before 0.49.0",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3h",
+  text: "the server's file list is read in one pass (owner 2026-12-24, before 0.49.0). Done when",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3i",
+  text: "the index files are saved less often (owner 2026-12-24, before 0.49.0",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3j",
+  text: "a scan collection opens from one listing and a saved summary (owner 2026-12-24, before 0.49.0",
   status: "todo",
   tags: ("g1",),
 )
