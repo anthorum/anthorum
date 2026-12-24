@@ -22,7 +22,12 @@ extension _HighlightsFlow on _HomeScreenState {
       }
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('highlights-import', error, stack));
-      if (mounted) showSnack(context, 'Could not import highlights: $error');
+      if (mounted) {
+        showSnack(
+          context,
+          'Could not import the highlights. ${importErrorText(error)}',
+        );
+      }
     }
   }
 
