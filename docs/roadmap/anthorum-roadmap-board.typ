@@ -213,7 +213,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.36",
   text: "Starter sets as packs: recipes, trip plan, books and films, home papers",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -221,7 +221,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.37",
   text: "AI in one tap: setup packs for Ollama and Claude",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -409,7 +409,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "22"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "20"),
 )
 
 #tylog.task(
@@ -422,7 +422,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "68"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "67"),
 )
 
 #tylog.task(
@@ -2055,7 +2055,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "MV.4",
   text: "After the move, same day: new addresses, website and signing checks",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-28",
   due: "2026-12-28",
   dependencies: ("MV.3",),
