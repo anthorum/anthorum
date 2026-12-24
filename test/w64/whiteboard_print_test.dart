@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/snack.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -41,6 +42,7 @@ void main() {
     WidgetTester tester,
     Size size, {
     String layout = 'board-print-pages',
+    Object? error,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -57,6 +59,7 @@ void main() {
           printCompile:
               ({required source, required files, paper = 'a4'}) async {
                 compiled = source;
+                if (error != null) throw error;
                 return Uint8List.fromList(
                   utf8.encode('%PDF-1.7 ${source.length}'),
                 );
@@ -86,6 +89,31 @@ void main() {
     expect(shared, isNotNull);
     expect(shared!.$1, 'Print me');
     expect(utf8.decode(shared.$2.sublist(0, 4)), '%PDF');
+  });
+
+  testWidgets('a failed print says so on the screen, in plain words', (
+    tester,
+  ) async {
+    final error = ArgumentError('Failed to load ${'/a/long/path ' * 200}');
+    await printOn(
+      tester,
+      const Size(360, 780),
+      layout: 'board-print-a4',
+      error: error,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final message = find.textContaining('Could not print');
+    expect(message, findsOneWidget);
+    expect(find.textContaining('/a/long/path'), findsNothing);
+    expect(tester.getRect(message).top, greaterThan(0));
+    // Any other long message stays on the screen too.
+    showSnack(tester.element(find.byType(AppBar)), '$error');
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.textContaining('/a/long/path')).top, isPositive);
   });
 
   testWidgets('Print offers one page on A4, A3 or full size', (tester) async {

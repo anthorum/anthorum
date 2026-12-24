@@ -7,6 +7,9 @@ final _boardsController = BoardsTabController();
 /// The hint in today's empty page on the Journal.
 const _journalHint = 'Write something…';
 
+/// What open Details leave for the text of the page under them.
+const _kPageTextRoom = 120.0;
+
 // Widgets cut out of _HomeScreenState.build (W63.13); context is the State's.
 extension _HomePanes on _HomeScreenState {
   /// Same index as global Search, so a tab finds what Search finds.
@@ -1088,253 +1091,280 @@ extension _HomePanes on _HomeScreenState {
       );
     }
 
-    documentContent = Column(
-      children: [
-        if (isEntity)
-          EntityHeader(
-            note: currentNote,
-            onAddParent: _addParent,
-            onAddFamilyParent:
-                currentNote.kind == 'person' &&
-                    headerLock == null &&
-                    workspace.shows(Surface.entityFamilyTree)
-                ? () => unawaited(
-                    _addFamilyParent(currentNote, headerColumns, headerPicker),
-                  )
-                : null,
-            columns: headerColumns,
-            lockedReason: headerLock,
-            familyTree:
-                v == null ||
-                    index == null ||
-                    !workspace.shows(Surface.entityFamilyTree)
-                ? null
-                : _familyTreeHost(v, index!),
-            onAddPicture: headerLock == null
-                ? () => _addPersonPicture(currentNote)
-                : null,
-            onSetPictures: headerLock == null
-                ? (pictures) => unawaited(
-                    _mutateNoteHeader(currentNote, (source) {
-                      final shown = picturePaths(
-                        currentNote.properties[picturesField],
-                      );
-                      final held = picturePaths(
-                        scanNote(
-                          currentNote.path,
-                          source,
-                        ).properties[picturesField],
-                      );
-                      return replaceNoteProperty(
-                        source,
-                        picturesField,
-                        {
-                          ...pictures,
-                          // Added since the page was read.
-                          ...held.where((path) => !shown.contains(path)),
-                        }.join(', '),
-                      );
-                    }),
-                  )
-                : null,
-            resolveLink: resolveLink,
-            pickRelation: headerPicker,
-            onPropertyChanged: (key, text) => changeField(
-              key,
-              (source, column) =>
-                  applyTypedProperty(source, currentNote.path, column, text),
-            ),
-            // The page can be older than the note: only the change is written.
-            onListChanged: (key, before, after) => changeField(
-              key,
-              (source, column) => applyListChange(
-                source,
-                currentNote.path,
-                column,
-                before,
-                after,
-                resolve: resolveLink,
+    documentContent = LayoutBuilder(
+      builder: (_, room) => Column(
+        children: [
+          if (isEntity)
+            // Open Details scroll when they would push the page's text out, as
+            // they did with the keyboard up. The closed header always fits.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: math.min(
+                  room.maxHeight,
+                  math.max(kMinTapTarget + 1, room.maxHeight - _kPageTextRoom),
+                ),
               ),
-            ),
-            onOpenLoans:
-                currentNote.kind == 'equipment' &&
-                    index != null &&
-                    workspace.shows(Surface.entityLoans)
-                ? () => showLoanSheet(
-                    context,
-                    title: '${currentNote.title}: loans',
-                    loans: loanHistoryFor(index!, currentNote.id),
-                    summary: _equipmentLoanSummary(index!, currentNote.id),
-                    titleOf: _loanTitle,
-                    onOpen: _openLoan,
-                  )
-                : null,
-            onOpenTimeline: index == null
-                ? null
-                : () => showAppSheet<void>(
-                    context,
-                    builder: (context) => AppSheet.body(
-                      title: currentNote.title,
-                      child: EntityTimeline(
-                        entity: currentNote,
-                        index: index!,
-                        resolver: workspace.linkResolver,
-                        onOpenPath: (path) {
-                          Navigator.pop(context);
-                          _openPath(path);
+              child: SingleChildScrollView(
+                child: EntityHeader(
+                  note: currentNote,
+                  onAddParent: _addParent,
+                  onAddFamilyParent:
+                      currentNote.kind == 'person' &&
+                          headerLock == null &&
+                          workspace.shows(Surface.entityFamilyTree)
+                      ? () => unawaited(
+                          _addFamilyParent(
+                            currentNote,
+                            headerColumns,
+                            headerPicker,
+                          ),
+                        )
+                      : null,
+                  columns: headerColumns,
+                  lockedReason: headerLock,
+                  familyTree:
+                      v == null ||
+                          index == null ||
+                          !workspace.shows(Surface.entityFamilyTree)
+                      ? null
+                      : _familyTreeHost(v, index!),
+                  onAddPicture: headerLock == null
+                      ? () => _addPersonPicture(currentNote)
+                      : null,
+                  onSetPictures: headerLock == null
+                      ? (pictures) => unawaited(
+                          _mutateNoteHeader(currentNote, (source) {
+                            final shown = picturePaths(
+                              currentNote.properties[picturesField],
+                            );
+                            final held = picturePaths(
+                              scanNote(
+                                currentNote.path,
+                                source,
+                              ).properties[picturesField],
+                            );
+                            return replaceNoteProperty(
+                              source,
+                              picturesField,
+                              {
+                                ...pictures,
+                                // Added since the page was read.
+                                ...held.where((path) => !shown.contains(path)),
+                              }.join(', '),
+                            );
+                          }),
+                        )
+                      : null,
+                  resolveLink: resolveLink,
+                  pickRelation: headerPicker,
+                  onPropertyChanged: (key, text) => changeField(
+                    key,
+                    (source, column) => applyTypedProperty(
+                      source,
+                      currentNote.path,
+                      column,
+                      text,
+                    ),
+                  ),
+                  // The page can be older than the note: only the change is written.
+                  onListChanged: (key, before, after) => changeField(
+                    key,
+                    (source, column) => applyListChange(
+                      source,
+                      currentNote.path,
+                      column,
+                      before,
+                      after,
+                      resolve: resolveLink,
+                    ),
+                  ),
+                  onOpenLoans:
+                      currentNote.kind == 'equipment' &&
+                          index != null &&
+                          workspace.shows(Surface.entityLoans)
+                      ? () => showLoanSheet(
+                          context,
+                          title: '${currentNote.title}: loans',
+                          loans: loanHistoryFor(index!, currentNote.id),
+                          summary: _equipmentLoanSummary(
+                            index!,
+                            currentNote.id,
+                          ),
+                          titleOf: _loanTitle,
+                          onOpen: _openLoan,
+                        )
+                      : null,
+                  onOpenTimeline: index == null
+                      ? null
+                      : () => showAppSheet<void>(
+                          context,
+                          builder: (context) => AppSheet.body(
+                            title: currentNote.title,
+                            child: EntityTimeline(
+                              entity: currentNote,
+                              index: index!,
+                              resolver: workspace.linkResolver,
+                              onOpenPath: (path) {
+                                Navigator.pop(context);
+                                _openPath(path);
+                              },
+                            ),
+                          ),
+                        ),
+                  onGithubChanged: (value) =>
+                      _setNoteProperty(currentNote, 'github', value.trim()),
+                  onEditDetails: _editCurrentMetadata,
+                  onFillInfo: !workspace.shows(Surface.entityFillInfo)
+                      ? null
+                      : () async {
+                          try {
+                            await workspace.requestFill(currentNote);
+                            if (mounted) {
+                              showSnack(
+                                context,
+                                'Fill info requested. The draft appears in Incoming '
+                                'after your computer has made it.',
+                              );
+                            }
+                          } catch (error) {
+                            if (mounted) {
+                              showSnack(context, 'Could not request: $error');
+                            }
+                          }
                         },
+                  relationships: EntityRelationships(
+                    note: scanNote(currentNote.path, _currentSource()),
+                    index: index,
+                    onAdd: _addParent,
+                    onRemove: (id) => _updatePartOf(id, remove: true),
+                    onOpen: _openPath,
+                    onOpenMentions: references == null || !referencesInSheet
+                        ? null
+                        : () => unawaited(openReferencesSheet()),
+                    onOpenKindTable: (kind) => unawaited(
+                      _openEntityKindTable(kind, partOfId: currentNote.id),
+                    ),
+                    ontology: kindOntology,
+                    kindTitle: (kind) => pluralLabelForKind(kind) == 'Entity'
+                        ? kind
+                        : pluralLabelForKind(kind),
+                    onOpenRelationTable: (kind, field) => unawaited(
+                      _openEntityKindTable(
+                        kind,
+                        linksTo: (
+                          field: field,
+                          id: currentNote.id,
+                          title: currentNote.title,
+                        ),
                       ),
                     ),
                   ),
-            onGithubChanged: (value) =>
-                _setNoteProperty(currentNote, 'github', value.trim()),
-            onEditDetails: _editCurrentMetadata,
-            onFillInfo: !workspace.shows(Surface.entityFillInfo)
-                ? null
-                : () async {
+                  onOpenBoard: v != null && index != null
+                      ? () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => UnifiedBoard(
+                              savedView: vaultRegistry
+                                  ?.shelfPrefs[boardViewPref(currentNote.id)],
+                              onViewChanged: (view) =>
+                                  _saveBoardView(currentNote.id, view),
+                              onTaskAdded: _logBoardTask,
+                              entity: currentNote,
+                              onOpenPath: (path) => unawaited(
+                                _openFromBoard(
+                                  Board(
+                                    id: currentNote.id,
+                                    title: currentNote.title,
+                                    scopeEntity: currentNote.id,
+                                  ),
+                                  path,
+                                ),
+                              ),
+                              onOpenRepoFiles: _openTaskFiles,
+                              imageResolver: _readAsset,
+                              onAddPicture: _addPersonPicture,
+                              prefs: vaultRegistry?.shelfPrefs ?? const {},
+                              onPrefs: _keepShelfPrefs,
+                              deviceId: vaultRegistry?.deviceId ?? 'unknown',
+                              githubClient: workspace.githubClient,
+                              onOpenUrl: _openUrl,
+                              vault: v,
+                              index: index!,
+                              setStatus: _setTaskStatus,
+                              mutateNote: workspace.mutateNote,
+                              refreshIndex: () async {
+                                await workspace.waitForMutationRefresh();
+                                return index;
+                              },
+                            ),
+                          ),
+                        )
+                      : null,
+                  imageResolver: _readAsset,
+                  onOpenUrl: _openUrl,
+                  onChangeKindIcon: () async {
+                    final entry = kindRegistry.value[currentNote.kind];
+                    final icon = await showKindIconPicker(
+                      context,
+                      entry is Map && entry['icon'] is String
+                          ? entry['icon'] as String
+                          : null,
+                    );
+                    if (icon == null || !mounted || !identical(vault, v)) {
+                      return;
+                    }
                     try {
-                      await workspace.requestFill(currentNote);
-                      if (mounted) {
-                        showSnack(
-                          context,
-                          'Fill info requested. The draft appears in Incoming '
-                          'after your computer has made it.',
-                        );
-                      }
+                      await workspace.configureKind(
+                        currentNote.kind,
+                        icon: icon,
+                        label: labelForKind(currentNote.kind) == 'Entity'
+                            ? currentNote.kind
+                            : labelForKind(currentNote.kind),
+                      );
                     } catch (error) {
                       if (mounted) {
-                        showSnack(context, 'Could not request: $error');
+                        showSnack(context, 'Could not save kind: $error');
                       }
                     }
                   },
-            relationships: EntityRelationships(
-              note: scanNote(currentNote.path, _currentSource()),
-              index: index,
-              onAdd: _addParent,
-              onRemove: (id) => _updatePartOf(id, remove: true),
-              onOpen: _openPath,
-              onOpenMentions: references == null || !referencesInSheet
-                  ? null
-                  : () => unawaited(openReferencesSheet()),
-              onOpenKindTable: (kind) => unawaited(
-                _openEntityKindTable(kind, partOfId: currentNote.id),
-              ),
-              ontology: kindOntology,
-              kindTitle: (kind) => pluralLabelForKind(kind) == 'Entity'
-                  ? kind
-                  : pluralLabelForKind(kind),
-              onOpenRelationTable: (kind, field) => unawaited(
-                _openEntityKindTable(
-                  kind,
-                  linksTo: (
-                    field: field,
-                    id: currentNote.id,
-                    title: currentNote.title,
-                  ),
                 ),
               ),
             ),
-            onOpenBoard: v != null && index != null
-                ? () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => UnifiedBoard(
-                        savedView: vaultRegistry
-                            ?.shelfPrefs[boardViewPref(currentNote.id)],
-                        onViewChanged: (view) =>
-                            _saveBoardView(currentNote.id, view),
-                        onTaskAdded: _logBoardTask,
-                        entity: currentNote,
-                        onOpenPath: (path) => unawaited(
-                          _openFromBoard(
-                            Board(
-                              id: currentNote.id,
-                              title: currentNote.title,
-                              scopeEntity: currentNote.id,
-                            ),
-                            path,
-                          ),
-                        ),
-                        onOpenRepoFiles: _openTaskFiles,
-                        imageResolver: _readAsset,
-                        onAddPicture: _addPersonPicture,
-                        prefs: vaultRegistry?.shelfPrefs ?? const {},
-                        onPrefs: _keepShelfPrefs,
-                        deviceId: vaultRegistry?.deviceId ?? 'unknown',
-                        githubClient: workspace.githubClient,
-                        onOpenUrl: _openUrl,
-                        vault: v,
-                        index: index!,
-                        setStatus: _setTaskStatus,
-                        mutateNote: workspace.mutateNote,
-                        refreshIndex: () async {
-                          await workspace.waitForMutationRefresh();
-                          return index;
-                        },
-                      ),
-                    ),
-                  )
-                : null,
-            imageResolver: _readAsset,
-            onOpenUrl: _openUrl,
-            onChangeKindIcon: () async {
-              final entry = kindRegistry.value[currentNote.kind];
-              final icon = await showKindIconPicker(
-                context,
-                entry is Map && entry['icon'] is String
-                    ? entry['icon'] as String
-                    : null,
-              );
-              if (icon == null || !mounted || !identical(vault, v)) return;
-              try {
-                await workspace.configureKind(
-                  currentNote.kind,
-                  icon: icon,
-                  label: labelForKind(currentNote.kind) == 'Entity'
-                      ? currentNote.kind
-                      : labelForKind(currentNote.kind),
+          Expanded(
+            // The same slot with and without the panel: it goes when the
+            // keyboard comes, and an editor that moves in the tree is a new one,
+            // without the cursor and the keyboard the tap just asked for.
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final page = Expanded(
+                  key: const ValueKey('page-content'),
+                  child: content,
                 );
-              } catch (error) {
-                if (mounted) {
-                  showSnack(context, 'Could not save kind: $error');
+                if (references == null ||
+                    keyboardUp ||
+                    currentDaily != null ||
+                    referencesInSheet) {
+                  return Column(children: [page]);
                 }
-              }
-            },
+                // The references panel may take at most 40% of what is left
+                // under the header, so the page text always stays visible
+                // (on the P30 it used to squeeze the editor to nothing).
+                final panel = ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight * 0.4,
+                  ),
+                  child: references,
+                );
+                // Paper pages: thoughts elsewhere first, then the page.
+                return Column(
+                  children: currentNote.kind == 'paper'
+                      ? [panel, page]
+                      : [page, panel],
+                );
+              },
+            ),
           ),
-        Expanded(
-          // The same slot with and without the panel: it goes when the
-          // keyboard comes, and an editor that moves in the tree is a new one,
-          // without the cursor and the keyboard the tap just asked for.
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final page = Expanded(
-                key: const ValueKey('page-content'),
-                child: content,
-              );
-              if (references == null ||
-                  keyboardUp ||
-                  currentDaily != null ||
-                  referencesInSheet) {
-                return Column(children: [page]);
-              }
-              // The references panel may take at most 40% of what is left
-              // under the header, so the page text always stays visible
-              // (on the P30 it used to squeeze the editor to nothing).
-              final panel = ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: constraints.maxHeight * 0.4,
-                ),
-                child: references,
-              );
-              // Paper pages: thoughts elsewhere first, then the page.
-              return Column(
-                children: currentNote.kind == 'paper'
-                    ? [panel, page]
-                    : [page, panel],
-              );
-            },
-          ),
-        ),
-      ],
+        ],
+      ),
     );
     // A daily has no header: keep the editor's slot so it is not rebuilt
     // when its references appear.

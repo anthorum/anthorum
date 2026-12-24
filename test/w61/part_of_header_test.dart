@@ -214,6 +214,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('open Details leave room for the text and the keyboard', (tester) async {
+    final storage = await _vault();
+    final (_, home) = await _mount(tester, storage);
+    ontologyDomains.value = [kFamilyOntology];
+    addTearDown(() => ontologyDomains.value = const []);
+    home.workspace.notifyListeners();
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(360, 780);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('entity-details-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hide details'), findsOneWidget);
+    for (final (width, height, keyboard) in [
+      (360.0, 780.0, 300.0),
+      (360.0, 640.0, 330.0),
+      (780.0, 360.0, 200.0),
+    ]) {
+      tester.view.physicalSize = Size(width, height);
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$width x $height');
+      expect(tester.getSize(find.byKey(const ValueKey('page-content'))).height, greaterThan(0));
+    }
+    tester.view.reset();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hide details'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a link field on an old page keeps what the note got since', (tester) async {
     final storage = await _vault();
     String page(String parents) => _entity('a', 'First', 'person', '"lab"')
