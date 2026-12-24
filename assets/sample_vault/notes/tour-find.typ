@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "tour-find",
   title: "Lesson 9: Find things again",
   kind: "note",
@@ -34,4 +34,4 @@ More, then Graph, shows all pages as a map. Timeline shows the articles you read
 - Go back to this page with Recent
 
 
-Next: #tylog.ref-note("tour-own")[Lesson 10: Your own notes]
+Next: #anthorum.ref-note("tour-own")[Lesson 10: Your own notes]

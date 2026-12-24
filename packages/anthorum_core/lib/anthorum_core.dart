@@ -1,6 +1,7 @@
 library;
 
 export 'src/app_paths.dart';
+export 'src/file_types.dart';
 export 'src/chunked_list.dart';
 export 'src/cli_install.dart';
 export 'src/cli_typst_inspector.dart';
@@ -56,6 +57,7 @@ export 'src/cluster_snapshot.dart';
 export 'src/cluster_step.dart';
 export 'src/graph.dart';
 export 'src/heal_actions.dart';
+export 'src/helper_name.dart';
 export 'src/heal_apply.dart';
 export 'src/heal_detect.dart';
 export 'src/problem_codes.dart';
@@ -80,6 +82,7 @@ export 'src/age.dart';
 export 'src/folder_lock.dart';
 export 'src/share.dart';
 export 'src/annotations.dart';
+export 'src/rename_vault.dart';
 export 'src/review_package.dart';
 export 'src/class_pack.dart';
 export 'src/ontology.dart';

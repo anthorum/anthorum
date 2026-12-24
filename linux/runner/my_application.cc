@@ -21,7 +21,7 @@ struct _MyApplication {
   // Started at login (--hidden, lib/login_start.dart): stay in the tray.
   gboolean start_hidden;
   guint tray_wait_seconds;
-  // Paths a second start handed over (a double-clicked .tylogshare), kept
+  // Paths a second start handed over (a double-clicked .anthorumshare), kept
   // until Dart drains them over `org.anthorum.app/open` (lib/open_requests.dart).
   GPtrArray* pending_files;
   FlMethodChannel* open_channel;
@@ -336,13 +336,15 @@ static gboolean my_application_local_command_line(GApplication* application,
     return TRUE;
   }
 
-  // Anthorum already runs: hand a double-clicked .tylogshare to it, or just
+  // Anthorum already runs: hand a double-clicked .anthorumshare to it, or just
   // bring its window forward, and exit.
   if (g_application_get_is_remote(application)) {
     g_autoptr(GPtrArray) files = g_ptr_array_new_with_free_func(g_object_unref);
     for (gchar** arg = self->dart_entrypoint_arguments; *arg != nullptr;
          arg++) {
-      if (g_str_has_suffix(*arg, ".tylogshare") ||
+      if (g_str_has_suffix(*arg, ".anthorumshare") ||
+          g_str_has_suffix(*arg, ".ANTHORUMSHARE") ||
+          g_str_has_suffix(*arg, ".tylogshare") ||
           g_str_has_suffix(*arg, ".TYLOGSHARE")) {
         g_ptr_array_add(files, g_file_new_for_commandline_arg(*arg));
       }

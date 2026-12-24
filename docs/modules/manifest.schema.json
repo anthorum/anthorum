@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://typseq.local/manifest.schema.json",
   "title": "TyLog Module Pack manifest",
-  "description": "Schema for manifest.json inside a .tylogpack (TyLog Module Pack v1). See docs/modules/README.md and docs/extension-packs.md.",
+  "description": "Schema for manifest.json inside a .anthorumpack (TyLog Module Pack v1). See docs/modules/README.md and docs/extension-packs.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [

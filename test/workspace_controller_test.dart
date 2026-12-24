@@ -1471,7 +1471,7 @@ void main() {
       // finishes.
       expect(controller.vault, isNotNull);
       expect(controller.note, startsWith('daily/'));
-      expect(controller.source, contains('#import "/_system/tylog.typ"'));
+      expect(controller.source, contains('#import "/_system/anthorum.typ"'));
 
       await _waitUntil(() => controller.index != null);
       expect(controller.index?.notes, isEmpty);

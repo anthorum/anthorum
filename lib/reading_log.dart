@@ -1,3 +1,4 @@
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/values.dart';
 
@@ -130,4 +131,4 @@ String applyReadingLog(
 
 /// Today's line for a task added with "+" on [title]'s kanban (W66.N24).
 String boardTaskLogLine(String entityId, String title, String task) =>
-    '- Added task #tylog.ref-note(${typstString(entityId)})[${escapeMarkup(title)}]: ${escapeMarkup(task)}';
+    '- Added task #$helperName.ref-note(${typstString(entityId)})[${escapeMarkup(title)}]: ${escapeMarkup(task)}';

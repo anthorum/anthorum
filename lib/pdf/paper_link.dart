@@ -27,7 +27,7 @@ List<NoteRef> paperPagesForPdf(VaultIndex index, String pdfPath) {
 /// for any other source (images render inline and keep their block editor).
 String? tappedAttachmentPath(String source) {
   final match = RegExp(
-    r'^#tylog\.attachment\("((?:\\.|[^"])*)"(?:,\s*kind:\s*"(?:audio|file)"|\s*\))',
+    r'^#(?:tylog|anthorum)\.attachment\("((?:\\.|[^"])*)"(?:,\s*kind:\s*"(?:audio|file)"|\s*\))',
   ).firstMatch(source.trim());
   if (match == null) return null;
   return unescapeTypstString(match[1]!).replaceFirst(RegExp(r'^/+'), '');

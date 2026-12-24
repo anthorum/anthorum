@@ -379,7 +379,11 @@ extension _VaultImportFlow on _HomeScreenState {
           return null;
         }
         final typst = migrateEntityTypeToKind(
-          replaceNoteProperty(result.typst, 'import_sha256', sourceHash),
+          replaceNoteProperty(
+            renameHelperCalls(result.typst, to: helperName).text,
+            'import_sha256',
+            sourceHash,
+          ),
         );
         final isJournal =
             entry.kind == LegacyImportEntryKind.journal ||

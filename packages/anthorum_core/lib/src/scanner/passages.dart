@@ -21,7 +21,7 @@ class Passage {
 
 /// Serializes a passage as one physical line of Typst source.
 String passageSource(Passage p) =>
-    '#tylog.passage(id: ${_passageString(p.id)}, page: ${p.page}, '
+    '#$helperName.passage(id: ${_passageString(p.id)}, page: ${p.page}, '
     'quote: ${_passageString(p.quote)}, prefix: ${_passageString(p.prefix)}, '
     'suffix: ${_passageString(p.suffix)}, '
     'comment: ${p.comment == null ? 'none' : _passageString(p.comment!)})';

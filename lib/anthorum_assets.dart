@@ -51,6 +51,7 @@ class AnthorumAssets {
   Map<String, Uint8List> get managedVaultFiles {
     final files = <String, Uint8List>{
       '_system/tylog.typ': _bytes['typst/vault/tylog.typ']!,
+      '_system/anthorum.typ': _bytes['typst/vault/anthorum.typ']!,
       '_system/theme.typ': _bytes['typst/vault/theme.typ']!,
       '_system/export.typ': _bytes['typst/vault/export.typ']!,
     };

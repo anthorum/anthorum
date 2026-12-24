@@ -13,7 +13,7 @@ String _release({
   String body = 'Notes here',
 }) => jsonEncode({
   'tag_name': tag,
-  'html_url': 'https://github.com/berlogabob/TypstSeq/releases/tag/$tag',
+  'html_url': 'https://github.com/anthorum/anthorum/releases/tag/$tag',
   'body': body,
   'assets': [
     {'name': 'anthorum-android.apk', 'browser_download_url': 'https://x/apk'},
@@ -90,7 +90,7 @@ void main() {
       expect(info, isNotNull);
       expect(
         info!.zipUrl,
-        'https://github.com/berlogabob/TypstSeq/releases/latest/download/Anthorum-macos.zip',
+        'https://github.com/anthorum/anthorum/releases/latest/download/Anthorum-macos.zip',
       );
     });
   });
@@ -120,7 +120,7 @@ void main() {
 
       expect(
         info!.digestUrl,
-        'https://github.com/berlogabob/TypstSeq/releases/latest/download/'
+        'https://github.com/anthorum/anthorum/releases/latest/download/'
         'Anthorum-macos.zip.sha256',
       );
     });

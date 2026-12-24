@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "tour-files",
   title: "Lesson 6: Pictures, sound and tables",
   kind: "note",
@@ -20,21 +20,21 @@ Tap it to change its size, move it or crop it.
 
 == A recording
 
-#tylog.ref-note("audio-__ymd_m1__-094500")[Sound of the garden] is a recording with a comment at one moment of it. In Library, then Audio, *Record* makes a new one.
+#anthorum.ref-note("audio-__ymd_m1__-094500")[Sound of the garden] is a recording with a comment at one moment of it. In Library, then Audio, *Record* makes a new one.
 
 == A table from a file
 
-#tylog.attachment("/assets/data/seeds.csv", kind: "file")[Seeds we have]
+#anthorum.attachment("/assets/data/seeds.csv", kind: "file")[Seeds we have]
 
 Tap it to open it as a table. You can search, sort and change the cells.
 
 == Screenshots
 
-Library, then Screenshots, holds #tylog.ref-note("shot-00000000005a0001")[a poster] someone photographed. A screenshot keeps the words in the picture, so Search finds them.
+Library, then Screenshots, holds #anthorum.ref-note("shot-00000000005a0001")[a poster] someone photographed. A screenshot keeps the words in the picture, so Search finds them.
 
 == Share a page
 
 *Share as PDF* in the menu at the top makes a PDF of any page.
 
 
-Next: #tylog.ref-note("tour-read")[Lesson 7: Read and collect]
+Next: #anthorum.ref-note("tour-read")[Lesson 7: Read and collect]

@@ -28,9 +28,10 @@ import threading
 import time
 from pathlib import Path
 
+import helper_name
 import roadmap
 
-REPO = "berlogabob/TypstSeq"
+REPO = "anthorum/anthorum"
 BRANCH = "roadmap/vault-sync"
 TRACKER = "docs/plans/activity-plan.md"
 COPY = "docs/roadmap/anthorum-roadmap-board.typ"
@@ -435,7 +436,9 @@ def one_pass(note, keep, dry):
     if time.time() - note.stat().st_mtime < QUIET and not dry:
         return "the note was edited just now; next time", []
     repo = checkout()
-    vault, copy, tracker = read(note), read(repo / COPY), read(repo / TRACKER)
+    # The note may call the helper by its new name; the public copy has the old one.
+    page = read(note)
+    vault, copy, tracker = helper_name.old_names(page), read(repo / COPY), read(repo / TRACKER)
     base, proposed = JOB / "base.typ", JOB / "proposed.typ"
     result = compare(vault, copy, tracker, read(base) if base.exists() else None,
                      read(proposed) if proposed.exists() else None, keep)
@@ -445,7 +448,7 @@ def one_pass(note, keep, dry):
                 f"{len(changed_ids(copy, result.copy))} on GitHub: "
                 f"{', '.join(changed_ids(copy, result.copy)[:20]) or '-'}"), result.notes
     if result.vault != vault:
-        write_vault(note, vault, result.vault)
+        write_vault(note, page, helper_name.like(page, result.vault))
     # The vault now holds everything main says, so this is what both agreed on.
     save(base, copy)
     done = [] if result.vault == vault else [f"vault note updated: {', '.join(changed_ids(vault, result.vault)[:12]) or 'counts'}"]

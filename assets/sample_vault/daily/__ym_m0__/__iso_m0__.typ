@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "__iso_m0__",
   title: "__iso_m0__",
   kind: "daily",
@@ -11,10 +11,10 @@
 
 Welcome! This is the tutorial. Everything here is made up, and nothing you do here touches your own notes.
 
-- Start with #tylog.ref-note("start-here")[Start here]. It leads to ten short lessons.
+- Start with #anthorum.ref-note("start-here")[Start here]. It leads to ten short lessons.
 - This page is today's journal page. Write anything you like below.
-- 09:10 Watered the beans at #tylog.ref-note("mill-lane-garden")[Mill Lane Garden] with #tylog.ref-note("sam-reed")[Sam Reed] #tylog.tag("garden")
+- 09:10 Watered the beans at #anthorum.ref-note("mill-lane-garden")[Mill Lane Garden] with #anthorum.ref-note("sam-reed")[Sam Reed] #anthorum.tag("garden")
 
-#tylog.task(id: "today-tour", text: "Read the first lesson", status: "todo", due: "__iso_m0__", priority: "high")
+#anthorum.task(id: "today-tour", text: "Read the first lesson", status: "todo", due: "__iso_m0__", priority: "high")
 
-#tylog.task(id: "today-water", text: "Water the tomatoes", status: "todo", due: "__iso_m0__", recurrence: "RRULE:FREQ=DAILY")
+#anthorum.task(id: "today-water", text: "Water the tomatoes", status: "todo", due: "__iso_m0__", recurrence: "RRULE:FREQ=DAILY")

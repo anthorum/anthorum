@@ -28,7 +28,7 @@ Anthorum › System › bin and makes `anthorum` a terminal command
 computer without the app.
 
 On Apple Silicon, download `anthorum-cli-macos-arm64.tar.gz` and its `.sha256`
-file from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases).
+file from [GitHub Releases](https://github.com/anthorum/anthorum/releases).
 In the download directory, verify and install them:
 
 ```sh
@@ -312,7 +312,7 @@ The tool creates the record when the path does not exist. To update a record, it
 
 `kind` and `id` must each be 1–80 lowercase letters, digits, dots, underscores, or hyphens, beginning with a lowercase letter or digit. `title` and `owner` must be non-empty and contain no control characters. Property names must start with a lowercase letter and contain at most 64 lowercase letters, digits, or underscores. Property values must be strings or lists of strings without control characters. `body` must be a string without NUL. The id must not already belong to another scanned note. Each successful write adds a create or update line to `_system/decisions/mcp.jsonl`.
 
-The written file starts with `#import "/_system/tylog.typ" as tylog`, then the note header, then the body, so it compiles on its own. The body is plain text: Typst markup characters are escaped, but a line starting with `=`, `-` or `+` stays a heading or list item, so `== Source` on its own line becomes a heading. Records written before the import fix (W69.5) get the import on their next update.
+The written file starts with `#import "/_system/anthorum.typ" as anthorum`, then the note header, then the body, so it compiles on its own. The body is plain text: Typst markup characters are escaped, but a line starting with `=`, `-` or `+` stays a heading or list item, so `== Source` on its own line becomes a heading. Records written before the import fix (W69.5) get the import on their next update.
 
 A bot that syncs its history writes one record per item. The Amadora news bot's first sync writes about 800 `news-item` records into `notes/records/news-item/`.
 

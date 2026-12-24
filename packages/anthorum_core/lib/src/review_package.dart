@@ -1,4 +1,4 @@
-/// Review packages (`.tylogreview`): a shared space's reviewer sends their
+/// Review packages (`.anthorumreview`): a shared space's reviewer sends their
 /// review notes back to the owner (docs/sharing.md, "Review back").
 ///
 /// [buildReviewPackage] reads only `mine/reviews/*.typ` of a shared space;
@@ -21,7 +21,7 @@ import 'validation.dart' show isSafeVaultPath;
 /// Owner-side records of installed review packages, one per folder.
 const reviewRecordsDir = '_system/reviews';
 
-/// A built `.tylogreview`.
+/// A built `.anthorumreview`.
 class ReviewPackage {
   const ReviewPackage({
     required this.zip,
@@ -91,7 +91,7 @@ Future<ReviewPackage> buildReviewPackage(
   );
 }
 
-/// A validated `.tylogreview`.
+/// A validated `.anthorumreview`.
 class ReviewPackageContents {
   const ReviewPackageContents({
     required this.share,
@@ -115,7 +115,7 @@ final _idPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
 
 final _reviewIdLine = RegExp(r'^(  id: "review-[^"\\]*)(",)$', multiLine: true);
 
-/// Reads a `.tylogreview` ZIP. Throws [FormatException].
+/// Reads a `.anthorumreview` ZIP. Throws [FormatException].
 ReviewPackageContents parseReviewPackage(Uint8List zip) {
   final Archive archive;
   try {

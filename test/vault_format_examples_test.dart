@@ -23,7 +23,7 @@ void main() {
     for (var index = 0; index < examples.length; index++) {
       final source = File('${directory.path}/example-$index.typ')
         ..writeAsStringSync(
-          '#import "/typst/tylog/lib.typ" as tylog\n${examples[index]}\n',
+          '#import "/typst/tylog/lib.typ" as anthorum\n${examples[index]}\n',
         );
       final result = Process.runSync('typst', [
         'compile',

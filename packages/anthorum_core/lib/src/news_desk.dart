@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'helper_name.dart';
 import 'scanner.dart' show unescapeMarkup;
 import 'storage.dart';
 import 'table/database_view.dart';
@@ -386,7 +387,7 @@ String newsDraftBody(String source) =>
     _draft(source).trim().replaceFirst(_sourceLine, '').trim();
 
 String _draft(String source) {
-  final header = source.contains('tylog.note.with(')
+  final header = hasNoteHeader(source)
       ? _headerEnd.firstMatch(source)?.end ?? 0
       : 0;
   return unescapeMarkup(

@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "tour-own",
   title: "Lesson 10: Your own notes",
   kind: "note",
@@ -36,4 +36,4 @@ That is enough for the first week.
 In More, then Vaults, open the menu next to Tutorial and choose *Delete permanently*. You can open a fresh one there at any time.
 
 
-Back to #tylog.ref-note("start-here")[Start here]
+Back to #anthorum.ref-note("start-here")[Start here]

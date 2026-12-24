@@ -1,13 +1,22 @@
 part of '../scanner.dart';
 
 class RefNoteCall {
-  const RefNoteCall({required this.start, required this.end, required this.target, required this.args,
-    required this.labelStart, required this.labelEnd});
-  final int start;      // `#` of the call
-  final int end;        // after the closing `]` (or `)` when there is no label)
-  final String target;  // first argument, `\\` and `\"` decoded; other escapes kept as written
-  final String args;    // source between that string and the call's closing `)`: '' or e.g. `, heading: "H"`
-  final int? labelStart, labelEnd; // inside the brackets; null when the call has no `[..]`
+  const RefNoteCall({
+    required this.start,
+    required this.end,
+    required this.target,
+    required this.args,
+    required this.labelStart,
+    required this.labelEnd,
+  });
+  final int start; // `#` of the call
+  final int end; // after the closing `]` (or `)` when there is no label)
+  final String
+  target; // first argument, `\\` and `\"` decoded; other escapes kept as written
+  final String
+  args; // source between that string and the call's closing `)`: '' or e.g. `, heading: "H"`
+  final int? labelStart,
+      labelEnd; // inside the brackets; null when the call has no `[..]`
 }
 
 /// [source] with raw spans, comments and header bookkeeping strings blanked
@@ -18,7 +27,10 @@ String linkMarkupText(String source) => _markupText(source);
 /// `#tylog.ref-note("...")` calls in markup (not in raw spans or comments), in source order.
 List<RefNoteCall> refNoteCalls(String source) {
   final calls = <RefNoteCall>[];
-  for (final call in locateTypstCalls(source, names: const {'tylog.ref-note'})) {
+  for (final call in locateTypstCalls(
+    source,
+    names: const {'tylog.ref-note'},
+  )) {
     final parsed = _refNoteCall(source, call.start, source.length);
     if (parsed != null) calls.add(parsed);
   }
@@ -47,7 +59,9 @@ List<RefNoteCall> rawRefNoteCalls(String source) {
       i++;
       continue;
     }
-    for (final match in _refNotePattern.allMatches(source.substring(start, i))) {
+    for (final match in _refNotePattern.allMatches(
+      source.substring(start, i),
+    )) {
       final call = _refNoteCall(source, start + match.start, i);
       if (call != null) calls.add(call);
     }
@@ -55,7 +69,9 @@ List<RefNoteCall> rawRefNoteCalls(String source) {
   return calls;
 }
 
-final _refNotePattern = RegExp(r'#tylog\.ref-note\(\s*"((?:\\.|[^"\\])*)"');
+final _refNotePattern = RegExp(
+  r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',
+);
 
 RefNoteCall? _refNoteCall(String source, int start, int limit) {
   final text = source.substring(start, limit);

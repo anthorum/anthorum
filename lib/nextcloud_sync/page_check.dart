@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:typst_flutter/typst_flutter.dart';
@@ -85,8 +86,10 @@ Future<bool> _cliReadsPage(
       await file.writeAsBytes(bytes);
     }
 
-    const helper = '_system/tylog.typ';
-    await write(helper, await _pageFile(storage, path, helper));
+    for (final name in helperNames) {
+      final helper = helperPathFor(name);
+      await write(helper, await _pageFile(storage, path, helper));
+    }
     for (final picture in missingImagePlaceholders(
       source: text,
       notePath: path,
