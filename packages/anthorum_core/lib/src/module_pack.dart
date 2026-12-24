@@ -196,6 +196,15 @@ class ModulePack {
       ? 'projects/$id/${packPath.substring(6)}'
       : 'assets/modules/$id/${packPath.substring(7)}';
 
+  /// Whether any note counts its days from the start date; if not, there is no
+  /// date to ask for.
+  bool get hasDates => files.entries.any(
+    (e) =>
+        e.key.startsWith('notes/') &&
+        e.key.endsWith('.typ') &&
+        utf8.decode(e.value, allowMalformed: true).contains('{{due:'),
+  );
+
   /// Installed bytes: notes get tokens resolved; other files are verbatim.
   Uint8List render(String packPath, DateTime start) {
     final bytes = files[packPath]!;

@@ -161,7 +161,7 @@ extension _ModuleFlow on _HomeScreenState {
           initialDate: oldStart,
           firstDate: DateTime(oldStart.year - 1),
           lastDate: DateTime(oldStart.year + 3),
-          helpText: '${module.name}: first lesson on',
+          helpText: 'First lesson on',
           confirmText: 'Reschedule',
         );
         if (start == null || !mounted) return;
@@ -310,27 +310,43 @@ extension _ModuleFlow on _HomeScreenState {
         return;
       }
     }
-    // An AI setup pack (docs/modules/README.md) has no lessons; the date
-    // picker stays its confirm step and names the servers it brings, since
-    // installing changes where AI tasks send text.
+    // The confirm step names the servers an AI setup (docs/modules/README.md)
+    // brings, since installing changes where AI tasks send text. A date picker
+    // cuts its own title to one line, so the words stand in a dialog of their
+    // own, and only a pack that counts from a day asks for one.
     final settingsOnly = notes == 0 && pack.aiSettings != null;
     final servers = [
       for (final c in (pack.aiSettings?['connections'] as List?) ?? const [])
         if (c is Map) Uri.tryParse('${c['url']}')?.host ?? '${c['id']}',
     ];
-    final start = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-      helpText: settingsOnly
-          ? '${pack.name} v${pack.version}: AI setup'
-                '${servers.isEmpty ? '' : ', servers ${servers.join(', ')}'}'
-                '. Use from'
-          : '${pack.name} v${pack.version}: $notes notes, '
-                '${(size / 1e6).toStringAsFixed(1)} MB. First lesson on',
-      confirmText: installed ? 'Update' : 'Install',
+    final confirmLabel = installed ? 'Update' : 'Install';
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '${pack.name} ${pack.version}',
+      message: [
+        if (notes > 0)
+          '$notes ${notes == 1 ? 'note' : 'notes'}, '
+              '${size < 1e5 ? 'under 0.1' : (size / 1e6).toStringAsFixed(1)} '
+              'MB.',
+        if (pack.aiSettings != null)
+          'It changes which servers your AI tasks use.'
+              '${servers.isEmpty ? '' : ' Servers: ${servers.join(', ')}.'}',
+        if (pack.hasDates) 'Next you choose the day it starts on.',
+      ].join('\n\n'),
+      confirmLabel: pack.hasDates ? 'Choose day' : confirmLabel,
     );
+    if (!confirmed || !mounted) return;
+    final now = DateTime.now();
+    final start = !pack.hasDates
+        ? now
+        : await showDatePicker(
+            context: context,
+            initialDate: now,
+            firstDate: now.subtract(const Duration(days: 365)),
+            lastDate: now.add(const Duration(days: 365 * 2)),
+            helpText: 'Starts on',
+            confirmText: confirmLabel,
+          );
     if (start == null || !mounted) return;
     String message;
     try {
@@ -341,7 +357,8 @@ extension _ModuleFlow on _HomeScreenState {
       workspace.moduleUpdates.remove(pack.id);
       message = settingsOnly
           ? 'Installed ${pack.name}: AI settings updated'
-          : 'Installed ${pack.name}: ${result.written.length} files'
+          : 'Installed ${pack.name}: ${result.written.length} '
+                '${result.written.length == 1 ? 'file' : 'files'}'
                 '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
     } catch (error) {
       message = 'Install failed: $error';

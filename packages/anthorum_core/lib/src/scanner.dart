@@ -2192,8 +2192,10 @@ _bodyProperties(String source) {
 /// The importer escapes Typst's special characters when it writes body text, so
 /// a recovered `tags::` line arrives as `\#Python \#разработка`. Left in place
 /// the backslashes become part of the tag and it matches nothing.
-String unescapeMarkup(String value) =>
-    value.replaceAllMapped(RegExp(r'\\([\\#$*_`<>@\[\]~=\-+/])'), (m) => m[1]!);
+String unescapeMarkup(String value) => value.replaceAllMapped(
+  RegExp(r'\\([\\#$*_`<>@\[\]~=\-+/.])'),
+  (m) => m[1]!,
+);
 
 /// Recovers tags from legacy Logseq-style `tags::` lines that the Typst parser
 /// never sees. Imported articles keep these instead of canonical
