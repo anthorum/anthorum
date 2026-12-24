@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- On a new Mac the first start no longer waits on "Opening your notes…" until you answer whether Anthorum may show notifications.
 - Long press on a line of a screenshot's text copies it again when the screenshot fills the screen.
 - Closing "Install from GitHub" (Modules) or a merge of an imported article no longer breaks the page below.
 - PDF reader: saving or cancelling a comment on a passage no longer breaks the reader's screen.

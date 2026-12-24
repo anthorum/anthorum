@@ -1,10 +1,48 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/controlled_editor.dart';
 
+/// A Mac whose question "may Anthorum notify you?" is still open.
+class _Unanswered implements FlutterLocalNotificationsPlugin {
+  final answer = Completer<bool?>();
+
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback?
+    onDidReceiveBackgroundNotificationResponse,
+  }) => answer.future;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _AskingScheduler extends TaskScheduler {
+  final asking = _Unanswered();
+
+  @override
+  FlutterLocalNotificationsPlugin get plugin => asking;
+}
+
 void main() {
+  test('the app opens while the notification question is open', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final scheduler = _AskingScheduler();
+    await scheduler.initialize((_) {}).timeout(const Duration(seconds: 10));
+    expect(scheduler.ready, isFalse);
+
+    scheduler.asking.answer.complete(true);
+    await pumpEventQueue();
+    expect(scheduler.ready, !Platform.isWindows);
+  });
+
   test('task reminders handle one-off and recurring tasks', () {
     final now = DateTime.utc(2026, 7, 4, 8);
     const oneOff = TaskRef(

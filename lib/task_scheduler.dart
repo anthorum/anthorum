@@ -107,10 +107,12 @@ class TaskScheduler {
     } catch (_) {
       // UTC remains a safe fallback when the OS timezone is unavailable.
     }
-    _ready =
-        (await plugin.initialize(
+    final starting = plugin
+        .initialize(
           settings: const InitializationSettings(
-            android: AndroidInitializationSettings('@drawable/ic_stat_anthorum'),
+            android: AndroidInitializationSettings(
+              '@drawable/ic_stat_anthorum',
+            ),
             macOS: DarwinInitializationSettings(),
             linux: LinuxInitializationSettings(defaultActionName: 'Open'),
             windows: WindowsInitializationSettings(
@@ -123,11 +125,16 @@ class TaskScheduler {
             final path = response.payload;
             if (path != null && path.isNotEmpty) onOpen(path);
           },
-        )) ??
-        false;
-    if (_ready) SyncNotices.instance.plugin = plugin;
-    // Reminders stay off on Windows (see [_initializes]).
-    if (Platform.isWindows) _ready = false;
+        )
+        .then((ok) {
+          _ready = ok ?? false;
+          if (_ready) SyncNotices.instance.plugin = plugin;
+          // Reminders stay off on Windows (see [_initializes]).
+          if (Platform.isWindows) _ready = false;
+        });
+    // On its first start a Mac asks whether Anthorum may notify, and the plugin
+    // answers only when the person does. The app opens without waiting for that.
+    await starting.timeout(const Duration(seconds: 2), onTimeout: () {});
   }
 
   Future<void> requestPermission() async {
