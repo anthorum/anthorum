@@ -4122,7 +4122,7 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
 - [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
 - [ ] `G5` SR.7 introducer: a paired device shares the devices it knows (step 3)
-- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later
+- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later (built as section DD; Jobs is DV.7)
 - [ ] `G5` SR.9 links across vaults: `@` finds items of a connected archive vault, a read-only link with the saved title (step 5)
 - [ ] `later` SR.10 vault checker: compare note and file counts across devices
 - [ ] `later` SR.11 merge two vaults
@@ -4370,3 +4370,21 @@ The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file sy
 
 - [ ] `G4` STU.1 Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and somebody at the PC)
 - [ ] `G4` STU.2 Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and check sync and one local AI job
+
+## Devices dashboard at Syncthing's level (DD) (2026-12-24)
+
+Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improve it, a full copy of the tools and features but in our way, with the good ideas of the earlier comparison. Research: `docs/research/2026-12-24-syncthing-dashboard.md`. Plan: `docs/plans/2026-12-24-devices-dashboard-plan.md`. DD.1 to DD.6 don't change how sync works; DD.7 to DD.12 wait for the notes conversion and RC.1.
+
+- [ ] `G5` DD.1 History of synced files: what came, what went, from which device, kept on this device
+- [ ] `G5` DD.2 Dashboard says what needs you: one honest state, connection and data apart, failures of closed vaults
+- [ ] `G5` DD.3 Activity page: every synced change, filtered by device and kind
+- [ ] `G5` DD.4 Device and vault pages: files waiting, number and size of files, device ID, last seen
+- [ ] `G5` DD.5 Older versions: see and restore the copies sync keeps for 30 days
+- [ ] `G5` DD.6 Dashboard together: wiring, frames, manual, check on phone and Mac
+- [ ] `G5` DD.7 Direction per vault and device: both ways, only send, only receive (after RC.1)
+- [ ] `G5` DD.8 Choose what a device keeps: whole vault, no large files, or picked folders (after RC.1)
+- [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1)
+- [ ] `G5` DD.10 Accept vaults from a trusted device without asking, off by default (after RC.1, with SR.7)
+- [ ] `G5` DD.11 Devices tell each other name, app version, free space and vault name (after RC.1)
+- [ ] `G5` DD.12 How this device can be reached: network, internet, relay, Windows firewall hint (after RC.1)
+- [ ] `later` DD.13 A device that stores an encrypted copy it cannot read
