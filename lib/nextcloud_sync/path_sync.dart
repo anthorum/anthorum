@@ -337,6 +337,16 @@ extension _PathSync on NextcloudSync {
         remoteFile?.etag != null &&
         NextcloudSync._normEtag(remoteFile!.etag) ==
             NextcloudSync._normEtag(previous!.remoteEtag);
+    // 0.49.1 and older recorded a merged note as sent when the server had
+    // refused it. The server's own checksum says that the two differ.
+    final wrongRecord =
+        path.endsWith('.typ') &&
+        previous != null &&
+        localHash != null &&
+        !localChanged &&
+        !remoteChanged &&
+        remoteFile?.sha256 != null &&
+        remoteFile!.sha256 != localHash;
     var action = SyncAction.skip;
     DateTime? uploadedRemoteTime;
     String? uploadedRemoteEtag;
@@ -692,6 +702,7 @@ extension _PathSync on NextcloudSync {
     } else if (localExists &&
         remoteExists &&
         (adoptRemoteConflict ||
+            wrongRecord ||
             previous == null ||
             (!previous.remoteConfirmed && !listingConfirmsUpload) ||
             stateRecovered ||
@@ -926,8 +937,10 @@ extension _PathSync on NextcloudSync {
             reason = 'auto-merged-lines';
           } on _RemoteChanged {
             // The server moved again while merging; the merged copy is local
-            // now and the next pass compares it with the newer remote.
+            // now and the next pass compares it with the newer remote. The old
+            // cursor stays, or the merged text would count as sent.
             skipped++;
+            leaveCursor = true;
             reason = 'auto-merged-lines-remote-moved';
           }
         } else {
