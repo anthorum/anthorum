@@ -23,6 +23,16 @@
       "permissions": ["Reads and writes notes in this vault"]
     },
     {
+      "id": "highlights",
+      "kind": "builtin",
+      "name": "Book highlights",
+      "category": "Reading",
+      "author": "Anthorum",
+      "summary": "Marked passages from Kindle and others",
+      "adds": ["Import highlights on this extension's page in Settings", "A page per book in Notes, with its passages and your notes"],
+      "permissions": ["Reads the file you choose", "Writes notes in this vault"]
+    },
+    {
       "id": "ai",
       "kind": "builtin",
       "name": "AI helpers",

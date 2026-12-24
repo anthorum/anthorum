@@ -53,7 +53,7 @@ Projects and articles are ordinary notes with `kind: "project"` or `kind: "artic
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
+A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your notes: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
@@ -81,6 +81,18 @@ What a person's page can say:
 The page's title is the name in use today. In `names` the reason can be `born`, `married`, `adopted`, `changed`, `spelled` or `also known as`. Use `spelled` for one name in other letters, as passports write it (`Dina Beliak, spelled 2014`): it is not a new name, and the Surname filter puts Беляк, Belyak and Beliak together. Half-brothers and half-sisters need nothing special: give each child their own two parents.
 
 Symbols: square = man, circle = woman, diamond = not given, `*` born, `†` died, two joined rings = married, with a stroke = divorced, apart = partners, square brackets and a dashed line = adopted.
+
+## Book highlights
+
+Switch on the extension Book highlights, open it in Settings > Extensions and tap **Import highlights**. Choose one of:
+
+- **Kindle:** connect it to a computer with its cable and take `My Clippings.txt` from its `documents` folder.
+- **KOReader:** export the highlights as JSON.
+- **Readwise:** export as CSV. This also brings what Readwise collected from other readers.
+
+Anthorum first says how many new highlights and books it found. Each book then gets a page in Notes with the passages in reading order, where they stand and your notes on them. If you already have a page of the kind `book` with the same title, they go there. Today's page lists the books under Reading (up to 10).
+
+Import the same file again whenever you like: only new highlights are added. A passage you rewrote or deleted on the page stays that way; delete the whole page to start it again. A Kindle stops writing passages down when the book's copying limit is reached; Anthorum says how many are missing. Highlights made in the Kindle phone app are not in `My Clippings.txt`.
 
 ## Workspace
 

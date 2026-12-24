@@ -107,6 +107,7 @@ class AppIcons {
   static const IconData newsDesk = Icons.newspaper_outlined;
   static const IconData family = Icons.family_restroom_outlined;
   static const IconData research = Icons.menu_book_outlined;
+  static const IconData highlights = Icons.format_quote_outlined;
   static const IconData aiHelpers = Icons.auto_awesome_outlined;
   static const IconData developer = Icons.code;
   static const IconData channels = Icons.cell_tower_outlined;

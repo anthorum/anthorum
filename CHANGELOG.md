@@ -5,6 +5,14 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Book highlights, a new extension: choose a Kindle's `My Clippings.txt`, a KOReader export or a Readwise file, and every book gets a page with its marked passages and your notes on them. Importing the file again adds only what is new; what you rewrote or deleted stays that way. Off until you switch it on in Settings > Extensions.
+
+### Fixed
+
+- A note index that waits to be saved is saved on time. Now and then it waited up to an hour, so the next start read those notes again.
+
 ## 0.49.1+235
 
 ### Added

@@ -56,6 +56,20 @@
     },
     {
      "t": "section",
+     "v": "Reading"
+    },
+    {
+     "t": "tile",
+     "name": "Book highlights",
+     "lead": "format_quote_outlined",
+     "title": "Book highlights",
+     "sub": "Marked passages from Kindle and others",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
      "v": "AI"
     },
     {

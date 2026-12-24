@@ -317,6 +317,10 @@ extension _SettingsFlow on _HomeScreenState {
                     _closeSettings(context);
                     await _installRegistryPack(entry);
                   },
+                  onImportHighlights: () async {
+                    _closeSettings(context);
+                    await _importHighlights();
+                  },
                   // Sheets open over Settings, so Back returns there instead
                   // of dropping the whole Settings stack (AU.3).
                   onInstallModule: () async {
