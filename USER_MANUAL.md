@@ -58,7 +58,7 @@ Settings > Extensions lists everything installed in one place: the extensions as
 
 ## Tutorial
 
-The tutorial shows what Anthorum can do: nine short lessons, with something to try in each, and a small made-up garden project. Open it from the first start (**Start with the tutorial**) or from More > Vaults > **Open the tutorial**. Its dates are set around the day you open it for the first time. It is a vault of its own in app storage: nothing you do there changes your notes. More > Vaults takes you back to yours. To start the tutorial again, delete it there (⋮ > Delete permanently…) and open it once more.
+The tutorial shows what Anthorum can do: ten short lessons, with something to try in each, and a small made-up garden project. Open it from the first start (**Start with the tutorial**) or from More > Vaults > **Open the tutorial**. Its dates are set around the day you open it for the first time. It is a vault of its own in app storage: nothing you do there changes your notes. More > Vaults takes you back to yours. To start the tutorial again, delete it there (⋮ > Delete permanently…) and open it once more.
 
 ## Workspace
 
@@ -220,6 +220,8 @@ The **Add to note** button and the `/` palette can insert or transform (every ch
 - filtered report
 
 General date and file actions use native pickers; task dates also accept typed words. Citations come from `_system/bibliography.yml`. Generated text is escaped Typst.
+
+A page's own Typst code can read a table of the vault, for example `#let rows = csv("/assets/data/iris.csv", row-type: dictionary)`, and draw a chart from it. Preview and Share as PDF read the table again each time you open the page. The tutorial's lesson 8 has a chart to copy.
 
 ### Formulas
 

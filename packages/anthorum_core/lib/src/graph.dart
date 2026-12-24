@@ -238,9 +238,25 @@ NoteGraph buildNoteGraph(VaultIndex index, {List<Claim>? claims}) {
     edges,
     minNotes: kConceptMinNotes,
   );
+  // A cited paper with a page of its own is that page, not a second dot.
+  final paperPages = <String, String>{
+    for (final note in index.notes)
+      if (note.properties['citekey'] case final String key when key.isNotEmpty)
+        key: note.path,
+  };
+  links.citations.forEach((from, keys) {
+    for (final to in {for (final key in keys) ?paperPages[key]}) {
+      if (to == from || links.links(from, to) || links.links(to, from)) {
+        continue;
+      }
+      edges.add(GraphEdge(from: from, to: to, kind: GraphEdgeKind.citation));
+    }
+  });
   _addEntityNodes(
     index.notes,
-    (note) => links.citations[note.path] ?? const [],
+    (note) => (links.citations[note.path] ?? const <String>[]).where(
+      (key) => !paperPages.containsKey(key),
+    ),
     GraphNodeKind.work,
     'cite',
     GraphEdgeKind.citation,

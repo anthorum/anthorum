@@ -301,11 +301,12 @@ List<AnthorumInline>? _parseInline(
     // `]` behind — the round-trip guard then saw a mismatch and silently
     // reverted the user's edit. Three such labels in the vault, in two notes:
     // escaped brackets from the importer, and one real `#link(...)[#link(...)[…]]`.
+    // A full stop or colon after `@key` ends the sentence, not the key.
     final atomMatch = RegExp(
       r'^(#(?:link|tylog\.(?:ref-note|date-ref|attachment))\([^\n]*?\)'
       r'\[(?:\\.|[^\[\]]|\[(?:\\.|[^\[\]])*\])*\]'
       r'|#tylog\.tag\("(?:\\.|[^"])*"\)|#cite\([^)]*\)|#[iI]mage\([^)]*\)'
-      r'|@[A-Za-z0-9_.:+-]+)',
+      r'|@[A-Za-z0-9_.:+-]*[A-Za-z0-9_+-])',
     ).firstMatch(source.substring(i));
     if (atomMatch != null) {
       final raw = atomMatch.group(0)!;
@@ -482,6 +483,13 @@ String _atomLabel(String source) {
       );
     }
   }
+  if (source.startsWith('#figure(')) {
+    // Its first quoted string is part of the drawing's code.
+    final caption = RegExp(
+      r'\bcaption:\s*\[((?:\\.|[^\[\]])*)\]',
+    ).firstMatch(source)?.group(1);
+    return caption == null ? 'Figure' : 'Figure: ${unescapeMarkup(caption)}';
+  }
   final quoted = RegExp(r'"((?:\\.|[^"])*)"').firstMatch(source)?.group(1);
   if (quoted != null) {
     return unescapeMarkup(quoted.replaceAll(r'\"', '"'));
@@ -515,6 +523,7 @@ IconData _atomIcon(String source, {String? resolvedKind}) {
   if (source.startsWith('#tylog.attachment(')) return Icons.attach_file;
   if (source.startsWith('#tylog.passage(')) return Icons.format_quote;
   if (source.startsWith('#draft[')) return Icons.edit_note;
+  if (source.startsWith('#figure(')) return Icons.insert_chart_outlined;
   if (source.startsWith('#cite(') || source.startsWith('@')) {
     return Icons.format_quote;
   }

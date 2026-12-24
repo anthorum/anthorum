@@ -3,6 +3,13 @@ import 'dart:typed_data';
 import 'package:anthorum_core/scanner.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
+/// [source] as the metadata query compiles it. The sources of a citation are
+/// not in the page (Preview adds them), and one `@key` the page can't resolve
+/// would fail the whole query, so references are left out. On the first line:
+/// line numbers in an error stay right.
+String metadataQuerySource(String source) =>
+    '#show ref: none;#show cite: none;$source';
+
 class FlutterTypstInspector
     implements TypstInspector, RecoverableInspector, BaseFilesInspector {
   FlutterTypstInspector._(this._compiler);
@@ -37,7 +44,7 @@ class FlutterTypstInspector
   @override
   Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
     final document = await _compiler.compile(
-      source: input.source,
+      source: metadataQuerySource(input.source),
       files: input.files,
     );
     try {

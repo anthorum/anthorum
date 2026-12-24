@@ -56,6 +56,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Android's default pattern without `<dir>_*`: the tutorial's `_system` and
+    // dated `__ym_…__` folders are assets (tool/assert_tutorial_packed.py).
+    androidResources {
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+
     sourceSets {
         getByName("androidTest") {
             java.srcDirs("src/androidTest/kotlin")

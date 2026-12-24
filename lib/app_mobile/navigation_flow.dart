@@ -305,6 +305,16 @@ extension _NavigationFlow on _HomeScreenState {
       }
       return;
     }
+    final tag = RegExp(
+      r'^#tylog\.tag\("((?:\\.|[^"\\])*)"\)$',
+    ).firstMatch(source)?.group(1);
+    if (tag != null) {
+      await _showKnowledge(
+        initialQuery:
+            '#${tag.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!)}',
+      );
+      return;
+    }
     if (allowEdit && protectedId != null) {
       await _editProtectedBlock(protectedId);
     }
@@ -572,6 +582,10 @@ extension _NavigationFlow on _HomeScreenState {
         primaryDestination == 0 &&
         _backViews.isEmpty &&
         path != note;
+    // A link followed from a page goes back to that page. Stepping through the
+    // days is no such link: Back leaves the Journal's day at once.
+    final stepsDays = _dailyDateOf(note) != null && openedNote.kind == 'daily';
+    final fromPage = noteChanged && !stepsDays ? note : null;
     if (!workspace.adoptNoteRead(path, snapshot)) return false;
     if (rememberView && _leaveSearch()) {
       // Back goes to Search, which is kept already.
@@ -580,6 +594,8 @@ extension _NavigationFlow on _HomeScreenState {
       _rememberView();
     } else if (rememberView && fromToday) {
       _rememberView(today: true);
+    } else if (rememberView && fromPage != null) {
+      _rememberView(today: fromPage == _todayNotePath, page: fromPage);
     }
     _loadSource(snapshot.source);
     // A link to a section or passage reveals it the way a search hit does.

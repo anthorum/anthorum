@@ -221,6 +221,41 @@ void main() {
     ]);
   });
 
+  test('a citation joins the page of the paper, when there is one', () {
+    NoteRef note(
+      String id, {
+      List<String> citations = const [],
+      Map<String, Object?> properties = const {},
+    }) => NoteRef(
+      id: id,
+      path: 'notes/$id.typ',
+      title: id,
+      outgoingLinks: const [],
+      citations: citations,
+      properties: properties,
+    );
+    final graph = buildNoteGraph(
+      VaultIndex(
+        notesByPath: {
+          for (final ref in [
+            note('lesson', citations: ['fisher1936', 'smith-2026']),
+            note('fisher', properties: {'citekey': 'fisher1936'}),
+          ])
+            ref.path: ref,
+        },
+        backlinksByTarget: const {},
+      ),
+    );
+    expect(graph.edges.map((e) => '${e.from}->${e.to} ${e.kind.name}'), [
+      'notes/lesson.typ->cite:smith-2026 citation',
+      'notes/lesson.typ->notes/fisher.typ citation',
+    ]);
+    expect(
+      graph.nodes.map((node) => node.path),
+      isNot(contains('cite:fisher1936')),
+    );
+  });
+
   test(
     'buildNoteGraph links notes to concept and work hubs, not each other',
     () {
