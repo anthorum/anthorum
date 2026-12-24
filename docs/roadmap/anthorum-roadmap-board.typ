@@ -1906,7 +1906,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "WB.1",
-  text: "Core",
+  text: "Arrange selected boxes (core)",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
@@ -1914,7 +1914,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "WB.2",
-  text: "Core",
+  text: "Strokes, groups and locks in the board file (core)",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
