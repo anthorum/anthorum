@@ -2427,9 +2427,14 @@ String _afterParens(String line, int start) {
   return '';
 }
 
+/// [_dartCode] for readers of names (dead_code.dart): string contents go to
+/// [strings], and `$name` interpolation stays code like `${...}`.
+String dartCodeAndStrings(String text, StringSink strings) =>
+    _dartCode(text, strings: strings);
+
 /// [text] with comments and string contents blanked to spaces (line breaks
 /// kept); code inside `${...}` stays, since it can hold calls.
-String _dartCode(String text) {
+String _dartCode(String text, {StringSink? strings}) {
   final s = text.codeUnits;
   final out = List<int>.of(s);
   final n = s.length;
@@ -2461,18 +2466,34 @@ String _dartCode(String text) {
       final c = s[i];
       if (c == q && (!triple || (at(i + 1, q) && at(i + 2, q)))) {
         blank(i, i += width);
+        strings?.write('\n');
         return;
       }
       if (!triple && c == newline) return;
       if (!raw && c == backslash) {
+        strings?.write(' ');
         blank(i, i += 2);
         continue;
       }
       if (!raw && c == dollar && at(i + 1, open)) {
         blank(i, i += 2);
+        strings?.write(' ');
         code(true);
         continue;
       }
+      if (strings != null && !raw && c == dollar) {
+        var j = i + 1;
+        while (j < n && s[j] != dollar && ident(s[j])) {
+          j++;
+        }
+        if (j > i + 1) {
+          strings.write(' ');
+          blank(i, i + 1); // the `$`, so the name reads as written
+          i = j;
+          continue;
+        }
+      }
+      strings?.writeCharCode(c);
       blank(i, ++i);
     }
   }
