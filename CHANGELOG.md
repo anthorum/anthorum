@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Readings from small boards: `tool/readings_worker.py` takes numbers that an ESP32 or ESP8266 sends over the home network and keeps a page per device (latest values, today's range, last readings) in a vault of its own. The board side is the Arduino library in `arduino/AnthorumLog`: `add` a value, `send`. No cloud and no account ([contract](docs/modules/workers/readings.md)).
 - Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 
 ## 0.49.1+235
