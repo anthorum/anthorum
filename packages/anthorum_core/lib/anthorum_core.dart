@@ -22,6 +22,7 @@ export 'src/diagram/er_board.dart';
 export 'src/diagram/family_cards.dart';
 export 'src/diagram/family_pack.dart';
 export 'src/diagram/family_layout.dart';
+export 'src/diagram/family_life_lines.dart';
 export 'src/diagram/family_notes.dart';
 export 'src/diagram/family_table.dart';
 export 'src/diagram/family_view.dart';
