@@ -49,7 +49,7 @@ Future<void> storeLivePackage(
   required String digest,
 }) async {
   await storage.createDirectory(liveShareOutDir);
-  await storage.writeBytes('$liveShareOutDir/$id.tylogshare', zip);
+  await storage.writeBytes('$liveShareOutDir/$id.anthorumshare', zip);
   await storage.writeText(
     '$liveShareOutDir/$id.json',
     jsonEncode({'version': version, 'digest': digest}),
@@ -60,7 +60,9 @@ Future<void> storeLivePackage(
 Future<LivePackage?> readLivePackage(VaultStorage storage, String id) async {
   if (!RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$').hasMatch(id)) return null;
   final meta = '$liveShareOutDir/$id.json';
-  final file = '$liveShareOutDir/$id.tylogshare';
+  var file = '$liveShareOutDir/$id.anthorumshare';
+  // Built before 0.49.1.
+  if (!await storage.exists(file)) file = '$liveShareOutDir/$id.tylogshare';
   if (!await storage.exists(meta) || !await storage.exists(file)) return null;
   try {
     final json = jsonDecode(await storage.readText(meta)) as Map;

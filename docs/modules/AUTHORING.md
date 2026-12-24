@@ -1,14 +1,18 @@
 # Authoring an Anthorum Module Pack
 
-A practical guide for building a `.tylogpack` (a data-only zip; nothing in a
+A practical guide for building a `.anthorumpack` (a data-only zip; nothing in a
 pack executes). Based on `PACK-SPEC.md`, `manifest.schema.json`, the example
-pack [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt), and
+pack [course-pt-pt](https://github.com/anthorum/course-pt-pt), and
 `packages/anthorum_core/lib/src/module_pack.dart`. Which kind of extension to
 write (data pack, pack + built-in, pack + worker): [README.md](README.md).
 
 ## What a pack is
 
-A `.tylogpack` is a zip with three parts:
+The extension was `.tylogpack` before 0.49.1, and notes said `tylog.` for
+`anthorum.`; the app opens both. A pack with the new names needs
+`requires.app: ">=0.49.1"`.
+
+A `.anthorumpack` is a zip with three parts:
 
 ```
 manifest.json
@@ -56,12 +60,12 @@ demo-0001/
 `notes/0001.typ`:
 
 ```typst
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(id: "demo-0001-0001", title: "Lesson 1",
+#show: anthorum.note.with(id: "demo-0001-0001", title: "Lesson 1",
   kind: "note", project: "Demo", tags: ("demo", "module-demo-0001"))
 
-#tylog.task(id: "demo-0001-0001-task", text: "Lesson 1",
+#anthorum.task(id: "demo-0001-0001-task", text: "Lesson 1",
   due: "{{due:1}}", project: "Demo")
 
 ## Hello — the first lesson.
@@ -72,7 +76,7 @@ Build it with a 15-line script that hashes every file and zips:
 ```python
 #!/usr/bin/env python3
 import hashlib, json, os, zipfile
-ROOT, OUT = "demo-0001", "dist/demo-0001.tylogpack"
+ROOT, OUT = "demo-0001", "dist/demo-0001.anthorumpack"
 files = {}  # pack path (relative to ROOT, e.g. notes/0001.typ) -> bytes
 for top in ("notes", "assets"):
     for dirpath, _, names in os.walk(os.path.join(ROOT, top)):
@@ -93,7 +97,7 @@ Run it, then validate:
 
 ```bash
 python3 build.py
-dart run packages/anthorum_core/bin/anthorum.dart pack-validate dist/demo-0001.tylogpack
+dart run packages/anthorum_core/bin/anthorum.dart pack-validate dist/demo-0001.anthorumpack
 ```
 
 Install it in Anthorum: Settings > Maintenance > Modules > Install from file….
@@ -133,12 +137,12 @@ Rules:
 Each note imports the app helper and declares a note plus one task:
 
 ```typst
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(id: "pt-pt-a2b1-0001", title: "Урок 1 — …",
+#show: anthorum.note.with(id: "pt-pt-a2b1-0001", title: "Урок 1 — …",
   kind: "note", project: "Português", tags: ("português", "module-pt-pt-a2b1"))
 
-#tylog.task(id: "pt-pt-a2b1-0001-task", text: "Урок 1 — …",
+#anthorum.task(id: "pt-pt-a2b1-0001-task", text: "Урок 1 — …",
   due: "{{due:3}}", project: "Português")
 
 ## … note body …
@@ -146,7 +150,7 @@ Each note imports the app helper and declares a note plus one task:
 
 - `id` must be non-empty and stable; never reuse an id across packs.
 - Notes are self-contained: the in-app Typst compile has only
-  `_system/tylog.typ`, so **no custom `#import` or layout macros**.
+  `_system/anthorum.typ` (and `_system/tylog.typ`, its old name), so **no custom `#import` or layout macros**.
 - `kind` is one of the standard kinds (`note`, `daily`, `project`, …); other
   values are allowed as extensions.
 
@@ -155,17 +159,17 @@ Each note imports the app helper and declares a note plus one task:
 - `{{id}}` — the pack id. Use it in attachment paths:
 
   ```typst
-  #tylog.attachment("assets/modules/{{id}}/audio/a.mp3", kind: "audio")[Audio]
+  #anthorum.attachment("assets/modules/{{id}}/audio/a.mp3", kind: "audio")[Audio]
   ```
 
 - `{{due:N}}` — user's start date plus N days, encoded as ISO. Put it in
-  `#tylog.task(due: ...)` so the lesson appears in the agenda and calendar.
+  `#anthorum.task(due: ...)` so the lesson appears in the agenda and calendar.
   Packs carry **offsets**, never concrete dates.
 
 ## Results tracking
 
 The Modules sheet reads progress from the owned notes. It counts each
-`#tylog.task` as one lesson and marks a lesson done when its `status` is `done`.
+`#anthorum.task` as one lesson and marks a lesson done when its `status` is `done`.
 That gives the `done/total` progress (e.g. `3/72 lessons`).
 
 Add a `score::` line to report a result; the Modules sheet lists it:
@@ -181,7 +185,7 @@ The line must match `score:: <n>/<m>` on its own line (leading spaces allowed).
 Audio lives under `assets/` and is referenced with `kind: "audio"`:
 
 ```typst
-#tylog.attachment("assets/modules/{{id}}/audio/a.mp3", kind: "audio")[Audio: a]
+#anthorum.attachment("assets/modules/{{id}}/audio/a.mp3", kind: "audio")[Audio: a]
 ```
 
 ### Waveform sidecars (optional)
@@ -223,7 +227,7 @@ something like `lessons` to read `3/72 lessons`. The install record retains the
 ## Building
 
 Assemble the zip with a script (like `tools/pack.py` in
-[tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt)):
+[course-pt-pt](https://github.com/anthorum/course-pt-pt)):
 
 - Walk `notes/` and `assets/`, read each file's bytes.
 - Compute `sha256` hex for each and build `manifest.json`'s `files[]`.
@@ -253,7 +257,7 @@ backup. Then run `pack-validate` on the result.
 ## Validating
 
 ```bash
-dart run packages/anthorum_core/bin/anthorum.dart pack-validate x.tylogpack
+dart run packages/anthorum_core/bin/anthorum.dart pack-validate x.anthorumpack
 ```
 
 ## Install, upgrade, uninstall, reschedule
@@ -275,16 +279,16 @@ Files land in the synced vault prefixes listed above.
 
 ## Publishing
 
-Attach the `.tylogpack` to a GitHub release. Readers install it from the
+Attach the `.anthorumpack` to a GitHub release. Readers install it from the
 downloaded file via Settings > Maintenance > Modules > Install from file…. To appear in
 Settings > Extensions > Browse, add one entry to `index.json` in the
 [market](https://github.com/anthorum/market) with a pull request. The worked example
-with full tooling lives at [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt).
+with full tooling lives at [course-pt-pt](https://github.com/anthorum/course-pt-pt).
 
 ## Common mistakes
 
 - Adding a custom `#import` or layout macro in a note — the in-app compile has
-  only `_system/tylog.typ`, so notes must be self-contained.
+  only `_system/anthorum.typ`, so notes must be self-contained.
 - Reusing an `id` across packs — pick one and never reuse it.
 - Referencing paths outside `notes/` and `assets/` — every listed path must
   start with `notes/` or `assets/`.

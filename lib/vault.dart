@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/index_donor.dart';
 import 'package:anthorum_core/maintenance.dart';
@@ -556,10 +557,10 @@ class Vault {
     final template = emptyDailyTemplate(path);
     if (template != null) {
       if (await storage.exists(path) &&
-          !(await storage.readText(path)).contains(noteHeaderMarker)) {
+          !hasNoteHeader(await storage.readText(path))) {
         await snapshotNotes([path]);
       }
-      if (!text.contains(noteHeaderMarker)) text = '$template$text';
+      if (!hasNoteHeader(text)) text = '$template$text';
     }
     await storage.writeText(path, withAnthorumImport(path, text));
     _staleNotes.add(path);

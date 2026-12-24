@@ -41,7 +41,7 @@ Knows #tylog.ref-note("secret")[a secret].
       );
       expect((await _cli(['index', vault])).exitCode, 0);
 
-      final out = '${tmp.path}/family.tylogshare';
+      final out = '${tmp.path}/family.anthorumshare';
       final build = await _cli([
         'share-build',
         vault,
@@ -73,7 +73,7 @@ Knows #tylog.ref-note("secret")[a secret].
       await File(
         '$vault/_system/shares/family.json',
       ).writeAsString(jsonEncode(record2));
-      final locked = '${tmp.path}/locked.tylogshare';
+      final locked = '${tmp.path}/locked.anthorumshare';
       final build2 = await _cli(['share-build', vault, 'family', locked]);
       expect(build2.exitCode, 0, reason: '${build2.stdout}\n${build2.stderr}');
       final phrase = RegExp(

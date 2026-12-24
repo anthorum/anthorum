@@ -12,7 +12,7 @@ import 'package:pointycastle/key_derivators/scrypt.dart' show Scrypt;
 /// X25519 keys (`age1…` / `AGE-SECRET-KEY-1…`) and scrypt passphrases.
 /// Files it writes open with the official `age` tool and the other way round.
 ///
-/// Used to lock `.tylogshare` packages (docs/sharing.md → Encryption).
+/// Used to lock `.anthorumshare` packages (docs/sharing.md → Encryption).
 
 const _intro = 'age-encryption.org/v1';
 const _chunk = 64 * 1024;

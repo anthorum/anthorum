@@ -369,7 +369,7 @@ def song_sentence(song):
     return f"This recording is a song{by}{titled}."
 
 
-_SONG_HEADER = re.compile(r'#show:\s*tylog\.note\.with\(((?:"(?:\\.|[^"\\])*"|[^")])*)\)')
+_SONG_HEADER = re.compile(r'#show:\s*(?:tylog|anthorum)\.note\.with\(((?:"(?:\\.|[^"\\])*"|[^")])*)\)')
 _HEADER_TITLE = re.compile(r'(\btitle:\s*)"((?:\\.|[^"\\])*)"')
 _HEADING = re.compile(r"^= (.*)$", re.M)
 

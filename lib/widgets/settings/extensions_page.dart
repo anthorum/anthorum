@@ -21,6 +21,7 @@ import '../../short_command_registry.dart';
 import '../../workspace_controller.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
+import '../settings_sheet.dart' show kSettingsRoute;
 import '../date_format.dart' show shortStamp;
 import 'settings_page.dart';
 import 'github_sign_in.dart';
@@ -513,8 +514,13 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         ),
       );
 
-  void _open(Widget page) =>
-      Navigator.push<void>(context, MaterialPageRoute(builder: (_) => page));
+  void _open(Widget page) => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      settings: const RouteSettings(name: '$kSettingsRoute/extensions'),
+      builder: (_) => page,
+    ),
+  );
 
   Widget _extensionSwitch(String id, Set<String> enabled) => Switch(
     key: ValueKey('extensions-$id-switch'),

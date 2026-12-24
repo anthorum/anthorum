@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:anthorum_core/helper_name.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
@@ -52,7 +53,9 @@ Future<NoteChunkSyncResult> _syncTextChunks(
       final path = entry.key;
       final note = entry.value;
       final sourceId = '$kind:$path';
-      final digest = sha256.convert(utf8.encode(note.text)).toString();
+      final digest = sha256
+          .convert(utf8.encode(withOldHelperName(note.text)))
+          .toString();
       final versionId = '$sourceId:$digest';
       final source = await (db.select(
         db.sources,

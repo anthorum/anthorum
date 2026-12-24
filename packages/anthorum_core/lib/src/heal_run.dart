@@ -5,6 +5,7 @@ import 'heal_actions.dart';
 import 'heal_apply.dart';
 import 'heal_record.dart';
 import 'storage.dart';
+import 'scanner.dart' show withAnthorumImport;
 
 const healerPath = '_system/heal/healer.json';
 
@@ -136,7 +137,7 @@ Future<HealRunResult> runHealApply({
       await storage.exists(path) ? storage.readText(path) : null;
   Future<bool> write(String path, String Function(String) transform) async {
     final current = await read(path) ?? '';
-    final next = transform(current);
+    final next = withAnthorumImport(path, transform(current));
     if (next != current) await storage.writeText(path, next);
     return true;
   }

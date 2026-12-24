@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "seed-library",
   title: "Harbour Seed Library",
   kind: "organization",
@@ -10,4 +10,4 @@
 
 = Harbour Seed Library
 
-Borrow seeds in spring, bring some back in autumn. #tylog.ref-note("sam-reed")[Sam Reed] helps there on Fridays.
+Borrow seeds in spring, bring some back in autumn. #anthorum.ref-note("sam-reed")[Sam Reed] helps there on Fridays.

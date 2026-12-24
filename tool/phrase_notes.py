@@ -16,7 +16,7 @@ SCAN_DAYS = 14  # daily notes older than this are not looked at
 QUIET_SECONDS = 600  # a daily note edited more recently is still being typed
 MAX_ATTEMPTS = 3  # a failed phrase or clip job is queued again at the next sweeps, this many times
 # The tag as the app writes it: the tag call, or a typed hashtag kept as text ("\\#pt").
-TAG = re.compile(r'(?:#tylog\.tag\("|\\#)(pt-ask-audio|pt-ask|pt-audio|pt)(?:"\)|(?![\w-]))')
+TAG = re.compile(r'(?:#(?:tylog|anthorum)\.tag\("|\\#)(pt-ask-audio|pt-ask|pt-audio|pt)(?:"\)|(?![\w-]))')
 # Forms a Portuguese person would not write. Also the competition's Brazilian count (tool/championship/lang_bench).
 # ponytail: a fixed list; "Se ..." and "Nos ..." at a sentence start are not checked (they are also "if" and "in the").
 BRAZILIAN = re.compile(
@@ -97,12 +97,12 @@ def correct(lines, chat, avoid=()):
 def clean_line(raw):
     """A daily-note line as plain text: no bullet, time stamp, tag call or link markup."""
     text = TAG.sub("", raw)
-    text = re.sub(r'#tylog\.[\w-]+\((?:"(?:\\.|[^"\\])*"|[^")])*\)\[([^\]]*)\]', r"\1", text)
+    text = re.sub(r'#(?:tylog|anthorum)\.[\w-]+\((?:"(?:\\.|[^"\\])*"|[^")])*\)\[([^\]]*)\]', r"\1", text)
     text = re.sub(r"^\s*(?:\\?[-+]\s+)?(?:\d{1,2}:\d{2}\s+)?", "", text)  # "\-": a dash the app kept as text
     return re.sub(r"\\(.)", r"\1", text).strip()
 
 
-AUDIO = re.compile(r'#tylog\.attachment\("/?assets/audio/[^"]*?([^"/]+)\.\w+", kind: "audio"\)')
+AUDIO = re.compile(r'#(?:tylog|anthorum)\.attachment\("/?assets/audio/[^"]*?([^"/]+)\.\w+", kind: "audio"\)')
 
 
 def transcript_rows(vault, recording):

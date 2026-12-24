@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "seed-swap",
   title: "A seed swap in the library",
   kind: "idea",
@@ -10,4 +10,4 @@
 
 = A seed swap in the library
 
-One table, many envelopes. Ask #tylog.ref-note("seed-library")[Harbour Seed Library] for a room. #tylog.tag("garden")
+One table, many envelopes. Ask #anthorum.ref-note("seed-library")[Harbour Seed Library] for a room. #anthorum.tag("garden")

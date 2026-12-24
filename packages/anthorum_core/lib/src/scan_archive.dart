@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'helper_name.dart';
 import 'scanner.dart' show withAnthorumImport;
 import 'storage.dart';
 
@@ -941,7 +942,7 @@ String _typstText(String value) =>
 
 String renderScanCollectionNote(ScanCollection collection) {
   final buffer = StringBuffer()
-    ..writeln('#show: tylog.note.with(')
+    ..writeln('#show: $helperName.note.with(')
     ..writeln('  id: ${_typstString('collection-${collection.id}')},')
     ..writeln('  title: ${_typstString(collection.name)},')
     ..writeln('  kind: "collection",')
@@ -980,7 +981,7 @@ String renderScanNote(
     record.id,
   ].join(' · ');
   final buffer = StringBuffer()
-    ..writeln('#show: tylog.note.with(')
+    ..writeln('#show: $helperName.note.with(')
     ..writeln('  id: ${_typstString('scan-${record.id}')},')
     ..writeln('  title: ${_typstString(title)},')
     ..writeln('  kind: "scan",')

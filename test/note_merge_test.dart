@@ -248,7 +248,7 @@ void main() {
       expect(text, contains('Other body.'));
       expect(
         text,
-        contains('#tylog.ref-note("20261113-105723-geometry-nodes")[geonode]'),
+        contains('#anthorum.ref-note("20261113-105723-geometry-nodes")[geonode]'),
       );
       expect(await storage.exists('notes/geonode.typ'), isFalse);
       final compile = Process.runSync('typst', [
@@ -394,7 +394,7 @@ void main() {
     expect(await storage.exists('notes/b.typ'), isFalse);
     expect(
       await storage.readText('daily/d.typ'),
-      contains('saw #tylog.ref-note("a")[B]'),
+      contains('saw #anthorum.ref-note("a")[B]'),
     );
     expect(merged, isNot(contains('part_of')));
 
@@ -474,7 +474,7 @@ void main() {
     expect(await storage.exists('notes/Алешандрэ.typ'), isFalse);
     expect(
       await storage.readText('daily/d.typ'),
-      contains('#tylog.ref-note("ap")[Алешандрэ]'),
+      contains('#anthorum.ref-note("ap")[Алешандрэ]'),
     );
     final kept = await storage.readText('notes/AlexandrePereira.typ');
     expect(kept, contains('"Алешандрэ"'));
@@ -602,7 +602,7 @@ void main() {
     );
     expect(
       await storage.readText('projects/a.typ'),
-      contains('#tylog.ref-note("Portugal")[Portugal]'),
+      contains('#anthorum.ref-note("Portugal")[Portugal]'),
     );
     expect(await storage.exists('notes/b.typ'), isFalse);
   });
@@ -1887,7 +1887,7 @@ void main() {
       final merged = await storage.readText('notes/a.typ');
       expect(merged, contains('== Merged from B'));
       // The link is repointed; the label the user wrote is kept.
-      expect(merged, contains('Important body with #tylog.ref-note("a")[B].'));
+      expect(merged, contains('Important body with #anthorum.ref-note("a")[B].'));
       expect(await storage.exists('notes/b.typ'), isFalse);
       final compile = Process.runSync('typst', [
         'compile',

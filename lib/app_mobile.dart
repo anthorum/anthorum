@@ -16,6 +16,7 @@ import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show AppPaths, adoptLegacyVaultState, writeSampleVault;
 import 'package:anthorum_core/anthorum_core.dart'
@@ -468,7 +469,7 @@ String stripAutoRelated(String source) {
       .replaceFirst(RegExp(r'[\r\n]+$'), '');
   final lines = source.substring(marker.end).split('\n');
   final relatedHeading = RegExp(r'^\s*=+\s');
-  final refItem = RegExp(r'^\s*(?:[-+*]\s*)?#tylog\.ref-note\(');
+  final refItem = RegExp(r'^\s*(?:[-+*]\s*)?#(?:tylog|anthorum)\.ref-note\(');
   var i = 0;
   if (i < lines.length && relatedHeading.hasMatch(lines[i])) i++;
   while (i < lines.length &&
@@ -1271,7 +1272,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   StreamSubscription<void>? _openRequests;
 
-  /// Files the OS asked Anthorum to open (a double-clicked `.tylogshare`).
+  /// Files the OS asked Anthorum to open (a double-clicked `.anthorumshare`).
   Future<void> _handleOpenRequests() async {
     if (vaultRegistry == null || vault == null || !mounted) return;
     for (final path in OpenRequests.instance.take()) {
@@ -1281,7 +1282,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (looksLikeShareFile(path, bytes)) {
           await _openSharedBytes(bytes);
         } else {
-          showSnack(context, 'Anthorum opens .tylogshare files only');
+          showSnack(context, 'Anthorum opens .anthorumshare files only');
         }
       } on FileSystemException catch (error) {
         if (mounted) showSnack(context, 'Could not open: ${error.message}');
@@ -2170,7 +2171,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final bib = bibliographySource.trim();
     return withTreeBlocks(
       withBibliography(
-        withMermaidDrawings(sourceController.text, notes: index?.notes),
+        withMermaidDrawings(
+          // As saving does: an inserted call takes the name the page imports.
+          withHelperImport(sourceController.text),
+          notes: index?.notes,
+        ),
         [
           if (bib.isNotEmpty && bib != '{}') '/${Vault.bibliographyPath}',
           if (zoteroBibSource.trim().isNotEmpty) '/${Vault.zoteroBibPath}',

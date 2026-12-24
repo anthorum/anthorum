@@ -1,4 +1,5 @@
 import 'package:anthorum/bibliography.dart';
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart'
     show NoteMetadataDraft, serializeNoteHeader;
 import 'package:anthorum_core/values.dart' show typstString;
@@ -90,9 +91,9 @@ String paperPageSource(
       properties: properties,
     ),
   );
-  return '#import "/_system/tylog.typ" as tylog\n\n'
+  return '#import "/_system/$helperName.typ" as $helperName\n\n'
       '$header\n\n'
-      '${pdfVaultPath == null ? '' : '#tylog.attachment(${typstString('/$pdfVaultPath')}, kind: "file")[PDF]\n\n'}'
+      '${pdfVaultPath == null ? '' : '#$helperName.attachment(${typstString('/$pdfVaultPath')}, kind: "file")[PDF]\n\n'}'
       '= My thoughts\n\n= Marked passages\n';
 }
 

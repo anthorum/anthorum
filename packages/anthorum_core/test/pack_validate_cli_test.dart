@@ -21,7 +21,7 @@ Future<int> validate(String note) async {
     ..addFile(ArchiveFile('notes/a.typ', bytes.length, bytes));
   final dir = await Directory.systemTemp.createTemp('pv_');
   addTearDown(() => dir.delete(recursive: true));
-  final file = File('${dir.path}/p.tylogpack')
+  final file = File('${dir.path}/p.anthorumpack')
     ..writeAsBytesSync(ZipEncoder().encode(zip));
   final r = await Process.run(Platform.resolvedExecutable, [
     'run',
@@ -51,7 +51,7 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync(text);
     }
-    final out = '${dir.path}/v.tylogpack';
+    final out = '${dir.path}/v.anthorumpack';
     final args = ['pack-vault', vault.path, 'demo', 'Demo', '1.0.0', out];
     final built = await cli([...args, '--requires-app', '>=1.2.0']);
     expect(built.exitCode, 0, reason: '${built.stderr}');

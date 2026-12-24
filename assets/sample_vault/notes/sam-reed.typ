@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "sam-reed",
   title: "Sam Reed",
   kind: "person",
@@ -9,4 +9,4 @@
 
 = Sam Reed
 
-Knows everything about beans. Has the key to the shed at #tylog.ref-note("mill-lane-garden")[Mill Lane Garden].
+Knows everything about beans. Has the key to the shed at #anthorum.ref-note("mill-lane-garden")[Mill Lane Garden].

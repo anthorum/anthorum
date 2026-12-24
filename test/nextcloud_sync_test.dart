@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/helper_name.dart';
+import 'package:anthorum_core/anthorum_core.dart' show renameVaultHelper;
 import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:anthorum/database/note_persistence.dart';
@@ -249,6 +251,76 @@ void main() {
       );
     },
   );
+
+  test('a converted vault reaches the other device, with its edits', () async {
+    // RN.1: the Mac changes `tylog.` to `anthorum.` in every note while the
+    // phone still has an edit of its own, made before or after that.
+    String old(String id, String body) =>
+        '#import "/_system/tylog.typ" as tylog\n\n'
+        '#show: tylog.note.with(id: "$id", title: "$id")\n'
+        '- see #tylog.ref-note("n0")[n0]\n$body';
+    addTearDown(() => helperName = oldHelperName);
+    final remote = <String, _MutableRemoteFile>{};
+    final server = await _mutableWebDavServer(remote);
+    addTearDown(() => server.close(force: true));
+    final mac = await Directory.systemTemp.createTemp('rename-mac-');
+    final phone = await Directory.systemTemp.createTemp('rename-phone-');
+    addTearDown(() => deleteTempDir(mac));
+    addTearDown(() => deleteTempDir(phone));
+    Future<SyncResult> sync(Directory root) =>
+        NextcloudSync(_config(server)).sync(Vault(root));
+
+    final macVault = Vault(mac);
+    await macVault.ensureCreated();
+    await File('${mac.path}/$helperNamePath').delete();
+    for (var i = 0; i < 20; i++) {
+      await macVault.storage.writeText('notes/n$i.typ', old('n$i', 'text\n'));
+    }
+    await sync(mac);
+    await sync(mac);
+    await sync(phone);
+    await sync(phone);
+    final phoneVault = Vault(phone);
+    expect(await phoneVault.storage.readText('notes/n3.typ'), old('n3', 'text\n'));
+
+    // Edited on the phone and already on the server before the Mac syncs.
+    await phoneVault.storage.writeText(
+      'notes/n3.typ',
+      old('n3', 'text\n- phone #tylog.tag("a")\n'),
+    );
+    await sync(phone);
+    await renameVaultHelper(
+      mac,
+      backup: Directory('${mac.path}-backup'),
+    );
+    addTearDown(() => deleteTempDir(Directory('${mac.path}-backup')));
+    // Edited on the phone, offline while the Mac uploads.
+    await phoneVault.storage.writeText(
+      'notes/n4.typ',
+      old('n4', 'text\n- offline #tylog.tag("b")\n'),
+    );
+    var conflicts = 0;
+    for (final root in [mac, phone, mac, phone]) {
+      conflicts += (await sync(root)).conflicts;
+    }
+    expect(conflicts, 0);
+
+    for (var i = 0; i < 20; i++) {
+      final text = await macVault.storage.readText('notes/n$i.typ');
+      expect(text, isNot(contains('tylog')), reason: 'n$i');
+      expect(await phoneVault.storage.readText('notes/n$i.typ'), text);
+      expect(utf8.decode(remote['notes/n$i.typ']!.bytes), text);
+    }
+    expect(
+      await macVault.storage.readText('notes/n3.typ'),
+      contains('- phone #anthorum.tag("a")'),
+    );
+    expect(
+      await macVault.storage.readText('notes/n4.typ'),
+      contains('- offline #anthorum.tag("b")'),
+    );
+    expect(await phoneVault.storage.exists(helperNamePath), isTrue);
+  });
 
   test(
     'a line the other device deleted stays deleted when both sides changed',

@@ -7,7 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'module_pack.dart' show ModulePack;
 import 'storage.dart';
 
-/// AI setup packs (decision 0058): a `.tylogpack` may carry
+/// AI setup packs (decision 0058): a `.anthorumpack` may carry
 /// `settings/ai.json`, a piece of the vault's AI settings
 /// (`_system/settings/ai.json`). Installing merges it in and records each
 /// value it replaced; removing the pack puts those values back where they
@@ -455,7 +455,7 @@ Map<String, Object?> aiSettingsPieceFrom(
   return validateAiSettingsPiece(out);
 }
 
-/// A `.tylogpack` holding only [piece] as `settings/ai.json`; it needs the
+/// A `.anthorumpack` holding only [piece] as `settings/ai.json`; it needs the
 /// AI helpers extension. [piece] is validated first.
 Uint8List buildAiSettingsPack({
   required String id,
@@ -500,7 +500,7 @@ Uint8List buildAiSettingsPack({
   );
 }
 
-/// A `kind: vault` `.tylogpack` holding [files] (vault path -> bytes) as they
+/// A `kind: vault` `.anthorumpack` holding [files] (vault path -> bytes) as they
 /// are. The same input gives the same bytes. Throws [FormatException] for
 /// anything [ModulePack.parse] refuses.
 Uint8List buildVaultPack({

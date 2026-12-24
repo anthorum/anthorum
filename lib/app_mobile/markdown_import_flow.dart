@@ -259,7 +259,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
           // Bulleted so the block renders as a list, and so article-pipeline
           // (which writes the same marked block from its LLM suggestions)
           // produces byte-identical markup.
-          '- #tylog.ref-note(${typstString(target.id)})[${escapeMarkup(target.title)}]',
+          '- #$helperName.ref-note(${typstString(target.id)})[${escapeMarkup(target.title)}]',
     ];
     var changed = false;
     await workspace.mutateNote(path, (source) {

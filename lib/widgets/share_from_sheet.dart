@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show queryNeedles, containsAnyNeedle;
 import 'package:anthorum_core/values.dart';
@@ -15,7 +16,7 @@ import 'ds/app_sheet.dart';
 /// Adds a sender without replacing the existing body or its daily reference.
 String addShareSender(String source, NoteRef person) {
   final line =
-      'From: #tylog.ref-note(${jsonEncode(person.id)})[${escapeMarkup(person.title)}]';
+      'From: #$helperName.ref-note(${jsonEncode(person.id)})[${escapeMarkup(person.title)}]';
   final from = RegExp(r'^From:.*$', multiLine: true).firstMatch(source);
   if (from != null) {
     return source.replaceRange(from.end, from.end, '\n$line');

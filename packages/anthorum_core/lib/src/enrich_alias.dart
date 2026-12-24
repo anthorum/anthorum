@@ -230,7 +230,7 @@ class EnrichAliasIndex {
       // Blank out `#tylog.x(...)` heads, keeping their `[text]`, so ids inside
       // an existing link are not found again.
       final line = lines[i].replaceAllMapped(
-        RegExp(r'#tylog\.[\w-]+\((?:\\.|[^)])*\)'),
+        RegExp(r'#(?:tylog|anthorum)\.[\w-]+\((?:\\.|[^)])*\)'),
         (m) => ' ' * m[0]!.length,
       );
       final toks = _tokens(line);

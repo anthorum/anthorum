@@ -12,10 +12,27 @@ their history is in the commit log and the GitHub release notes.
 - A device's page shows the files that wait for it, its Activity, its ID to copy, how it is connected, when it was last seen and since when it is paired. Sync now works for every vault, not only the open one.
 - A vault's page shows how many files it has and their size, the files that wait, Sync now, Activity, Open folder on a computer, and files skipped because of their name.
 - Older versions, on a vault's page: see and restore the copy that sync kept before it replaced or deleted a file. Copies stay 30 days on this device; Restore can be undone.
+
+## 0.49.1+235
+
+### Added
+
 - Family tree: a person page can list every name the person has had (`names`: at birth, after a marriage or an adoption, or the same name spelled another way) and their `sex`. The Surname filter finds people by those names too, and puts Cyrillic and all common Latin spellings of one surname together.
 - Family tree: cards show the birth name, birth and death years and the sex shape; adopted people stand in square brackets, couples' lines carry a ring sign. Switch these off under Filters, "On the cards". With Years on, dotted year lines cross the tree and the years stay at the edge of the screen. Print shows the same.
 - Family tree: Life lines, a bar per life on a year axis whose name changes where the person's name changed, with marriages, divorces, births and adoptions. A new Layout menu holds it with the two directions and By birth year. "How are we related?" names half-brothers, step-sisters and adoptive siblings.
 - Sharing with limited living people cuts the dates of their adoption and partnerships to the year.
+
+### Changed
+
+- Notes use the app's name: `#anthorum.ref-note(…)`, `#anthorum.task(…)` and so on. New vaults, imports and the tutorial are written this way from the start. Notes with `tylog.` keep working, also side by side in one vault, and a vault you already have keeps writing `tylog.` until you change it. Update every device to this version first: older versions cannot read the new name.
+- Command line: `anthorum rename-helper <vault> --backup <folder>` changes the notes of a vault to the new name and keeps the old ones in the backup folder. Without `--backup` it only counts. `--to tylog` turns it back. Edits made on another device meanwhile are merged by sync.
+- Files that Anthorum makes have its name too: `.anthorumpack`, `.anthorumshare`, `.anthorumsync` and `.anthorumreview`. The old `.tylog…` files still open. Someone with an older version needs this one to open a new changes file from a group space.
+- The app's home on GitHub is now `anthorum/anthorum`. Updates, Browse extensions and the links on the website use the new address; versions before this one still find updates through the old one.
+
+### Fixed
+
+- Settings > Extensions > Browse: "Open" on the tutorial goes to the tutorial. Before, Settings stayed on top of it, so it looked as if nothing had happened.
+- Linux: a vault that has a task with a coming reminder opens without an error. The system there can't schedule reminders, so they stay off.
 
 ## 0.49.0+234
 

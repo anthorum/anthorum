@@ -34,7 +34,7 @@ List<EnrichArticleTag> enrichArticleTags(
   final result = <EnrichArticleTag>[];
   final lineEntry = RegExp(r'^\s*[-+*]\s+(?:Added|Read):');
   final reference = RegExp(
-    r'#tylog\.ref-note\("((?:\\.|[^"\\])*)"\)\[([^\]]*)\]',
+    r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"\\])*)"\)\[([^\]]*)\]',
   );
   final wordsPattern = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 

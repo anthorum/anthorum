@@ -29,7 +29,7 @@ class VaultsSheet extends StatelessWidget {
   final ValueChanged<VaultEntry> onDeleteVault;
   final ValueChanged<VaultEntry>? onMoveToAppStorage;
 
-  /// Opens a `.tylogshare` someone sent (docs/sharing.md); null hides it.
+  /// Opens a `.anthorumshare` someone sent (docs/sharing.md); null hides it.
   final VoidCallback? onOpenSharedFile;
 
   /// Starts a group space (docs/sharing.md, Group spaces); null hides it.

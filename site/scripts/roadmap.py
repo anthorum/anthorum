@@ -70,7 +70,7 @@ def releases(text, n):
         if len(line) > 110:
             line = line[:107].rsplit(" ", 1)[0] + "..."
         out.append({"title": f"Anthorum {version}", "text": line, "version": version,
-                    "link": f"https://github.com/berlogabob/TypstSeq/blob/main/CHANGELOG.md"})
+                    "link": f"https://github.com/anthorum/anthorum/blob/main/CHANGELOG.md"})
         if len(out) == n:
             break
     return out

@@ -44,7 +44,7 @@ jobs:
         run: python3 site/scripts/roadmap.py
       - name: Build
         # Pages' own address: https://anthorum.org/ with the custom domain set,
-        # https://berlogabob.github.io/TypstSeq/ without it.
+        # https://anthorum.github.io/anthorum/ without it.
         run: |
           base="${{ steps.pages.outputs.base_url }}"
           /tmp/hugo --source site --gc --minify --destination "$RUNNER_TEMP/public" ${base:+--baseURL "$base/"}

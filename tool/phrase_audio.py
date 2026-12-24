@@ -17,6 +17,7 @@ import wave
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+import helper_name
 import transcribe_worker as worker
 
 STT_MODEL = "large-v3-turbo"
@@ -185,7 +186,7 @@ def run_job(vault, job, speech):
     target.with_name(target.name + ".peaks").write_text(peaks_hex(target), encoding="ascii")
     note = vault / job["note"]
     source = note.read_text(encoding="utf-8")
-    line = f'#tylog.attachment("{relative}", kind: "audio")[Audio]'
+    line = f'#{helper_name.name_in(source)}.attachment("{relative}", kind: "audio")[Audio]'
     if relative not in source:
         source = re.sub(r"^(== (?:Corrected|Translation pt|Replies)\n)", lambda m: m[1] + "\n" + line + "\n", source,
                         count=1, flags=re.MULTILINE)

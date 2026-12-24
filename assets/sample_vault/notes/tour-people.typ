@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "tour-people",
   title: "Lesson 5: People, places and family",
   kind: "note",
@@ -14,16 +14,16 @@ People, places, organizations and events have pages with fields of their own, su
 
 == Meet them
 
-- #tylog.ref-note("nora-field")[Nora Field] and #tylog.ref-note("sam-reed")[Sam Reed] are people.
-- #tylog.ref-note("mill-lane-garden")[Mill Lane Garden] is a place.
-- #tylog.ref-note("seed-library")[Harbour Seed Library] is an organization.
-- #tylog.ref-note("planting-day")[Planting day] is an event. The calendar in Library shows it.
+- #anthorum.ref-note("nora-field")[Nora Field] and #anthorum.ref-note("sam-reed")[Sam Reed] are people.
+- #anthorum.ref-note("mill-lane-garden")[Mill Lane Garden] is a place.
+- #anthorum.ref-note("seed-library")[Harbour Seed Library] is an organization.
+- #anthorum.ref-note("planting-day")[Planting day] is an event. The calendar in Library shows it.
 
 To make one, open Library, then Notes, tap *New* and choose *New person or place*.
 
 == Family tree
 
-Say who the parents of a person are, and Anthorum draws the tree. Open #tylog.ref-note("nora-field")[Nora Field], tap the three dots below the title and choose *Family tree*.
+Say who the parents of a person are, and Anthorum draws the tree. Open #anthorum.ref-note("nora-field")[Nora Field], tap the three dots below the title and choose *Family tree*.
 
 Family tree is an extension. It is on in this tutorial. In your own notes, switch it on in Settings, then Extensions.
 
@@ -32,4 +32,4 @@ Family tree is an extension. It is on in this tutorial. In your own notes, switc
 In Library, then Notes, pick the People chip. The button next to the filter changes the list to a table, where each field is a column.
 
 
-Next: #tylog.ref-note("tour-files")[Lesson 6: Pictures, sound and tables]
+Next: #anthorum.ref-note("tour-files")[Lesson 6: Pictures, sound and tables]

@@ -17,7 +17,7 @@ Mac index donor: `tool/launchd/org.anthorum.indexer.plist.template (render with 
 
 ## Install
 
-Download from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases). Each tagged release ships:
+Download from [GitHub Releases](https://github.com/anthorum/anthorum/releases). Each tagged release ships:
 
 - **Android:** `anthorum-android.apk`. Sideload it; if Play Protect warns, choose install anyway.
 - **macOS:** `Anthorum-macos.zip` (checksum in `Anthorum-macos.zip.sha256`). The app is ad-hoc signed: open it the first time with right-click → Open, or run `xattr -dr com.apple.quarantine /Applications/Anthorum.app`. `Anthorum-macos-symbols.zip` holds the debug symbols for reading crash reports ([docs/crash-symbols.md](docs/crash-symbols.md)).

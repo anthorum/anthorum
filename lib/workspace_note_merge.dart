@@ -89,7 +89,10 @@ extension _DuplicateMerge on WorkspaceController {
     if (keep == null || remove == null) {
       throw StateError('Page no longer exists.');
     }
-    final loserText = await readNote(loser);
+    final loserSource = await readNote(loser);
+    // The two pages can use the helper's two names: both are read, and the
+    // kept one is written, under the vault's own.
+    final loserText = renameHelperCalls(loserSource, to: helperName).text;
     final draft = NoteMetadataDraft.fromNote(scanNote(loser, loserText));
     final canonical = replaceNoteHeader('', draft);
     final headerLength = _appHeaderLength(draft, loserText);
@@ -120,9 +123,9 @@ extension _DuplicateMerge on WorkspaceController {
       if (compiler != null) {
         try {
           final document = await compiler.compile(
-            source: '#import "/_system/tylog.typ" as tylog\n$body',
+            source: '#import "/_system/$helperName.typ" as $helperName\n$body',
             files: {
-              '/_system/tylog.typ': Uint8List.fromList(
+              '/_system/$helperName.typ': Uint8List.fromList(
                 utf8.encode(_mergeHelperStub),
               ),
             },
@@ -161,7 +164,7 @@ extension _DuplicateMerge on WorkspaceController {
       return found == null ? null : (id: found.id, title: found.title);
     }
 
-    final before = <String, String>{loser: loserText};
+    final before = <String, String>{loser: loserSource};
     final after = <String, String>{};
     final candidates = currentIndex.notes
         .where((n) => n.path != loser)
@@ -176,8 +179,11 @@ extension _DuplicateMerge on WorkspaceController {
       for (var i = 0; i < batch.length; i++) {
         final n = batch[i];
         final text = texts[i];
+        final named = n.path == survivor
+            ? renameHelperCalls(text, to: helperName).text
+            : text;
         var updated = _renameReferences(
-          text,
+          named,
           targets,
           remove.title,
           keep.id,
@@ -236,8 +242,8 @@ extension _DuplicateMerge on WorkspaceController {
           }
           var canonicalSurvivor =
               _appHeaderLength(
-                NoteMetadataDraft.fromNote(scanNote(survivor, text)),
-                text,
+                NoteMetadataDraft.fromNote(scanNote(survivor, named)),
+                named,
               ) !=
               null;
           if (!canonicalSurvivor) {
@@ -438,9 +444,13 @@ Future<void> _validateTypstBodyWithCli(String body) async {
   try {
     final helper = Directory('${root.path}/_system');
     await helper.create(recursive: true);
-    await File('${helper.path}/tylog.typ').writeAsString(_mergeHelperStub);
+    await File(
+      '${helper.path}/$helperName.typ',
+    ).writeAsString(_mergeHelperStub);
     final source = File('${root.path}/body.typ');
-    await source.writeAsString('#import "/_system/tylog.typ" as tylog\n$body');
+    await source.writeAsString(
+      '#import "/_system/$helperName.typ" as $helperName\n$body',
+    );
     final process = await Process.start('typst', [
       'compile',
       '--root',

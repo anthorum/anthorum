@@ -5,7 +5,7 @@ import 'package:anthorum/module_pack_io.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'support/temp_dir.dart';
 
-// Set ANTHORUM_PORTUGUESE_PACK=/path/to/pt-pt-a2b1.tylogpack to run.
+// Set ANTHORUM_PORTUGUESE_PACK=/path/to/pt-pt-a2b1.anthorumpack to run.
 void main() {
   final packPath = Platform.environment['ANTHORUM_PORTUGUESE_PACK'];
   test(

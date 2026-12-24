@@ -92,7 +92,7 @@ class MaintenancePage extends StatelessWidget {
             AppTile(
               icon: Icons.extension_outlined,
               title: 'Modules',
-              subtitle: 'Manage courses or install a .tylogpack',
+              subtitle: 'Manage courses or install a .anthorumpack',
               onTap: () => unawaited(settings.onInstallModule()),
             ),
             AppTile(
@@ -460,7 +460,7 @@ class _DuplicatesPageState extends State<_DuplicatesPage> {
           child: Text(
             'Keep: ${survivor.path}\n'
             'Remove:\n${losers.map(describe).join('\n')}\n\n'
-            'Only indexed #tylog.ref-note links are updated. '
+            'Only indexed #anthorum.ref-note links are updated. '
             'Check other link forms before merging.\n\n'
             'Files to change:\n${files.join('\n')}',
           ),

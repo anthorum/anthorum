@@ -1,6 +1,6 @@
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 
-#show: tylog.note.with(
+#show: anthorum.note.with(
   id: "cooley-tukey-1965",
   title: "An algorithm for the machine calculation of complex Fourier series",
   kind: "paper",
