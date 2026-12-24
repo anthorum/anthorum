@@ -4389,6 +4389,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `G7` ID.45 Makers: a "Maker notebook" pack (project page, parts list, pin table, wiring) first; later an Arduino library that sends readings to a small worker, which writes records with a chart (with LAN.4). done-when: the pack is listed in the market; the library part gets its own task when the feeds worker (ID.43) is in. files: market `packs/maker-notebook/` (owner 2026-12-24: "lets do all 10"; vault note 20261224-new-extensions-for-the-market)
 - [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
 - [ ] `idea` ID.47 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
+- [ ] `idea` ID.48 Books and documents as pages: import EPUB, FB2, MOBI, PDF and similar files into native Typst pages that reflow cleanly, then work with them like other documents (highlights, notes, links, search). An imported book and its highlights (ID.44) end up on the same page (owner 2026-12-24)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
