@@ -415,7 +415,7 @@ class _GraphViewState extends State<GraphView>
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '${displayGraph.nodes.length} notes in part-of relations',
+                '${displayGraph.nodes.length} ${displayGraph.nodes.length == 1 ? 'note' : 'notes'} in part-of relations',
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),

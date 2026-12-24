@@ -586,7 +586,7 @@ class _VoronoiViewState extends State<VoronoiView>
                       subtitle: Text(
                         widget.index.notesByPath.containsKey(selected.id)
                             ? 'In cluster ${_name(_rootOf(cells, selected).label)}'
-                            : '${selected.count} notes',
+                            : '${selected.count} ${selected.count == 1 ? 'note' : 'notes'}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

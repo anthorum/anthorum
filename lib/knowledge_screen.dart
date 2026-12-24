@@ -1356,7 +1356,11 @@ class _TriageMissingPagesScreenState extends State<TriageMissingPagesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text('${widget.targets.length} missing pages'),
+      title: Text(
+        widget.targets.length == 1
+            ? '1 missing page'
+            : '${widget.targets.length} missing pages',
+      ),
       actions: [
         PopupMenuButton<int>(
           tooltip: 'Select by how often they are referenced',

@@ -190,7 +190,8 @@ extension _HomePanes on _HomeScreenState {
   );
 
   /// Undo and redo of the long-note editor, which has no dock of its own.
-  /// [whenUsable] shows each only while there is something to undo or redo.
+  /// [whenUsable] shows one at a time, only while it can do something: with
+  /// both usable Redo is in the page's ⋮ menu, so the title keeps its room.
   Widget _plainHistoryButtons({bool whenUsable = false}) => ListenableBuilder(
     listenable: _plainHistoryRevision,
     builder: (context, _) {
@@ -206,7 +207,7 @@ extension _HomePanes on _HomeScreenState {
               icon: const Icon(Icons.undo),
               onPressed: canUndo ? editor!.undo : null,
             ),
-          if (canRedo || !whenUsable)
+          if (!whenUsable || (canRedo && !canUndo))
             IconButton(
               tooltip: 'Redo',
               icon: const Icon(Icons.redo),
@@ -890,6 +891,7 @@ extension _HomePanes on _HomeScreenState {
                         linksPanel,
                         favorite: starInMenu,
                         capture: captureInMenu,
+                        redo: narrow,
                       ),
                     ),
                 ],

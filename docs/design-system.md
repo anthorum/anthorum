@@ -428,8 +428,8 @@ Three places for actions, so each has one home:
 | Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
 
 Under 600 dp the title comes first: "Add a line with the time" and favorites
-move into the ⋮, and a long page shows Undo and Redo in the bar only once there
-is something to undo. The Journal keeps favorites in
+move into the ⋮, and a long page shows Undo or Redo in the bar only while it can
+do something, one at a time: with both usable Redo is in the ⋮. The Journal keeps favorites in
 its ⋮ at any width. A page's own title in an app bar is a `BarTitle`: a long one
 takes a second line, at the same size, before it is cut. Every entry is listed in
 `lib/surfaces.dart` with a budget for its place.
