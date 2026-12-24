@@ -35,7 +35,7 @@ void main() {
 
   test('the equation block round-trips the editor', () {
     final source = _insert();
-    expect(source, startsWith('Above\n\n\$x^2 + y^2 = z^2\$'));
+    expect(source, startsWith('Above\n\n\$ x^2 + y^2 = z^2 \$'));
     expect(AnthorumDocument.parse(source).toSource(), source);
   });
 

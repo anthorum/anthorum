@@ -1,0 +1,895 @@
+{
+ "name": "Sequence diagram board · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "slot": 148,
+ "source": "lib/widgets/whiteboard.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "How a note is saved",
+   "actions": [
+    "add",
+    "crop_square",
+    "link",
+    "print",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 720,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 95,
+   "y": 142,
+   "node": {
+    "t": "col",
+    "name": "Section alt nobody else changed it",
+    "w": 168,
+    "h": 130,
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "small",
+    "c": []
+   }
+  },
+  {
+   "x": 99,
+   "y": 144,
+   "node": {
+    "t": "text",
+    "v": "alt nobody else changed it",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 239,
+   "y": 280,
+   "node": {
+    "t": "col",
+    "name": "Section loop every minute",
+    "w": 91,
+    "h": 49,
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "small",
+    "c": []
+   }
+  },
+  {
+   "x": 243,
+   "y": 282,
+   "node": {
+    "t": "text",
+    "v": "loop every minute",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 38,
+   "y": 89,
+   "node": {
+    "t": "box",
+    "w": 73,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 107,
+   "node": {
+    "t": "box",
+    "w": 69,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 180,
+   "y": 107,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 11,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 118,
+   "node": {
+    "t": "box",
+    "w": 69,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 131,
+   "node": {
+    "t": "box",
+    "w": 136,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 162,
+   "node": {
+    "t": "box",
+    "w": 136,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 194,
+   "node": {
+    "t": "box",
+    "w": 136,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 211,
+   "node": {
+    "t": "box",
+    "w": 136,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 229,
+   "node": {
+    "t": "box",
+    "w": 136,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 99,
+   "y": 179,
+   "node": {
+    "t": "box",
+    "w": 160,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 300,
+   "node": {
+    "t": "box",
+    "w": 76,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 317,
+   "node": {
+    "t": "box",
+    "w": 76,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 38,
+   "y": 342,
+   "node": {
+    "t": "box",
+    "w": 285,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 38,
+   "y": 73,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 16,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 38,
+   "y": 89,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 253,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 38,
+   "y": 342,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 15,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 73,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 16,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 89,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 18,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 107,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 11,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 118,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 13,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 131,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 11,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 153,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 9,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 162,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 32,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 194,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 17,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 211,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 18,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 229,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 8,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 111,
+   "y": 263,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 94,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 73,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 58,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 131,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 31,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 162,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 32,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 194,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 17,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 211,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 18,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 229,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 8,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 263,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 17,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 291,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 9,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 300,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 17,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 247,
+   "y": 317,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 40,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 323,
+   "y": 73,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 227,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 323,
+   "y": 300,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 17,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 323,
+   "y": 317,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 25,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 323,
+   "y": 342,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 15,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 39,
+   "y": 81,
+   "node": {
+    "t": "col",
+    "name": "Label 1. Edit note",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "1. Edit note",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 101,
+   "y": 99,
+   "node": {
+    "t": "col",
+    "name": "Label 2. Save locally",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "2. Save locally",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 122,
+   "y": 123,
+   "node": {
+    "t": "col",
+    "name": "Label 3. Upload (ETag 41)",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "3. Upload (ETag 41)",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 140,
+   "y": 154,
+   "node": {
+    "t": "col",
+    "name": "Label 4. 201 stored",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "4. 201 stored",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 134,
+   "y": 186,
+   "node": {
+    "t": "col",
+    "name": "Label 5. 412 conflict",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "5. 412 conflict",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 116,
+   "y": 203,
+   "node": {
+    "t": "col",
+    "name": "Label 6. Get the other copy",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "6. Get the other copy",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 125,
+   "y": 221,
+   "node": {
+    "t": "col",
+    "name": "Label 7. Text of the Mac",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "7. Text of the Mac",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 125,
+   "y": 171,
+   "node": {
+    "t": "col",
+    "name": "Label changed on the Mac",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "changed on the Mac",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 237,
+   "y": 292,
+   "node": {
+    "t": "col",
+    "name": "Label 8. Anything new?",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "8. Anything new?",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 255,
+   "y": 309,
+   "node": {
+    "t": "col",
+    "name": "Label 9. ETag 42",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "9. ETag 42",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 129,
+   "y": 334,
+   "node": {
+    "t": "col",
+    "name": "Label 10. Show the note",
+    "bg": "surfaceContainerLowest",
+    "w": "hug",
+    "c": [
+     {
+      "t": "text",
+      "v": "10. Show the note",
+      "style": "labelSmall",
+      "color": "onSurface",
+      "w": "hug"
+     }
+    ]
+   }
+  },
+  {
+   "x": 10,
+   "y": 60,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint «actor» Ana",
+    "width": 56,
+    "height": 13,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 10,
+   "y": 60,
+   "node": {
+    "t": "col",
+    "name": "Card «actor» Ana",
+    "w": 56,
+    "h": 13,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "«actor» Ana",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 84,
+   "y": 60,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Phone",
+    "width": 54,
+    "height": 13,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 84,
+   "y": 60,
+   "node": {
+    "t": "col",
+    "name": "Card Phone",
+    "w": 54,
+    "h": 13,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "Phone",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 220,
+   "y": 60,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Nextcloud",
+    "width": 54,
+    "height": 13,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 220,
+   "y": 60,
+   "node": {
+    "t": "col",
+    "name": "Card Nextcloud",
+    "w": 54,
+    "h": 13,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "Nextcloud",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 296,
+   "y": 60,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Mac",
+    "width": 54,
+    "height": 13,
+    "props": {
+     "fill": "surfaceContainerLow",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 296,
+   "y": 60,
+   "node": {
+    "t": "col",
+    "name": "Card Mac",
+    "w": 54,
+    "h": 13,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "Mac",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 102,
+   "y": 242,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Both copies are merged line by line",
+    "width": 154,
+    "height": 16,
+    "props": {
+     "fill": "#3F3A24",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 102,
+   "y": 242,
+   "node": {
+    "t": "col",
+    "name": "Card Both copies are merged line by line",
+    "w": 154,
+    "h": 16,
+    "pad": [
+     0,
+     "s8"
+    ],
+    "c": [
+     {
+      "t": "text",
+      "v": "Both copies are merged line by line",
+      "style": "labelSmall",
+      "color": "onSurface"
+     }
+    ]
+   }
+  }
+ ]
+}

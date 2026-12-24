@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:anthorum_core/scanner.dart' show unescapeMarkup;
 import 'package:anthorum_core/values.dart';
 
+import 'rich_editor/math_syntax.dart';
+
 enum ControlledBlockKind {
   heading,
   paragraph,
@@ -51,10 +53,9 @@ ControlledDocument parseControlledTypst(String source) {
       }
       // Skip a semantic block's own lines: a fence's closing ``` is not an
       // opener.
-      final newline = source.indexOf(
-        '\n',
-        end != null && end > scan ? end : scan,
-      );
+      final newline = end != null && end > scan
+          ? source.indexOf('\n', end)
+          : lineBreakAfterMath(source, scan, source.length);
       if (newline < 0) break;
       scan = newline + 1;
     }
@@ -88,14 +89,14 @@ void _addBlocks(
     }
 
     var blockEnd = end;
-    var nextLine = source.indexOf('\n', cursor);
+    var nextLine = lineBreakAfterMath(source, cursor, end);
     while (nextLine >= 0 && nextLine + 1 < end) {
       nextLine++;
       if (_semanticBlockEnd(source, nextLine, end) != null) {
         blockEnd = nextLine - 1;
         break;
       }
-      nextLine = source.indexOf('\n', nextLine);
+      nextLine = lineBreakAfterMath(source, nextLine, end);
     }
     if (blockEnd > cursor) blocks.add(_block(source, cursor, blockEnd));
     cursor = blockEnd;
@@ -124,10 +125,9 @@ int? _semanticBlockEnd(String source, int start, int limit) {
       if (end <= limit) return end;
     }
   }
-  if (RegExp(r'^=+\s').hasMatch(line) ||
-      (line.startsWith(r'$') && line.endsWith(r'$'))) {
-    return boundedLineEnd;
-  }
+  if (RegExp(r'^=+\s').hasMatch(line)) return boundedLineEnd;
+  final mathBlock = mathBlockEnd(source, contentStart, limit: limit);
+  if (mathBlock != null) return mathBlock;
   // Skipped *after* the heading/equation checks above on purpose: `- = foo` is
   // a list item, not a heading, and classifying it as one crashes _parseBlock
   // on a null `^=+` match.
@@ -184,10 +184,7 @@ String controlledBlockPreview(ControlledBlock block) {
           .join('\n'),
     ControlledBlockKind.task => _namedString(source, 'text') ?? 'Task',
     ControlledBlockKind.table => 'Table',
-    ControlledBlockKind.equation =>
-      source.length >= 2
-          ? source.substring(1, source.length - 1).trim()
-          : source,
+    ControlledBlockKind.equation => mathText(source),
     ControlledBlockKind.raw => 'Custom Typst block',
     ControlledBlockKind.paragraph => _inlinePreview(source),
   };
@@ -263,7 +260,7 @@ ControlledBlock _block(String source, int start, int end) {
       ControlledBlockKind.task,
     String value when _startsCall(value, '#table(') =>
       ControlledBlockKind.table,
-    String value when value.startsWith(r'$') && value.endsWith(r'$') =>
+    String value when mathBlockEnd(value, 0) == value.length =>
       ControlledBlockKind.equation,
     String value when RegExp(r'^=+\s').hasMatch(value) =>
       ControlledBlockKind.heading,
@@ -272,7 +269,7 @@ ControlledBlock _block(String source, int start, int end) {
         when RegExp(
           r'^[ \t]*(?:[-+] |\d+\. )',
           multiLine: true,
-        ).hasMatch(value.replaceAll(_fenceSpan, '')) =>
+        ).hasMatch(withoutMath(value.replaceAll(_fenceSpan, ''))) =>
       ControlledBlockKind.list,
     _ => ControlledBlockKind.paragraph,
   };
@@ -315,6 +312,11 @@ bool _inlineCodeDelimited(String raw) {
         continue;
       }
     }
+    if (code == 36) {
+      final end = mathEnd(raw, i);
+      if (end != null) i = end - 1;
+      continue;
+    }
     if (code != 35) continue;
     final end = inlineCallEnd(raw, i);
     if (end == null) return false;
@@ -349,12 +351,29 @@ int? inlineCallEnd(String source, int start) {
   return groups == 0 ? null : i;
 }
 
+/// Where the bracket groups of the call [source] begin: after its name and
+/// its `(...)`, so an argument such as `attribution: [Source]` is not one.
+/// Null when nothing but arguments follow the name.
+int? callBodyStart(String source) {
+  final name = RegExp(r'#[A-Za-z][A-Za-z0-9_.-]*').matchAsPrefix(source);
+  if (name == null) return null;
+  final start = source.startsWith('(', name.end)
+      ? _balancedParenEnd(source, name.end)
+      : name.end;
+  return start != null && source.startsWith('[', start) ? start : null;
+}
+
 int? _balancedSquareEnd(String source, int open) {
   var depth = 0;
   for (var i = open; i < source.length; i++) {
     final code = source.codeUnitAt(i);
     if (code == 92) {
       i++;
+      continue;
+    }
+    if (code == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) i = end - 1;
       continue;
     }
     if (code == 91) depth++;
@@ -457,6 +476,11 @@ int? _balancedParenEnd(String source, int open) {
       inString = !inString;
     }
     if (inString) continue;
+    if (code == 36) {
+      final end = mathEnd(source, i);
+      if (end != null) i = end - 1;
+      continue;
+    }
     if (code == 40) depth++;
     if (code == 41 && --depth == 0) return i + 1;
   }
@@ -623,7 +647,9 @@ SourceEdit applyMagicEdit(
       _ => '#highlight(fill: $value)[${escapeMarkup(selected)}]',
     },
     MagicAction.table => _tableSnippet(request.rows, request.columns),
-    MagicAction.equation => '\$${selected.isEmpty ? value ?? '' : selected}\$',
+    // Spaces inside the dollars: a formula on its own line, in display size.
+    MagicAction.equation =>
+      '\$ ${(selected.isEmpty ? value ?? '' : selected).trim()} \$',
     MagicAction.report => '',
     MagicAction.articles => '',
     MagicAction.block => value ?? selected,
@@ -832,14 +858,20 @@ String? detectTableSeparator(String text) {
       }
       var cells = line.split(separator).map((cell) => cell.trim()).toList();
       if (separator == '|') {
-        if (cells.isNotEmpty && cells.first.isEmpty) cells = cells.skip(1).toList();
-        if (cells.isNotEmpty && cells.last.isEmpty) cells = cells.take(cells.length - 1).toList();
+        if (cells.isNotEmpty && cells.first.isEmpty) {
+          cells = cells.skip(1).toList();
+        }
+        if (cells.isNotEmpty && cells.last.isEmpty) {
+          cells = cells.take(cells.length - 1).toList();
+        }
       }
       rows.add(cells);
     }
     if (!valid) continue;
 
-    final dataRows = rows.where((row) => !row.every(rulePattern.hasMatch)).toList();
+    final dataRows = rows
+        .where((row) => !row.every(rulePattern.hasMatch))
+        .toList();
     if (dataRows.isEmpty) continue;
     final count = dataRows.first.length;
     if (count >= 2 && dataRows.every((row) => row.length == count)) {
@@ -867,8 +899,12 @@ String delimitedTableSource(
   List<String> cells(String line) {
     var values = line.split(separator).map((cell) => cell.trim()).toList();
     if (separator == '|') {
-      if (values.isNotEmpty && values.first.isEmpty) values = values.skip(1).toList();
-      if (values.isNotEmpty && values.last.isEmpty) values = values.take(values.length - 1).toList();
+      if (values.isNotEmpty && values.first.isEmpty) {
+        values = values.skip(1).toList();
+      }
+      if (values.isNotEmpty && values.last.isEmpty) {
+        values = values.take(values.length - 1).toList();
+      }
     }
     return values;
   }
@@ -879,7 +915,10 @@ String delimitedTableSource(
     if (values.every(rulePattern.hasMatch)) continue;
     rows.add(values);
   }
-  final columns = rows.fold<int>(0, (max, row) => row.length > max ? row.length : max);
+  final columns = rows.fold<int>(
+    0,
+    (max, row) => row.length > max ? row.length : max,
+  );
   String rowSource(List<String> values, {bool bold = false}) => [
     for (var i = 0; i < columns; i++)
       switch (i < values.length ? values[i] : '') {

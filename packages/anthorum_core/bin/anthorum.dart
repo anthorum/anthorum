@@ -75,6 +75,8 @@ Future<int> runTylog(List<String> arguments) async {
     'preview' => _preview(args),
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
+    'dead-code' => _deadCode(args),
+    'disk-space' => _diskSpace(args),
     'facts' => _facts(args),
     'graph' => _graph(args),
     'explore' => _explore(args),
@@ -223,6 +225,35 @@ Future<int> _preview(List<String> args) async {
   return 0;
 }
 
+Future<int> _diskSpace(List<String> args) async {
+  String? dir;
+  var json = false, limit = 20;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json') {
+      json = true;
+    } else if (arg == '--limit' && i + 1 < args.length) {
+      final value = int.tryParse(args[++i]);
+      if (value == null || value < 1) {
+        throw _UsageException('--limit needs a number from 1');
+      }
+      limit = value;
+    } else if (arg.startsWith('-') || dir != null) {
+      throw _UsageException('Invalid disk-space option: $arg');
+    } else {
+      dir = arg;
+    }
+  }
+  if (dir == null) throw _UsageException('disk-space needs a folder');
+  final scan = scanDiskSpace(dir);
+  stdout.writeln(
+    json
+        ? jsonEncode(scan.tree.toJson())
+        : diskSpaceText(scan, limit: limit, disk: await diskFree(dir)),
+  );
+  return 0;
+}
+
 Future<int> _repoMap(List<String> args) async {
   String? dir, repo, commit, out, area;
   var budget = 6000;
@@ -265,6 +296,7 @@ Future<int> _repoMap(List<String> args) async {
     commit: commit,
     skipped: tooBig,
   )..at = DateTime.now().toIso8601String().substring(0, 10);
+  map.dead = findDeadCode(files, map).certain;
   if (out != null) {
     final file = File(out).absolute;
     await file.writeAsString(map.encode());
@@ -286,6 +318,69 @@ Future<int> _repoMap(List<String> args) async {
   }
   stdout.writeln(repoMapFreshness(map));
   stdout.write(repoMapSummary(map, area: area, budget: budget));
+  return 0;
+}
+
+/// `anthorum dead-code <dir>`: [findDeadCode] over a checkout; reads only.
+Future<int> _deadCode(List<String> args) async {
+  const usage =
+      'Expected dead-code <dir> [--under <path>] [--entry <path>]... [--json] [--limit <n>]';
+  String? dir, under;
+  final entries = <String>[];
+  var json = false;
+  int? limit;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json') {
+      json = true;
+    } else if (arg.startsWith('--')) {
+      if (i + 1 >= args.length) throw _UsageException(usage);
+      final value = args[++i];
+      switch (arg) {
+        case '--under':
+          under = value;
+        case '--entry':
+          entries.add(value);
+        case '--limit' when (int.tryParse(value) ?? 0) > 0:
+          limit = int.parse(value);
+        default:
+          throw _UsageException(usage);
+      }
+    } else if (dir == null) {
+      dir = arg;
+    } else {
+      throw _UsageException(usage);
+    }
+  }
+  if (dir == null) throw _UsageException(usage);
+  final root = Directory(dir);
+  if (!await root.exists()) {
+    throw _UsageException('No such folder: ${root.path}');
+  }
+  final (files, tooBig) = await readRepoDirectory(root);
+  // In a git checkout only its own files: no build output or caches.
+  try {
+    final git = await Process.run(
+      'git',
+      ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      workingDirectory: root.path,
+      stdoutEncoding: utf8,
+    );
+    if (git.exitCode == 0) {
+      final own = (git.stdout as String).split('\x00').toSet();
+      files.removeWhere((path, _) => !own.contains(path));
+    }
+  } on ProcessException {
+    // No git here: every file counts.
+  }
+  final map = buildRepoMap(files, repo: dir, skipped: tooBig);
+  var report = findDeadCode(files, map, entries: entries);
+  if (under != null) report = report.under(under);
+  stdout.writeln(
+    json
+        ? jsonEncode(report.toJson(limit: limit))
+        : report.toText(lines: limit ?? 60),
+  );
   return 0;
 }
 

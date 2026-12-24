@@ -226,9 +226,27 @@ final List<Feature> features = [
     mcp: 'repo_map',
   ),
   _feature(
+    'tree of sizes (disk space, dead code)',
+    files: ['size_tree.dart'],
+    noCli: 'the shared format; its two commands come with RC.89',
+    noMcp: 'the shared format; its two commands come with RC.89',
+  ),
+  _feature(
+    'disk space',
+    files: ['disk_space.dart'],
+    cli: 'disk-space',
+    noMcp: 'it reads folders outside the vault; agents run the command',
+  ),
+  _feature(
     'tests reached by a change',
     files: ['test_reach.dart'],
     cli: 'explore',
+    noMcp: 'no agent needs it: it reads a checkout',
+  ),
+  _feature(
+    'dead code',
+    files: ['dead_code.dart'],
+    cli: 'dead-code',
     noMcp: 'no agent needs it: it reads a checkout',
   ),
   _feature(
@@ -259,13 +277,20 @@ final List<Feature> features = [
       'diagram/er_board.dart',
       'diagram/group_layout.dart',
       'diagram/layers_layout.dart',
+      'diagram/mermaid/chart.dart',
+      'diagram/mermaid/class.dart',
       'diagram/mermaid/er.dart',
       'diagram/mermaid/fences.dart',
       'diagram/mermaid/flowchart.dart',
+      'diagram/mermaid/gantt.dart',
       'diagram/mermaid/journey.dart',
       'diagram/mermaid/mermaid_board.dart',
       'diagram/mermaid/mindmap.dart',
       'diagram/mermaid/parse.dart',
+      'diagram/mermaid/sequence.dart',
+      'diagram/mermaid/state.dart',
+      'diagram/mermaid/timeline.dart',
+      'diagram/mermaid/usecase.dart',
       'diagram/sequence_board.dart',
       'diagram/uml.dart',
     ],
@@ -463,6 +488,8 @@ const List<({String function, String cli, String? mcp})> doors = [
   (function: 'exploreGraph', cli: 'explore', mcp: 'explore'),
   // FAST.10: reads a checkout, so no MCP tool.
   (function: 'testsReaching', cli: 'explore', mcp: null),
+  // RC.89: reads a checkout, so no MCP tool.
+  (function: 'findDeadCode', cli: 'dead-code', mcp: null),
   // GF.4b: agents propose decisions; recall answers as of a day.
   (function: 'checkFactProposal', cli: 'facts propose', mcp: 'remember'),
   (function: 'factIsMemoryOn', cli: 'recall', mcp: 'recall'),

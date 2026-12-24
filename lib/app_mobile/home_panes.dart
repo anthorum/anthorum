@@ -1206,7 +1206,16 @@ extension _HomePanes on _HomeScreenState {
                             _saveBoardView(currentNote.id, view),
                         onTaskAdded: _logBoardTask,
                         entity: currentNote,
-                        onOpenPath: _openPath,
+                        onOpenPath: (path) => unawaited(
+                          _openFromBoard(
+                            Board(
+                              id: currentNote.id,
+                              title: currentNote.title,
+                              scopeEntity: currentNote.id,
+                            ),
+                            path,
+                          ),
+                        ),
                         onOpenRepoFiles: _openTaskFiles,
                         imageResolver: _readAsset,
                         onAddPicture: _addPersonPicture,

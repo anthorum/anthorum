@@ -8,6 +8,7 @@ The project website lives in `site/`: a plain Hugo site with its own small layou
 | Blog `/blog/` | one Markdown file per post in `site/content/blog/`, named `YYYY-MM-DD-slug.md`; RSS at `/blog/index.xml` |
 | Privacy `/privacy/` | `site/content/privacy.md`; Google Play links to it. Update it with any change to what the app sends |
 | Extensions `/extensions/` | the market's list, `index.json` in `anthorum/market`, read when the site is built (once a day and at each change of the site); without it the built-in extensions in `registry/index.json` |
+| Extension guides `/extensions/<id>/` | `site/content/extensions/<id>.md`, one for each built-in extension, linked from its card; pictures in `site/static/images/extensions/`, made with the tutorial's notes. Update them with any change to an extension's screens |
 | Make your own extension `/extensions/make/` | `site/content/extensions/make.md`; update it with any change to packs or the market |
 | Roadmap `/roadmap/` | generated at build by `site/scripts/roadmap.py` into `site/data/roadmap.json` (not committed): timeline and Now/Next from the roadmap board `docs/roadmap/anthorum-roadmap-board.typ`, Shipped from `CHANGELOG.md`; which goals are public and their public wording in `site/roadmap-public.toml` |
 

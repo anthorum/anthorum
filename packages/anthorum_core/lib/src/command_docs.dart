@@ -230,6 +230,26 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ],
     ),
     CliCommand(
+      'dead-code',
+      [
+        'anthorum dead-code <dir> [--under PATH] [--entry PATH]... [--json] [--limit N]',
+      ],
+      [
+        'Lists declarations and files of a checkout that nothing uses, or only '
+            'tests use; reads only.',
+        'Matching is by name: an entry marked unsure has a reason it may '
+            'still be needed.',
+      ],
+    ),
+    CliCommand(
+      'disk-space',
+      ['anthorum disk-space <dir> [--limit N] [--json]'],
+      [
+        'Shows what fills a folder, and which parts are trash, caches or '
+            'build files. It deletes nothing. `--json` prints the whole tree.',
+      ],
+    ),
+    CliCommand(
       'session-log',
       [
         'anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]',
@@ -364,7 +384,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
       'call',
       ["anthorum call <vault> <tool> ['{json arguments}']"],
       [
-        'Runs one MCP tool once (for scripts and the tylog agent skill); '
+        'Runs one MCP tool once (for scripts and the Anthorum agent skill); '
             'without a tool, lists them.',
       ],
     ),

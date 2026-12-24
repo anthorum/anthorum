@@ -230,6 +230,7 @@ import 'vault_lock.dart';
 import 'sync_notices.dart';
 import 'widgets/background_sync_notice.dart';
 import 'vault_registry.dart';
+import 'unused_pictures.dart';
 import 'vault_storage.dart';
 import 'widgets/start_page.dart';
 import 'widgets/anthorum_password_dialog.dart';
@@ -684,6 +685,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       workspace.awaitingIndex || (vault == null && _vaultOpening);
   final Completer<void> _vaultOpened = Completer<void>();
   bool _editScreenshot = false;
+
+  /// Pictures of deleted screenshots, waiting for [_dropPicture].
+  final _picturesToDrop = <String>{};
+  Vault? _picturesVault;
+  bool _droppingPictures = false;
 
   /// Review annotations of the note open in reading mode (RT.2).
   List<Annotation> _readAnnotations = const [];
@@ -2072,7 +2078,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, Uint8List> _typstFiles() {
     final project = _projectPreview;
     if (project != null && project.path == note) {
-      final live = Uint8List.fromList(utf8.encode(sourceController.text));
+      final live = Uint8List.fromList(
+        utf8.encode(withMermaidDrawings(sourceController.text)),
+      );
       return {
         ...typstPackageFiles,
         ...project.files,
@@ -2115,7 +2123,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final project = _projectPreview;
     if (project != null && project.path == note) {
       final main = project.rel == project.mainRel
-          ? sourceController.text
+          ? withMermaidDrawings(sourceController.text)
           : utf8.decode(project.files[project.mainRel] ?? const []);
       return projectPreviewSource(main, project.rel);
     }
@@ -3448,9 +3456,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               title: title,
               onTap: () => Navigator.pop(context, action),
             );
-        // It can be opened before the vault's extensions are read.
+        // It can be opened before the vault's extensions are read,
         return ListenableBuilder(
-          listenable: workspace.enabledExtensions,
+          // or before the vault itself is open.
+          listenable: Listenable.merge([
+            workspace,
+            workspace.enabledExtensions,
+          ]),
           builder: (context, _) => AppSheet(
             title: 'More',
             children: [

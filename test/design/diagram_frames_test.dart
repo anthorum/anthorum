@@ -1,5 +1,7 @@
 // frame: diagram_flowchart
 // frame: diagram_journey
+// frame: diagram_class
+// frame: diagram_sequence
 import 'dart:convert';
 import 'dart:io';
 
@@ -36,6 +38,30 @@ final _frames = {
     'My working day',
     const {'Go to work', 'Go home'},
   ),
+  'diagram_class': (
+    umlSamples['class_study']!,
+    'The study',
+    const {'Study', '1 attends 1..*'},
+  ),
+  'diagram_sequence': (
+    umlSamples['sequence_sync']!,
+    'How a note is saved',
+    const {
+      'alt nobody else changed it',
+      'loop every minute',
+      '1. Edit note',
+      '2. Save locally',
+      '3. Upload (ETag 41)',
+      '4. 201 stored',
+      'changed on the Mac',
+      '5. 412 conflict',
+      '6. Get the other copy',
+      '7. Text of the Mac',
+      '8. Anything new?',
+      '9. ETag 42',
+      '10. Show the note',
+    },
+  ),
 };
 
 void main() {
@@ -50,11 +76,7 @@ void main() {
           () => Directory.systemTemp.createTemp('diagram_frame'),
         ))!;
         addTearDown(() => deleteTempDir(dir));
-        final board = mermaidBoard(
-          parseMermaid(source),
-          id: 'mermaid-1',
-          title: title,
-        );
+        final board = mermaidTextBoard(source, id: 'mermaid-1', title: title);
         await tester.pumpWidget(
           MaterialApp(
             theme: anthorumTheme(brightness),
@@ -84,7 +106,11 @@ void main() {
                 when name.startsWith('Card '))
               name.substring(5): (o['x'] as num, o['y'] as num),
         };
-        expect(frameCards, hasLength(board.cards.length));
+        // A point only carries the ends of lines; nothing is drawn there.
+        expect(
+          frameCards,
+          hasLength(board.cards.where((c) => c.type != 'point').length),
+        );
         final screen = {
           for (final name in frameCards.keys)
             name: tester.getTopLeft(

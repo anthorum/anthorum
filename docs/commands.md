@@ -222,6 +222,24 @@ anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--a
 
 Maps the source files of a folder and prints an overview; `--out` saves the map.
 
+### dead-code
+
+```text
+anthorum dead-code <dir> [--under PATH] [--entry PATH]... [--json] [--limit N]
+```
+
+Lists declarations and files of a checkout that nothing uses, or only tests use; reads only.
+
+Matching is by name: an entry marked unsure has a reason it may still be needed.
+
+### disk-space
+
+```text
+anthorum disk-space <dir> [--limit N] [--json]
+```
+
+Shows what fills a folder, and which parts are trash, caches or build files. It deletes nothing. `--json` prints the whole tree.
+
 ### session-log
 
 ```text
@@ -357,7 +375,7 @@ Runs the MCP server for agents on standard input and output.
 anthorum call <vault> <tool> ['{json arguments}']
 ```
 
-Runs one MCP tool once (for scripts and the tylog agent skill); without a tool, lists them.
+Runs one MCP tool once (for scripts and the Anthorum agent skill); without a tool, lists them.
 
 ### lsp
 

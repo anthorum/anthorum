@@ -221,6 +221,20 @@ The **Add to note** button and the `/` palette can insert or transform (every ch
 
 General date and file actions use native pickers; task dates also accept typed words. Citations come from `_system/bibliography.yml`. Generated text is escaped Typst.
 
+### Formulas
+
+A formula stands between dollar signs, in Typst's math language. Without spaces inside the dollars it stays in the line: `$e^(i pi) + 1 = 0$`. With spaces it gets its own line, and **Add to note > Math** puts one in: `$ integral_0^1 x^2 dif x = 1/3 $`. For several lines, end a line with `\` and put `&` where the lines should meet. `<eq:name>` after it gives it a name to cite with `@eq:name`. The editor and Read mode draw the formula; tap it to change its text. A formula wider than a phone gets smaller, then scrolls sideways.
+
+### Diagrams from text
+
+Write a diagram as [Mermaid](https://mermaid.js.org) text between a line with ```` ```mermaid ```` and a line with ```` ``` ````. Preview and the PDF draw it, also in the chapters of a thesis project, and your text stays as you wrote it.
+
+| Drawn, and opens as a board with **Convert to board** | Drawn only |
+|---|---|
+| `flowchart` (also for activity diagrams), `mindmap`, `erDiagram`, `journey`, `classDiagram`, `stateDiagram-v2`, `sequenceDiagram`, `usecase`, `gantt`, `timeline` | `pie`, `xychart-beta` |
+
+A diagram that can't be drawn stays as text, with a line under it that says why.
+
 Reports filter project, date range, kind, tags, article status, and task status. Their reproducible source is stored under `outputs/`; PDF export writes a sibling `.pdf`. Both are syncable.
 
 ## Thesis and papers
@@ -267,6 +281,7 @@ A note about a GitHub repository shows **Repo map · owner/name** above its text
 
 - **Map this repository** pins the latest commit of the default branch, downloads it once and reads its folders, declarations and imports. No AI is used. **Update to latest commit** downloads again only when the commit changed.
 - **Areas** are folders. Big container folders such as `lib`, `src` or `packages` split into their subfolders. The drawing sizes each area by its files and draws a line where one area imports another; tap an area to list its files. With more than 24 areas the page is a list only.
+- **Code** (the third button beside Areas) draws the project's folders, files and functions, largest first, as a tree or as a graph. Code that nothing uses, or only tests use, is highlighted and listed below. Tap an entry to see it in the tree, then **Open** for its line on GitHub. It works for Dart and Flutter, Rust and Python and compares names, so check before you delete. A map made before this version needs **Update to latest commit** once.
 - Files are sorted by how many other files import them (↑). A tap opens the file on GitHub at the pinned commit.
 - The map is saved in the vault (`_system/derived/repo-map@1/`), so your other devices and agents (MCP `repo_map`) read it without downloading. Calls between functions are not traced yet.
 

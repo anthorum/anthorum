@@ -91,6 +91,45 @@ void main() {
     expect(find.textContaining('Updated 9 days ago · Commit'), findsOneWidget);
   });
 
+  testWidgets('the code view opens unused code at its line on GitHub', (
+    tester,
+  ) async {
+    final files = {
+      'lib/main.dart': utf8.encode('void main() {}\n\nvoid left() {}\n'),
+      'core/a.dart': utf8.encode('// Nothing.\n'),
+    };
+    final map = buildRepoMap(files, repo: _repo.slug, commit: 'abcdef0');
+    map.dead = findDeadCode(files, map).certain;
+    final opened = await _pump(tester, map: map);
+    await tester.tap(find.byTooltip('Code and unused code'));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('size-flagged-lib/main.dart/left'));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open'));
+    expect(opened, [
+      'https://github.com/me/demo/blob/abcdef0/lib/main.dart#L3',
+    ]);
+  });
+
+  testWidgets('an older map asks for an update; one area still shows code', (
+    tester,
+  ) async {
+    final map = buildRepoMap({
+      'a.dart': utf8.encode('void a() {}\n'),
+    }, repo: _repo.slug);
+    await _pump(tester, map: map);
+    expect(find.byTooltip('Layers'), findsNothing);
+    await tester.tap(find.byTooltip('Code and unused code'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Update the map to find'), findsOneWidget);
+    expect(find.byKey(const Key('repo-map-code')), findsOneWidget);
+    await tester.tap(find.byTooltip('Code and unused code'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('repo-map-code')), findsNothing);
+  });
+
   testWidgets('a file row names the cards that touch it', (tester) async {
     final map = _map();
     final area = map.areas.first;

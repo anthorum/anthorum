@@ -211,7 +211,7 @@ void go() {
         }),
         repo: 'me/demo',
       );
-      expect(map.rules, 5);
+      expect(map.rules, repoMapRules);
       final a = map.files.singleWhere((f) => f.path == 'lib/a.dart');
       expect(a.calls.map((c) => c.toJson()), [
         ['go', 'helper', 6],

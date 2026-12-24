@@ -4,5 +4,6 @@
   {{ if eq .Section "blog" }}<p class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time></p>{{ end }}
   {{ .Content }}
   {{ if eq .Section "blog" }}<p class="back"><a href="{{ "blog/" | relURL }}">All posts</a></p>{{ end }}
+  {{ if eq .Section "extensions" }}<p class="back"><a href="{{ "extensions/" | relURL }}">All extensions</a></p>{{ end }}
 </article>
 {{ end }}

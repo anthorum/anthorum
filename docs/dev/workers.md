@@ -26,9 +26,14 @@ Then fetch that branch, read the diff, merge it into yours and open the pull req
 | an answer about the code | `tool/worker.py "Which code writes ai.local.json?"` |
 | a change | `tool/worker.py ID --branch claude/... --title "..." --check "..." --files a b` |
 | a summary, a grouping, a draft text | `tool/worker.py "..." --to local --files log.txt` |
+| the same answer again | the same line: it comes from the vault for 0 tokens; `--fresh` asks again |
 | a second opinion | `--to codex`, `--model opus` with `--to claude` |
 
 The worker gets a brief, never the chat: the task, the plan's entry and matching decisions (`tool/brief.py`), your files, the rules and the answer's shape. So write the task as if to a stranger: what must be true at the end, which files, what to leave alone.
+
+**Answers are kept.** An answer that names files of the repository becomes a note of kind `code-answer` in the vault, with a hash of each file. The same question (same words, any order) then comes from the vault for 0 tokens, until one of those files changes. `tool/brief.py` shows answers to similar questions and marks old ones. A cloud thread keeps its own findings in the project's private folder: `python3 tool/answers.py --save "question" < answer.txt`, and reads them with `python3 tool/answers.py "question"`. The two places are not joined. An answer from the vault itself (tasks, notes) is not kept: it changes without a file changing. An answer can still miss something new in a file it didn't cite: use `--fresh` when much depends on it.
+
+**Workers read the vault themselves.** A worker with a question gets Anthorum's reading tools (`recall`, `explore`, `search`, `get_note`, `list_tasks`, `backlinks`, `repo_map`), so don't copy notes into the brief. A worker that changes files gets only `recall`: its work ends in a public repository. Nothing needs to be set up: the script passes the vault's server to Claude and Codex for that one run.
 
 ## Which work goes where
 
@@ -45,6 +50,8 @@ Put small questions together. A worker's own start costs it 15,000 to 22,000 tok
 
 **The thread itself is the biggest cost.** At 200,000 tokens of conversation each step costs 200,000 tokens, also a one-line one. So: one task, one thread. Put commands that don't depend on each other in one step. Above about 150,000 tokens write the state down (memory, plan, pull request) and ask for a new thread for the next task. Measured: `docs/plans/2026-12-22-token-saving-plan.md`.
 
+What reminds you: on the Mac `tool/thread_size.py` says it once per 50,000 tokens above the limit (a hook, and `tool/quiet.sh`). A cloud session has no log a script can read, so there `tool/pr_notes.py` reminds you before a push to look with `get_session` (no id): `context_usage`.
+
 ## Checking
 
 The script runs `--check` itself, gives the worker one more try with the error, and pushes only when it passes. You still read the diff (`git diff origin/main...`), because a check proves only what it tests. CI runs as always.
@@ -55,4 +62,4 @@ Claude at its limit: the script goes on with Codex and leaves Claude alone for a
 
 ## On the Mac
 
-One worker at a time while something else runs: memory is the tight part (24 GB). Builds and app tests belong in CI. The script clears inherited login variables and never reads login files. Logs, briefs and used tokens: `~/.cache/anthorum-worker/` (`runs.jsonl` has one line per run).
+One worker at a time while something else runs: memory is the tight part (24 GB). Builds and app tests belong in CI. The script clears inherited login variables and never reads login files. Logs, briefs and used tokens: `~/.cache/anthorum-worker/` (`runs.jsonl` has one line per run). What sessions really used: `python3 tool/agent_use.py`, counts only.

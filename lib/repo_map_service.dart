@@ -93,6 +93,7 @@ Future<(RepoMap, String?)> updateRepoMap(
     final (files, tooBig) = readRepoZip(zip);
     final map = buildRepoMap(files, repo: slug, commit: sha, skipped: tooBig)
       ..at = today;
+    map.dead = findDeadCode(files, map).certain;
     if (previous != null) {
       final before = RepoMap.decode(previous);
       // A new commit records what changed; a rebuild on the same commit

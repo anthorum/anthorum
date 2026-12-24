@@ -23,4 +23,4 @@ features:
   - {id: ai, title: "AI setup", frames: [settings_ai, ai_setup_share_sheet, review_slm_card], mapped: true}
   - {id: lock, title: "Password and folder lock", frames: [settings_folder_lock, anthorum_password_set, anthorum_password_unlock], mapped: true}
   - {id: updates, title: "Updates", frames: [settings_about, update_available_dialog], mapped: true}
-  - {id: settings, title: "General settings and maintenance", frames: [settings_home, settings_general, settings_maintenance, settings_commands], mapped: true}
+  - {id: settings, title: "General settings and maintenance", frames: [settings_home, settings_general, settings_maintenance, disk_space, settings_commands], mapped: true}

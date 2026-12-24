@@ -1,0 +1,217 @@
+{
+ "name": "Repo map, code \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/repo_map_view.dart",
+ "slot": 909,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "me/demo"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Repo map",
+   "pad": "s16",
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "button",
+       "v": "Update to latest commit",
+       "kind": "tonal",
+       "icon": "refresh"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "button",
+       "v": "Open on GitHub",
+       "kind": "text",
+       "icon": "open_in_new"
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Updated today \u00b7 Commit abcdef0 \u00b7 3 files \u00b7 20 lines \u00b7 dart 100%",
+     "style": "bodyMedium",
+     "w": "fill"
+    },
+    {
+     "t": "row",
+     "name": "Areas header",
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Areas",
+       "style": "titleMedium",
+       "w": "fill"
+      },
+      {
+       "t": "segmented",
+       "items": [
+        "Graph",
+        "Layers",
+        "Code"
+       ],
+       "icons": [
+        "hub_outlined",
+        "account_tree_outlined",
+        "code"
+       ],
+       "sel": 2,
+       "labels": false
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "The largest folders and files first. Code that nothing uses, or only tests use, is highlighted. Names are compared, so check before you delete.",
+     "style": "bodySmall"
+    },
+    {
+     "t": "row",
+     "name": "Total and view",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "20 lines",
+         "style": "titleMedium"
+        },
+        {
+         "t": "text",
+         "v": "10 lines highlighted",
+         "style": "bodySmall"
+        }
+       ]
+      },
+      {
+       "t": "segmented",
+       "items": [
+        "Tree",
+        "Graph"
+       ],
+       "icons": [
+        "account_tree_outlined",
+        "hub_outlined"
+       ],
+       "sel": 0,
+       "labels": false
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tree",
+     "w": "fill",
+     "h": 380,
+     "radius": "medium",
+     "bg": "surfaceContainerLow",
+     "pad": "s24",
+     "gap": "s24",
+     "cross": "center",
+     "c": [
+      {
+       "t": "card",
+       "w": 148,
+       "radius": "small",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": 0,
+       "name": "me/demo",
+       "c": [
+        {
+         "t": "text",
+         "v": "me/demo",
+         "style": "labelMedium"
+        },
+        {
+         "t": "text",
+         "v": "20 lines",
+         "style": "labelSmall"
+        },
+        {
+         "t": "text",
+         "v": "10 lines highlighted",
+         "style": "labelSmall"
+        }
+       ]
+      },
+      {
+       "t": "card",
+       "w": 148,
+       "radius": "small",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": 0,
+       "name": "lib",
+       "c": [
+        {
+         "t": "text",
+         "v": "lib",
+         "style": "labelMedium"
+        },
+        {
+         "t": "text",
+         "v": "16 lines",
+         "style": "labelSmall"
+        },
+        {
+         "t": "text",
+         "v": "10 lines highlighted",
+         "style": "labelSmall"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Highlighted, largest first"
+    },
+    {
+     "t": "row",
+     "name": "Filters",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "Unused \u00b7 6 lines"
+      },
+      {
+       "t": "chip",
+       "v": "Only tests use it \u00b7 4 lines"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Highlighted",
+     "lead": "code_off",
+     "title": "lib/src/app.dart/oldExport",
+     "sub": "Unused \u00b7 function, line 2",
+     "trail": "6 lines"
+    }
+   ]
+  }
+ ]
+}
