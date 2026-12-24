@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Clearer words and fewer dead ends, found by the role tests. Pairing without a camera leads to the field for the code; "Signed out" on an OpenLabTwin page and "No AI server yet" lead to the place where you fix it. Error texts, health checks, loans and empty tables speak in plain words. Text in dialogs is no longer cut with large letters, small icons are easier to hit, and more fields and switches have a name for screen readers.
+- More > Family tree shows relatives added later. It used to keep a copy from its first opening. Cards you moved or added in that copy are kept: open the person's page and choose Board in its menu.
 - The journal's date calendar has a Close button, and a tap on the handle of a sheet closes it.
 - A note index that waits to be saved is saved on time. Now and then it waited up to an hour, so the next start read those notes again.
 
