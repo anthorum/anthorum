@@ -69,6 +69,53 @@ List<Object?> waysTo(List<Event> events, List<String> classes) => [
       event['path'],
 ];
 
+/// What a run of only the rest needs: the ways to the pages where a run left
+/// buttons or that it could not open again, and the presses of all other pages,
+/// which are done. [unseen]: page classes it never came to, each by the door
+/// of its name. [words]: see [wordsIn]; a control with one of them that was
+/// taken for a row of a list is left too.
+({List<Object?> starts, List<String> finished}) restOf(
+  List<Event> events, {
+  Set<String> unseen = const {},
+  Set<String> words = const {},
+}) {
+  final result = RunResult(events);
+  final left = {
+    ...result.missingPages,
+    for (final MapEntry(key: name, value: text) in result.alikeByName.entries)
+      if (isOwn(name.split('|')[1], words)) _base(text.split(': ').first),
+    ...lostPages(events).map((text) => _base(text.split(': ').first)),
+  };
+  final ways = <String, Object?>{
+    for (final event in events)
+      if (event['event'] == 'page' && left.contains(_base('${event['kind']}')))
+        jsonEncode(event['path']): event['path'],
+  };
+  return (
+    starts: [
+      ...ways.values,
+      for (final name in unseen.toList()..sort())
+        [
+          ['door|$name', 'tap'],
+        ],
+    ],
+    finished: [
+      for (final id in pressedIds(events))
+        if (!left.contains(id.split('\t').first)) id,
+    ],
+  );
+}
+
+/// A page's kind without what is selected on it, as in the id of a press.
+String _base(String kind) {
+  final parts = kind.split('|');
+  return [
+    parts.first,
+    '',
+    if (parts.length > 2 && parts.last.startsWith('over:')) parts.last,
+  ].join('|');
+}
+
 /// Presses that were begun and never came back: the app died there.
 List<Event> deaths(List<Event> events) {
   final dead = <Event>[];
@@ -117,21 +164,21 @@ String _at(Event event) =>
 /// Pages that could not be opened again and were not finished later, with the
 /// reason.
 List<String> lostPages(List<Event> events) {
-  final kinds = <String, Object?>{};
+  // By the way to it: the names of the pages start again with the app.
+  var pages = <Object?, Event>{};
+  String way(Object? page) => jsonEncode(pages[page]?['path'] ?? page);
   final lost = <String, String>{};
-  var start = 0;
   for (final event in events) {
-    final page = '$start ${event['page']}';
     switch (event['event']) {
       case 'start':
-        start++;
+        pages = {};
       case 'page':
-        kinds[page] = event['kind'];
+        pages[event['page']] = event;
       case 'done':
-        lost.remove(page);
+        lost.remove(way(event['page']));
       case 'unreached' when event.containsKey('page'):
-        lost[page] =
-            '${kinds[page] ?? event['page']}: '
+        lost[way(event['page'])] =
+            '${pages[event['page']]?['kind'] ?? event['page']}: '
             '${event['why'] ?? 'no reason noted'}';
     }
   }
@@ -200,14 +247,18 @@ class RunResult {
       for (final MapEntry(:key, :value) in left.entries)
         if (!pressed.contains(_name(key))) value,
     ];
+    missingPages = {
+      for (final key in left.keys)
+        if (!pressed.contains(_name(key))) key.split('\t').first,
+    };
     elsewhere = [
       for (final MapEntry(:key, :value) in left.entries)
         if (pressed.contains(_name(key))) value,
     ];
-    this.alike = [
+    alikeByName = {
       for (final MapEntry(:key, :value) in alike.entries)
-        if (!pressed.contains(key)) value,
-    ];
+        if (!pressed.contains(key)) key: value,
+    };
   }
 
   /// The same button on any page: the id without the page and the column.
@@ -237,8 +288,12 @@ class RunResult {
 
   /// Never pressed, and not pressed on this page but on another.
   late final List<String> missing;
+
+  /// The pages of [missing], as in the ids of their presses.
+  late final Set<String> missingPages;
   late final List<String> elsewhere;
-  late final List<String> alike;
+  late final Map<String, String> alikeByName;
+  Iterable<String> get alike => alikeByName.values;
 
   Map<String, Object?> get numbers => {
     'finished': ended,
@@ -322,3 +377,19 @@ Set<String> pageClassesIn(Directory folder, RegExp pattern) => {
       ).allMatches(file.readAsStringSync()))
         if (pattern.hasMatch(match.group(1)!)) match.group(1)!,
 };
+
+/// The words of the app itself: what its code in [folder] writes as text. A
+/// button that says one of them is a control, not one of the user's things.
+Set<String> wordsIn(Directory folder) => {
+  for (final file in folder.listSync(recursive: true))
+    if (file is File && file.path.endsWith('.dart'))
+      for (final match in RegExp(
+        r"'([A-Z][^'\$\\\n]{2,59})'",
+      ).allMatches(file.readAsStringSync()))
+        match[1]!,
+};
+
+/// True when [label] is one of [words], also with a number in brackets after
+/// it: "Load more (12)".
+bool isOwn(String label, Set<String> words) =>
+    words.contains(label) || words.contains(label.split(' (').first);

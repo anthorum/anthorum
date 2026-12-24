@@ -15,6 +15,7 @@ dart run button_walk phone <adb-serial> <out-dir> --give seed=<made-up vault> --
 | known buttons (a tab, Search) on every page again | `--repeats` |
 | what is new since an earlier run | `--against <its out-dir>` |
 | only the pages a fix changed | `--pages DevicesPage,VaultsSheet --from <out-dir of a full run>` |
+| only what a run left: pages with unpressed buttons, pages never seen or not opened again | `--rest --from <out-dir of a full run>`; the report counts both runs together |
 
 The vault: `test/personas/seed`, or a small one from `tool/persona_audit/make_vault.py <folder> --scale 0.05`.
 

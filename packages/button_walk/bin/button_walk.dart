@@ -18,6 +18,7 @@ Presses every button of the app in this folder (settings: button_walk.json).
   --repeats               press known buttons (a tab) on every page again
   --against <out-dir>     say what is new since that run
   --pages A,B --from <out-dir>   only these page classes of an earlier run
+  --rest --from <out-dir>        only what an earlier run left
   --give name=<path>      phone: hand this file or folder to the test
   --apk <file>            phone: this test app instead of the one just built
   --put-back <file>       phone: install this app at the end''';
@@ -31,7 +32,7 @@ Future<void> main(List<String> arguments) async {
   final options = <String, List<String>>{};
   for (var i = 0; i < arguments.length; i++) {
     final word = arguments[i];
-    if (word == '--repeats') {
+    if (const {'--repeats', '--rest'}.contains(word)) {
       options[word] = [];
     } else if (word.startsWith('--')) {
       if (++i == arguments.length) _stop('$word needs a value');
@@ -42,7 +43,7 @@ Future<void> main(List<String> arguments) async {
   }
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
-    '--apk', '--put-back',
+    '--apk', '--put-back', '--rest',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -106,19 +107,35 @@ Map<String, Object?> _config(
 ) {
   final pages = options['--pages']?.last;
   final from = options['--from']?.last;
-  if ((pages == null) != (from == null)) {
-    _stop('--pages and --from go together');
+  final rest = options.containsKey('--rest');
+  if ((pages != null || rest) != (from != null) || (pages != null && rest)) {
+    _stop('--from goes with --pages or --rest');
   }
-  final starts = pages == null
-      ? null
-      : waysTo(readEvents(File('$from/results.jsonl')), pages.split(','));
-  if (starts != null && starts.isEmpty) _stop('no page of $pages in $from');
+  final words = wordsIn(Directory('lib'));
+  List<Object?>? starts;
+  List<String>? finished;
+  if (from != null) {
+    final events = readEvents(File('$from/results.jsonl'));
+    if (pages != null) {
+      starts = waysTo(events, pages.split(','));
+    } else {
+      final seen = RunResult(events).classes;
+      (:starts, :finished) = restOf(
+        events,
+        unseen: _pageClasses(settings).difference(seen),
+        words: words,
+      );
+    }
+    if (starts.isEmpty) _stop('nothing of ${pages ?? 'the rest'} in $from');
+  }
   return {
     if (options['--minutes'] case [..., final value])
       'minutes': num.tryParse(value) ?? _stop('--minutes $value'),
     'repeats': options.containsKey('--repeats'),
     'starts': ?starts,
+    'finished': ?finished,
     'pageClasses': _pageClasses(settings).toList(),
+    'words': words.toList(),
   };
 }
 
@@ -200,7 +217,12 @@ void _report(
   Map<String, List<String>> options,
   Map<String, Object?> settings,
 ) {
-  final events = readEvents(File('$out/results.jsonl'));
+  // A run of only the rest is reported together with the run it goes on from.
+  final events = [
+    if (options.containsKey('--rest'))
+      ...readEvents(File('${options['--from']!.last}/results.jsonl')),
+    ...readEvents(File('$out/results.jsonl')),
+  ];
   if (events.isEmpty) {
     exitCode = 1;
     return;

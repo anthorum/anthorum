@@ -33,6 +33,7 @@ Future<Map<String, Object?>> walkIn(
   final semantics = tester.ensureSemantics();
   final minutes = config['minutes'] as num?;
   app.pageClasses = {...?(config['pageClasses'] as List?)?.cast<String>()};
+  app.words = {...?(config['words'] as List?)?.cast<String>()};
   try {
     return await ButtonWalk(
       tester,
@@ -40,7 +41,10 @@ Future<Map<String, Object?>> walkIn(
       limit: minutes == null ? null : Duration(seconds: (minutes * 60).round()),
       checkFirst: !resume,
       repeats: config['repeats'] == true,
-      finished: pressedIds(earlier),
+      finished: {
+        ...?(config['finished'] as List?)?.cast<String>(),
+        ...pressedIds(earlier),
+      },
       starts: [
         for (final path
             in resume

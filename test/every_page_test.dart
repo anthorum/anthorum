@@ -49,6 +49,36 @@ void main() {
     }
   }
 
+  testWidgets('the New tag field of a device is read by its own name', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    late BuildContext home;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            home = context;
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+    await devicePages['SyncDevicePage']!(home);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(TextField), 200);
+    await tester.pumpAndSettle();
+    final field = find.bySemanticsLabel('New tag');
+    expect(field, findsOneWidget);
+    expect(
+      tester.getSemantics(field).rect.height,
+      tester.getSize(find.byType(TextField)).height,
+    );
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 11));
+  });
+
   test('no page is in two groups', () {
     expect(
       everyPage,

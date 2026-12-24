@@ -268,11 +268,16 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                         ],
                       ),
                     ),
-                    TextField(
-                      controller: _newTag,
-                      decoration: const InputDecoration(labelText: 'New tag'),
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (value) => unawaited(_addTag(value)),
+                    // Of its own: else a screen reader reads the heading as
+                    // part of the field, and its tap lands on the chips.
+                    Semantics(
+                      container: true,
+                      child: TextField(
+                        controller: _newTag,
+                        decoration: const InputDecoration(labelText: 'New tag'),
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (value) => unawaited(_addTag(value)),
+                      ),
                     ),
                   ],
                 ),

@@ -12,6 +12,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'results.dart' show isOwn;
+
 /// What the walk needs to know about the app.
 abstract class WalkApp {
   /// Starts the app on untouched data and waits until it can be used.
@@ -25,6 +27,10 @@ abstract class WalkApp {
 
   /// The page classes in the app's code, from "pages" in button_walk.json.
   Set<String> pageClasses = const {};
+
+  /// The app's own words, from the texts in its code: a button that says one is
+  /// never left out as one of many rows.
+  Set<String> words = const {};
 
   /// The names of the page classes on screen, outermost first.
   List<String> pages(WidgetController tester) =>
@@ -732,7 +738,8 @@ class ButtonWalk {
           page.done[step] = 'same as elsewhere';
           continue;
         }
-        if (_listsContent(page)) {
+        final own = isOwn(t.label, app.words);
+        if (!own && _listsContent(page)) {
           final things = _things(page, t, how);
           final old = things.length - 3;
           if (old >= 2 &&
@@ -745,6 +752,7 @@ class ButtonWalk {
         // list, where each row does something else, is pressed row by row.
         final rows = page.rows['${t.shape}|${how.name}'] ?? const <String>[];
         if (t.row &&
+            !own &&
             (rows.length >= (how == Press.long ? rowsPerList : 30) ||
                 rows.length >= rowsPerList &&
                     rows.first.startsWith('->') &&
@@ -1086,8 +1094,13 @@ class ButtonWalk {
     for (final (key, how) in path) {
       if (key.startsWith(_door)) {
         _where = key;
+        final way = app.doors[key.substring(_door.length)];
+        if (way == null) {
+          _lost = 'no way in named "${key.substring(_door.length)}"';
+          return false;
+        }
         try {
-          await app.doors[key.substring(_door.length)]?.call();
+          await way();
         } catch (error, stack) {
           _error(error, stack, 'the way in');
           _lost = 'the way in broke: $error'.split('\n').first;

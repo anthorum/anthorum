@@ -831,6 +831,17 @@ void main() {
     expect(report['missing'], isEmpty);
   });
 
+  testWidgets('presses the app\'s own buttons in a content list', (
+    tester,
+  ) async {
+    final (_, pressed, _) = await walk(
+      tester,
+      app: (pressed) => _Things(pressed)..words = {'Bay', 'Fig'},
+    );
+    expect(pressed, containsAll(['Bay', 'Fig']));
+    expect(pressed, hasLength(7));
+  });
+
   testWidgets('presses every choice of a menu over a content list', (
     tester,
   ) async {
