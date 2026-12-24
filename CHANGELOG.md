@@ -42,6 +42,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Books and PDFs: a broken picture, an odd footnote or slashes in the text no longer stop a page from opening. Importing a book again keeps chapters you have edited, and a short first chapter is no longer left out.
+- Your calendar for Google and Outlook: tasks tagged `Private` with a capital, and tasks on a page the app has not read yet, stay out. A repeating task with a time shows its next date, and one odd date or repeat no longer spoils the file.
+- Extensions from the market offer their updates.
+- Feeds and board readings: one broken feed no longer stops the others, and a clock that was set back no longer silences a board.
 - Clearer words and fewer dead ends, found by the role tests. Pairing without a camera leads to the field for the code; "Signed out" on an OpenLabTwin page and "No AI server yet" lead to the place where you fix it. Error texts, health checks, loans and empty tables speak in plain words. Text in dialogs is no longer cut with large letters, small icons are easier to hit, and more fields and switches have a name for screen readers.
 - A vault whose settings file is damaged, or that was copied without its hidden `.anthorum` folder, opens again with its notes. Before, a computer opened a new empty vault beside it, as if every note was gone. The damaged file is kept as `.anthorum/settings.damaged.json`.
 - One note with damaged characters no longer stops the index of the whole vault. The note stays in the list with its readable text, and its file is not changed.
