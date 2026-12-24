@@ -130,8 +130,8 @@ class VaultsSheet extends StatelessWidget {
       if (onOpenSample != null)
         AppTile(
           icon: Icons.explore_outlined,
-          title: 'Open the sample vault',
-          subtitle: 'A tour with made-up notes; yours stay as they are',
+          title: 'Open the tutorial',
+          subtitle: 'Short lessons with made-up notes; yours stay as they are',
           onTap: () {
             Navigator.pop(context);
             onOpenSample!();

@@ -7,7 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
-- A sample vault to look around in: nine short tour pages and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Look at a sample first" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
+- A tutorial: nine short lessons and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Start with the tutorial" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
 
 ## 0.48.0+233
 

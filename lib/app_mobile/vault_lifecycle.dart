@@ -449,11 +449,18 @@ extension _VaultLifecycle on _HomeScreenState {
     final registry = vaultRegistry;
     if (registry == null) return;
     if (dirty && !await _save(syncAfter: false)) return;
-    final made = registry.entries
-        .where((e) => e.storageKind == 'app-local' && e.name == sampleVaultName)
-        .firstOrNull;
-    VaultEntry? entry = made;
+    VaultEntry? made;
+    VaultEntry? entry;
     try {
+      for (final e in registry.entries) {
+        // A vault of their own may have the same name.
+        if (e.storageKind == 'app-local' &&
+            e.name == sampleVaultName &&
+            await e.storage.exists('notes/start-here.typ')) {
+          entry = made = e;
+          break;
+        }
+      }
       if (entry == null) {
         final files = await loadSampleVault();
         entry = await registry.createAppLocal(sampleVaultName);
@@ -463,7 +470,7 @@ extension _VaultLifecycle on _HomeScreenState {
       // Half a sample is no use: take it away, so the next tap starts anew.
       if (made == null && entry != null) await registry.delete(entry);
       if (mounted) {
-        _rebuild(() => status = 'Could not make the sample vault: $error');
+        _rebuild(() => status = 'Could not make the tutorial: $error');
       }
       return;
     }

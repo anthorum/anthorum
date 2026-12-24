@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-people",
-  title: "Tour 5: People, places and family",
+  title: "Lesson 5: People, places and family",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 5: People, places and family
+= Lesson 5: People, places and family
 
 People, places, organizations and events have pages with fields of their own, such as an address or an email.
 
@@ -25,11 +25,11 @@ To make one, open Library, then Notes, tap *New* and choose *New person or place
 
 Say who the parents of a person are, and Anthorum draws the tree. Open #tylog.ref-note("nora-field")[Nora Field] tap the three dots below the title and choose *Family tree*.
 
-Family tree is an extension. It is on in this sample. In your own notes, switch it on in Settings, then Extensions.
+Family tree is an extension. It is on in this tutorial. In your own notes, switch it on in Settings, then Extensions.
 
 == As a table
 
 In Library, then Notes, pick the People chip. The button next to the filter changes the list to a table, where each field is a column.
 
 
-Next: #tylog.ref-note("tour-files")[Tour 6: Pictures, sound and tables]
+Next: #tylog.ref-note("tour-files")[Lesson 6: Pictures, sound and tables]

@@ -1,22 +1,24 @@
-# Sample vault
+# Sample vault (the tutorial)
+
+People see it as **Tutorial** (owner, 24 Dec 2026: "sample vault" is unclear); files and code keep the name sample vault.
 
 A small made-up vault that shows a new person what Anthorum can do. Everything in it is invented.
 
 - Files: `assets/sample_vault/`, shipped with the app. `lib/sample_vault.dart` reads them and `writeSampleVault` (`packages/anthorum_core/lib/src/sample_vault.dart`) writes them into a new vault. It takes the files as an argument, so a downloaded sample goes the same way.
-- Opened from the first start ("Look at a sample first") and from More > Vaults ("Open the sample vault").
+- Opened from the first start ("Start with the tutorial") and from More > Vaults ("Open the tutorial").
 - It is always a vault of its own in app storage, so the person's notes are never touched. Opening it again goes back to the same one; after deleting it, the next opening makes a fresh one.
 
 ## What is in it
 
 | Part | Shows |
 |---|---|
-| Today's journal page | the way in: a welcome, a link to the tour, a task |
-| `notes/start-here.typ` and `notes/tour-*.typ` | nine pages, one per feature, each with something to try |
+| Today's journal page | the way in: a welcome, a link to the lessons, a task |
+| `notes/start-here.typ` and `notes/tour-*.typ` | nine lessons, one per feature, each with something to try |
 | `projects/spring-planting.typ` and its board | tasks in every state, subtasks, dates and order for the board, table and timeline |
 | people, places, an organization, an event | entity pages, links both ways, the family tree |
 | article, paper, screenshot, recording, picture, CSV table | one of each kind the Library lists |
 
-Family tree and Research are on in it, because the tour shows them. A person's own new vault still starts with every extension off.
+Family tree and Research are on in it, because the lessons show them. A person's own new vault still starts with every extension off.
 
 ## Dates
 

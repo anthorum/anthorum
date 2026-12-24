@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-link",
-  title: "Tour 2: Link pages",
+  title: "Lesson 2: Link pages",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 2: Link pages
+= Lesson 2: Link pages
 
 Links turn separate pages into a web you can walk through.
 
@@ -16,7 +16,7 @@ Links turn separate pages into a web you can walk through.
 
 - Type `@` and a name to link to a page: #tylog.ref-note("mill-lane-garden")[Mill Lane Garden].
 - Type `#` to add a tag: #tylog.tag("garden"). A tag is a label that many pages share.
-- A link can point to one part of a page: #tylog.ref-note("tour-write", heading: "Lists")[Lists, in tour 1].
+- A link can point to one part of a page: #tylog.ref-note("tour-write", heading: "Lists")[Lists, in lesson 1].
 
 A link to a page that does not exist yet offers to create it when you tap it.
 
@@ -30,7 +30,7 @@ This page is part of #tylog.ref-note("start-here")[Start here], and that page sh
 
 == See the web
 
-Open More, then Graph. Network shows how the pages hang together. Structure shows this tour as a tree.
+Open More, then Graph. Network shows how the pages hang together. Structure shows these lessons as a tree.
 
 == Try it
 
@@ -38,4 +38,4 @@ Open More, then Graph. Network shows how the pages hang together. Structure show
 - Open Linked pages in the menu at the top
 
 
-Next: #tylog.ref-note("tour-tasks")[Tour 3: Tasks]
+Next: #tylog.ref-note("tour-tasks")[Lesson 3: Tasks]

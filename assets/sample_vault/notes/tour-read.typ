@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-read",
-  title: "Tour 7: Read and collect",
+  title: "Lesson 7: Read and collect",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 7: Read and collect
+= Lesson 7: Read and collect
 
 Keep what you read next to what you think about it.
 
@@ -24,7 +24,7 @@ Open the article in reading mode and select a sentence. You can highlight it, co
 
 #tylog.ref-note("fern-soil-2019")[The quiet work of soil] is a paper page, with room for your thoughts and the passages you mark. *New document* starts a longer text, such as a thesis, that is built as a PDF.
 
-Articles, papers and documents belong to the Research extension. It is on in this sample.
+Articles, papers and documents belong to the Research extension. It is on in this tutorial.
 
 
-Next: #tylog.ref-note("tour-find")[Tour 8: Find things again]
+Next: #tylog.ref-note("tour-find")[Lesson 8: Find things again]

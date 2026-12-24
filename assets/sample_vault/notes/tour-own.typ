@@ -2,19 +2,19 @@
 
 #show: tylog.note.with(
   id: "tour-own",
-  title: "Tour 9: Your own notes",
+  title: "Lesson 9: Your own notes",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 9: Your own notes
+= Lesson 9: Your own notes
 
 Ready to write your own?
 
 == Go to your notes
 
-Open More, then Vaults, and tap your vault. The sample stays in the list, so you can come back.
+Open More, then Vaults, and tap your vault. The tutorial stays in the list, so you can come back.
 
 == Good to know
 
@@ -31,9 +31,9 @@ Open More, then Vaults, and tap your vault. The sample stays in the list, so you
 
 That is enough for the first week.
 
-== Remove the sample
+== Remove the tutorial
 
-In More, then Vaults, open the menu next to Sample vault and choose *Delete permanently*. You can open a fresh sample there at any time.
+In More, then Vaults, open the menu next to Tutorial and choose *Delete permanently*. You can open a fresh one there at any time.
 
 
 Back to #tylog.ref-note("start-here")[Start here]

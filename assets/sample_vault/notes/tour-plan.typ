@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-plan",
-  title: "Tour 4: Projects, boards and plans",
+  title: "Lesson 4: Projects, boards and plans",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 4: Projects, boards and plans
+= Lesson 4: Projects, boards and plans
 
 A project is a page with tasks. The same tasks can be shown as a list, a board, a table or a timeline.
 
@@ -40,4 +40,4 @@ flowchart LR
 #tylog.task(id: "plan-board", text: "Move a card on the board of Spring planting", status: "todo")
 
 
-Next: #tylog.ref-note("tour-people")[Tour 5: People, places and family]
+Next: #tylog.ref-note("tour-people")[Lesson 5: People, places and family]

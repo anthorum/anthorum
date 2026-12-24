@@ -71,7 +71,7 @@ class _StartPageState extends State<StartPage> {
         TextButton(
           key: const ValueKey('start-sample'),
           onPressed: () => _start(StartWay.sample),
-          child: const Text('Look at a sample first'),
+          child: const Text('Start with the tutorial'),
         ),
         TextButton(
           key: const ValueKey('start-existing'),

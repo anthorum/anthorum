@@ -11,7 +11,7 @@
 
 = What living soil needs
 
-_A made-up article, written for this sample._
+_A made-up article, written for this tutorial._
 
 A handful of good soil holds more living things than there are people on Earth. Most of them are too small to see.
 

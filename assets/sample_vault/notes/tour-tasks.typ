@@ -2,13 +2,13 @@
 
 #show: tylog.note.with(
   id: "tour-tasks",
-  title: "Tour 3: Tasks",
+  title: "Lesson 3: Tasks",
   kind: "note",
-  tags: ("tour",),
+  tags: ("tutorial",),
   properties: ("part_of": ("start-here",),),
 )
 
-= Tour 3: Tasks
+= Lesson 3: Tasks
 
 Type `TODO` and a space at the start of a line, on any page. Every task also shows up in Library, under Tasks.
 
@@ -47,4 +47,4 @@ The last two are parts of the first. A board shows them under it.
 - Write a task on the next line and give it a date
 
 
-Next: #tylog.ref-note("tour-plan")[Tour 4: Projects, boards and plans]
+Next: #tylog.ref-note("tour-plan")[Lesson 4: Projects, boards and plans]
