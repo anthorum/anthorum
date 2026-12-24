@@ -40,6 +40,8 @@ void main() {
     );
     expect(kind('audio').length, greaterThanOrEqualTo(2));
     for (final note in kind('screenshot')) {
+      // Any other id shows no picture (ScreenshotThumbnail).
+      expect(note.id, matches(RegExp(r'^shot-[a-f0-9]{16}$')));
       final picture = 'assets/${note.path.replaceFirst('.typ', '.webp')}';
       expect(await storage.exists(picture), isTrue, reason: picture);
     }

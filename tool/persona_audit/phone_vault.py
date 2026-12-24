@@ -18,7 +18,8 @@ if [ ! -f "$stamp" ] || [ ! -f "$vault/.made-up" ]; then
   echo "full copy"
 else
   cd "$vault"
-  find . -type f -newer "$stamp" > "$list.changed"
+  # what the app itself writes stays: without its saved index it reads all notes again (21 minutes, P30 2026-12-23)
+  find . -type f -newer "$stamp" ! -path './_index/*' ! -path './_system/packages/*' ! -path './_system/*.typ' > "$list.changed"
   while IFS= read -r f; do
     if [ -f "$seed/$f" ]; then cp "$seed/$f" "$f"; else rm -f "$f"; fi
   done < "$list.changed"
