@@ -12,6 +12,7 @@ their history is in the commit log and the GitHub release notes.
 - A device's page shows the files that wait for it, its Activity, its ID to copy, how it is connected, when it was last seen and since when it is paired. Sync now works for every vault, not only the open one.
 - A vault's page shows how many files it has and their size, the files that wait, Sync now, Activity, Open folder on a computer, and files skipped because of their name.
 - Older versions, on a vault's page: see and restore the copy that sync kept before it replaced or deleted a file. Copies stay 30 days on this device; Restore can be undone.
+- Typing together: when two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It works on one router with the internet off. It is off until you turn it on on both devices: Sync, Typing together.
 
 ## 0.49.1+235
 

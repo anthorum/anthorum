@@ -253,6 +253,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.2"
+  crdt_lf:
+    dependency: "direct main"
+    description:
+      name: crdt_lf
+      sha256: "7e4d18069b7f5aee9db7b4e53c82d7e91bbc09b65c3f004b5cea606a45fc25ee"
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.5.0"
   cross_file:
     dependency: "direct dev"
     description:
@@ -587,6 +595,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.2"
+  hlc_dart:
+    dependency: transitive
+    description:
+      name: hlc_dart
+      sha256: b6e18073f3a1b55d65e49e3a03d9f4fe260b462b10cd7ee215ea70cf279cf297
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.0+1"
   hooks:
     dependency: transitive
     description:

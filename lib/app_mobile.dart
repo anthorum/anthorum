@@ -162,6 +162,9 @@ import 'olt/olt_cache.dart';
 import 'connectors/olt_connector.dart';
 import 'widgets/external_entity_page.dart';
 import 'mobile_share_intake.dart';
+import 'live/live_setting.dart';
+import 'live/live_session.dart';
+import 'live/live_text.dart';
 import 'models.dart';
 import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
@@ -702,6 +705,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final AnthorumEditingController richController;
   late final WorkspaceController workspace;
   P2pService? _p2p;
+  bool _inFront = true;
 
   /// P2P services of the closed vaults that have paired devices, by vault id.
   final _p2pClosed = <String, P2pService>{};
@@ -1586,6 +1590,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       isComposing: () => richController.isComposing,
       databaseForVault: _databaseForVault,
     )..addListener(_workspaceChanged);
+    workspace
+      ..flushEditor = _flushForLive
+      ..onLiveChange = _showLiveChange;
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
     kindRegistry.addListener(_kindRegistryChanged);
@@ -2820,6 +2827,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _batteryMode?.pause();
       unawaited(workspace.flushSearch());
       _keepUnsaved();
+      _inFront = false;
+      _followLivePeers();
       // Android may kill the app inside the 400 ms autosave debounce; flush
       // pending edits now so backgrounding never loses keystrokes.
       unawaited(
@@ -2845,6 +2854,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.resumed) {
       _batteryMode?.start();
+      _inFront = true;
+      _followLivePeers();
       workspace.pushPendingInBackground();
       // The background sync or another app may have written the open page
       // while this one was out of view: typing on in the old text would
