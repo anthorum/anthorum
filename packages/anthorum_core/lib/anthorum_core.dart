@@ -90,6 +90,7 @@ export 'src/slm_readiness.dart';
 export 'src/storage.dart';
 export 'src/typst_projects.dart';
 export 'src/document_templates.dart';
+export 'src/disk_space.dart';
 export 'src/document_status.dart';
 export 'src/duplicate_ids.dart';
 export 'src/group_space.dart';

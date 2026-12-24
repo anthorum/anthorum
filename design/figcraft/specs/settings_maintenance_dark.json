@@ -32,6 +32,12 @@
      "title": "Duplicates"
     },
     {
+     "t": "tile",
+     "lead": "donut_large_outlined",
+     "title": "Disk space",
+     "sub": "What fills a folder, with trash and caches highlighted"
+    },
+    {
      "t": "section",
      "v": "Import"
     },

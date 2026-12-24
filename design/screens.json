@@ -834,6 +834,10 @@
       "status": "covered",
       "test": "test/design/repo_map_frames_test.dart"
     },
+    "repo_map_page_code": {
+      "status": "covered",
+      "test": "test/design/repo_map_frames_test.dart"
+    },
     "repo_map_page_note": {
       "status": "covered",
       "test": "test/design/repo_map_frames_test.dart"
@@ -893,6 +897,10 @@
     "vaults_sheet": {
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
+    },
+    "disk_space": {
+      "status": "covered",
+      "test": "test/design/disk_space_frames_test.dart"
     },
     "settings_maintenance": {
       "status": "covered",
@@ -1479,7 +1487,8 @@
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
       "incoming_new_page_type": "c96d3ce7d3e17e0c0450d8194d9c6edfcf4c8d3458505c52ab0703198b2fe58e",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
-      "repo_map_page": "2f206f55c681a10540267df3d38af50f4b006710acb1965b3de43ceb2cff23d2",
+      "repo_map_page": "70b454786333fdd47bbe94875db542d3b912eabf29af72751ed8eb1074f418ab",
+      "repo_map_page_code": "0c8975318e1c4ee0a6f8d1e90708c1dd40cfc37fe8545c6947a84f8c2029c27a",
       "repo_map_page_note": "bcf04c9c9bdfb9753778a2104ed0594d0c4f1c43d44415828761438311cd5b94",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
@@ -1495,7 +1504,8 @@
       "settings_about": "656f8057b78f8f2a70c16edb30493d4f707f50f2fe1d2abdc8ddbd105f4745cf",
       "settings_commands": "016985ff5a6297c8a0b6f89550c98902e6143c5bf188e28392fba619f8b063ed",
       "vaults_sheet": "49402bc59233f23928313db7680dae7313934372fd63fac50e639f48c87ea0f3",
-      "settings_maintenance": "85d3e59d75cd238d199b302ce21299a6c9f33ba75653333e9b8698a097791836",
+      "disk_space": "01352b02ccd3c6ae7c88c97e7995b8bec226517dcfae2ac43e5b0767e1fda13e",
+      "settings_maintenance": "c11566cfa997b7479e1f0f6791d87188d0fe4300d4af13f14c9bf655c5093e74",
       "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",

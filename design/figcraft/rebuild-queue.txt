@@ -4,8 +4,16 @@ diagram_class_dark.json	missing
 diagram_class_light.json	missing
 diagram_sequence_dark.json	missing
 diagram_sequence_light.json	missing
+disk_space_dark.json	missing
+disk_space_light.json	missing
+repo_map_page_code_dark.json	missing
+repo_map_page_code_light.json	missing
+repo_map_page_dark.json	stale
+repo_map_page_light.json	stale
 settings_about_dark.json	stale
 settings_about_light.json	stale
+settings_maintenance_dark.json	stale
+settings_maintenance_light.json	stale
 start_page_dark.json	stale
 start_page_desktop_dark.json	stale
 start_page_desktop_light.json	stale

@@ -7,26 +7,27 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
-- UML and more diagrams from Mermaid text: class, sequence, state and use case diagrams, gantt plans, timelines, pie charts and xy charts are drawn in Preview, in the note's PDF and in `anthorum export`, each on one page when its text stays readable. All but the charts also open as a board with "Convert to board". A title in the `---` block on top is used. Activity diagrams are written as a flowchart, as Mermaid does.
-- Formulas are drawn where you write: inline formulas stand in the line, display formulas get their own block, in the editor and in Read mode, light and dark. A formula that is wider than the phone gets smaller first and then scrolls sideways. A formula with a mistake shows its text.
-- Mermaid diagrams in a Typst project (a thesis and its chapters) are drawn in its preview and in the Draft and Final PDF.
+- Repo map has a third view, Code: the folders, files and functions of a project as a tree or a graph, largest first, with code that nothing uses, or only tests use, highlighted and listed. Tap one to open it on GitHub at its line. Press Update once on a map you already have.
 - Command line: `anthorum dead-code <folder>` lists the functions, classes and files that nothing uses, or only tests use. It works on any project in Dart, Rust or Python. The repo map keeps the list too.
 - A tutorial: nine short lessons and a small made-up garden project with tasks, a board, a timeline, people, a family tree, pictures, a recording and an article. Open it with "Start with the tutorial" on the first start, or at any time in More > Vaults. It is a vault of its own, so your notes stay as they are.
 - Browse extensions (Settings > Extensions) now reads the Anthorum market on GitHub, so new packs appear without an app update. A pack can be a whole vault, such as the newest tutorial: "Open" makes it a vault of its own, beside yours. Extensions for a lab, a news desk or developers are listed last.
 - The Typst package has the app's name: `@preview/anthorum`, for writing notes, links and tasks outside a vault. The app and the command line read files made with it. Notes in a vault keep their `tylog.` form, and nothing in them changes.
+- Disk space (Settings > Maintenance): see what fills your vault, the app's own files or, on a computer, any folder, as a tree or a graph. Trash, caches and build files are highlighted, each with the reason it can go. Nothing is deleted. On the command line: `anthorum disk-space <dir>`.
+- UML and more diagrams from Mermaid text: class, sequence, state and use case diagrams, gantt plans, timelines, pie charts and xy charts are drawn in Preview, in the note's PDF and in `anthorum export`, each on one page when its text stays readable. All but the charts also open as a board with "Convert to board". A title in the `---` block on top is used. Activity diagrams are written as a flowchart, as Mermaid does.
+- Formulas are drawn where you write: inline formulas stand in the line, display formulas get their own block, in the editor and in Read mode, light and dark. A formula that is wider than the phone gets smaller first and then scrolls sideways. A formula with a mistake shows its text.
+- Mermaid diagrams in a Typst project (a thesis and its chapters) are drawn in its preview and in the Draft and Final PDF.
 
 ### Changed
 
-- A Mermaid diagram that can't be drawn now says why under its text: the type is not supported yet, or which line is not clear. Before, it silently stayed text.
-- Add to note > Math puts in a formula on its own line (`$ x $`).
-- Board: small cards show their whole text, and their resize handle appears when the card is chosen.
 - Sync reads the server's file list faster in large vaults.
 - The app writes less to disk while you work: the note index is saved every few minutes, and at once when you close the vault or leave the app.
 - The package that prints boards and Mermaid drawings is now called `anthorum-diagram`. A vault keeps the old folder, so a note that imports `tylog-diagram` still works.
+- A Mermaid diagram that can't be drawn now says why under its text: the type is not supported yet, or which line is not clear. Before, it silently stayed text.
+- Add to note > Math puts in a formula on its own line (`$ x $`).
+- Board: small cards show their whole text, and their resize handle appears when the card is chosen.
 
 ### Fixed
 
-- Writing beside a formula no longer damages it. Before, `$a_1 + b_1$` could be saved with its indices turned into italic text, and a line of a long formula that starts with `=`, `+` or `-` became a heading or a list.
 - After a note changes, the app reads again only the templates, pictures and data files that changed too, not all of them.
 - Digitisation: a collection that did not change opens without reading every scan again. The first opening on a device still reads them all.
 - Sync: a file written by a bot (news channels, news items) no longer stops on "both copies changed" between two paired devices; the bot's newest version from Nextcloud settles it, also for conflicts already waiting. A conflict with a paired device no longer keeps a newer Nextcloud copy of that file out.
@@ -40,6 +41,7 @@ their history is in the commit log and the GitHub release notes.
 - Browse extensions names today's menus: Build PDF is in a page's menu, and the Idea hub and lab lines are on the Journal.
 - A task that is ticked in Search or in an earlier day of the Journal shows it at once. Before, it could look open until the screen was opened again.
 - Command line: `anthorum repo-map` leaves out other checkouts inside the folder, such as git work trees. With many of them it ran for minutes and counted their files too.
+- Writing beside a formula no longer damages it. Before, `$a_1 + b_1$` could be saved with its indices turned into italic text, and a line of a long formula that starts with `=`, `+` or `-` became a heading or a list.
 
 ## 0.48.0+233
 
