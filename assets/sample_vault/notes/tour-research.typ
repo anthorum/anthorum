@@ -86,7 +86,7 @@ The sources are in one file of the vault, `_system/bibliography.yml`. The four o
 )
 
 #table(
-  columns: 3,
+  columns: (auto, 1fr, 1fr),
   [Species], [Petal length], [Petal width],
   ..colors.keys().map(s => ([#s], [#average(s, "petal length") cm], [#average(s, "petal width") cm])).flatten(),
 )
@@ -101,9 +101,7 @@ The steps of a study:
 flowchart TD
   Q[Question] --> D[Collect data]
   D --> A[Analyse]
-  A --> R{Clear answer?}
-  R -->|yes| W[Write it up]
-  R -->|no| Q
+  A --> W[Write it up]
 ```
 
 What is measured, as UML classes:
