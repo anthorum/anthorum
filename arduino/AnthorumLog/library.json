@@ -1,7 +1,7 @@
 {
   "name": "AnthorumLog",
   "version": "0.1.0",
-  "description": "Send sensor readings from an ESP32 or ESP8266 to your own Anthorum notes, on your home network, without a cloud.",
+  "description": "Work in progress, not yet tried on a real board. Send sensor readings from an ESP32 or ESP8266 to your own Anthorum notes, on your home network, without a cloud.",
   "keywords": "anthorum, logging, sensor, notes, http, esp32, esp8266",
   "repository": { "type": "git", "url": "https://github.com/anthorum/anthorum-log-arduino.git" },
   "authors": [{ "name": "Anthorum", "url": "https://anthorum.org" }],

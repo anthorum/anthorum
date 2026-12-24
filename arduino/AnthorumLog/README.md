@@ -1,5 +1,7 @@
 # AnthorumLog
 
+> **Work in progress (0.1.0).** It compiles for ESP32 and ESP8266 and its tests pass on a computer, but it has not been tried on a real board yet. Expect changes, and please report what you find.
+
 Send sensor readings from an ESP32 or ESP8266 to your own [Anthorum](https://anthorum.org) notes. A few lines in a sketch, a small program on a computer at home, and each device gets a page with its latest values, today's range and the last readings. No cloud and no account.
 
 ```cpp
