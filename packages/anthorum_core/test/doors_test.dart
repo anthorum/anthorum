@@ -271,6 +271,8 @@ final List<Feature> features = [
     'boards and diagrams',
     files: [
       'board.dart',
+      'board_arrange.dart',
+      'board_ink.dart',
       'diagram/board_print.dart',
       'diagram/board_source.dart',
       'diagram/edge_style.dart',

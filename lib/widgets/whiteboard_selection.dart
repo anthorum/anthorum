@@ -83,14 +83,10 @@ class BoardClip {
       for (final card in board.cards)
         if (ids.contains(card.id)) card,
     ];
-    return BoardClip._(
-      cards,
-      [
-        for (final edge in board.edges)
-          if (ids.contains(edge.from) && ids.contains(edge.to)) edge,
-      ],
-      cards.map((c) => titleOf?.call(c.id) ?? c.text ?? c.id).join('\n'),
-    );
+    return BoardClip._(cards, [
+      for (final edge in board.edges)
+        if (ids.contains(edge.from) && ids.contains(edge.to)) edge,
+    ], cards.map((c) => titleOf?.call(c.id) ?? c.text ?? c.id).join('\n'));
   }
 
   /// What was last copied, on any board of this run.

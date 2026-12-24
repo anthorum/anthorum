@@ -51,7 +51,11 @@ extension BoardArrange on Board {
   }
 
   /// Gives the cards the width and/or height of the largest of them.
-  Board sameSizeCards(Set<String> ids, {bool width = true, bool height = true}) {
+  Board sameSizeCards(
+    Set<String> ids, {
+    bool width = true,
+    bool height = true,
+  }) {
     final picked = _movable(ids);
     if (picked.length < 2) return this;
     final w = picked.map((c) => c.w).reduce(max);

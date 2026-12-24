@@ -2,15 +2,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
 BoardCard card(String id, num x, num y, num w, num h, {bool locked = false}) =>
-    BoardCard(
-      id: id,
-      type: 'text',
-      x: x,
-      y: y,
-      w: w,
-      h: h,
-      locked: locked,
-    );
+    BoardCard(id: id, type: 'text', x: x, y: y, w: w, h: h, locked: locked);
 
 // Three boxes of different sizes and a locked one far outside them.
 final board = Board(
@@ -47,8 +39,7 @@ void main() {
       final result = board.alignCards(all, align);
       expectLocked(result);
       return [
-        for (final id in ['a', 'b', 'c'])
-          boxes(result)[id]![across ? 0 : 1],
+        for (final id in ['a', 'b', 'c']) boxes(result)[id]![across ? 0 : 1],
       ];
     }
 

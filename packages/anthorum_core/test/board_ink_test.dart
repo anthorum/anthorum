@@ -79,10 +79,7 @@ void main() {
   });
 
   test('the eraser cuts a part out of a stroke', () {
-    final cut = board([
-      line('s'),
-      line('t', locked: true),
-    ]).eraseInk(50, 0, 10);
+    final cut = board([line('s'), line('t', locked: true)]).eraseInk(50, 0, 10);
     expect(xs(cut), [
       [0, 40],
       [60, 100],
