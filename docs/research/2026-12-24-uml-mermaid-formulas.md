@@ -18,6 +18,7 @@ Question: draw the missing Mermaid types and hard formulas with our own code, or
 
 **Left out:**
 - Sequence: activation bars; `-x` shows as a cross in the label; half arrows are refused.
+- Class: the counts of a relation stand beside its name (`1 attends 1..*`), not at the ends of the line.
 - Class and state: `direction` inside a composite state is ignored; a line from a composite state to its own inner state is refused.
 - Use case: a boundary inside a boundary is refused.
 - Types that still say "can't be drawn yet": gitGraph, quadrantChart, sankey, C4, block, packet, architecture, kanban, requirement.

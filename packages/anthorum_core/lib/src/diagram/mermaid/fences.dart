@@ -96,6 +96,8 @@ const _inOnePiece = {
 
 /// [drawing] of [board] made to fit the text width and page in one piece, as
 /// long as its text stays readable (half size, about 5 pt); else [drawing].
+/// On a phone page it may get smaller: a message cut from its life lines says
+/// less than small text, and the page can be zoomed.
 String _scaled(Board board, String drawing) {
   final boxes = [
     for (final c in board.cards) (c.x, c.y, c.w, c.h),
@@ -112,7 +114,7 @@ String _scaled(Board board, String drawing) {
   return '#layout(size => {\n'
       '  let room = if size.height.to-absolute() < 1e5pt { 0.85 * size.height / 1pt } else { 1e5 }\n'
       '  let fit = calc.min(1, size.width / 1pt / $w, room / $h)\n'
-      '  if fit < 0.5 { $call } else {\n'
+      '  if fit < (if size.width < 420pt { 0.25 } else { 0.5 }) { $call } else {\n'
       '    let drawn = $whole\n'
       '    let part = fit * ${w}pt / measure(drawn).width\n'
       '    block(breakable: false, pad(left: (size.width - fit * ${w}pt) / 2, '

@@ -17,14 +17,14 @@ void main() {
       final out = mermaidChartTypst(examples[i]);
       expect(out, startsWith('#block('));
       expect(out, contains('breakable: false'));
-      expect(out, contains('size.width / 460pt'));
+      expect(out, contains('size.width / 376.00000pt'));
       expect(out, isNot(contains('#import')));
       expect(out, isNot(contains('NaN')));
     });
   }
   test('one slice is a full circle; showData and percentages in legend', () {
     final out = mermaidChartTypst('pie showData title Whole\n"Only" : 42.5');
-    expect(out, contains('circle(radius: 100pt'));
+    expect(out, contains('circle(radius: 80pt'));
     expect(out, contains('Only: 100.0% (42.5)'));
   });
   test('tiny slices retain individual legible legend rows', () {

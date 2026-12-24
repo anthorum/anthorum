@@ -48,15 +48,17 @@ const _lineColors = ['c4551a', '111111', '8a1f5c', '1f6f8b'];
 
 String _color(int i) => 'rgb("#${_palette[i % 8]}")';
 
+/// Drawn about as wide as a phone page, so its text stays near full size there.
 class _Canvas {
   final source = StringBuffer();
+  double width = 376;
   void put(num x, num y, String body) => source.writeln(
     'place(top + left, dx: ${_n(x)}pt, dy: ${_n(y)}pt, $body)',
   );
-  void text(num x, num y, String s, {num width = 430}) => put(
+  void text(num x, num y, String s, {num? width}) => put(
     x,
     y,
-    'block(width: ${_n(width)}pt, text(size: 9pt, fill: black, ${typstStringLiteral(s)}))',
+    'block(width: ${_n(width ?? this.width - 20)}pt, text(size: 11pt, fill: black, ${typstStringLiteral(s)}))',
   );
 
   /// Text with its middle at [x] (or its right end, with [align] `right`).
@@ -69,7 +71,7 @@ class _Canvas {
   }) => put(
     x - (align == 'right' ? width : width / 2),
     y,
-    'block(width: ${_n(width)}pt, align($align, text(size: 9pt, fill: black, ${typstStringLiteral(s)})))',
+    'block(width: ${_n(width)}pt, align($align, text(size: 11pt, fill: black, ${typstStringLiteral(s)})))',
   );
   void line(
     num x,
@@ -89,7 +91,7 @@ class _Canvas {
     'rect(width: ${_n(w)}pt, height: ${_n(h)}pt, fill: $color, stroke: 0.4pt + black)',
   );
   String finish(num height) =>
-      '#block(width: 100%, breakable: false, fill: white)[#context layout(size => { let ratio = calc.min(1, size.width / 460pt); scale(x: ratio * 100%, y: ratio * 100%, reflow: true, origin: top + left, block(width: 460pt, height: ${_n(height)}pt, {\n$source\n})) })]';
+      '#block(width: 100%, breakable: false, fill: white)[#context layout(size => { let ratio = calc.min(1, size.width / ${_n(width)}pt); pad(left: (size.width - ratio * ${_n(width)}pt) / 2, scale(x: ratio * 100%, y: ratio * 100%, reflow: true, origin: top + left, block(width: ${_n(width)}pt, height: ${_n(height)}pt, {\n$source\n}))) })]';
 }
 
 class _Series {
@@ -196,14 +198,18 @@ String mermaidChartTypst(String text, {String title = ''}) {
   final c = _Canvas();
   final titleHeight = title.isEmpty
       ? 10.0
-      : 14.0 + title.length / 45 * 12 + '\n'.allMatches(title).length * 12;
-  if (title.isNotEmpty) {
-    c.put(
-      0,
-      2,
-      'block(width: 460pt, align(center, text(size: 11pt, weight: "bold", fill: black, ${typstStringLiteral(title)})))',
-    );
+      : 18.0 + title.length / 36 * 15 + '\n'.allMatches(title).length * 15;
+  String finish(num height) {
+    if (title.isNotEmpty) {
+      c.put(
+        0,
+        2,
+        'block(width: ${_n(c.width)}pt, align(center, text(size: 13pt, weight: "bold", fill: black, ${typstStringLiteral(title)})))',
+      );
+    }
+    return c.finish(height);
   }
+
   if (kind == 'pie') {
     if (slices.isEmpty) {
       throw MermaidParseError(lines.length, lines.last.trim());
@@ -217,17 +223,17 @@ String mermaidChartTypst(String text, {String title = ''}) {
       final sweep = slices[i].$2 / total * 2 * math.pi;
       if (slices.length == 1) {
         c.put(
-          20,
+          4,
           titleHeight + 10,
-          'circle(radius: 100pt, fill: ${_color(i)}, stroke: 0.5pt + black)',
+          'circle(radius: 80pt, fill: ${_color(i)}, stroke: 0.5pt + black)',
         );
       } else {
         final steps = math.max(1, (sweep * 100).ceil());
-        final points = <String>['(120pt, ${_n(titleHeight + 110)}pt)'];
+        final points = <String>['(84pt, ${_n(titleHeight + 90)}pt)'];
         for (var j = 0; j <= steps; j++) {
           final a = angle + sweep * j / steps;
           points.add(
-            '(${_n(120 + 100 * math.cos(a))}pt, ${_n(titleHeight + 110 + 100 * math.sin(a))}pt)',
+            '(${_n(84 + 80 * math.cos(a))}pt, ${_n(titleHeight + 90 + 80 * math.sin(a))}pt)',
           );
         }
         c.put(
@@ -239,26 +245,26 @@ String mermaidChartTypst(String text, {String title = ''}) {
       if (sweep >= math.pi / 6) {
         final mid = angle + sweep / 2;
         c.put(
-          120 + 65 * math.cos(mid) - 17,
-          titleHeight + 110 + 65 * math.sin(mid) - 6,
-          'box(fill: white, inset: 2pt, text(size: 8pt, fill: black, ${typstStringLiteral('${(sweep / (2 * math.pi) * 100).toStringAsFixed(1)}%')}))',
+          84 + 54 * math.cos(mid) - 18,
+          titleHeight + 90 + 54 * math.sin(mid) - 6,
+          'box(fill: white, inset: 2pt, text(size: 9pt, fill: black, ${typstStringLiteral('${(sweep / (2 * math.pi) * 100).toStringAsFixed(1)}%')}))',
         );
       }
       angle += sweep;
     }
-    var y = titleHeight + math.max(10.0, 110 - slices.length * 9.0);
+    var y = titleHeight + math.max(10.0, 90 - slices.length * 9.0);
     for (var i = 0; i < slices.length; i++) {
-      c.rect(250, y, 10, 10, _color(i));
+      c.rect(180, y, 10, 10, _color(i));
       final percent = (slices[i].$2 / total * 100).toStringAsFixed(1);
       final label =
           '${slices[i].$1}: $percent%${showData ? ' (${_value(slices[i].$2)})' : ''}';
-      c.text(268, y, label, width: 190);
+      c.text(196, y, label, width: 180);
       y +=
           18 +
-          (label.length / 36).floor() * 12 +
-          '\n'.allMatches(label).length * 12;
+          (label.length / 28).floor() * 14 +
+          '\n'.allMatches(label).length * 14;
     }
-    return c.finish(math.max(y + 8, titleHeight + 220));
+    return finish(math.max(y + 8, titleHeight + 180));
   }
   if (series.isEmpty) throw MermaidParseError(lines.length, lines.last.trim());
   final count = categories?.length ?? series.first.values.length;
@@ -300,18 +306,10 @@ String mermaidChartTypst(String text, {String title = ''}) {
   final rowHeight = labels
       .map(
         (s) =>
-            16.0 + (s.length / 11).ceil() * 12 + '\n'.allMatches(s).length * 12,
+            16.0 + (s.length / 13).ceil() * 14 + '\n'.allMatches(s).length * 14,
       )
       .reduce(math.max);
   final plotHeight = horizontal ? math.max(220.0, count * rowHeight) : 220.0;
-  const left = 110.0, width = 330.0;
-  double valuePosition(double v) => (v - lo) / (hi - lo);
-  (double, double) point(int i, double v) => horizontal
-      ? (left + valuePosition(v) * width, top + (i + .5) / count * plotHeight)
-      : (
-          left + (i + .5) / count * width,
-          top + (1 - valuePosition(v)) * plotHeight,
-        );
   final ticks = <double>[];
   if (yr == null) {
     for (var v = lo; v <= hi + step / 100; v += step) {
@@ -322,6 +320,18 @@ String mermaidChartTypst(String text, {String title = ''}) {
       ticks.add(lo + (hi - lo) * t / 5);
     }
   }
+  // Names of horizontal bars need room; upright ones only their numbers.
+  final left = horizontal
+      ? 110.0
+      : 14 + 6.5 * ticks.map((v) => _value(v).length).reduce(math.max);
+  final width = c.width - left - 16;
+  double valuePosition(double v) => (v - lo) / (hi - lo);
+  (double, double) point(int i, double v) => horizontal
+      ? (left + valuePosition(v) * width, top + (i + .5) / count * plotHeight)
+      : (
+          left + (i + .5) / count * width,
+          top + (1 - valuePosition(v)) * plotHeight,
+        );
   for (final v in ticks) {
     final fraction = valuePosition(v);
     if (horizontal) {
@@ -331,7 +341,7 @@ String mermaidChartTypst(String text, {String title = ''}) {
     } else {
       final y = top + (1 - fraction) * plotHeight;
       c.line(left, y, width, 0, color: 'rgb("#dddddd")');
-      c.label(left - 6, y - 5, _value(v), width: 76, align: 'right');
+      c.label(left - 6, y - 5, _value(v), width: left - 6, align: 'right');
     }
   }
   final bars = series.where((s) => s.kind == 'bar').length;
@@ -391,14 +401,14 @@ String mermaidChartTypst(String text, {String title = ''}) {
     }
     if (s.kind == 'bar') barIndex++;
   }
-  var bottom = top + plotHeight + 26;
-  // Names stand under their bars while they fit, about 5 pt a letter.
+  var bottom = top + plotHeight + 28;
+  // Names stand under their bars while they fit, about 6 pt a letter.
   final fits = labels.every(
-    (s) => !s.contains('\n') && s.length * 5 + 4 <= width / count,
+    (s) => !s.contains('\n') && s.length * 6 + 4 <= width / count,
   );
   if (fits && !horizontal) bottom -= 6;
   final above = horizontal ? xt : yt;
-  if (above.isNotEmpty) c.text(left - 82, top - 20, above);
+  if (above.isNotEmpty) c.text(4, top - 22, above);
   for (var i = 0; i < count; i++) {
     if (horizontal) {
       c.text(4, top + (i + .5) / count * plotHeight - 5, labels[i], width: 100);
@@ -422,25 +432,25 @@ String mermaidChartTypst(String text, {String title = ''}) {
       final label = '${i + 1}: ${labels[i]}';
       c.text(10, bottom, label);
       bottom +=
-          16 +
-          (label.length / 45).floor() * 12 +
-          '\n'.allMatches(label).length * 12;
+          17 +
+          (label.length / 45).floor() * 14 +
+          '\n'.allMatches(label).length * 14;
     }
   }
   // The names of the axes: one above the plot, one below it.
   final below = horizontal ? yt : xt;
   if (below.isNotEmpty) {
     c.label(left + width / 2, bottom, below, width: width);
-    bottom += 18 + (below.length / 60).floor() * 12;
+    bottom += 18 + (below.length / 36).floor() * 14;
   }
   for (var k = 0; k < series.length; k++) {
     if (series[k].name.isNotEmpty) {
       c.rect(left, bottom, 10, 10, colors[k]);
-      c.text(left + 18, bottom, series[k].name, width: 320);
-      bottom += 18 + (series[k].name.length / 45).floor() * 12;
+      c.text(left + 18, bottom, series[k].name, width: width - 20);
+      bottom += 18 + (series[k].name.length / 36).floor() * 14;
     }
   }
-  return c.finish(bottom + 10);
+  return finish(bottom + 10);
 }
 
 List<String> _items(String s, void Function() fail) {
