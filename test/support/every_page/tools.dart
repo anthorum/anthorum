@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:anthorum/github/github_auth.dart';
 import 'package:anthorum/github/github_client.dart';
 import 'package:anthorum/image_crop.dart';
+import 'package:anthorum/scan/scan_camera.dart';
 import 'package:anthorum/scan/scan_screens.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
@@ -14,7 +15,14 @@ import 'package:anthorum/widgets/audio_sheets.dart';
 import 'package:anthorum/widgets/github_project_board.dart';
 import 'package:anthorum/widgets/settings/github_sign_in.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
-import 'package:anthorum_core/anthorum_core.dart' show Board, NoteRef;
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        Board,
+        NoteRef,
+        ScanArchive,
+        ScanCollection,
+        ScanRecord,
+        scanReadingPath;
 import 'package:anthorum_scan/anthorum_scan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/anthorum_password_dialog.dart';
@@ -95,6 +103,37 @@ final Map<String, OpenPage> toolPages = {
   ),
   'PageCheckScreen': (context) =>
       openPage(context, PageCheckScreen(photo: _photo())),
+  'CaptureScreen': (context) => openPage(
+    context,
+    CaptureScreen(camera: _Camera(), onSave: (_) async {}, initialSaved: 2),
+  ),
+  'CollectionScreen': (context) async {
+    final (archive, collection, scans) = await _scans();
+    if (!context.mounted) return;
+    await openPage(
+      context,
+      CollectionScreen(
+        archive: archive,
+        collection: collection,
+        initialScans: scans,
+        pickPhotos: () async => [_photo()],
+        cameraFactory: _Camera.new,
+      ),
+    );
+  },
+  'ScanReviewScreen': (context) async {
+    final (archive, collection, scans) = await _scans();
+    if (!context.mounted) return;
+    await openPage(
+      context,
+      ScanReviewScreen(
+        archive: archive,
+        collection: collection,
+        record: scans.first,
+        scans: scans,
+      ),
+    );
+  },
   'GitHubSignIn': (context) => openPage(
     context,
     Scaffold(
@@ -257,6 +296,56 @@ Uint8List _silence() {
   text(36, 'data');
   data.setUint32(40, size, Endian.little);
   return data.buffer.asUint8List();
+}
+
+/// Two scanned forms, one of them read.
+Future<(ScanArchive, ScanCollection, List<ScanRecord>)> _scans() async {
+  final dir = await Directory.systemTemp.createTemp('every-page-scans');
+  final archive = ScanArchive(Vault(dir).storage);
+  final forms = await archive.createCollection('Garden forms');
+  final page = _photo();
+  final read = await archive.addScan(forms, original: page, page: page);
+  await archive.storage.writeText(
+    scanReadingPath(forms.id, read.id),
+    jsonEncode({
+      'model': 'test',
+      'kind': 'form',
+      'fields': {
+        'name': 'Ines Example',
+        'out_on': '2026-03-10',
+        'lines': [
+          {'text': 'Seed tray', 'qty': 2},
+        ],
+      },
+      'confidence': {'name': 0.55},
+    }),
+  );
+  await archive.addScan(forms, original: page, page: page);
+  return (archive, forms, await archive.scans(forms.id));
+}
+
+/// Always the same page; there is no live picture.
+class _Camera implements ScanCamera {
+  final _frames = StreamController<GrayFrame>.broadcast();
+
+  @override
+  Stream<GrayFrame> get frames => _frames.stream;
+  @override
+  Future<void> start() async {}
+  @override
+  Widget preview() => const ColoredBox(color: Colors.black54);
+  @override
+  Future<Uint8List> takePicture() async => _photo();
+  @override
+  Future<void> resume() async {}
+  @override
+  Future<bool> setTorch(bool on) async => true;
+  @override
+  Future<List<double>> zoomSteps() async => const [1, 2];
+  @override
+  Future<void> setZoom(double level) async {}
+  @override
+  Future<void> dispose() => _frames.close();
 }
 
 Uint8List _photo() {

@@ -491,34 +491,10 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _editPassageComment(Passage passage) async {
     final saveComment = widget.onCommentPassage;
     if (saveComment == null) return;
-    final controller = TextEditingController(text: passage.comment ?? '');
     final comment = await showDialog<String?>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Comment on passage'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          minLines: 1,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            border: kFieldBorder,
-            helperText: 'Leave empty to remove the comment.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _PassageCommentDialog(comment: passage.comment ?? ''),
     );
-    controller.dispose();
     if (!mounted || comment == null) return;
     final saved = await saveComment(
       passage.id,
@@ -892,6 +868,51 @@ class _PdfPasswordDialogState extends State<_PdfPasswordDialog> {
       FilledButton(
         onPressed: () => Navigator.pop(context, controller.text),
         child: const Text('Open'),
+      ),
+    ],
+  );
+}
+
+/// Pops the text; its field lives until the dialog has faded out.
+class _PassageCommentDialog extends StatefulWidget {
+  const _PassageCommentDialog({required this.comment});
+
+  final String comment;
+
+  @override
+  State<_PassageCommentDialog> createState() => _PassageCommentDialogState();
+}
+
+class _PassageCommentDialogState extends State<_PassageCommentDialog> {
+  late final controller = TextEditingController(text: widget.comment);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Comment on passage'),
+    content: TextField(
+      controller: controller,
+      autofocus: true,
+      minLines: 1,
+      maxLines: 4,
+      decoration: const InputDecoration(
+        border: kFieldBorder,
+        helperText: 'Leave empty to remove the comment.',
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, controller.text),
+        child: const Text('Save'),
       ),
     ],
   );

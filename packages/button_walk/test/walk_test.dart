@@ -511,6 +511,36 @@ class _Door extends _Small {
   };
 }
 
+/// A list of the user's things, with a menu that has nothing to do with them.
+class _ListMenu extends _Small {
+  _ListMenu(super.pressed);
+
+  @override
+  bool listsContent(String kind) => true;
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Center(
+              child: PopupMenuButton<String>(
+                onSelected: pressed.add,
+                itemBuilder: (_) => [
+                  for (var i = 0; i < 9; i++)
+                    PopupMenuItem(
+                      value: 'c${_letters(i)}',
+                      child: Text('c${_letters(i)}'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// A menu's button shows the last choice; a screen reader can't press the tab.
 class _Menu extends _Small {
   _Menu(super.pressed);
@@ -734,6 +764,17 @@ void main() {
   testWidgets('presses a few of many things in a content list', (tester) async {
     final (report, pressed, _) = await walk(tester, app: _Things.new);
     expect(pressed, hasLength(5));
+    expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('presses every choice of a menu over a content list', (
+    tester,
+  ) async {
+    final (report, pressed, _) = await walk(tester, app: _ListMenu.new);
+    expect(
+      pressed,
+      containsAll([for (var i = 0; i < 9; i++) 'c${_letters(i)}']),
+    );
     expect(report['missing'], isEmpty);
   });
 

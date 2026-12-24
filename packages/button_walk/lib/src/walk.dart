@@ -665,6 +665,10 @@ class ButtonWalk {
   /// What a press did, without the tab or title of the page it opened.
   static String _sort(String result) => result.split('|').first;
 
+  /// A menu or dialog over a list has things to choose, not the list's rows.
+  bool _listsContent(WalkPage page) =>
+      !page.kind.contains('|over:') && app.listsContent(page.kind);
+
   List<String> _things(WalkPage page, WalkTarget t, Press how) =>
       _content['${_sort(page.kind)}|${t.shape}|${how.name}'] ??= [];
 
@@ -715,7 +719,7 @@ class ButtonWalk {
           page.done[step] = 'same as elsewhere';
           continue;
         }
-        if (app.listsContent(page.kind)) {
+        if (_listsContent(page)) {
           final things = _things(page, t, how);
           final old = things.length - 3;
           if (old >= 2 &&
@@ -799,7 +803,7 @@ class ButtonWalk {
         page.still[step] = target.rect.center.dy;
       }
       (_results[(target.name, how)] ??= []).add(outcome);
-      if (app.listsContent(page.kind)) {
+      if (_listsContent(page)) {
         _things(page, target, how).add(_sort(outcome));
       }
       if (target.row) {
@@ -863,12 +867,21 @@ class ButtonWalk {
   }
 
   /// Repeats the presses that brought up a button which was seen, not pressed
-  /// and is gone: first on the page as it is, then after a fresh start. False
+  /// and is gone: first on the page as it is, then after a fresh start. One
+  /// that was there from the start is looked for once more from the top. False
   /// when nothing is left to try.
   Future<bool> _bringBack(WalkPage page) async {
     for (final step in page.seen.keys.toList()) {
+      if (page.done.containsKey(step)) continue;
       final presses = page.behind[step.$1];
-      if (page.done.containsKey(step) || presses == null) continue;
+      if (presses == null) {
+        if (page.tried.putIfAbsent(step.$1, () => 0) > 0) continue;
+        page.tried[step.$1] = 1;
+        if (!await _open(page)) return false;
+        await _toTop();
+        if (await _find(step.$1) != null) return true;
+        continue;
+      }
       final times = page.tried.update(
         '$presses',
         (n) => n + 1,

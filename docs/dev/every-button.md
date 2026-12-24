@@ -1,11 +1,13 @@
 # The every-button test
 
-It presses every button, holds every button that can be held and types into every field, from inside the test app on a phone. Nothing reads the screen from outside, so a press costs a fraction of a second.
+It presses every button, holds every button that can be held and types into every field, from inside the test app on a phone, or without one. Nothing reads the screen from outside, so a press costs a fraction of a second.
 
 ```bash
 dart run button_walk build
 dart run button_walk phone <adb-serial> <out-dir> --give seed=<made-up vault> --put-back <normal test app.apk>
 ```
+
+`dart run button_walk test <out-dir>` is the same walk without a phone: about half an hour, the same pages and checks. Not there: PDF pages, sound, the camera, file pickers, the keyboard, and Typst when it was not built; their errors (`MissingPlugin`, `PDFium`, `Unimplemented`) are not the app's. Text is wider than on a phone, so check an overflow there. Use it before the phone run and for daily numbers.
 
 | Want | Add |
 |---|---|
