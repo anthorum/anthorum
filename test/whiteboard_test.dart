@@ -1423,4 +1423,106 @@ Body
     BoardClip.copied = null;
     await tester.pump(const Duration(seconds: 2));
   });
+
+  // Role tests 2026-12-24: what a screen reader and a finger meet.
+  const told = Board(
+    id: 'told',
+    title: 'Told',
+    layout: 'free',
+    cards: [
+      BoardCard(
+        id: '1700000000000001',
+        type: 'text',
+        x: 0,
+        y: 0,
+        w: 120,
+        h: 80,
+      ),
+      BoardCard(
+        id: '1700000000000002',
+        type: 'text',
+        text: 'Near',
+        x: 138,
+        y: 0,
+        w: 120,
+        h: 80,
+      ),
+      BoardCard(
+        id: '1700000000000003',
+        type: 'url',
+        ref: 'https://example.org/a/rather/long/address/of/a/page',
+        x: 0,
+        y: 100,
+        w: 200,
+        h: 56,
+      ),
+    ],
+    edges: [
+      BoardEdge(id: 'e', from: '1700000000000001', to: '1700000000000002'),
+    ],
+  );
+
+  testWidgets('no card id is read out, and a short link is 48 dp to tap', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(board: told, storage: storage, index: null),
+      ),
+    );
+    await tester.pump();
+    // The low link card does not overflow.
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel(RegExp(r'\d{6,}')), findsNothing);
+    expect(find.bySemanticsLabel('text card Untitled'), findsOneWidget);
+    expect(find.bySemanticsLabel('Link from Untitled to Near'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('edge-e'))),
+      const Size(48, 48),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('the text fields of a board have a name', (tester) async {
+    final handle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(1100, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(board: told, storage: storage, index: null),
+      ),
+    );
+    await tester.pump();
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    for (final title in ['Text', 'Link', 'Frame title']) {
+      state.prompt(title);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        tester.getSemantics(find.byType(TextFormField)),
+        isSemantics(isTextField: true, label: title),
+        reason: title,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    await tester.tap(find.byTooltip('Find and share'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Find on board'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      tester.getSemantics(find.byKey(const Key('board-find-field'))),
+      isSemantics(isTextField: true, label: 'Find on board'),
+    );
+    handle.dispose();
+  });
 }

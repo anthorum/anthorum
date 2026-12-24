@@ -18,8 +18,10 @@ import 'package:share_plus/share_plus.dart';
 import 'constants.dart';
 import 'edge_marks.dart';
 import 'snack.dart';
-import 'whiteboard.dart' show cardOutline, cardTint, isPlainText;
+import 'whiteboard.dart' show cardOutline, cardTint, isPlainText, textMargin;
 import 'whiteboard_find.dart';
+import 'whiteboard_pictures.dart';
+import 'whiteboard_shapes.dart';
 
 const _margin = kSpace24;
 const _maxSide = 4096.0;
@@ -164,23 +166,29 @@ void paintBoard(
   for (final card in board.cards) {
     if (card.type == 'point' || card.extra['role'] == 'year') continue;
     final rect = _rect(card.x, card.y, card.w, card.h);
+    final fill = look.fills[card.id]!;
+    // A palette colour is shown as it is, so its text turns black or white.
+    final words = card.extra['swatch'] == true && fill.a > 0
+        ? ink.copyWith(
+            color: fill.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+          )
+        : ink;
+    if (isBoardShape(card)) {
+      _shape(canvas, card, rect, fill, words, colors);
+      continue;
+    }
     final shape = look.shapes[card.id]!;
     final path = shape.getOuterPath(rect, textDirection: TextDirection.ltr);
-    canvas.drawPath(path, Paint()..color = look.fills[card.id]!);
+    canvas.drawPath(path, Paint()..color = fill);
     canvas.save();
     canvas.clipPath(path);
     if (pictures[card.id] case final picture?) {
-      paintImage(
-        canvas: canvas,
-        rect: rect.deflate(kSpace8),
-        image: picture,
-        fit: BoxFit.contain,
-      );
+      paintBoardPicture(canvas, card, picture);
     } else {
       _words(
         canvas,
         card.type == 'text' ? card.text ?? '' : titleOf(card.id),
-        ink,
+        words,
         rect.deflate(isPlainText(card) ? 0 : kSpace12),
       );
     }
@@ -189,6 +197,140 @@ void paintBoard(
   }
   for (final stroke in board.strokes) {
     _stroke(canvas, stroke, colors.onSurface);
+  }
+}
+
+// A shape as `BoardShapeView` draws it: inside the card's margin, with the
+// outline chosen by hand and its text in the middle.
+void _shape(
+  Canvas canvas,
+  BoardCard card,
+  Rect rect,
+  Color fill,
+  TextStyle style,
+  ColorScheme colors,
+) {
+  final box = rect.deflate(kSpace4);
+  final path = boardShapePath(cardShape(card)!, box);
+  canvas.drawPath(path, Paint()..color = fill);
+  final width = card.extra['strokeWidth'];
+  final line = width is num ? width.toDouble() : 1.0;
+  if (line > 0) {
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = _hex(card.extra['stroke']) ?? colors.outline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = line,
+    );
+  }
+  final room = boardShapePadding(card).deflateRect(box);
+  if (room.width <= 0 || room.height <= 0) return;
+  final painter = TextPainter(
+    text: TextSpan(text: card.text ?? '', style: style),
+    textDirection: TextDirection.ltr,
+    maxLines: 6,
+    ellipsis: '…',
+  )..layout(maxWidth: room.width);
+  canvas.save();
+  canvas.clipRect(room);
+  painter.paint(
+    canvas,
+    Offset(
+      room.left + (room.width - painter.width) / 2,
+      room.top + math.max(0, (room.height - painter.height) / 2),
+    ),
+  );
+  canvas.restore();
+  painter.dispose();
+}
+
+/// Where a picture card shows its picture: inside the card's margin and
+/// padding, as on the board.
+Rect boardPictureArea(BoardCard card) {
+  final v = textMargin(card);
+  return Rect.fromLTRB(
+    card.x + kSpace4 + 10,
+    card.y + kSpace4 + v,
+    card.x + card.w - kSpace4 - 10,
+    card.y + card.h - kSpace4 - v,
+  );
+}
+
+/// The whole picture of [card] in board units: its area, or more when the
+/// card shows only a part (the crop).
+Rect _pictureBox(BoardCard card) {
+  final area = boardPictureArea(card);
+  final crop = pictureCrop(card);
+  if (crop == null) return area;
+  final w = area.width / crop.width, h = area.height / crop.height;
+  return Rect.fromLTWH(
+    area.left - crop.left * w,
+    area.top - crop.top * h,
+    w,
+    h,
+  );
+}
+
+/// Draws [picture] on [card] as the board shows it: filling its area,
+/// cropped, grey and flipped as the card says.
+void paintBoardPicture(Canvas canvas, BoardCard card, ui.Image picture) {
+  final area = boardPictureArea(card);
+  if (area.width <= 0 || area.height <= 0) return;
+  canvas.save();
+  canvas.clipRect(area);
+  if (pictureFlip(card)) {
+    canvas
+      ..translate(area.left + area.right, 0)
+      ..scale(-1, 1);
+  }
+  paintImage(
+    canvas: canvas,
+    rect: _pictureBox(card),
+    image: picture,
+    fit: BoxFit.cover,
+    colorFilter: pictureGrey(card) ? pictureGreyFilter : null,
+    filterQuality: FilterQuality.medium,
+  );
+  canvas.restore();
+}
+
+/// The picture in [bytes] for [card], decoded no bigger than it is drawn at
+/// [scale] pixels a board unit and never above [maxSide] pixels, so a board
+/// of big photographs does not fill the memory. Null when it cannot be read.
+Future<ui.Image?> decodeBoardPicture(
+  Uint8List bytes,
+  BoardCard card,
+  double scale, {
+  double maxSide = _maxSide,
+}) async {
+  ui.ImmutableBuffer? buffer;
+  ui.ImageDescriptor? descriptor;
+  ui.Codec? codec;
+  try {
+    buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    descriptor = await ui.ImageDescriptor.encoded(buffer);
+    final box = _pictureBox(card);
+    final w = descriptor.width, h = descriptor.height;
+    if (w <= 0 || h <= 0 || box.isEmpty) return null;
+    // Cover: the picture fills its box, so the larger of the two ratios.
+    final fit = [
+      math.max(box.width * scale / w, box.height * scale / h),
+      maxSide / math.max(w, h),
+      1.0,
+    ].reduce(math.min);
+    codec = await descriptor.instantiateCodec(
+      targetWidth: math.max(1, (w * fit).ceil()),
+      targetHeight: math.max(1, (h * fit).ceil()),
+    );
+    return (await codec.getNextFrame()).image;
+  } catch (_) {
+    // A missing or unreadable picture shows its name.
+    return null;
+  } finally {
+    codec?.dispose();
+    descriptor?.dispose();
+    buffer?.dispose();
   }
 }
 
@@ -244,18 +386,18 @@ Future<Uint8List?> boardPngBytes(
   if (content == null) return null;
   final bounds = content.inflate(_margin);
   final scale = boardPictureScale(bounds);
+  // One after another, each no bigger than it is drawn: the pictures kept
+  // until the board is drawn together take about the memory of the result.
   final pictures = <String, ui.Image>{};
   for (final card in board.cards) {
-    final ref = card.ref;
-    if (card.type != 'image' || ref == null || readPicture == null) continue;
+    if (!isPicture(card) || readPicture == null) continue;
     try {
-      final bytes = await readPicture(ref);
+      final bytes = await readPicture(card.ref!);
       if (bytes == null) continue;
-      final codec = await ui.instantiateImageCodec(bytes);
-      pictures[card.id] = (await codec.getNextFrame()).image;
-      codec.dispose();
+      final image = await decodeBoardPicture(bytes, card, scale);
+      if (image != null) pictures[card.id] = image;
     } catch (_) {
-      // A missing or unreadable picture shows its title.
+      // A missing or unreadable picture shows its name.
     }
   }
   final recorder = ui.PictureRecorder();
@@ -265,17 +407,20 @@ Future<Uint8List?> boardPngBytes(
     ..translate(-bounds.left, -bounds.top);
   paintBoard(canvas, board, look, titleOf: titleOf, pictures: pictures);
   final picture = recorder.endRecording();
-  final image = await picture.toImage(
-    (bounds.width * scale).ceil(),
-    (bounds.height * scale).ceil(),
-  );
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  picture.dispose();
-  image.dispose();
-  for (final p in pictures.values) {
-    p.dispose();
+  try {
+    final image = await picture.toImage(
+      (bounds.width * scale).ceil(),
+      (bounds.height * scale).ceil(),
+    );
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data!.buffer.asUint8List();
+  } finally {
+    picture.dispose();
+    for (final p in pictures.values) {
+      p.dispose();
+    }
   }
-  return data!.buffer.asUint8List();
 }
 
 /// Saves the picture on a computer, shares it on a phone.
@@ -348,8 +493,74 @@ class BoardPreview extends StatefulWidget {
   State<BoardPreview> createState() => _BoardPreviewState();
 }
 
+/// The most pictures a board's preview in a note decodes, and the most
+/// pixels on the longer side of each: the preview stays quick on a board of
+/// hundreds of photographs. The other pictures show as plain cards.
+const kPreviewPictures = 12;
+const kPreviewPictureSide = 256.0;
+
 class _BoardPreviewState extends State<BoardPreview> {
   Board? board;
+  Map<String, ui.Image> pictures = const {};
+  int _reading = 0;
+
+  @override
+  void dispose() {
+    _reading++;
+    _drop(pictures);
+    super.dispose();
+  }
+
+  void _drop(Map<String, ui.Image> images) {
+    for (final image in images.values) {
+      image.dispose();
+    }
+  }
+
+  // The biggest pictures of the board, one after another, at preview size.
+  Future<void> _readPictures(Board shown, int reading) async {
+    final bounds = boardBounds(shown)?.inflate(_margin);
+    if (bounds == null) return;
+    final scale =
+        math.min(
+          1.0,
+          math.min(
+            kBoardColumnWidth / bounds.width,
+            kBoardColumnWidth / 2 / bounds.height,
+          ),
+        ) *
+        MediaQuery.devicePixelRatioOf(context);
+    final cards = [
+      for (final c in shown.cards)
+        if (isPicture(c)) c,
+    ]..sort((a, b) => (b.w * b.h).compareTo(a.w * a.h));
+    final next = <String, ui.Image>{};
+    for (final card in cards.take(kPreviewPictures)) {
+      ui.Image? image;
+      try {
+        final bytes = await widget.load(card.ref!);
+        if (bytes != null) {
+          image = await decodeBoardPicture(
+            bytes,
+            card,
+            scale,
+            maxSide: kPreviewPictureSide,
+          );
+        }
+      } catch (_) {
+        // An unreadable picture shows as a plain card.
+      }
+      if (!mounted || reading != _reading) {
+        image?.dispose();
+        _drop(next);
+        return;
+      }
+      if (image != null) next[card.id] = image;
+    }
+    final old = pictures;
+    setState(() => pictures = next);
+    _drop(old);
+  }
 
   // Also runs when the route is shown again, after the board was edited.
   @override
@@ -372,7 +583,10 @@ class _BoardPreviewState extends State<BoardPreview> {
     } catch (_) {
       // An unreadable board leaves the plain link.
     }
-    if (mounted) setState(() => board = next);
+    if (!mounted) return;
+    final reading = ++_reading;
+    setState(() => board = next);
+    if (next != null) await _readPictures(next, reading);
   }
 
   @override
@@ -399,6 +613,7 @@ class _BoardPreviewState extends State<BoardPreview> {
                     painter: _PreviewPainter(
                       shown,
                       BoardLook.of(context, shown),
+                      pictures,
                     ),
                   ),
                 ),
@@ -420,10 +635,11 @@ class _BoardPreviewState extends State<BoardPreview> {
 }
 
 class _PreviewPainter extends CustomPainter {
-  _PreviewPainter(this.board, this.look);
+  _PreviewPainter(this.board, this.look, this.pictures);
 
   final Board board;
   final BoardLook look;
+  final Map<String, ui.Image> pictures;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -442,10 +658,12 @@ class _PreviewPainter extends CustomPainter {
       canvas,
       board,
       look,
+      // Never a card's id or the path of its file.
       titleOf: (id) {
         final card = board.cards.firstWhere((c) => c.id == id);
-        return card.text ?? card.ref ?? id;
+        return card.text ?? (isPicture(card) ? pictureName(card) : '');
       },
+      pictures: pictures,
     );
   }
 

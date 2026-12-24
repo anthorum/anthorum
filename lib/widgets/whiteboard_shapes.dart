@@ -79,7 +79,8 @@ EdgeInsets boardShapePadding(BoardCard card) => cardShape(card) == 'triangle'
     ? EdgeInsets.fromLTRB(card.w * 0.25, card.h * 0.4, card.w * 0.25, kSpace4)
     : EdgeInsets.symmetric(horizontal: card.w * 0.15, vertical: card.h * 0.15);
 
-Path _outline(String shape, Rect r) => switch (shape) {
+/// The outline of [shape] in [r], as the board and its picture draw it.
+Path boardShapePath(String shape, Rect r) => switch (shape) {
   'ellipse' => Path()..addOval(r),
   'triangle' =>
     Path()..addPolygon([r.topCenter, r.bottomRight, r.bottomLeft], true),
@@ -106,7 +107,7 @@ class _ShapePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = _outline(shape, Offset.zero & size);
+    final path = boardShapePath(shape, Offset.zero & size);
     if (box case final box?) {
       canvas.drawRect(
         Offset.zero & size,

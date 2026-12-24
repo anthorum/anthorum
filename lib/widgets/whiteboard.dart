@@ -239,10 +239,13 @@ class _BoardsTabState extends State<BoardsTab> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Rename board'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(border: kFieldBorder),
+        content: Semantics(
+          label: 'Board name',
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(border: kFieldBorder),
+          ),
         ),
         actions: [
           TextButton(
@@ -1077,7 +1080,7 @@ class _WhiteboardState extends State<Whiteboard>
   void moveSelected(Offset delta) =>
       change(moveBoardItems(board, board, selection, delta));
 
-  BoardClip _clip() => BoardClip.of(board, selection.every, titleOf: cardTitle);
+  BoardClip _clip() => BoardClip.of(board, selection.every, titleOf: _cardWords);
 
   void _addClip(BoardClip clip, Offset by) {
     final (next, ids) = clip.addTo(board, by, newId());
@@ -1386,7 +1389,7 @@ class _WhiteboardState extends State<Whiteboard>
           exportBoardPicture(
             context,
             shownBoard,
-            titleOf: cardTitle,
+            titleOf: _cardWords,
             readPicture: imageContent,
           ),
         );
@@ -1611,12 +1614,16 @@ class _WhiteboardState extends State<Whiteboard>
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: TextFormField(
-          initialValue: initial,
-          onChanged: (text) => value = text,
-          autofocus: true,
-          maxLines: title == 'Text' ? 5 : 1,
-          decoration: const InputDecoration(border: kFieldBorder),
+        // The dialog's title names the field for a screen reader too.
+        content: Semantics(
+          label: title,
+          child: TextFormField(
+            initialValue: initial,
+            onChanged: (text) => value = text,
+            autofocus: true,
+            maxLines: title == 'Text' ? 5 : 1,
+            decoration: const InputDecoration(border: kFieldBorder),
+          ),
         ),
         actions: [
           TextButton(
@@ -1822,7 +1829,9 @@ class _WhiteboardState extends State<Whiteboard>
     final start = points[at];
     final end = points[at + 1];
     final delta = end - start;
-    final extent = delta.distance + 24;
+    // A short link is still 48 dp to tap, and every link 48 dp across.
+    final length = math.max(delta.distance, kMinTapTarget);
+    final extent = length + kMinTapTarget;
     final label = edgeLabel(edge);
     return Positioned(
       left: (start.dx + end.dx) / 2 + origin - extent / 2,
@@ -1844,7 +1853,7 @@ class _WhiteboardState extends State<Whiteboard>
               key: ValueKey('edge-${edge.id}'),
               behavior: HitTestBehavior.translucent,
               onTap: () => setState(() => selection.link(edge.id)),
-              child: SizedBox(width: delta.distance, height: 24),
+              child: SizedBox(width: length, height: kMinTapTarget),
             ),
           ),
         ),
@@ -1873,12 +1882,22 @@ class _WhiteboardState extends State<Whiteboard>
   bool isCorner(String id) =>
       board.cards.where((c) => c.id == id).firstOrNull?.type == 'point';
 
-  String cardTitle(String id) {
+  /// What a card is called. Never its id (a number) nor the path a picture
+  /// is stored under: a picture has its file name, and a card with no words
+  /// is [unnamed].
+  String cardTitle(String id, {String unnamed = 'Untitled'}) {
     final card = board.cards.where((c) => c.id == id).firstOrNull;
-    if (card == null) return id;
+    if (card == null) return unnamed;
     final note = widget.index?.notes.where((n) => n.id == card.ref).firstOrNull;
-    return note?.title ?? card.text ?? card.ref ?? id;
+    final title =
+        note?.title ??
+        card.text ??
+        (card.type == 'asset' ? pictureName(card) : card.ref) ??
+        '';
+    return title.trim().isEmpty ? unnamed : title;
   }
+
+  String _cardWords(String id) => cardTitle(id, unnamed: '');
 
   void applyEdge(BoardEdge edge) {
     change(
@@ -2216,8 +2235,15 @@ class _WhiteboardState extends State<Whiteboard>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(Uri.parse(ref).host, maxLines: 1),
-          Text(ref, maxLines: 3, overflow: TextOverflow.ellipsis),
+          Text(
+            Uri.parse(ref).host,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          // On a low card the address gives way instead of overflowing.
+          Flexible(
+            child: Text(ref, maxLines: 3, overflow: TextOverflow.ellipsis),
+          ),
         ],
       );
     }
@@ -2630,7 +2656,7 @@ class _WhiteboardState extends State<Whiteboard>
             Positioned.fill(
               child: BoardFindBar(
                 board: shownBoard,
-                titleOf: cardTitle,
+                titleOf: _cardWords,
                 onShow: showFound,
                 onClose: () {
                   setState(() => finding = false);
@@ -2938,7 +2964,9 @@ class _WhiteboardState extends State<Whiteboard>
                     width: card.w.toDouble(),
                     height: card.h.toDouble(),
                     child: Semantics(
-                      label: '${card.type} card ${cardTitle(card.id)}',
+                      label: isPicture(card)
+                          ? 'Picture ${cardTitle(card.id, unnamed: '')}'.trim()
+                          : '${card.type} card ${cardTitle(card.id)}',
                       selected: selection.contains(card.id),
                       child: GestureDetector(
                         key: ValueKey('board-card-${card.id}'),

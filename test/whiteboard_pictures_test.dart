@@ -399,6 +399,54 @@ void main() {
     expect(whole.cards[1].h, three.cards[1].h);
   });
 
+  test('a picture is called by its file name, never by its stored path', () {
+    BoardCard card(String ref, [String? name]) => BoardCard(
+      id: '1700000000000009',
+      type: 'asset',
+      ref: ref,
+      extra: {'name': ?name},
+    );
+    expect(
+      pictureName(card('assets/boards/mood/0a1b2c3d.png', 'Cedar.png')),
+      'Cedar.png',
+    );
+    expect(pictureName(card('assets/boards/mood/0a1b2c3d.png')), '');
+    expect(
+      pictureName(card('assets/boards/mood/cedar-0a1b2c3d.png')),
+      'cedar.png',
+    );
+    expect(pictureName(card('assets/photos/harbour.jpg')), 'harbour.jpg');
+  });
+
+  testWidgets('a picture card is read as its file name', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(
+      tester,
+      Board(
+        id: 'mood',
+        title: 'Mood board',
+        layout: 'free',
+        cards: [
+          three.cards.first,
+          const BoardCard(
+            id: '1700000000000007',
+            type: 'asset',
+            ref: 'assets/boards/mood/0a1b2c3d.png',
+            x: 300,
+            y: 0,
+            w: 240,
+            h: 120,
+          ),
+        ],
+      ),
+    );
+    expect(find.bySemanticsLabel('Picture cedar.png'), findsOneWidget);
+    expect(find.bySemanticsLabel('Picture'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('assets/|1700000000')), findsNothing);
+    handle.dispose();
+    await close(tester);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('w64_whiteboard_crop ${brightness.name} frame', (tester) async {
       final state = await open(
