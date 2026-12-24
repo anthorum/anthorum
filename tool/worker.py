@@ -23,12 +23,16 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
 import time
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import answers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path.home() / ".cache/anthorum-worker"
@@ -40,6 +44,17 @@ READ = ["Read", "Grep", "Glob", "Bash(git log:*)", "Bash(git show:*)", "Bash(git
         "Bash(tool/explore.sh:*)", "Bash(python3 tool/roadmap.py show:*)", "Bash(python3 tool/brief.py:*)"]
 WRITE = [*READ, "Edit", "Write", "Bash(dart format:*)", "Bash(dart analyze:*)", "Bash(flutter analyze:*)",
          "Bash(flutter test:*)", "Bash(uv run:*)"]
+
+# Anthorum's reading tools. A worker that changes files gets only the decisions: its work ends in a
+# public repository, so it does not see the notes.
+VAULT_READ = ["recall", "explore", "search", "get_note", "list_tasks", "backlinks", "repo_map"]
+VAULT_WRITE = ["recall"]
+
+
+def vault_server():
+    """Command and arguments of the vault's MCP server, or None where there is no vault or no tool."""
+    folder, tool = answers.memory(), shutil.which("anthorum")
+    return (tool, ["mcp", str(folder)]) if tool and folder and (folder / ".anthorum").is_dir() else None
 
 
 def brief(task, files, write, check, tools=True):
@@ -53,6 +68,10 @@ def brief(task, files, write, check, tools=True):
         parts.append(f"What the plan and the memory say:\n{known}")
     if files:
         parts.append("Start with these files:\n" + "\n".join(files))
+    if vault_server():
+        parts.append("The anthorum tools read the owner's notes, tasks and decisions. Use them when the answer is not "
+                     "in the code. Notes are private: tell only what the task asks for, and put nothing from them "
+                     "into a file.")
     if write:
         parts.append("Change only what the task needs. Follow AGENTS.md. Do not commit, push, install or start "
                      "anything, and do not touch a device or the installed app.")
@@ -71,13 +90,17 @@ def clean_env():
 
 
 def ask_claude(text, cwd, write, args, log):
+    server, mcp, tools = vault_server(), [], []
+    if server:
+        mcp = ["--mcp-config", json.dumps({"mcpServers": {"anthorum": {"command": server[0], "args": server[1]}}})]
+        tools = [f"mcp__anthorum__{t}" for t in (VAULT_WRITE if write else VAULT_READ)]
     env = {**clean_env(), "CLAUDE_CONFIG_DIR": str(Path.home() / ".claude-personal")}
     run = subprocess.run(
-        ["claude", "-p", "--model", args.model or "sonnet", "--output-format", "json", "--strict-mcp-config",
+        ["claude", "-p", "--model", args.model or "sonnet", "--output-format", "json", "--strict-mcp-config", *mcp,
          "--setting-sources", "project", "--settings", '{"disableAllHooks": true}', "--no-session-persistence",
          "--tools", "Read,Grep,Glob,Bash,Edit,Write" if write else "Read,Grep,Glob,Bash",
          "--permission-mode", "acceptEdits" if write else "dontAsk", "--allowedTools",
-         *(WRITE if write else READ), *([f"Bash({args.check})"] if args.check else [])],
+         *(WRITE if write else READ), *tools, *([f"Bash({args.check})"] if args.check else [])],
         input=text, cwd=cwd, env=env, capture_output=True, text=True, timeout=args.minutes * 60)
     log.write_text(run.stdout + run.stderr, encoding="utf-8")
     try:
@@ -91,10 +114,15 @@ def ask_claude(text, cwd, write, args, log):
 
 
 def ask_codex(text, cwd, write, args, log):
+    server, mcp = vault_server(), []
+    if server:  # nobody is there to approve a call, so exactly the listed tools are approved
+        mine = {"command": server[0], "args": server[1], "enabled_tools": VAULT_WRITE if write else VAULT_READ,
+                "default_tools_approval_mode": "approve"}
+        mcp = [x for k, v in mine.items() for x in ("-c", f"mcp_servers.anthorum.{k}={json.dumps(v)}")]
     last = log.with_suffix(".last.txt")
     run = subprocess.run(
         ["codex", "exec", "--json", "--ephemeral", "-m", args.model or "gpt-6.1-terra",
-         "--sandbox", "workspace-write" if write else "read-only", "-C", str(cwd),
+         "--sandbox", "workspace-write" if write else "read-only", "-C", str(cwd), *mcp,
          "-o", str(last), "-"],
         input=text, env=clean_env(), capture_output=True, text=True, timeout=args.minutes * 60)
     log.write_text(run.stdout + run.stderr, encoding="utf-8")
@@ -184,6 +212,13 @@ def checked(command, cwd):
     return run.returncode == 0, (run.stdout + run.stderr).strip()
 
 
+def log_run(at, worker, ok, tokens, write, seconds):
+    """One line per run: what FAST.15 measures."""
+    with (HOME / "runs.jsonl").open("a", encoding="utf-8") as runs:
+        runs.write(json.dumps({"at": at, "worker": worker, "ok": ok, "tokens": tokens, "write": write,
+                               "seconds": seconds}) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("task", help="a task id of the board, or the task in words")
@@ -194,6 +229,7 @@ def main():
     ap.add_argument("--check", help="command that must pass before the push")
     ap.add_argument("--title", help="first line of the commit; default: the start of the task")
     ap.add_argument("--model", help="with --to; default: sonnet, gpt-6.1-terra, gemma4:12b")
+    ap.add_argument("--fresh", action="store_true", help="ask again, also when the vault has the answer")
     ap.add_argument("--minutes", type=int, default=20)
     args = ap.parse_args()
     if args.branch in ("main", "master") or (args.branch and args.to == "local"):
@@ -203,8 +239,15 @@ def main():
     if args.branch and not args.check:
         ap.error("--branch needs --check: work without a check comes back unread")
 
+    question = not args.branch and args.to != "local"
+    if question and args.to == "auto" and not args.fresh and (known := answers.same(args.task, ROOT)):
+        HOME.mkdir(parents=True, exist_ok=True)
+        log_run(time.strftime("%Y%m%d-%H%M%S"), "vault", True, 0, False, 0)
+        print(f"vault: known already, 0 tokens. --fresh asks again.\n{answers.show(known)}"[:REPLY])
+        return 0
+
     folder = HOME / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     base = git(ROOT, "rev-parse", "HEAD") if args.no_push else None
     cwd = tree(args.branch, base) if args.branch else ROOT
     text = brief(args.task, args.files, bool(args.branch), args.check, args.to != "local")
@@ -241,9 +284,9 @@ def main():
             git(ROOT, "worktree", "remove", str(cwd))
     elif args.branch:
         lines.append(f"Nothing pushed. The work tree is {cwd}")
-    with (HOME / "runs.jsonl").open("a", encoding="utf-8") as runs:  # what FAST.15 measures
-        runs.write(json.dumps({"at": folder.name, "worker": name, "ok": ok, "tokens": tokens,
-                               "write": bool(args.branch), "seconds": round(time.time() - start)}) + "\n")
+    log_run(folder.name, name, ok, tokens, bool(args.branch), round(time.time() - start))
+    if ok and question and answers.save(args.task, answer, name, ROOT):
+        lines.append("Kept in the vault for the next time.")
     print(f"{name or 'nobody'}: {'done' if ok else 'FAILED'} in {time.time() - start:.0f} s, {tokens} tokens of its "
           f"own. Log: {folder}")
     print("\n".join(lines + [answer.strip()])[:REPLY])

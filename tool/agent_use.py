@@ -49,22 +49,22 @@ def messages(lines):
             continue
 
 
-def calls(message):
-    """The tool calls of a message, as one searchable text each."""
+def tools(message):
+    """The tools each call of a message used: a shell line can use several, one per command in it."""
     for part in message["content"]:
         if isinstance(part, dict) and part.get("type") == "tool_use":
             given = part.get("input") or {}
-            yield f"{part['name']} {given.get('command') or json.dumps(given)}"
+            pieces = [f"{part['name']} {json.dumps(given)}"] if part["name"] != "Bash" else \
+                re.split(r"&&|\|\||;|\n", str(given.get("command")))
+            yield {next((n for n, pattern in TOOLS if re.search(pattern, piece)), "other") for piece in pieces}
 
 
 def measure(lines):
     """One session: calls per tool, steps, the longest conversation, tokens read and written."""
     used, steps = Counter(), {}
     for m in messages(lines):
-        for call in calls(m):
-            used.update({name for name, pattern in TOOLS if re.search(pattern, call)}
-                        if call.startswith("Bash ") else
-                        [next((n for n, p in TOOLS if re.search(p, call)), "other")])
+        for names in tools(m):
+            used.update(names)
         steps[m.get("id")] = m.get("usage") or steps.get(m.get("id")) or {}
     size = [sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
             for u in steps.values()]
