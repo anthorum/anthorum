@@ -896,6 +896,9 @@ class ButtonWalk {
     for (final step in page.seen.keys.toList()) {
       if (page.done.containsKey(step)) continue;
       final presses = page.behind[step.$1];
+      // Looking through a long list for each of many buttons writes nothing
+      // for a minute, which would be taken for a hanging app.
+      log(jsonEncode({'event': 'again', 'page': page.name, 'key': step.$1}));
       if (presses == null) {
         if (page.tried.putIfAbsent(step.$1, () => 0) > 0) continue;
         page.tried[step.$1] = 1;
