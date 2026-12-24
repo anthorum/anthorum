@@ -5,6 +5,8 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.49.1+235
+
 ### Added
 
 - Family tree: a person page can list every name the person has had (`names`: at birth, after a marriage or an adoption, or the same name spelled another way) and their `sex`. The Surname filter finds people by those names too, and puts Cyrillic and all common Latin spellings of one surname together.
@@ -18,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 - Command line: `anthorum rename-helper <vault> --backup <folder>` changes the notes of a vault to the new name and keeps the old ones in the backup folder. Without `--backup` it only counts. `--to tylog` turns it back. Edits made on another device meanwhile are merged by sync.
 - Files that Anthorum makes have its name too: `.anthorumpack`, `.anthorumshare`, `.anthorumsync` and `.anthorumreview`. The old `.tylog…` files still open. Someone with an older version needs this one to open a new changes file from a group space.
 - The app's home on GitHub is now `anthorum/anthorum`. Updates, Browse extensions and the links on the website use the new address; versions before this one still find updates through the old one.
+
 ### Fixed
 
 - Settings > Extensions > Browse: "Open" on the tutorial goes to the tutorial. Before, Settings stayed on top of it, so it looked as if nothing had happened.
