@@ -222,6 +222,16 @@ anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--a
 
 Maps the source files of a folder and prints an overview; `--out` saves the map.
 
+### dead-code
+
+```text
+anthorum dead-code <dir> [--under PATH] [--entry PATH]... [--json] [--limit N]
+```
+
+Lists declarations and files of a checkout that nothing uses, or only tests use; reads only.
+
+Matching is by name: an entry marked unsure has a reason it may still be needed.
+
 ### session-log
 
 ```text

@@ -75,6 +75,7 @@ Future<int> runTylog(List<String> arguments) async {
     'preview' => _preview(args),
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
+    'dead-code' => _deadCode(args),
     'facts' => _facts(args),
     'graph' => _graph(args),
     'explore' => _explore(args),
@@ -286,6 +287,54 @@ Future<int> _repoMap(List<String> args) async {
   }
   stdout.writeln(repoMapFreshness(map));
   stdout.write(repoMapSummary(map, area: area, budget: budget));
+  return 0;
+}
+
+/// `anthorum dead-code <dir>`: [findDeadCode] over a checkout; reads only.
+Future<int> _deadCode(List<String> args) async {
+  const usage =
+      'Expected dead-code <dir> [--under <path>] [--entry <path>]... [--json] [--limit <n>]';
+  String? dir, under;
+  final entries = <String>[];
+  var json = false;
+  int? limit;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json') {
+      json = true;
+    } else if (arg.startsWith('--')) {
+      if (i + 1 >= args.length) throw _UsageException(usage);
+      final value = args[++i];
+      switch (arg) {
+        case '--under':
+          under = value;
+        case '--entry':
+          entries.add(value);
+        case '--limit' when (int.tryParse(value) ?? 0) > 0:
+          limit = int.parse(value);
+        default:
+          throw _UsageException(usage);
+      }
+    } else if (dir == null) {
+      dir = arg;
+    } else {
+      throw _UsageException(usage);
+    }
+  }
+  if (dir == null) throw _UsageException(usage);
+  final root = Directory(dir);
+  if (!await root.exists()) {
+    throw _UsageException('No such folder: ${root.path}');
+  }
+  final (files, tooBig) = await readRepoDirectory(root);
+  final map = buildRepoMap(files, repo: dir, skipped: tooBig);
+  var report = findDeadCode(files, map, entries: entries);
+  if (under != null) report = report.under(under);
+  stdout.writeln(
+    json
+        ? jsonEncode(report.toJson(limit: limit))
+        : report.toText(lines: limit ?? 60),
+  );
   return 0;
 }
 
