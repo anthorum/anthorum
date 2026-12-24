@@ -73,7 +73,7 @@ def brief(task, files, write, check, tools=True):
                      "in the code. Notes are private: tell only what the task asks for, and put nothing from them "
                      "into a file.")
     if write:
-        parts.append("Change only what the task needs. Follow AGENTS.md. Do not commit, push, install or start "
+        parts.append("Change only what the task needs. Follow AGENTS.md. Do not commit, push, log your work, install or start "
                      "anything, and do not touch a device or the installed app.")
         if check:
             parts.append(f"Done means this passes: {check}")
