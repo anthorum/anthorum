@@ -84,8 +84,10 @@ String exportIcsCalendar(
     out.add('END:VEVENT');
   }
 
+  // `ext/` holds what other sources own, such as a mounted repository.
   bool hidden(String path) =>
-      index.notesByPath[path]?.tags.contains('private') ?? false;
+      path.startsWith('ext/') ||
+      (index.notesByPath[path]?.tags.contains('private') ?? false);
 
   for (final note in index.notes) {
     final properties = note.properties;

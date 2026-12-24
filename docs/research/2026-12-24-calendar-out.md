@@ -21,6 +21,8 @@ Both services fetch a link from their own servers, so an address on a home netwo
 
 Not checked: whether Google and Outlook read a file from a Nextcloud public link on a real server.
 
+The owner chose the link on Nextcloud (2026-12-24), with the file kept as the way that puts nothing online.
+
 ## Others
 
 | Tool | Took | Left |
@@ -33,3 +35,5 @@ No code was copied.
 ## Built
 
 `packages/anthorum_core/lib/src/calendar_export.dart` writes the file; Settings > Calendars saves or shares it. It holds titles, dates and places only. Left out: finished and undated tasks, pages and tasks tagged `private`, consultations (they name a student), events that came from another calendar, and what is more than 30 days old. A repeating task with a time goes out as its next date only, because its times are written in UTC and would move by an hour when the clocks change.
+
+`lib/calendar_link.dart` makes the link: one file with a random name in the folder "Anthorum calendar" (outside the vault), and a read-only public link through the [OCS Share API](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/OCS/ocs-share-api.html). The device that made the link keeps it up to date, 30 seconds after a change and only when the calendar differs. The link is stored on that device, not in the synced settings. Switching it off ends the link first and then deletes the file; if the server does not answer, the switch stays on and says so.

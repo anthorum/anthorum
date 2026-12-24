@@ -576,6 +576,7 @@ extension _WorkspaceIndex on WorkspaceController {
             .map((e) => e.date),
       },
     );
+    _queueCalendarLink();
   }
 
   /// Takes deleted pages and their tasks out of [from]; true when it had any.
