@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
 
 /// Below this width the bar keeps one menu for each kind of action, so it
@@ -205,7 +206,11 @@ List<BoardSelectionAction> boardArrangeActions(
       'Same height',
       () => board.sameSizeCards(cards, width: false),
     ),
-    entry('same-size', 'Same width and height', () => board.sameSizeCards(cards)),
+    entry(
+      'same-size',
+      'Same width and height',
+      () => board.sameSizeCards(cards),
+    ),
   ];
   final tidy = entry(
     'tidy',
@@ -250,6 +255,7 @@ List<BoardSelectionAction> boardArrangeActions(
       ),
   ]);
   final many = cards.length > 1;
+  final by = boardArrangeByActions(host);
   if (!wide) {
     return [
       if (many)
@@ -258,6 +264,7 @@ List<BoardSelectionAction> boardArrangeActions(
           ...distribute,
           ...size,
           tidy,
+          ...by,
         ]),
       menu('layers', 'Group, order and lock', Icons.layers_outlined, [
         ...group,
@@ -270,7 +277,10 @@ List<BoardSelectionAction> boardArrangeActions(
   return [
     if (many) ...[
       menu('align', 'Align', Icons.align_horizontal_left, align),
-      menu('distribute', 'Distribute', Icons.horizontal_distribute, distribute),
+      menu('distribute', 'Distribute', Icons.horizontal_distribute, [
+        ...distribute,
+        ...by,
+      ]),
       menu('size', 'Same size', Icons.aspect_ratio, size),
       tidy,
     ],
@@ -308,6 +318,7 @@ class BoardSelectionBar extends StatelessWidget {
                   _button(more),
                   if (wide) ...edit.map(_button),
                   ...boardArrangeActions(host, wide: wide).map(_button),
+                  ...boardPictureActions(host, context).map(_button),
                   if (!wide)
                     _button(
                       BoardSelectionAction(

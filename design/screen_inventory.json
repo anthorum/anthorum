@@ -128,6 +128,9 @@
     "PairConfirmSheet": [
       "pair_confirm_sheet"
     ],
+    "PictureCropSheet": [
+      "w64_whiteboard_crop"
+    ],
     "PickLinkTargetSheet": [
       "pick_link_target_sheet"
     ],

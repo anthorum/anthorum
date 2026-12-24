@@ -41,6 +41,7 @@ import 'loading.dart';
 import 'whiteboard_frames.dart';
 import 'whiteboard_history.dart';
 import 'whiteboard_ink.dart';
+import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
 
@@ -1486,6 +1487,20 @@ class _WhiteboardState extends State<Whiteboard>
     );
   }
 
+  /// Adds the chosen pictures as cards that don't overlap, and selects them.
+  Future<void> addPictures(List<PictureFile> files) async {
+    final stored = await storePictures(widget.storage, board.id, files);
+    if (!mounted || stored.isEmpty) return;
+    final (next, ids) = addPictureCards(
+      board,
+      stored,
+      centre,
+      DateTime.now().microsecondsSinceEpoch,
+    );
+    change(next);
+    setState(() => selection.all(ids));
+  }
+
   Future<String?> prompt(String title, {String initial = ''}) async {
     var value = initial;
     final result = await showDialog<String>(
@@ -1552,20 +1567,10 @@ class _WhiteboardState extends State<Whiteboard>
         }
       } else if (type == 'Image from file') {
         final result = await FilePicker.pickFiles(type: FileType.image);
-        if (result.isEmpty) return;
-        final file = result.single;
-        final bytes = await file.readAsBytes();
-        final ext = file.extension?.toLowerCase();
-        if (ext == null || !RegExp(r'^[a-z0-9]+$').hasMatch(ext)) {
-          return;
-        }
-        final path = await storeBoardAsset(
-          widget.storage,
-          board.id,
-          bytes,
-          ext,
-        );
-        if (mounted) addCard('asset', ref: path);
+        await addPictures([
+          for (final file in result)
+            (name: file.name, bytes: await file.readAsBytes()),
+        ]);
       }
     } catch (e) {
       if (mounted) {
@@ -2086,7 +2091,9 @@ class _WhiteboardState extends State<Whiteboard>
       return FutureBuilder<Uint8List?>(
         future: imageContent(ref),
         builder: (_, snapshot) => snapshot.hasData
-            ? Image.memory(
+            ? pictureLook(
+                card,
+                Image.memory(
                 snapshot.data!,
                 fit: BoxFit.cover,
                 cacheWidth: math.max(
@@ -2100,6 +2107,7 @@ class _WhiteboardState extends State<Whiteboard>
                       .round(),
                 ),
                 errorBuilder: (_, _, _) => const Text('missing'),
+                ),
               )
             : snapshot.connectionState == ConnectionState.done
             ? const Text('missing')
