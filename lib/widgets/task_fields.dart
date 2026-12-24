@@ -156,11 +156,15 @@ class TaskFieldPopup extends StatefulWidget {
     this.anchor,
     this.bounds,
     this.onPicked,
+    this.onCalendar,
   });
   final String field;
   final Rect? anchor;
   final Rect? bounds;
   final ValueChanged<String>? onPicked;
+
+  /// Takes a popup that lies above every page away before the calendar opens.
+  final VoidCallback? onCalendar;
   @override
   State<TaskFieldPopup> createState() => _TaskFieldPopupState();
 }
@@ -207,13 +211,16 @@ class _TaskFieldPopupState extends State<TaskFieldPopup> {
       onDate: _pick,
       onClear: () => _complete('none'),
       onCalendar: () async {
+        final page = Navigator.of(context).context;
+        widget.onCalendar?.call();
         final date = await showDatePicker(
-          context: context,
+          context: page,
           firstDate: DateTime(2000),
           lastDate: DateTime(2100),
           initialDate: dates.firstOrNull ?? _now,
         );
-        if (mounted && date != null) _pick(date);
+        // With onCalendar this popup is gone by now; the day still counts.
+        if (date != null && (mounted || widget.onPicked != null)) _pick(date);
       },
     );
     if (widget.anchor == null) return list;
