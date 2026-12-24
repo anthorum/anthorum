@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Whiteboard: tap a frame's title to rename, colour or delete it (its cards stay), and drag its corner to resize it. A card dropped into a frame joins it and moves with it; one dragged out leaves.
 - Whiteboard: select several cards (Shift or Ctrl click, a mouse drag over empty board, a long press and Select more, or Select all) and move, delete, duplicate, copy and paste them together. Undo and redo for every change of the board. With a mouse, drag with the middle or right button to move the board.
 - Family tree: a person page can list every name the person has had (`names`: at birth, after a marriage or an adoption, or the same name spelled another way) and their `sex`. The Surname filter finds people by those names too, and puts Cyrillic and all common Latin spellings of one surname together.
 - Family tree: cards show the birth name, birth and death years and the sex shape; adopted people stand in square brackets, couples' lines carry a ring sign. Switch these off under Filters, "On the cards". With Years on, dotted year lines cross the tree and the years stay at the edge of the screen. Print shows the same.

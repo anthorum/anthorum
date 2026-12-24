@@ -1172,6 +1172,10 @@
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
     },
+    "w64_whiteboard_frame_menu": {
+      "status": "covered",
+      "test": "test/whiteboard_frames_test.dart"
+    },
     "w64_whiteboard_removed": {
       "status": "covered",
       "test": "test/w64/whiteboard_undo_test.dart"
