@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1196,5 +1197,145 @@ Body
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     await tester.pump();
     expect(card, findsNothing);
+  });
+
+  const pair = Board(
+    id: 'pair',
+    title: 'Pair',
+    layout: 'free',
+    cards: [
+      BoardCard(id: 'a', type: 'text', text: 'A', x: 40, y: 80, w: 100, h: 70),
+      BoardCard(id: 'b', type: 'text', text: 'B', x: 240, y: 80, w: 100, h: 70),
+    ],
+    edges: [BoardEdge(id: 'ab', from: 'a', to: 'b')],
+  );
+  final a = find.byKey(const ValueKey('board-card-a'));
+  final b = find.byKey(const ValueKey('board-card-b'));
+
+  Future<dynamic> pumpPair(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(board: pair, storage: storage, index: null),
+      ),
+    );
+    await tester.pump();
+    return tester.state(find.byType(Whiteboard)) as dynamic;
+  }
+
+  List<num> xs(dynamic state) => [
+    for (final card in (state.board as Board).cards) card.x,
+  ];
+
+  Future<void> chord(
+    WidgetTester tester,
+    LogicalKeyboardKey key, {
+    bool shift = false,
+  }) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(key);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+  }
+
+  testWidgets('moves two cards together and undoes and redoes it', (
+    tester,
+  ) async {
+    final state = await pumpPair(tester);
+    expect(find.byTooltip('Undo'), findsNothing);
+    await tester.tap(a);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tap(b);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    final gesture = await tester.startGesture(tester.getCenter(a));
+    await gesture.moveBy(const Offset(40, 0));
+    await gesture.moveBy(const Offset(40, 0));
+    await gesture.moveBy(const Offset(40, 0));
+    await gesture.up();
+    await tester.pump();
+    final moved = xs(state);
+    expect(moved[0], greaterThan(40));
+    expect(moved[1] - moved[0], 200);
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(xs(state), [40, 240]);
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pump();
+    expect(xs(state), moved);
+    await chord(tester, LogicalKeyboardKey.keyZ);
+    expect(xs(state), [40, 240]);
+    await chord(tester, LogicalKeyboardKey.keyZ, shift: true);
+    expect(xs(state), moved);
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('a mouse drag on empty board selects; delete and undo', (
+    tester,
+  ) async {
+    final state = await pumpPair(tester);
+    final gesture = await tester.startGesture(
+      tester.getTopLeft(a) - const Offset(20, 20),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(40, 40));
+    await gesture.moveTo(tester.getCenter(b));
+    await gesture.up();
+    await tester.pump();
+    expect(state.selection.cards, {'a', 'b'});
+    await tester.tap(find.byTooltip('Delete selection'));
+    await tester.pump();
+    expect((state.board as Board).cards, isEmpty);
+    expect(find.text('Removed 2 cards'), findsOneWidget);
+    await chord(tester, LogicalKeyboardKey.keyZ);
+    expect((state.board as Board).cards, hasLength(2));
+    expect((state.board as Board).edges, hasLength(1));
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('long press, Select more, duplicate, copy and paste', (
+    tester,
+  ) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        if (call.method == 'Clipboard.getData') return {'text': clipboard};
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final state = await pumpPair(tester);
+    await tester.longPress(a);
+    await tester.pump();
+    await tester.tap(find.text('Select more'));
+    await tester.pump();
+    await tester.tap(b);
+    await tester.pump();
+    expect(state.selection.cards, {'a', 'b'});
+    await tester.tap(find.byTooltip('Duplicate selection'));
+    await tester.pump();
+    var board = state.board as Board;
+    expect(board.cards, hasLength(4));
+    expect(board.edges, hasLength(2));
+    expect(board.cards[2].x, 64);
+    await tester.tap(find.byTooltip('Copy selection'));
+    await tester.pump();
+    await chord(tester, LogicalKeyboardKey.keyV);
+    board = state.board as Board;
+    expect(board.cards, hasLength(6));
+    expect(board.edges, hasLength(3));
+    await chord(tester, LogicalKeyboardKey.keyA);
+    expect(state.selection.cards, hasLength(6));
+    await tester.pump(const Duration(milliseconds: 600));
   });
 }
