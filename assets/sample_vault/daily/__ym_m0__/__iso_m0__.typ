@@ -11,7 +11,7 @@
 
 Welcome! This is the tutorial. Everything here is made up, and nothing you do here touches your own notes.
 
-- Start with #tylog.ref-note("start-here")[Start here]. It leads to nine short lessons.
+- Start with #tylog.ref-note("start-here")[Start here]. It leads to ten short lessons.
 - This page is today's journal page. Write anything you like below.
 - 09:10 Watered the beans at #tylog.ref-note("mill-lane-garden")[Mill Lane Garden] with #tylog.ref-note("sam-reed")[Sam Reed] #tylog.tag("garden")
 

@@ -238,7 +238,7 @@ final _refNoteTarget = RegExp(r'#tylog\.ref-note\("((?:\\.|[^"])*)"');
 final _refNoteCall = RegExp(
   r'#tylog\.ref-note\("((?:\\.|[^"])*)"((?:\s*,\s*[\w-]+\s*:\s*"(?:\\.|[^"])*")*)',
 );
-final _atMention = RegExp(r'(?:^|[\s\[(])@([A-Za-z0-9_.:+-]+)');
+final _atMention = RegExp(r'(?:^|[\s\[(])@([A-Za-z0-9_.:+-]*[A-Za-z0-9_+-])');
 final _wikiTarget = RegExp(r'\[\[([^\]]+)\]\]');
 
 bool _blockMentions(String blockSource, Set<String> targets) {
@@ -395,7 +395,7 @@ String _inlinePreview(String source) {
       // Only a citation `@key` at a break loses its `@`; an email's `@domain`
       // (preceded by a word char or an escaping `\`) is kept intact.
       .replaceAllMapped(
-        RegExp(r'(^|[\s\[(])@([A-Za-z0-9_.:+-]+)'),
+        RegExp(r'(^|[\s\[(])@([A-Za-z0-9_.:+-]*[A-Za-z0-9_+-])'),
         (match) => '${match.group(1)}${match.group(2)}',
       )
       .replaceAllMapped(RegExp(r'#cite\(([^)]*)\)'), (match) => match.group(1)!)

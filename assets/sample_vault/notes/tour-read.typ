@@ -27,4 +27,4 @@ Open the article in reading mode and select a sentence. You can highlight it, co
 Articles, papers and documents belong to the Research extension. It is on in this tutorial.
 
 
-Next: #tylog.ref-note("tour-find")[Lesson 8: Find things again]
+Next: #tylog.ref-note("tour-research")[Lesson 8: Formulas, sources and charts]

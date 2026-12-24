@@ -1582,7 +1582,7 @@ User 2026-11-30 (from the 11:26 daily line): save a chat with a local agent (Her
 ## N3 feature showcase (LATER, user 2026-11-30)
 User 11:37 daily line: a test vault or file like Logseq's `notes/Feature showcase.typ` (10 sections: formatting, links, headings, lists, blocks, tasks, properties, embeds, queries, callouts) or Tine's. Open question when resumed: who is it for (user page / first-start example vault / CI fixture; proposal: one file set for all three).
 - [x] `later` N3.0 (later) resume the design talk (owner 2026-12-24: "lets create sample tutorial vault", like Logseq had; one file set for all three uses)
-- [x] `g8` N3.1 Tutorial vault: nine lessons and a made-up project, opened from the first start and from Vaults (`docs/sample-vault.md`)
+- [x] `g8` N3.1 Tutorial vault: ten lessons and a made-up project, opened from the first start and from Vaults (`docs/sample-vault.md`)
 
 ## Wave 52: PT tables, Recent + Favorites, then release 0.28.0 (user 2026-12-01: asked 27.x, then chose "28")
 User 2026-11-30 23:40-23:58: table view for the PT extension; Logseq-like Recent + Favorites (users asked); release a fresh update after all tasks. Executors: codex luna/terra, Ornith 35b on Studio via Tailscale (`ornith` worker), Sonnet/Haiku subagents for reviews and drafts. Device checks on the P30 `.profiletest` only; the A24 updates via Obtainium. Finding: all 175 PT lesson tables use `table.header(...)` (12 also `#strong`), which `typstTableCells` rejects, so none opens in the table view today.

@@ -2,7 +2,7 @@
 
 People see it as **Tutorial** (owner, 24 Dec 2026: "sample vault" is unclear); files and code keep the name sample vault.
 
-A small made-up vault that shows a new person what Anthorum can do. Everything in it is invented.
+A small made-up vault that shows a new person what Anthorum can do. Everything in it is invented, except the four papers lesson 8 cites and Fisher's iris measurements from 1936 (the corrected copy in scikit-learn).
 
 - Files: `assets/sample_vault/`, shipped with the app. `lib/sample_vault.dart` reads them and `writeSampleVault` (`packages/anthorum_core/lib/src/sample_vault.dart`) writes them into a new vault. It takes the files as an argument, so a downloaded sample goes the same way.
 - Opened from the first start ("Start with the tutorial") and from More > Vaults ("Open the tutorial").
@@ -13,10 +13,11 @@ A small made-up vault that shows a new person what Anthorum can do. Everything i
 | Part | Shows |
 |---|---|
 | Today's journal page | the way in: a welcome, a link to the lessons, a task |
-| `notes/start-here.typ` and `notes/tour-*.typ` | nine lessons, one per feature, each with something to try |
+| `notes/start-here.typ` and `notes/tour-*.typ` | ten lessons, one per feature, each with something to try |
 | `projects/spring-planting.typ` and its board | tasks in every state, subtasks, dates and order for the board, table and timeline |
 | people, places, an organization, an event | entity pages, links both ways, the family tree |
 | article, paper, screenshot, recording, picture, CSV table | one of each kind the Library lists |
+| `notes/tour-research.typ`, `_system/bibliography.yml`, `assets/data/iris.csv` | hard formulas, real sources, a chart drawn from a table |
 
 Family tree and Research are on in it, because the lessons show them. A person's own new vault still starts with every extension off.
 

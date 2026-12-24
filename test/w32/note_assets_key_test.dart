@@ -21,6 +21,19 @@ void main() {
     },
   );
 
+  test(
+    'a data file counts when the note reads it, not when it links to it',
+    () {
+      expect(
+        referencedAssetPaths(
+          '#let rows = csv("/assets/data/a.csv", row-type: dictionary)\n'
+          '#tylog.attachment("/assets/data/b.csv", kind: "file")[B]',
+        ),
+        {'/assets/data/a.csv'},
+      );
+    },
+  );
+
   test('only image files under assets/ count', () {
     expect(
       referencedAssetPaths('"assets/x.pdf" "other/y.png" "assets/z.webp"'),
