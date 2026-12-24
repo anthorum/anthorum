@@ -155,7 +155,8 @@ class TaskScheduler {
   }
 
   Future<void> reconcile(Iterable<TaskRef> tasks) async {
-    if (!_ready) return;
+    // On Linux the plugin can't schedule a reminder: it throws.
+    if (!_ready || Platform.isLinux) return;
     await plugin.cancelAll();
     final now = DateTime.now();
     for (final task in tasks) {

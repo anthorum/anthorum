@@ -12,6 +12,11 @@ their history is in the commit log and the GitHub release notes.
 - Family tree: Life lines, a bar per life on a year axis whose name changes where the person's name changed, with marriages, divorces, births and adoptions. A new Layout menu holds it with the two directions and By birth year. "How are we related?" names half-brothers, step-sisters and adoptive siblings.
 - Sharing with limited living people cuts the dates of their adoption and partnerships to the year.
 
+### Fixed
+
+- Settings > Extensions > Browse: "Open" on the tutorial goes to the tutorial. Before, Settings stayed on top of it, so it looked as if nothing had happened.
+- Linux: a vault that has a task with a coming reminder opens without an error. The system there can't schedule reminders, so they stay off.
+
 ## 0.49.0+234
 
 ### Added
