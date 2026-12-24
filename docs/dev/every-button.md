@@ -3,19 +3,20 @@
 It presses every button, holds every button that can be held and types into every field, from inside the test app on a phone. Nothing reads the screen from outside, so a press costs a fraction of a second.
 
 ```bash
-python3 tool/every_button.py build
-python3 tool/every_button.py run <adb-serial> <out-dir> --seed <made-up vault> --put-back <normal test app.apk>
+dart run button_walk build
+dart run button_walk phone <adb-serial> <out-dir> --give seed=<made-up vault> --put-back <normal test app.apk>
 ```
 
 | Want | Add |
 |---|---|
 | a short try | `--minutes 10` |
 | known buttons (a tab, Search) on every page again | `--repeats` |
+| what is new since an earlier run | `--against <its out-dir>` |
 | only the pages a fix changed | `--pages DevicesPage,VaultsSheet --from <out-dir of a full run>` |
 
 The vault: `test/personas/seed`, or a small one from `tool/persona_audit/make_vault.py <folder> --scale 0.05`.
 
-**What it finds:** errors, a dead app, a field without focus or keyboard, typed text that does not reach the note's file, pages that cannot be opened again. `report.md` in the out-dir also lists every button that was seen and not pressed.
+**What it finds:** errors, a dead app, a field without focus or keyboard, typed text that does not reach the note's file, pages that cannot be opened again. `report.md` in the out-dir also lists every button that was seen and not pressed, every page of `design/screen_inventory.json` that was never seen, and buttons that a screen reader can't press or name. `numbers.json` has the numbers to compare.
 
 Before the walk it checks results that a press doesn't show: typing into a note that other pages link to (cursor, keyboard, text in the file), Undo, Search for a note and for a task by its text, and ticking a task in Search. Sync needs two devices and is not checked here.
 
@@ -23,8 +24,8 @@ Before the walk it checks results that a press doesn't show: typing into a note 
 
 **Safety:** only `org.anthorum.app.profiletest`, installed over itself. The run has its own folder with its own vault list, settings, database and logins, so the test app's other vaults stay as they are, and risky buttons (remove a vault, move it) are pressed too.
 
-**Order and ways:** tabs first, then the other buttons, long presses, fields, what closes the page, and deleting last. A new page is finished while it is open; one more than 12 presses away waits until the end. To open a page again the walk plays its presses back: the shortest way known, then a fresh start, then up to three other ways. A button of the way that is gone is replaced by the same one further left or right, or by the only one that begins the same (a task that says "Overdue" since midnight). A page that stays lost is in the report with the step that failed.
+**Order and ways:** tabs first, then the other buttons, long presses, fields, what closes the page, and deleting last. A new page is finished while it is open; one more than 12 presses away waits until the end. To open a page again the walk plays its presses back: the shortest way known, then a fresh start, then up to three other ways. A button of the way that is gone is replaced by the same one further left or right, by the only one that begins the same (a task that says "Overdue" since midnight), or by the one in its place (a menu that shows the last choice). Buttons that only a tab or filter shows are brought back by pressing that again. A page that stays lost is in the report with the step that failed.
 
-**Left out on purpose:** more than three rows of a list that all open the same kind of page, and a button that did the same on two pages before. Both are listed in the report as "Left out as like the others".
+**Left out on purpose:** more than three rows of a list that all open the same kind of page, more than three long presses per list, and a button that did the same on two pages before. Both are listed in the report as "Left out as like the others".
 
-**How it works:** `integration_test/support/button_walk.dart` walks through any Flutter app; `every_button_test.dart` starts ours. The base is Flutter's `integration_test`. We looked at `widget_monkey` (MIT, December 2026): it presses at random until the first crash and needs fake files, so it cannot say that every button was pressed.
+**How it works:** the walk is a package of its own, `packages/button_walk`, which FlowGroove uses too; its README says how to add it to an app. `integration_test/every_button_test.dart` is Anthorum's side of it and `button_walk.json` has the settings. The base is Flutter's `integration_test`.

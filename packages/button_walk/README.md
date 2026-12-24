@@ -1,0 +1,83 @@
+# button_walk
+
+Presses every button of a Flutter app, holds every button that can be held and types into every field, from inside the app. The report says what was pressed, what was not and why, which pages were never seen, and which errors came up after which press.
+
+Anthorum runs it on a phone. FlowGroove runs it in `flutter test`, without a phone, on made-up data: about 700 different buttons and fields in 3 minutes (24 December 2026).
+
+## Add it to an app
+
+1. In `pubspec.yaml`, under `dev_dependencies`:
+
+   ```yaml
+   button_walk:
+     git:
+       url: https://github.com/berlogabob/TypstSeq
+       path: packages/button_walk
+       ref: <commit>
+   ```
+
+2. A connector, `test/every_button_test.dart`. Everything the walk needs to know about the app is in one class:
+
+   ```dart
+   void main() {
+     final folder = walkFolder(); // null in a plain `flutter test`
+     testWidgets('every button', (tester) async {
+       final system = SystemAnswers(tester.binding.defaultBinaryMessenger);
+       final report = await walkIn(folder!, tester, MyApp(tester, system));
+       system.release();
+       expect(report['errors'], isEmpty);
+     }, skip: folder == null, timeout: Timeout.none);
+   }
+
+   class MyApp extends WalkApp {
+     // start: the app on fresh made-up data. home: back to the first page.
+   }
+   ```
+
+3. `button_walk.json` beside `pubspec.yaml`:
+
+   ```json
+   {
+     "test": "test/every_button_test.dart",
+     "pages": "(Screen|Sheet|Dialog)$"
+   }
+   ```
+
+4. `dart run button_walk test <out-dir>`
+
+The rest of `WalkApp` is optional: `doors` (places that no button leads to, and the main tabs, so that ways stay short), `typed` (is the text where it belongs), `check` (results that a press doesn't show), `listsContent`, `titleCounts`, `isContent`, `takeOutside`.
+
+## Settings
+
+| Name | Meaning |
+|---|---|
+| `test` | the connector, for a run without a phone |
+| `pages` | which classes in `lib/` are pages: a pattern for their names, or `{"file": "list.json", "keys": ["framed"]}` for a JSON file whose maps have the names as keys |
+| `phone` | `package`, `activity`, `build` (the command), `apk`, `untouched` (apps that must stay as they are), `files` (handed over on every run: name and path) |
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `dart run button_walk test <out-dir>` | the walk without a phone |
+| `dart run button_walk build` | builds the test app for a phone |
+| `dart run button_walk phone <serial> <out-dir>` | the walk on a phone, installed over the test app |
+| `dart run button_walk report <out-dir>` | writes the report again |
+
+`dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run.
+
+## What a run leaves
+
+- `report.md`: read this one.
+- `numbers.json`: buttons, pressed, pages, errors, seconds, for comparing days.
+- `results.jsonl`: one line per event. A press that ends the app is the last line; the run then starts again and goes on after it.
+
+**"Finished" is not "everything".** It means that nothing the walk could reach is left. "Pages never seen" is the check from outside: they need other data, a door, or a fix in the walk.
+
+## What it does not find
+
+Wrong results that raise no error, unless the connector checks for them. Without a phone: the keyboard, the camera, real sound, speed.
+
+## Other tools
+
+Looked at in December 2026, from what their pages say: `widget_monkey` (MIT) presses at random and stops at the first crash; `dangi_doctor` (MIT) reads the screen from outside; `fanny` (MIT), `automated_integration_test` (MIT) and Maestro (Apache-2.0) play written or recorded steps. None lists what was not pressed.
