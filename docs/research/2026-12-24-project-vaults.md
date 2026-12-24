@@ -73,6 +73,6 @@ No new kind of thing is added. A project is always notes around a project page; 
 - Sync: between the owner's devices as for every vault (SR.6 picks which device holds which vault); between members by the group space carriers (GW.2), later live (LV.6).
 - A course is the same four steps: step 3 is the course vault, step 4 is `materials/` shared and published (RV.2).
 
-## Open choice
+## Choice made
 
-How the owner edits a moved project: open it as its own vault (recommended: EV.3 keeps the main vault from writing into other vaults), or edit it from inside the main vault (needs a writing connection, which EV.3 rules out today).
+Owner, 2026-12-24: a moved project is edited by opening it as its own vault. The main vault finds it and links to it but never writes into it (EV.3 stays as it is).
