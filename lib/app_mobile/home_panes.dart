@@ -1510,7 +1510,7 @@ extension _HomePanes on _HomeScreenState {
                 context,
                 day: currentDaily,
                 initial: section,
-                sections: {
+                sections: () => {
                   if (incomingTotal > 0)
                     TodaySection.incoming: (_) => incomingView!,
                   if (referenceTotal > 0)

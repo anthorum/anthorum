@@ -47,7 +47,11 @@ String _export(
   Set<String> feedPaths = const {},
 }) => exportIcsCalendar(
   VaultIndex(
-    notesByPath: {for (final n in notes) n.path: n},
+    notesByPath: {
+      for (final task in tasks)
+        task.notePath: _note('page', kind: 'note', date: null),
+      for (final n in notes) n.path: n,
+    },
     backlinksByTarget: const {},
     tasks: tasks,
   ),
@@ -120,6 +124,75 @@ void main() {
     );
     expect(out, isNot(contains('BEGIN:VEVENT')));
     expect(parseIcsCalendar(out), isEmpty);
+  });
+
+  test('a private task stays out however the tag is written', () {
+    for (final tag in ['Private', 'PRIVATE', '#private', ' private ']) {
+      final out = _export(const [], [
+        _task('t', tags: [tag]),
+      ]);
+      expect(out, isNot(contains('BEGIN:VEVENT')), reason: tag);
+    }
+  });
+
+  test('a task on a page the index does not know yet waits for it', () {
+    final out = exportIcsCalendar(
+      VaultIndex(
+        notesByPath: const {},
+        backlinksByTarget: const {},
+        tasks: [_task('t', notePath: 'notes/new.typ')],
+      ),
+      now: DateTime(2026, 12, 24),
+    );
+    expect(out, isNot(contains('BEGIN:VEVENT')));
+  });
+
+  test('three tasks with one id on one page stay three events', () {
+    final out = parseIcsCalendar(
+      _export(const [], [_task('same'), _task('same'), _task('same')]),
+    );
+    expect({for (final e in out) e.id}, hasLength(3));
+  });
+
+  test('a rule calendars refuse is left out; an end is a day', () {
+    for (final rule in ['FREQ=BOGUS', 'FREQ=HOURLY', 'FREQ=DAILY;INTERVAL=X']) {
+      final out = _export(const [], [_task('t', recurrence: rule)]);
+      expect(out, contains('BEGIN:VEVENT'), reason: rule);
+      expect(out, isNot(contains('RRULE')), reason: rule);
+    }
+    expect(
+      _export(const [], [
+        _task('t', recurrence: 'FREQ=DAILY;UNTIL=20270101T000000Z'),
+      ]),
+      contains('RRULE:FREQ=DAILY;UNTIL=20270101\r\n'),
+    );
+  });
+
+  test('a repeat with a time goes out as its next date', () {
+    for (final (rule, date) in [
+      ('RRULE:FREQ=DAILY', '2026-12-24'),
+      ('RRULE:FREQ=WEEKLY', '2026-12-29'),
+      ('RRULE:FREQ=MONTHLY', '2027-01-06'),
+      ('RRULE:FREQ=WEEKLY;BYDAY=MO,FR', '2026-12-25'),
+    ]) {
+      final out = _export(const [], [
+        _task('t', due: '2026-10-06T09:00', recurrence: rule),
+      ]);
+      expect(
+        parseIcsCalendar(out).single.properties['start'],
+        startsWith('${date}T09:00'),
+        reason: rule,
+      );
+    }
+  });
+
+  test('a far-off year and a control character do not break the file', () {
+    final out = _export(const [], [
+      _task('someday', due: '9999-12-31'),
+      _task('pasted', text: 'Buy\u000bpaint\u0000'),
+    ]);
+    expect(parseIcsCalendar(out).single.title, 'Buy paint ');
+    expect(out, isNot(contains('\u0000')));
   });
 
   test('writes no path, note text or id, and the same text twice', () {

@@ -50,7 +50,61 @@ Uint8List packBytes({String id = 'course', String version = '1.10.0'}) {
   return Uint8List.fromList(ZipEncoder().encode(archive));
 }
 
+/// The market: one repository with a release for each pack.
+class MarketClient extends FakeClient {
+  MarketClient(Uint8List bytes, this.version)
+    : super('other-pack-3.0.0', const [
+        (name: 'course.tylogpack', url: 'asset'),
+      ], bytes);
+  final String version;
+
+  @override
+  Future<({String sha, Uint8List bytes})> getContent(
+    String repo,
+    String path,
+    String ref,
+  ) async => (
+    sha: '',
+    bytes: Uint8List.fromList(
+      utf8.encode(
+        jsonEncode({
+          'schema': 1,
+          'entries': [
+            {
+              'id': 'course',
+              'kind': 'pack',
+              'name': 'Course',
+              'repo': extensionMarketRepo,
+              'tag': 'course-$version',
+              'version': version,
+            },
+          ],
+        }),
+      ),
+    ),
+  );
+}
+
 void main() {
+  test('a market pack finds its update in the market list', () async {
+    const installed = InstalledModule(
+      id: 'course',
+      name: 'Course',
+      version: '1.0.0',
+      github: extensionMarketRepo,
+    );
+    final client = MarketClient(packBytes(), '1.10.0');
+    expect((await checkModuleUpdate(client, installed))?.version, '1.10.0');
+    expect(client.askedTag, 'course-1.10.0');
+    expect(
+      (await downloadGitHubModuleUpdate(client, installed)).version,
+      '1.10.0',
+    );
+    final same = MarketClient(packBytes(), '1.0.0');
+    expect(await checkModuleUpdate(same, installed), isNull);
+    expect(same.downloads, 0);
+  });
+
   test('registry download follows the tag and matches the entry', () async {
     const assets = [(name: 'course.tylogpack', url: 'asset')];
     final bytes = packBytes();

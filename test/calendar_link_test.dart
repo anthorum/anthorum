@@ -8,7 +8,7 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
-import 'package:anthorum_core/anthorum_core.dart' show TaskRef, VaultIndex;
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, TaskRef, VaultIndex;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/temp_dir.dart';
@@ -194,7 +194,15 @@ void main() {
     late LocalVaultStorage storage;
 
     VaultIndex index(String task) => VaultIndex(
-      notesByPath: const {},
+      notesByPath: const {
+        'notes/a.typ': NoteRef(
+          id: 'a',
+          path: 'notes/a.typ',
+          title: 'A',
+          kind: 'note',
+          outgoingLinks: [],
+        ),
+      },
       backlinksByTarget: const {},
       tasks: [
         TaskRef(

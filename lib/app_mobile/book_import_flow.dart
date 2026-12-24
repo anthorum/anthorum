@@ -192,10 +192,14 @@ extension _BookImportFlow on _HomeScreenState {
       for (var i = 0; i < pages.chapters.length; i++) {
         progress.value = 'Page ${i + 1} of ${pages.chapters.length}';
         final path = '$folder/${pages.chapterFile(i)}';
-        await opened.saveNote(
-          path,
-          pages.chapterSource(i, parentId, parentTitle),
-        );
+        // A page from an earlier import may hold the reader's own words.
+        if (!await opened.exists(path) ||
+            !pages.isChapter(await opened.readText(path), i)) {
+          await opened.saveNote(
+            path,
+            pages.chapterSource(i, parentId, parentTitle),
+          );
+        }
         await workspace.persistCreatedNote(path);
         workspace.recentNotePaths[pages.chapters[i].id] = path;
         if (vault != opened) return false;
@@ -252,8 +256,7 @@ extension _BookImportFlow on _HomeScreenState {
       final lower = '${folder.toLowerCase()}/';
       final first = '$folder/${pages.chapterFile(0)}';
       if (await opened.exists(first)) {
-        final id = typstString(pages.chapters.first.id);
-        if ((await opened.readText(first)).contains('id: $id')) return folder;
+        if (pages.isChapter(await opened.readText(first), 0)) return folder;
         continue;
       }
       if (!(index?.notes ?? const <NoteRef>[]).any(

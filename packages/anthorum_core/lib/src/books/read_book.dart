@@ -23,6 +23,12 @@ BookSource readBook(Uint8List bytes, String fileName) {
         ? readEpub(bytes)
         : readFb2(bytes);
   } on BookProblem {
+    // Whatever is no zip and no Kindle file was tried as FB2 last.
+    if (!isMobi(bytes) &&
+        !_isZip(bytes) &&
+        !fileName.toLowerCase().endsWith('.fb2')) {
+      throw const BookProblem('This file is damaged or not a book');
+    }
     rethrow;
   } catch (_) {
     // A cut or damaged file fails in the zip, XML or record reader.
