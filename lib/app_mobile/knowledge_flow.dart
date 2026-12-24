@@ -28,6 +28,8 @@ extension _KnowledgeFlow on _HomeScreenState {
         unawaited(_showMoreMenu());
         return;
       }
+      // Problems, reached from Search by way of Settings, lies over it.
+      if (initialView != KnowledgeView.search) _leaveSearch();
       if (route.isActive) navigator.removeRoute(route);
       unawaited(_selectDestination(destination));
     }

@@ -42,6 +42,16 @@ Future<void> pumpPage(
 }
 
 void main() {
+  test('the disk of a folder that Android shares', () {
+    const tree = 'content://com.android.externalstorage.documents/tree/';
+    expect(
+      diskOfTree('${tree}primary%3ADocuments%2FVault'),
+      '/storage/emulated/0',
+    );
+    expect(diskOfTree('${tree}1A2B-3C4D%3AVault'), '/storage/1A2B-3C4D');
+    expect(diskOfTree('content://com.example.cloud/tree/12%3Aa'), isNull);
+  });
+
   testWidgets('the vault the app opens is measured as its folder', (
     tester,
   ) async {
