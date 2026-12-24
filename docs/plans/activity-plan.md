@@ -3894,6 +3894,7 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 - [ ] `G8` WEB.3 (site live since 2026-12-20; left: Enforce HTTPS, plain http still answers 2026-12-22) owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
 - [ ] `G8` WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
 - [ ] `later` WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
+- [ ] `later` WEB.6 Visitor counter on anthorum.org with GoatCounter, no cookies (owner 2026-12-24: "not now"; the owner creates the free account; `site/content/privacy.md` gets a sentence about it in the same change)
 
 ## Open-source app stores (STORE) (2026-12-16, next step, not now)
 
