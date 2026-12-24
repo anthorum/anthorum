@@ -24,6 +24,7 @@ class SettingsSheet extends StatefulWidget {
     super.key,
     this.calendarSettings = const {},
     this.onConfigureCalendars,
+    this.onExportCalendar,
     required this.vaultPath,
     this.storage,
     this.workspace,
@@ -81,6 +82,9 @@ class SettingsSheet extends StatefulWidget {
 
   final Map<String, dynamic> calendarSettings;
   final Future<void> Function(Map<String, dynamic>)? onConfigureCalendars;
+
+  /// Saves own events and dated tasks as an .ics file; null hides the row.
+  final Future<void> Function()? onExportCalendar;
   final Future<AudioPolicy> Function()? audioPolicyRead;
   final Future<void> Function(AudioPolicy)? audioPolicyWrite;
   final Future<void> Function()? onProcessAudio;

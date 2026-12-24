@@ -1,0 +1,179 @@
+import 'package:anthorum/calendar_feeds.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+NoteRef _note(
+  String id, {
+  String kind = 'event',
+  String title = 'Example',
+  String? date = '2026-12-28',
+  List<String> tags = const [],
+  Map<String, Object?> properties = const {'event_type': 'own'},
+}) => NoteRef(
+  id: id,
+  path: 'notes/$id.typ',
+  title: title,
+  kind: kind,
+  date: date,
+  tags: tags,
+  properties: properties,
+  outgoingLinks: const [],
+  modifiedMillis: DateTime.utc(2026, 12, 20).millisecondsSinceEpoch,
+);
+
+TaskRef _task(
+  String id, {
+  String text = 'Buy paint',
+  String status = 'todo',
+  String? due = '2026-12-29',
+  String? scheduled,
+  String? recurrence,
+  List<String> tags = const [],
+  String notePath = 'notes/page.typ',
+}) => TaskRef(
+  id: id,
+  notePath: notePath,
+  text: text,
+  status: status,
+  due: due,
+  scheduled: scheduled,
+  recurrence: recurrence,
+  tags: tags,
+);
+
+String _export(
+  List<NoteRef> notes,
+  List<TaskRef> tasks, {
+  Set<String> feedPaths = const {},
+}) => exportIcsCalendar(
+  VaultIndex(
+    notesByPath: {for (final n in notes) n.path: n},
+    backlinksByTarget: const {},
+    tasks: tasks,
+  ),
+  now: DateTime(2026, 12, 24, 12),
+  feedPaths: feedPaths,
+);
+
+void main() {
+  test('one event and one dated task read back from the calendar', () {
+    final events = parseIcsCalendar(
+      _export(
+        [
+          _note(
+            'show',
+            title: 'Exhibition; opening, day one',
+            properties: const {
+              'event_type': 'own',
+              'start': '2026-12-28T18:30',
+              'end': '2026-12-28T20:00',
+              'place': 'Hall 2, Example Street',
+            },
+          ),
+        ],
+        [_task('t1')],
+      ),
+    );
+    expect(events, hasLength(2));
+    expect(events.first.title, 'Exhibition; opening, day one');
+    expect(events.first.date, '2026-12-28');
+    expect(events.first.properties['start'], startsWith('2026-12-28T18:30'));
+    expect(events.first.properties['end'], startsWith('2026-12-28T20:00'));
+    expect(events.first.properties['rooms'], 'Hall 2, Example Street');
+    expect(events.last.title, 'Buy paint');
+    expect(events.last.date, '2026-12-29');
+  });
+
+  test('a day without a time is a whole day; a clock time belongs to it', () {
+    final whole = _export([_note('a')], const []);
+    expect(whole, contains('DTSTART;VALUE=DATE:20261228\r\n'));
+    expect(whole, contains('DTEND;VALUE=DATE:20261229\r\n'));
+    final timed = parseIcsCalendar(
+      _export([
+        _note('a', properties: const {'event_type': 'own', 'start': '9:15'}),
+      ], const []),
+    ).single;
+    expect(timed.properties['start'], startsWith('2026-12-28T09:15'));
+    expect(timed.properties['end'], startsWith('2026-12-28T10:15'));
+  });
+
+  test('private, finished, old, consultation and feed items stay out', () {
+    final out = _export(
+      [
+        _note('secret', tags: const ['private']),
+        _note('page', kind: 'note', date: null),
+        _note('diary', kind: 'note', date: null, tags: const ['private']),
+        _note('talk', properties: const {'event_type': 'consultation'}),
+        _note('class', properties: const {'source_status': 'current'}),
+        _note('feed'),
+        _note('old', date: '2026-10-01'),
+      ],
+      [
+        _task('done', status: 'done'),
+        _task('dropped', status: 'cancelled'),
+        _task('undated', due: null),
+        _task('tagged', tags: const ['private']),
+        _task('hidden', notePath: 'notes/diary.typ'),
+        _task('past', due: '2026-10-01'),
+      ],
+      feedPaths: {'notes/feed.typ'},
+    );
+    expect(out, isNot(contains('BEGIN:VEVENT')));
+    expect(parseIcsCalendar(out), isEmpty);
+  });
+
+  test('writes no path, note text or id, and the same text twice', () {
+    String once() => _export([_note('surname-visit')], [_task('t1')]);
+    expect(once(), once());
+    expect(once(), isNot(contains('notes/')));
+    expect(once(), isNot(contains('surname-visit')));
+  });
+
+  test('two tasks with one id stay two events', () {
+    final out = parseIcsCalendar(
+      _export(const [], [
+        _task('same', notePath: 'notes/a.typ'),
+        _task('same', notePath: 'notes/b.typ'),
+      ]),
+    );
+    expect({for (final e in out) e.id}, hasLength(2));
+  });
+
+  test('a whole-day repeat goes out, a broken or timed one does not', () {
+    final daily = _export(const [], [
+      _task('t', due: '2026-10-01', recurrence: 'RRULE:FREQ=WEEKLY;BYDAY=MO'),
+    ]);
+    expect(daily, contains('RRULE:FREQ=WEEKLY;BYDAY=MO\r\n'));
+    for (final (due, rule) in [
+      ('2026-12-29', 'FREQ=DAILY\r\nATTENDEE:x'),
+      ('2026-12-29T09:00', 'RRULE:FREQ=DAILY'),
+    ]) {
+      final out = _export(const [], [_task('t', due: due, recurrence: rule)]);
+      expect(out, contains('BEGIN:VEVENT'));
+      expect(out, isNot(contains('RRULE')));
+      expect(out, isNot(contains('ATTENDEE')));
+    }
+  });
+
+  test('long titles fold at 75 bytes and read back whole', () {
+    final title = 'Reunião de família às três 🎨 ' * 8;
+    final out = _export(const [], [_task('t', text: title)]);
+    for (final line in out.split('\r\n')) {
+      expect(line.runes.fold(0, (n, r) => n + _bytes(r)), lessThan(76));
+    }
+    expect(parseIcsCalendar(out).single.title, title.trim());
+  });
+
+  test('a line break in a title cannot start a new calendar line', () {
+    final out = _export(const [], [_task('t', text: 'One\r\nLOCATION:x')]);
+    expect(out, contains(r'SUMMARY:One\nLOCATION:x'));
+  });
+}
+
+int _bytes(int rune) => rune < 0x80
+    ? 1
+    : rune < 0x800
+    ? 2
+    : rune < 0x10000
+    ? 3
+    : 4;

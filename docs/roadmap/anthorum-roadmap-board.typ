@@ -245,7 +245,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.40",
   text: "Calendar in and out (.ics), tasks to Google and Outlook",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )

@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../app_icons.dart';
 import '../constants.dart';
 import '../../calendar_feeds.dart' show isValidFeedUrl;
+import '../../calendar_link.dart';
 import '../date_format.dart' show shortStamp;
 import '../settings_sheet.dart';
 import '../snack.dart';
@@ -22,6 +26,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
         in (widget.settings.calendarSettings['feeds'] as List? ?? const []))
       if (feed is Map) Map<String, dynamic>.from(feed),
   ];
+  bool _linkBusy = false;
   Map<String, dynamic> get cache =>
       (widget.settings.calendarSettings['cache'] as Map?)
           ?.cast<String, dynamic>() ??
@@ -64,8 +69,78 @@ class _CalendarsPageState extends State<CalendarsPage> {
         ],
         child: const Chip(avatar: Icon(Icons.add), label: Text('Add calendar')),
       ),
+      if (widget.settings.workspace case final workspace?)
+        ListenableBuilder(
+          listenable: workspace,
+          builder: (context, _) => _secretLink(workspace),
+        ),
+      if (widget.settings.onExportCalendar case final export?)
+        ListTile(
+          leading: const Icon(AppIcons.calendarOut),
+          title: const Text('Save events and tasks as a file'),
+          subtitle: const Text(
+            'For Google Calendar and Outlook. Titles, dates and places only.',
+          ),
+          onTap: () => unawaited(export()),
+        ),
     ],
   );
+
+  Widget _secretLink(WorkspaceController workspace) {
+    final link = workspace.calendarLink;
+    final ready = CalendarLinkServer.canUse(workspace.cloud);
+    return Column(
+      children: [
+        SwitchListTile(
+          title: const Text('Secret link for Google and Outlook'),
+          subtitle: Text(
+            link != null && workspace.calendarLinkError != null
+                ? 'Not up to date: ${workspace.calendarLinkError}'
+                : link == null && !ready
+                ? 'Needs Nextcloud. Connect it in Settings > Sync and storage.'
+                : 'They update by themselves, often hours late. Anyone with '
+                      'the link can read titles, dates and places.',
+          ),
+          value: link != null,
+          onChanged: _linkBusy || (link == null && !ready)
+              ? null
+              : (on) => _setLink(workspace, on),
+        ),
+        if (link != null)
+          ListTile(
+            leading: const Icon(AppIcons.link),
+            title: const Text('Copy link'),
+            subtitle: Text(
+              '${link.ends == null ? '' : 'Your server ends it on ${link.ends}. '}'
+              'Add it on a computer. Google: Other calendars > From URL. '
+              'Outlook: Add calendar > Subscribe from web.',
+            ),
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: link.url));
+              if (mounted) showSnack(context, 'Link copied');
+            },
+          ),
+      ],
+    );
+  }
+
+  Future<void> _setLink(WorkspaceController workspace, bool on) async {
+    setState(() => _linkBusy = true);
+    try {
+      await workspace.setCalendarLink(on);
+      if (mounted && !on) showSnack(context, 'The link no longer works');
+    } catch (error) {
+      if (mounted) {
+        showSnack(
+          context,
+          '${on ? 'No link made' : 'The link is still on'}: '
+          '${calendarLinkReason(error)}',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _linkBusy = false);
+    }
+  }
 
   String _status(Map<String, dynamic> feed) {
     final value = cache[feed['id']];
