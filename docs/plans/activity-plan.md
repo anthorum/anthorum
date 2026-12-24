@@ -4130,6 +4130,7 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
 - [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
 - [ ] `G1` AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
+- [x] `G1` AC.4 a bot's records never ask between paired devices, and a conflict with a paired device lets a newer Nextcloud copy in (2026-12-24: the phone showed 17 conflicts, mostly news channels, after the Mac had been closed for 7 hours)
 
 ## Faster development (FAST) (2026-12-22)
 
@@ -4171,6 +4172,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` ID.14 Picky designer: a fourth designer role for the test team (test/personas/team/design_picky.yaml), Material 3 first, then common sense; tool/persona_audit/design_shots.py photographs and measures every menu, sheet and dialog at phone and Mac size (owner's "do it" 2026-12-22)
 - [ ] `G11` ID.16 Before something new is built, the picky designer asks the owner one hard question at a time and saves the answers as proposed decisions (split from ID.14; reference: https://www.skills.sh/mattpocock/skills/grill-me)
 - [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
+- [ ] `G11` FAST.36 One test package for Anthorum and FlowGroove: the every-button walk in `packages/button_walk`, then the roles the same way (owner, 2026-12-23); done-when: both apps run it from the package, Anthorum's P30 run works, the roles have a shared part; files: packages/button_walk, integration_test/every_button_test.dart, tool/persona_audit
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 
@@ -4320,6 +4322,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.26 Two small faults seen while making the sample vault (2026-12-24, Linux): Search for a project's own title lists one of its tasks instead of the project page; Read shows a quote with a source as the source only, the quoted words are missing.
 - [ ] `idea` ID.27 One table for people in the Library: with the People chip on, the Library's own table shows Shelf, Part of and Tags, but not the fields of a person, and a second, nearly identical table button opens the real People table. One button, one table with the fields of the chosen kind (found 2026-12-24 with the contact book)
 - [ ] `idea` ID.28 Who can help whom: a person's "looking for" matched with other people's keywords, shown on the page and in the graph (found 2026-12-24 with the contact book)
+- [ ] `idea` ID.29 Defence sessions: results of the IADE counter in the app. The counter itself stays on the web; each session becomes a page with its report, each team a table row (score, talk and Q&A time, delay, notes), with infographics from the table report RC.88 (owner 2026-12-24; real sessions stay in the vault, made-up ones in tests)
+- [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

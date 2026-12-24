@@ -94,6 +94,8 @@ jobs:
       # Analysis reads the small package's tests, so its packages come first.
       - run: dart pub get
         working-directory: packages/anthorum_scan
+      - run: flutter pub get
+        working-directory: packages/button_walk
       - run: flutter analyze
       - run: make test-typst
       - run: make test-rust
