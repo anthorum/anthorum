@@ -141,6 +141,46 @@
        "icon": "add"
       }
      ]
+    },
+    {
+     "t": "row",
+     "name": "Calendar file",
+     "minH": 72,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "file_upload_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Save events and tasks as a file",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "For Google Calendar and Outlook. Titles, dates and places only.",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
     }
    ]
   }

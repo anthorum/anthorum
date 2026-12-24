@@ -54,6 +54,7 @@ SettingsSheet _settings({
   workspace: workspace,
   onShareAiSetup: onShareAiSetup,
   batteryMode: batteryMode,
+  onExportCalendar: () async {},
   calendarSettings: const {
     'feeds': [
       {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},

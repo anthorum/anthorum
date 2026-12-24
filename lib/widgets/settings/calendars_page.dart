@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import '../app_icons.dart';
 import '../constants.dart';
@@ -64,6 +66,15 @@ class _CalendarsPageState extends State<CalendarsPage> {
         ],
         child: const Chip(avatar: Icon(Icons.add), label: Text('Add calendar')),
       ),
+      if (widget.settings.onExportCalendar case final export?)
+        ListTile(
+          leading: const Icon(AppIcons.calendarOut),
+          title: const Text('Save events and tasks as a file'),
+          subtitle: const Text(
+            'For Google Calendar and Outlook. Titles, dates and places only.',
+          ),
+          onTap: () => unawaited(export()),
+        ),
     ],
   );
 

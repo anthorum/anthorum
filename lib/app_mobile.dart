@@ -18,7 +18,7 @@ import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show AppPaths, adoptLegacyVaultState, writeSampleVault;
+    show AppPaths, adoptLegacyVaultState, exportIcsCalendar, writeSampleVault;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         appSatisfies,

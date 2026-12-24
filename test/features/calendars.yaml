@@ -75,6 +75,11 @@ flows:
     why: "a fresh install must say what is missing and what to do about it"
     expect: "No calendars configured"
     on: [settings_calendars]
+  - id: CAL-OUT
+    verb: act
+    why: "my own events and dated tasks should show up in the calendar I already use"
+    expect: "Save events and tasks as a file"
+    on: [settings_calendars]
   - id: CAL-ERROR
     verb: error
     why: "a feed that cannot be reached must say so where the calendar is shown"
