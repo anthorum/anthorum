@@ -19,10 +19,12 @@ Libraries for the merge, in Dart (pub.dev, 2026-12-24):
 | [crdt_lf](https://pub.dev/packages/crdt_lf) | Dart's own CRDT, text with the Fugue algorithm, snapshots | 5.5.0, Nov 2026, active, one author |
 | [loro_dart](https://pub.dev/packages/loro_dart) | Loro (Rust) through FFI | discontinued |
 
+**Used: `crdt_lf`.** `yjs_dart` was tried first and failed the tests of LV.1 the same day: an insert in the middle of the text doubled the text, and a delete stopped with "Length exceeded".
+
 ## Taken as ideas
 
 - **The file stays the truth** (Relay): the merge state lives only while a note is open on two devices. Nothing new is written into the vault, the note format does not change.
-- **Yjs as the wire format** (Relay, Peerdraft): the common format, so a browser or another editor can join later.
+- **Yjs as the wire format** (Relay, Peerdraft): the common format, so a browser or another editor can join later. Dropped with `yjs_dart`: updates travel in the format of `crdt_lf`.
 - **Short sessions between the people present** (Peerdraft's fleeting sessions): no account, nothing kept on a server.
 - **Cursors travel apart from the text** (Yjs awareness): they are never saved.
 
