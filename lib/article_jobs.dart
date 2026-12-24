@@ -31,8 +31,14 @@ class SharedArticle {
   String get path =>
       '_system/jobs/articles/${sha1.convert(utf8.encode(url))}.json';
 
-  /// Re-sharing must not reset a claimed or completed job.
-  Future<void> enqueue(VaultStorage storage, {DateTime? now}) async {
+  /// Re-sharing must not reset a claimed or completed job. [device] is the
+  /// device whose app saves the page itself (Save from the web); without it
+  /// the job waits for the article worker.
+  Future<void> enqueue(
+    VaultStorage storage, {
+    DateTime? now,
+    String? device,
+  }) async {
     if (await storage.exists(path)) return;
     await storage.createDirectory('_system/jobs/articles');
     await storage.writeText(
@@ -41,6 +47,7 @@ class SharedArticle {
         'url': url,
         if (title != null) 'title': title,
         if (origin != null) 'origin': origin,
+        'device': ?device,
         'shared_at': (now ?? DateTime.now()).toUtc().toIso8601String(),
         'status': 'queued',
       }),
@@ -54,13 +61,52 @@ class ArticleJob {
     required this.url,
     required this.status,
     this.title,
+    this.device,
   });
 
   final String path;
   final String url;
   final String status;
   final String? title;
+
+  /// The device whose app saves the page itself.
+  final String? device;
 }
+
+Future<void> _editJob(
+  VaultStorage storage,
+  String path,
+  void Function(Map<String, dynamic> job) edit,
+) async {
+  final job = jsonDecode(await storage.readText(path)) as Map<String, dynamic>;
+  edit(job);
+  await storage.writeText(path, jsonEncode(job));
+}
+
+/// Marks a job done, with the note that has the article, as the article
+/// worker does.
+Future<void> finishArticleJob(
+  VaultStorage storage,
+  String path, {
+  required String notePath,
+}) => _editJob(storage, path, (job) {
+  job
+    ..remove('device')
+    ..['status'] = 'done'
+    ..['note_path'] = notePath;
+});
+
+/// Gives a job this device could not do back to the queue of the article
+/// worker, with the [reason].
+Future<void> releaseArticleJob(
+  VaultStorage storage,
+  String path, {
+  required String reason,
+}) => _editJob(storage, path, (job) {
+  job
+    ..remove('device')
+    ..['app_error'] = reason;
+});
 
 Set<String> vanishedJobPaths(List<ArticleJob> before, List<ArticleJob> after) {
   final remaining = after.map((job) => job.path).toSet();
@@ -102,6 +148,7 @@ Future<List<ArticleJob>> loadArticleJobs(VaultStorage storage) async {
           url: url,
           status: status as String,
           title: data['title'] is String ? data['title'] as String : null,
+          device: data['device'] is String ? data['device'] as String : null,
         ),
       );
     } on FormatException {

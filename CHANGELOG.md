@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 - Book highlights, a new extension: choose a Kindle's `My Clippings.txt`, a KOReader export or a Readwise file, and every book gets a page with its marked passages and your notes on them. Importing the file again adds only what is new; what you rewrote or deleted stays that way. Off until you switch it on in Settings > Extensions.
 
 ### Fixed
@@ -21,6 +22,7 @@ their history is in the commit log and the GitHub release notes.
 - Family tree: cards show the birth name, birth and death years and the sex shape; adopted people stand in square brackets, couples' lines carry a ring sign. Switch these off under Filters, "On the cards". With Years on, dotted year lines cross the tree and the years stay at the edge of the screen. Print shows the same.
 - Family tree: Life lines, a bar per life on a year axis whose name changes where the person's name changed, with marriages, divorces, births and adoptions. A new Layout menu holds it with the two directions and By birth year. "How are we related?" names half-brothers, step-sisters and adoptive siblings.
 - Sharing with limited living people cuts the dates of their adoption and partnerships to the year.
+- Typing together: when two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It works on one router with the internet off. It is off until you turn it on on both devices: Sync, Typing together.
 
 ### Changed
 

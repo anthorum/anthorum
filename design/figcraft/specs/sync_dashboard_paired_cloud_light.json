@@ -96,6 +96,21 @@
     },
     {
      "t": "card",
+     "name": "Typing together",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "switchrow",
+       "lead": "keyboard_outlined",
+       "title": "Typing together",
+       "sub": "This device \u00b7 see typing as it happens",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "card",
      "name": "Vault folder",
      "pad": 0,
      "w": "fill",

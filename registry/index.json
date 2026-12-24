@@ -23,6 +23,16 @@
       "permissions": ["Reads and writes notes in this vault"]
     },
     {
+      "id": "web",
+      "kind": "builtin",
+      "name": "Save from the web",
+      "category": "Writing",
+      "author": "Anthorum",
+      "summary": "Keep the whole text of a web page",
+      "adds": ["Save as article keeps the page's text and pictures at once", "A browser button for Chrome, Edge, Brave and Firefox", "Saved pages in Incoming"],
+      "permissions": ["Fetches the pages you share", "On a computer, takes pages from your browser's Anthorum button"]
+    },
+    {
       "id": "highlights",
       "kind": "builtin",
       "name": "Book highlights",
