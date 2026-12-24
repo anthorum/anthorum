@@ -4355,6 +4355,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.32 Small faults from the tutorial walk on the P30 (2026-12-24), the main ones are fixed: long page titles are cut to a few letters on a phone; "Create person Sam" is listed above the existing Sam Reed; a finished task still shows its date in red; a search result can show table code; the shared PDF has the file's name instead of the page's title; callouts show `*Note*` with its stars while editing. The command line still says "Typst metadata query failed" for a page with a citation; the app no longer does. Enter after a task, with the new task left empty, puts two red errors in Problems. Fixed 2026-12-24 (PR 439 and the one after it).
 - [ ] `later` ID.30 Think through: a Nextcloud app to open and edit Typst files, and maybe an Anthorum vault, in the Nextcloud web page. Research first: existing Nextcloud apps for Typst and Markdown; no build (owner 2026-12-24)
 - [ ] `idea` ID.31 Disk space: find duplicate files too; needs the content of large files of the same size to be read (left out of RC.90)
+- [ ] `idea` ID.33 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
@@ -4363,6 +4364,17 @@ A side quest from the owner and a test of the app with real people's pages: a cr
 - [x] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
 - [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members were told on 2026-12-22 and can ask to be removed (owner 2026-12-22; after CB.1 goes well; starts only after the group's owner agrees; first compare the changed prompt with the pages checked by hand; the bot also fetches profile pictures where a member's privacy settings allow it, because exports never have them: check Telegram's current bot rules first)
 - [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
+
+## LV. Typing together in one note (2026-12-24)
+
+Owner, 2026-12-24: is real-time work on one document possible? Plan it and build it today. Research and shape: `docs/research/2026-12-24-live-editing.md`. The note stays a plain file; while two paired devices have the same note open they exchange each edit over the link they already have. No server, no format change. A session opens one note, and only to devices that sync that vault.
+
+- [ ] `G5` LV.1 Live text: two or three copies of a note's text that take edits at the same time end the same (done-when: a seeded test with three copies typing at random ends with equal text, and two copies started apart from the same file text do not double it; files: lib/live/live_text.dart, test/live/live_text_test.dart)
+- [ ] `G5` LV.2 Live link: paired devices of a vault pass live messages over a WebSocket on the sync server; share recipients are refused (done-when: two servers in a test pass a message both ways and a share recipient gets 403; files: lib/live/live_link.dart, lib/p2p/vault_dav_server.dart, lib/p2p/p2p_service.dart)
+- [ ] `G5` LV.3 Typing in a note open on two devices shows on the other within a second and the caret stays in its place; each device saves its own file and sync sees no conflict (after LV.1 and LV.2; files: lib/live/live_session.dart, lib/workspace_controller.dart, lib/app_mobile.dart)
+- [ ] `G5` LV.4 Show who else has the note open and where their caret is (after LV.3; through the design system, with frames)
+- [ ] `G5` LV.5 Mac and phone check of typing together, on one router with the internet off (after LV.3; needs the owner's devices)
+- [ ] `G5` LV.6 Group space members reach each other over the live link, and their changes travel by themselves instead of by file (after LV.5)
 
 ## STU. Studio PC health (2026-12-22)
 

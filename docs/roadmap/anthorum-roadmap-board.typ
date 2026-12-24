@@ -210,6 +210,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.33",
+  text: "A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -287,7 +295,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "24"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "30"),
 )
 
 #tylog.task(
@@ -1158,6 +1166,54 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (
     "done-when": "The contact book vault is connected on the Mac and the phone, listed under Connected vaults, found by search with its name, and nothing in the main vault can change it",
   ),
+)
+
+#tylog.task(
+  id: "LV.1",
+  text: "Live text",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.2",
+  text: "Live link",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.3",
+  text: "Typing in a note open on two devices shows on the other within a second and the caret stays in its place",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.4",
+  text: "Show who else has the note open and where their caret is (after LV.3",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.5",
+  text: "Mac and phone check of typing together, on one router with the internet off (after LV.3",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.6",
+  text: "Group space members reach each other over the live link, and their changes travel by themselves instead of...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
 )
 
 == G6 Paper archive results
