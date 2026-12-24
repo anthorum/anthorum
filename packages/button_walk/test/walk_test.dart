@@ -100,6 +100,36 @@ class _Filters extends _Small {
   }
 }
 
+/// The first press takes the second button away for good.
+class _Vanishing extends _Small {
+  _Vanishing(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: StatefulBuilder(
+              builder: (_, setState) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () => setState(() => pressed.add('first')),
+                    child: const Text('first'),
+                  ),
+                  if (!pressed.contains('first'))
+                    TextButton(
+                      onPressed: () => pressed.add('second'),
+                      child: const Text('second'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Each choice folds the row again that showed it.
 class _Folding extends _Small {
   _Folding(super.pressed);
@@ -776,6 +806,15 @@ void main() {
       containsAll([for (var i = 0; i < 9; i++) 'c${_letters(i)}']),
     );
     expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('says why a button was never pressed', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Vanishing.new);
+    expect(pressed, {'first'});
+    expect(
+      (report['missing'] as Map).values.single,
+      endsWith('second (tap): was gone from the page when it was its turn'),
+    );
   });
 
   testWidgets('a chosen filter is not another page', (tester) async {

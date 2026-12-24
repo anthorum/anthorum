@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/app_mobile.dart';
@@ -84,6 +85,14 @@ Future<dynamic> _mount(WidgetTester tester) async {
             '#tylog.passage(id: "paper-p4-a3f", page: 4, quote: "the episodic buffer", prefix: "", suffix: "", comment: none)',
       ),
     );
+    await storage.writeText(
+      'screenshots/shot.typ',
+      _page(
+        'shot',
+        'screenshot',
+        '#image("/assets/screenshots/shot.webp")\n\n== Text\n\nSEED LIST',
+      ),
+    );
   });
   await tester.pumpWidget(
     const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
@@ -121,6 +130,32 @@ Future<void> _open(WidgetTester tester, dynamic home, String source) async {
 }
 
 void main() {
+  testWidgets('a line of a full-screen screenshot copies and says so', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final home = await _mount(tester);
+    await _open(tester, home, '#tylog.ref-note("shot")[A picture]');
+    home.mode = 'read';
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('screenshot-back')), findsOneWidget);
+    await tester.dragFrom(const Offset(200, 700), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('SEED LIST').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a heading link opens the page scrolled to that heading', (
     tester,
   ) async {

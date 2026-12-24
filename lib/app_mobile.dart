@@ -3814,7 +3814,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) leave();
           },
-          child: _screenshotView(currentNote!, onBack: leave),
+          // Messages such as Copied need a Scaffold to show on.
+          child: Scaffold(body: _screenshotView(currentNote!, onBack: leave)),
         );
       }
       var savedProgress = 0.0;

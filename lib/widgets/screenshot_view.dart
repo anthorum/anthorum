@@ -136,28 +136,25 @@ class ScreenshotView extends StatelessWidget {
       },
     );
     if (onBack == null) return body;
-    // A page of its own: messages such as Copied need a Scaffold to show on.
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          body,
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: EdgeInsets.all(kSpace8),
-                child: IconButton.filledTonal(
-                  key: const ValueKey('screenshot-back'),
-                  tooltip: 'Back',
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: onBack,
-                ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        body,
+        SafeArea(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.all(kSpace8),
+              child: IconButton.filledTonal(
+                key: const ValueKey('screenshot-back'),
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: onBack,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
