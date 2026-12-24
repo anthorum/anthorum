@@ -339,25 +339,25 @@ class _PickerListState extends State<_PickerList> {
                   ),
                   onTap: () => setState(() => _visibleLimit += 50),
                 ),
-              if (create != null)
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(widget.createLabelFor!(create)),
-                  subtitle: widget.createSubtitle == null
-                      ? null
-                      : Text(widget.createSubtitle!),
-                  onTap: () => Navigator.pop(context, NotePickerCreate(create)),
-                ),
-              if (widget.createLabel != null)
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(widget.createLabel!),
-                  onTap: () =>
-                      Navigator.pop(context, NotePickerSheet.createSentinel),
-                ),
             ],
           ),
         ),
+        // Last, and below the list: always in view, however many pages match.
+        if (create != null)
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: Text(widget.createLabelFor!(create)),
+            subtitle: widget.createSubtitle == null
+                ? null
+                : Text(widget.createSubtitle!),
+            onTap: () => Navigator.pop(context, NotePickerCreate(create)),
+          ),
+        if (widget.createLabel != null)
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: Text(widget.createLabel!),
+            onTap: () => Navigator.pop(context, NotePickerSheet.createSentinel),
+          ),
       ],
     );
   }
