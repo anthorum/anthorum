@@ -183,7 +183,8 @@
       "w64_family_tree_years",
       "w64_family_tree_focus",
       "w64_family_card_menu",
-      "w64_family_path"
+      "w64_family_path",
+      "w64_family_life_lines"
     ],
     "_AddFieldDialog": [
       "db_add_field"

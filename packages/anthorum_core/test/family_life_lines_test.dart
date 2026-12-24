@@ -46,7 +46,8 @@ void main() {
 
   test('without a death year the bar ends today, or at 90', () {
     expect((rows['second']!.end, rows['second']!.endGuess), (2020, true));
-    expect((rows['kid']!.end, rows['kid']!.endGuess), (2026, true));
+    // Young enough to be alive: today is no guess.
+    expect((rows['kid']!.end, rows['kid']!.endGuess), (2026, false));
   });
 
   test('without a birth year the estimate of Years is used', () {

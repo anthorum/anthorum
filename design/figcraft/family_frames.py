@@ -47,9 +47,9 @@ def stepper(icon, value):
                   {"t": "text", "v": str(value), "style": "bodyMedium", "color": "onSurface", "w": "hug"}]}
 
 
-def toolbar(right=False, years=False, focus=None, up=3, down=2, home=True, back=False, path=None, filters=0):
+def toolbar(right=False, lines=False, focus=None, up=3, down=2, home=True, back=False, path=None, filters=0):
     """The family tree's one control row (FamilyToolbar)."""
-    c = [iconbtn("east" if right else "south"), iconbtn("calendar_month", years)]
+    c = [iconbtn("view_timeline" if lines else "east" if right else "south")]
     if focus:
         c += [chip(focus, "center_focus_strong"), stepper("north", up), stepper("south", down)]
     if home:
@@ -99,8 +99,11 @@ def canvas(render, names=True):
         if x + w < 0 or x > width or y + h < 0 or y > CANVAS_H:
             continue
         if c.get("role") == "year":  # BoardCard.toJson writes extra keys on the card itself
-            texts.append((y, x, {"t": "text", "v": c["text"], "style": "labelSmall", "color": "onSurfaceVariant",
-                                 "abs": [round(x), round(y)]}))
+            if 0 <= x < width - 32 and int(c["text"]) % 20 == 0:  # the step of the ruler at this zoom
+                nodes.insert(0, {"t": "box", "name": "Year line", "w": 1, "h": CANVAS_H - 24, "bg": "outlineVariant",
+                                 "abs": [round(x), 24]})
+                texts.append((-1, x, {"t": "text", "v": c["text"], "style": "labelSmall", "color": "onSurfaceVariant",
+                                      "abs": [round(x) + 4, 4]}))
             continue
         if c["type"] != "person":
             continue
@@ -118,9 +121,53 @@ def canvas(render, names=True):
             if c.get("faded"):
                 name["opacity"] = 0.3
             texts.append((y + pad, x + pad, name))
+            for i, line in enumerate(c.get("lines", [])):
+                ly = y + pad + (20 + 16 * i) * z
+                text = {"t": "text", "v": line, "style": "bodySmall", "color": "onSurfaceVariant",
+                        "fontSize": max(8, round(12 * z, 1)), "w": round(w - 2 * pad), "maxLines": 1,
+                        "abs": [round(x + pad), round(ly)]}
+                if c.get("faded"):
+                    text["opacity"] = 0.3
+                texts.append((ly, x + pad, text))
     texts.sort(key=lambda t: (round(t[0]), t[1]))
     return {"t": "col", "name": "Canvas", "bg": "surface", "h": CANVAS_H, "clip": True,
             "c": nodes + [t[2] for t in texts]}
+
+
+def life_lines(parts):
+    """The bars of FamilyLifeLinesView where the test drew them, its names, ruler and today line."""
+    top, tokens = 112, ["primaryContainer", "secondaryContainer", "tertiaryContainer", "surfaceContainerHighest"]
+    first = parts[0]["rect"]
+    year = (parts[1]["rect"][0] - first[0]) / (1956 - 1931)  # May and Rose of the test's family
+    at = lambda y: first[0] + (y - 1931) * year  # noqa: E731
+    # The surnames take the colours in the order they appear, as in the app.
+    colours = list(dict.fromkeys(p["color"] for p in parts))
+    today = max(p["rect"][0] + p["rect"][2] for p in parts)
+    nodes = [{"t": "text", "v": "Fit", "style": "labelLarge", "color": "primary", "abs": [304, 14]}]
+    for y in (1950, 2000):
+        nodes.append({"t": "text", "v": str(y), "style": "labelSmall", "color": "onSurfaceVariant",
+                      "abs": [round(at(y)) + 4, 56]})
+        nodes.append({"t": "box", "name": "Year line", "w": 1, "h": CANVAS_H - 72, "bg": "outlineVariant",
+                      "abs": [round(at(y)), 72]})
+    named = set()
+    for p in parts:
+        x, y, w, h = p["rect"]
+        y -= top
+        if y > CANVAS_H - 32:
+            continue
+        if p["name"] not in named:
+            named.add(p["name"])
+            nodes.append({"t": "text", "v": p["name"], "style": "bodyMedium", "color": "onSurface",
+                          "abs": [16, round(y) + 6]})
+        nodes.append({"t": "box", "name": f"Life {p['name']}", "w": round(w), "h": round(h), "radius": "small",
+                      "bg": tokens[colours.index(p["color"]) % 4], "abs": [round(x), round(y)]})
+        if "text" in p:
+            i = colours.index(p["color"]) % 4
+            nodes.append({"t": "text", "v": p["text"], "style": "labelMedium",
+                          "color": "onSurface" if i == 3 else "on" + tokens[i][0].upper() + tokens[i][1:],
+                          "w": round(w) - 16, "maxLines": 1, "abs": [round(x) + 8, round(y) + 8]})
+    nodes.append({"t": "box", "name": "Today", "w": 2, "h": CANVAS_H - 72, "bg": "primary", "abs": [round(today), 72]})
+    return {"t": "col", "name": "Life lines", "bg": "surface", "h": CANVAS_H, "clip": True, "c": nodes}
 
 
 def scrim():
@@ -135,7 +182,7 @@ def sheet(node):
 def filters_sheet():
     def chips(items):
         return {"t": "row", "wrap": True, "gap": "s8", "crossGap": "s8", "w": "fill",
-                "c": [{"t": "chip", "v": v, "count": n, **({"sel": True} if sel else {})} for v, n, sel in items]}
+                "c": [{"t": "chip", "v": v, **({} if n is None else {"count": n}), **({"sel": True} if sel else {})} for v, n, sel in items]}
 
     def section(v):
         return {"t": "col", "pad": ["s8", 0, 0, 0], "c": [{"t": "text", "v": v, "style": "titleSmall", "color": "onSurface"}]}
@@ -150,7 +197,9 @@ def filters_sheet():
                          {"t": "box", "w": "fill", "h": 4, "bg": "primary", "radius": "full"},
                          {"t": "box", "w": 20, "h": 20, "circle": True, "bg": "primary"}]},
                   {"t": "text", "v": "People without a birth year stay visible.", "style": "bodySmall",
-                   "color": "onSurfaceVariant"}]}
+                   "color": "onSurfaceVariant"},
+                  section("On the cards"), chips([("Dates", None, True), ("Birth name", None, True),
+                                                  ("Symbols", None, True)])]}
 
 
 def path_sheet():
@@ -176,7 +225,7 @@ FRAMES = {
     "w64_family_tree_right": ("family_tree_right", "Main pages", 76, "Family tree oldest on the left",
                               dict(right=True), True, None),
     "w64_family_tree_years": ("family_tree_years", "Main pages", 78, "Family tree by birth year",
-                              dict(right=True, years=True), True, None),
+                              dict(right=True), True, None),
     "w64_family_tree_focus": ("family_tree_focus", "Main pages", 80, "Family tree focus",
                               dict(focus="Reed Ann", up=3, down=2, home=False), True, None),
     "w64_family_filters": ("family_filters", "Sheets & Dialogs", 68, "Family tree filters",
@@ -199,6 +248,13 @@ def main(render_dir):
                 spec["overlay"] = overlay()
             (SPECS / f"{frame}_{mode}.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
             print("wrote", frame, mode)
+    for i, mode in enumerate(["light", "dark"]):
+        parts = json.loads((render_dir / f"family_life_lines_{mode}.json").read_text())
+        spec = {"name": f"Family tree life lines · {mode.capitalize()}", "page": "Main pages", "mode": mode,
+                "source": "lib/widgets/family_life_lines.dart + lib/widgets/family_tree_view.dart", "slot": 146 + i,
+                "top": [APPBAR, toolbar(lines=True)], "body": [life_lines(parts)]}
+        (SPECS / f"w64_family_life_lines_{mode}.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
+        print("wrote w64_family_life_lines", mode)
     # The plain board gains the same toolbar row.
     for frame, slot in [("w64_family_tree_board", 82), ("w64_family_tree_board_zoom", 84)]:
         for i, mode in enumerate(["light", "dark"]):

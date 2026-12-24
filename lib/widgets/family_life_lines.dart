@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
+import 'family_marks.dart';
 
 /// Life lines of a family tree: one bar per person on a year axis, split where
 /// the name changed, with the dated marriages, divorces, births and adoptions
@@ -23,8 +24,8 @@ class FamilyLifeLinesView extends StatefulWidget {
   /// People a filter fades, shown as in the tree.
   final Set<String> faded;
 
-  /// A person's name or bar was tapped.
-  final ValueChanged<String> onTap;
+  /// A person's name or bar was tapped, at this place on the screen.
+  final void Function(String id, Offset at) onTap;
 
   /// Fixes "today" in tests.
   final DateTime? today;
@@ -46,6 +47,7 @@ String _zoomLabel(int zoom) => zoom == 1 ? 'Fit' : '$zoom×';
 
 class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
   int _zoom = 1;
+  Offset _at = Offset.zero;
   final _head = ScrollController();
   final _body = ScrollController();
 
@@ -190,6 +192,14 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                                     ),
                                   ),
                                 ),
+                                // The lines pass behind the bars, so no name
+                                // is crossed; dots and signs go on top.
+                                Positioned.fill(
+                                  child: CustomPaint(
+                                    key: const ValueKey('life-links'),
+                                    painter: _Links(lines, widget.faded, x, scheme, marks: false),
+                                  ),
+                                ),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -200,8 +210,8 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: CustomPaint(
-                                      key: const ValueKey('life-links'),
-                                      painter: _Links(lines, widget.faded, x, scheme),
+                                      key: const ValueKey('life-marks'),
+                                      painter: _Links(lines, widget.faded, x, scheme, marks: true),
                                     ),
                                   ),
                                 ),
@@ -240,7 +250,8 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
     row.id,
     InkWell(
       key: ValueKey('life-name-${row.id}'),
-      onTap: () => widget.onTap(row.id),
+      onTapDown: (d) => _at = d.globalPosition,
+      onTap: () => widget.onTap(row.id, _at),
       child: SizedBox(
         height: kMinTapTarget,
         child: Padding(
@@ -337,13 +348,14 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
               Semantics(
                 button: true,
                 excludeSemantics: true,
-                onTap: () => widget.onTap(row.id),
+                onTap: () => widget.onTap(row.id, _at),
                 label:
                     '$names, ${row.startGuess ? 'about ' : ''}${row.start} to '
                     '${row.endGuess ? 'about ' : ''}${row.end}',
                 child: InkWell(
                   key: ValueKey('life-bar-${row.id}'),
-                  onTap: () => widget.onTap(row.id),
+                  onTapDown: (d) => _at = d.globalPosition,
+                  onTap: () => widget.onTap(row.id, _at),
                   child: bar,
                 ),
               ),
@@ -383,13 +395,16 @@ void _dashed(Canvas canvas, double x, double from, double to, Paint paint, doubl
 }
 
 /// A vertical line at the link's year: solid for a marriage or birth, dashed
-/// for a divorce or adoption.
+/// for a divorce or adoption; couples carry their sign.
 class _Links extends CustomPainter {
-  const _Links(this.lines, this.faded, this.x, this.scheme);
+  const _Links(this.lines, this.faded, this.x, this.scheme, {required this.marks});
   final FamilyLifeLines lines;
   final Set<String> faded;
   final double Function(int) x;
   final ColorScheme scheme;
+
+  /// Paints the dots and signs, else the lines.
+  final bool marks;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -408,10 +423,27 @@ class _Links extends CustomPainter {
         ..strokeWidth = 1.5;
       final at = x(link.year);
       final dashed = link.kind == FamilyLifeLinkKind.divorce || link.kind == FamilyLifeLinkKind.adoption;
-      _dashed(canvas, at, math.min(from, to), math.max(from, to), paint, 4, dashed ? 4 : 0);
-      // Both partners get a dot; of a parent and child only the child.
-      if (couple) canvas.drawCircle(Offset(at, from), 3, paint);
-      canvas.drawCircle(Offset(at, to), 3, paint);
+      if (!marks) {
+        _dashed(canvas, at, math.min(from, to), math.max(from, to), paint, 4, dashed ? 4 : 0);
+        continue;
+      }
+      if (couple) {
+        // The couple's sign stands between two rows, not on a bar.
+        final gap = ((from + to) / 2 / kMinTapTarget).round() * kMinTapTarget;
+        final sign = link.kind == FamilyLifeLinkKind.marriage ? 'married' : 'divorced';
+        final spot = Offset(at, gap);
+        canvas.drawRect(
+          Rect.fromCenter(center: spot, width: familySignSize(sign).width + 4, height: familySignSize(sign).height),
+          Paint()..color = scheme.surface,
+        );
+        paintFamilySign(canvas, spot, sign, paint.color);
+      }
+      if (link.kind == FamilyLifeLinkKind.birth) {
+        canvas.drawCircle(Offset(at, to), 3, paint);
+      } else if (link.kind == FamilyLifeLinkKind.adoption) {
+        // On the bar's edge: its name may run past the year.
+        canvas.drawCircle(Offset(at, to + (from < to ? -1 : 1) * _barHeight / 2), 3, paint);
+      }
     }
   }
 

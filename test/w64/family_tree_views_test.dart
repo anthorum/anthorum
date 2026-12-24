@@ -4,6 +4,7 @@
 // frame: w64_family_filters
 // frame: w64_family_card_menu
 // frame: w64_family_path
+// frame: w64_family_life_lines
 //
 // The family tree's views (FV.2) on a phone, from a made-up family: oldest
 // on the left, by birth year, focus on one person (hourglass), the filter
@@ -198,12 +199,20 @@ void main() {
     await settle(tester);
   }
 
+  /// Picks [key] in the toolbar's layout menu.
+  Future<void> layout(WidgetTester tester, String key) async {
+    await tester.tap(find.byKey(const Key('family-layout')));
+    await settle(tester);
+    await tester.tap(find.byKey(Key(key)));
+    await settle(tester);
+  }
+
   Board shown(WidgetTester tester) {
     final state = tester.state(find.byType(Whiteboard));
     return (state as dynamic).board as Board;
   }
 
-  Future<void> save(WidgetTester tester, String name) async {
+  Future<void> saveScreen(WidgetTester tester, String name) async {
     if (renderDir == null) return;
     await tester.runAsync(() async {
       final boundary =
@@ -213,7 +222,14 @@ void main() {
       Directory(renderDir).createSync(recursive: true);
       File('$renderDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
     });
-    final board = shown(tester);
+  }
+
+  Future<void> save(WidgetTester tester, String name) async {
+    if (renderDir == null) return;
+    await saveScreen(tester, name);
+    // With what the cards say beyond the saved board.
+    final board =
+        (tester.state(find.byType(Whiteboard)) as dynamic).shownBoard as Board;
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
     );
@@ -231,17 +247,12 @@ void main() {
     );
   }
 
-  void compare(
-    WidgetTester tester,
-    String frame,
-    Brightness brightness, {
-    Set<String> redrawLater = const {},
-  }) {
+  void compare(WidgetTester tester, String frame, Brightness brightness) {
     final result = compareScreen(
       tester,
       frameDigest(_spec(frame, brightness)),
       brightness: brightness,
-      knownDrift: {..._list(frame, 'knownDrift'), ...redrawLater},
+      knownDrift: _list(frame, 'knownDrift'),
       unordered: _list(frame, 'unordered'),
     );
     expect(result.ok, isTrue, reason: result.toString());
@@ -285,8 +296,7 @@ void main() {
       Board.fromJson(jsonDecode(before) as Map<String, dynamic>).viewport.zoom,
       lessThan(0.7),
     );
-    await tester.tap(find.byKey(const Key('family-direction')));
-    await settle(tester);
+    await layout(tester, 'family-layout-right');
     // Nothing must be saved, so there is no state to wait for: give a wrong
     // save its file steps and time.
     for (var i = 0; i < 10; i++) {
@@ -315,8 +325,7 @@ void main() {
     tapLine();
     await settle(tester);
     expect(find.byKey(const ValueKey('edge-bar')), findsNothing);
-    await tester.tap(find.byKey(const Key('family-direction')));
-    await settle(tester);
+    await layout(tester, 'family-layout-down');
     expect(card(tester, 'may').top, lessThan(card(tester, 'ann').top));
     tapLine();
     await settle(tester);
@@ -495,7 +504,8 @@ void main() {
     final shown = familyDecorated(drawn, data);
     final couple = shown.edges.singleWhere((e) => e.id == 'e:u:kate+max');
     expect((couple.extra['sign'], couple.label), ('divorced', '2008–2015'));
-    expect(shown.edges.map((e) => e.label), contains('adopted 1993'));
+    BoardCard sam0(Board b) => b.cards.singleWhere((c) => c.id == 'sam');
+    expect(sam0(shown).extra['lines'], ['* 1988  adopted 1993']);
     final print = boardDiagramData(shown, titleOf: (id) => id);
     expect(print['guides'], isNotEmpty);
     final sam = (print['nodes'] as List).cast<Map>().singleWhere(
@@ -503,22 +513,20 @@ void main() {
     );
     expect((sam['adopted'], sam['sex']), (true, 'male'));
     // Never written into the saved tree.
-    expect(drawn.edges.map((e) => e.label), isNot(contains('adopted 1993')));
+    expect(sam0(drawn).extra['lines'], isNull);
   });
 
   testWidgets('year lines and a ruler that stays on screen', (tester) async {
     await open(tester, Brightness.light);
     await wholeTree(tester);
     expect(find.byKey(const Key('family-year-lines')), findsNothing);
-    await tester.tap(find.byKey(const Key('family-years')));
-    await settle(tester);
+    await layout(tester, 'family-years');
     // Oldest at the top: the ruler runs down the left edge.
     final view = tester.getRect(find.byType(InteractiveViewer));
     var ruler = tester.getRect(find.byKey(const Key('family-year-ruler')));
     expect((ruler.left, ruler.height), (view.left, view.height));
     expect(find.byKey(const Key('family-year-lines')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('family-direction')));
-    await settle(tester);
+    await layout(tester, 'family-layout-right');
     ruler = tester.getRect(find.byKey(const Key('family-year-ruler')));
     expect((ruler.top, ruler.width), (view.top, view.width));
     // Zoomed out, the step grows so labels keep their room.
@@ -534,8 +542,7 @@ void main() {
       (tester) async {
         await open(tester, brightness);
         await wholeTree(tester);
-        await tester.tap(find.byKey(const Key('family-direction')));
-        await settle(tester);
+        await layout(tester, 'family-layout-right');
         await save(tester, 'family_tree_right_${brightness.name}');
         expect(card(tester, 'may').left, lessThan(card(tester, 'rose').left));
         expect(card(tester, 'rose').left, lessThan(card(tester, 'ann').left));
@@ -554,10 +561,8 @@ void main() {
       (tester) async {
         await open(tester, brightness);
         await wholeTree(tester);
-        await tester.tap(find.byKey(const Key('family-direction')));
-        await settle(tester);
-        await tester.tap(find.byKey(const Key('family-years')));
-        await settle(tester);
+        await layout(tester, 'family-layout-right');
+        await layout(tester, 'family-years');
         final b = shown(tester);
         BoardCard c(String id) => b.cards.singleWhere((x) => x.id == id);
         // Sam (1988) before Gus (1991); Lily (2010) before Mia (2019).
@@ -571,16 +576,56 @@ void main() {
         await save(tester, 'family_tree_years_${brightness.name}');
         expect(find.byKey(const ValueKey('board-year-1980')), findsOneWidget);
         expect(find.text('Reed Ann'), findsOneWidget);
-        // At this zoom 10 years are under 56 px apart, so the ruler counts
-        // in twenties. FV.12 redraws the frame and drops this.
-        compare(
-          tester,
-          'w64_family_tree_years',
-          brightness,
-          redrawLater: {'1970', '1990', '2010'},
-        );
+        // At this zoom 10 years are under 56 px apart: the ruler counts in
+        // twenties.
+        compare(tester, 'w64_family_tree_years', brightness);
       },
     );
+
+    testWidgets('w64_family_life_lines ${brightness.name}: a bar per life', (
+      tester,
+    ) async {
+      addCardFacts();
+      await open(tester, brightness);
+      await wholeTree(tester);
+      await layout(tester, 'family-life-lines');
+      // The name on Ann's bar changes when she marries.
+      expect(find.byKey(const ValueKey('life-segment-ann-1')), findsOneWidget);
+      await saveScreen(tester, 'family_life_lines_${brightness.name}');
+      if (renderDir != null) {
+        final parts = <Map<String, Object?>>[];
+        for (final e
+            in find
+                .byWidgetPredicate(
+                  (w) =>
+                      w.key is ValueKey<String> &&
+                      (w.key! as ValueKey<String>).value.startsWith(
+                        'life-segment-',
+                      ),
+                )
+                .evaluate()) {
+          final finder = find.byWidget(e.widget);
+          final r = tester.getRect(finder);
+          final words = find.descendant(
+            of: finder,
+            matching: find.byType(Text),
+          );
+          final id = (e.widget.key! as ValueKey<String>).value.split('-')[2];
+          parts.add({
+            'name': _people.firstWhere((p) => p.$1 == id).$2,
+            'rect': [r.left, r.top, r.width, r.height],
+            if (words.evaluate().isNotEmpty)
+              'text': tester.widget<Text>(words.first).data,
+            'color':
+                '#${(e.widget as ColoredBox).color.toARGB32().toRadixString(16).substring(2)}',
+          });
+        }
+        File(
+          '$renderDir/family_life_lines_${brightness.name}.json',
+        ).writeAsStringSync(jsonEncode(parts));
+      }
+      compare(tester, 'w64_family_life_lines', brightness);
+    });
 
     testWidgets(
       'w64_family_tree_focus ${brightness.name}: an hourglass around one person',
@@ -701,6 +746,43 @@ void main() {
         );
       },
     );
+  }
+
+  testWidgets('life lines open from the toolbar and follow the focus', (
+    tester,
+  ) async {
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    final before = shown(tester).toJson();
+    await layout(tester, 'family-life-lines');
+    expect(find.byKey(const ValueKey('life-bar-gus')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('life-name-ann')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('family-menu-focus')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('life-bar-ann')), findsOneWidget);
+    expect(find.byKey(const ValueKey('life-bar-gus')), findsNothing);
+    await wholeTree(tester);
+    await layout(tester, 'family-layout-down');
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    expect(shown(tester).toJson(), before);
+  });
+
+  // A wide window with every kind of name and link, only to look at.
+  for (final (name, pick) in [
+    ('family_wide_years', 'family-years'),
+    ('family_wide_life_lines', 'family-life-lines'),
+  ]) {
+    testWidgets('$name has no overflow on a wide window', (tester) async {
+      addCardFacts();
+      await open(tester, Brightness.light);
+      await wholeTree(tester);
+      tester.view.physicalSize = const Size(1280, 900);
+      await layout(tester, 'family-layout-right');
+      await layout(tester, pick);
+      expect(tester.takeException(), isNull);
+      await saveScreen(tester, name);
+    });
   }
 
   testWidgets('a half-brother of a parent is named on the path', (t) async {

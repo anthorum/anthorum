@@ -38,7 +38,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: FamilyLifeLinesView(data: _data, faded: faded, onTap: tapped.add, today: DateTime(2026, 12, 24)),
+          body: FamilyLifeLinesView(data: _data, faded: faded, onTap: (id, _) => tapped.add(id), today: DateTime(2026, 12, 24)),
         ),
       ),
     );
@@ -63,7 +63,10 @@ void main() {
   testWidgets('only guessed bars fade out', (tester) async {
     await pump(tester);
     expect(find.byKey(const ValueKey('life-guess-nora')), findsNothing);
-    expect(find.byKey(const ValueKey('life-guess-ada')), findsOneWidget);
+    // Without a death year Ada is alive: her bar ends today, no guess.
+    expect(find.byKey(const ValueKey('life-guess-ada')), findsNothing);
+    // Paul would be 96.
+    expect(find.byKey(const ValueKey('life-guess-paul')), findsOneWidget);
   });
 
   testWidgets('a tap on a name or a bar gives the person', (tester) async {

@@ -10,7 +10,7 @@ import 'family_view.dart';
 typedef FamilyLifeSegment = ({String name, String surname, int from, int to});
 
 /// One person's bar. [startGuess] and [endGuess] mark a year that no page
-/// gives.
+/// gives; the bar of someone who may still be alive simply ends today.
 typedef FamilyLifeRow = ({
   String id,
   int start,
@@ -58,7 +58,8 @@ FamilyLifeLines familyLifeLines(FamilyTreeData data, {required int today}) {
       start: start,
       end: end,
       startGuess: born[id] == null,
-      endGuess: died == null,
+      // Without a death year someone young enough is alive: no guess.
+      endGuess: died == null && end < today,
       segments: _segments(data.titles[id] ?? id, data.names[id] ?? const [], surnames[id], start, end),
     );
   }
@@ -81,7 +82,7 @@ List<FamilyLifeSegment> _segments(String title, List<FamilyName> names, String? 
 
   final changes = [
     for (final n in names)
-      if (n.kind != FamilyNameKind.birth && n.kind != FamilyNameKind.aka)
+      if (n.kind != FamilyNameKind.birth && familyNameInUse(n.kind))
         if (familyYear(n.from) case final year?) (year: year, name: n.name),
   ];
   var name = changes.isEmpty

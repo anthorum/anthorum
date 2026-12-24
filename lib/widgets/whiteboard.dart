@@ -25,6 +25,7 @@ import 'constants.dart';
 import 'dialogs.dart';
 import 'edge_bar.dart';
 import 'entity_tree.dart';
+import 'family_life_lines.dart';
 import 'family_marks.dart';
 import 'family_table.dart';
 import 'family_tree_view.dart';
@@ -762,10 +763,12 @@ class _WhiteboardState extends State<Whiteboard> {
   NoteRef? _person(String id) =>
       widget.index?.notes.where((n) => n.id == id).firstOrNull;
 
-  Future<void> familyMenu(BoardCard card, Offset at) async {
+  /// The menu of a person's card, or of their life line, which can only be
+  /// opened from here ([open]).
+  Future<void> familyMenu(String id, Offset at, {bool open = false}) async {
     final data = family!;
     final from = familyView.focus ?? widget.board.scopeEntity!;
-    final person = _person(card.id);
+    final person = _person(id);
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
     final choice = await showMenu<String>(
@@ -775,16 +778,22 @@ class _WhiteboardState extends State<Whiteboard> {
         Offset.zero & overlay.size,
       ),
       items: [
+        if (open && person != null && widget.onOpenPath != null)
+          const PopupMenuItem(
+            key: Key('family-menu-open'),
+            value: 'open',
+            child: Text('Open page'),
+          ),
         PopupMenuItem(
           key: const Key('family-menu-focus'),
           value: 'focus',
-          enabled: card.id != familyView.focus,
+          enabled: id != familyView.focus,
           child: const Text('Focus here'),
         ),
         PopupMenuItem(
           key: const Key('family-menu-path'),
           value: 'path',
-          enabled: card.id != from,
+          enabled: id != from,
           child: Text('How are we related to ${familyTitle(from)}?'),
         ),
         if (person != null && widget.onAddPicture != null)
@@ -798,7 +807,9 @@ class _WhiteboardState extends State<Whiteboard> {
       ],
     );
     if (!mounted || choice == null) return;
-    if (choice == 'picture') {
+    if (choice == 'open') {
+      openCard(board.cards.firstWhere((c) => c.id == id));
+    } else if (choice == 'picture') {
       final path = await widget.onAddPicture!(person!);
       if (path != null && mounted) {
         setState(() => _addedPictures[person.id] = path);
@@ -806,13 +817,13 @@ class _WhiteboardState extends State<Whiteboard> {
     } else if (choice == 'focus') {
       setFamilyView(
         familyView.copyWith(
-          focus: () => card.id,
+          focus: () => id,
           path: const [],
           pathFrom: () => null,
         ),
       );
     } else {
-      final path = familyPath(data, from, card.id);
+      final path = familyPath(data, from, id);
       setFamilyView(
         familyView.copyWith(
           path: path,
@@ -829,6 +840,19 @@ class _WhiteboardState extends State<Whiteboard> {
         );
       }
     }
+  }
+
+  Widget familyLifeLines() {
+    final (:shown, :faded) = familyShown(
+      family!,
+      familyView,
+      home: widget.board.scopeEntity!,
+    );
+    return FamilyLifeLinesView(
+      data: shown,
+      faded: faded,
+      onTap: (id, at) => familyMenu(id, at, open: true),
+    );
   }
 
   Widget familyToolbar() {
@@ -2255,7 +2279,10 @@ class _WhiteboardState extends State<Whiteboard> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          canvas(),
+          if (family != null && familyView.lifeLines)
+            familyLifeLines()
+          else
+            canvas(),
           // Beside the canvas, not inside it: a Backspace in the label field
           // must not remove the arrow.
           if (edgeBar() case final bar?) Positioned.fill(child: bar),
@@ -2508,7 +2535,7 @@ class _WhiteboardState extends State<Whiteboard> {
                         },
                         onLongPressStart:
                             family != null && card.type == 'person'
-                            ? (d) => familyMenu(card, d.globalPosition)
+                            ? (d) => familyMenu(card.id, d.globalPosition)
                             : null,
                         onPanStart: (_) {
                           dragPosition = Offset(
@@ -2538,99 +2565,97 @@ class _WhiteboardState extends State<Whiteboard> {
                           child: _bracketed(
                             card,
                             Card(
-                            color: selected == card.id
-                                ? Theme.of(
-                                    context,
-                                  ).colorScheme.secondaryContainer
-                                : cardTint(context, card),
-                            shape: card.extra['focus'] == true
-                                ? familyFocusOutline(context)
-                                : cardOutline(context, card),
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: Padding(
-                                    // A record fills its card edge to edge, like the print.
-                                    padding: card.type == 'record'
-                                        ? EdgeInsets.zero
-                                        : card.type == 'person'
-                                        // Two lines of name and one below fit.
-                                        ? const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: kSpace8,
-                                          )
-                                        : switch (cardShape(card)) {
-                                            // A diamond's label sits in its middle half.
-                                            'diamond' => EdgeInsets.symmetric(
-                                              horizontal: card.w * 0.25,
-                                              vertical: card.h * 0.25,
-                                            ),
-                                            'stadium' ||
-                                            'circle' => EdgeInsets.symmetric(
-                                              horizontal: card.h * 0.25,
-                                              vertical: 6,
-                                            ),
-                                            _ => const EdgeInsets.all(10),
-                                          },
-                                    child: ClipRect(
-                                      child: cardShape(card) == null
-                                          ? content(card)
-                                          : Center(child: content(card)),
+                              color: selected == card.id
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.secondaryContainer
+                                  : cardTint(context, card),
+                              shape: card.extra['focus'] == true
+                                  ? familyFocusOutline(context)
+                                  : cardOutline(context, card),
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Padding(
+                                      // A record fills its card edge to edge, like the print.
+                                      padding: card.type == 'record'
+                                          ? EdgeInsets.zero
+                                          : card.type == 'person'
+                                          // Two lines of name and one below fit.
+                                          ? const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: kSpace8,
+                                            )
+                                          : switch (cardShape(card)) {
+                                              // A diamond's label sits in its middle half.
+                                              'diamond' => EdgeInsets.symmetric(
+                                                horizontal: card.w * 0.25,
+                                                vertical: card.h * 0.25,
+                                              ),
+                                              'stadium' ||
+                                              'circle' => EdgeInsets.symmetric(
+                                                horizontal: card.h * 0.25,
+                                                vertical: 6,
+                                              ),
+                                              _ => const EdgeInsets.all(10),
+                                            },
+                                      child: ClipRect(
+                                        child: cardShape(card) == null
+                                            ? content(card)
+                                            : Center(child: content(card)),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (connecting)
+                                  if (connecting)
+                                    Positioned(
+                                      right: 0,
+                                      top: 4,
+                                      child: Semantics(
+                                        label: 'Connect ${cardTitle(card.id)}',
+                                        child: GestureDetector(
+                                          key: ValueKey('connect-${card.id}'),
+                                          onPanEnd: (d) => finishEdge(
+                                            card,
+                                            d.globalPosition,
+                                          ),
+                                          child: const Icon(
+                                            Icons.radio_button_checked,
+                                            size: 28,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   Positioned(
                                     right: 0,
-                                    top: 4,
+                                    bottom: 0,
                                     child: Semantics(
-                                      label: 'Connect ${cardTitle(card.id)}',
+                                      label: 'Resize ${cardTitle(card.id)}',
                                       child: GestureDetector(
-                                        key: ValueKey('connect-${card.id}'),
-                                        onPanEnd: (d) =>
-                                            finishEdge(card, d.globalPosition),
+                                        key: ValueKey('resize-${card.id}'),
+                                        onPanUpdate: (d) {
+                                          final scale = transform.value
+                                              .getMaxScaleOnAxis();
+                                          setState(
+                                            () => board = board.resizeCard(
+                                              card.id,
+                                              (card.w + d.delta.dx / scale)
+                                                  .clamp(80, 2000),
+                                              (card.h + d.delta.dy / scale)
+                                                  .clamp(50, 2000),
+                                            ),
+                                          );
+                                          scheduleSave();
+                                        },
                                         child: const Icon(
-                                          Icons.radio_button_checked,
-                                          size: 28,
+                                          Icons.drag_handle,
+                                          size: kIconSmall,
                                         ),
                                       ),
                                     ),
                                   ),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: Semantics(
-                                    label: 'Resize ${cardTitle(card.id)}',
-                                    child: GestureDetector(
-                                      key: ValueKey('resize-${card.id}'),
-                                      onPanUpdate: (d) {
-                                        final scale = transform.value
-                                            .getMaxScaleOnAxis();
-                                        setState(
-                                          () => board = board.resizeCard(
-                                            card.id,
-                                            (card.w + d.delta.dx / scale).clamp(
-                                              80,
-                                              2000,
-                                            ),
-                                            (card.h + d.delta.dy / scale).clamp(
-                                              50,
-                                              2000,
-                                            ),
-                                          ),
-                                        );
-                                        scheduleSave();
-                                      },
-                                      child: const Icon(
-                                        Icons.drag_handle,
-                                        size: kIconSmall,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
                           ),
                         ),
                       ),

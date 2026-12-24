@@ -9,10 +9,11 @@ enum FamilyCardPart { dates, birthName, symbols }
 /// [board] as a family tree shows and prints it: what the cards and lines say
 /// beyond the drawing. Never saved, so a saved tree gets it too.
 ///
-/// Person cards get `extra.lines` (birth line, dates), `extra.sex` (when
+/// Person cards get `extra.lines` (birth line, dates with the
+/// year of an adoption), `extra.sex` (when
 /// anyone in the tree has one) and `extra.adopted`. A couple's line gets
 /// `extra.sign` (`married`, `divorced`, `partners`) with only the years
-/// beside it; an adopted child's line gets `adopted 1993`.
+/// beside it.
 Board familyDecorated(
   Board board,
   FamilyTreeData data, {
@@ -30,8 +31,13 @@ Board familyDecorated(
     final birth = parts.contains(FamilyCardPart.birthName)
         ? familyBirthLine(data.titles[id] ?? id, data.names[id] ?? const [])
         : '';
+    final adopted = familyYear(data.adopted[id]);
     final dates = parts.contains(FamilyCardPart.dates)
-        ? [if (born != null) '* $born', if (died != null) '† $died'].join('  ')
+        ? [
+            if (born != null) '* $born',
+            if (adopted != null) 'adopted $adopted',
+            if (died != null) '† $died',
+          ].join('  ')
         : '';
     return {
       ...c.toJson(),
@@ -63,12 +69,6 @@ Board familyDecorated(
           ? e.label
           : [?from, ?to].join('–');
       return {...e.toJson(), 'label': label, 'sign': sign};
-    }
-    final year = familyYear(data.adopted[e.to]);
-    if (year != null &&
-        e.extra['style'] == 'dashed' &&
-        e.from.endsWith(':bar:${e.to}')) {
-      return {...e.toJson(), 'label': 'adopted $year'};
     }
     return e.toJson();
   }

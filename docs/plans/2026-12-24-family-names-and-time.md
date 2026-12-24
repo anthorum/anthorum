@@ -31,7 +31,7 @@ Three cases from the owner (24 Dec), covered by tests with made-up people:
 ## FV.9 cards
 
 - A card: the sex shape (square, circle, diamond when not given; nothing at all when no one in the tree has `sex`), the title, the birth line, then `* 1931  † 2009`. The first line of the note, shown today, gives way when there is a birth line or dates. The card's size stays; large text sizes must not overflow.
-- Adopted (someone in `extras.adoptiveParents`): square brackets left and right of the card in the tertiary colour. The dashed line to the adoptive parents stays; it gets the label `adopted 1993`.
+- Adopted (someone in `extras.adoptiveParents`): square brackets left and right of the card in the tertiary colour. The dashed line to the adoptive parents stays. The year stands on the card with the dates (`* 1989  adopted 1993`): on the line a card can cover it.
 - A couple's line carries a painted sign: two joined rings for married, two rings with a stroke for divorced or separated, two rings apart for partners; the years stand beside it. Paint them, don't use Unicode signs (fonts on phones lack them). No sign when the status is unknown.
 - A section "On the cards" in the Filters sheet: chips Dates, Birth name, Symbols, all on at first. They are no filters: they don't count in the badge and Reset leaves them. Kept per device, beside the other per-device view settings.
 - Print shows the same.
@@ -46,7 +46,7 @@ Three cases from the owner (24 Dec), covered by tests with made-up people:
 
 - Core, `family_life_lines.dart`: from `FamilyTreeData` a list of rows in family order (a couple next to each other, their children under them, each person once) with: person id, start and end year, whether start or end is a guess (no birth year: the estimate Years uses; no death year: today, or birth + 90 when that is past), and segments (name, from, to) split at each dated name. Plus links: marriage and divorce (two rows, year), birth and adoption (parent row, child row, year). Undated links are left out. Pure functions, tested.
 - Widget, `lib/widgets/family_life_lines.dart`: the look of `gantt_view.dart` (sticky name column, header, rounded bars, today line) with the ruler and lines of FV.10. A guessed end fades out. Bars of one surname share a colour from the theme's containers. Zoom: fit, and steps. Faded people as in the tree. A tap opens the person's menu, as holding a card does.
-- Opened from the tree's toolbar (one icon toggle, after Years); it follows focus, generations and filters.
+- Opened from the toolbar's Layout menu (Oldest at the top, Oldest on the left, Life lines, By birth year): three separate buttons pushed the focus chip off a phone's screen. It follows focus, generations and filters.
 
 ## FV.12
 

@@ -982,6 +982,10 @@
         "3"
       ]
     },
+    "w64_family_life_lines": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
     "w64_family_filters": {
       "status": "covered",
       "test": "test/w64/family_tree_views_test.dart"
@@ -1422,7 +1426,7 @@
     }
   },
   "baseline": {
-    "covered": 178,
+    "covered": 179,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1475,8 +1479,8 @@
       "repo_map_page_note": "bcf04c9c9bdfb9753778a2104ed0594d0c4f1c43d44415828761438311cd5b94",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
-      "w64_family_tree_board": "2aad7ba22af34e239200bfc871af92ed3b0fffb6ef89ad04aa76c34fc96b346e",
-      "w64_family_tree_board_zoom": "266db370e1f37206cff06884cb98bbc01a750e96ea3ad591463abcb554a75357",
+      "w64_family_tree_board": "1657cd01e9cfe9c123e39802072d58f2756485b318a99409b21e52020981a96a",
+      "w64_family_tree_board_zoom": "acb44849a0214db396f4ee104cf1b2a8e0412d1bc0bc3d3c0c00b387d51b7eee",
       "settings_home": "02102e5d5e2d7ba1711a756fea210ebdcf5c1e93dc976374cead98a35f8645ae",
       "settings_general": "b36e19412e8af147b30063460dcc1a49f251f55fc8c3065f06b47efc512a38ea",
       "settings_sync_storage": "15b8285382464e282ca1bc0c61dda7849563298d861083a4e159574b71294e2c",
@@ -1505,12 +1509,13 @@
       "news_peek": "89aba1ca98d36fb1bd7fed6813a5ebe09a3a3cf386bc8ecf6c0c352d744ebdf0",
       "news_peek_edit": "b4b9ad4ed4815b1dbad44a493674656e0721eb66b643c1eceeb28a42e7b082a5",
       "channel_peek": "8b306043c91906e8d8819a8b86083c781ed34b43936ed2189ce218e2499fbf69",
-      "w64_family_tree_right": "17547b174395ac0c7f9958060dd11d0afc3c1da0065f2059400b12a3b3774619",
-      "w64_family_tree_years": "689f91283b586da8a03d107f93d9a9f57cee757e5454afe26279d0abbb2d4a76",
-      "w64_family_tree_focus": "4f28b3891b01b2ab2d203fd320a63e8d9ca0e34b86b1a12ad2ab84fcab5478c9",
-      "w64_family_filters": "8b4268e8530e35519a58058c42817e819907e03c437ec90b6bf4ee2356b7c68f",
-      "w64_family_card_menu": "9dab02c800ddc4a60670ddec5973b291b6ded18a734fe4443fa043ad25eeacf2",
-      "w64_family_path": "01840af87126dbd6c79842fa9136e66205bf140faac6f6b5b89776790c70c09e",
+      "w64_family_tree_right": "afdfc1ce2d831ddb0b5ac8dab077ca9552dd6b37166bd97ee203e93c56474410",
+      "w64_family_tree_years": "f0e919dfc398e26a05ed1af2e862ab35c310c08e44f3d8a209980d9527cfdf9b",
+      "w64_family_tree_focus": "e8f193e77388e08a75cd1613b3d1a10cf901d569f29ed1a32da9f11dff96ae0c",
+      "w64_family_life_lines": "d7db8733cb72291b461604b5c31f359f4df84283f9e83c2472140a778851d428",
+      "w64_family_filters": "7ad4661397044d0485995fa16e82f148bdd26eb94ea418ecb40416c0cc0b4fa6",
+      "w64_family_card_menu": "5cd1f6f2489245a8fa381ede003d38a931ec601f106024a15fa6d5e87c392c2f",
+      "w64_family_path": "9b73beb63b0eeedfa458c0f2118bb2d67fde7d56701d699655b3cb77763984fb",
       "shares_sheet": "17b4e580adbeb609676ed24600eb854388284ed51c1c21536df7b6ebf19b7d40",
       "share_editor": "352657ed0094d9ff3baab68b6c0098891d4c38834b32b721dbf961b516def5b7",
       "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",

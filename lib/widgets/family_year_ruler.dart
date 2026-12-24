@@ -6,7 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'constants.dart';
 
 /// The time axis of a family tree drawn by birth year, read from its year
-/// cards: where each year is, and how far the tree reaches across.
+/// cards.
 class FamilyYearAxis {
   const FamilyYearAxis._(
     this.alongX,
@@ -14,17 +14,12 @@ class FamilyYearAxis {
     this._at,
     this.first,
     this.last,
-    this.low,
-    this.high,
   );
 
   /// Oldest on the left (vertical lines), else at the top.
   final bool alongX;
   final int _year, first, last;
   final double _at;
-
-  /// The tree's reach across the lines.
-  final double low, high;
 
   static FamilyYearAxis? of(Board board) {
     final cards = [
@@ -34,20 +29,12 @@ class FamilyYearAxis {
     if (cards.isEmpty) return null;
     final alongX = cards.first.extra['axis'] == 'x';
     final years = [for (final c in cards) int.parse(c.text!)];
-    var low = double.infinity, high = double.negativeInfinity;
-    for (final c in board.cards) {
-      final from = (alongX ? c.y : c.x).toDouble();
-      low = math.min(low, from);
-      high = math.max(high, from + (alongX ? c.h : c.w));
-    }
     return FamilyYearAxis._(
       alongX,
       years.first,
       (alongX ? cards.first.x : cards.first.y).toDouble(),
       years.reduce(math.min),
       years.reduce(math.max),
-      low,
-      high,
     );
   }
 
@@ -73,7 +60,7 @@ class FamilyYearAxis {
   }
 }
 
-/// A dotted line for every tick across the whole tree, behind its cards.
+/// A dotted line for every tick across the visible area, behind the cards.
 /// Painted in board coordinates moved by [origin], only inside [view].
 class FamilyYearLines extends CustomPainter {
   FamilyYearLines(this.axis, this.zoom, this.view, this.origin, this.color);
@@ -86,16 +73,17 @@ class FamilyYearLines extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // Dots and widths stay the same on screen at any zoom.
     final dash = 2 / zoom, period = 6 / zoom;
-    final from = math.max(axis.low, axis.alongX ? view.top : view.left);
-    final to = math.min(axis.high, axis.alongX ? view.bottom : view.right);
-    final start = axis.low + ((from - axis.low) / period).floor() * period;
+    // From the ruler to the far edge of the screen, also past the last card.
+    final from = axis.alongX ? view.top : view.left;
+    final to = axis.alongX ? view.bottom : view.right;
+    final start = (from / period).floor() * period;
     for (final year in axis.ticks(zoom)) {
       final at = axis.at(year) + origin;
       final paint = Paint()
         ..color = color
         ..strokeWidth = (year % 50 == 0 ? 2 : 1) / zoom;
       for (var c = start; c < to; c += period) {
-        final a = c + origin, b = math.min(c + dash, axis.high) + origin;
+        final a = c + origin, b = c + dash + origin;
         canvas.drawLine(
           axis.alongX ? Offset(at, a) : Offset(a, at),
           axis.alongX ? Offset(at, b) : Offset(b, at),

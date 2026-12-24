@@ -32,10 +32,6 @@
     },
     {
      "t": "iconbtn",
-     "v": "calendar_month"
-    },
-    {
-     "t": "iconbtn",
      "v": "home"
     },
     {
@@ -450,6 +446,19 @@
     },
     {
      "t": "text",
+     "v": "* 1950",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 9.6,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      11,
+      37
+     ]
+    },
+    {
+     "t": "text",
      "v": "Park Leo",
      "style": "titleSmall",
      "color": "onSurface",
@@ -489,6 +498,32 @@
     },
     {
      "t": "text",
+     "v": "* 1984",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 9.6,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      88,
+      184
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 1983",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 9.6,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      296,
+      184
+     ]
+    },
+    {
+     "t": "text",
      "v": "Park Mia",
      "style": "titleSmall",
      "color": "onSurface",
@@ -511,6 +546,32 @@
      "abs": [
       195,
       315
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 2019",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 9.6,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      -19,
+      331
+     ]
+    },
+    {
+     "t": "text",
+     "v": "* 2010",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "fontSize": 9.6,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      195,
+      331
      ]
     }
    ]
