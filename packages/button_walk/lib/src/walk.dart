@@ -513,6 +513,17 @@ class ButtonWalk {
 
   static const _patience = Duration(milliseconds: 1500);
 
+  /// Whether a press on a sheet, dialog or menu shows only a page that was
+  /// there before: what the button opens may still be on its way, and how fast
+  /// the computer is must not decide which pages a walk sees.
+  bool _closedOnly(WalkPage page, WalkTarget target, _Screen after) {
+    if (!page.base.contains('over:') || _closes.hasMatch(target.label)) {
+      return false;
+    }
+    final to = _known(after, page);
+    return to != null && !identical(to, page);
+  }
+
   _Screen _look() {
     final targets = <WalkTarget>[];
     final selected = <String>[];
@@ -865,7 +876,8 @@ class ButtonWalk {
       var after = _look();
       if (how == Press.tap &&
           !_results.containsKey((target.name, how)) &&
-          after.content == screen.content) {
+          (after.content == screen.content ||
+              _closedOnly(page, target, after))) {
         after = await _late(after);
       }
       final to = _known(after, page);
@@ -1173,7 +1185,14 @@ class ButtonWalk {
         await settle();
         continue;
       }
-      final target = await _find(key);
+      var target = await _find(key);
+      if (target == null) {
+        // The page of the press before may open late.
+        final before = _look();
+        if ((await _late(before)).content != before.content) {
+          target = await _find(key);
+        }
+      }
       if (target == null) {
         _lost = 'no "$key" on ${_look().kind}';
         return false;
