@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart' show TextSelection;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/rich_editor/block_palette.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../w48/typst_compile.dart';
 
@@ -53,4 +53,35 @@ void main() {
       await expectTypstCompiles(tester, '$source\n');
     });
   }
+
+  testWidgets('Read shows the words of a quote and its source', (tester) async {
+    final errors = <Object>[];
+    final c = AnthorumEditingController(
+      source:
+          '#quote(block: true, attribution: [Mara Voss])[A garden is slow.]',
+      onSourceChanged: (_) {},
+      onError: errors.add,
+      onProtectedTap: (_) {},
+    );
+    addTearDown(c.dispose);
+    late String shown;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            shown = c.readTextSpan(context).toPlainText();
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(errors, isEmpty);
+    expect(shown, contains('A garden is slow. — Mara Voss'));
+  });
+
+  test('a bracket argument is not the body of a call', () {
+    expect(callBodyStart('#quote(attribution: [B])[A]'), 24);
+    expect(callBodyStart('#step[A]'), 5);
+    expect(callBodyStart('#figure(image("a.png"), caption: [A])'), isNull);
+  });
 }
