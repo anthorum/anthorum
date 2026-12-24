@@ -280,11 +280,16 @@ List<Reviewer> _reviewers(Map<String, List<String>> options) {
   }
 }
 
-int _questions(Map<String, List<String>> options) {
-  final value = options['--questions']?.last ?? '12';
-  final number = int.tryParse(value);
-  if (number == null || number < 1) _stop('--questions $value');
-  return number;
+Map<String, int>? _questions(Map<String, List<String>> options, List<Reviewer> reviewers) {
+  final value = options['--questions']?.last;
+  if (value == null) return null;
+  final numbers = value.split(',').map(int.tryParse).toList();
+  if ((numbers.length != 1 && numbers.length != reviewers.length) ||
+      numbers.any((n) => n == null || n < 1)) {
+    _stop('--questions $value');
+  }
+  return {for (var i = 0; i < reviewers.length; i++)
+    reviewers[i].name: numbers[numbers.length == 1 ? 0 : i]!};
 }
 
 Future<RoleBook> _book(Map<String, Object?> settings) async {
@@ -313,7 +318,7 @@ Future<void> _roles(
     book: await _book(settings),
     reviewers: reviewers,
     against: against,
-    questions: _questions(options),
+    questionCounts: _questions(options, reviewers),
   );
   if (report == null) {
     stderr.writeln('No pictures in ${out.path}/shots');
@@ -333,13 +338,19 @@ Future<void> _trial(
   final roles = await packageRoles();
   final pages = File.fromUri(roles!.uri.resolve('../trial/trial.jsonl'));
   if (!pages.existsSync()) _stop('no ${pages.path}');
+  final limitText = options['--pages']?.last;
+  final limit = limitText == null ? null : int.tryParse(limitText);
+  if (limitText != null && (limit == null || limit < 1)) {
+    _stop('--pages must be a positive number');
+  }
   final trial = await runTrial(
     out,
     pages: pages,
     book: await _book(settings),
     reviewers: reviewers,
-    questions: _questions(options),
+    questionCounts: _questions(options, reviewers),
     all: options.containsKey('--all'),
+    pageLimit: limit,
   );
   stdout.write(trialText(trial));
   if (trial['finished'] != true) exitCode = 1;
@@ -353,8 +364,8 @@ Future<void> _daily(
   final test = settings['test'] as String?;
   if (test == null) _stop('button_walk.json has no "test"');
   // A wrong --model or no roles stops before the long walk.
-  _reviewers(options);
-  _questions(options);
+  final reviewers = _reviewers(options);
+  _questions(options, reviewers);
   await _book(settings);
   final today = newDayFolder(runs, DateTime.now());
   final before = lastFinished(runs, today);

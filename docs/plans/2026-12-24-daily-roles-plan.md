@@ -88,6 +88,8 @@ Role files are YAML, `id, title, who, run, runs_on, personas, checks: [{id, chec
 
 ### Part E: stricter trust, more than one model, clearer questions
 
+- Trust belongs to the model and its questions per request; `trial --pages 40` is a quick, unsaved look.
+
 The first trial trusted questions that then named many good pages of other questions (Q1-EMPTY 14 of 76). Others failed it and accused many (D4-SIZE 25, D2-THUMB 19, B1-START 18).
 
 - **Trust**: every planted fault found, no good twin accused, and named on at most 1 of the good pages of other pairs where it was asked. The trial table and `trial.json` show that count ("elsewhere") and the number of pages. So `trial` asks every open question on all good pages where it applies; a page counts once.

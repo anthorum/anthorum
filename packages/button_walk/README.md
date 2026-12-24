@@ -104,3 +104,5 @@ Wrong results that raise no error, unless the connector checks for them. Without
 ## Other tools
 
 Looked at in December 2026, from what their pages say: `widget_monkey` (MIT) presses at random and stops at the first crash; `dangi_doctor` (MIT) reads the screen from outside; `fanny` (MIT), `automated_integration_test` (MIT) and Maestro (Apache-2.0) play written or recorded steps. None lists what was not pressed.
+
+`--questions 4,12` sets questions per request in model order (one number applies to all, default 12); trust uses the trial count, and `trial --pages 40` prints a quick trial without saving it.

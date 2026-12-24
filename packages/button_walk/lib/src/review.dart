@@ -667,6 +667,8 @@ String rolesText(Map<String, Object?> report) => [
   report['trial'] == null
       ? 'No trial.json: every question goes to the first model.\n'
       : 'Trial: ${report['trial']}\n',
+  for (final why in (report['questionMismatches'] as List? ?? const []))
+    'Not trusted: $why.',
   '| Model | Questions | Pages | Requests | Seconds | From memory | Not reviewed |'
       '\n|---|---|---|---|---|---|---|',
   for (final MapEntry(:key, :value) in (report['models'] as Map).entries)
@@ -753,10 +755,13 @@ Map<String, Object?> trialResult(
   };
 }
 
+int trialQuestions(Map<String, Object?>? trial, String model) =>
+    ((trial?['models'] as Map?)?[model] as Map?)?['questions'] as int? ?? 12;
+
 String trialText(Map<String, Object?> trial) => [
   for (final MapEntry(key: model, value: result)
       in (trial['models'] as Map).entries) ...[
-    '# Trial ($model)\n',
+    '# Trial ($model, ${result['questions'] ?? 12} questions per request)\n',
     if (result['stopped'] case final String why)
       'Not finished: $why. Run the same command again.\n',
     '| Check | Found | False alarms | Elsewhere | Trusted |'
@@ -830,6 +835,7 @@ Future<Map<String, Object?>?> reviewRun(
   required List<Reviewer> reviewers,
   Directory? against,
   int questions = 12,
+  Map<String, int>? questionCounts,
   void Function(String) log = print,
 }) async {
   final watch = Stopwatch()..start();
@@ -839,11 +845,21 @@ Future<Map<String, Object?>?> reviewRun(
   final runs = out.absolute.parent;
   final file = findTrial(out);
   final trial = file == null ? null : readTrial(file);
-  final routes = route(book, [for (final r in reviewers) r.name], trial);
+  final mismatches = <String>[];
+  final eligible = <String>[];
+  for (final r in reviewers) {
+    final count = questionCounts?[r.name];
+    if (trial != null && count != null && count != trialQuestions(trial, r.name)) {
+      mismatches.add('${r.name}: $count questions requested; trial used ${trialQuestions(trial, r.name)}');
+    } else {
+      eligible.add(r.name);
+    }
+  }
+  final routes = eligible.isEmpty ? <String, Set<String>>{} : route(book, eligible, trial);
   final answers = Answers(File('${runs.path}/answers.jsonl'));
   final parts = <Part>[];
   for (final reviewer in reviewers) {
-    final own = routes[reviewer.name]!;
+    final own = routes[reviewer.name] ?? <String>{};
     final without = _askable(book).difference(own);
     final time = Stopwatch()..start();
     final asked = await ask(
@@ -852,7 +868,7 @@ Future<Map<String, Object?>?> reviewRun(
       book: book,
       reviewer: reviewer,
       answers: answers,
-      questions: questions,
+      questions: trial == null ? (questionCounts?[reviewer.name] ?? questions) : trialQuestions(trial, reviewer.name),
       without: without,
       log: log,
     );
@@ -874,6 +890,7 @@ Future<Map<String, Object?>?> reviewRun(
     trial: trial,
     trialFile: file?.path,
   );
+  report['questionMismatches'] = mismatches;
   _writeJson(File('${out.path}/roles.json'), report);
   File('${out.path}/roles.md').writeAsStringSync(rolesText(report));
   return report;
@@ -890,9 +907,11 @@ Future<Map<String, Object?>> runTrial(
   required List<Reviewer> reviewers,
   int questions = 12,
   bool all = false,
+  Map<String, int>? questionCounts,
+  int? pageLimit,
   void Function(String) log = print,
 }) async {
-  final shots = readShots(pages);
+  final shots = readShots(pages).take(pageLimit ?? 0x7fffffff).toList();
   final planted = _planted(shots);
   // Only the questions these roles ask.
   final ids = {
@@ -903,13 +922,17 @@ Future<Map<String, Object?>> runTrial(
   out.createSync(recursive: true);
   final file = File('${out.path}/trial.json');
   final models = <String, Object?>{
-    ...?readTrial(file)?['models'] as Map<String, Object?>?,
+    if (pageLimit == null) ...?readTrial(file)?['models'] as Map<String, Object?>?,
   };
   final trial = <String, Object?>{'models': models};
   final answers = Answers(File('${out.path}/answers.jsonl'));
   final before = <String>[];
   var finished = true;
   for (final reviewer in reviewers) {
+    final count = questionCounts?[reviewer.name] ?? questions;
+    if (models.containsKey(reviewer.name) && trialQuestions(trial, reviewer.name) != count) {
+      models.remove(reviewer.name);
+    }
     final open = {
       for (final id in ids)
         if (all || !before.any((model) => _trusts(trial, model, id))) id,
@@ -926,7 +949,7 @@ Future<Map<String, Object?>> runTrial(
       book: book,
       reviewer: reviewer,
       answers: answers,
-      questions: questions,
+      questions: count,
       byId: true,
       without: _askable(book).difference(open),
       only: (shot) => shot['fault'] as String?,
@@ -936,15 +959,16 @@ Future<Map<String, Object?>> runTrial(
     final result = trialResult(book, shots, asked, open);
     models[reviewer.name] = {
       ...result,
+      'questions': count,
       'checks': {
         ..._checksOf(trial, reviewer.name),
         ...result['checks']! as Map<String, Object?>,
       },
     };
-    _writeJson(file, trial);
+    if (pageLimit == null) _writeJson(file, trial);
   }
-  _writeJson(file, trial);
-  File('${out.path}/trial.md').writeAsStringSync(trialText(trial));
+  if (pageLimit == null) _writeJson(file, trial);
+  if (pageLimit == null) File('${out.path}/trial.md').writeAsStringSync(trialText(trial));
   return {...trial, 'finished': finished};
 }
 
@@ -1020,6 +1044,8 @@ String dailyText(Directory today, Directory? before) {
       'The review did not run.'
     else ...[
       if (review['stopped'] case final String why) 'Not finished: $why.\n',
+      for (final why in (review['questionMismatches'] as List? ?? const []))
+        'Not trusted: $why.',
       findingsText(review),
     ],
     '',
