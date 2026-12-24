@@ -4390,6 +4390,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.46 Linux without a password store (no keyring service running): the app closes on start, because the secure storage plugin throws in native code (found 2026-12-24 in a container, 0.49.0)
 - [ ] `idea` ID.47 A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24; needs the owner's yes: it opens a live view to another person)
 - [ ] `idea` ID.48 Books and documents as pages: import EPUB, FB2, MOBI, PDF and similar files into native Typst pages that reflow cleanly, then work with them like other documents (highlights, notes, links, search). An imported book and its highlights (ID.44) end up on the same page (owner 2026-12-24)
+- [ ] `G7` ID.53 Your year: a recap in numbers from the person's own notes, counted on the device only when it is opened, with one picture to share (numbers only); letters typed and the way scrolled are counted on the device from now on. done-when: core tests count a made-up year with both helper names; a widget test shares the picture only on a tap; the count is checked on the owner's vault on their Mac. files: `packages/anthorum_core/lib/src/year_recap.dart`, `lib/widgets/year_recap_page.dart`, `lib/usage_counter.dart` (owner 2026-12-24, for the New Year release)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

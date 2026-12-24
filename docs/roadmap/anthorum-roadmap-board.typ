@@ -425,7 +425,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "18"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "19"),
 )
 
 #tylog.task(
@@ -1622,6 +1622,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   scheduled: "2026-12-28",
   due: "2026-12-28",
   dependencies: ("MV.1",),
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.53",
+  text: "Your year",
+  status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
 )

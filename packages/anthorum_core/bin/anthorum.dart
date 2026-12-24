@@ -79,6 +79,7 @@ Future<int> runTylog(List<String> arguments) async {
     'repo-map' => _repoMap(args),
     'dead-code' => _deadCode(args),
     'disk-space' => _diskSpace(args),
+    'recap' => _recap(args),
     'facts' => _facts(args),
     'graph' => _graph(args),
     'explore' => _explore(args),
@@ -253,6 +254,44 @@ Future<int> _diskSpace(List<String> args) async {
         ? jsonEncode(scan.tree.toJson())
         : diskSpaceText(scan, limit: limit, disk: await diskFree(dir)),
   );
+  return 0;
+}
+
+/// The year in numbers, from the vault's saved index. It writes nothing.
+Future<int> _recap(List<String> args) async {
+  String? dir;
+  int? year;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--year' && i + 1 < args.length) {
+      year = int.tryParse(args[++i]);
+      if (year == null) throw _UsageException('--year needs a year');
+    } else if (arg.startsWith('-') || dir != null) {
+      throw _UsageException('Invalid recap option: $arg');
+    } else {
+      dir = arg;
+    }
+  }
+  if (dir == null) throw _UsageException('recap needs a vault');
+  final storage = LocalVaultStorage(Directory(dir).absolute);
+  final index = await loadVaultIndex(storage);
+  if (index == null) {
+    throw StateError('No readable vault index; run anthorum index first');
+  }
+  final now = DateTime.now();
+  final recap = await countYear(
+    index,
+    year ?? recapYear(now),
+    today: now,
+    read: (path) async {
+      try {
+        return await storage.readText(path);
+      } catch (_) {
+        return null;
+      }
+    },
+  );
+  stdout.writeln(const JsonEncoder.withIndent('  ').convert(recap.toJson()));
   return 0;
 }
 

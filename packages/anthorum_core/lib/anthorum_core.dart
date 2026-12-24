@@ -105,6 +105,7 @@ export 'src/tree_layout.dart';
 export 'src/ascii_tree.dart';
 export 'src/pictures.dart';
 export 'src/validation.dart';
+export 'src/year_recap.dart';
 export 'src/vault.dart';
 export 'src/voronoi.dart';
 

@@ -1440,13 +1440,17 @@
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
     },
+    "year_recap": {
+      "status": "covered",
+      "test": "test/design/year_recap_frames_test.dart"
+    },
     "note_habits": {
       "status": "covered",
       "test": "test/design/habit_chart_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 184,
+    "covered": 185,
     "manual": 14,
     "drift": 258,
     "hashes": {
@@ -1476,7 +1480,7 @@
       "db_typst_refused_dialog": "b3b35bcd71eeda04b7ae3aed07ed73cbb6091e8833116416b0b81eb7e97a6fef",
       "db_typst_rich_cell": "a6f8a3111fbdb66cf663c6ceed5e52ea61ae7e49a1d8d50eb624943579fc59cf",
       "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
-      "main_more_sheet": "11c0f6587ff11e5ec94c381b756ed3959a4fe9047c493cf4a76eac36b513bca5",
+      "main_more_sheet": "91a4efde1c8fa46c878f50b578191229295ad97f1cdea1d25b0e40e93a6b24e1",
       "graph_structure": "99ce1488753323325127ca8105d9ba00a0f2e0ff7209e11e74cb6601f15f096e",
       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",
       "graph_local_depth": "45289905af8a4fc88fac011124c2eb71869d736717ff15f5318dc734bfa6a186",
@@ -1633,6 +1637,7 @@
       "note_page_menu": "30c3fa279552385d582790117bd24ac19f55686396aae7ff1bc27ddde5b48dad",
       "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b",
       "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07",
+      "year_recap": "72b3e2f0751f378bd3e374b01dc763fa8faf5b507e2434424636296f845b800e",
       "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e"
     }
   }

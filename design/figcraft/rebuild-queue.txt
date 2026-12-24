@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 extensions_browse_dark.json	stale
 extensions_browse_light.json	stale
+main_more_sheet_dark.json	stale
+main_more_sheet_light.json	stale
 note_habits_dark.json	missing
 note_habits_light.json	missing
 settings_calendars_dark.json	stale
@@ -16,3 +18,5 @@ sync_dashboard_paired_cloud_dark.json	stale
 sync_dashboard_paired_cloud_light.json	stale
 w64_family_life_lines_dark.json	stale
 w64_family_life_lines_light.json	stale
+year_recap_dark.json	missing
+year_recap_light.json	missing
