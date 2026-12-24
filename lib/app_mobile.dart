@@ -446,11 +446,9 @@ Set<String> referencedAssetPaths(String source) => {
 
 /// Files a note's own Typst code reads, such as a chart's
 /// `csv("/assets/data/x.csv")`.
-Set<String> referencedDataPaths(String source) =>
-    RegExp(r'\b(?:csv|json|toml|yaml|xml|read)\(\s*"(/?assets/[^"]+)"')
-        .allMatches(source)
-        .map((m) => m.group(1)!)
-        .toSet();
+Set<String> referencedDataPaths(String source) => RegExp(
+  r'\b(?:csv|json|toml|yaml|xml|read)\(\s*"(/?assets/[^"]+)"',
+).allMatches(source).map((m) => m.group(1)!).toSet();
 
 /// Stable key of [referencedAssetPaths]: equal keys mean no asset to reload.
 String referencedAssetKey(String source) =>
@@ -3070,8 +3068,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           } catch (_) {}
           try {
             xfceDir = xfceScreenshotDir(
-              await File('$home/.config/xfce4/xfce4-screenshooter')
-                  .readAsString(),
+              await File(
+                '$home/.config/xfce4/xfce4-screenshooter',
+              ).readAsString(),
             );
           } catch (_) {}
         }
@@ -3686,7 +3685,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     final ok = await showConfirmDialog(
                       context,
                       title: 'Download semantic model?',
-                      message: 'It downloads once from Hugging Face and works offline afterwards.',
+                      message:
+                          'It downloads once from Hugging Face and works offline afterwards.',
                       confirmLabel: 'Download',
                     );
                     if (ok) unawaited(controller.download());

@@ -570,8 +570,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
-      final config = await peerConfig(peerId)
-          .timeout(const Duration(seconds: 10));
+      final config = await peerConfig(
+        peerId,
+      ).timeout(const Duration(seconds: 10));
       final request = await client.postUrl(
         Uri.parse(config.serverUrl).replace(path: VaultDavServer.unpairPath),
       );
