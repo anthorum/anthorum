@@ -188,16 +188,6 @@ class Answers {
   }
 }
 
-/// FNV-1a: a short name for a long text.
-String _hash(String text) {
-  var hash = 0xcbf29ce484222325;
-  for (final byte in utf8.encode(text)) {
-    hash = (hash ^ byte) * 0x100000001b3;
-  }
-  return '${hash.toUnsigned(32).toRadixString(16)}-'
-      '${(hash >> 32).toUnsigned(32).toRadixString(16)}';
-}
-
 /// What the model said about a list of pages.
 class Asked {
   /// By shot id, only of the pages that were reviewed; dropped ones are out.
@@ -238,6 +228,8 @@ Future<Asked> ask({
   var failed = 0;
   var answered = false;
   Object? failure;
+  var waiting = 0;
+  var at = '';
   for (final shot in shots) {
     final name = shot['picture'] as String?;
     final picture = name == null ? null : File('${pictures.path}/$name');
@@ -256,7 +248,7 @@ Future<Asked> ask({
         }).toList();
     for (final batch in requests) {
       final block = questionBlock(book, batch);
-      final key = _hash(
+      final key = shortHash(
         '${reviewer.name}\n$promptVersion\n$system\n$block\n$look',
       );
       var answer = answers.find(key, grid);
@@ -274,6 +266,11 @@ Future<Asked> ask({
         } on AtLimit catch (limit) {
           asked.stopped = 'the model is at its limit: ${limit.why}';
           return asked;
+        } on Waiting catch (desk) {
+          waiting++;
+          at = desk.folder;
+          complete = false;
+          continue;
         } catch (error) {
           log('${shot['id']}: not reviewed: $error');
           failure = error;
@@ -304,6 +301,9 @@ Future<Asked> ask({
     asked.findings['${shot['id']}'] = found;
     if (remembered && requests.isNotEmpty) asked.memory.add('${shot['id']}');
     log('${shot['id']} ${shot['page']}: ${found.length} findings');
+  }
+  if (waiting > 0) {
+    asked.stopped = '$waiting questions wait for their answers in $at';
   }
   // A model that is not running is not finished, however few the pages.
   if (!answered && failure != null) {
@@ -828,12 +828,14 @@ void _writeJson(File file, Object? value) => file.writeAsStringSync(
 );
 
 /// `roles <out>`: the review of a run's pictures by [reviewers], cheapest
-/// first. Null when it has no pictures.
+/// first. Null when it has no pictures. [shipped]: the trial.json that comes
+/// with the package, for when there is none near the run.
 Future<Map<String, Object?>?> reviewRun(
   Directory out, {
   required RoleBook book,
   required List<Reviewer> reviewers,
   Directory? against,
+  File? shipped,
   int questions = 12,
   Map<String, int>? questionCounts,
   void Function(String) log = print,
@@ -843,7 +845,8 @@ Future<Map<String, Object?>?> reviewRun(
   final shots = readShots(File('${folder.path}/shots.jsonl'));
   if (shots.isEmpty) return null;
   final runs = out.absolute.parent;
-  final file = findTrial(out);
+  final file =
+      findTrial(out) ?? (shipped?.existsSync() ?? false ? shipped : null);
   final trial = file == null ? null : readTrial(file);
   final mismatches = <String>[];
   final eligible = <String>[];
@@ -994,7 +997,7 @@ Future<Map<String, Object?>> runTrial(
 final _day = RegExp(r'^(\d{4}-\d\d-\d\d)(?:-(\d+))?$');
 
 /// The day folders in [runs], the oldest first.
-List<Directory> _days(Directory runs) {
+List<Directory> dayFolders(Directory runs) {
   String order(Directory folder) {
     final name = folder.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
     final match = _day.firstMatch(name);
@@ -1023,7 +1026,7 @@ Directory newDayFolder(Directory runs, DateTime now) {
 }
 
 /// The latest earlier run whose review finished.
-Directory? lastFinished(Directory runs, Directory today) => _days(runs)
+Directory? lastFinished(Directory runs, Directory today) => dayFolders(runs)
     .where(
       (folder) =>
           folder.uri.pathSegments.join('/') !=

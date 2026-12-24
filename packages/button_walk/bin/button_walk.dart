@@ -29,8 +29,9 @@ Presses every button of the app in this folder (settings: button_walk.json).
   --give name=<path>      phone: hand this file or folder to the test
   --apk <file>            phone: this test app instead of the one just built
   --put-back <file>       phone: install this app at the end
-  --model ollama:gemma4:12b   who reviews, or claude:sonnet; a list with
-                         commas, cheapest first
+  --model ollama:gemma4:12b   who reviews, claude:sonnet or
+                         agents:sonnet; a list with commas, cheapest first
+  --again                daily: go on with the review of the last day, no walk
   --all                  trial: ask every model every question
   --questions 12          most questions in one request''';
 
@@ -43,7 +44,13 @@ Future<void> main(List<String> arguments) async {
   final options = <String, List<String>>{};
   for (var i = 0; i < arguments.length; i++) {
     final word = arguments[i];
-    if (const {'--repeats', '--rest', '--shots', '--all'}.contains(word)) {
+    if (const {
+      '--repeats',
+      '--rest',
+      '--shots',
+      '--all',
+      '--again',
+    }.contains(word)) {
       options[word] = [];
     } else if (word.startsWith('--')) {
       if (++i == arguments.length) _stop('$word needs a value');
@@ -55,7 +62,7 @@ Future<void> main(List<String> arguments) async {
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
     '--apk', '--put-back', '--rest', '--shots', '--model', '--questions', //
-    '--all',
+    '--all', '--again',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -324,6 +331,9 @@ Future<void> _roles(
     reviewers: reviewers,
     against: against,
     questionCounts: _questions(options, reviewers),
+    shipped: File.fromUri(
+      (await packageRoles())!.uri.resolve('../trial/trial.json'),
+    ),
   );
   if (report == null) {
     stderr.writeln('No pictures in ${out.path}/shots');
@@ -372,13 +382,18 @@ Future<void> _daily(
   final reviewers = _reviewers(options);
   _questions(options, reviewers);
   await _book(settings);
-  final today = newDayFolder(runs, DateTime.now());
+  final again = options.containsKey('--again');
+  final last = dayFolders(runs).lastOrNull;
+  if (again && last == null) _stop('no day in ${runs.path}');
+  final today = again ? last! : newDayFolder(runs, DateTime.now());
   final before = lastFinished(runs, today);
-  await _withoutPhone(today, test, {
-    ..._config(options, settings),
-    'shots': true,
-  });
-  _report(today.path, options, settings);
+  if (!again) {
+    await _withoutPhone(today, test, {
+      ..._config(options, settings),
+      'shots': true,
+    });
+    _report(today.path, options, settings);
+  }
   await _roles(today, options, settings, against: before);
   final text = dailyText(today, before);
   File('${today.path}/daily.md').writeAsStringSync(text);
