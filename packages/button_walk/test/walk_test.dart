@@ -506,6 +506,7 @@ class _Door extends _Small {
 
   @override
   Map<String, Future<void> Function()> get doors => {
+    'broken': () async => throw StateError('no such place'),
     '/shared': () => _show(const ValueKey('door'), 'behind the door'),
   };
 }
@@ -804,6 +805,8 @@ void main() {
 
   testWidgets('goes in through doors that no button leads to', (tester) async {
     final (report, pressed, _) = await walk(tester, app: _Door.new);
+    // One that breaks is an error of the app and doesn't end the walk.
+    expect('${report['errors']}', contains('no such place'));
     expect(pressed, {'inside', 'behind the door'});
     expect(report['missing'], isEmpty);
   });

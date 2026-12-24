@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/every_page/devices.dart';
 import 'support/every_page/every_page.dart';
 import 'support/every_page/notes.dart';
+import 'support/every_page/pdf.dart';
 import 'support/every_page/tools.dart';
 
 /// Each way in of the every-button test opens the page it names.
@@ -49,7 +50,12 @@ void main() {
   test('no page is in two groups', () {
     expect(
       everyPage,
-      hasLength(devicePages.length + notePages.length + toolPages.length),
+      hasLength(
+        devicePages.length +
+            notePages.length +
+            pdfPages.length +
+            toolPages.length,
+      ),
     );
   });
 }

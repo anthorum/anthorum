@@ -1058,7 +1058,13 @@ class ButtonWalk {
     for (final (key, how) in path) {
       if (key.startsWith(_door)) {
         _where = key;
-        await app.doors[key.substring(_door.length)]?.call();
+        try {
+          await app.doors[key.substring(_door.length)]?.call();
+        } catch (error, stack) {
+          _error(error, stack, 'the way in');
+          _lost = 'the way in broke: $error'.split('\n').first;
+          return false;
+        }
         await settle();
         continue;
       }

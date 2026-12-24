@@ -22,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../test/support/every_page/every_page.dart';
 import '../test/support/main_places.dart';
 
 const _extensions = ['olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'];
@@ -48,6 +49,13 @@ void main() {
     final system = SystemAnswers(
       tester.binding.defaultBinaryMessenger,
       outside: RegExp('anthorum.app/updater'),
+      // A microphone that is allowed and hears nothing.
+      answers: {
+        'com.llfbandit.record/messages': (call) => switch (call.method) {
+          'hasPermission' || 'isEncoderSupported' => true,
+          _ => null,
+        },
+      },
       // Our own Android code that opens a system screen.
       outsideCalls: const {
         'org.anthorum.app/': {
@@ -147,6 +155,13 @@ class _Anthorum extends WalkApp {
     await tester.tap(journal);
     return true;
   }
+
+  /// Pages that the made-up vault alone doesn't open.
+  @override
+  Map<String, Future<void> Function()> get doors => {
+    for (final MapEntry(key: name, value: open) in everyPage.entries)
+      name: () => open(tester.element(find.byType(HomeScreen))),
+  };
 
   @override
   bool get healthy =>

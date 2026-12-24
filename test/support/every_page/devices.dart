@@ -15,7 +15,6 @@ import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupMember, GroupSpace;
-import 'package:material_ui/material_ui.dart';
 
 import 'every_page.dart';
 
