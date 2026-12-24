@@ -11,6 +11,7 @@ import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/models.dart' show TaskRef;
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/task_row.dart';
 import 'package:button_walk/button_walk.dart';
 import 'package:flutter/widgets.dart';
@@ -249,6 +250,7 @@ class _Anthorum extends WalkApp {
       return {...results, 'search': 'the first page did not open'};
     }
     await walk.settle();
+    results['tick a task in an earlier day'] = await _tickEarlier();
     // Asked before Search covers the home screen.
     final title = [
       for (final note in _home.workspace.index.notes)
@@ -324,8 +326,11 @@ class _Anthorum extends WalkApp {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  Finder _tasks(bool Function(TaskRef task) test) => find.descendant(
-    of: find.byType(KnowledgeScreen),
+  Finder _tasks(
+    bool Function(TaskRef task) test, [
+    Type list = KnowledgeScreen,
+  ]) => find.descendant(
+    of: find.byType(list),
     matching: find.byWidgetPredicate((w) => w is TaskRow && test(w.task)),
   );
 
@@ -340,8 +345,54 @@ class _Anthorum extends WalkApp {
       await tester.pump(const Duration(milliseconds: 250));
     }
     if (open.evaluate().isEmpty) return 'Search lists no open task';
-    final task = tester.widget<TaskRow>(open.first).task;
-    final row = _tasks((t) => t.id == task.id && t.notePath == task.notePath);
+    return _tickRow(
+      'Search',
+      KnowledgeScreen,
+      tester.widget<TaskRow>(open.first).task,
+    );
+  }
+
+  /// The same in the Journal, in the latest earlier day with an open task.
+  Future<String?> _tickEarlier() async {
+    final today = DateTime.now().toIso8601String().split('T').first;
+    final days = {
+      for (final note in _home.workspace.index.notes)
+        if (note.kind == 'daily') note.path as String,
+    };
+    final tasks = [
+      for (final task in _home.workspace.index.tasks)
+        if (task.status == 'todo' &&
+            task.recurrence == null &&
+            days.contains(task.notePath) &&
+            !task.notePath.contains(today))
+          task as TaskRef,
+    ]..sort((a, b) => b.notePath.compareTo(a.notePath));
+    if (tasks.isEmpty) return 'no earlier day with an open task in the vault';
+    final task = tasks.first;
+    final day = task.notePath.split('/').last.split('.').first;
+    final arrow = find.byKey(ValueKey('journal-arrow-$day'));
+    for (var i = 0; i < 20 && arrow.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (arrow.evaluate().isEmpty) return '$day is not in the Journal';
+    await tester.ensureVisible(arrow);
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(arrow);
+    final row = _tasks((t) => t.id == task.id, JournalFeed);
+    for (var i = 0; i < 20 && row.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (row.evaluate().isEmpty) return '"${task.text}" is not shown on $day';
+    await tester.ensureVisible(row);
+    await tester.pump(const Duration(milliseconds: 250));
+    return _tickRow('the Journal', JournalFeed, task);
+  }
+
+  Future<String?> _tickRow(String where, Type list, TaskRef task) async {
+    final row = _tasks(
+      (t) => t.id == task.id && t.notePath == task.notePath,
+      list,
+    );
     final file = File('${_vault!.path}/${task.notePath}');
     final before = await file.readAsString();
     await tester.tap(
@@ -358,7 +409,7 @@ class _Anthorum extends WalkApp {
           tester.widget<TaskRow>(row).task.status == 'done') {
         final shown = clock.elapsedMilliseconds;
         debugPrint(
-          'EVERY_BUTTON tick in Search: file $written ms, list $shown ms',
+          'EVERY_BUTTON tick in $where: file $written ms, list $shown ms',
         );
         if (written == null) return 'ticked, but not in the file';
         return shown > 2000
