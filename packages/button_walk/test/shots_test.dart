@@ -257,6 +257,12 @@ void main() {
     expect(shot['measured'], isEmpty);
   });
 
+  testWidgets('supplementary private-use glyphs are icons', (tester) async {
+    final shot = await shoot(tester, _page(const Text('\u{F0000}')));
+    expect(checks(shot), isNot(contains('M-CONTRAST')));
+    expect(checks(shot), isNot(contains('M-CUT')));
+  });
+
   testWidgets('selectable text is a text, not a field', (tester) async {
     final shot = await shoot(tester, _page(const SelectableText('Read me')));
     expect(shot['measured'], isEmpty);
