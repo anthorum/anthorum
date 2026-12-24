@@ -1046,6 +1046,21 @@ void main() {
     expect('[The lamp was lit.]'.allMatches(page), hasLength(1));
     expect(page, contains('[It began with fog.]'));
 
+    // The page stands open in the editor with words not saved yet.
+    final open = home.workspace;
+    open.replaceNote('notes/Tides.typ', page);
+    open.notifyListeners();
+    await tester.pumpAndSettle();
+    open.edit('${open.source}\nMy own unsaved words.\n');
+    file.text += clipping('The gulls slept.', '30-31');
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await import();
+    await confirm();
+    page = await storage.readText('notes/Tides.typ');
+    expect(page, contains('My own unsaved words.'));
+    expect(page, contains('[The gulls slept.]'));
+    expect(open.source, page);
+
     file.text = 'Just a text file';
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await import();
@@ -1091,10 +1106,7 @@ void main() {
 
     home.workspace.enabledExtensions.value = <String>{};
     // One that can take in the new pages.
-    home.workspace.index = VaultIndex(
-      notesByPath: {},
-      backlinksByTarget: {},
-    );
+    home.workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
     await tester.pumpAndSettle();
     await openNew();
     expect(find.text('Import book or PDF'), findsNothing);
@@ -1112,6 +1124,16 @@ void main() {
     bool ofBook(String path) => path.contains('Made-up Book');
     expect(storage._files.keys.where(ofBook), isEmpty);
 
+    // A failed write is said in plain words, and importing again goes on.
+    storage.failWrites = true;
+    await tester.tap(find.byKey(const ValueKey('book-import-confirm')));
+    await until(() => shows(find.textContaining('Import it again to go on')));
+    expect(find.textContaining('FileSystemException'), findsNothing);
+    storage.failWrites = false;
+    await until(() => !shows(find.byType(SnackBar)));
+    await openNew();
+    await tester.tap(find.text('Import book or PDF'));
+    await until(() => shows(find.byKey(const ValueKey('book-import-confirm'))));
     await tester.tap(find.byKey(const ValueKey('book-import-confirm')));
     // It opens the book's page.
     await until(() => home.sourceController.text.contains('== Chapters'));

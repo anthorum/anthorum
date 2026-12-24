@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'models.dart';
-import 'scanner.dart' show normalizeTag;
+import 'scanner.dart' show normalizeTag, scanNote, tasksInSource;
 
 /// The vault's own events and dated tasks as one iCalendar text (RFC 5545),
 /// for calendars such as Google Calendar and Outlook.
@@ -15,12 +15,14 @@ import 'scanner.dart' show normalizeTag;
 /// that came from another calendar, and what ended more than [keepDays] ago.
 ///
 /// The same vault gives the same text, so a caller can skip an unchanged file.
+/// [paths] receives the pages the text takes something from.
 String exportIcsCalendar(
   VaultIndex index, {
   required DateTime now,
   String name = 'Anthorum',
   Set<String> feedPaths = const {},
   int keepDays = 30,
+  Set<String>? paths,
 }) {
   final from = _day(DateTime(now.year, now.month, now.day - keepDays));
   final out = <String>[
@@ -54,6 +56,7 @@ String exportIcsCalendar(
     final rule = timed ? null : _rule(repeat);
     if (timed) begin = _nextDate(begin, _rule(repeat), now);
     if (rule == null && _day(begin.toLocal()).compareTo(from) < 0) return;
+    paths?.add(path);
     // Two pages can carry the same id; the path then tells them apart, and a
     // count two tasks of one page.
     var uid = _hash(key);
@@ -91,15 +94,11 @@ String exportIcsCalendar(
     out.add('END:VEVENT');
   }
 
-  // `ext/` holds what other sources own, such as a mounted repository.
-  // A task's tags are as written, so `#Private` counts too. A page the index
-  // does not know yet may be private: it waits for the scan.
-  bool private(List<String> tags) => tags.any(
-    (tag) => normalizeTag(tag.replaceFirst(RegExp(r'^\s*#'), '')) == 'private',
-  );
+  // `ext/` holds what other sources own, such as a mounted repository. A page
+  // the index does not know yet may be private: it waits for the scan.
   bool hidden(String path) {
     final note = index.notesByPath[path];
-    return note == null || path.startsWith('ext/') || private(note.tags);
+    return note == null || path.startsWith('ext/') || _private(note.tags);
   }
 
   for (final note in index.notes) {
@@ -130,7 +129,7 @@ String exportIcsCalendar(
     if (date == null ||
         task.status == 'done' ||
         task.status == 'cancelled' ||
-        private(task.tags) ||
+        _private(task.tags) ||
         hidden(task.notePath)) {
       continue;
     }
@@ -146,6 +145,66 @@ String exportIcsCalendar(
   }
   out.add('END:VCALENDAR');
   return '${out.map(_fold).join('\r\n')}\r\n';
+}
+
+/// A task's tags are as written, so `#Private` counts too.
+bool _private(List<String> tags) => tags.any(
+  (tag) => normalizeTag(tag.replaceFirst(RegExp(r'^\s*#'), '')) == 'private',
+);
+
+/// [exportIcsCalendar] with the pages as they are now: [index] still shows a
+/// page as public until the scan after it was tagged `private`. [read] gives a
+/// page's text, or null when it is gone, which leaves the page out. An error of
+/// [read] ends the export, since nobody then knows what the page says.
+Future<String> exportIcsCalendarNow(
+  VaultIndex index, {
+  required DateTime now,
+  required Future<String?> Function(String path) read,
+  Set<String> feedPaths = const {},
+  Map<String, String> synonyms = const {},
+}) async {
+  final paths = <String>{};
+  final text = exportIcsCalendar(
+    index,
+    now: now,
+    feedPaths: feedPaths,
+    paths: paths,
+  );
+  final pages = <String>{};
+  final tasks = <(String, String)>{};
+  for (final path in paths) {
+    final source = await read(path);
+    if (source == null ||
+        _private(scanNote(path, source, synonyms: synonyms).tags)) {
+      pages.add(path);
+      continue;
+    }
+    for (final task in tasksInSource(path, source)) {
+      if (_private(task.tags)) {
+        tasks
+          ..add((path, task.id))
+          ..add((path, task.text));
+      }
+    }
+  }
+  if (pages.isEmpty && tasks.isEmpty) return text;
+  return exportIcsCalendar(
+    VaultIndex(
+      notesByPath: {
+        for (final MapEntry(:key, :value) in index.notesByPath.entries)
+          if (!pages.contains(key)) key: value,
+      },
+      backlinksByTarget: const {},
+      tasks: [
+        for (final task in index.tasks)
+          if (!tasks.contains((task.notePath, task.id)) &&
+              !tasks.contains((task.notePath, task.text)))
+            task,
+      ],
+    ),
+    now: now,
+    feedPaths: feedPaths,
+  );
 }
 
 /// [value] is `HH:MM` on [date], or a full date and time.

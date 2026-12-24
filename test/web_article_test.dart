@@ -149,6 +149,33 @@ void main() {
     );
   });
 
+  test('a book-long page is read in seconds, whole and in order', () {
+    final body = [
+      for (var i = 0; i < 3000; i++)
+        '<p>Line $i of <b>moss</b>, which needs no soil and grows, year after '
+            'year, a little on the old wall in the shade.</p>',
+    ].join();
+    final watch = Stopwatch()..start();
+    final markdown = webArticleMarkdown(
+      (
+        url: 'https://example.org/',
+        html:
+            '<html><head><title>Moss</title></head><body><article>'
+            '<ul><li>one</li><li>two</li></ul>$body</article></body></html>',
+      ),
+      address: 'https://example.org/',
+      day: '2026-12-24',
+    );
+    // It took a minute and a half in one piece.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+    final lines = RegExp(
+      r'^Line (\d+) of \*\*moss\*\*,',
+      multiLine: true,
+    ).allMatches(markdown).map((m) => int.parse(m[1]!));
+    expect(lines, List.generate(3000, (i) => i));
+    expect(markdown, matches(RegExp(r'\*\s+one\n\*\s+two\n\nLine 0 ')));
+  });
+
   test('a title with quotes and line breaks stays one field', () {
     final markdown = webArticleMarkdown(
       (

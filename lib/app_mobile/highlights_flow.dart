@@ -9,6 +9,14 @@ extension _HighlightsFlow on _HomeScreenState {
   Future<void> _importHighlights() async {
     final opened = vault;
     if (opened == null) return;
+    // Without the list of notes every book would get a second page.
+    if (index == null) {
+      showSnack(
+        context,
+        'Your notes are still loading. Try again in a moment.',
+      );
+      return;
+    }
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['txt', 'json', 'csv'],
@@ -22,7 +30,12 @@ extension _HighlightsFlow on _HomeScreenState {
       }
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('highlights-import', error, stack));
-      if (mounted) showSnack(context, 'Could not import highlights: $error');
+      if (mounted) {
+        showSnack(
+          context,
+          'Could not import the highlights. ${importErrorText(error)}',
+        );
+      }
     }
   }
 

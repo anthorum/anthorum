@@ -25,9 +25,15 @@ void main() {
     String? host,
     String path = '/page',
     String method = 'POST',
+    WebClipServer? to,
   }) async {
     final client = HttpClient();
-    final request = await client.open(method, '127.0.0.1', server.port, path);
+    final request = await client.open(
+      method,
+      '127.0.0.1',
+      (to ?? server).port,
+      path,
+    );
     if (origin != null) request.headers.set('origin', origin);
     if (host != null) request.headers.set('host', host);
     if (method == 'POST') request.write(jsonEncode(body));
@@ -63,6 +69,24 @@ void main() {
     expect((await send({...page, 'url': 'file:///etc/hosts'})).$1, 400);
     expect((await send(['x'])).$1, 400);
     expect(pages, isEmpty);
+  });
+
+  test('two presses at once are saved one after the other', () async {
+    var saving = 0;
+    final busy = <int>[];
+    final slow = await WebClipServer.start((page, title) async {
+      busy.add(++saving);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      saving--;
+      if (busy.length == 1) throw StateError('one that fails stops no other');
+      return (status: 'saved', title: title);
+    }, port: 0);
+    addTearDown(slow.close);
+    final answers = await Future.wait([
+      for (var i = 0; i < 3; i++) send(page, to: slow),
+    ]);
+    expect(busy, [1, 1, 1]);
+    expect(answers.map((a) => a.$1).toList()..sort(), [200, 200, 422]);
   });
 
   test('says why a page was not saved', () async {

@@ -79,6 +79,22 @@ void main() {
     expect(find.text('Done for today'), findsOneWidget);
   });
 
+  testWidgets('a held key is one press', (tester) async {
+    await pumpFlashcards(tester);
+    for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+      await tester.sendKeyDownEvent(key);
+      for (var i = 0; i < 9; i++) {
+        await tester.sendKeyRepeatEvent(key);
+        await tester.pump();
+      }
+      await tester.sendKeyUpEvent(key);
+      await tester.pumpAndSettle();
+    }
+    // Enter showed the answer, Space gave one.
+    expect(find.text('Flashcards · 2'), findsOneWidget);
+    expect(find.text('Show answer'), findsOneWidget);
+  });
+
   testWidgets('Open page goes to the page of the card', (tester) async {
     String? opened;
     await pumpFlashcards(tester, onOpenPage: (path) => opened = path);

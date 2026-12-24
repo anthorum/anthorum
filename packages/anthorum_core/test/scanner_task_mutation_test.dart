@@ -143,6 +143,29 @@ After.
   });
 
   group('completeTaskOccurrence', () {
+    test('a completion after a list written by hand stays valid Typst', () {
+      for (final (before, after) in [
+        ('("2026-12-23")', '("2026-12-23", "now",)'),
+        (
+          '("2026-12-22", "2026-12-23")',
+          '("2026-12-22", "2026-12-23", "now",)',
+        ),
+        ('("2026-12-23",)', '("2026-12-23","now",)'),
+        ('(\n  "2026-12-23"\n)', '(\n  "2026-12-23", "now",)'),
+        ('"2026-12-23"', '("2026-12-23", "now",)'),
+        ('()', '("now",)'),
+      ]) {
+        expect(
+          completeTaskOccurrence(
+            '#anthorum.task(id: "read", completed: $before)',
+            'read',
+            'now',
+          ),
+          '#anthorum.task(id: "read", completed: $after)',
+        );
+      }
+    });
+
     test('does not corrupt text field shaped like completed: (...)', () {
       const source = '''
 #tylog.task(

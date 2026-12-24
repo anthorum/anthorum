@@ -202,19 +202,28 @@ String _appendTaskStringList(String value, String id) {
 String completeTaskOccurrence(String source, String id, String timestamp) {
   final call = _locateTaskCall(source, id);
   final field = _locateTopLevelField(call.source, 'completed');
-  final replacement = field == null
-      ? _appendCallField(
-          call.source,
-          'completed',
-          '("$timestamp",)',
-          allowed: writableTaskFields,
-        )
-      : call.source.replaceRange(
-          field.start,
-          field.end,
-          'completed: (${call.source.substring(field.valueStart + 1, field.valueEnd - 1)}"$timestamp",)',
-        );
-  return source.replaceRange(call.start, call.end, replacement);
+  final value = field == null
+      ? ''
+      : call.source.substring(field.valueStart, field.valueEnd).trim();
+  if (!value.startsWith('(') || !value.endsWith(')')) {
+    return setTaskCompleted(source, id, [
+      ...taskCompleted(call.source),
+      timestamp,
+    ]);
+  }
+  final entries = value.substring(1, value.length - 1);
+  final last = entries.trimRight();
+  // A list written by hand may end without a comma.
+  final comma = last.isEmpty || last.endsWith(',') ? '' : ', ';
+  return source.replaceRange(
+    call.start,
+    call.end,
+    call.source.replaceRange(
+      field!.start,
+      field.end,
+      'completed: (${comma.isEmpty ? entries : last}$comma"$timestamp",)',
+    ),
+  );
 }
 
 /// The `completed` entries of a task call, as written.
