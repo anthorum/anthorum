@@ -61,6 +61,8 @@
      "v": "Fit",
      "style": "labelLarge",
      "color": "primary",
+     "w": 40,
+     "maxLines": 1,
      "abs": [
       304,
       14
@@ -113,6 +115,8 @@
      "v": "Hart May",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       87
@@ -147,6 +151,8 @@
      "v": "Hart Rose",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       135
@@ -181,6 +187,8 @@
      "v": "Hart Bob",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       183
@@ -215,6 +223,8 @@
      "v": "Reed Ann",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       231
@@ -273,6 +283,8 @@
      "v": "Reed Tom",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       279
@@ -307,6 +319,8 @@
      "v": "Hart Sam",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       327
@@ -341,6 +355,8 @@
      "v": "Hart Paul",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       375
@@ -375,6 +391,8 @@
      "v": "Hart Iris",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       423
@@ -409,6 +427,8 @@
      "v": "Hart Gus",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       471
@@ -443,6 +463,8 @@
      "v": "Reed John",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       519
@@ -477,6 +499,8 @@
      "v": "Reed Jane",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       567
@@ -511,6 +535,8 @@
      "v": "Moss Max",
      "style": "bodyMedium",
      "color": "onSurface",
+     "w": 106,
+     "maxLines": 1,
      "abs": [
       16,
       615
