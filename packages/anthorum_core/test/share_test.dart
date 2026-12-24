@@ -75,7 +75,10 @@ Future<(LocalVaultStorage, VaultIndex)> _vault() async {
       'Cousin Example',
       props:
           '"parents": ("family-grandma", ), "born": "1990-05-06", '
-          '"email": "c@example.org", "phone": "123",',
+          '"email": "c@example.org", "phone": "123", "sex": "female", '
+          '"names": ("Cousin Before, born", ), '
+          '"adoptive_parents": ("[[family-grandpa|Grandpa]] adopted 1993-04-05", ), '
+          '"partners": ("[[family-grandma|1950-01-02]] married 2010-07-08", ),',
       body: 'Lives at a private address.\n',
     ),
   );
@@ -236,6 +239,10 @@ void main() {
       expect(cousin, contains('family-grandma'));
       expect(cousin, isNot(contains('c@example.org')));
       expect(cousin, isNot(contains('"phone"')));
+      expect(cousin, isNot(contains('"sex"')));
+      expect(cousin, isNot(contains('Cousin Before')));
+      expect(cousin, contains('[[family-grandpa|Grandpa]] adopted 1993"'));
+      expect(cousin, contains('[[family-grandma|1950-01-02]] married 2010"'));
       expect(cousin, isNot(contains('private address')));
       expect(package.plan.limitedPeople, [
         'notes/records/person/family-cousin.typ',
