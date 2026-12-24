@@ -388,6 +388,7 @@ class _System {
   /// Calls of our own Android code that open a system screen.
   static const _ownOutside = {
     'open',
+    'pickTree',
     'requestAccess',
     'openBatterySettings',
     'startSyncForeground',

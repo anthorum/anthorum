@@ -170,6 +170,143 @@ class _Wide extends _Small {
       );
 }
 
+/// A small button in the middle of a row that does something else.
+class _Nested extends _Small {
+  _Nested(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Center(
+              child: SizedBox(
+                width: 300,
+                height: 100,
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  button: true,
+                  label: 'Row',
+                  onTap: () {},
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => pressed.add('row'),
+                    child: Center(
+                      child: TextButton(
+                        onPressed: () => pressed.add('chip'),
+                        child: const Text('Chip'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A row that opens a page and says something else afterwards, as a task does
+/// at midnight; the page has a button that closes it.
+class _Renamed extends _Small {
+  _Renamed(super.pressed);
+
+  var _opened = 0;
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: StatefulBuilder(
+              builder: (context, setState) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () async {
+                      setState(() => _opened++);
+                      await showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          content: const Text('Lamp'),
+                          actions: [
+                            for (final name in ['Lend', 'Sell', 'Keep'])
+                              TextButton(
+                                onPressed: () {
+                                  pressed.add(name);
+                                  Navigator.pop(context);
+                                },
+                                child: Text(name),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Mend the lamp in the hall '
+                      '${_opened == 0 ? 'When Today' : 'When Overdue'}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Settings lie behind a long chain of pages and behind a tab.
+class _Deep extends _Small {
+  _Deep(super.pressed);
+
+  @override
+  List<String> pages(WidgetController tester) => [
+    for (final page in tester.widgetList<_Level>(find.byType(_Level)))
+      'Level${page.depth}',
+  ];
+
+  @override
+  Future<void> start(WidgetController tester) => (tester as WidgetTester)
+      .pumpWidget(MaterialApp(key: UniqueKey(), home: _Level(0, pressed)));
+}
+
+class _Level extends StatelessWidget {
+  const _Level(this.depth, this.pressed);
+
+  final int depth;
+  final Set<String> pressed;
+
+  @override
+  Widget build(BuildContext context) {
+    void open(int depth) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => _Level(depth, pressed)));
+    return Material(
+      child: Column(
+        children: [
+          if (depth < 16)
+            TextButton(
+              onPressed: () => open(depth + 1),
+              child: Text('Further ${_letters(depth)}'),
+            ),
+          if (depth == 0)
+            TextButton(
+              onPressed: () => open(15),
+              child: const Text('Settings\nTab 2 of 2'),
+            ),
+          if (depth == 16)
+            TextButton(
+              onPressed: () => pressed.add('the last'),
+              child: const Text('Switch'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _First extends StatelessWidget {
   const _First(this.pressed);
 
@@ -319,6 +456,31 @@ void main() {
     expect(pressed, {for (var i = 0; i < 40; i++) 'n${_letters(i)}'});
     expect(report['pages'], 2);
     expect(report['replays'], lessThanOrEqualTo(2));
+  });
+
+  testWidgets('presses a row beside the button in its middle', (tester) async {
+    final (_, pressed, _) = await walk(tester, app: _Nested.new);
+    expect(pressed, {'row', 'chip'});
+  });
+
+  testWidgets('finds a page again when its row says something else', (
+    tester,
+  ) async {
+    final (report, pressed, lines) = await walk(tester, app: _Renamed.new);
+    expect(pressed, {'Lend', 'Sell', 'Keep'});
+    expect(report['missing'], isEmpty);
+    expect(lines.where((line) => line['event'] == 'unreached'), isEmpty);
+  });
+
+  testWidgets('tabs come first and no page is too far away', (tester) async {
+    final (report, pressed, lines) = await walk(tester, app: _Deep.new);
+    expect(pressed, {'the last'});
+    expect(report['pages'], 17);
+    expect(report['missing'], isEmpty);
+    final last = lines.firstWhere(
+      (line) => '${line['kind']}'.startsWith('Level15'),
+    );
+    expect(last['path'], hasLength(1));
   });
 
   testWidgets('a broken check does not stop the walk', (tester) async {

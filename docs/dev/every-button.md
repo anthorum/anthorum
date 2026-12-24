@@ -23,4 +23,8 @@ Before the walk it checks results that a press doesn't show: typing into a note 
 
 **Safety:** only `org.anthorum.app.profiletest`, installed over itself. The run has its own folder with its own vault list, settings, database and logins, so the test app's other vaults stay as they are, and risky buttons (remove a vault, move it) are pressed too.
 
+**Order and ways:** tabs first, then the other buttons, long presses, fields, and deleting last. A new page is finished while it is open; one more than 12 presses away waits until the end. To open a page again the walk plays its presses back: the shortest way known, then a fresh start, then up to three other ways. A button of the way that is gone is replaced by the same one further left or right, or by the only one that begins the same (a task that says "Overdue" since midnight). A page that stays lost is in the report with the step that failed.
+
+**Left out on purpose:** more than three rows of a list that all open the same kind of page, and a button that did the same on two pages before. Both are listed in the report as "Left out as like the others".
+
 **How it works:** `integration_test/support/button_walk.dart` walks through any Flutter app; `every_button_test.dart` starts ours. The base is Flutter's `integration_test`. We looked at `widget_monkey` (MIT, December 2026): it presses at random until the first crash and needs fake files, so it cannot say that every button was pressed.

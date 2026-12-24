@@ -39,3 +39,10 @@ def test_another_app_in_front_is_seen():
     line = "    mResumedActivity: ActivityRecord{4e5ff7d u0 com.example.translate/.copydrop.TapActivity t92319}"
     assert eb.front_app(line) == "com.example.translate"
     assert eb.front_app("") is None
+
+
+def test_a_lost_page_is_named_with_the_reason_unless_it_was_opened_later():
+    gone = {"event": "unreached", "page": "p1", "why": 'no "button|More|3" on HomeScreen||'}
+    assert eb.lost([PAGE, gone]) == ['HomeScreen>DevicesPage|More|: no "button|More|3" on HomeScreen||']
+    assert eb.lost([PAGE, gone, DONE | {"page": "p1"}]) == []
+    assert "Pages not opened again (1)" in eb.summary([PAGE, gone])

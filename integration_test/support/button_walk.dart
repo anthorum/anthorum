@@ -73,6 +73,30 @@ class WalkTarget {
   /// As wide as the window: a list row, usually content.
   final bool row;
 
+  /// Where to press: not on a smaller button that lies in this one.
+  late Offset point = rect.center;
+
+  void keepOff(Iterable<Rect> others) {
+    final inside = [
+      for (final other in others)
+        if (other != rect && _area(other) < _area(rect) && rect.overlaps(other))
+          other,
+    ];
+    bool free(Offset at) => !inside.any((other) => other.contains(at));
+    if (free(point)) return;
+    for (final x in const [0.5, 0.3, 0.7, 0.15, 0.85]) {
+      for (final y in const [0.5, 0.25, 0.75, 0.12, 0.88]) {
+        final at = rect.topLeft + Offset(rect.width * x, rect.height * y);
+        if (free(at)) {
+          point = at;
+          return;
+        }
+      }
+    }
+  }
+
+  static double _area(Rect r) => r.width * r.height;
+
   bool get field => can.contains(Press.type);
 
   /// The same button on any page.
@@ -106,8 +130,11 @@ class WalkPage {
   /// is still this page.
   late final views = [controls];
 
-  /// The presses that lead here from the first page.
-  final List<WalkStep> path;
+  /// The presses that lead here from the first page: the shortest way known.
+  List<WalkStep> path;
+
+  /// Other ways here, for when [path] no longer works.
+  final others = <List<WalkStep>>[];
 
   /// Every target seen here: label by step.
   final seen = <WalkStep, String>{};
@@ -139,7 +166,7 @@ class ButtonWalk {
     this.starts = const [],
     this.finished = const {},
     this.rowsPerList = 3,
-    this.maxDepth = 8,
+    this.maxDepth = 12,
   });
 
   final WidgetController tester;
@@ -166,6 +193,9 @@ class ButtonWalk {
   /// Presses of an earlier run, `page kind, tab, key, tab, how`.
   final Set<String> finished;
   final int rowsPerList;
+
+  /// A new page further away than this waits until the end: by then there may
+  /// be a shorter way to it.
   final int maxDepth;
 
   final pages = <WalkPage>[];
@@ -183,6 +213,9 @@ class ButtonWalk {
   var restarts = 0;
   var _texts = 0;
   var _where = 'start';
+
+  /// Why the last way did not work.
+  var _lost = '';
 
   bool get _timeUp => limit != null && _clock.elapsed >= limit!;
 
@@ -261,7 +294,9 @@ class ButtonWalk {
         final page = _pageOf(_look(), path);
         if (!_queue.contains(page)) _queue.add(page);
       } else {
-        log(jsonEncode({'event': 'unreached', 'path': _json(path)}));
+        log(
+          jsonEncode({'event': 'unreached', 'path': _json(path), 'why': _lost}),
+        );
       }
     }
     while (_queue.isNotEmpty && !_timeUp) {
@@ -359,6 +394,9 @@ class ButtonWalk {
 
     final root = view.owner?.semanticsOwner?.rootSemanticsNode;
     if (root != null) visit(root, Matrix4.identity(), window);
+    for (final target in targets) {
+      target.keepOff(targets.map((t) => t.rect));
+    }
 
     final classesHere = app.pages(tester);
     classes.addAll(classesHere);
@@ -382,10 +420,12 @@ class ButtonWalk {
     }, content.toString());
   }
 
-  WalkPage? _known(_Screen screen) {
+  /// The page on screen, or null for a new one. Two pages can look the same (a
+  /// sheet with and without an unfolded row): then it is [expected].
+  WalkPage? _known(_Screen screen, [WalkPage? expected]) {
     WalkPage? best;
     var score = 0.5;
-    for (final page in pages) {
+    for (final page in [...pages, ?expected]) {
       if (page.base != screen.base) continue;
       for (final view in page.views) {
         final both = view.union(screen.controls).length;
@@ -399,6 +439,37 @@ class ButtonWalk {
       }
     }
     return best;
+  }
+
+  /// True when [page] is on screen after its way was played back. From a
+  /// [fresh] start the way decides: a page of the same kind that looks
+  /// different by now (another day) is still this page.
+  bool _arrived(WalkPage page, {required bool fresh}) {
+    final screen = _look();
+    if (screen.base != page.base) {
+      _lost = 'the way ended on ${screen.kind}';
+      return false;
+    }
+    if (identical(_known(screen, page), page)) return true;
+    if (fresh) {
+      page.views.add(screen.controls);
+    } else {
+      _lost = 'the way ended on another page like ${screen.kind}';
+    }
+    return fresh;
+  }
+
+  /// Remembers another way to a page, and takes it when it is shorter.
+  void _way(WalkPage page, List<WalkStep> path) {
+    bool same(List<WalkStep> other) => '$other' == '$path';
+    if (page.path.isEmpty || same(page.path) || page.others.any(same)) return;
+    if (path.length < page.path.length) {
+      page.others.insert(0, page.path);
+      page.path = path;
+    } else if (path.length <= page.path.length + 2) {
+      page.others.add(path);
+    }
+    if (page.others.length > 3) page.others.removeLast();
   }
 
   WalkPage _pageOf(_Screen screen, List<WalkStep> path) {
@@ -453,13 +524,17 @@ class ButtonWalk {
     caseSensitive: false,
   );
 
+  /// The main places of the app, as Flutter names them for a screen reader.
+  /// Pressed first, so that the ways to all other pages are short.
+  static final _tabs = RegExp(r'\bTab \d+ of \d+$');
+
   /// What a press did, without the tab or title of the page it opened.
   static String _sort(String result) => result.split('|').first;
 
   List<String> _things(WalkPage page, WalkTarget t, Press how) =>
       _content['${_sort(page.kind)}|${t.shape}|${how.name}'] ??= [];
 
-  /// The next press on this page: taps, then typing, which changes the page,
+  /// The next press on this page: tabs, other taps, then typing, which changes the page,
   /// then what deletes it.
   (WalkTarget, Press)? _next(WalkPage page, _Screen screen) {
     for (final t in screen.targets) {
@@ -467,12 +542,20 @@ class ButtonWalk {
         page.seen.putIfAbsent((t.key, how), () => t.label);
       }
     }
-    for (final (how, last) in [
-      for (final how in Press.values) (how, false),
-      (Press.tap, true),
+    int turn(String label) => _tabs.hasMatch(label)
+        ? 0
+        : _ends.hasMatch(label)
+        ? 2
+        : 1;
+    for (final (how, order) in [
+      (Press.tap, 0),
+      (Press.tap, 1),
+      (Press.long, null),
+      (Press.type, null),
+      (Press.tap, 2),
     ]) {
       for (final t in screen.targets) {
-        if (how == Press.tap && _ends.hasMatch(t.label) != last) continue;
+        if (order != null && turn(t.label) != order) continue;
         final step = (t.key, how);
         if (!t.can.contains(how) || page.done.containsKey(step)) continue;
         if (finished.contains(id(page.base, step))) {
@@ -528,7 +611,7 @@ class ButtonWalk {
       if (next == null) {
         if (scrolls++ >= 25 || !await _scroll()) return;
         screen = _look();
-        if (screen.base == page.base && _known(screen) == null) {
+        if (screen.base == page.base && _known(screen, page) == null) {
           page.views.add(screen.controls);
         }
         continue;
@@ -538,7 +621,7 @@ class ButtonWalk {
       final result = await _press(page, target, how);
       page.done[step] = result;
       final after = _look();
-      final to = _known(after);
+      final to = _known(after, page);
       var outcome = result;
       if (result.isEmpty) {
         outcome = !identical(to, page)
@@ -577,8 +660,13 @@ class ButtonWalk {
       } else if (!identical(to, page)) {
         // A new page is done while it is open: the way back to it may be gone
         // later (a day that was unfolded, a note that was deleted).
-        if (to == null && page.path.length < maxDepth) {
-          await _finish(_pageOf(after, [...page.path, step]));
+        final way = [...page.path, step];
+        if (to != null) {
+          _way(to, way);
+        } else if (way.length <= maxDepth) {
+          await _finish(_pageOf(after, way));
+        } else {
+          _queue.add(_pageOf(after, way));
         }
         if (!await _onward(page)) {
           await _back();
@@ -592,7 +680,7 @@ class ButtonWalk {
 
   /// A page that could not be opened again is tried once more at the end.
   void _leave(WalkPage page) {
-    log(jsonEncode({'event': 'unreached', 'page': page.name}));
+    log(jsonEncode({'event': 'unreached', 'page': page.name, 'why': _lost}));
     if (page.visits < 2) _queue.add(page);
   }
 
@@ -612,9 +700,9 @@ class ButtonWalk {
     var result = '';
     switch (how) {
       case Press.tap:
-        await tester.tapAt(target.rect.center);
+        await tester.tapAt(target.point);
       case Press.long:
-        await tester.longPressAt(target.rect.center);
+        await tester.longPressAt(target.point);
       case Press.type:
         result = await _type(target, check: page != null);
     }
@@ -633,7 +721,7 @@ class ButtonWalk {
   /// Taps the field, types the way the phone's keyboard does, and selects a
   /// word, so that the formatting buttons come up and are pressed next.
   Future<String> _type(WalkTarget target, {required bool check}) async {
-    await tester.tapAt(target.rect.center);
+    await tester.tapAt(target.point);
     await settle();
     final field = _focused();
     if (field == null) return 'PROBLEM: no focus after a tap';
@@ -681,7 +769,7 @@ class ButtonWalk {
 
   /// Opens [page] from a page on the way to it, when one is on screen.
   Future<bool> _onward(WalkPage page) async {
-    final here = _known(_look());
+    final here = _known(_look(), page);
     if (here == null) return false;
     if (identical(here, page)) return true;
     final done = here.path.length;
@@ -689,39 +777,86 @@ class ButtonWalk {
     for (var i = 0; i < done; i++) {
       if (here.path[i] != page.path[i]) return false;
     }
-    return await _play(page.path.sublist(done)) &&
-        identical(_known(_look()), page);
+    return await _play(page.path.sublist(done)) && _arrived(page, fresh: false);
   }
 
   /// Opens [page] by playing back its presses: first from the first page,
-  /// then on a fresh start.
+  /// then on a fresh start, then on the other ways that led to it.
   Future<bool> _open(WalkPage page) async {
     if (app.healthy && await _onward(page)) return true;
-    for (var attempt = 0; attempt < 2; attempt++) {
+    final why = <String>[];
+    var fresh = false;
+    for (final path in [page.path, page.path, ...page.others]) {
       replays++;
-      if (attempt > 0 || !app.healthy || !await app.home(tester)) {
-        await _restart();
-      }
+      fresh = fresh || !app.healthy || !await app.home(tester);
+      if (fresh) await _restart();
       await settle();
-      if (await _play(page.path) && identical(_known(_look()), page)) {
+      if (await _play(path) && _arrived(page, fresh: fresh)) {
+        if (why.isNotEmpty && !identical(path, page.path)) {
+          page.others
+            ..remove(path)
+            ..add(page.path);
+          page.path = path;
+        }
         return true;
       }
+      if (!why.contains(_lost)) why.add(_lost);
+      fresh = true;
     }
+    _lost = why.join('; ');
     return false;
   }
 
   Future<bool> _play(List<WalkStep> path) async {
     for (final (key, how) in path) {
-      WalkTarget? target;
-      for (var i = 0; i < 25 && target == null; i++) {
-        target = _look().targets.where((t) => t.key == key).firstOrNull;
-        if (target == null && !await _scroll()) break;
+      final target = await _find(key);
+      if (target == null) {
+        _lost = 'no "$key" on ${_look().kind}';
+        return false;
       }
-      if (target == null) return false;
       await _press(null, target, how);
       app.takeOutside();
     }
     return true;
+  }
+
+  /// The button of a way, scrolled to when needed. When it is gone, one that
+  /// moved sideways, or the only one that begins the same: a row that says
+  /// "Overdue" or "synced" since.
+  Future<WalkTarget?> _find(String key) async {
+    final name = key.substring(0, key.lastIndexOf('|'));
+    for (final exact in const [true, false]) {
+      if (!exact) await _toTop();
+      for (var i = 0; i < 25; i++) {
+        final targets = _look().targets;
+        var found = targets.where((t) => t.key == key).toList();
+        if (!exact) {
+          found = targets.where((t) => t.name == name).toList();
+          if (found.isEmpty && name.length > 24) {
+            final start = name.substring(0, 24);
+            found = targets.where((t) => t.name.startsWith(start)).toList();
+            if (found.length > 1) found = const [];
+          }
+        }
+        if (found.isNotEmpty) return found.first;
+        if (!await _scroll()) break;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _toTop() async {
+    for (final element in find.byType(Scrollable).hitTestable().evaluate()) {
+      if (element.findAncestorWidgetOfExactType<EditableText>() != null) {
+        continue;
+      }
+      final position =
+          ((element as StatefulElement).state as ScrollableState).position;
+      if (position.hasContentDimensions && position.hasPixels) {
+        position.jumpTo(position.minScrollExtent);
+      }
+    }
+    await settle();
   }
 
   /// One step on in the first list on screen that is not at its end yet.

@@ -79,6 +79,22 @@ def problems(rows):
     return out + (["CHECK: the checks before the walk did not end"] if checking else [])
 
 
+def lost(rows):
+    """Pages that could not be opened again and were not finished later, with the reason."""
+    run, kind, out = 0, {}, {}
+    for row in rows:
+        page = (run, row.get("page"))  # the names start again with the app
+        if row["event"] == "start":
+            run += 1
+        elif row["event"] == "page":
+            kind[page] = row["kind"]
+        elif row["event"] == "done":
+            out.pop(page, None)
+        elif row["event"] == "unreached" and "page" in row:
+            out[page] = f"{kind.get(page, page[1])}: {row.get('why') or 'no reason noted'}"
+    return list(out.values())
+
+
 def summary(rows):
     last = next((r for r in reversed(rows) if r["event"] == "report"), None)
     done = [r for r in rows if r["event"] == "done"]
@@ -94,7 +110,7 @@ def summary(rows):
                          ("Errors", [f"{e['error']} (after {e['after']})" for e in rows if e["event"] == "error"]),
                          ("Problems", problems(rows)), ("Not pressed", (last or {}).get("missing", [])),
                          ("Left out as like the others", (last or {}).get("alike", [])),
-                         ("Pages not opened again", (last or {}).get("unreached", []))]:
+                         ("Pages not opened again", lost(rows))]:
         if items:
             lines += ["", f"{title} ({len(items)}):", *(f"- {i}" for i in items)]
     return "\n".join(lines)
