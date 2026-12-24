@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.50.0+236
+
+In short: safer sync between your devices with a page that shows what it does, books and PDFs as pages, a much bigger whiteboard, flashcards, habits, your year in numbers, articles saved from the web, and your calendar in Google and Outlook. Update every device: sync in 0.49.1 and older could lose text when two devices changed the same note.
+
 ### Added
 
 - Devices (Settings > Devices and backup): the card on top now says what is true, for example "2 changes waiting", "Synced 4 min ago" or "2 things need you", and lists what needs you with the way to fix it: conflicts, a vault that did not sync, a vault offered to you, a device not seen for a long time. Tapping a line opens its fix. A device card shows its connection and its sync state on two lines.
