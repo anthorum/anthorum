@@ -48,6 +48,17 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
     );
   }
 
+  if (habitsFence.stringMatch(source)?.length == source.trimRight().length) {
+    return AnthorumBlock(
+      id: id,
+      style: AnthorumBlockStyle.protected,
+      parts: const [],
+      originalSource: source,
+      separator: separator,
+      protectedLabel: 'Habits',
+    );
+  }
+
   var style = AnthorumBlockStyle.paragraph;
   // Leading paragraph whitespace is editable indentation and must survive
   // validation just like the indentation before list glyphs.

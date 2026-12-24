@@ -89,7 +89,8 @@ final List<Feature> features = [
   ),
   _feature(
     'task changes',
-    files: ['scanner/task_mutation.dart'],
+    // A habit is a repeating task; marking it done is its tick for today.
+    files: ['habits.dart', 'scanner/task_mutation.dart'],
     cli: 'task',
     mcp: 'update_task',
   ),
