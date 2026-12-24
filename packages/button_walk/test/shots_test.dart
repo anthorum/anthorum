@@ -164,6 +164,115 @@ void main() {
     });
   }
 
+  Iterable<Object?> checks(Map<String, Object?> shot) =>
+      measured(shot).map((f) => f['check']);
+
+  testWidgets('a list behind a menu does not cut it', (tester) async {
+    final shot = await shoot(
+      tester,
+      Scaffold(
+        appBar: AppBar(
+          actions: [
+            PopupMenuButton<int>(
+              tooltip: 'More',
+              itemBuilder: (_) => [
+                for (var i = 0; i < 5; i++)
+                  PopupMenuItem(value: i, child: Text('Entry $i')),
+              ],
+            ),
+          ],
+        ),
+        // Narrow, so that its middle lies under the menu.
+        body: Align(
+          alignment: Alignment.topRight,
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: ListView(children: const [SizedBox(height: 900)]),
+          ),
+        ),
+      ),
+    );
+    expect(checks(shot), isNot(contains('M-MENU')));
+  });
+
+  testWidgets('text under an open dropdown is not measured', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _sheet([
+          DropdownButton<int>(
+            value: 0,
+            onChanged: (_) {},
+            items: [
+              for (var i = 0; i < 3; i++)
+                DropdownMenuItem(value: i, child: Text('Item $i')),
+            ],
+          ),
+          for (var i = 0; i < 4; i++) Text('Behind $i'),
+          _button('Close'),
+        ]),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Item 0'));
+    await tester.pumpAndSettle();
+    await Shots(tester, folder).take(page: 'P', kind: 'P||', overlay: true);
+    semantics.dispose();
+    final shot = _lines(folder).last;
+    expect(
+      measured(shot).where((f) => '${f['label']}'.startsWith('Behind')),
+      isEmpty,
+    );
+    expect(checks(shot), isNot(contains('M-CLOSE')));
+  });
+
+  testWidgets('text that is painted over is not measured', (tester) async {
+    final shot = await shoot(
+      tester,
+      _page(
+        const Stack(
+          children: [
+            SizedBox(
+              width: 80,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Pale', style: TextStyle(color: Color(0xFFDDDDDD))),
+                  Text(
+                    'A long name that has no room',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Row(children: [SizedBox(width: 200, child: Text('Wide'))]),
+                ],
+              ),
+            ),
+            Positioned.fill(child: ColoredBox(color: Color(0xFF000000))),
+          ],
+        ),
+      ),
+    );
+    expect(shot['measured'], isEmpty);
+  });
+
+  testWidgets('selectable text is a text, not a field', (tester) async {
+    final shot = await shoot(tester, _page(const SelectableText('Read me')));
+    expect(shot['measured'], isEmpty);
+    expect(
+      (shot['elements']! as List).single,
+      allOf(containsPair('role', 'text'), containsPair('label', 'Read me')),
+    );
+  });
+
+  for (final way in const ['Not now', 'No', 'Skip', 'Later']) {
+    testWidgets('"$way" is a way out of a sheet', (tester) async {
+      final shot = await shoot(tester, _sheet([_button(way)]));
+      expect(checks(shot), isNot(contains('M-CLOSE')));
+    });
+  }
+
   for (final MapEntry(key: name, value: page) in _good.entries) {
     testWidgets('a good $name has no fault', (tester) async {
       final shot = await shoot(tester, page);

@@ -16,7 +16,11 @@ import 'walk.dart';
 /// Flutter's barriers behind a sheet, dialog or menu: not elements of the page.
 const _barriers = {'scrim', 'dismiss', 'dismiss menu', 'close sheet'};
 
-final _leaves = RegExp(r'^(close|cancel|done|back)\b', caseSensitive: false);
+/// "No" only as an answer, not as in "No date".
+final _leaves = RegExp(
+  r'^((close|cancel|done|back|not now|skip|later)\b|no($|,| thanks))',
+  caseSensitive: false,
+);
 
 /// Icons are text in a font of their own.
 final _icons = RegExp('[\uE000-\uF8FF\uFFFC\\s]');
@@ -340,7 +344,14 @@ class Shots {
       final tap =
           data.hasAction(SemanticsAction.tap) ||
           data.hasAction(SemanticsAction.longPress);
-      final role = flags.isTextField
+      // Selectable text calls itself a read-only field: it is a text.
+      final shown = flags.isTextField && flags.isReadOnly;
+      if (shown && data.value.trim().isNotEmpty) {
+        label = data.value.trim().replaceAll(RegExp(r'\s+'), ' ');
+      }
+      final role = shown
+          ? 'text'
+          : flags.isTextField
           ? 'field'
           : flags.isButton || tap
           ? 'button'
@@ -392,10 +403,17 @@ class Shots {
         'CheckedPopupMenuItem',
         'MenuItemButton',
       }.contains(name);
+      final dropdown = name == '_DropdownMenu';
       final page =
           pageClasses.contains(name) &&
           (name.endsWith('Sheet') || name.endsWith('Dialog'));
-      if (!menu && !page && name != 'BottomSheet' && name != 'Dialog') return;
+      if (!menu &&
+          !dropdown &&
+          !page &&
+          name != 'BottomSheet' &&
+          name != 'Dialog') {
+        return;
+      }
       // The card that is seen: a dialog's own widget fills the window.
       Element? card;
       if (menu) {
@@ -404,7 +422,8 @@ class Shots {
           card = a;
           return false;
         });
-      } else {
+      } else if (!dropdown) {
+        // A dropdown menu paints its own card and is its size.
         void find(Element e) {
           if (card != null) return;
           if (_card(e.renderObject)) {
@@ -418,7 +437,7 @@ class Shots {
       }
       final rect = _rect((card ?? element).renderObject);
       if (rect == null) return;
-      final kind = menu
+      final kind = menu || dropdown
           ? 'menu'
           : name.endsWith('Sheet')
           ? 'sheet'
@@ -431,10 +450,10 @@ class Shots {
     return top;
   }
 
-  /// The lists on screen and their places.
-  List<(ScrollPosition, Rect)> _scrollables() {
+  /// The lists on screen, or in [from], and their places.
+  List<(ScrollPosition, Rect)> _scrollables([Element? from]) {
     final found = <(ScrollPosition, Rect)>[];
-    final root = tester.binding.rootElement;
+    final root = from ?? tester.binding.rootElement;
     if (root == null) return found;
     _onstage(root, (element) {
       if (element is! StatefulElement || element.state is! ScrollableState) {
@@ -499,12 +518,15 @@ class Shots {
     }
 
     final surface = _surface();
+    final covered = _covers();
     void see(Element element) {
       if (element is! RenderObjectElement) return;
       final box = element.renderObject;
       if (box is! RenderBox) return;
       final rect = _rect(box);
       if (rect == null || rect.isEmpty || !rect.overlaps(window)) return;
+      // Its pixels are those of what lies over it.
+      if (covered(box, rect)) return;
       // It says so itself, as in Flutter's inspector.
       if (box.toStringShort().contains('OVERFLOWING')) {
         final text = _textIn(element);
@@ -557,15 +579,16 @@ class Shots {
       var entries = 0;
       _onstage(top, (e) {
         final name = '${e.widget.runtimeType}'.split('<').first;
-        if (name.endsWith('PopupMenuItem') || name == 'MenuItemButton') {
+        if (name.endsWith('PopupMenuItem') ||
+            name == 'MenuItemButton' ||
+            name == '_DropdownMenuItemButton') {
           entries++;
         }
       });
-      final scrolls = lists.any(
-        (entry) =>
-            rect.inflate(1).contains(entry.$2.center) &&
-            entry.$1.maxScrollExtent > 0.5,
-      );
+      // Only the menu's own lists, not those of the page behind it.
+      final scrolls = _scrollables(
+        top,
+      ).any((entry) => entry.$1.maxScrollExtent > 0.5);
       if (entries > 10) {
         fault('M-MENU', null, kind, '$entries entries');
       } else if (scrolls ||
@@ -593,6 +616,64 @@ class Shots {
   }
 
   static double _area(Rect r) => r.width * r.height;
+
+  /// Whether an opaque box that is painted later lies on [box] at [rect].
+  bool Function(RenderObject box, Rect rect) _covers() {
+    // The element tree is in the order of painting.
+    final order = <RenderObject, int>{};
+    final covers = <(int, RenderObject, Rect)>[];
+    final root = tester.binding.rootElement;
+    if (root != null) {
+      _onstage(root, (element) {
+        if (element is! RenderObjectElement) return;
+        final box = element.renderObject;
+        final at = order[box] = order.length;
+        if (!_opaque(element.widget, box)) return;
+        final rect = _seenRect(box);
+        if (rect != null) covers.add((at, box, rect));
+      });
+    }
+    return (box, rect) => covers.any((cover) {
+      final (at, over, place) = cover;
+      if (at <= (order[box] ?? at) || !place.overlaps(rect.deflate(1))) {
+        return false;
+      }
+      for (var up = over.parent; up != null; up = up.parent) {
+        if (up == box) return false; // its own child
+      }
+      return true;
+    });
+  }
+
+  static bool _opaque(Widget widget, RenderObject box) {
+    if (widget is ColoredBox) return widget.color.a == 1;
+    if (box is RenderPhysicalModel) return box.color.a == 1;
+    if (box is RenderPhysicalShape) return box.color.a == 1;
+    if (box is! RenderDecoratedBox ||
+        box.position != DecorationPosition.background) {
+      return false;
+    }
+    final decoration = box.decoration;
+    return decoration is BoxDecoration && decoration.color?.a == 1;
+  }
+
+  /// What of [box] is seen: inside its lists and clips, and not faded.
+  static Rect? _seenRect(RenderObject box) {
+    var rect = _rect(box);
+    for (var up = box.parent; up != null && rect != null; up = up.parent) {
+      if (up is RenderOpacity && up.opacity < 1 ||
+          up is RenderAnimatedOpacity && up.opacity.value < 1) {
+        return null;
+      }
+      if (up is RenderAbstractViewport ||
+          up is RenderClipRect ||
+          up is RenderClipRRect) {
+        final clip = _rect(up);
+        if (clip != null) rect = rect.intersect(clip);
+      }
+    }
+    return rect == null || rect.width <= 0 || rect.height <= 0 ? null : rect;
+  }
 
   static String _textIn(Element root) {
     var found = '';
