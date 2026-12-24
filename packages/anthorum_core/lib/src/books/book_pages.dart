@@ -89,6 +89,7 @@ class BookPages {
     final chapter = chapters[index];
     final next = index + 1 < chapters.length ? chapters[index + 1] : null;
     return replaceNoteHeader(
+      '= ${escapeProse(chapter.title, lineStarts: false)}\n\n'
       '${chapter.body}\n'
       '${next == null ? '' : '\nNext: ${_ref(next.id, next.title)}\n'}',
       NoteMetadataDraft(
@@ -109,7 +110,7 @@ class BookPages {
     final source =
         page ??
         replaceNoteHeader(
-          '',
+          '= ${escapeProse(this.source.title, lineStarts: false)}\n',
           NoteMetadataDraft(
             id: id,
             title: this.source.title,
@@ -347,9 +348,10 @@ class _Writer {
     if (marker.isNotEmpty) {
       body = body.replaceFirst(
         RegExp(
-          r'^(?:#super\[)?[\\\[(]*' +
-              RegExp.escape(escapeProse(marker)) +
-              r'[\\\])]*(?:[.:)]|\s|\\)*(?=\s|\S)',
+          r'^(?:#super\[)?[\\\[(]*'
+          '(?:${RegExp.escape(escapeProse(marker))}'
+          '|${_smallDigits(marker, below: false) ?? r'(?!)'})'
+          r'[\\\])]*(?:[.:)]|\s|\\)*(?=\s|\S)',
         ),
         '',
       );
@@ -442,7 +444,10 @@ class _Writer {
           }
           final inner = _nested(quote.children);
           if (inner.isNotEmpty) {
-            add('#quote(block: true)[${inner.join('\n\n')}]');
+            // One for each paragraph: the editor ends a quote at an empty line.
+            for (final block in inner) {
+              add('#quote(block: true)[$block]');
+            }
           }
         case 'table':
           _places(node);
@@ -758,7 +763,10 @@ class _Writer {
           return;
         case 'sub' || 'sup' when !node.all.any((item) => item.tag == 'a'):
           final text = node.plain;
-          if (text.isNotEmpty) {
+          final small = _smallDigits(text, below: node.tag == 'sub');
+          if (small != null) {
+            out.write(small);
+          } else if (text.isNotEmpty) {
             out.write(
               '#${node.tag == 'sub' ? 'sub' : 'super'}'
               '[${escapeProse(text)}]$_callEnd',
@@ -914,6 +922,11 @@ int? _pictureHeight(Uint8List bytes) {
 String _fold(String text) =>
     text.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
 
+final _contentsName = RegExp(
+  r'^(?:(?:table of )?contents|índice|sumário|содержание|оглавление)$',
+  caseSensitive: false,
+);
+
 /// Whether most of [text] is links to places in the book.
 bool _isContents(String text) {
   var links = 0, linked = 0;
@@ -928,6 +941,17 @@ bool _isContents(String text) {
 }
 
 int? _level(_Block block) => block.level == 0 ? null : block.level;
+
+/// [text] in the letters Unicode has for small digits, which read well
+/// everywhere; null when it is more than a number.
+String? _smallDigits(String text, {required bool below}) {
+  const plain = '0123456789+-−()';
+  final small = below ? '₀₁₂₃₄₅₆₇₈₉₊₋₋₍₎' : '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁽⁾';
+  if (!RegExp(r'^[0-9+\-−()]*[0-9][0-9+\-−()]*$').hasMatch(text)) {
+    return null;
+  }
+  return [for (final sign in text.split('')) small[plain.indexOf(sign)]].join();
+}
 
 class _Cut {
   _Cut(this.start, this.title, this.depth);
@@ -1093,7 +1117,7 @@ List<({String title, BookChapter? chapter})> _chapters(
       continue;
     }
     if (text.isEmpty) {
-      if (title.isNotEmpty && start > 0) {
+      if (title.isNotEmpty && start > 0 && !_contentsName.hasMatch(title)) {
         entries.add((title: title, part: null));
       }
       continue;

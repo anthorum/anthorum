@@ -84,6 +84,7 @@ extension _BookImportFlow on _HomeScreenState {
         page: paper,
         original: null,
       ),
+      verb: 'Convert',
       beforeOpen: closeReader,
       check:
           'Tables and drawings can come out wrong: '
@@ -105,6 +106,7 @@ extension _BookImportFlow on _HomeScreenState {
     >
     Function(ValueNotifier<String> progress)
     read, {
+    String verb = 'Import',
     String? check,
     VoidCallback? beforeOpen,
   }) async {
@@ -125,7 +127,7 @@ extension _BookImportFlow on _HomeScreenState {
           builder: (context) => PopScope(
             canPop: false,
             child: AlertDialog(
-              title: const Text('Importing'),
+              title: Text('${verb}ing'),
               content: ValueListenableBuilder<String>(
                 valueListenable: progress,
                 builder: (context, message, _) => Column(
@@ -165,13 +167,13 @@ extension _BookImportFlow on _HomeScreenState {
                 'show ${pages.left == 1 ? 'is' : 'are'} left out.';
       final confirmed = await showConfirmDialog(
         context,
-        title: 'Import “$title”?',
+        title: '$verb “$title”?',
         message:
             '${_counted(pages.chapters.length, 'page')} in Notes'
             '${pages.pictures.isEmpty ? '' : ' with ${_counted(pages.pictures.length, 'picture')}'}'
             '${page == null ? '' : ', listed on “${page.title}”'}.'
             '$left${check == null ? '' : ' $check'}',
-        confirmLabel: 'Import',
+        confirmLabel: verb,
         confirmKey: const ValueKey('book-import-confirm'),
       );
       if (!confirmed || !mounted || vault != opened) return false;

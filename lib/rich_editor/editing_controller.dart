@@ -237,7 +237,25 @@ class AnthorumEditingController extends TextEditingController {
           : attachmentLabel!(unescapeTypstString(path));
       if (custom != null) return custom;
     }
-    return part.label!;
+    final label = part.label!;
+    // A long note would stand in the middle of its sentence.
+    return _isFootnote(part) && label.length > 28
+        ? '${label.substring(0, 27).trimRight()}…'
+        : label;
+  }
+
+  bool _isFootnote(AnthorumInline part) =>
+      part.source?.startsWith('#footnote[') ?? false;
+
+  int _footnoteNumber(AnthorumInline mark) {
+    var number = 0;
+    for (final block in document.blocks) {
+      for (final part in block.parts) {
+        if (_isFootnote(part)) number++;
+        if (identical(part, mark)) return number;
+      }
+    }
+    return number;
   }
 
   int? _syntaxErrorLine;
@@ -2448,6 +2466,27 @@ class AnthorumEditingController extends TextEditingController {
             // as its real inner text instead of a truncated chip. Known
             // reference atoms (links, tags, citations, mentions) stay chips
             // in both modes since they're navigable, not just prose.
+            if (!interactive && _isFootnote(part)) {
+              children.add(
+                widgetSpan(
+                  offset: global,
+                  alignment: PlaceholderAlignment.top,
+                  child: _FootnoteMark(
+                    number: _footnoteNumber(part),
+                    text: part.label!,
+                    style: _styleFor(
+                      context,
+                      style,
+                      block.style,
+                      block.headingLevel,
+                      part.style,
+                    ),
+                  ),
+                ),
+              );
+              global++;
+              continue;
+            }
             if (!interactive && !_isReferenceAtom(part.source!)) {
               final body = _atomBody(part.source!);
               final nested = _parseInline(body) ?? [AnthorumInline.text(body)];

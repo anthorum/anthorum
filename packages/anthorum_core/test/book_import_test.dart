@@ -99,6 +99,8 @@ void main() {
     expect(first, contains('#footnote[A cold one.]'));
     expect(first, contains('ref-note("${pages.id}-002")[the harbour]'));
     expect(first, contains('Next: '));
+    // The app takes a page's first heading for its title.
+    expect(first, contains(')\n\n= Fog\n\n'));
 
     final second = pages.chapterSource(1, pages.id, 'Tides');
     expect(second, contains('table.header([Boat], [Crew])'));
@@ -188,7 +190,8 @@ void main() {
       expect(body, contains('#footnote[A note with _style_'));
       expect(body, contains('[b\\*], [2]'));
       expect(body, contains('- two with _em_\n\n  second paragraph'));
-      expect('#quote('.allMatches(body), hasLength(1));
+      // One quote for each paragraph.
+      expect('#quote('.allMatches(body), hasLength(2));
       expect(body, contains('"/${pages.pictures.keys.single}"'));
     });
   }

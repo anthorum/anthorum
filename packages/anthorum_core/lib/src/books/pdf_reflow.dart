@@ -157,6 +157,7 @@ class _Reflow {
   final List<PdfOutlineEntry> outline;
 
   final _regions = <PdfRegion>[];
+  final _dropped = <int, Set<_Line>>{};
   final _toc = <BookTocEntry>[];
 
   /// The size of plain text and the distance from line to line.
@@ -413,6 +414,7 @@ class _Reflow {
             line,
       };
       if (drop.isEmpty) continue;
+      _dropped[page] = drop;
       found[page] = [
         for (final column in found[page])
           if (column.lines.any((line) => !drop.contains(line)))
@@ -718,6 +720,15 @@ class _Reflow {
 
     void picture(double top, double bottom) {
       final size = pages[page];
+      // Running lines are no part of a picture.
+      for (final line in _dropped[page] ?? const <_Line>{}) {
+        if (line.base > size.height / 2) {
+          top = min(top, line.base - line.size * 0.4);
+        } else {
+          bottom = max(bottom, line.base + line.size);
+        }
+      }
+      if (top - bottom < 8) return;
       final key = 'page-${page + 1}-${_regions.length + 1}';
       _regions.add((
         key: key,
@@ -936,6 +947,8 @@ class _Reflow {
 
   String _append(String before, String after) {
     final cut = RegExp('[-\u2010\u00AD]\$').hasMatch(before);
+    // A path or an address goes on in the next line.
+    if (before.endsWith('/') && !before.endsWith(' /')) return '$before$after';
     if (!cut) return '$before $after';
     final head = before.substring(0, before.length - 1);
     if (!RegExp(r'^\p{Ll}', unicode: true).hasMatch(after) ||

@@ -609,50 +609,18 @@ class _Parts {
   }
 }
 
-/// The old format has no indents, so its books use quotes for them: plain in a
-/// list or a quote, and one for each paragraph of a longer quote.
-BookNode _indents(BookNode node, {bool inside = false}) {
-  final out = <BookNode>[];
-  for (final child in node.children) {
-    if (child.isText) {
-      out.add(child);
-      continue;
-    }
-    final item = _indents(
-      child,
-      inside: inside || {'li', 'blockquote'}.contains(child.tag),
-    );
-    if (item.tag != 'blockquote') {
-      out.add(item);
-    } else if (inside) {
-      out.add(BookNode('div', attrs: item.attrs, children: item.children));
-    } else {
-      while (out.isNotEmpty &&
-          out.last.isText &&
-          out.last.text.trim().isEmpty) {
-        out.removeLast();
-      }
-      final last = out.lastOrNull;
-      if (last?.tag != 'blockquote') {
-        out.add(item);
-        continue;
-      }
-      BookNode paragraph(BookNode quote) =>
-          quote.children.any((it) => it.tag == 'p')
-          ? BookNode('div', attrs: quote.attrs, children: quote.children)
-          : BookNode('p', attrs: quote.attrs, children: quote.children);
-      out.last = BookNode(
-        'blockquote',
-        children: [
-          if (last!.attrs['joined'] != null)
-            ...last.children
-          else
-            paragraph(last),
-          paragraph(item),
-        ],
-        attrs: {'joined': ''},
-      );
-    }
-  }
-  return BookNode(node.tag, attrs: node.attrs, children: out);
-}
+/// The old format has no indents, so its books use quotes for them. In a list
+/// or a quote that says nothing more.
+BookNode _indents(BookNode node, {bool inside = false}) => BookNode(
+  inside && node.tag == 'blockquote' ? 'div' : node.tag,
+  attrs: node.attrs,
+  children: [
+    for (final child in node.children)
+      child.isText
+          ? child
+          : _indents(
+              child,
+              inside: inside || {'li', 'blockquote'}.contains(node.tag),
+            ),
+  ],
+);
