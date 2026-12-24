@@ -76,7 +76,6 @@ String syncStatusTitle(
 };
 
 String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
-  SyncStatusKind.notConfigured => 'Set up',
   SyncStatusKind.devicesOnly => 'Devices',
   SyncStatusKind.paused => 'Retry',
   SyncStatusKind.conflicts => 'Review',
