@@ -3,15 +3,16 @@ title: Privacy
 description: "What the Anthorum app does with your notes, and which services it can talk to."
 ---
 
-Last changed: 23 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
+Last changed: 24 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
 
-**Your notes stay on your own devices.** You need no account, there is no advertising, and we have no server that receives your notes. We can't read them. The app sends us no usage statistics and no crash reports.
+**Your notes stay on your own devices.** You need no account, there is no advertising, and we have no server that receives your notes. We can't read them. The app sends us no usage statistics and no crash reports. Numbers the app shows you about your own writing, such as words in a year, are counted on your device.
 
 ## When data leaves your device
 
 - **Sync between your devices:** notes travel encrypted from one device to the other. When the two can't reach each other directly, servers of the iroh network help them connect or pass the encrypted data on. They see technical data such as IP addresses, not your notes.
 - **Nextcloud or another WebDAV server:** notes go to the server you sign in to.
 - **Sharing:** what you share goes to the people, devices or apps you choose.
+- **Calendar link:** if you switch on the secret link for Google and Outlook, a file with the titles, dates and places of your events and tasks goes to your own Nextcloud. Anyone who has the link can read it, and so can the calendar services you give it to. Switching it off ends the link and deletes the file.
 - **AI and transcription:** if you connect an AI service, the text, pictures or recordings you have it work on go to that service, under its own privacy terms. A model on your own computer keeps them there.
 - **GitHub:** if you sign in to GitHub, the app exchanges with it what you choose to connect, such as issues.
 - **OpenLabTwin:** staff of a connected lab can sign in to its calendar and tasks. Their email address and sign-in code go to that service.

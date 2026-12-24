@@ -17,6 +17,10 @@ features:
     text: "The `anthorum` command line, a language server for your editor, and an MCP server so AI agents can read your vault and log their work."
 ---
 
+## Where it came from
+
+It started in September 2025 as four Python scripts: for articles, screenshots, audio and print-ready documents. Then I needed an app to read articles for my thesis on a very old iPad, and I missed the old Logseq. [Read the story]({{< relref "/story.md" >}}).
+
 ## Why the name
 
 *Anthorum* is Latin for "of flowers", the root of **anthology**: in Greek, a gathering of flowers was the old word for a collection of chosen writings. A journal day, a photo, a log line or a scanned page is one flower; over time your vault becomes an anthology of your own notes.
