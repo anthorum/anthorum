@@ -34,6 +34,59 @@ class _DelayedStorage extends LocalVaultStorage {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('links to the removed page', () {
+    test(
+      'a merge that stopped half way is finished without a second copy',
+      () async {
+        final root = await Directory.systemTemp.createTemp('merge-again-');
+        final storage = LocalVaultStorage(root);
+        final vault = Vault.withStorage(storage);
+        await vault.ensureCreated();
+        final workspace = WorkspaceController(
+          taskScheduler: TaskScheduler(),
+          reconcileTasks: (_) async {},
+        )..vault = vault;
+        addTearDown(() async {
+          workspace.dispose();
+          await deleteTempDir(root);
+        });
+        String page(String id, String title, String body) =>
+            replaceNoteHeader(body, NoteMetadataDraft(id: id, title: title));
+        final gone = page('gone-1', 'Gone', 'Gone body.\n');
+        await storage.writeText(
+          'notes/keep.typ',
+          page('keep-1', 'Keep', 'K.\n'),
+        );
+        await storage.writeText('notes/gone.typ', gone);
+        await storage.writeText(
+          'notes/other.typ',
+          page('other-1', 'Other', 'Nothing about it.\n'),
+        );
+        workspace.index = await scanVaultStorage(storage);
+        await workspace.mergeDuplicate(
+          await workspace.previewDuplicateMerge(
+            'notes/keep.typ',
+            'notes/gone.typ',
+          ),
+        );
+        // The other page is there again, as if its deletion had failed.
+        await storage.writeText('notes/gone.typ', gone);
+        workspace.index = await scanVaultStorage(storage);
+        final again = await workspace.previewDuplicateMerge(
+          'notes/keep.typ',
+          'notes/gone.typ',
+        );
+        await workspace.mergeDuplicate(again);
+        final kept = await storage.readText('notes/keep.typ');
+        expect('Gone body.'.allMatches(kept), hasLength(1));
+        expect('== Merged from'.allMatches(kept), hasLength(1));
+        expect(await storage.exists('notes/gone.typ'), isFalse);
+        expect(
+          await storage.readText('notes/other.typ'),
+          contains('Nothing about it.'),
+        );
+      },
+    );
+
     test('repoints links and parents without creating a self-parent', () async {
       final root = await Directory.systemTemp.createTemp('merge-links-');
       final storage = LocalVaultStorage(root);
@@ -348,7 +401,7 @@ void main() {
           isA<StateError>().having(
             (error) => error.message,
             'message',
-            'Custom properties require a canonical survivor header.',
+            contains('save its details once'),
           ),
         ),
       );

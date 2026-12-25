@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart';
 import 'surfaces.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:typst_flutter/typst_flutter.dart';
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -116,6 +116,9 @@ import 'vault_lock.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'vault_watcher.dart';
+import 'diagnostics/app_log.dart';
+import 'error_text.dart';
+import 'typst_body_check.dart';
 import 'vault_worker.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
@@ -356,7 +359,7 @@ class WorkspaceController extends ChangeNotifier {
     unawaited(
       pushPending().catchError((Object error) {
         if (!_disposed && vault != null) {
-          status = 'Could not push extensions: $error';
+          status = failedLine('Could not push extensions', error);
           notifyListeners();
         }
       }),
@@ -373,7 +376,7 @@ class WorkspaceController extends ChangeNotifier {
       });
     } catch (error) {
       if (opened != null && _owns(opened, generation)) {
-        status = 'Could not refresh ${mount.name}: $error';
+        status = failedLine('Could not refresh ${mount.name}', error);
         notifyListeners();
       }
     }
@@ -390,6 +393,8 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> _calendarLinkTail = Future.value();
   Map<String, dynamic> calendarSettings = {};
   Timer? _feedTimer;
+  @visibleForTesting
+  bool get feedsRefreshHourly => _feedTimer?.isActive ?? false;
   Future<void>? _feedFlight;
   Future<void> _settingsWriteTail = Future<void>.value();
   final Map<String, Future<String>> _eventCreates = {};
@@ -565,6 +570,10 @@ class WorkspaceController extends ChangeNotifier {
   // a vault switch; only the epoch that started it may publish its result.
   int _vaultGeneration = 0;
   bool _autoClusterStarted = false;
+  @visibleForTesting
+  bool autoCluster =
+      !Platform.environment.containsKey('FLUTTER_TEST') &&
+      (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
   // Read at vault open and after a recluster, never per edit: refreshDerived
   // runs on every change and must not do file I/O.
   Map<String, List<String>>? _clusterSnapshot;
@@ -791,6 +800,13 @@ class WorkspaceController extends ChangeNotifier {
   /// open, and null for the whole lifetime of a controller built with an
   /// explicit [inspector] — see [_useWorker].
   VaultWorkerClient? _worker;
+  Future<VaultWorkerClient?>? _workerRestart;
+  (Vault, DateTime)? _arrivalsRecorded;
+
+  /// The notes that search in the database holds: path to id and text hash.
+  (Vault, Map<String, (String, String?)>)? _projected;
+  @visibleForTesting
+  VaultWorkerClient? get worker => _worker;
 
   /// Tests supply a fake [inspector], which cannot cross an isolate boundary,
   /// and some also override the storage in [openVault]; both keep the original
@@ -927,7 +943,6 @@ class WorkspaceController extends ChangeNotifier {
     final becameDirty = !dirty;
     _setDirty(true);
     if (becameDirty) status = 'Autosave pending...';
-    _feedTimer?.cancel();
     _autosave?.cancel();
     _autosave = Timer(const Duration(milliseconds: 400), save);
     if (_live case final session? when session.note == note) {
@@ -977,7 +992,11 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> requestFill(NoteRef note) async {
     final opened = vault;
     if (opened == null) return;
-    final id = note.id.replaceAll(RegExp(r'[^\w.-]'), '_');
+    var id = note.id.replaceAll(RegExp(r'[^\w.-]'), '_');
+    // Two ids in another script would give one name: the hash keeps them apart.
+    if (id != note.id) {
+      id += '-${sha1.convert(utf8.encode(note.id)).toString().substring(0, 8)}';
+    }
     await opened.storage.createDirectory('_system/enrich/fill/requests');
     await opened.storage.writeText(
       '_system/enrich/fill/requests/$id.json',
@@ -1046,7 +1065,7 @@ class WorkspaceController extends ChangeNotifier {
       }
     } catch (error) {
       if (!_owns(opened, generation)) return;
-      status = 'Could not read kind registry: $error';
+      status = failedLine('Could not read the kinds of pages', error);
       notifyListeners();
     }
   }
@@ -1164,12 +1183,7 @@ class WorkspaceController extends ChangeNotifier {
     final existing = findExistingPage(index?.notes ?? const [], title);
     if (existing != null) return (path: existing.path, existed: true);
     final safe = safeNoteFileName(title.trim());
-    final directory = switch (kind) {
-      'article' => 'articles',
-      'screenshot' => 'screenshots',
-      _ => 'notes',
-    };
-    final path = '$directory/$safe.typ';
+    final path = '${pageFolder(kind)}/$safe.typ';
     final variant = _indexedCaseVariant(path);
     if (variant != null) return (path: variant, existed: true);
     final existed = await vault?.storage.exists(path) ?? false;
@@ -1247,7 +1261,11 @@ class WorkspaceController extends ChangeNotifier {
     if (opened == null) return Future<bool>.value(false);
     _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
     return _queueNoteMutation(path, () async {
-      if (!_owns(opened, generation) || note == path) return false;
+      if (!_owns(opened, generation) ||
+          note == path ||
+          path.startsWith('ext/')) {
+        return false;
+      }
       var id = index?.notesByPath[path]?.id;
       String? source;
       try {
@@ -1279,16 +1297,32 @@ class WorkspaceController extends ChangeNotifier {
       }
       if (source != null) {
         // Tells agents and other devices that it is deleted, not missing.
-        await recordDeletion(
-          opened.storage,
-          path: path,
-          source: source,
-          device: deviceId ?? 'unknown',
-        ).catchError((_) {});
+        await _recordDeletion(opened, path, source);
       }
       _queueMutationRefresh();
       return true;
     });
+  }
+
+  /// Without this receipt other devices take the page for one that has not
+  /// arrived, so a failed write is tried again.
+  Future<void> _recordDeletion(Vault opened, String path, String source) async {
+    for (var left = 2; ; left--) {
+      try {
+        return await recordDeletion(
+          opened.storage,
+          path: path,
+          source: source,
+          device: deviceId ?? 'unknown',
+        );
+      } catch (error, stack) {
+        if (left == 0) {
+          await AppLog.instance?.record('deletion-receipt', error, stack);
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
   }
 
   /// Tier-2 cards the user can act on, and the fixes applied by the healer in the last 30 days (newest first).
@@ -1623,6 +1657,7 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     rebuilding = true;
+    if (force) _projected = null;
     _rebuildProgressClock.stop();
     cancelRebuild = false;
     rebuildProgress = 0;
@@ -2007,7 +2042,7 @@ class WorkspaceController extends ChangeNotifier {
     String? status,
     int limit = 50,
   }) async {
-    final worker = _worker;
+    final worker = await _livingWorker();
     if (worker == null) {
       return searchIndex.search(query, tag: tag, status: status, limit: limit);
     }
@@ -2057,6 +2092,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> shutdown() async {
     livePeers = null;
     _cancelTimers();
+    _feedTimer?.cancel();
     // Flush the debounce before invalidating ownership or closing SQLite.
     final pendingSave = dirty ? save(syncAfter: false) : Future.value(false);
     _disposed = true;
@@ -2082,6 +2118,7 @@ class WorkspaceController extends ChangeNotifier {
     flushEditor = null;
     livePeers = null;
     _disposed = true;
+    _feedTimer?.cancel();
     _calendarLinkTimer?.cancel();
     _stopVaultWatch();
     if (_foregroundGeneration != null) {
@@ -2113,33 +2150,50 @@ String friendlySyncError(Object error, {bool peer = false}) {
   if (error is WebDavStatusException &&
       (const {502, 503, 504}.contains(error.statusCode) ||
           error.statusCode >= 520 && error.statusCode <= 530)) {
-    return 'Nextcloud server is unreachable (${error.statusCode}). '
+    return '${peer ? 'The other device' : 'Nextcloud server'} is unreachable '
+        '(${error.statusCode}). '
         'Your notes are saved on this device; sync will retry.';
   }
   if (error is SocketException || error is TimeoutException) {
-    return 'Nextcloud connection was interrupted. Progress was saved; Retry resumes.';
+    return '${peer ? 'The connection to the other device' : 'Nextcloud connection'} '
+        'was interrupted. Progress was saved; Retry resumes.';
   }
   if (error is HandshakeException) {
-    return 'Nextcloud security certificate could not be verified.';
+    return peer
+        ? 'The other device could not be verified.'
+        : 'Nextcloud security certificate could not be verified.';
   }
   if (error is FileSystemException) {
     return 'Anthorum could not update the local vault: '
         '${error.osError?.message ?? error.message}';
   }
   if (error is FormatException) return 'Sync data could not be read.';
-  final text = error is HttpException ? error.message : error.toString();
-  if (text.contains('401') || text.contains('403')) {
+  final text = switch (error) {
+    HttpException(message: final said) => said,
+    StateError(message: final said) => said,
+    _ => '$error',
+  };
+  // Only a status code: a path or an id can hold the same digits.
+  final code = error is WebDavStatusException
+      ? error.statusCode
+      : int.tryParse(RegExp(r'(?:^|\s)(\d{3})$').firstMatch(text)?[1] ?? '');
+  if (code == 401 || code == 403) {
     return peer
         ? 'The other device does not share this vault yet. Accept it there.'
         : 'Nextcloud rejected the login. Re-enter the app password.';
   }
-  if (text.contains('404')) {
-    return 'The configured Nextcloud folder was not found.';
+  if (code == 404) {
+    return peer
+        ? 'The vault was not found on the other device.'
+        : 'The configured Nextcloud folder was not found.';
   }
   if (text.contains('PROPFIND invalid file metadata')) {
-    return 'Nextcloud returned invalid file metadata.';
+    return '${peer ? 'The other device' : 'Nextcloud'} returned invalid file '
+        'metadata.';
   }
-  if (text.contains('507')) return 'Nextcloud is out of storage space.';
+  if (code == 507) {
+    return '${peer ? 'The other device' : 'Nextcloud'} is out of storage space.';
+  }
   return 'Sync stopped before completion: $text';
 }
 

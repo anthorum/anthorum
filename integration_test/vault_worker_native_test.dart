@@ -61,7 +61,7 @@ void main() {
     expect(built.notesByPath['notes/Note0.typ']?.metadataSource, 'typst-query');
     expect(built.tasks, hasLength(3));
 
-    // The PKMS pass still crosses the port as finished data.
+    // The PKMS pass crosses the port as finished data.
     final pkms = events.whereType<PkmsBuiltEvent>().single;
     expect(pkms.report.summary(), contains('errors='));
 

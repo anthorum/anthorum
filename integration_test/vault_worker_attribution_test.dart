@@ -84,7 +84,7 @@ ${[for (var k = 0; k < 4; k++) '#tylog.task(id: "task-$i-$k", text: "Task $k of 
     )) {
       switch (event) {
         case IndexBuiltEvent(:final index):
-          closePhase('IndexBuilt->Communities');
+          closePhase('IndexBuilt->PkmsBuilt');
           // What WorkspaceController._retainIndex does: copy every collection
           // into the instance the UI already holds.
           retain.start();
