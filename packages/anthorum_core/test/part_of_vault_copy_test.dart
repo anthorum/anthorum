@@ -3,8 +3,9 @@
 // the switch-on rewrite happens in memory. The vault holds private notes: this
 // test prints counts only, never titles, paths or note text.
 //
+//   cd packages/anthorum_core
 //   W61_VAULT=<app folder>/backups/w55-mac-check/vault \
-//     bash tool/w61_gate.sh core test/part_of_vault_copy_test.dart
+//     dart test test/part_of_vault_copy_test.dart
 import 'dart:io';
 
 import 'package:test/test.dart';

@@ -110,7 +110,6 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [Website anthorum.org: blog, roadmap, publishing](docs/website.md)
 - [Google Play: the bundle, what it leaves out, uploading](docs/google-play.md)
 - [Changelog](CHANGELOG.md)
-- [Implementation status](PLAN.md)
 - [Activity plan (live tracker)](docs/plans/activity-plan.md)
 - [Start here for agents](AGENTS.md)
 - [Account handoff 2026-12-13 (history)](docs/plans/2026-12-13-account-handoff.md)

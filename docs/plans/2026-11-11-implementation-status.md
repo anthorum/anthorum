@@ -1,6 +1,6 @@
 # Anthorum v5 implementation status (November 2026)
 
-This page was last reviewed in full on 2026-11-11, when the app was called TyLog; it is kept for its notes on storage and device checks. Current version: `pubspec.yaml`. What changed since: [changelog](CHANGELOG.md). Planned work: [roadmap](docs/ROADMAP.md).
+Kept as history (it was `PLAN.md` until 25 December 2026). This page was last reviewed in full on 2026-11-11, when the app was called TyLog; it is kept for its notes on storage and device checks. Current version: `pubspec.yaml`. What changed since: [changelog](../../CHANGELOG.md). Planned work: [roadmap](../ROADMAP.md).
 
 ## Implemented
 
