@@ -303,7 +303,7 @@ Install `anthorum-android.apk` from the latest release once. After that Anthorum
 
 ## Import a Logseq or Obsidian vault
 
-Import each source once: a second import adds the same content again. Pictures are copied into one folder by file name, so give pictures distinct names before importing.
+You can import a source again: a page that has not changed is skipped, and a page that changed comes in as a new copy beside the first one.
 
 Settings > Maintenance > Import vault converts a whole vault folder into Anthorum notes. The dialect is auto-detected (`.obsidian/` → Obsidian, `logseq/` or `journals/` → Logseq; otherwise Anthorum asks). Pages become `notes/`, journals become `daily/YYYY/MM/`, Logseq TODO bullets become real Anthorum tasks, wikilinks become note references (`[[Target|Alias]]` keeps the alias as display text), and referenced images/files are copied into `assets/logseq/` or `assets/obsidian/`, in the folder they had (a different file that is already there stays, and the new one gets a number). A journal whose day already has a page is added below your text once, also when you import again; if the journal changed since, the new version is added too. A report lists conversions, skipped empty files, copied assets, and unresolved links — those become create-on-tap targets. On Android, pick the source folder when prompted; access is one-shot and not retained.
 
