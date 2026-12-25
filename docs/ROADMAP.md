@@ -55,8 +55,8 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 | G7 | **Extensions and marketplace** (core vs extensions plan of 15 Dec) | Feb - Mar | Digitisation, News desk, OpenLabTwin install from the Installed list | G5 |
 | G8 | **Public test** (website, stores, Universe packages, editor extensions) | Mar - Apr | anthorum.org download, `@preview/anthorum` on Universe, VS Code / Zed extension, forum post | G7 |
 | G9 | **Thesis evaluation and writing** | Mar - Jun | Chapters drafted from the vault, with UML class and sequence figures; evaluation data from G6, G10 and the persona fleet | G3, G6 |
-| G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition; plan `docs/plans/2026-12-21-local-ai-benchmark-plan.md`) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
-| G11 | **Faster development**: plan, repo map, memory and tests work as one path (plan `docs/plans/2026-12-22-faster-development-plan.md`; owner 22 Dec: main focus) | 23 Dec - 10 Jan | Checks under 15 minutes; a new cloud session has map, tests and decisions; the next task in one command | small projects test (RC.77): next release |
+| G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
+| G11 | **Faster development**: plan, repo map, memory and tests work as one path (owner 22 Dec: main focus) | 23 Dec - 10 Jan | Checks under 15 minutes; a new cloud session has map, tests and decisions; the next task in one command | small projects test (RC.77): next release |
 
 The core of the app and the thesis is how it learns from decisions and repairs notes (tasks SL.1 to SL.12, goal G8, done before the first testers): [How Anthorum learns and repairs](learning-and-repair.md).
 
@@ -76,7 +76,7 @@ Order until 10 January (campus closed until the 4th, remote only): G1 and G11, w
 
 ## Publications (article series, added 2026-12-21, parked)
 
-Owner 2026-12-21: future task, not in the current goals; every AR item is tagged `later`. Seven articles (A1-A7); each is also a thesis chapter. Plan with venues, deadlines, evidence and state: `docs/plans/2026-12-21-article-series-plan.md` (vault note `20261221-article-series-plan`). Tasks: activity plan section AR.
+Owner 2026-12-21: future task, not in the current goals; every AR item is tagged `later`. Seven articles (A1-A7); each is also a thesis chapter. Plan with venues, deadlines, evidence and state: vault note `20261221-article-series-plan`. Tasks: activity plan section AR.
 
 | Article | Goal it will belong to | Venue | Deadline |
 |---|---|---|---|
@@ -96,7 +96,7 @@ IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA
 
 Every open item in `docs/plans/activity-plan.md` gets one goal tag (G1-G9) or `later`. Items with neither are closed as stale. Device checks go to G4 in one batch instead of one per feature.
 
-Done 2026-12-20 (`docs/plans/2026-12-20-roadmap-triage.md`): 164 open items -> G1 5, G2 3, G3 1, G4 24, G5 16, G6 2, G7 4, G8 25, G9 6, later 66, 11 closed as stale. A new item takes its goal tag when it is added.
+Done 2026-12-20: 164 open items -> G1 5, G2 3, G3 1, G4 24, G5 16, G6 2, G7 4, G8 25, G9 6, later 66, 11 closed as stale. A new item takes its goal tag when it is added.
 
 2026-12-22: the owner missed UML and Mermaid in the roadmap. Added UD (class and sequence diagrams in G9, the rest later) and RG (sync steps, links across vaults, extension vaults, update channels and other planned work that had no tracker item). The full list moved onto the board the same day.
 
