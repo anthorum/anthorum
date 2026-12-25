@@ -3460,6 +3460,60 @@ void main() {
   });
 
   test(
+    'a server that is off is said within seconds and ends a batch',
+    () async {
+      NextcloudSync.connectionRetryDelays = const [
+        Duration(milliseconds: 10),
+        Duration(seconds: 30),
+      ];
+      final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = closed.port;
+      await closed.close();
+      final storage = _MemoryStorage();
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: _FakeInspector(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+        storage: storage,
+      );
+      await _waitUntil(() => controller.index != null);
+      controller.cloud = NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:$port',
+        username: 'me',
+        password: 'secret',
+        remoteFolder: '',
+        kind: 'webdav',
+      );
+      for (final name in ['a', 'b', 'c']) {
+        await storage.writeText('notes/$name.typ', 'local $name');
+        await createSyncConflict(
+          controller.vault!,
+          'notes/$name.typ',
+          localBytes: utf8.encode('local $name'),
+          remoteBytes: null,
+        );
+      }
+      await controller.refreshSyncConflicts();
+      final watch = Stopwatch()..start();
+      expect(
+        await HttpOverrides.runWithHttpOverrides(
+          () =>
+              controller.resolveAllConflicts(SyncConflictResolution.keepLocal),
+          _RealHttp(),
+        ),
+        0,
+      );
+      expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+      expect(controller.syncError, contains('connection'));
+      expect(controller.syncConflicts, hasLength(3));
+    },
+  );
+
+  test(
     'a batch over a disconnected vault refuses instead of claiming success',
     () async {
       // resolveConflict used to return silently when the config was not ready,
@@ -3761,7 +3815,7 @@ void main() {
         NextcloudConfig peerConfig,
       )
     >
-    setUpConflict(String? onServer) async {
+    setUpConflict(String? onServer, {bool cloudFirst = false}) async {
       final root = await Directory.systemTemp.createTemp('peer-off-');
       addTearDown(() => deleteTempDir(root));
       Future<(VaultStorage, int)> served(String name, String? text) async {
@@ -3801,6 +3855,10 @@ void main() {
         storage: storage,
       );
       await _waitUntil(() => controller.index != null);
+      if (cloudFirst) {
+        if (onServer == null) await storage.writeText(path, local);
+        await real(() => NextcloudSync(at(serverPort)).sync(controller.vault!));
+      }
       await storage.writeText(path, local);
       const peerId = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
       await real(
@@ -3948,6 +4006,69 @@ void main() {
         });
       }
     }
+
+    for (final editedHere in [true, false]) {
+      test('ended by ${editedHere ? 'an edit here' : 'a newer server text'} '
+          "keeps the device's text", () async {
+        final (controller, storage, server, _, cloud, _) = await setUpConflict(
+          editedHere ? null : local,
+          cloudFirst: true,
+        );
+        final vault = controller.vault!;
+        expect(await loadSyncConflicts(vault), hasLength(1));
+        const newer = 'A newer text\n';
+        await (editedHere ? storage : server).writeText(path, newer);
+        await real(() => NextcloudSync(cloud).sync(vault));
+        // The question is over here until the device is back.
+        expect(await loadSyncConflicts(vault), isEmpty);
+        expect(await storage.readText(path), newer);
+        expect(await server.readText(path), newer);
+        final copies = [
+          for (final entry in await storage.list(recursive: true))
+            if (!entry.isDirectory && entry.path.endsWith('.typ'))
+              await storage.readText(entry.path),
+        ];
+        expect(copies, contains(theirs));
+      });
+    }
+
+    test('one that needs a look does not stop "Resolve all"', () async {
+      // The server has a text nobody has seen.
+      final (controller, storage, server, _, _, _) = await setUpConflict(
+        'Newer prose\n',
+      );
+      final vault = controller.vault!;
+      for (final name in ['b', 'c']) {
+        await storage.writeText('notes/$name.typ', 'local $name');
+        await createSyncConflict(
+          vault,
+          'notes/$name.typ',
+          localBytes: utf8.encode('local $name'),
+          remoteBytes: null,
+        );
+      }
+      await controller.refreshSyncConflicts();
+      // The one that can't be settled comes first.
+      controller.syncConflicts = [...controller.syncConflicts]
+        ..sort((a, b) => a.path.compareTo(b.path));
+      expect(controller.syncConflicts.first.path, path);
+
+      expect(
+        await real(
+          () =>
+              controller.resolveAllConflicts(SyncConflictResolution.keepLocal),
+        ),
+        2,
+      );
+      expect(controller.syncConflicts.single.path, path);
+      expect(
+        controller.syncError,
+        contains('while you were deciding'),
+        reason: 'the later ones that worked must not hide it',
+      );
+      expect(await server.readText('notes/c.typ'), 'local c');
+      expect(await server.readText(path), 'Newer prose\n');
+    });
 
     test('that stops answering is named, not Nextcloud', () async {
       final (controller, storage, _, _, _, peerConfig) = await setUpConflict(

@@ -916,6 +916,7 @@ extension _WorkspaceSync on WorkspaceController {
           ? 'The other device is not reachable, so this conflict cannot be '
                 'resolved yet. Open Anthorum on it and try again.'
           : 'Nextcloud is not connected, so conflicts cannot be resolved.';
+      _resolveBlocked = conflict.peerId == null;
       status = 'Needs attention';
       notifyListeners();
       return false;
@@ -968,6 +969,7 @@ extension _WorkspaceSync on WorkspaceController {
     if (!acquired) {
       if (!_owns(opened, generation)) return false;
       syncError = 'A sync is running. Try again in a moment.';
+      _resolveBlocked = true;
       status = 'Needs attention';
       notifyListeners();
       return false;
@@ -1026,6 +1028,16 @@ extension _WorkspaceSync on WorkspaceController {
       // Keep the conflict in the list rather than silently dropping it —
       // an error here (e.g. the remote moved again) must stay visible, not
       // leave the user thinking it resolved when it didn't.
+      // Another conflict may be with another side when this one was with a
+      // paired device.
+      _resolveBlocked =
+          !config.isPeer &&
+          (error is SocketException ||
+              error is TimeoutException ||
+              error is HandshakeException ||
+              error is WebDavStatusException &&
+                  (const {401, 403, 507}.contains(error.statusCode) ||
+                      error.statusCode >= 502));
       // A paired device that is closing still answers, but not for this vault.
       syncError =
           config.isPeer &&

@@ -326,6 +326,10 @@ class NextcloudSync {
   final bool isWindows;
   final _windowsSkippedPaths = <String>{};
   final _client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+
+  /// Set while a person waits for one choice to be carried out: an unreachable
+  /// server is said within seconds, and they can press again.
+  bool _personWaits = false;
   final _remoteWrites = <String>{};
   bool _localContentChanged = false;
   var _listedFolders = 0;
@@ -1419,6 +1423,8 @@ class NextcloudSync {
     // they decide rewrites the snapshot, so the file alone can't tell.
     List<int>? shown,
   }) async {
+    _personWaits = true;
+    _client.connectionTimeout = const Duration(seconds: 5);
     try {
       // Self-heal (loadSyncConflicts) may have already deleted this record's
       // snapshot(s) on disk between when the UI loaded it and now — e.g. the

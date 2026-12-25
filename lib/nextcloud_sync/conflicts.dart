@@ -301,6 +301,26 @@ extension _SyncConflicts on NextcloudSync {
   bool _conflictFromElsewhere(SyncConflict conflict) =>
       conflict.peerId != null && conflict.peerId != config.pendingKey;
 
+  /// Keeps the paired device's text of [conflict] in Older versions before a sync
+  /// with this remote ends the question. The device asks again when it is back,
+  /// but until then this is the only copy here.
+  Future<void> _keepDeviceText(
+    Vault vault,
+    SyncConflict conflict,
+    File captured,
+  ) async {
+    if (!_conflictFromElsewhere(conflict) ||
+        conflict.path.startsWith('_system/') ||
+        isMachineRevisionPath(conflict.path)) {
+      return;
+    }
+    final bytes = await _conflictRemoteBytes(vault, conflict);
+    // The device's text reached this remote: it is not lost with the question.
+    if (bytes != null && !listEquals(bytes, await captured.readAsBytes())) {
+      await keepSyncVersion(vault.storage, conflict.path, bytes);
+    }
+  }
+
   /// Whether this remote's copy of a paired device's conflict is a text that was
   /// not among the two sides shown: neither the device's nor this one's, as it
   /// is now or as it was when the conflict was recorded.

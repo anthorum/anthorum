@@ -403,6 +403,16 @@ extension _PathSync on NextcloudSync {
         !localChanged &&
         !stateRecovered &&
         previous!.remoteConfirmed) {
+      final captured = await _captureRemote(
+        path,
+        archive: archive,
+        remoteFile: remoteFile,
+      );
+      try {
+        await _keepDeviceText(vault, unresolvedConflict, captured.file);
+      } finally {
+        await captured.file.delete();
+      }
       await _discardConflictsForPath(vault, path);
       unresolvedConflict = null;
       settledByServer = true;
@@ -486,6 +496,7 @@ extension _PathSync on NextcloudSync {
                   NextcloudSync._normEtag(captured.etag) ==
                       NextcloudSync._normEtag(latest!.remoteEtag)) ||
               await vault.hasLocalRevision(path, remoteHash)) {
+            await _keepDeviceText(vault, unresolvedConflict!, captured.file);
             await _discardConflictsForPath(vault, path);
             unresolvedConflict = null;
             adoptRemoteConflict = true;

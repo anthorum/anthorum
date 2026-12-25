@@ -780,6 +780,12 @@ extension _WebDavClient on NextcloudSync {
 
   Future<HttpClientRequest> _open(String method, Uri uri) async {
     for (var attempt = 0; ; attempt++) {
+      final waited = Stopwatch()..start();
+      // One more try for a refused connection, none after a long silence.
+      bool givesUp() =>
+          attempt >= NextcloudSync.connectionRetryDelays.length ||
+          _personWaits &&
+              (attempt > 0 || waited.elapsed > const Duration(seconds: 2));
       try {
         final request = await _client.openUrl(method, uri);
         request.headers.set(
@@ -792,9 +798,9 @@ extension _WebDavClient on NextcloudSync {
         );
         return request;
       } on SocketException {
-        if (attempt >= NextcloudSync.connectionRetryDelays.length) rethrow;
+        if (givesUp()) rethrow;
       } on TimeoutException {
-        if (attempt >= NextcloudSync.connectionRetryDelays.length) rethrow;
+        if (givesUp()) rethrow;
       }
       await Future<void>.delayed(NextcloudSync.connectionRetryDelays[attempt]);
     }
