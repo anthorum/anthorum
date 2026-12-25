@@ -2041,7 +2041,14 @@ extension _EnrichIncoming on _HomeScreenState {
                               const ListTile(title: Text('Review')),
                               for (final entry in views.entries)
                                 EnrichReview(
-                                  onShown: (surface, entity) => unawaited(_recordEnrichShown(v, entry.key, surface, entity)),
+                                  onShown: (surface, entity) => unawaited(
+                                    _recordEnrichShown(
+                                      v,
+                                      entry.key,
+                                      surface,
+                                      entity,
+                                    ),
+                                  ),
                                   dayLabel: _enrichDayLabel(entry.key),
                                   decisions: entry.value.decisions,
                                   source: entry.value.source,

@@ -94,7 +94,9 @@ Future<List<LearnWeek>> learnReport(
   final person = _first(
     feedback.where((r) => r.proposedBy != 'auto' && r.proposedBy != 'user'),
   );
-  final automatic = _first(feedback.where((r) => r.proposedBy == 'auto' && r.accepted));
+  final automatic = _first(
+    feedback.where((r) => r.proposedBy == 'auto' && r.accepted),
+  );
 
   final byWeek = <String, LearnWeek>{};
   LearnWeek week(DateTime at) =>

@@ -524,12 +524,16 @@ class _EnrichReviewState extends State<EnrichReview> {
           if (card.loan != null && card.loan!.channel != 'typed')
             OnShown(
               id: (card.loan!.ledgerSurface, enrichLoanEntity),
-              onShown: () => widget.onShown?.call(card.loan!.ledgerSurface, enrichLoanEntity),
+              onShown: () => widget.onShown?.call(
+                card.loan!.ledgerSurface,
+                enrichLoanEntity,
+              ),
               child: Text(
-              loanSummary(card.loan!),
-              key: ValueKey('enrich-loan-command-${card.line}'),
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            )),
+                loanSummary(card.loan!),
+                key: ValueKey('enrich-loan-command-${card.line}'),
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ),
           if (card.loan?.channel == 'typed' && card.loan!.equipment.isEmpty)
             TextButton(
               key: ValueKey('enrich-loan-choose-${card.line}'),
@@ -735,51 +739,60 @@ class _EnrichReviewState extends State<EnrichReview> {
                       children: [
                         for (final offer in widget.markers)
                           OnShown(
-                            id: (offer.text, enrichMarkerEntity(offer.marker.id)),
-                            onShown: () => widget.onShown?.call(offer.text, enrichMarkerEntity(offer.marker.id)),
+                            id: (
+                              offer.text,
+                              enrichMarkerEntity(offer.marker.id),
+                            ),
+                            onShown: () => widget.onShown?.call(
+                              offer.text,
+                              enrichMarkerEntity(offer.marker.id),
+                            ),
                             child: InputChip(
-                            key: ValueKey(
-                              'enrich-marker-${offer.marker.id}-${offer.line}',
-                            ),
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.primaryContainer,
-                            avatar: const Icon(
-                              Icons.bookmark_add_outlined,
-                              size: kIconInline,
-                            ),
-                            label: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 240),
-                              child: Text(
-                                'Tap to link as ${offer.marker.title}: ${offer.text}',
-                                overflow: TextOverflow.ellipsis,
+                              key: ValueKey(
+                                'enrich-marker-${offer.marker.id}-${offer.line}',
                               ),
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primaryContainer,
+                              avatar: const Icon(
+                                Icons.bookmark_add_outlined,
+                                size: kIconInline,
+                              ),
+                              label: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 240,
+                                ),
+                                child: Text(
+                                  'Tap to link as ${offer.marker.title}: ${offer.text}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              tooltip:
+                                  'Tap to file this line under ${offer.marker.title}',
+                              onPressed: _busy || widget.onAcceptMarker == null
+                                  ? null
+                                  : () async {
+                                      await _batch(
+                                        () async =>
+                                            await widget.onAcceptMarker!(offer),
+                                      );
+                                    },
+                              deleteIcon: const Icon(
+                                AppIcons.close,
+                                size: kIconInline,
+                              ),
+                              onDeleted: _busy || widget.onRejectMarker == null
+                                  ? null
+                                  : () async {
+                                      await _batch(
+                                        () async =>
+                                            await widget.onRejectMarker!(offer),
+                                      );
+                                    },
+                              deleteButtonTooltipMessage:
+                                  'Not ${offer.marker.title}',
                             ),
-                            tooltip:
-                                'Tap to file this line under ${offer.marker.title}',
-                            onPressed: _busy || widget.onAcceptMarker == null
-                                ? null
-                                : () async {
-                                    await _batch(
-                                      () async =>
-                                          await widget.onAcceptMarker!(offer),
-                                    );
-                                  },
-                            deleteIcon: const Icon(
-                              AppIcons.close,
-                              size: kIconInline,
-                            ),
-                            onDeleted: _busy || widget.onRejectMarker == null
-                                ? null
-                                : () async {
-                                    await _batch(
-                                      () async =>
-                                          await widget.onRejectMarker!(offer),
-                                    );
-                                  },
-                            deleteButtonTooltipMessage:
-                                'Not ${offer.marker.title}',
-                          )),
+                          ),
                       ],
                     ),
                   if (shownArticleTags.isNotEmpty)

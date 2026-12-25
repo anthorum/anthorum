@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237

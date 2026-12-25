@@ -3705,11 +3705,18 @@ Future<int> _learnReport(List<String> args) async {
     } else if (!arg.startsWith('-') && vault == null) {
       vault = arg;
     } else {
-      throw _UsageException('learn-report requires <vault> [--json] [--weeks N]');
+      throw _UsageException(
+        'learn-report requires <vault> [--json] [--weeks N]',
+      );
     }
   }
   if (vault == null) throw _UsageException('learn-report requires <vault>');
-  final report = await learnReport(LocalVaultStorage(Directory(vault)), weeks: weeks);
-  stdout.writeln(json ? jsonEncode(learnReportJson(report)) : learnReportText(report));
+  final report = await learnReport(
+    LocalVaultStorage(Directory(vault)),
+    weeks: weeks,
+  );
+  stdout.writeln(
+    json ? jsonEncode(learnReportJson(report)) : learnReportText(report),
+  );
   return 0;
 }

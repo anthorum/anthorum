@@ -206,7 +206,9 @@ const _tools = [
     'description': 'Read weekly learning and repair counts.',
     'inputSchema': {
       'type': 'object',
-      'properties': {'weeks': {'type': 'integer', 'minimum': 1}},
+      'properties': {
+        'weeks': {'type': 'integer', 'minimum': 1},
+      },
     },
   },
   {
@@ -1634,9 +1636,13 @@ Future<Object> callMcpTool(
     if (weeks != null && (weeks is! int || weeks < 1)) {
       return reply('Invalid arguments', error: true);
     }
-    return reply(jsonEncode(learnReportJson(await learnReport(
-      LocalVaultStorage(root), weeks: weeks as int?,
-    ))));
+    return reply(
+      jsonEncode(
+        learnReportJson(
+          await learnReport(LocalVaultStorage(root), weeks: weeks as int?),
+        ),
+      ),
+    );
   }
   if (name == 'health_report') {
     if (args.containsKey('refresh') && args['refresh'] is! bool) {
