@@ -613,27 +613,20 @@ extension _EnrichFlow on _HomeScreenState {
     if (device == null || currentIndex == null) return;
     final memory = await _enrichMemory(v, currentIndex);
     final ref = currentIndex.notesByPath[path];
-    final offers = [(surface, entity)];
-    final events = <EnrichFeedback>[];
-    for (final (surface, entity) in offers) {
-      if (!_enrichShown.add((v, path, surface, entity))) continue;
-      events.add(
-        EnrichFeedback(
-          surface: surface,
-          entity: entity,
-          accepted: false,
-          shown: true,
-          note: path,
-          at: DateTime.now().toUtc().toIso8601String(),
-          context: ref == null
-              ? const []
-              : enrichFeatures(ref, memory.entityIdByTarget).toList(),
-        ),
-      );
-    }
-    if (events.isNotEmpty) {
-      await _appendEnrichLedger(v, enrichShownDir, device, events);
-    }
+    if (!_enrichShown.add((v, path, surface, entity))) return;
+    await _appendEnrichLedger(v, enrichShownDir, device, [
+      EnrichFeedback(
+        surface: surface,
+        entity: entity,
+        accepted: false,
+        shown: true,
+        note: path,
+        at: DateTime.now().toUtc().toIso8601String(),
+        context: ref == null
+            ? const []
+            : enrichFeatures(ref, memory.entityIdByTarget).toList(),
+      ),
+    ]);
   }
 
   Future<void> _appendEnrichLedger(
