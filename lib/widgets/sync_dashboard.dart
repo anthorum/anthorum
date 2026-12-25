@@ -976,10 +976,13 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.upToDate ||
       SyncStatusKind.synced => colors.primaryContainer,
     };
-    final action = syncStatusAction(kind);
+    // A sync waits for the conflicts, so "Retry" could only be grey: offer what
+    // there is to do.
+    final reviews = kind == SyncStatusKind.paused && conflicts > 0;
+    final action = syncStatusAction(reviews ? SyncStatusKind.conflicts : kind);
     final onAction = switch (kind) {
       SyncStatusKind.devicesOnly => onDevices,
-      SyncStatusKind.paused => onSync,
+      SyncStatusKind.paused => reviews ? onReview : onSync,
       SyncStatusKind.conflicts => onReview,
       SyncStatusKind.ready ||
       SyncStatusKind.upToDate ||

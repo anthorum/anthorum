@@ -90,6 +90,33 @@ void main() {
     expect(tester.getTopLeft(row), before);
   });
 
+  testWidgets('after a failed choice the card leads to the conflict', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => _data(
+            syncing: false,
+            error: 'Nextcloud is off',
+            conflicts: [_conflict('notes/A.typ')],
+          ),
+          onSync: () async {},
+          onConfigure: () async => true,
+          onResolve: (conflict) async => opened.add(conflict.path),
+          onResolveAll: (_) async {},
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Retry'), findsNothing);
+    await tester.tap(find.text('Review'));
+    await tester.pump();
+    expect(opened, ['notes/A.typ']);
+  });
+
   testWidgets('a page deleted on a paired device names that device', (
     tester,
   ) async {

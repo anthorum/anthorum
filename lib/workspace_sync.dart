@@ -1044,6 +1044,9 @@ extension _WorkspaceSync on WorkspaceController {
               (error is TimeoutException ||
                   error is IOException && error is! FileSystemException)
           ? 'The other device stopped answering. Try again in a moment.'
+          : error is SocketException || error is TimeoutException
+          ? 'Nextcloud can\'t be reached. The conflict stays open: try again '
+                'when you are online.'
           : friendlySyncError(error, peer: config.isPeer);
       status = 'Needs attention';
       notifyListeners();
