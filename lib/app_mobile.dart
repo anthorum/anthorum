@@ -99,6 +99,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         encodeDecisions,
         loadDecisions,
         LinkStatus,
+        mayAcceptAutomatically,
+        proposalOrigin,
+        withDecisionOrigin,
         loadLinkStatuses,
         ClassReadiness,
         runClusterStep,
@@ -145,6 +148,7 @@ import 'editor_autocomplete.dart'
     show MentionQueryCache, pagesForPart, partSuggestions, wikiLinkPart;
 import 'entity_kinds.dart';
 import 'enrich_ledger_retry.dart';
+import 'enrich_support.dart';
 import 'metadata_lines.dart';
 import 'graph.dart';
 import 'atlas_views.dart';

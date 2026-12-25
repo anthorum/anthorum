@@ -149,6 +149,11 @@ extension _IncomingFlow on _HomeScreenState {
         if (!mounted || !identical(vault, v)) return;
         final shot = index?.notesByPath[proposal.note];
         if (shot == null) continue;
+        final origin = await proposalOrigin(v.storage, proposal.note);
+        if (!mayAcceptAutomatically(origin)) {
+          _screenshotEventsSeen.add((v, proposal.id));
+          continue;
+        }
         final source = await v.storage.readText(proposal.note);
         final captured = screenshotCapturedAt(shot);
         final date = automaticEventDate(
@@ -219,6 +224,7 @@ extension _IncomingFlow on _HomeScreenState {
               action: 'accepted',
               target: known ?? event.path,
               context: 'auto',
+              origin: origin,
             ),
           );
         }
@@ -444,6 +450,7 @@ extension _IncomingFlow on _HomeScreenState {
 
   Future<void> _appendIncomingDecision(Vault v, String device, Decision row) {
     final write = _enrichLedgerWrite.then((_) async {
+      row = await withDecisionOrigin(v.storage, row);
       final ledger = '$decisionsDir/$device.jsonl';
       await v.storage.createDirectory(decisionsDir);
       await v.storage.appendBytes(ledger, utf8.encode(encodeDecisions([row])));

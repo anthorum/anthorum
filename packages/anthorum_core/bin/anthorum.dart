@@ -3793,12 +3793,13 @@ Future<int> _learnReport(List<String> args) async {
     }
   }
   if (vault == null) throw _UsageException('learn-report requires <vault>');
-  final report = await learnReport(
-    LocalVaultStorage(Directory(vault)),
-    weeks: weeks,
-  );
+  final storage = LocalVaultStorage(Directory(vault));
+  final report = await learnReport(storage, weeks: weeks);
+  final recheck = await learnRecheck(storage);
   stdout.writeln(
-    json ? jsonEncode(learnReportJson(report)) : learnReportText(report),
+    json
+        ? jsonEncode(learnReportJson(report, recheck: recheck))
+        : learnReportText(report, recheck: recheck),
   );
   return 0;
 }

@@ -1681,10 +1681,12 @@ Future<Object> callMcpTool(
     if (weeks != null && (weeks is! int || weeks < 1)) {
       return reply('Invalid arguments', error: true);
     }
+    final storage = LocalVaultStorage(root);
     return reply(
       jsonEncode(
         learnReportJson(
-          await learnReport(LocalVaultStorage(root), weeks: weeks as int?),
+          await learnReport(storage, weeks: weeks as int?),
+          recheck: await learnRecheck(storage),
         ),
       ),
     );

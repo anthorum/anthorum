@@ -9,6 +9,8 @@ their history is in the commit log and the GitHub release notes.
 
 - Settings > AI > "Agents only suggest changes": what a connected agent wants to add or change waits in Incoming until you accept it. Also in the terminal: `anthorum proposals`.
 - A read-only weekly learning and repair report is available through the command line and MCP.
+- Anthorum learns from what you don't accept: an offer that stood on the screen for a week without an answer moves down, and a link you took out of a page is asked about again, never made again by itself. Silence is not a no: the offer stays.
+- The weekly report shows ignored offers, removed links and where suggestions came from. When more than 90% of the answers in four weeks were a yes, it names ten accepted links to look at again.
 
 - Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
 
@@ -18,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Nothing is linked, tagged or added to the calendar by itself from text of other people: in a shared or group space and in added folders, suggestions wait for your yes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
 - With the OpenLabTwin extension off, nothing of it shows or runs: not in a whiteboard's Add menu, not in Add calendar (IADE), not on tasks, and nothing asks its server. Signing out of OpenLabTwin now signs out the whole app.

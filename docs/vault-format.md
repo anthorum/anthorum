@@ -479,7 +479,16 @@ content changes.
 Feedback and shown-item logs under `_system/enrich/feedback/` and
 `_system/enrich/shown/` are newline-delimited records. Their exact event
 properties are feature-owned; preserve rows and append through the app's
-existing writer. Enrichment output is advisory and does not itself create
+existing writer. In a feedback row `decision` is `accept`, `reject`, `ignored`
+(on the screen for seven days without an answer, while something else was
+answered) or `removed` (an accepted link that is gone while the words are still
+there). The last two are noticed by the app, not said by the user: a reader
+that only wants decisions skips them. `linked` marks an accept that wrote its
+link, `on_screen` a shown row that was really seen, and `origin` says where the
+suggestion came from: `device`, `paired`, `share`, `pack`, `feed` or `agent`.
+Rows in `_system/decisions/` carry the same `origin`. Only `device` and
+`paired` may be accepted automatically. A mentions record has `host`, the
+computer that read the note. Enrichment output is advisory and does not itself create
 links, notes, or decisions.
 
 ## Typst projects

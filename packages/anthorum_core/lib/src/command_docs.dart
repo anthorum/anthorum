@@ -352,7 +352,9 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'learn-report',
       ['anthorum learn-report <vault> [--json] [--weeks N]'],
-      ['Reads weekly learning and repair counts.'],
+      [
+        'Reads weekly learning and repair counts. Asks to check a sample again when nearly every answer was a yes.',
+      ],
     ),
     CliCommand(
       'doctor',
