@@ -5,7 +5,7 @@
 
 ## Context
 
-The Tylog-Agent-Memo plan (`docs/plans/2026-12-09-tylog-agent-memo/README.md`) describes a full code atlas in nine phases (AM.A to AM.I), with a Rust tree-sitter extractor in phase D. None of it was built, and phase A waits on a review of the memo's proposed decision changes.
+The agent memory plan of 2026-12-09 (in the private archive) describes a full code atlas in nine phases (AM.A to AM.I), with a Rust tree-sitter extractor in phase D. None of it was built, and phase A waits on a review of the memo's proposed decision changes.
 
 On 2026-12-11 the owner chose what a repo graph is for first, from four uses: orient in a repository he clipped, link notes to code, give agents a cheap map, and see change over time. Evidence from the Studio vault (2026-12-11):
 
@@ -33,7 +33,7 @@ So the first slice is: a clipped GitHub page or a project with `github` leads to
 
 ## Update 2026-12-12: accuracy check and rules revision
 
-- The parity check ran (`docs/research/2026-12-12-repo-map-parity.md`). graphify reads no Dart, so Dart is checked against the Dart analyzer's parser instead. The extractor stays line-based; the top misses were fixed in place.
+- The parity check ran on 2026-12-12. graphify reads no Dart, so Dart is checked against the Dart analyzer's parser instead. The extractor stays line-based; the top misses were fixed in place.
 - Maps carry `rules` (`repoMapRules`, now 2). A map with older rules is rebuilt on "Update" even on the same commit. The folder stays `repo-map@1`, since the file format did not change.
 - Build output (minified JS, `*.g.dart`) is listed as `generated` and not read as code.
 - Test repositories are the owner's FlowGroove app and TyLog itself. Bulk mapping of the clipped GitHub articles is dropped.

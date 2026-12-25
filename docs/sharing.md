@@ -120,7 +120,7 @@ This replaces the earlier idea of serving the shared space as a vault synced by 
 
 ## Family AI (screenshots read on the owner's machine)
 
-Decision 0059, plan `docs/plans/2026-12-15-ai-setup-packs.md`. The share editor's "Read their screenshots" switch (`"ai_help": ["screenshots"]` in the share record, off by default) lets that share's live recipients `PUT /tylog-drop/<share>/<file>` an image (PNG, JPEG, WebP, HEIC, up to 20 MB) to the owner's device. It lands in `_system/drops/<share>/<recipient>/` and syncs to the machine with the AI server, where `tool/drop_worker.py` reads it with `tasks.screenshots` and that machine's own key and writes a note to `_system/drops-out/<share>/<recipient>/`. The recipient's "Check for updates" fetches `GET /tylog-drop/<share>/results` and keeps new notes in the space's `mine/screenshots/`. On Android, "Send new screenshots" in the shared space sends screenshots added since it was turned on, on Wi-Fi, at every update check (photo access asked when switched on). Other shares, vault peers and every other path answer 403; nothing reaches the owner's own notes.
+Decision 0059. The share editor's "Read their screenshots" switch (`"ai_help": ["screenshots"]` in the share record, off by default) lets that share's live recipients `PUT /tylog-drop/<share>/<file>` an image (PNG, JPEG, WebP, HEIC, up to 20 MB) to the owner's device. It lands in `_system/drops/<share>/<recipient>/` and syncs to the machine with the AI server, where `tool/drop_worker.py` reads it with `tasks.screenshots` and that machine's own key and writes a note to `_system/drops-out/<share>/<recipient>/`. The recipient's "Check for updates" fetches `GET /tylog-drop/<share>/results` and keeps new notes in the space's `mine/screenshots/`. On Android, "Send new screenshots" in the shared space sends screenshots added since it was turned on, on Wi-Fi, at every update check (photo access asked when switched on). Other shares, vault peers and every other path answer 403; nothing reaches the owner's own notes.
 
 ## Review back
 
@@ -147,7 +147,7 @@ CLI: `anthorum group-sync-build <space-dir> <member-id> <out.anthorumsync>`, `an
 
 ## Typing together
 
-Two paired devices that sync the same vault and have the same note open show each other's typing at once (LV.1 to LV.3, plan `docs/plans/2026-12-24-live-editing-plan.md`). It is off by default and turned on per device (below). No account and no server: it uses the link P2P sync already has, also on one router with the internet off.
+Two paired devices that sync the same vault and have the same note open show each other's typing at once (LV.1 to LV.3). It is off by default and turned on per device (below). No account and no server: it uses the link P2P sync already has, also on one router with the internet off.
 
 - **Off by default (LV.3b)**: each device keeps its own choice in `.anthorum/live.json` (`{"on": true}`, with the device's own bookkeeping, never synced; `lib/live/live_setting.dart`). While it is off the device opens no live socket and closes one that a paired device opens, so nothing of this runs. The switch is on the Sync page, under Paired devices: **Typing together** (LV.3c; shown when the vault has a paired device), and takes effect at once. Turn it on on both devices.
 - **Who**: only the vault's `peers`. A share's recipients get 403 on `/anthorum-live`, as on every vault path.

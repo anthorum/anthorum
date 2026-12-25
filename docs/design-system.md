@@ -15,7 +15,7 @@ spinners, and that every component here is exported and documented.
 graphics. `test/ds_components_test.dart`
 covers the components and their states.
 
-Decisions behind these rules: `docs/plans/2026-10-14-design-system-and-menus.md`.
+The decisions behind these rules are from 14 October 2026 (private archive).
 
 ## Tokens
 

@@ -4,13 +4,13 @@
 - Date: 2026-12-13
 - Revised 2026-12-13 after the owner's review (see "Revision" below).
 - Citations of notes: see [0013](0013-corrections-reach-every-reader.md) (2026-12-25), they are checked by paragraph.
-- Replaces the build order of `docs/plans/2026-12-09-tylog-agent-memo/README.md` (phases AM.A-AM.I). Its principles and research stay.
+- Replaces the build order of the agent memory plan of 2026-12-09 (in the private archive, phases AM.A-AM.I). Its principles and research stay.
 
 ## Context
 
 The agent memo planned nine phases (Derivation contract, core DB move, sources, Rust tree-sitter extractors, ontology packs, query service, memory mode, atlas views, eval ratchet). None was built. What exists: the repo map (ADR 0004), owned records (`upsert_record`), Incoming proposals (`propose_mention`) and the automatic work log (ADR 0006).
 
-The 2026-12-13 research (`docs/research/2026-12-13-agent-memory-foundation.md`) found:
+The research of 2026-12-13 (in the private archive) found:
 
 - Coding-agent memory benchmarks from 2026 (MemDev-Bench, VibeMemBench, DejaVuBench, MemoryArena) show that memory systems often do not beat a memory-off baseline, and can lower success on tasks the agent already solves. The main failure is reusing a memory without checking it still applies. Verified experience did help.
 - GitHub Copilot Memory, the only product with a measured gain, stores repo facts with citations to code, checks the cited code before use and expires unused facts after 28 days. Cursor removed its automatic Memories in 2.1 (Nov 2025) in favour of explicit rules.

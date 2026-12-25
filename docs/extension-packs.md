@@ -108,9 +108,8 @@ A damaged settings file stops the install or uninstall before any file is
 written; it is never replaced by the piece.
 `anthorum ai-pack <vault> <id> <name> <out.anthorumpack> [--connections a,b]
 [--tasks screenshots]` builds one from a vault; in the app, Settings > AI >
-Share as setup does the same. Plan and the family route
-(processing on the owner's machine over the share link):
-`docs/plans/2026-12-15-ai-setup-packs.md`.
+Share as setup does the same. For the family route (processing on the owner's
+machine over the share link) see [sharing](sharing.md).
 
 Before an install the app shows what the pack brings, with the servers of an AI
 setup by name. It asks for a start day only when a note counts from one
