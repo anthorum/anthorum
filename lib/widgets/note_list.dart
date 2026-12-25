@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart'
     show VaultStorage, notePicture;
 import 'package:anthorum_core/table.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
@@ -82,6 +83,19 @@ class _NoteListState extends State<NoteList> {
     if (prefs[key] != null || prefs['notes.view'] != 'tree') return prefs;
     final tree = viewWith(_home, extra: {ListShell.treeKey: true});
     return {...prefs, key: jsonEncode(tree.toJson())};
+  }
+
+  List<NoteRef> _treeAll = const [], _treeShown = const [];
+  List<EntityTreeNode> _treeNodes = const [];
+
+  /// The tree of [all], made again only when a page or the filter changed.
+  List<EntityTreeNode> _tree(List<NoteRef> all, List<NoteRef> shown) {
+    if (!listEquals(all, _treeAll) || !listEquals(shown, _treeShown)) {
+      _treeAll = all;
+      _treeShown = shown;
+      _treeNodes = buildEntityTree(all, {for (final note in shown) note.path});
+    }
+    return _treeNodes;
   }
 
   Widget _picture(NoteRef note, double size) => ContentPicture(
@@ -222,9 +236,7 @@ class _NoteListState extends State<NoteList> {
           ),
           children: [
             EntityTree(
-              nodes: buildEntityTree(all, {
-                for (final note in shown) note.path,
-              }),
+              nodes: _tree(all, shown),
               expand: shown.length < notes.length,
               onOpen: widget.onOpenPath,
             ),

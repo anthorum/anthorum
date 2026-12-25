@@ -23,13 +23,20 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- A field you open and leave without typing no longer puts its old value back over one that another device changed meanwhile.
-- A family tree with something you added (a frame, a drawing, a colour) is never drawn over when the family changes: the new drawing is saved next to it.
-- Reading mode shows the marks of the page you read, also after you change the vault, and marks that arrive with a sync appear.
-- Back no longer closes the download window of an update and then the screen under it. A computer whose download does not match the release says so and keeps the version you have.
-- When earlier settings cannot be moved into the Anthorum folder, the app says so and where they are, instead of starting as if new.
-- The number of rows on a table's chip follows changes from other devices, and "Contains" on a person or place counts new pages at once.
-- Pages made from titles like "A/B" get file names that every system can store.
+- Calendars you follow refresh every hour again; the first typed letter used to stop it.
+- When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
+- A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
+- A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
+- After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
+- Sync messages about a paired device no longer speak of Nextcloud.
+- A news bot's decision list that was cut off by a crash takes new decisions again.
+- When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
+- Search says that it failed instead of "nothing found" when indexing has stopped. After an edit only the changed pages are compared with search, so a large vault stays quick; so does the page picker, the tree in Library and the jump from a search result into a long page.
+- Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
+- On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.
+- A page you deleted is named to your other devices also when the first try to write that down fails. "Fill info" for two pages with names in another script keeps both requests.
+- A new vault after the last one was deleted goes into the Anthorum folder you chose.
+- Audio notes and screenshots offer the languages you chose, and Translate and Retry are full buttons that a screen reader names.
 - Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
 - Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
 - Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
@@ -44,6 +51,24 @@ their history is in the commit log and the GitHub release notes.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
+- A field you open and leave without typing no longer puts its old value back over one that another device changed meanwhile.
+- A family tree with something you added (a frame, a drawing, a colour) is never drawn over when the family changes: the new drawing is saved next to it.
+- Reading mode shows the marks of the page you read, also after you change the vault, and marks that arrive with a sync appear.
+- Back no longer closes the download window of an update and then the screen under it. A computer whose download does not match the release says so and keeps the version you have.
+- When earlier settings cannot be moved into the Anthorum folder, the app says so and where they are, instead of starting as if new.
+- The number of rows on a table's chip follows changes from other devices, and "Contains" on a person or place counts new pages at once.
+- Pages made from titles like "A/B" get file names that every system can store.
+- "Update old kinds", "Clean up imported notes" and the page title change show how far they are, and name the page when one cannot be read. Nothing is changed then.
+- Something shared to the app from a phone waits until it is saved: a failed save offers Try again, and another vault opened meanwhile does not lose it.
+- When something fails, the message says what did not work and why in plain words. The technical text is behind Details.
+- A web page that cannot be read is no longer tried every five minutes for ever: after three times only its link is kept, and the app says so. Without a connection it still waits.
+- When typing together in a note stops because the two texts differ, the app says so.
+- "This device only" off asks first, because the settings of this device then replace the shared ones on all devices.
+- One damaged family tree file no longer keeps the other trees from opening.
+- The GitHub address of a project is also saved when you leave the field, and one that is not an address says so.
+- Portrait pictures of people are no longer squashed in the circle.
+- A choice with more than 40 values has "Find...".
+- Processing lists the other jobs when a sync removes one meanwhile, and Repairs says when it cannot be read.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.
 - Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
@@ -77,17 +102,6 @@ their history is in the commit log and the GitHub release notes.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
-- "Update old kinds", "Clean up imported notes" and the page title change show how far they are, and name the page when one cannot be read. Nothing is changed then.
-- Something shared to the app from a phone waits until it is saved: a failed save offers Try again, and another vault opened meanwhile does not lose it.
-- When something fails, the message says what did not work and why in plain words. The technical text is behind Details.
-- A web page that cannot be read is no longer tried every five minutes for ever: after three times only its link is kept, and the app says so. Without a connection it still waits.
-- When typing together in a note stops because the two texts differ, the app says so.
-- "This device only" off asks first, because the settings of this device then replace the shared ones on all devices.
-- One damaged family tree file no longer keeps the other trees from opening.
-- The GitHub address of a project is also saved when you leave the field, and one that is not an address says so.
-- Portrait pictures of people are no longer squashed in the circle.
-- A choice with more than 40 values has "Find...".
-- Processing lists the other jobs when a sync removes one meanwhile, and Repairs says when it cannot be read.
 - One damaged pack record no longer empties the list of installed extensions: that pack is listed by its id and the others stay.
 - Notes from GitHub and the lab's rows are written whole or not at all, so a stop in the middle no longer blocks their next update. A damaged lab file is fetched again.
 - A vault from before extensions that has a page tagged `flashcards` starts with Flashcards on.
