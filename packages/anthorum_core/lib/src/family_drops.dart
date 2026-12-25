@@ -17,6 +17,15 @@ const dropsOutDir = '_system/drops-out';
 /// Largest screenshot a recipient may send.
 const dropMaxBytes = 20 * 1024 * 1024;
 
+/// How many screenshots of one recipient may wait to be read. They land in the
+/// owner's synced vault, so one phone must not be able to fill it.
+const dropMaxWaiting = 100;
+
+/// A recipient already has [dropMaxWaiting] screenshots waiting.
+class DropsFull implements Exception {
+  const DropsFull();
+}
+
 const dropImageExtensions = {'.png', '.jpg', '.jpeg', '.webp', '.heic'};
 
 /// Where a recipient's fetched notes go inside its shared space: `mine/`
@@ -52,7 +61,8 @@ String? _folder(String root, String share, String recipient) =>
 
 /// Stores a screenshot [recipient] sent for share [share]. Returns its vault
 /// path, or null when the name, ids or size are refused. A file already there
-/// with the same name is kept (a resend is a no-op).
+/// with the same name is kept (a resend is a no-op). Throws [DropsFull] when
+/// too many are waiting.
 Future<String?> saveDrop(
   VaultStorage storage, {
   required String share,
@@ -70,6 +80,10 @@ Future<String?> saveDrop(
   }
   final path = '$folder/$file';
   if (await storage.exists(path)) return path;
+  if (await pendingDrops(storage, share: share, recipient: recipient) >=
+      dropMaxWaiting) {
+    throw const DropsFull();
+  }
   await storage.createDirectory(folder);
   await storage.writeBytes(path, bytes);
   return path;

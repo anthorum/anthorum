@@ -187,6 +187,7 @@ import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
 import 'widgets/settings/extensions_page.dart';
 import 'p2p/sync_attention.dart';
+import 'p2p/sync_file_lists.dart';
 import 'p2p/sync_files.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
@@ -278,6 +279,7 @@ import 'vault.dart';
 import 'vault_lock.dart';
 import 'sync_notices.dart';
 import 'widgets/background_sync_notice.dart';
+import 'vault_p2p.dart';
 import 'vault_registry.dart';
 import 'unused_pictures.dart';
 import 'vault_storage.dart';
@@ -1188,6 +1190,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The open vault's Nextcloud hint, re-read at most every 10 s: the Sync
   /// page reloads twice a second and a SAF read is slow.
   ({String vaultId, DateTime at, NextcloudHint? hint})? _cloudHintCache;
+  final _syncTrace = VaultTraceReader();
   PkmsSearchIndex get searchIndex => workspace.searchIndex;
   PkmsValidationReport? get validation => workspace.validation;
   SyncResult? get lastSync => workspace.lastSync;

@@ -286,7 +286,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       '${_themeLabel(_themeOverride ?? widget.themeMode)} · ${_paperLabel(_paperOverride ?? widget.pdfPaper)}',
     'Calendars' => _calendarSummary,
     'AI' => 'Servers, audio, articles, screenshots',
-    'Devices and backup' => widget.syncStatusSubtitle,
+    'Devices and sync' => widget.syncStatusSubtitle,
     'Maintenance' => 'Fix problems, import notes',
     'About' => 'Version, updates, help',
     _ => entry.path,

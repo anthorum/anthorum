@@ -41,8 +41,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('1 files skipped on this computer'), findsOneWidget);
-    expect(find.textContaining('Windows cannot use these names:'), findsOneWidget);
+    expect(find.text('1 file was skipped'), findsOneWidget);
+    expect(find.textContaining('Its name does not work on Windows:'), findsOneWidget);
     expect(find.textContaining('notes/a: b.typ'), findsOneWidget);
   });
 

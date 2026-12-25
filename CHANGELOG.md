@@ -56,9 +56,16 @@ their history is in the commit log and the GitHub release notes.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
+- Sync goes on after a dropped connection, also during sign-in, and gives up on a server that stops answering instead of waiting for ever. A sign-in page in front of the server no longer counts as a saved file.
+- One paired device that fails no longer keeps the others from their sync. Two devices that save the same file at the same moment no longer write over each other.
+- Accepting a vault that another device offers keeps the offer when something goes wrong, so you can try again. An offer that no longer works says so.
+- Removing a paired device also removes what this device remembered about its sync.
+- Closing a conflict with an edited text asks first. "Review one by one" opens the conflicts one after the other.
 
 ### Changed
 
+- Settings > "Devices and backup" is now "Devices and sync". The Sync page says things in plain words and keeps the log under "Technical details".
+- A new Nextcloud setup uses the folder `Anthorum`. When the server already has your vault in `TyLogVault`, that folder stays in use.
 - Nothing is linked, tagged or added to the calendar by itself from text of other people: in a shared or group space and in added folders, suggestions wait for your yes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.

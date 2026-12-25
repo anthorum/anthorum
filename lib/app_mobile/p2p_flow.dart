@@ -42,25 +42,16 @@ extension _P2pFlow on _HomeScreenState {
       return;
     }
     late final P2pService service;
-    service = P2pService(
-      vaultId: entry.id,
-      vault: opened,
-      peers: () => registry.entries
-          .firstWhere((item) => item.id == entry.id, orElse: () => entry)
-          .peers,
-      savePeers: (peers) => registry.setPeers(entry.id, peers),
+    service = vaultP2pService(
+      registry,
+      entry,
+      opened,
       syncPeer: (config) =>
           workspace.syncNow(trigger: 'peer', configOverride: config),
       onPeerWrote: (_) => _queueP2pRescan(),
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
       onUnpaired: _peerUnpaired,
-      isPaused: _devicePaused,
-      recipients: () => registry.entries
-          .firstWhere((item) => item.id == entry.id, orElse: () => entry)
-          .shareRecipients,
-      saveRecipients: (recipients) =>
-          registry.setShareRecipients(entry.id, recipients),
       sharePackage: (id) async {
         final current = workspace.index;
         if (current == null || !identical(workspace.vault, opened)) {
@@ -180,11 +171,7 @@ extension _P2pFlow on _HomeScreenState {
   Future<void> _showSyncOverview() async {
     final registry = vaultRegistry;
     if (registry == null || !mounted) return;
-    var lists =
-        <
-          String,
-          ({Vault vault, List<SyncFile>? files, Map<String, Set<String>> known})
-        >{};
+    final lists = SyncFileLists();
     Map<String, Map<String, Set<String>>> waiting() => {
       for (final service in _p2pServices)
         if (lists[service.vaultId] case final list?
@@ -216,27 +203,7 @@ extension _P2pFlow on _HomeScreenState {
             now: DateTime.now().toUtc(),
           ),
           load: () async {
-            final services = _p2pServices.toList();
-            final files = await Future.wait([
-              for (final service in services)
-                listSyncFiles(
-                  service.vault.storage,
-                ).catchError((Object _) => null),
-            ]);
-            final known = await Future.wait([
-              for (final service in services)
-                service.knownFiles().catchError(
-                  (Object _) => <String, Set<String>>{},
-                ),
-            ]);
-            lists = {
-              for (final (i, service) in services.indexed)
-                service.vaultId: (
-                  vault: service.vault,
-                  files: files[i],
-                  known: known[i],
-                ),
-            };
+            await lists.refresh(_p2pServices);
             return SyncOverview.build(
               registry.entries,
               activeId: registry.activeId,
@@ -512,6 +479,7 @@ extension _P2pFlow on _HomeScreenState {
             if (peer.nodeId != nodeId) peer,
         ]);
         await P2pService.forgetSecret(entry.id, nodeId);
+        await P2pService.forgetSyncState(entry.storage, nodeId);
       }
     }
     if (registry.pausedDevices.contains(nodeId)) {
@@ -551,23 +519,14 @@ extension _P2pFlow on _HomeScreenState {
       if (_p2pClosed.containsKey(entry.id)) continue;
       final vault = Vault.withStorage(entry.storage);
       late final P2pService service;
-      service = P2pService(
-        vaultId: entry.id,
-        vault: vault,
-        peers: () => registry.entries
-            .firstWhere((item) => item.id == entry.id, orElse: () => entry)
-            .peers,
-        savePeers: (peers) => registry.setPeers(entry.id, peers),
+      service = vaultP2pService(
+        registry,
+        entry,
+        vault,
         syncPeer: (config) => _syncClosedVault(entry, vault, config),
         onPeerAsked: (id) => unawaited(service.syncWith(id)),
         onOffer: _receiveVaultOffer,
         onUnpaired: _peerUnpaired,
-        isPaused: _devicePaused,
-        recipients: () => registry.entries
-            .firstWhere((item) => item.id == entry.id, orElse: () => entry)
-            .shareRecipients,
-        saveRecipients: (recipients) =>
-            registry.setShareRecipients(entry.id, recipients),
       );
       _p2pClosed[entry.id] = service;
       await service.start();
@@ -792,22 +751,16 @@ extension _P2pFlow on _HomeScreenState {
 
   /// Accepts an offered vault as a new app-storage vault paired with the
   /// device that offered it, or declines it.
-  Future<void> _answerVaultOffer(PendingVaultOffer offer, bool accept) async {
+  Future<bool> _answerVaultOffer(PendingVaultOffer offer, bool accept) async {
     final registry = vaultRegistry;
-    if (registry == null) return;
-    final secret = await P2pService.takeOfferSecret(offer);
-    await registry.removeVaultOffer(offer.id);
-    if (!accept || secret == null || secret.isEmpty) return;
-    final entry = await registry.createAppLocal(offer.vaultName);
-    await P2pService.saveSecret(entry.id, offer.from, secret);
-    await registry.setPeers(entry.id, [
-      PeerEntry(
-        nodeId: offer.from,
-        name: offer.fromName,
-        pairedAt: DateTime.now().toUtc(),
-      ),
-    ]);
+    if (registry == null) return false;
+    if (!accept) {
+      await declineVaultOffer(registry, offer);
+      return true;
+    }
+    if (!await acceptVaultOffer(registry, offer)) return false;
     await _syncClosedP2p();
+    return true;
   }
 
   /// Lets a device just added to [vaultId] in: the open vault's service or

@@ -661,7 +661,7 @@ extension _WorkspaceSync on WorkspaceController {
           result.renamed;
       // A forked revision history is not a failed sync: note content converges
       // through file sync. Reported once via status; never via syncError, which
-      // renders the whole dashboard as "Sync paused".
+      // renders the whole dashboard as "Sync failed".
       status =
           conflicts.isNotEmpty ||
               concurrentConflict ||

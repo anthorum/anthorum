@@ -10,9 +10,11 @@ import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
+import '../date_format.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
 import '../loading.dart';
+import '../guarded.dart';
 import '../snack.dart';
 import 'sync_detail_pages.dart';
 import 'sync_waiting_page.dart';
@@ -61,8 +63,9 @@ class SyncActions {
   /// Offers a vault to devices (SO.2); returns how many took the offer in.
   final Future<int> Function(String vaultId, List<String> nodeIds)? giveVault;
 
-  /// Accepts (true) or declines a vault another device offered this one.
-  final Future<void> Function(PendingVaultOffer offer, bool accept)?
+  /// Accepts (true) or declines a vault another device offered this one; false
+  /// when the offer no longer works.
+  final Future<bool> Function(PendingVaultOffer offer, bool accept)?
   answerOffer;
 
   /// Unpairs a device from every vault it syncs.
@@ -308,11 +311,22 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
       builder: (_) => VaultOfferSheet(offer: offer),
     );
     if (accept == null || !mounted) return;
-    await _actions.answerOffer!(offer, accept);
-    if (!mounted) return;
+    var works = true;
+    final answered = await guarded(
+      context,
+      accept ? 'add ${offer.vaultName}' : 'decline ${offer.vaultName}',
+      () async {
+        works = await _actions.answerOffer!(offer, accept);
+        return true;
+      },
+    );
+    if (!mounted || !answered) return;
     showSnack(
       context,
-      accept
+      !works
+          ? 'This offer no longer works. Offer ${offer.vaultName} again on '
+                '${offer.fromName}.'
+          : accept
           ? '${offer.vaultName} added. It syncs with ${offer.fromName} now.'
           : 'Declined ${offer.vaultName}',
     );
@@ -699,9 +713,7 @@ SyncHeadline syncHeadline(
   }
   final waiting = data.filesWaiting;
   if (waiting > 0) {
-    return quiet(
-      waiting == 1 ? '1 change waiting' : '$waiting changes waiting',
-    );
+    return quiet(changesWaiting(waiting));
   }
   final shared = [
     for (final vault in data.vaults)
@@ -836,23 +848,6 @@ String deviceStatus(OverviewDevice device, String? route) {
 /// How [deviceStatus] writes a past time; frame tests pin it to one clock.
 String Function(DateTime at) deviceSinceLabel = sinceLabel;
 
-/// [at] in this device's time: the clock time today, else day and month.
-String sinceLabel(DateTime at, {DateTime? now}) {
-  final local = at.toLocal();
-  final today = (now ?? DateTime.now()).toLocal();
-  if (local.year == today.year &&
-      local.month == today.month &&
-      local.day == today.day) {
-    return '${local.hour.toString().padLeft(2, '0')}:'
-        '${local.minute.toString().padLeft(2, '0')}';
-  }
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  return '${local.day} ${months[local.month - 1]}';
-}
-
 /// The start of a device's key, to tell two devices with one name apart (a
 /// re-installed Mac keeps its name but gets a new key).
 String shortDeviceId(String nodeId) =>
@@ -882,9 +877,7 @@ String deviceState(OverviewDevice device) {
   final error = device.error;
   if (error != null) return 'Last try failed: $error';
   final pending = device.pending;
-  if (pending > 0) {
-    return pending == 1 ? '1 change waiting' : '$pending changes waiting';
-  }
+  if (pending > 0) return changesWaiting(pending);
   final seen = device.lastSeen;
   return seen == null ? 'Not synced yet' : 'Synced ${syncAgo(seen)}';
 }
@@ -939,14 +932,6 @@ String vaultDetail(OverviewVault vault) => [
   if (vault.sharedFrom != null) 'shared from ${vault.sharedFrom}',
   if (vault.cloud) 'Nextcloud',
 ].join(' · ');
-
-String syncAgo(DateTime at) {
-  final elapsed = DateTime.now().toUtc().difference(at.toUtc());
-  if (elapsed.inMinutes < 1) return 'just now';
-  if (elapsed.inHours < 1) return '${elapsed.inMinutes} min ago';
-  if (elapsed.inDays < 1) return '${elapsed.inHours} h ago';
-  return '${elapsed.inDays} d ago';
-}
 
 /// Picks a vault and offers it to [targets] that lack it.
 Future<void> giveVaultTo(

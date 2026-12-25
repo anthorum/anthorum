@@ -114,7 +114,7 @@ the preview pane shows the error.
 
 ## Passwords and encrypted backup
 
-Settings › Devices and backup › Lock and backup (computers only,
+Settings › Devices and sync › Lock and backup (computers only,
 `lib/widgets/settings/folder_lock_page.dart`, frames `settings_folder_lock`,
 `anthorum_password_set`, `anthorum_password_unlock`):
 

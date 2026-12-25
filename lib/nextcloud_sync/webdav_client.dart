@@ -35,37 +35,26 @@ extension _WebDavClient on NextcloudSync {
     );
     final response = await request.close().timeout(const Duration(seconds: 60));
     lap('wait');
-    if (allowMissing && response.statusCode == HttpStatus.notFound) return null;
-    if (response.statusCode != 207) {
-      throw WebDavStatusException(
-        'PROPFIND unexpected status ${response.statusCode}',
-        response.statusCode,
-      );
+    if (allowMissing && response.statusCode == HttpStatus.notFound) {
+      _discard(response);
+      return null;
     }
-    final body = await response
-        .transform(utf8.decoder)
-        .join()
-        .timeout(NextcloudSync.propfindBodyTimeout);
+    final body = await _multistatus(response);
     lap('body');
-    if (!RegExp(
-      r'<[^:>/]*:?multistatus\b[^>]*(?:/\s*>|>[\s\S]*</[^:>]*:?multistatus\s*>)\s*$',
-    ).hasMatch(body)) {
-      throw const HttpException('PROPFIND invalid multistatus response');
-    }
     // Parsing a Depth:infinity response for ~2000 entries blocks the calling
     // isolate for ~250-300 ms on a phone — the last blocking sync stage — so
     // the parse runs in a compute() isolate. Everything crossing the boundary
     // is plain data.
-    final listed = await _readPropfindText(
-      await compute(_parsePropfindText, (
-        body: body,
-        rootPath: _rootPath,
-        includeNonSyncable: includeNonSyncable,
-      )),
-    );
+    final parsed = await compute(_parsePropfindText, (
+      body: body,
+      rootPath: _rootPath,
+      includeNonSyncable: includeNonSyncable,
+    ));
+    final entries = parsed.entries;
+    final listed = await _readPropfindText(parsed);
     lap('parse');
     _listedFolders += depth == '1' ? 1 : listed.folders.length;
-    _listedEntries += RegExp(r'<[^:>]*:?response\b').allMatches(body).length;
+    _listedEntries += entries;
     return listed;
   }
 
@@ -266,6 +255,49 @@ extension _WebDavClient on NextcloudSync {
     }
   }
 
+  /// The body of a PROPFIND answer, whole: an error status, a redirect or a cut
+  /// answer throws instead of reading as an empty folder.
+  Future<String> _multistatus(HttpClientResponse response) async {
+    await _requireStatus(
+      response,
+      'PROPFIND unexpected status',
+      (status) => status == 207,
+    );
+    final body = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(NextcloudSync.propfindBodyTimeout);
+    if (!RegExp(
+      r'<[^:>/]*:?multistatus\b[^>]*(?:/\s*>|>[\s\S]*</[^:>]*:?multistatus\s*>)\s*$',
+    ).hasMatch(body)) {
+      throw const HttpException('PROPFIND invalid multistatus response');
+    }
+    return body;
+  }
+
+  static bool _done(int status) => status >= 200 && status < 300;
+
+  /// Throws unless [accepts] the answer's status. A redirect is not a success:
+  /// a login page in front of the server answers a PUT with 302 and stores
+  /// nothing.
+  Future<void> _requireStatus(
+    HttpClientResponse response,
+    String what, [
+    bool Function(int status) accepts = _done,
+  ]) async {
+    final status = response.statusCode;
+    if (accepts(status)) return;
+    _discard(response);
+    throw WebDavStatusException('$what $status', status);
+  }
+
+  /// Reads the rest of an answer nobody needs, so its connection is free for
+  /// the next request. Nobody waits for it: a proxy can hold back an error page
+  /// for as long as it likes.
+  static void _discard(HttpClientResponse response) => unawaited(
+    response.drain<void>().then<void>((_) {}, onError: (Object _) {}),
+  );
+
   /// The vault's folder as hrefs name it once decoded: "My Vault", where the
   /// address itself has "My%20Vault".
   String get _rootPath => Uri.decodeComponent(config.rootUri.path);
@@ -285,21 +317,7 @@ extension _WebDavClient on NextcloudSync {
       '''<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>''',
     );
     final response = await request.close().timeout(const Duration(seconds: 60));
-    if (response.statusCode != 207) {
-      throw WebDavStatusException(
-        'PROPFIND unexpected status ${response.statusCode}',
-        response.statusCode,
-      );
-    }
-    final body = await response
-        .transform(utf8.decoder)
-        .join()
-        .timeout(NextcloudSync.propfindBodyTimeout);
-    if (!RegExp(
-      r'<[^:>/]*:?multistatus\b[^>]*(?:/\s*>|>[\s\S]*</[^:>]*:?multistatus\s*>)\s*$',
-    ).hasMatch(body)) {
-      throw const HttpException('PROPFIND invalid multistatus response');
-    }
+    final body = await _multistatus(response);
     for (final match in RegExp(
       r'<[^:>]*:?response[^>]*>(.*?)</[^:>]*:?response>',
       dotAll: true,
@@ -323,22 +341,11 @@ extension _WebDavClient on NextcloudSync {
       '''<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>''',
     );
     final response = await request.close().timeout(const Duration(seconds: 60));
-    if (response.statusCode == HttpStatus.notFound) return null;
-    if (response.statusCode != 207) {
-      throw WebDavStatusException(
-        'PROPFIND unexpected status ${response.statusCode}',
-        response.statusCode,
-      );
+    if (response.statusCode == HttpStatus.notFound) {
+      _discard(response);
+      return null;
     }
-    final body = await response
-        .transform(utf8.decoder)
-        .join()
-        .timeout(NextcloudSync.propfindBodyTimeout);
-    if (!RegExp(
-      r'<[^:>/]*:?multistatus\b[^>]*(?:/\s*>|>[\s\S]*</[^:>]*:?multistatus\s*>)\s*$',
-    ).hasMatch(body)) {
-      throw const HttpException('PROPFIND invalid multistatus response');
-    }
+    final body = await _multistatus(response);
     String? block;
     for (final match in RegExp(
       r'<[^:>]*:?response[^>]*>(.*?)</[^:>]*:?response>',
@@ -408,17 +415,14 @@ extension _WebDavClient on NextcloudSync {
     } else if (remote == null) {
       request.headers.set(HttpHeaders.ifNoneMatchHeader, '*');
     }
-    request.add(bytes);
+    await sendBody(request, Stream.value(bytes));
     final response = await request.close().timeout(const Duration(seconds: 60));
     if (response.statusCode == HttpStatus.preconditionFailed) {
+      _discard(response);
       throw const _RemoteChanged();
     }
-    if (response.statusCode >= 400) {
-      throw WebDavStatusException(
-        'PUT $path ${response.statusCode}',
-        response.statusCode,
-      );
-    }
+    await _requireStatus(response, 'PUT $path');
+    _discard(response);
     final remoteHash = response.headers.value('x-hash-sha256');
     if (remoteHash != null && remoteHash.toLowerCase() != localHash) {
       throw HttpException('PUT $path checksum mismatch');
@@ -500,8 +504,7 @@ extension _WebDavClient on NextcloudSync {
           client: _client,
           davBase: davBase,
           user: segments[filesIndex + 1],
-          authHeader:
-              'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+          authHeader: basicAuth(config.username, config.password),
           destinationPath: segments.skip(filesIndex + 2).join('/'),
           length: length,
           openRange: openRange,
@@ -538,20 +541,18 @@ extension _WebDavClient on NextcloudSync {
   }) async {
     // Short sibling name; see writeFileAtomic (255-byte name limit).
     final tmp = File('${file.parent.path}/.tylog-${tempFileStamp()}.tmp');
-    final request = await _open('GET', _remoteUri(path));
+    final uri = _remoteUri(path);
+    final request = await _open('GET', uri);
     request.headers.set('X-Hash', 'sha256');
     final response = await request.close().timeout(const Duration(seconds: 60));
-    if (response.statusCode >= 400) {
-      throw WebDavStatusException(
-        'GET $path ${response.statusCode}',
-        response.statusCode,
-      );
-    }
+    await _requireStatus(response, 'GET $path');
     final etag =
         response.headers.value(HttpHeaders.etagHeader) ??
         response.headers.value('oc-etag');
     try {
-      await response.pipe(tmp.openWrite()).timeout(const Duration(minutes: 5));
+      // As long as it takes while bytes keep coming: a big recording on a slow
+      // line is no fault.
+      await saveBody(response, uri, tmp);
       // A truncated body (dropped connection, chunked short read) must never
       // be committed as the local note. A body the client decompressed (gzip
       // from Cloudflare) has a Content-Length of the compressed bytes, not of
@@ -621,9 +622,7 @@ extension _WebDavClient on NextcloudSync {
         localSha256: digest,
       );
     }
-    final temporary = await File(
-      '${Directory.systemTemp.path}/tylog-${tempFileStamp()}.tmp',
-    ).create();
+    final temporary = await _privateTempFile();
     try {
       final result = await _download(path, temporary);
       String? verifiedSha256;
@@ -653,6 +652,28 @@ extension _WebDavClient on NextcloudSync {
       );
     } finally {
       if (await temporary.exists()) await temporary.delete();
+    }
+  }
+
+  /// A file for a copy of a note on its way through this device, in a folder
+  /// closed to other accounts that goes away with the call ([_finish]), also
+  /// after an error between the two.
+  Future<File> _privateTempFile() async {
+    final folder = await (_tempFolder ??= Directory.systemTemp.createTemp(
+      'anthorum-sync-',
+    ));
+    return File('${folder.path}/${tempFileStamp()}').create();
+  }
+
+  /// Ends the call this object was made for: its connections and its copies.
+  Future<void> _finish() async {
+    _client.close(force: true);
+    final folder = _tempFolder;
+    _tempFolder = null;
+    try {
+      await (await folder)?.delete(recursive: true);
+    } on FileSystemException {
+      // Never created, gone, or still open on Windows: the system clears it.
     }
   }
 
@@ -693,13 +714,13 @@ extension _WebDavClient on NextcloudSync {
       'MKCOL',
       uri,
     )).close().timeout(const Duration(seconds: 20));
-    if (response.statusCode >= 400 && response.statusCode != 405) {
-      throw WebDavStatusException(
-        'MKCOL ${response.statusCode}',
-        response.statusCode,
-      );
-    }
-    await response.drain<void>().timeout(const Duration(seconds: 20));
+    // 405 = the folder is there already.
+    await _requireStatus(
+      response,
+      'MKCOL',
+      (status) => _done(status) || status == HttpStatus.methodNotAllowed,
+    );
+    _discard(response);
   }
 
   Future<_RemoteFile> _moveRemote(
@@ -722,15 +743,11 @@ extension _WebDavClient on NextcloudSync {
     final status = response.statusCode;
     if (status == HttpStatus.preconditionFailed ||
         status == HttpStatus.conflict) {
+      _discard(response);
       throw const _RemoteChanged();
     }
-    if (status >= 400) {
-      throw WebDavStatusException(
-        'MOVE $from ${response.statusCode}',
-        response.statusCode,
-      );
-    }
-    await response.drain<void>().timeout(const Duration(seconds: 60));
+    await _requireStatus(response, 'MOVE $from');
+    _discard(response);
     _remoteWrites.addAll([nfcPath(from), nfcPath(to)]);
     return _RemoteFile(
       modified: DateTime.now().toUtc(),
@@ -747,15 +764,15 @@ extension _WebDavClient on NextcloudSync {
     }
     final response = await request.close().timeout(const Duration(seconds: 60));
     if (response.statusCode == HttpStatus.preconditionFailed) {
+      _discard(response);
       throw const _RemoteChanged();
     }
-    if (response.statusCode >= 400 &&
-        response.statusCode != HttpStatus.notFound) {
-      throw WebDavStatusException(
-        'DELETE $path ${response.statusCode}',
-        response.statusCode,
-      );
-    }
+    await _requireStatus(
+      response,
+      'DELETE $path',
+      (status) => _done(status) || status == HttpStatus.notFound,
+    );
+    _discard(response);
     _remoteWrites.add(nfcPath(path));
   }
 
@@ -796,7 +813,7 @@ extension _WebDavClient on NextcloudSync {
         final request = await _client.openUrl(method, uri);
         request.headers.set(
           HttpHeaders.authorizationHeader,
-          'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+          basicAuth(config.username, config.password),
         );
         request.headers.set(
           HttpHeaders.userAgentHeader,

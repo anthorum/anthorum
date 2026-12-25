@@ -761,13 +761,13 @@ void main() {
     expect(find.byTooltip('Syncing…'), findsOneWidget);
     // A long upload is not an unreachable server.
     await tester.pump(const Duration(minutes: 5));
-    expect(find.byTooltip('Server unreachable'), findsNothing);
+    expect(find.byTooltip('Still trying to connect…'), findsNothing);
     expect(find.byTooltip('Syncing…'), findsOneWidget);
     home.workspace.syncStage = 'probe-root';
     home.workspace.notifyListeners();
     await tester.pump();
     await tester.pump(const Duration(seconds: 30));
-    expect(find.byTooltip('Server unreachable'), findsOneWidget);
+    expect(find.byTooltip('Still trying to connect…'), findsOneWidget);
     expect(find.byIcon(AppIcons.warning), findsOneWidget);
     home.workspace.syncing = false;
     home.workspace.syncStage = null;
@@ -2260,14 +2260,14 @@ void main() {
       [
         'General',
         'Calendars',
-        'Devices and backup',
+        'Devices and sync',
         'Extensions',
         'Maintenance',
         'About',
       ],
     );
 
-    await tester.tap(find.text('Devices and backup'));
+    await tester.tap(find.text('Devices and sync'));
     await tester.pumpAndSettle();
     expect(find.text('Local folder'), findsOneWidget);
     expect(find.text('Sync'), findsOneWidget);
@@ -2690,7 +2690,7 @@ void main() {
             'Nextcloud Desktop',
             'Only on this device. Set up sync',
             'Syncing…',
-            'Sync paused',
+            'Sync failed',
             'Needs attention',
             'Vault not open',
             'Folder access unavailable',
@@ -2705,11 +2705,11 @@ void main() {
 
     expect(find.text('Sync'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Diagnostics log'),
+      find.text('Technical details'),
       300,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Diagnostics log'), findsOneWidget);
+    expect(find.text('Technical details'), findsOneWidget);
     expect(find.textContaining('Sync('), findsNothing);
     expect(find.textContaining('↑'), findsNothing);
     expect(find.textContaining('↓'), findsNothing);
@@ -2863,7 +2863,7 @@ void main() {
       result: null,
     );
 
-    expect(syncStatusTitle(withError), 'Sync paused');
+    expect(syncStatusTitle(withError), 'Sync failed');
     expect(syncStatusTitle(withError), isNot('Not configured'));
 
     // Same with conflicts: should not show 'Not configured'

@@ -12,6 +12,7 @@ import '../../p2p/pairing_code.dart';
 import '../ds/app_sheet.dart';
 import '../constants.dart';
 import '../loading.dart';
+import '../guarded.dart';
 import '../snack.dart';
 import 'pair_confirm_sheet.dart';
 import 'settings_page.dart';
@@ -101,21 +102,23 @@ class _DevicesPageState extends State<DevicesPage> {
     unawaited(_showCode());
   }
 
-  Future<void> _report(Future<void> Function() action) async {
-    try {
-      await action();
-    } on PeerError catch (error) {
-      if (mounted) showSnack(context, error.message);
-    } catch (error) {
-      if (mounted) showSnack(context, '$error');
-    }
+  Future<void> _report(String doing, Future<void> Function() action) async {
+    await guarded(context, doing, () async {
+      try {
+        await action();
+      } on PeerError catch (error) {
+        // Its text is written for the person.
+        if (mounted) showSnack(context, error.message);
+      }
+      return true;
+    });
   }
 
   Future<void> _showCode() async {
     _makingCode = true;
     _expired = false;
     if (mounted) setState(() {});
-    await _report(() async {
+    await _report('make a pairing code', () async {
       final code = PairingCode(
         await service.pairingCode(),
         vaultName: widget.vaultName,
@@ -189,7 +192,7 @@ class _DevicesPageState extends State<DevicesPage> {
 
   Future<void> _pairNow() async {
     setState(() => _busy = true);
-    await _report(() async {
+    await _report('pair the device', () async {
       final peer = await service.pair(_code.text.trim());
       _code.clear();
       if (mounted) showSnack(context, 'Paired with ${peer.name}');
@@ -383,6 +386,7 @@ class _PairingScannerState extends State<_PairingScanner> {
     if (_done) return;
     for (final barcode in capture.barcodes) {
       final value = barcode.rawValue?.trim();
+      // What the node's codes begin with since before the app was renamed.
       if (value != null && value.startsWith('TYLOG')) {
         _done = true;
         Navigator.of(context).pop(value);

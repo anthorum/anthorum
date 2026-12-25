@@ -152,7 +152,7 @@ void main() {
         'General',
         'Calendars',
         'AI',
-        'Devices and backup',
+        'Devices and sync',
         'Extensions',
         'Maintenance',
         'About',

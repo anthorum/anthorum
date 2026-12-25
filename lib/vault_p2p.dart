@@ -1,0 +1,89 @@
+import 'dart:io';
+
+import 'nextcloud_sync.dart' show NextcloudConfig;
+import 'p2p/live_share.dart';
+import 'p2p/p2p_service.dart';
+import 'p2p/peer_entry.dart';
+import 'vault.dart';
+import 'vault_registry.dart';
+
+/// The device sync of one vault of [registry], open or closed: the paired
+/// devices and share recipients are read from and written to its entry.
+P2pService vaultP2pService(
+  VaultRegistry registry,
+  VaultEntry entry,
+  Vault vault, {
+  required Future<bool> Function(NextcloudConfig config) syncPeer,
+  required void Function(String peerId) onPeerAsked,
+  required void Function(String from, VaultOffer offer) onOffer,
+  required void Function(String peerId, String name) onUnpaired,
+  void Function(String path)? onPeerWrote,
+  Future<LivePackage?> Function(String shareId)? sharePackage,
+}) {
+  VaultEntry current() => registry.entries.firstWhere(
+    (item) => item.id == entry.id,
+    orElse: () => entry,
+  );
+  return P2pService(
+    vaultId: entry.id,
+    vault: vault,
+    peers: () => current().peers,
+    savePeers: (peers) => registry.setPeers(entry.id, peers),
+    syncPeer: syncPeer,
+    onPeerWrote: onPeerWrote,
+    onPeerAsked: onPeerAsked,
+    onOffer: onOffer,
+    onUnpaired: onUnpaired,
+    isPaused: registry.pausedDevices.contains,
+    recipients: () => current().shareRecipients,
+    saveRecipients: (recipients) =>
+        registry.setShareRecipients(entry.id, recipients),
+    sharePackage: sharePackage,
+  );
+}
+
+/// Makes a vault in the app's storage for [offer] and pairs it with the device
+/// that offered it. The offer and its secret go only once the vault stands: a
+/// full disk or a stop in between leaves the offer to be answered again. False
+/// when the offer's secret is gone and the other device has to offer it anew.
+Future<bool> acceptVaultOffer(
+  VaultRegistry registry,
+  PendingVaultOffer offer, {
+  Directory? supportDirectory,
+}) async {
+  final secret = await P2pService.offerSecret(offer);
+  if (secret == null || secret.isEmpty) {
+    await registry.removeVaultOffer(offer.id);
+    return false;
+  }
+  final entry = await registry.createAppLocal(
+    offer.vaultName,
+    supportDirectory: supportDirectory,
+  );
+  var paired = false;
+  try {
+    await P2pService.saveSecret(entry.id, offer.from, secret);
+    await registry.setPeers(entry.id, [
+      PeerEntry(
+        nodeId: offer.from,
+        name: offer.fromName,
+        pairedAt: DateTime.now().toUtc(),
+      ),
+    ]);
+    paired = true;
+  } finally {
+    // Only its starter files are in it, and a second try makes a new one.
+    if (!paired) await registry.delete(entry);
+  }
+  await declineVaultOffer(registry, offer);
+  return true;
+}
+
+/// Forgets [offer] and its secret.
+Future<void> declineVaultOffer(
+  VaultRegistry registry,
+  PendingVaultOffer offer,
+) async {
+  await registry.removeVaultOffer(offer.id);
+  await P2pService.forgetOfferSecret(offer);
+}

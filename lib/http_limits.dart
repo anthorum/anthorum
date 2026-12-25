@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 /// How long a server may stay silent before a request gives up. A download may
 /// take as long as it needs while bytes keep coming.
@@ -16,6 +17,10 @@ abstract final class HttpLimits {
 /// accept the connection. Send with [sendWithin], which limits the rest.
 HttpClient limitedClient() =>
     HttpClient()..connectionTimeout = HttpLimits.answer;
+
+/// The Basic authorization header for a WebDAV server or a paired device.
+String basicAuth(String user, String password) =>
+    'Basic ${base64Encode(utf8.encode('$user:$password'))}';
 
 HttpException _silent(Uri uri) =>
     HttpException('The server stopped answering. Try again later.', uri: uri);
@@ -52,6 +57,60 @@ Stream<List<int>> bodyOf(HttpClientResponse response, Uri uri) =>
 Future<String> textOf(HttpClientResponse response, Uri uri) =>
     bodyOf(response, uri).transform(utf8.decoder).join();
 
+/// Writes the answer into [target], for as long as bytes keep coming.
+Future<void> saveBody(
+  HttpClientResponse response,
+  Uri uri,
+  File target, {
+  void Function(int received)? onReceived,
+}) async {
+  final out = await target.open(mode: FileMode.write);
+  var received = 0;
+  try {
+    await for (final chunk in bodyOf(response, uri)) {
+      await out.writeFrom(chunk);
+      received += chunk.length;
+      onReceived?.call(received);
+    }
+  } finally {
+    // Also after an error: Windows can't delete a file that is still open.
+    await out.close();
+  }
+}
+
+/// Sends [body] for as long as the server keeps taking it: a big file on a
+/// slow line needs its time, a server that takes nothing any more fails.
+Future<void> sendBody(HttpClientRequest request, Stream<List<int>> body) async {
+  const piece = 64 * 1024;
+  final stalled = Completer<void>();
+  Timer? watch;
+  void moved() {
+    watch?.cancel();
+    watch = Timer(HttpLimits.idle, () {
+      if (!stalled.isCompleted) stalled.completeError(_silent(request.uri));
+    });
+  }
+
+  Stream<List<int>> pieces() async* {
+    await for (final chunk in body) {
+      for (var at = 0; at < chunk.length; at += piece) {
+        moved();
+        yield chunk.sublist(at, math.min(at + piece, chunk.length));
+      }
+    }
+  }
+
+  var sent = false;
+  moved();
+  try {
+    await Future.any([request.addStream(pieces()), stalled.future]);
+    sent = true;
+  } finally {
+    watch?.cancel();
+    if (!sent) request.abort();
+  }
+}
+
 /// Downloads [uri] into [target]. Throws an [HttpException] for any answer but
 /// 200 and for a server that goes silent; the caller deletes [target] then.
 Future<void> downloadWithin(
@@ -66,16 +125,12 @@ Future<void> downloadWithin(
     throw HttpException('HTTP ${response.statusCode}', uri: uri);
   }
   final total = response.contentLength;
-  final sink = target.openWrite();
-  var received = 0;
-  try {
-    await for (final chunk in bodyOf(response, uri)) {
-      received += chunk.length;
-      sink.add(chunk);
+  await saveBody(
+    response,
+    uri,
+    target,
+    onReceived: (received) {
       if (total > 0) onProgress?.call(received / total);
-    }
-  } finally {
-    // Also after an error: Windows can't delete a file that is still open.
-    await sink.close();
-  }
+    },
+  );
 }

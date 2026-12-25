@@ -103,7 +103,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
             link != null && workspace.calendarLinkError != null
                 ? 'Not up to date: ${workspace.calendarLinkError}'
                 : link == null && !ready
-                ? 'Needs Nextcloud. Connect it in Settings > Devices and backup.'
+                ? 'Needs Nextcloud. Connect it in Settings > Devices and sync.'
                 : 'They update by themselves, often hours late. Anyone with '
                       'the link can read titles, dates and places.',
           ),

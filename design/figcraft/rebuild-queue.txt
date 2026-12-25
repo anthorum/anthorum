@@ -46,6 +46,8 @@ settings_calendars_removed_dark.json	stale
 settings_calendars_removed_light.json	stale
 settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
+settings_home_dark.json	stale
+settings_home_light.json	stale
 settings_learned_dark.json	missing
 settings_learned_forgotten_dark.json	missing
 settings_learned_forgotten_light.json	missing
@@ -54,6 +56,8 @@ settings_maintenance_dark.json	stale
 settings_maintenance_light.json	stale
 settings_repairs_dark.json	missing
 settings_repairs_light.json	missing
+settings_sync_storage_dark.json	stale
+settings_sync_storage_light.json	stale
 sync_changes_page_dark.json	missing
 sync_changes_page_light.json	missing
 sync_dashboard_page_dark.json	stale
@@ -84,6 +88,8 @@ sync_waiting_page_dark.json	missing
 sync_waiting_page_light.json	missing
 vault_not_opened_dialog_dark.json	missing
 vault_not_opened_dialog_light.json	missing
+vaults_sheet_dark.json	stale
+vaults_sheet_light.json	stale
 w64_family_life_lines_dark.json	stale
 w64_family_life_lines_light.json	stale
 w64_whiteboard_crop_dark.json	missing

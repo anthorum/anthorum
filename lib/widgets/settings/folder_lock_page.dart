@@ -18,7 +18,7 @@ import '../ds/app_tile.dart';
 import '../snack.dart';
 import 'settings_page.dart';
 
-/// Settings › Devices and backup › Lock and backup (docs/app-folders.md →
+/// Settings › Devices and sync › Lock and backup (docs/app-folders.md →
 /// Passwords): the Anthorum password that locks saved passwords inside the
 /// Anthorum folder (level 1), and one encrypted file of the whole folder
 /// (level 2). Computers only.

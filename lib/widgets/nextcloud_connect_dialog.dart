@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../error_text.dart';
 import '../nextcloud_sync.dart';
 import '../nextcloud_sync/login_flow.dart';
 import 'constants.dart';
@@ -38,7 +39,7 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
   late final user = TextEditingController(text: widget.config?.username ?? '');
   late final pass = TextEditingController(text: widget.config?.password ?? '');
   late final folder = TextEditingController(
-    text: widget.config?.remoteFolder ?? 'TyLogVault',
+    text: widget.config?.remoteFolder ?? NextcloudConfig.newRemoteFolder,
   );
   HttpClient? client;
   String? error;
@@ -106,7 +107,9 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
       }
       accept();
     } catch (failure) {
-      if (current()) setState(() => error = failure.toString());
+      if (current()) {
+        setState(() => error = errorText(failure, doing: 'sign in'));
+      }
     } finally {
       active.close(force: true);
       if (current()) setState(() => client = null);

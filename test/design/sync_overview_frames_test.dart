@@ -10,6 +10,7 @@ import 'package:anthorum/p2p/sync_attention.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/sync_notices.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/date_format.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
 import 'package:anthorum/widgets/remove_asks.dart';
@@ -121,7 +122,7 @@ SyncActions _actions({
     given?.add((vault, nodes));
     return nodes.length;
   },
-  answerOffer: (_, _) async {},
+  answerOffer: (_, _) async => true,
   remove: (id) async => log?.add('remove $id'),
   rename: (id, name) async => log?.add('rename $id $name'),
   pauseDevice: (id, paused) async => log?.add('pause $id $paused'),

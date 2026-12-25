@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../vault_storage.dart';
 import 'ds/app_tile.dart';
 import 'constants.dart';
-import 'snack.dart';
+import 'guarded.dart';
 
 class BackgroundSyncNotice extends StatefulWidget {
   const BackgroundSyncNotice({super.key});
@@ -38,35 +38,20 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
   }
 
   Future<void> _check() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    try {
-      final ignoring = await AndroidTreeVaultStorage.channel.invokeMethod<bool>(
-        'isIgnoringBatteryOptimizations',
-      );
-      final manufacturer = await AndroidTreeVaultStorage.channel
-          .invokeMethod<String>('deviceManufacturer');
-      if (!mounted) return;
-      setState(() {
-        _ignoring = ignoring;
-        _manufacturer = (manufacturer ?? '').toLowerCase();
-      });
-    } on PlatformException {
-      // An unavailable status must not claim battery restrictions are enabled.
-    } on MissingPluginException {
-      // The bridge is unavailable in some test hosts.
-    }
+    // Null must not claim that battery restrictions are enabled.
+    final status = await backgroundSyncStatus();
+    if (status == null || !mounted) return;
+    setState(() {
+      _ignoring = status.ignoring;
+      _manufacturer = status.manufacturer;
+    });
   }
 
-  Future<void> _openSettings() async {
-    try {
-      await AndroidTreeVaultStorage.channel.invokeMethod<void>(
-        'openBatterySettings',
-      );
-    } on PlatformException catch (error) {
-      if (!mounted) return;
-      showSnack(context, error.message ?? 'Battery settings are unavailable');
-    }
-  }
+  Future<void> _openSettings() =>
+      guarded(context, 'open the battery settings', () async {
+        await openBatterySettings();
+        return true;
+      });
 
   @override
   Widget build(BuildContext context) {
