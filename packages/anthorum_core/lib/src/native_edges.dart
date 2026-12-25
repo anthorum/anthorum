@@ -125,7 +125,7 @@ Map<String, NativeUses> nativeTypeUses(
         (_callAfter.matchAsPrefix(line, m.end) != null
                 ? found.calls
                 : found.uses)
-            .add((from: from, name: full, line: i + 1));
+            .add((from: from, name: full, line: i + 1, path: const []));
       }
     }
     out[path] = found;
@@ -394,6 +394,7 @@ Map<String, List<CallSite>> channelLinks(ChannelEdges edges) {
             'platform channel ${s.channel ?? h.channel ?? '(unknown)'}, '
             'method ${s.method}',
         line: s.line,
+        path: const [],
       ));
     }
   }

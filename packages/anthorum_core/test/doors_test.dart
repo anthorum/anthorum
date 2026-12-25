@@ -246,6 +246,7 @@ final List<Feature> features = [
       'native_edges.dart',
       'repo_checkout.dart',
       'repo_map.dart',
+      'script_edges.dart',
     ],
     cli: 'repo-map',
     mcp: 'repo_map',

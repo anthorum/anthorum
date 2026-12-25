@@ -115,7 +115,10 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
         String? target;
         String? certainty, why;
         List<String>? maybe;
-        if (paths.contains(f.path)) {
+        if (c.to case final to?) {
+          target = to;
+          if (to != f.path) why = 'by its path';
+        } else if (paths.contains(f.path)) {
           target = f.path;
         } else {
           final same = paths.where(local.contains).toList();
@@ -168,6 +171,9 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
     }
     for (final c in f.channels) {
       add('calls', '${map.repo}:${c.from}', line: c.line, why: c.name);
+    }
+    for (final target in f.runs) {
+      add('runs', '${map.repo}:$target', why: 'named in the text');
     }
     add('part_of', map.repo);
   }

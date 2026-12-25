@@ -13,6 +13,7 @@ import 'package:crypto/crypto.dart';
 import 'call_sites.dart';
 import 'dead_code.dart';
 import 'native_edges.dart';
+import 'script_edges.dart';
 
 const repoMapExtractor = 'repo-map';
 const repoMapVersion = 1;
@@ -27,7 +28,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
 /// 6: unused code ([RepoMap.dead]). 7: call sites in Python and Rust, and
 /// unused code with scripts nobody calls, without data tables and fixtures.
-/// 8: Kotlin, Java and Swift type uses, and platform channel calls.
+/// 8: Kotlin, Java and Swift type uses, platform channel calls, [RepoFile.runs],
+/// Python modules by name and Rust paths ([RepoCall.to]).
 const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
@@ -142,12 +144,19 @@ class RepoDef {
 /// A call from top-level declaration [from] to the name [name], first seen at
 /// [line]. An empty [from] is a file's top level (Python scripts).
 class RepoCall {
-  const RepoCall(this.from, this.name, this.line);
+  const RepoCall(this.from, this.name, this.line, [this.to]);
   final String from, name;
   final int line;
-  List<Object> toJson() => [from, name, line];
-  factory RepoCall.fromJson(List<dynamic> json) =>
-      RepoCall(json[0] as String, json[1] as String, json[2] as int);
+
+  /// The file a written path names (`super::f`), when it says which.
+  final String? to;
+  List<Object> toJson() => [from, name, line, ?to];
+  factory RepoCall.fromJson(List<dynamic> json) => RepoCall(
+    json[0] as String,
+    json[1] as String,
+    json[2] as int,
+    json.length > 3 ? json[3] as String : null,
+  );
 }
 
 class RepoFile {
@@ -158,6 +167,7 @@ class RepoFile {
     required this.area,
     this.defs = const [],
     this.imports = const [],
+    this.runs = const [],
     this.external = const [],
     this.calls = const [],
     this.uses = const [],
@@ -178,6 +188,9 @@ class RepoFile {
   /// Repository paths this file imports; a path ending in `/` is a folder
   /// (a Go package).
   final List<String> imports;
+
+  /// Repository paths this file runs or names ([scriptRuns]).
+  List<String> runs;
 
   /// Packages from outside the repository.
   final List<String> external;
@@ -210,6 +223,7 @@ class RepoFile {
     'area': area,
     if (defs.isNotEmpty) 'defs': [for (final d in defs) d.toJson()],
     if (imports.isNotEmpty) 'imports': imports,
+    if (runs.isNotEmpty) 'runs': runs,
     if (external.isNotEmpty) 'external': external,
     if (calls.isNotEmpty) 'calls': [for (final c in calls) c.toJson()],
     if (uses.isNotEmpty) 'uses': [for (final c in uses) c.toJson()],
@@ -230,6 +244,7 @@ class RepoFile {
         RepoDef.fromJson(d as List),
     ],
     imports: [...(json['imports'] as List? ?? const []).cast<String>()],
+    runs: [...(json['runs'] as List? ?? const []).cast<String>()],
     external: [...(json['external'] as List? ?? const []).cast<String>()],
     calls: [
       for (final c in (json['calls'] as List? ?? const []))
@@ -931,6 +946,30 @@ RepoMap buildRepoMap(
       f.uses = dartTypeUses(text, f.defs, types: types);
     }
   }
+  final scripts = ScriptPaths([
+    for (final f in files)
+      if (isCodeLang(f.lang) || f.lang == 'generated') f.path,
+  ]);
+  for (final f in files) {
+    final text = texts[f.path];
+    if (text == null || text.length > _maxParseBytes) continue;
+    f.runs = scriptRuns(
+      scripts,
+      f.path,
+      f.lang,
+      text,
+      dartCode: dartCodeAndStrings,
+    );
+  }
+  final rust = RustPaths(
+    files: pathSet,
+    crates: ctx.rustCrates,
+    crateNames: ctx.rustCrateNames,
+    texts: texts,
+    declares: (path, name) =>
+        files.any((f) => f.path == path && f.defs.any((d) => d.name == name)),
+    usePaths: _rustUsePaths,
+  );
   for (final lang in const ['python', 'rust']) {
     final own = files.where((f) => f.lang == lang).toList();
     final names = {
@@ -943,7 +982,12 @@ RepoMap buildRepoMap(
       final starts = {for (final d in f.defs) d.line: d.name};
       f.calls = [
         for (final c in codeCallSites(lang, text, starts, names: names))
-          RepoCall(c.from, c.name, c.line),
+          RepoCall(
+            c.from,
+            c.name,
+            c.line,
+            rust.target(f.path, c.line, c.path, c.name),
+          ),
       ];
     }
   }
@@ -1761,7 +1805,9 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
           final hit = r.firstExisting(moduleFiles(root, dotted));
           if (hit != null) return hit;
         }
-        return null;
+        return _pythonStdlib.contains(dotted.split('.').first)
+            ? null
+            : pythonModuleByName(r.byName, path, text, dotted);
       }
       for (final m in _pyImport.allMatches(text)) {
         for (final name in m.group(1)!.split(',')) {
@@ -1887,8 +1933,14 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
       final modDir = {'mod', 'lib', 'main'}.contains(stem)
           ? dir
           : _join(dir, stem);
+      final elsewhere = rustPathModules(text);
+      for (final rel in elsewhere.values) {
+        final target = _normalize(_join(dir, rel));
+        if (target != null) internal(r.firstExisting([target]));
+      }
       for (final m in _rustMod.allMatches(text)) {
         final name = m.group(1)!;
+        if (elsewhere.containsKey(name)) continue;
         internal(
           r.firstExisting([
             _join(modDir, '$name.rs'),
