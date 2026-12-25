@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "6"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "13"),
 )
 
 #tylog.task(
@@ -2910,6 +2910,55 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.40",
   text: "The desk of the role review proves that a helper opened each picture (24 Dec",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.41",
+  text: "Dead code covers scripts",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.42",
+  text: "The repo map has call edges for Python and Rust, so their dead code is sure and not guessed (audit of 25...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.43",
+  text: "Dead code reports data tables and test fixtures as their own class, apart from unused code (audit of 25...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.44",
+  text: "tool/explore.sh --cycles lists folder and file import cycles and library sizes",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.45",
+  text: "The surfaces test finds menu entries, routes and pages in the code itself, so a feature missing from...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.46",
+  text: "The screen inventory lists dialogs and sheets built by functions, not only screen classes (audit of 25 Dec...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.47",
+  text: "tool/roadmap.py names open tasks whose id appears in a merged pull request, and a glossary check names...",
   status: "todo",
   tags: ("g11",),
 )
