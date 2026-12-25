@@ -175,7 +175,7 @@ void main() {
           properties: {'cites': cites, 'cite_shas': shas},
         );
     FactVerdict verify(AgentFact f, RepoMap m) =>
-        verifyFact(f, maps: {'me/app': m}, noteExists: (id) => id == 'n1');
+        verifyFact(f, maps: {'me/app': m}, passages: {'n1': {}});
     final sha = map(
       '3',
     ).files.firstWhere((f) => f.path == 'lib/sync.dart').sha!;

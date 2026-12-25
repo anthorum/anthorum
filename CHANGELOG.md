@@ -7,6 +7,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- When you change or delete text that a decision rests on, agents no longer get that decision, on any of your devices. It waits in Incoming, with what your page says now: keep it ("Still holds") or drop it.
+- `anthorum corrections check` lists what still uses a page you deleted. Problems shows it too.
 - Settings > AI > "Agents only suggest changes": what a connected agent wants to add or change waits in Incoming until you accept it. Also in the terminal: `anthorum proposals`.
 - A read-only weekly learning and repair report is available through the command line and MCP.
 - Anthorum learns from what you don't accept: an offer that stood on the screen for a week without an answer moves down, and a link you took out of a page is asked about again, never made again by itself. Silence is not a no: the offer stays.

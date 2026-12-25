@@ -212,6 +212,12 @@ const _tools = [
     },
   },
   {
+    'name': 'corrections',
+    'description':
+        'Read only: what the user corrected that something still rests on. Decisions held back because their paragraph changed or is gone, and files that still name a deleted note or hold a paragraph of it (none is the goal).',
+    'inputSchema': {'type': 'object', 'properties': <String, Object>{}},
+  },
+  {
     'name': 'health_report',
     'description':
         'Read the latest saved health report or generate a fresh one.',
@@ -386,7 +392,7 @@ const _tools = [
   {
     'name': 'remember',
     'description':
-        'Propose a decision for the user to review in Incoming; it is not memory until the user accepts it. Needs a source and at least one citation that exists now (owner/name:path[#declaration] in a mapped repository, or note:<id>).',
+        'Propose a decision for the user to review in Incoming; it is not memory until the user accepts it. Needs a source and at least one citation that exists now (owner/name:path[#declaration] in a mapped repository, or note:<id> "exact words of the paragraph it rests on"). When the user changes that paragraph, the decision is held back.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -480,7 +486,7 @@ const mcpInstructions = '''Anthorum is the user's journal and thesis work log.
 
 Work log: when you finish a piece of work (a change, fix, decision, or opened or merged pull request), call save_conversation once with mode "summary", unasked, before the session ends. title: a few words. summary: at most 6 short lines (what, why, decision, link). Also prs, date (YYYY-MM-DD), project (project note ID, found with search), agent and model. Never write personal or family names or other private details.
 
-Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it. remember only proposes a decision; the user accepts it. To see what a note, file or function connects to, call explore.
+Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it. One held back rests on text the user changed: read the note as it is now. remember only proposes a decision; the user accepts it. To see what a note, file or function connects to, call explore.
 
 Long results come in pages; call again with the cursor given.''';
 
@@ -510,6 +516,7 @@ Future<void> serveMcp(
     throw StateError('Anthorum vault marker is missing or invalid');
   }
   final cache = ExploreCache();
+  final session = SessionReads(LocalVaultStorage(root));
   String? clientName;
   void error(Object? id, int code, String message, [Object? data]) =>
       output.writeln(
@@ -579,15 +586,27 @@ Future<void> serveMcp(
         case 'tools/call':
           // The vault can be converted while this server runs.
           await loadHelperName(LocalVaultStorage(root));
+          final corrected = await session.corrected();
           result = Map.of(
             await callMcpTool(
                   root,
                   params,
                   cache: cache,
+                  session: session,
                   client: _clientName(meta) ?? clientName,
                 )
                 as Map<String, Object>,
           );
+          if (params is Map && _noteTools.contains(params['name'])) {
+            // The agent's own change is no news to it.
+            await session.refresh();
+          }
+          if (corrected != null) {
+            result['content'] = [
+              {'type': 'text', 'text': corrected},
+              ...result['content'] as List,
+            ];
+          }
         default:
           error(id, -32601, 'Method not found');
           continue;
@@ -690,6 +709,7 @@ Future<Object> callMcpTool(
   Directory root,
   Object? params, {
   ExploreCache? cache,
+  SessionReads? session,
   String? client,
 }) async {
   Map<String, Object> reply(String text, {bool error = false}) => {
@@ -758,7 +778,7 @@ Future<Object> callMcpTool(
       return reply(error.message, error: true);
     }
   }
-  if (name == 'recall') return _recall(root, args, reply);
+  if (name == 'recall') return _recall(root, args, reply, session: session);
   if (name == 'explore') {
     final what = args['what'], depth = args['depth'];
     final relation = args['relation'], budget = args['budget'];
@@ -1691,6 +1711,13 @@ Future<Object> callMcpTool(
       ),
     );
   }
+  if (name == 'corrections') {
+    try {
+      return reply(await correctionsReport(LocalVaultStorage(root)));
+    } catch (error) {
+      return reply('Unable to check corrections: $error', error: true);
+    }
+  }
   if (name == 'health_report') {
     if (args.containsKey('refresh') && args['refresh'] is! bool) {
       return reply('Invalid arguments', error: true);
@@ -1871,6 +1898,7 @@ Future<Object> callMcpTool(
           error: true,
         );
       }
+      session?.read(matches.single.note.id, matches.single.source);
       return _textPage(matches.single.source, offset, 'Note');
     }
     matches.sort((a, b) => a.note.path.compareTo(b.note.path));
@@ -2111,8 +2139,9 @@ final _factWrite = Object();
 
 /// Writes a new fact record (ADR 0009) and returns its id, or throws a
 /// [FormatException] with a reason a person can act on. Code citations are
-/// pinned to the saved map's commit and the cited file's content hash; a
-/// citation the map does not know is refused.
+/// pinned to the saved map's commit and the cited file's content hash, note
+/// citations to the fingerprint of their passage; a citation that the map or
+/// the vault does not know is refused.
 Future<String> writeFactRecord(
   Directory root, {
   required String statement,
@@ -2153,11 +2182,13 @@ Future<String> writeFactRecord(
     for (final c in parsed)
       if (!c.isNote) c.repo!.toLowerCase(),
   });
-  final pinned = <String>[], shas = <String>[];
+  final pinned = <String>[], shas = <String>[], places = <String>[];
   for (final cite in parsed) {
     if (cite.isNote) {
       pinned.add('$cite');
-      shas.add('');
+      final passage = await citedPassage(LocalVaultStorage(root), cite);
+      shas.add(passage?.sha ?? '');
+      places.add(passage?.place ?? '');
       continue;
     }
     final map = maps[cite.repo!.toLowerCase()];
@@ -2170,6 +2201,7 @@ Future<String> writeFactRecord(
       );
     }
     pinned.add('$full');
+    places.add('');
     shas.add(
       map?.files.where((f) => f.path == cite.path).firstOrNull?.sha ?? '',
     );
@@ -2200,6 +2232,7 @@ Future<String> writeFactRecord(
         'reason': ?reason?.trim(),
         if (pinned.isNotEmpty) 'cites': pinned,
         if (shas.any((s) => s.isNotEmpty)) 'cite_shas': shas,
+        if (places.any((p) => p.isNotEmpty)) 'cite_places': places,
         'source': ?source?.trim(),
         'agent': agent.trim(),
         'valid_from': ?validFrom,
@@ -2293,7 +2326,12 @@ Future<List<FactDecision>> loadFactDecisions(Directory root) =>
 /// Every fact record in the vault.
 Future<List<AgentFact>> loadFactRecords(Directory root) => _loadFacts(root);
 
-Future<Object> _recall(Directory root, Map args, _Reply reply) async {
+Future<Object> _recall(
+  Directory root,
+  Map args,
+  _Reply reply, {
+  SessionReads? session,
+}) async {
   final query = args['query'], repo = args['repo'], budget = args['budget'];
   final asOf = args['as_of'];
   if ((asOf != null && (asOf is! String || !isFactDay(asOf))) ||
@@ -2380,14 +2418,19 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
     // a cited one is gone.
     final factIds = {for (final f in facts) f.id};
     final onlyFacts = ids.every(factIds.contains);
+    final passages = onlyFacts
+        ? null
+        : await readPassageShas(LocalVaultStorage(root), citedNotes(accepted));
     final verdicts = {
       for (final f in accepted)
-        f.id: verifyFact(
-          f,
-          maps: maps,
-          noteExists: onlyFacts ? null : ids.contains,
-        ),
+        f.id: verifyFact(f, maps: maps, passages: onlyFacts ? null : passages),
     };
+    final held = accepted.where((f) => verdicts[f.id]!.held).toList();
+    accepted.removeWhere(held.contains);
+    final copied = File('${root.path}/$factsCopyDatePath');
+    final copyDay = onlyFacts && await copied.exists()
+        ? (await copied.readAsString()).trim()
+        : null;
     // Best match first (most query words), then the newest decision; with
     // no query words, sources-checked order as before.
     final score = {for (final f in accepted) f.id: f.matchScore(text)};
@@ -2428,6 +2471,7 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
       );
       for (final f in accepted) {
         final v = verdicts[f.id]!;
+        session?.gave(f);
         add('- [${v.label}] ${f.statement} · ${f.id}');
         if (f.reason != null) add('  why: ${f.reason}');
         for (final entry in v.checks.entries) {
@@ -2447,10 +2491,24 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
           case 'unchecked':
             add(
               onlyFacts
-                  ? '  Its sources are in the vault, not here.'
+                  ? '  Its sources are in the vault, not here'
+                        '${copyDay == null ? '' : ' (copy of $copyDay)'}.'
                   : '  No repo map to check against.',
             );
         }
+      }
+    }
+    if (held.isNotEmpty) {
+      // Without its statement: the old text must not come back this way.
+      add(
+        '${heldBackLine(held.length)} Read the note as it is now; the user '
+        'decides in Incoming whether the decision still holds:',
+      );
+      for (final f in held) {
+        final v = verdicts[f.id]!;
+        add(
+          '- ${f.id}: ${[for (final id in v.heldBy) 'note:$id ${v.checks['note:$id'] == FactCheck.missing ? 'is not here' : 'changed'}'].join(', ')}',
+        );
       }
     }
     if (earlier > 0) add('$earlier earlier decisions (ask with as_of)');

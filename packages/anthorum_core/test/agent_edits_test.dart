@@ -113,6 +113,7 @@ About 120.
     },
     'incoming_list': {},
     'learn_report': {},
+    'corrections': {},
     'health_report': {'refresh': true},
     'backlinks': {'id': 'garden'},
     'list_tasks': {},
@@ -123,7 +124,7 @@ About 120.
     'recall': {'query': 'glass'},
     'remember': {
       'statement': 'The frame is white',
-      'cites': ['note:garden'],
+      'cites': ['note:garden "About 120"'],
       'source': 'talk',
     },
     'explore': {'what': 'garden'},

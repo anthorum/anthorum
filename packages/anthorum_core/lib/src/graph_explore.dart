@@ -7,12 +7,13 @@ import 'agent_facts.dart';
 import 'enrich.dart' show enrichFeedbackDir;
 import 'fact_store.dart';
 import 'graph_claims.dart';
-import 'graph_note_claims.dart';
 import 'maintenance.dart';
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
+import 'passages.dart';
 import 'repo_checkout.dart';
 import 'repo_map.dart';
+import 'standing_claims.dart';
 import 'storage.dart';
 import 'vault.dart' show AnthorumVaultPaths;
 
@@ -61,6 +62,13 @@ class ExploreData {
   final defs = <String, RepoDef>{};
   final defFiles = <String, String>{};
 
+  /// The passages of the notes the decisions cite, read again for each
+  /// answer: a correction counts before the index is rebuilt.
+  var passages = <String, Set<String>>{};
+
+  Future<void> readPassages(VaultStorage storage) async =>
+      passages = await readPassageShas(storage, citedNotes(facts));
+
   int count(String id) =>
       (outgoing[id]?.length ?? 0) + (incoming[id]?.length ?? 0);
 }
@@ -78,17 +86,22 @@ Future<ExploreData> loadExploreData(VaultStorage storage) async {
     mapDates[e.key] = e.value.at ?? (file == null ? null : _day(file.modified));
   }
   final indexFile = await storage.stat(AnthorumVaultPaths.index);
-  return ExploreData(
+  final data = ExploreData(
     index: index,
     indexDate: indexFile == null ? null : _day(indexFile.modified),
     claims: index == null
-        ? [for (final e in await readVaultClaims(storage)) e.claim]
+        ? await standingClaims(
+            storage,
+            (await readVaultClaims(storage)).map((e) => e.claim),
+          )
         : await allClaims(storage, index),
     maps: maps,
     mapDates: mapDates,
     facts: await readFactRecords(storage),
     decisions: await readFactDecisions(storage),
   );
+  await data.readPassages(storage);
+  return data;
 }
 
 /// Keeps [ExploreData] until the saved index, a claim file, a repo map, a
@@ -119,10 +132,22 @@ class ExploreCache {
       }
       parts.add('${entries.length}:$sum');
     }
+    // A corrected note takes the claims on its old words away at once.
+    final quoted = {
+      for (final e in await readVaultClaims(storage, dir: graphModelClaimsDir))
+        ?quotedNote(e.claim),
+    };
+    for (final notes in (await readNotesById(storage, quoted)).values) {
+      for (final note in notes) {
+        parts.add('${note.path}:${note.source.hashCode}');
+      }
+    }
     final stamp = parts.join('|');
     if (stamp != _stamp || _data == null) {
       _data = await loadExploreData(storage);
       _stamp = stamp;
+    } else {
+      await _data!.readPassages(storage);
     }
     return _data!;
   }
@@ -307,25 +332,25 @@ String exploreText(
     // Decisions take at most half the budget.
     var size = out.fold(0, (n, l) => n + l.length + 1);
     final lines = <String>[];
+    var held = 0;
     for (final f in accepted) {
-      final v = verifyFact(
-        f,
-        maps: data.maps,
-        noteExists: data.notes.containsKey,
-      );
+      final v = verifyFact(f, maps: data.maps, passages: data.passages);
+      if (v.held) {
+        held++;
+        continue;
+      }
       final line = '- [${v.label}] ${f.statement} · ${f.id}';
       if (size + line.length + 60 > room ~/ 2) break;
       size += line.length + 1;
       lines.add(line);
     }
-    out.add('Decisions (accepted):');
-    out.addAll(lines);
-    if (lines.length < accepted.length) {
-      out.add(
-        '... ${accepted.length - lines.length} more decisions '
-        '(anthorum recall)',
-      );
+    if (lines.isNotEmpty) {
+      out.add('Decisions (accepted):');
+      out.addAll(lines);
     }
+    if (held > 0) out.add(heldBackLine(held));
+    final more = accepted.length - lines.length - held;
+    if (more > 0) out.add('... $more more decisions (anthorum recall)');
   }
   if (waiting > 0) out.add('Not yet decided: $waiting');
 

@@ -7,7 +7,6 @@ import 'models.dart';
 import 'ontology.dart';
 import 'repo_map.dart';
 import 'scanner.dart';
-import 'storage.dart';
 
 String _id(NoteRef note) => note.id.isEmpty ? note.path : note.id;
 final _date = RegExp(r'^\d{4}-\d{2}-\d{2}');
@@ -20,7 +19,7 @@ String _at(NoteRef note) => _date.hasMatch(note.date ?? '')
         isUtc: true,
       ).toIso8601String().substring(0, 10);
 
-int _compare(Claim a, Claim b) {
+int compareClaims(Claim a, Claim b) {
   var c = a.s.compareTo(b.s);
   if (c == 0) c = a.r.compareTo(b.r);
   if (c == 0) c = a.o.compareTo(b.o);
@@ -342,28 +341,5 @@ List<Claim> noteClaims(
       );
     }
   }
-  return claims.values.toList()..sort(_compare);
-}
-
-/// Precedence when two claims share a key: human over parser over model (agent counts as model).
-Future<List<Claim>> allClaims(VaultStorage storage, VaultIndex index) async {
-  final notes = noteClaims(
-    index,
-    ontology: (await loadOntology(storage)).ontology,
-    feedback: await loadEnrichFeedback(storage),
-  );
-  final claims = <String, Claim>{};
-  int rank(Claim c) => c.by == 'human'
-      ? 0
-      : c.by.startsWith('parser:')
-      ? 1
-      : 2;
-  for (final claim in [
-    ...notes,
-    ...(await readVaultClaims(storage)).map((e) => e.claim),
-  ]) {
-    final old = claims[claim.key];
-    if (old == null || rank(claim) < rank(old)) claims[claim.key] = claim;
-  }
-  return claims.values.toList()..sort(_compare);
+  return claims.values.toList()..sort(compareClaims);
 }

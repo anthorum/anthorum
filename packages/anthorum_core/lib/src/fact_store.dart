@@ -5,7 +5,7 @@
 import 'dart:convert';
 
 import 'agent_facts.dart';
-import 'maintenance.dart';
+import 'passages.dart';
 import 'scanner.dart';
 import 'storage.dart';
 
@@ -42,18 +42,6 @@ Future<List<FactDecision>> readFactDecisions(VaultStorage storage) async =>
     ? parseFactDecisions(await storage.readText(factDecisionsPath))
     : [];
 
-/// Facts waiting for a human: never decided (`proposed`) or changed since
-/// the last decision (`edited`), with their status.
-List<({AgentFact fact, String status})> factsAwaitingDecision(
-  List<AgentFact> facts,
-  List<FactDecision> decisions,
-) => [
-  for (final fact in facts)
-    if (factStatus(fact, decisions) case final status
-        when status == 'proposed' || status == 'edited')
-      (fact: fact, status: status),
-];
-
 /// Appends a human decision row on [fact]'s current content: the same row
 /// `anthorum facts accept|retract|supersede` writes.
 Future<void> recordFactDecision(
@@ -77,21 +65,38 @@ Future<void> recordFactDecision(
   );
 }
 
-/// Whether a note with [id] exists: the saved index first, else a scan of
-/// the note folders (an index can be stale or missing).
-Future<bool> noteIdExists(VaultStorage storage, String id) async {
-  final index = await loadVaultIndex(storage);
-  if (index?.notes.any((n) => n.id == id) ?? false) return true;
-  for (final e in await storage.list(recursive: true)) {
-    if (e.isDirectory ||
-        !e.path.endsWith('.typ') ||
-        e.path.startsWith('_system/') ||
-        e.path.startsWith('_index/')) {
-      continue;
-    }
-    if (scanNote(e.path, await storage.readText(e.path)).id == id) return true;
+/// The fingerprint of the passage of its note that [cite] rests on. A note of
+/// one passage needs no words; else null, unless [mustName], when it throws a
+/// [FormatException] that says how to name it.
+Future<({String sha, String place})?> citedPassage(
+  VaultStorage storage,
+  FactCitation cite, {
+  bool mustName = false,
+}) async {
+  final notes = (await readNotesById(storage, {cite.note!}))[cite.note];
+  if (notes == null) throw FormatException('No note with id ${cite.note}.');
+  ({String sha, String place}) found(String source, String passage) {
+    final sha = passageSha(passage);
+    return (sha: sha, place: passagePlace(source, sha)!);
   }
-  return false;
+
+  if (cite.words case final words?) {
+    for (final note in notes) {
+      final passage = passageWith(note.source, words);
+      if (passage != null) return found(note.source, passage);
+    }
+    throw FormatException(
+      'The words "$words" are not in exactly one paragraph of note '
+      '${cite.note}. Copy them from get_note, and take more of them.',
+    );
+  }
+  final passages = {for (final n in notes) ...notePassages(n.source)};
+  if (passages.length == 1) return found(notes.first.source, passages.single);
+  if (!mustName) return null;
+  throw FormatException(
+    'Say which paragraph of the note this rests on: '
+    'note:${cite.note} "some exact words of it".',
+  );
 }
 
 /// Proposals that may wait at once; more are refused (flood guard).
@@ -148,9 +153,7 @@ Future<void> checkFactProposal(
   final maps = await loadRepoMaps(storage);
   for (final cite in parsed) {
     if (cite.isNote) {
-      if (!await noteIdExists(storage, cite.note!)) {
-        throw FormatException('No note with id ${cite.note}.');
-      }
+      await citedPassage(storage, cite, mustName: true);
     } else {
       final map = maps[cite.repo!.toLowerCase()];
       if (map == null) {
@@ -172,7 +175,7 @@ Future<void> checkFactProposal(
         _normal(c.replaceFirst(RegExp(r'@[0-9a-fA-F]{7,40}:'), ':')),
     ]..sort(),
   ]);
-  final mine = key(statement, cites);
+  final mine = key(statement, parsed.map((c) => '$c'));
   final same = facts.where((f) => key(f.statement, f.citeTexts) == mine);
   if (same.isNotEmpty) {
     throw FormatException(
@@ -182,11 +185,15 @@ Future<void> checkFactProposal(
   }
 }
 
+/// In an exported copy only: the day it was made (`YYYY-MM-DD`).
+const factsCopyDatePath = '_system/decisions/facts-copied.txt';
+
 /// Copies the decisions that are memory on [today] (`YYYY-MM-DD`) from the
 /// vault [from] to the folder [to], so sessions without the vault can recall
 /// them: the records byte for byte (a decision hashes their text) and their
 /// decision rows. Only facts that concern [repo] (lower-case `owner/name`),
-/// never one tagged `private`. What was exported before and is no longer
+/// never one tagged `private` or resting on a passage the person changed
+/// since. What was exported before and is no longer
 /// memory leaves [to]; proposals waiting there stay. Returns the ids now in
 /// the copy, and the ids held back as private.
 Future<({List<String> copied, List<String> private})> exportFacts(
@@ -202,8 +209,12 @@ Future<({List<String> copied, List<String> private})> exportFacts(
     decided.add(d.fact);
   }
   await to.createDirectory(factRecordsFolder);
-  for (final fact in await readFactRecords(from)) {
-    if (!fact.concerns(repo) || !factIsMemoryOn(fact, decisions, today)) {
+  final facts = await readFactRecords(from);
+  final passages = await readPassageShas(from, citedNotes(facts));
+  for (final fact in facts) {
+    if (!fact.concerns(repo) ||
+        !factIsMemoryOn(fact, decisions, today) ||
+        verifyFact(fact, maps: const {}, passages: passages).held) {
       continue;
     }
     final text = await from.readText(fact.path);
@@ -220,6 +231,7 @@ Future<({List<String> copied, List<String> private})> exportFacts(
     }
   }
   await to.createDirectory('_system/decisions');
+  await to.writeText(factsCopyDatePath, today);
   await to.writeText(
     factDecisionsPath,
     [

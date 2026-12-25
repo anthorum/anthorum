@@ -1,0 +1,35 @@
+{
+ "name": "Incoming held decisions · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/fact_decision_tile.dart",
+ "slot": 931,
+ "body": [
+  {
+   "t": "col",
+   "gap": 0,
+   "name": "Decisions",
+   "c": [
+    {
+     "t": "tile",
+     "name": "Decision",
+     "title": "The rent budget is 900",
+     "sub": "Your text changed · now: Rent is 950 a month.",
+     "trail": [
+      "check",
+      "close"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Decision",
+     "title": "The key is outside",
+     "sub": "The text it rests on is gone",
+     "trail": [
+      "close"
+     ]
+    }
+   ]
+  }
+ ]
+}

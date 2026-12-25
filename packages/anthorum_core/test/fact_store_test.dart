@@ -37,10 +37,7 @@ void main() {
       ).writeAsString(_record('fact-b', 'Short commands write words'));
       var facts = await readFactRecords(storage);
       expect(facts.map((f) => f.id), ['fact-a', 'fact-b']);
-      var waiting = factsAwaitingDecision(
-        facts,
-        await readFactDecisions(storage),
-      );
+      var waiting = await waitingFacts(storage);
       expect(waiting.map((w) => (w.fact.id, w.status)), [
         ('fact-a', 'proposed'),
         ('fact-b', 'proposed'),
@@ -67,16 +64,13 @@ void main() {
         'hash': facts.first.contentHash,
         'by': 'human',
       });
-      expect(
-        factsAwaitingDecision(facts, await readFactDecisions(storage)),
-        isEmpty,
-      );
+      expect(await waitingFacts(storage), isEmpty);
 
       await file.writeAsString(
         _record('fact-a', 'Search lives in the Library tab'),
       );
       facts = await readFactRecords(storage);
-      waiting = factsAwaitingDecision(facts, await readFactDecisions(storage));
+      waiting = await waitingFacts(storage);
       expect(waiting.map((w) => (w.fact.id, w.status)), [('fact-a', 'edited')]);
     },
   );
