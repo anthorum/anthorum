@@ -153,14 +153,22 @@ Future<WorkspaceController> _vault({bool empty = false}) async {
     );
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
+/// Runs real file work until [done], however slow the machine, then lets the
+/// animations end.
+Future<void> _until(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 2000 && !done(); i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 4)),
     );
-    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+  expect(done(), isTrue, reason: 'the page never got there');
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
   }
 }
+
+bool _sees(String text) => find.textContaining(text).evaluate().isNotEmpty;
 
 Future<void> _show(
   WidgetTester tester,
@@ -182,7 +190,7 @@ Future<void> _show(
       ),
     ),
   );
-  await _settle(tester);
+  await _until(tester, () => !_sees('Reading'));
 }
 
 Future<void> _save(WidgetTester tester, String name) async {
@@ -242,7 +250,7 @@ void main() {
       final workspace = (await tester.runAsync(_vault))!;
       await _show(tester, workspace, brightness: brightness);
       await tester.tap(_button('“Kit” is Katherine Sample', 'Forget'));
-      await _settle(tester);
+      await _until(tester, () => _sees('Forgotten'));
       await _save(tester, 'settings_learned_forgotten_${brightness.name}');
       expectFrame(tester, 'settings_learned_forgotten', brightness);
     });
@@ -259,13 +267,13 @@ void main() {
     await _show(tester, workspace);
     final before = workspace.indexRevision;
     await tester.tap(_button('“Kit” is Katherine Sample', 'Forget'));
-    await _settle(tester);
+    await _until(tester, () => _sees('Forgotten'));
     expect(find.text('“Kit” is Katherine Sample'), findsNothing);
     expect(await kit(), 0);
     // Suggestions already worked out are worked out again.
     expect(workspace.indexRevision, greaterThan(before));
     await tester.tap(find.text('Undo').last);
-    await _settle(tester);
+    await _until(tester, () => _sees('“Kit” is Katherine Sample'));
     expect(find.text('“Kit” is Katherine Sample'), findsOneWidget);
     expect(await kit(), 4);
   });
@@ -275,12 +283,12 @@ void main() {
     final storage = workspace.vault!.storage;
     await _show(tester, workspace);
     await tester.tap(_button('The garden plan is kept in metres', 'Forget'));
-    await _settle(tester);
+    await _until(tester, () => _sees('Forgotten'));
     final decisions = await tester.runAsync(() => readFactDecisions(storage));
     expect(decisions!.last.decision, 'retracted');
 
     await tester.tap(_button('Fix heading in Garden plan', 'Undo'));
-    await _settle(tester);
+    await _until(tester, () => _sees('Repair undone'));
     expect(find.text('Fix heading in Garden plan'), findsNothing);
     expect(
       await tester.runAsync(() => storage.readText('notes/plan.typ')),
@@ -297,7 +305,7 @@ void main() {
     );
     await _show(tester, workspace);
     await tester.tap(_button('Fix heading in Garden plan', 'Undo'));
-    await _settle(tester);
+    await _until(tester, () => _sees('The page changed since'));
     expect(find.text('Fix heading in Garden plan'), findsOneWidget);
     expect(find.textContaining('The page changed since'), findsOneWidget);
   });

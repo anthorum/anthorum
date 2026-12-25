@@ -240,6 +240,12 @@ class _LearnedPageState extends State<LearnedPage> {
     return line.characters.length > 24 ? '${line.characters.take(24)}…' : line;
   }
 
+  /// About the row just pressed, so it does not wait behind an older message.
+  void _say(String message) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    showSnack(context, message);
+  }
+
   Future<void> _takeBack(_Row row) async {
     final at = _rows!.indexOf(row);
     setState(() => _rows!.remove(row));
@@ -252,18 +258,18 @@ class _LearnedPageState extends State<LearnedPage> {
       final problem = await row.takeBack();
       if (problem != null) {
         putBack();
-        if (mounted) showSnack(context, problem);
+        if (mounted) _say(problem);
         return;
       }
     } on Object catch (error) {
       putBack();
-      if (mounted) showSnack(context, 'Could not save: $error');
+      if (mounted) _say('Could not save: $error');
       return;
     }
     if (!mounted) return;
     final restore = row.restore;
     if (restore == null) {
-      showSnack(context, 'Repair undone');
+      _say('Repair undone');
       return;
     }
     showUndoSnack(
@@ -276,7 +282,7 @@ class _LearnedPageState extends State<LearnedPage> {
           await restore();
           putBack();
         } on Object catch (error) {
-          if (mounted) showSnack(context, 'Could not save: $error');
+          if (mounted) _say('Could not save: $error');
         }
       },
     );
