@@ -85,7 +85,7 @@ extension _EnrichFlow on _HomeScreenState {
             Object error,
             StackTrace stack,
           ) {
-            _enrichTrace('$oldPath auto-write error $error');
+            _enrichTrace('auto-write error ${error.runtimeType}');
           }),
         );
       }
@@ -219,7 +219,7 @@ extension _EnrichFlow on _HomeScreenState {
         currentIndexRevision,
       );
       _enrichTrace(
-        '$path decisions=${view.decisions.length} '
+        'decisions=${view.decisions.length} '
         'tags=${view.tags.length} markers=${view.markers.length} '
         'memoryMs=$memoryMs '
         'ms=${clock.elapsedMilliseconds}',
@@ -234,7 +234,7 @@ extension _EnrichFlow on _HomeScreenState {
       _rebuild(() => _enrichDecisions = (path, view));
     } catch (error) {
       // Enrichment is advisory: never break opening a note.
-      _enrichTrace('$path error $error');
+      _enrichTrace('page error ${error.runtimeType}');
     }
   }
 
@@ -262,7 +262,7 @@ extension _EnrichFlow on _HomeScreenState {
       _rebuild(() => _healthFindings = findings);
     } catch (error) {
       // Advisory, like enrichment: a broken report never blocks a note.
-      _enrichTrace('health report error $error');
+      _enrichTrace('health report error ${error.runtimeType}');
     }
   }
 
@@ -291,7 +291,8 @@ extension _EnrichFlow on _HomeScreenState {
   // ponytail: time-based staleness; key on entity/link changes if new pages
   // must resolve within the 10 minutes.
   /// App-storage vaults are unreadable off a release build; logcat is the
-  /// only way to see what enrichment decided on a phone.
+  /// only way to see what enrichment decided on a phone. Counts, times and
+  /// error types only: a path or an error's text can name a page or a person.
   void _enrichTrace(String message) {
     // ignore: avoid_print
     print('ANTHORUM_ENRICH $message');
@@ -373,7 +374,7 @@ extension _EnrichFlow on _HomeScreenState {
       return result;
     }
     if (enrichContentSha(source) != mentions.contentSha) {
-      _enrichTrace('$path edited-since-extraction');
+      _enrichTrace('edited-since-extraction');
       return none;
     }
     final resolution = await compute(enrichDayWork, (
@@ -459,7 +460,7 @@ extension _EnrichFlow on _HomeScreenState {
           ));
         }
       } catch (error) {
-        _enrichTrace('$path error $error');
+        _enrichTrace('page error ${error.runtimeType}');
       }
     }
     if (pending.isEmpty) return results;
@@ -471,7 +472,7 @@ extension _EnrichFlow on _HomeScreenState {
         currentIndex,
       ));
     } catch (error) {
-      _enrichTrace('incoming page resolution error $error');
+      _enrichTrace('incoming page resolution error ${error.runtimeType}');
       for (final work in pending) {
         try {
           results[work.path] = await _applyEnrichment(
@@ -481,7 +482,7 @@ extension _EnrichFlow on _HomeScreenState {
             currentIndexRevision,
           );
         } catch (error) {
-          _enrichTrace('${work.path} error $error');
+          _enrichTrace('page error ${error.runtimeType}');
         }
       }
       return results;

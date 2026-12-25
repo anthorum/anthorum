@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
 ### Changed
@@ -1611,7 +1612,7 @@ Loans need an equipment catalogue in the vault: notes of kind `equipment`. The a
   the people, places, projects and topics you mention; TyLog decides which of
   your pages each one means and adds the sure ones as links (and tags you
   already use) in a `Mentions` block at the end of the day. A strip under the
-  day note confirms ambiguous names ("Катя → katiazhavoronkova?"), unlinks,
+  day note confirms ambiguous names ("Катя → katiazhuravlinova?"), unlinks,
   removes tags, and creates pages for new people. Your text changes only when
   you tap. Every decision is remembered: a confirmed first name links by
   itself next time, and who appears with which project or place tells two

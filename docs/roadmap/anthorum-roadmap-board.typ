@@ -384,7 +384,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Fernando's written OK on the proposal (gap from literature)", open-items: "5"),
+  properties: (exit: "The supervisor's written OK on the proposal (gap from literature)", open-items: "5"),
 )
 
 #tylog.task(
@@ -790,7 +790,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "LIT.1",
-  text: "Read the sources in literature sections 7 and 8; ask Fernando which source he means",
+  text: "Read the sources in literature sections 7 and 8; ask the supervisor which source is meant",
   status: "todo",
   tags: ("g3",),
 )

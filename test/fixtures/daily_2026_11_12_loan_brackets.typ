@@ -13,9 +13,9 @@
 - Student 20231234 booked an appointment with me in the lab, he asked to use #tylog.ref-note("TL-0102")[ESP32 DevKit] and Soldering station A. he has problems with ESP32 library
 #tylog.task(
   id: "loan-301adcb5",
-  text: "for José Graça class student asked to use the yellow Quest 3",
+  text: "for José Traça class student asked to use the yellow Quest 3",
   assignees: ("lab-person-7",),
-  properties: ("loan": true, "equipment": ("TL-0201",), "borrower": "José Graça", "clocked": (("2026-11-12T21:51:31.921818", "2026-11-12T23:19:16.685286Z"),),),
+  properties: ("loan": true, "equipment": ("TL-0201",), "borrower": "José Traça", "clocked": (("2026-11-12T21:51:31.921818", "2026-11-12T23:19:16.685286Z"),),),
   status: "done",
 )
 #tylog.task(

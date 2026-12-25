@@ -128,7 +128,7 @@ void main() {
   });
 
   group('learned person nicknames', () {
-    final person = entity('zak', 'Андрей Олегович Закатаны');
+    final person = entity('zak', 'Игорь Олегович Закревин');
     final purchase = entity(
       'purchase',
       'Закупка на 2019 для Ивана',
@@ -345,39 +345,39 @@ void main() {
   test('note pages, case forms and Cyrillic spelling find existing people', () {
     final nastya = entity(
       'nastya',
-      'Васильченко Анастасия',
+      'Веселовская Анастасия',
       kind: 'note',
       aliases: ['Настя'],
     );
-    final pamela = entity('pamela', 'PamelaTeubig', kind: 'note');
-    final rita = entity('rita', 'RitaMalaquias', kind: 'note');
-    final sabino = entity('sabino', 'André Sabino', kind: 'note');
+    final pamela = entity('pamela', 'PamelaTorvik', kind: 'note');
+    final rita = entity('rita', 'RitaMalafonso', kind: 'note');
+    final salino = entity('salino', 'André Salino', kind: 'note');
     final iadeOrg = entity('iade-org', 'IADE', kind: 'organization');
     final iadeNote = entity('iade-note', 'IADE', kind: 'note');
     final memory = EnrichMemory.build(
-      indexOf([nastya, pamela, rita, sabino, iadeOrg, iadeNote]),
+      indexOf([nastya, pamela, rita, salino, iadeOrg, iadeNote]),
     );
     EnrichDecision resolve(String surface) => resolveMentions(
       mentionsOf([EnrichMention(surface: surface, type: 'person', line: 1)]),
       day('2026-11-03'),
       memory,
     ).single;
-    expect(resolve('Pamela Teubig').status, EnrichStatus.linked);
+    expect(resolve('Pamela Torvik').status, EnrichStatus.linked);
     for (final form in ['Настей', 'Насте']) {
       expect(resolve(form).status, EnrichStatus.review, reason: form);
       expect(resolve(form).target?.id, 'nastya', reason: form);
     }
     expect(resolve('Рита').target?.id, 'rita');
-    expect(resolve('Сабино').target?.id, 'sabino');
+    expect(resolve('Салино').target?.id, 'salino');
     expect(resolve('Маша').status, EnrichStatus.propose);
     // A stray note with the same title does not unsettle the real entity.
     expect(resolve('IADE').status, EnrichStatus.linked);
     expect(resolve('IADE').target?.id, 'iade-org');
     // A partial name sees typed and note pages alike.
-    final angelaNote = entity('angela-s', 'Angela Silvestre', kind: 'note');
+    final angelaNote = entity('angela-s', 'Angela Castelmar', kind: 'note');
     final angelaPerson = entity(
       'angela-x',
-      'Анжела Хавьер',
+      'Анжела Торрес',
       aliases: ['Angela X'],
     );
     final both = EnrichMemory.build(indexOf([angelaNote, angelaPerson]));
@@ -595,7 +595,7 @@ void main() {
   test(
     'hints and aliases find a nickname; the model id is only a fallback',
     () {
-      final katia = entity('kz', 'katiazhavoronkova', aliases: ['жаворонкова']);
+      final katia = entity('kz', 'katiazhuravlinova', aliases: ['журавлинова']);
       final barbara = entity('barbara', 'Barbara');
       final memory = EnrichMemory.build(indexOf([katia, barbara]));
       final decisions = resolveMentions(
@@ -638,7 +638,7 @@ void main() {
     );
     final angela = entity(
       'angela',
-      'Angela Silvestre',
+      'Angela Castelmar',
       kind: 'note',
       aliases: ['Анжела'],
     );
@@ -657,14 +657,14 @@ void main() {
 
   test('a hint that names a known alias finds her but does not prove it', () {
     // Real vault: the model hinted "Катя" with the alias of a known person.
-    final katia = entity('kz', 'katiazhavoronkova', aliases: ['жаворонкова']);
+    final katia = entity('kz', 'katiazhuravlinova', aliases: ['журавлинова']);
     final [decision] = resolveMentions(
       mentionsOf(const [
         EnrichMention(
           surface: 'Катя',
           type: 'person',
           line: 1,
-          hints: ['Жаворонкова'],
+          hints: ['Журавлинова'],
         ),
       ]),
       day('2026-10-22'),
@@ -984,7 +984,7 @@ void main() {
       const task =
           '= d\n\n#tylog.task(\n  id: "1",\n  text: "Angela. remind morning",\n  status: "done",\n)\n'
           '- "Angela" said\n';
-      final angela = entity('angela', 'Angela Silvestre');
+      final angela = entity('angela', 'Angela Castelmar');
       for (final line in [5, 8]) {
         final mention = EnrichMention(
           surface: 'Angela',
@@ -1008,8 +1008,8 @@ void main() {
     });
 
     test('inline link leaves an existing link line alone (2026-11-10)', () {
-      const source = '= d\n\n- #tylog.ref-note("fm")[Fernando Marson]\n';
-      for (final (surface, id) in [('tylog', 't'), ('Fernando Marson', 'fm')]) {
+      const source = '= d\n\n- #tylog.ref-note("fm")[Fabricio Mardel]\n';
+      for (final (surface, id) in [('tylog', 't'), ('Fabricio Mardel', 'fm')]) {
         expect(
           linkMentionInline(
             source,

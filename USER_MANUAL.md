@@ -364,7 +364,7 @@ Settings > AI > Links lets a model read your day notes and find the people, plac
 Your own text is never changed without you. What Anthorum is sure about goes into a block at the end of the day, `// tylog:auto-entities` with `== Mentions`, as links and as tags you already use. Under the day note a Mentions strip shows:
 
 - a link chip for each linked page; remove it to unlink, and that name is never linked to that page again;
-- "Катя → katiazhavoronkova?" when a name could be someone you know: tap to link it (the name in your text becomes a link and is added to the page's aliases), or remove it to see the next match;
+- "Катя → katiazhuravlinova?" when a name could be someone you know: tap to link it (the name in your text becomes a link and is added to the page's aliases), or remove it to see the next match;
 - "+ Рома" for someone new: tap to create the page;
 - tag chips; removing one stops that tag from being added.
 

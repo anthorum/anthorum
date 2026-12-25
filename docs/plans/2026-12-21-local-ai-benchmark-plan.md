@@ -6,7 +6,7 @@ Roadmap: goal G10, after the graph format work (GF) and sync (G1). Activity plan
 ## Why
 
 1. **Thesis evaluation (G9).** The app claims that plain files + metadata + a graph make small local models more useful. That needs a measurement on the same tasks and the same hardware: model alone vs model inside Anthorum vs model inside other apps.
-2. **Articles.** Rui Ramos co-supervises only with real output in good venues. A reproducible benchmark with open data and scripts is publishable on its own and feeds 2-3 of the planned articles.
+2. **Articles.** A co-supervisor joins only with real output in good venues. A reproducible benchmark with open data and scripts is publishable on its own and feeds 2-3 of the planned articles.
 3. **User settings.** The result is a "recommended for this device" table: which model, which runtime, for which job, per hardware tier. It ships as AI setup packs (`docs/extension-packs.md`, no keys).
 
 ## Questions the benchmark answers

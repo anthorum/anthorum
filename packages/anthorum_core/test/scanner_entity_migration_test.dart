@@ -41,8 +41,8 @@ Body text.
     test('folds a bare-identifier type key, not just a quoted one', () {
       const source = '''
 #show: tylog.note.with(
-  id: "20260715-001417-fernandomarson",
-  title: "FernandoMarson",
+  id: "20260715-001417-fabriciomardel",
+  title: "FabricioMardel",
   kind: "note",
   date: none,
   tags: (),

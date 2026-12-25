@@ -139,7 +139,7 @@
     "id": "d-5de97ada",
     "commit": "5de97ada1456322d18dff0ff4ca63c9d5f36146b",
     "recorded_at": "2026-11-04T13:27:49+00:00",
-    "statement": "Enrich: note pages compete unless a typed entity matches exactly ('Angela' finds the boss)",
+    "statement": "Enrich: note pages compete unless a typed entity matches exactly (a first name finds a person's note page)",
     "reason": "",
     "cites": [
       {

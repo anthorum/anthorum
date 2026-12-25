@@ -1,4 +1,5 @@
 // ignore_for_file: depend_on_referenced_packages
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -71,7 +72,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   await storage.writeText(
     'notes/kz.typ',
     '#import "/_system/tylog.typ" as tylog\n\n'
-        '#show: tylog.note.with(id: "kz", title: "katiazhavoronkova", kind: "person")\n',
+        '#show: tylog.note.with(id: "kz", title: "katiazhuravlinova", kind: "person")\n',
   );
   await storage.writeText(
     'notes/fixit.typ',
@@ -134,7 +135,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
       'notes/kz.typ': _note(
         'kz',
         'notes/kz.typ',
-        'katiazhavoronkova',
+        'katiazhuravlinova',
         'person',
       ),
       'notes/iade.typ': _note('iade', 'notes/iade.typ', 'IADE', 'organization'),
@@ -727,6 +728,19 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the log names no page', (tester) async {
+    final lines = <String>[];
+    await runZoned(
+      () => _mount(tester),
+      zoneSpecification: ZoneSpecification(
+        print: (_, _, _, line) => lines.add(line),
+      ),
+    );
+    final enrich = lines.where((line) => line.startsWith('ANTHORUM_ENRICH'));
+    expect(enrich, isNotEmpty);
+    expect(enrich.where((line) => line.contains('.typ')), isEmpty);
+  });
+
   testWidgets('opening enrichment does not change the open note', (
     tester,
   ) async {
@@ -1005,7 +1019,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('enrich-tag-design')), findsOneWidget);
     await _openChooser(tester, 'Катя');
-    await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
+    await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
     await _pump(
       tester,
       () =>
@@ -1095,7 +1109,7 @@ void main() {
     expect(await storage.exists('$enrichFeedbackDir/dev1.jsonl'), isFalse);
     // A tap recomputes the view without re-logging the remaining offers.
     await _openChooser(tester, 'Катя');
-    await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
+    await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
     await _pump(
       tester,
       () =>
@@ -1170,7 +1184,7 @@ void main() {
     expect(home.workspace.source, _day);
     expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsOneWidget);
     await _openChooser(tester, 'Катя');
-    await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
+    await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
     await _pump(
       tester,
       () => (home.workspace.source as String).contains(
@@ -1192,7 +1206,7 @@ void main() {
     expect(home.workspace.source, _day);
     expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsOneWidget);
     await _openChooser(tester, 'Катя');
-    await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
+    await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
     await _pump(
       tester,
       () => (home.workspace.source as String).contains(
@@ -1295,7 +1309,7 @@ void main() {
   ) async {
     final (home, storage) = await _mount(tester);
     await _openChooser(tester, 'Катя');
-    final candidate = find.widgetWithText(ListTile, 'katiazhavoronkova');
+    final candidate = find.widgetWithText(ListTile, 'katiazhuravlinova');
     await tester.tap(candidate);
     await tester.tap(candidate, warnIfMissed: false);
     await _pump(
@@ -1436,7 +1450,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('enrich-menu-other')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
+      await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
       await _pump(
         tester,
         () =>
