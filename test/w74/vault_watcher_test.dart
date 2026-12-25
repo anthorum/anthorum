@@ -125,6 +125,30 @@ void main() {
     });
   }
 
+  test('a folder that can not be read costs only itself', () async {
+    final temp = await Directory.systemTemp.createTemp('anthorum-watch-');
+    addTearDown(() => deleteTempDir(temp));
+    for (final name in ['a', 'locked/below', 'z']) {
+      await Directory('${temp.path}/$name').create(recursive: true);
+    }
+    final locked = '${temp.path}/locked';
+    await Process.run('chmod', ['0', locked]);
+    addTearDown(() => Process.run('chmod', ['755', locked]));
+    final batches = <Set<String>>[];
+    final watcher = VaultWatcher.start(
+      temp,
+      batches.add,
+      debounce: const Duration(milliseconds: 50),
+      recursive: false,
+    );
+    expect(watcher, isNotNull);
+    addTearDown(watcher!.close);
+    await watcher.ready;
+    await File('${temp.path}/z/new.typ').writeAsString(_note('new'));
+    await _until(() => batches.any((batch) => batch.contains('z/new.typ')));
+    expect(batches.expand((batch) => batch), contains('z/new.typ'));
+  }, skip: Platform.isWindows);
+
   test('relative ignores dot folders and _system', () async {
     final root = await Directory.systemTemp.createTemp('tylog-watch-rel-');
     addTearDown(() => deleteTempDir(root));

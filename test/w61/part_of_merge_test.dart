@@ -165,7 +165,7 @@ void main() {
             workspace.previewDuplicateMerge('notes/keep.typ', 'notes/gone.typ')
                 .then(workspace.mergeDuplicate),
             throwsA(isA<StateError>().having((e) => e.message, 'message',
-                contains('unsupported reference'))),
+                contains("can't be changed automatically"))),
           );
           expect(await _files(root), before);
         });
