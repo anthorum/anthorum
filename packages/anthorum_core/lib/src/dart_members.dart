@@ -170,6 +170,23 @@ bool _startsMember(String line) => _memberStart.hasMatch(line);
   return last == null || last == 'Function' ? null : ('field', last);
 }
 
+/// The names of the members of [file]'s extensions: code of the same library,
+/// or on an object of the type, uses them without naming the extension.
+Set<String> extensionMembers(RepoFile file) {
+  final extensions = {
+    for (final d in file.defs)
+      if (d.kind == 'extension') d.name,
+  };
+  return {
+    for (final m in file.members)
+      if (m.name.split('.') case [
+        final type,
+        final name,
+      ] when extensions.contains(type))
+        name,
+  };
+}
+
 /// Members that nearly every object of Dart or Flutter has: `x.add(` says
 /// nothing about an `add` of this repository.
 const commonMembers = {
@@ -233,7 +250,8 @@ final _reserved = {
 /// member of an object. One per (declaration, name) at its first line. A
 /// member is named `.member`, or `Type.member` where the type is written.
 ///
-/// A call through an import prefix (`p.f(`) goes to [calls].
+/// A call through an import prefix (`p.f(`) goes to [calls]. [bare] are the
+/// extension members of the library: written without an object, still uses.
 ///
 /// [code] as in [dartMembers]; [values] are top-level functions, constants and
 /// variables, [types] top-level types, [members] the names of all members and
@@ -246,6 +264,7 @@ List<RepoCall> dartReads(
   required Set<String> types,
   required Set<String> members,
   required Set<String> prefixes,
+  Set<String> bare = const {},
   List<RepoCall>? calls,
 }) {
   final lines = code.split('\n');
@@ -315,6 +334,12 @@ List<RepoCall> dartReads(
         if (memberLines[number] == name) continue; // its declaration
         if (ownMembers[from.name]?.contains(name) ?? false) {
           use('${from.name}.$name', number);
+          continue;
+        }
+        if (bare.contains(name) && !commonMembers.contains(name)) {
+          if (!(local ??= _localNames(text)).contains(name)) {
+            use('.$name', number);
+          }
           continue;
         }
         if (name == from.name || !values.contains(name)) continue;

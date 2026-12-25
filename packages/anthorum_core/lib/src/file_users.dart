@@ -3,18 +3,23 @@
 // too early. Works on names, not types.
 
 import 'call_sites.dart';
+import 'dead_code.dart' show isTestPath;
+import 'dart_members.dart';
 import 'repo_map.dart';
 
 final _word = RegExp(r'[A-Za-z_$][\w$]*');
 
-// A member of an extension: used without naming the extension.
-final _member = RegExp(
-  r'^  (?=\w)(?:static )?(?:[\w<>?,. ]+ )?(?:get (\w+)|(?:operator\b.*|(\w+)(?:<[^>\n]*>)?\())',
-);
+/// Where a user of a file counts: `tests`, `tools` or `app`.
+String userKind(String path) => isTestPath(path)
+    ? 'tests'
+    : RegExp(r'^(packages/[^/]+/)?(tool|scripts)/').hasMatch(path)
+    ? 'tools'
+    : 'app';
 
-/// Answers [of] for the files of one map; [text] gives a file's source.
+/// Answers [of] for the files of one map; [text] gives a file's source. Without
+/// it, the names the map keeps of each file decide.
 class FileUsers {
-  FileUsers(RepoMap map, this.text)
+  FileUsers(RepoMap map, [this.text])
     : _files = {for (final f in map.files) f.path: f} {
     for (final f in map.files) {
       for (final target in f.imports) {
@@ -25,7 +30,7 @@ class FileUsers {
       }
     }
   }
-  final String? Function(String path) text;
+  final String? Function(String path)? text;
   final Map<String, RepoFile> _files;
   final _importers = <String, List<String>>{};
   final _library = <String, String>{};
@@ -84,25 +89,20 @@ class FileUsers {
   Set<String> _names(RepoFile file) => {
     for (final d in file.defs)
       if (d.kind != 'heading') d.name.split(RegExp(r'\.|::')).last,
-    if (file.lang == 'dart') ..._extensionMembers(file),
+    // A member of an extension is used without naming the extension.
+    ...extensionMembers(file),
   };
 
-  Iterable<String> _extensionMembers(RepoFile file) sync* {
-    final starts = file.defs.where((d) => d.kind == 'extension').toList();
-    if (starts.isEmpty) return;
-    final lines = (text(file.path) ?? '').split('\n');
-    for (final d in starts) {
-      for (var i = d.line; i < lines.length && lines[i] != '}'; i++) {
-        final m = _member.firstMatch(lines[i]);
-        final name = m?[1] ?? m?[2];
-        if (name != null) yield name;
-      }
-    }
-  }
-
   Set<String> _wordsOf(String path) => _words[path] ??= () {
-    final lang = _files[path]?.lang ?? '';
-    final source = text(path) ?? '';
+    final file = _files[path];
+    if (text == null) {
+      return {
+        for (final c in [...?file?.calls, ...?file?.uses, ...?file?.reads])
+          ...c.name.split('.'),
+      };
+    }
+    final lang = file?.lang ?? '';
+    final source = text!(path) ?? '';
     final strings = StringBuffer();
     final code = switch (lang) {
       'dart' => dartCodeAndStrings(source, strings),

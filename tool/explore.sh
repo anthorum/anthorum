@@ -219,4 +219,6 @@ if [ "$1" = --tests ]; then
 fi
 
 cd "$root"
+# The map keeps the old id, so the checkout is named; its first line then says fresh or STALE.
+[ "$1" = --tests ] || set -- "$@" --checkout "$repo=$root"
 "${cli[@]}" explore "$vault" "$@"

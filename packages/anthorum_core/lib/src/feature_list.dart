@@ -164,7 +164,7 @@ class FeatureList {
     final own = lines.keys.where((p) => of(p) == feature.id).toList()..sort();
     final settings = <String>{}, folders = <String>{}, tests = <String>{};
     for (final path in own) {
-      final text = users.text(path) ?? '';
+      final text = users.text!(path) ?? '';
       settings.addAll(_setting.allMatches(text).map((m) => m[1]!));
       folders.addAll(_vaultPath.allMatches(text).map((m) => m[1]!));
       tests.addAll(users.of(path).where(isTestPath));

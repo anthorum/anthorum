@@ -3194,7 +3194,7 @@ Future<int> _explore(List<String> args) async {
     return _exploreTests(args[0], args.sublist(2));
   }
   const usage =
-      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout <dir>]';
+      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout [<owner/name>=]<dir>]';
   if (args.length < 2 || args[0].startsWith('-') || args[1].startsWith('-')) {
     throw _UsageException(usage);
   }

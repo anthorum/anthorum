@@ -34,7 +34,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// unused code with scripts nobody calls, without data tables and fixtures.
 /// 8: members of Dart types, and uses that are not plain calls (reads).
 /// Kotlin, Java and Swift type uses, platform channel calls, [RepoFile.runs],
-/// Python modules by name and Rust paths ([RepoCall.to]).
+/// Python modules by name and Rust paths ([RepoCall.to]); no declarations from
+/// strings, top-level getters, return types with a prefix.
 const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
@@ -756,6 +757,9 @@ RepoMap buildRepoMap(
   final areaOf = _areas(paths, langOf);
   final files = <RepoFile>[];
   final externalFiles = <String, int>{};
+  // Dart and Python without comments and strings: what stands in a string is no
+  // declaration, no call and no use.
+  final masked = <String, String>{};
   for (final path in paths) {
     final text = texts[path];
     final lang = langOf[path]!;
@@ -767,9 +771,14 @@ RepoMap buildRepoMap(
     var external = const <String>[];
     var exports = const <String>[], parts = const <String>[];
     if (text != null && text.length <= _maxParseBytes) {
+      if (lang == 'dart') {
+        masked[path] = dartCodeAndStrings(text, StringBuffer());
+      } else if (lang == 'python') {
+        masked[path] = maskCode(lang, text, StringBuffer());
+      }
       defs = _defs(
         lang,
-        text,
+        masked[path] ?? text,
         header: RegExp(r'\.(h|hh|hpp|hxx)$').hasMatch(path),
       );
       final found = _imports(lang, path, text, ctx);
@@ -811,19 +820,16 @@ RepoMap buildRepoMap(
       for (final d in f.defs)
         if ({'class', 'enum', 'extension', 'type'}.contains(d.kind)) d.name,
   };
-  final masked = <String, String>{};
   for (final f in dartFiles) {
-    final text = texts[f.path];
-    if (text != null && text.length <= _maxParseBytes) {
-      final code = masked[f.path] = dartCodeAndStrings(text, StringBuffer());
+    if (masked[f.path] case final code?) {
       f.calls = dartCallSites(
-        text,
+        code,
         f.defs,
         names: names,
         types: types,
         code: code,
       );
-      f.uses = dartTypeUses(text, f.defs, types: types, code: code);
+      f.uses = dartTypeUses(code, f.defs, types: types, code: code);
       f.members = [for (final m in dartMembers(code, f.defs)) m.def];
     }
   }
@@ -834,7 +840,13 @@ RepoMap buildRepoMap(
   final values = {
     for (final f in dartFiles)
       for (final d in f.defs)
-        if (const {'function', 'constant', 'variable'}.contains(d.kind)) d.name,
+        if (const {
+          'function',
+          'constant',
+          'variable',
+          'getter',
+        }.contains(d.kind))
+          d.name,
   };
   // A part file has the imports of its library.
   final libraryOf = {
@@ -842,6 +854,10 @@ RepoMap buildRepoMap(
       for (final part in f.parts) part: f.path,
   };
   final prefixes = <String, Set<String>>{};
+  final bare = <String, Set<String>>{};
+  for (final f in dartFiles) {
+    (bare[libraryOf[f.path] ?? f.path] ??= {}).addAll(extensionMembers(f));
+  }
   for (final f in dartFiles) {
     final code = masked[f.path];
     if (code == null) continue;
@@ -855,6 +871,7 @@ RepoMap buildRepoMap(
       types: types,
       members: members,
       prefixes: prefixes[library] ??= dartPrefixes(texts[library] ?? ''),
+      bare: bare[library]!,
       calls: calls,
     );
     final known = {for (final c in f.calls) (c.from, c.name)};
@@ -1082,7 +1099,7 @@ final _defRules = <String, List<(RegExp, String)>>{
     ),
     (
       RegExp(
-        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
+        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,.\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
       ),
       'function',
     ),
@@ -1112,10 +1129,17 @@ final _defRules = <String, List<(RegExp, String)>>{
       ),
       'variable',
     ),
+    // `bool get isWide => ...`; a setter goes with its getter.
+    (
+      RegExp(
+        r'^(?:[A-Za-z_(][^=;]*?\s+)?get\s+([a-zA-Z_$][\w$]*)\s*(?:=>|\{|$)',
+      ),
+      'getter',
+    ),
     // One-line arrow functions: `int f(int x) => x;`.
     (
       RegExp(
-        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\((?:[^()]|\([^()]*\))*\)\s*(?:async\s*)?=>',
+        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,.\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\((?:[^()]|\([^()]*\))*\)\s*(?:async\s*)?=>',
       ),
       'function',
     ),

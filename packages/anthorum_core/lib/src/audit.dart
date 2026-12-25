@@ -259,15 +259,13 @@ String auditFacts(
     count(f.path, f.status, f.sure, 'whole file ');
   }
 
-  bool tool(String path) =>
-      RegExp(r'^(packages/[^/]+/)?(tool|scripts)/').hasMatch(path);
   String facts(AuditRow row) {
     final file = walk.files[row.path];
     final source = text(row.path) ?? '';
     final known = file != null && isCodeLang(file.lang);
     final by = known ? users.of(row.path) : const <String>[];
     final tests = by.where(isTestPath).toList();
-    final tools = by.where((p) => !isTestPath(p) && tool(p)).length;
+    final tools = by.where((p) => userKind(p) == 'tools').length;
     final app = by.length - tests.length - tools;
     final entry =
         known &&
