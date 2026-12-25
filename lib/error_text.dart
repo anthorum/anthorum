@@ -1,0 +1,62 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
+
+/// What a person reads when something failed: "Could not save the note. The
+/// disk is full. Free some space, then try again."
+///
+/// [doing] is what the app tried, as a verb: 'save the note'. The raw error is
+/// never part of it; it belongs in the app log and behind a Details button,
+/// which `showError` and `guarded` (widgets/guarded.dart) take care of.
+String errorText(Object error, {required String doing}) {
+  final cause = errorCause(error);
+  return cause == null ? 'Could not $doing.' : 'Could not $doing. $cause';
+}
+
+/// Why it failed and what to try, in plain words; null when the error says
+/// nothing a person can use.
+String? errorCause(Object error) {
+  if (isDiskFull(error)) {
+    return 'The disk is full. Free some space, then try again.';
+  }
+  return switch (error) {
+    // Its text is written for the person.
+    UnreadableSettings() => '$error',
+    PathNotFoundException() => 'The file or folder is no longer there.',
+    FileSystemException() when _notAllowed(error) =>
+      'Anthorum is not allowed to use that file or folder.',
+    FileSystemException() when _inUse(error) =>
+      'Another program has the file open. Close it there, then try again.',
+    FileSystemException() => 'A file could not be read or saved. Try again.',
+    TlsException() => "The server's security certificate could not be checked.",
+    SocketException() =>
+      'There is no connection. Check the network, then try again.',
+    TimeoutException() => 'It took too long. Try again.',
+    HttpException() =>
+      'The server did not answer as expected. Try again later.',
+    _ => null,
+  };
+}
+
+/// True when a write failed because no space is left.
+bool isDiskFull(Object error) {
+  // 28 on Linux, Android and Apple; 39 and 112 on Windows. Android's folder
+  // access gives the words only.
+  final code = error is FileSystemException ? error.osError?.errorCode : null;
+  final text = '$error';
+  return code == 28 ||
+      Platform.isWindows && (code == 39 || code == 112) ||
+      text.contains('ENOSPC') ||
+      text.contains('No space left');
+}
+
+bool _notAllowed(FileSystemException error) =>
+    error is PathAccessException ||
+    // Not permitted, denied, read-only disk; on Windows 5 is denied.
+    (Platform.isWindows ? const {5, 19} : const {1, 13, 30}).contains(
+      error.osError?.errorCode,
+    );
+
+bool _inUse(FileSystemException error) =>
+    Platform.isWindows && const {32, 33}.contains(error.osError?.errorCode);
