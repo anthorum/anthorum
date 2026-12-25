@@ -2110,6 +2110,7 @@ def test_vm_stat_free_memory_counts_reclaimable_pages(monkeypatch):
     output = ("Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
               "Pages free:                 100.\nPages active: 999.\n"
               "Pages inactive:             200.\nPages speculative: 50.\n")
+    monkeypatch.setattr(worker.sys, "platform", "darwin")
     monkeypatch.setattr(worker.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=output))
     assert real_free_memory_bytes() == 350 * 16384
 
@@ -3315,3 +3316,63 @@ def test_review_stops_at_its_time_limit(tmp_path, monkeypatch, capsys):
     assert lines[5]["text"] == "новый line 5" and lines[6]["text"] == "старый line 6"
     assert scores["5"] == 5 and scores["6"] == 1
     assert "stopped after 600 s, 6 of 20 weak lines" in capsys.readouterr().out
+
+
+def test_an_edit_made_while_the_model_ran_is_kept(sweep_vault, shot_llm):
+    vault = sweep_vault
+    set_audio_settings(vault, on_the_fly=True)
+    note = add_screenshot_note(vault)
+    worker.sweep(vault, NOW, {})
+    typed = []
+
+    def translate(texts, source_lang, target, source_langs):
+        if not typed:
+            note.write_text(note.read_text(encoding="utf-8") + "\nTyped meanwhile\n", encoding="utf-8")
+            typed.append(target)
+        return [f"{target}: {text}" for text in texts]
+
+    worker.run_once(vault, now=NOW, state_path=vault / "state.json", translate=translate)
+    text = note.read_text(encoding="utf-8")
+    assert typed and "Typed meanwhile" in text and "== Translation ru" in text
+
+
+def test_a_transcript_keeps_what_was_typed_meanwhile(tmp_path, monkeypatch):
+    jobs = tmp_path / "_system/jobs/transcripts"
+    jobs.mkdir(parents=True)
+    (jobs / "job.json").write_text(json.dumps({"status": "queued", "audio": "a.wav", "note": "note.typ", "engine": "v1"}))
+    note = tmp_path / "note.typ"
+    note.write_text("= Note\n")
+
+    def fake(*_, **__):
+        note.write_text("= Note\n\nTyped meanwhile\n")
+        return [(0, "Hello")], "en", ["en"]
+
+    monkeypatch.setattr(worker, "transcribe", fake)
+    worker.run_once(tmp_path)
+    assert "Typed meanwhile" in note.read_text() and "Hello" in note.read_text()
+
+
+def test_a_broken_job_file_does_not_stop_the_others(tmp_path, monkeypatch, capsys):
+    jobs = tmp_path / "_system/jobs/transcripts"
+    jobs.mkdir(parents=True)
+    (jobs / "a.json").write_text('{"status": "que')
+    (jobs / "b.json").write_text(json.dumps({"status": "queued", "audio": "a.wav", "note": "note.typ", "engine": "v1"}))
+    (tmp_path / "note.typ").write_text("= Note\n")
+    monkeypatch.setattr(worker, "transcribe", lambda *a, **k: ([(0, "Hello")], "en", ["en"]))
+    worker.run_once(tmp_path)
+    assert json.loads((jobs / "b.json").read_text())["status"] == "done"
+    assert (jobs / "a.json").read_text() == '{"status": "que' and "a.json" in capsys.readouterr().out
+
+
+def test_a_note_that_is_no_text_does_not_stop_the_sweep(sweep_vault, shot_llm):
+    set_audio_settings(sweep_vault, on_the_fly=True)
+    add_screenshot_note(sweep_vault).with_name("shot-bad.typ").write_bytes(b"\xff\xfe")
+    assert worker.sweep(sweep_vault, NOW, {}) > 0
+
+
+def test_free_memory_is_read_on_linux_and_said_when_it_cannot_be(monkeypatch):
+    monkeypatch.setattr(worker.sys, "platform", "linux")
+    monkeypatch.setattr(worker.Path, "read_text", lambda self: "MemTotal: 9 kB\nMemAvailable:    2048 kB\n")
+    assert real_free_memory_bytes() == 2048 * 1024
+    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: None)
+    assert "cannot be read" in worker.fallback_refusal(False)

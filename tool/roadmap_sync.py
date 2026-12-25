@@ -17,19 +17,20 @@ Only known fields of tasks that the public tracker names leave the vault. Other
 tasks, other fields and new text around the tasks stay there.
 """
 import argparse
+import contextlib
 import fcntl
 import json
 import os
 import re
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
 
 import helper_name
 import roadmap
+import vault_files
 
 REPO = "anthorum/anthorum"
 BRANCH = "roadmap/vault-sync"
@@ -39,6 +40,7 @@ JOB = Path(os.environ.get("ANTHORUM_ROADMAP_JOB")
            or Path.home() / "Library/Application Support/org.anthorum.app/jobs/roadmap-sync")
 QUIET = 300  # seconds without an edit before the note is read
 BACKUPS = 30
+MOST = 300  # seconds for one command: a hung one would keep the lock, and no later pass would run
 MANY = 5  # more missing tasks than this is a damaged note, not a clean-up
 
 FIELDS = ("id", "text", "status", "tags", "priority", "scheduled", "due", "dependencies")
@@ -322,7 +324,10 @@ def leaks(vault, after, before, shown):
 # --- one pass on the Mac --------------------------------------------------
 
 def run(*words, cwd=None):
-    done = subprocess.run(words, cwd=cwd, capture_output=True, text=True)
+    try:
+        done = subprocess.run(words, cwd=cwd, capture_output=True, text=True, timeout=MOST)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"{' '.join(words[:4])}: no answer within {MOST} seconds") from None
     if done.returncode:
         raise RuntimeError(f"{' '.join(words[:4])}: {(done.stderr or done.stdout).strip()[-400:]}")
     return done.stdout.strip()
@@ -364,14 +369,7 @@ def changed_ids(old, new):
         t in a and {**fields(a[t]), COUNTED: ""} == {**fields(b[t]), COUNTED: ""})]
 
 
-def save(path, text):
-    """Replaces the file in one step."""
-    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-    with os.fdopen(handle, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
-    if path.exists():
-        os.chmod(name, path.stat().st_mode & 0o777)
-    os.replace(name, path)
+save = vault_files.write_text
 
 
 def read(path):
@@ -433,6 +431,11 @@ def one_pass(note, keep, dry):
         waiting.cancel()
     if not there:
         raise Stop(f"no board note at {note}")
+    if vault := vault_files.vault_of(note):
+        try:
+            vault_files.check_format(vault, fresh=True)
+        except vault_files.NewerVault as newer:
+            raise Stop(str(newer)) from None
     if time.time() - note.stat().st_mtime < QUIET and not dry:
         return "the note was edited just now; next time", []
     repo = checkout()
@@ -482,7 +485,8 @@ def one_pass(note, keep, dry):
 def tell(message):
     """A notification on the Mac."""
     script = f"display notification {json.dumps(message[:200], ensure_ascii=False)} with title \"Roadmap sync\""
-    subprocess.run(["osascript", "-e", script], capture_output=True)
+    with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+        subprocess.run(["osascript", "-e", script], capture_output=True, timeout=30)
 
 
 def main(argv):

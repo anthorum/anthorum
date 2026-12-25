@@ -490,7 +490,8 @@
         "lib/widgets/ai_task_fields.dart",
         "tool/audio_v2.py",
         "tool/transcribe_worker.py",
-        "tool/typst_text.py"
+        "tool/typst_text.py",
+        "tool/vault_files.py"
       ]
     },
     "screenshots": {
@@ -524,8 +525,7 @@
       "files": [
         "lib/screenshot_events.dart",
         "lib/screenshots_ocr.dart",
-        "lib/widgets/screenshots_settings.dart",
-        "tool/screenshots_launchd/"
+        "lib/widgets/screenshots_settings.dart"
       ]
     },
     "screenshots_send": {
@@ -796,8 +796,7 @@
         "lib/widgets/failed_article_row.dart",
         "lib/widgets/triage_list.dart",
         "packages/anthorum_core/lib/src/article_links.dart",
-        "packages/anthorum_core/lib/src/enrich_article_tags.dart",
-        "tool/vault_article_titles.py"
+        "packages/anthorum_core/lib/src/enrich_article_tags.dart"
       ]
     },
     "web_save": {
@@ -1264,8 +1263,7 @@
         "packages/anthorum_core/lib/src/heal_format.dart",
         "packages/anthorum_core/lib/src/heal_record.dart",
         "packages/anthorum_core/lib/src/heal_run.dart",
-        "packages/anthorum_core/lib/src/page_format.dart",
-        "tool/format_fix_worker.py"
+        "packages/anthorum_core/lib/src/page_format.dart"
       ]
     },
     "learning": {
@@ -1341,12 +1339,7 @@
       "files": [
         "lib/workspace_note_merge.dart",
         "packages/anthorum_core/lib/src/duplicate_ids.dart",
-        "packages/anthorum_core/lib/src/scanner/link_retarget.dart",
-        "tool/dead_link_repair.py",
-        "tool/dead_links.py",
-        "tool/vault_dedupe.py",
-        "tool/vault_filenames.py",
-        "tool/vault_virtual_pages.py"
+        "packages/anthorum_core/lib/src/scanner/link_retarget.dart"
       ]
     },
     "namespace": {
@@ -1825,7 +1818,6 @@
         "tool/glossary.py",
         "tool/install_worker.sh",
         "tool/nearby.py",
-        "tool/plain_names.py",
         "tool/roadmap.py",
         "tool/roadmap_sync.py",
         "tool/thread_size.py",
@@ -1844,7 +1836,6 @@
         "tool/app_audit/",
         "tool/design_ratchet.dart",
         "tool/mac_drive/",
-        "tool/p2p6/",
         "tool/persona_audit/"
       ]
     },
@@ -1854,28 +1845,18 @@
       "where": "tool/memory_pilot, championship, distill, arena, p05*",
       "files": [
         "packages/anthorum_core/tool/",
-        "tool/anthorum_corpus_manifest.py",
         "tool/anthorum_scale_fixture.py",
-        "tool/arena/run.sh",
-        "tool/audio_plan/",
-        "tool/benchmark_embedding_quality.py",
-        "tool/benchmark_exact_cosine.py",
-        "tool/championship/",
         "tool/distill/",
         "tool/editor_candidates/",
-        "tool/embedding_reference.py",
         "tool/generate_password_pdf.py",
         "tool/gliner_baseline.py",
-        "tool/heal_parity.py",
         "tool/label_links.py",
-        "tool/loan_eval.py",
         "tool/memory_pilot/",
         "tool/ontology_hermit_check.py",
         "tool/p05_ort_bench/",
         "tool/p05_ort_spike/",
         "tool/repo_map_parity/",
-        "tool/requirements-p05.txt",
-        "tool/validate_embedding_benchmark.py"
+        "tool/requirements-p05.txt"
       ]
     },
     "website": {

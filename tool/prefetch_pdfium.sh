@@ -52,6 +52,15 @@ if [[ -z "$release" ]]; then
   exit 1
 fi
 
+# The library goes into the released app, so the download must be the one that was looked at. After a
+# pdfium_dart update: run once, compare the printed sum with the release's assets on GitHub, put it here.
+sha256=$(awk -v key="${release//%2F/_} $platform-$arch" '$1 " " $2 == key { print $3 }' <<'SUMS'
+chromium_7811 android-arm64 f51539cadeb5135534305b8bdf8685ce2fbe9991dbbc5b35f553108411b9ed14
+chromium_7811 win-x64 2e7af12674ac3716cb0e20369bb9fb269ceadfa2f0b0597097a520e6834175a0
+chromium_7811 linux-x64 e76e0a37aefb843d56f04657475ce612157021b1ebc53d801f2fbfcc537ccf64
+SUMS
+)
+
 dest_root=${PDFIUM_DEST_ROOT:-.dart_tool/hooks_runner/shared/pdfium_dart/build}
 dest="$dest_root/${release//%2F/_}/$platform-$arch/$filename"
 if [[ -f "$dest" ]]; then
@@ -64,6 +73,12 @@ trap 'rm -rf "$tmp"' EXIT
 archive="$tmp/pdfium.tgz"
 url="https://github.com/bblanchon/pdfium-binaries/releases/download/$release/pdfium-$platform-$arch.tgz"
 curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 "$url" -o "$archive"
+if command -v sha256sum >/dev/null; then got=$(sha256sum "$archive"); else got=$(shasum -a 256 "$archive"); fi
+got=${got%% *}
+if [[ "$got" != "$sha256" ]]; then
+  echo "PDFium $release for $platform-$arch has sum $got, expected ${sha256:-(none is written in $0)}" >&2
+  exit 1
+fi
 mkdir -p "$(dirname "$dest")"
 tar -xzf "$archive" -C "$tmp" "$member"
 mv "$tmp/$member" "$dest"

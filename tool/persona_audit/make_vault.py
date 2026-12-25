@@ -218,9 +218,11 @@ if __name__ == "__main__":
     target = Path(sys.argv[1]).expanduser().resolve()
     if target.is_relative_to(SEED.parents[2]):
         sys.exit("choose a folder outside the repository")
-    if target.exists() and "--onto" not in sys.argv:
+    if target.exists() and any(target.iterdir()):
+        # --onto too: it writes the seed over what is there and marks the folder, so the next run would empty it.
         if not (target / ".made-up").is_file():
             sys.exit(f"{target} exists and is not a made-up vault: choose another folder")
-        shutil.rmtree(target)
+        if "--onto" not in sys.argv:
+            shutil.rmtree(target)
     size = float(sys.argv[sys.argv.index("--scale") + 1]) if "--scale" in sys.argv else 1.0
     print(f"{build(target, size)} files in {target}")

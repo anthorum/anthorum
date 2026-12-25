@@ -6,7 +6,7 @@
 False only when every changed file is text that no Dart test, analysis or build
 reads. Anything unknown, and an empty list, counts as code. Tests do read parts
 of docs/ (vault-format, mcp, ontology, adr, fonts, ...), design/ and skills/,
-so those are code. test_ci_scope.py fails when a test starts to read one of
+so those are code. tool/test_ci.py fails when a test starts to read one of
 the paths below.
 """
 import sys

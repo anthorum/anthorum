@@ -46,6 +46,11 @@ their history is in the commit log and the GitHub release notes.
 - A fault inside the Typst engine shows as an error on the page and no longer closes the app.
 - The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
 - Removing a paired device ends its connection at once, also one in the middle of a transfer.
+- Windows: starting a new version no longer takes files from an older one that still runs, and two starts at once don't get in each other's way. The preview pane in Explorer says in plain words when it can't show a note.
+- Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
+- "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
+- The browser button says so when the app does not answer within a minute.
+- Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
 - Inserting a table never changes the table above it any more. The same goes for two equal chips or formulas on a page: a tap edits the one you tapped.
 - Undo goes on working after the clock button, after Convert to board and while another device types in the same note. It takes back only what you did on this device.

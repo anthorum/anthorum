@@ -1,4 +1,4 @@
-# Lens: TyLog design system
+# Lens: Anthorum design system
 
 Sources: `docs/design-system.md`, `design/figcraft/specs/`, `design/screens.json`,
 `design/screen_inventory.json`, `lib/widgets/ds/`.

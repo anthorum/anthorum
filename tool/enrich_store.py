@@ -8,8 +8,10 @@ moved into bundles by `bundle()` (thousands of tiny files made a first sync slow
 """
 
 import json
-import os
 from pathlib import Path, PurePosixPath
+import sys
+
+import vault_files
 
 LEGACY = "_system/enrich/mentions"
 BUNDLES = "_system/enrich/by-folder"
@@ -23,12 +25,21 @@ def _read(path):
     return value if isinstance(value, dict) else {}
 
 
-def _write(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + f".{os.getpid()}.tmp")
-    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+class Damaged(ValueError):
+    """A file that is there and can't be read. Writing over it would lose every other note's record."""
+
+
+def _stored(path):
+    """What a file holds before it is written again: {} when there is none, Damaged when it can't be read."""
+    try:
+        value = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        raise Damaged(f"{path} can't be read ({error}); nothing was written to it") from error
+    if not isinstance(value, dict):
+        raise Damaged(f"{path} holds no records; nothing was written to it")
+    return value
 
 
 def _relative(vault, note):
@@ -48,9 +59,10 @@ def legacy_path(vault, note):
     return Path(vault) / LEGACY / _relative(vault, note).with_suffix(".json")
 
 
-def read(vault, note):
-    """The note's record (bundle first, then the old per-note file), or {}."""
-    record = _read(bundle_path(vault, note)).get(_relative(vault, note).name)
+def read(vault, note, strict=False):
+    """The note's record (bundle first, then the old per-note file), or {}. `strict` raises Damaged for a bundle
+    that `write` would refuse."""
+    record = (_stored if strict else _read)(bundle_path(vault, note)).get(_relative(vault, note).name)
     if isinstance(record, dict):
         return record
     return _read(legacy_path(vault, note))
@@ -59,17 +71,17 @@ def read(vault, note):
 def write(vault, note, record):
     """Puts the record in the note's folder bundle and drops its old file."""
     path = bundle_path(vault, note)
-    bundle = _read(path)
+    bundle = _stored(path)
     bundle[_relative(vault, note).name] = record
-    _write(path, bundle)
+    vault_files.write_json(path, bundle)
     legacy_path(vault, note).unlink(missing_ok=True)
 
 
 def remove(vault, note):
     path = bundle_path(vault, note)
-    bundle = _read(path)
+    bundle = _stored(path)
     if bundle.pop(_relative(vault, note).name, None) is not None:
-        _write(path, bundle)
+        vault_files.write_json(path, bundle)
     legacy_path(vault, note).unlink(missing_ok=True)
 
 
@@ -105,25 +117,37 @@ def items(vault):
 
 def bundle(vault):
     """Moves every old per-note file into its folder bundle (a record already
-    bundled wins) and deletes it. Returns how many files moved."""
+    bundled wins) and deletes it. A file that can't be read stays where it is, and so do the records of a
+    bundle that can't be read. Returns how many files moved."""
     vault = Path(vault)
     legacy = vault / LEGACY
     if not legacy.is_dir():
         return 0
-    by_bundle, moved = {}, []
+    by_bundle, moved = {}, 0
     for path in sorted(legacy.rglob("*.json")):
         note = path.relative_to(legacy).with_suffix(".typ").as_posix()
-        record = _read(path)
-        if record:
-            by_bundle.setdefault(bundle_path(vault, note), {})[PurePosixPath(note).name] = record
-        moved.append(path)
-    for path, records in by_bundle.items():
-        current = _read(path)
-        for name, record in records.items():
-            current.setdefault(name, record)
-        _write(path, current)
-    for path in moved:
-        path.unlink(missing_ok=True)
+        by_bundle.setdefault(bundle_path(vault, note), {})[PurePosixPath(note).name] = path
+    for target, files in by_bundle.items():
+        read = []
+        try:
+            current = _stored(target)
+            for name, path in files.items():
+                try:
+                    record = _stored(path)
+                except Damaged as error:
+                    print(error, file=sys.stderr)
+                    continue
+                if record:
+                    current.setdefault(name, record)
+                read.append(path)
+        except Damaged as error:
+            print(error, file=sys.stderr)
+            continue
+        if current:
+            vault_files.write_json(target, current)
+        for path in read:
+            path.unlink(missing_ok=True)
+        moved += len(read)
     for folder in sorted((p for p in legacy.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
         try:
             folder.rmdir()
@@ -133,7 +157,7 @@ def bundle(vault):
         legacy.rmdir()
     except OSError:
         pass
-    return len(moved)
+    return moved
 
 
 if __name__ == "__main__":

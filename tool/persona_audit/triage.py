@@ -9,7 +9,7 @@ local model on the explorer's states), and the chaos monkey and
 cold-start results (r*-monkey.json, r*-perf.json). Writes <night-dir>/triage.md and triage.json.
 Score = highest severity x (1 + roles that saw it) x (share of rounds it came back in), core
 screens first (PO-CORE). Findings that appear in one round only are listed as noise counts,
-not items: a person reads the top of the list, not 26,000 lines.
+not items (the explorer's count: it walks once a night, in no round): a person reads the top of the list, not 26,000 lines.
 """
 import json, re, sys
 from collections import defaultdict
@@ -39,12 +39,12 @@ def main():
     top = int(sys.argv[sys.argv.index("--top") + 1]) if "--top" in sys.argv else 40
     rounds = sorted({p.name.split("-f")[0] for p in night.glob("r*-f*") if p.is_dir()})
     groups = defaultdict(lambda: {"roles": set(), "personas": set(), "rounds": set(), "severity": 0,
-                                  "count": 0, "evidence": [], "recommendation": ""})
+                                  "count": 0, "evidence": [], "recommendation": "", "explored": False})
     raw = 0
     explored = sorted(night.glob("explore/findings-*.json"))  # the local model on the explorer's states
     for f in sorted(night.glob("r*-f*/*/findings-*.json")) + explored:
         if f in explored:
-            rnd, persona, role = (rounds or ["r1"])[0], "explorer", "explorer/" + role_of(f)
+            rnd, persona, role = "", "explorer", "explorer/" + role_of(f)
         else:
             rnd, persona, role = f.parts[-3].split("-f")[0], f.parts[-2], role_of(f)
         if role == persona:
@@ -67,7 +67,10 @@ def main():
             g = groups[key]
             g["roles"].add(role)
             g["personas"].add(persona)
-            g["rounds"].add(rnd)
+            if f in explored:
+                g["explored"] = True  # once a night, in no round
+            else:
+                g["rounds"].add(rnd)
             g["severity"] = max(g["severity"], sev)
             g["count"] += 1
             if len(g["evidence"]) < 3 and item.get("evidence"):
@@ -77,14 +80,16 @@ def main():
     n_rounds = max(len(rounds), 1)
     items, noise = [], 0
     for (screen, criterion), g in groups.items():
-        if n_rounds > 1 and len(g["rounds"]) < 2:
+        # The explorer walks once a night: "in one round only" says nothing about what it saw.
+        if n_rounds > 1 and len(g["rounds"]) < 2 and not g["explored"]:
             noise += g["count"]
             continue
         core = any(w in screen for w in CORE)
-        score = g["severity"] * (1 + len(g["roles"])) * len(g["rounds"]) / n_rounds * (1.5 if core else 1)
+        share = 1 if g["explored"] else len(g["rounds"]) / n_rounds
+        score = g["severity"] * (1 + len(g["roles"])) * share * (1.5 if core else 1)
         items.append({"screen": screen, "criterion": criterion, "severity": g["severity"],
                       "roles": sorted(g["roles"]), "personas": sorted(g["personas"]),
-                      "rounds": len(g["rounds"]), "count": g["count"], "core": core,
+                      "rounds": max(len(g["rounds"]), 1), "count": g["count"], "core": core,
                       "score": round(score, 2), "evidence": g["evidence"],
                       "recommendation": g["recommendation"]})
     items.sort(key=lambda i: (-i["score"], i["screen"], i["criterion"]))

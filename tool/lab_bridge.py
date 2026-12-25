@@ -11,6 +11,8 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 
+import vault_files
+
 
 class Database:
     def __init__(self, url, key):
@@ -179,6 +181,8 @@ def main(argv=None):
         url, key = env['SUPABASE_URL'], env['SUPABASE_SERVICE_KEY']
         if not key or urlparse(url).scheme not in ('http', 'https') or not urlparse(url).netloc:
             raise ValueError('invalid Supabase URL or service key')
+        if urlparse(url).scheme == 'http' and urlparse(url).hostname not in ('localhost', '127.0.0.1', '::1'):
+            raise ValueError('the service key only goes over https')
         rows = [json.loads(line) for line in args.jsonl.read_text(encoding='utf-8').splitlines() if line.strip()]
         for row in rows:
             if not isinstance(row, dict) or not isinstance(row.get('id'), str) or not isinstance(row.get('equipment'), list) or not all(isinstance(t, str) for t in row['equipment']) or not isinstance(row.get('assignees', []), list) or not all(isinstance(n, str) for n in row.get('assignees', [])) or (row.get('borrower') is not None and not isinstance(row['borrower'], str)) or (row.get('student_number') is not None and not isinstance(row['student_number'], str)):
@@ -188,12 +192,17 @@ def main(argv=None):
     db = Database(url, key)
     path = args.vault / '_system/lab/results' / (args.device + '.jsonl')
     # The bridge runs every 30 min: log a step only when its outcome changes, so the synced log stays small.
-    last = {}
-    if args.apply and path.exists():
-        for line in path.read_text(encoding='utf-8').splitlines():
-            if line.strip():
+    last, log = {}, ''
+    if args.apply:
+        vault_files.check_format(args.vault, fresh=True)
+        log = path.read_text(encoding='utf-8', errors='replace') if path.exists() else ''
+        for line in log.splitlines():
+            try:
                 old = json.loads(line)
                 last[(old['task'], old['tag'], old['step'])] = (old.get('status'), old.get('reason'))
+            except (ValueError, KeyError, TypeError):
+                continue  # a line that was cut: its step is logged once more
+        log += '\n' if log and not log.endswith('\n') else ''
     for result in bridge(rows, db, args.staff_id, args.apply):
         if not args.apply:
             print(json.dumps(result, ensure_ascii=False))
@@ -202,9 +211,8 @@ def main(argv=None):
         if result.get('reason') == 'already recorded' or last.get(key) == (result['status'], result.get('reason')):
             continue
         last[key] = (result['status'], result.get('reason'))
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open('a', encoding='utf-8') as stream:
-            stream.write(json.dumps({'at': datetime.now(timezone.utc).isoformat(), **result}, ensure_ascii=False) + '\n')
+        log += json.dumps({'at': datetime.now(timezone.utc).isoformat(), **result}, ensure_ascii=False) + '\n'
+        vault_files.write_text(path, log)
 
 
 if __name__ == '__main__':

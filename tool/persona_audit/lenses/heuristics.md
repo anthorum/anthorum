@@ -12,6 +12,6 @@ Severity scale (used by every lens): 0 not a problem, 1 cosmetic, 2 minor,
 | H5 | Error prevention | confirm before delete; disabled actions say why |
 | H6 | Recognition rather than recall | options visible; no syntax to remember to do common tasks |
 | H7 | Flexibility and efficiency | shortcuts for experts that do not clutter the screen for novices |
-| H8 | Aesthetic and minimalist design | content dominates; no stacked control rows (TyLog rule) |
+| H8 | Aesthetic and minimalist design | content dominates; no stacked control rows (Anthorum rule) |
 | H9 | Help users recover from errors | plain-language error, cause, next step |
 | H10 | Help and documentation | help reachable from where it is needed |

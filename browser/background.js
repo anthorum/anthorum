@@ -38,6 +38,9 @@ async function save(tab) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(page),
+      // An app that hangs would leave the button at "…". A long page with
+      // pictures takes a while to save, so not shorter.
+      signal: AbortSignal.timeout(60000),
     });
   } catch {
     return failed(

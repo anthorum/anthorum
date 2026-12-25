@@ -1,5 +1,6 @@
 import io
 import json
+import os
 
 import fill_worker as fill
 
@@ -105,3 +106,32 @@ def test_private_entity_fills_from_vault_mentions(tmp_path):
     assert draft["sources"] == ["vault:daily/2026-12-01.typ"]
     assert "robotics group" in json.dumps(seen[0], ensure_ascii=False)
     assert "status" not in draft
+
+
+def test_only_the_field_itself_makes_a_page_public():
+    head = '#show: tylog.note.with(title: "{}", properties: ({}))\n\n{}\n'
+    assert fill.is_public(head.format("A", "public: true", "x"))
+    assert fill.is_public(head.format("A", '"public": "true"', "x"))
+    for private in (head.format("public: true", ":", "x"), head.format("A", 'note: "public: true"', "x"),
+                    head.format("A", ":", "public: true"), head.format("A", '"not-public": true', "x"),
+                    head.format("A", '"public": false', "x"), "public: true\n"):
+        assert not fill.is_public(private), private
+
+
+def test_a_request_waits_for_a_note_that_sync_has_not_brought(tmp_path, monkeypatch):
+    vault = _vault(tmp_path, ":")
+    note = vault / "notes/c.typ"
+    request = next((vault / "_system/enrich/fill/requests").glob("*.json"))
+    text = note.read_text(encoding="utf-8")
+    note.unlink()
+    fill.process(vault, lambda messages: ("{}", "m", "c"))
+    assert request.exists()
+    old = fill.time.time() - fill.WAIT_SECONDS - 60
+    os.utime(request, (old, old))
+    fill.process(vault, lambda messages: ("{}", "m", "c"))
+    assert not request.exists() and text
+
+
+def test_a_draft_is_in_the_language_of_its_page():
+    assert fill.language_of({"title": "Вера", "text": ""}) == "Russian"
+    assert fill.language_of({"title": "Ana Silva", "text": "Olá"}) != "Russian"

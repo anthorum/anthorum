@@ -21,6 +21,8 @@ import os
 from pathlib import Path
 
 import app_paths
+import typst_text
+import vault_files
 import re
 import sys
 import time
@@ -106,15 +108,6 @@ def ask(connection, model, image, key=None, seconds=300):
     return reply["choices"][0]["message"]["content"].strip()
 
 
-def _typst_string(text):
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def _typst_body(text):
-    # Markup characters stay literal: every line is plain text.
-    return re.sub(r"([\\#$*_`<>@=\[\]~/-])", r"\\\1", text)
-
-
 def note_text(image, reply, now):
     """A screenshot note (kind screenshot) for the recipient's own space."""
     lines = reply.splitlines()
@@ -124,16 +117,16 @@ def note_text(image, reply, now):
     return (
         '#import "/_system/tylog.typ" as tylog\n\n'
         "#show: tylog.note.with(\n"
-        f"  id: {_typst_string('drop-' + stem)},\n"
-        f"  title: {_typst_string(title[:120])},\n"
+        f"  id: {typst_text.string('drop-' + stem)},\n"
+        f"  title: {typst_text.string(title[:120])},\n"
         '  kind: "screenshot",\n'
-        f"  date: {_typst_string(now.strftime('%Y-%m-%d'))},\n"
+        f"  date: {typst_text.string(now.strftime('%Y-%m-%d'))},\n"
         '  tags: ("screenshot", ),\n'
         "  aliases: (),\n"
         "  project: none,\n"
-        f"  properties: (\"source\": {_typst_string(image.name)}, ),\n"
+        f"  properties: (\"source\": {typst_text.string(image.name)}, ),\n"
         ")\n\n"
-        + "\n\n".join(_typst_body(part) for part in body.split("\n\n"))
+        + "\n\n".join(typst_text.mark(part) for part in body.split("\n\n"))
         + "\n"
     )
 
@@ -141,6 +134,7 @@ def note_text(image, reply, now):
 def run_once(vault, chat=ask, now=None, log=print):
     """Reads every waiting screenshot; returns how many notes it wrote. A
     screenshot that fails stays waiting for the next run."""
+    vault_files.check_format(vault, fresh=True)
     waiting = pending(vault)
     if not waiting:
         return 0
@@ -153,9 +147,8 @@ def run_once(vault, chat=ask, now=None, log=print):
         except Exception as error:  # noqa: BLE001 - next run retries
             log(f"{image.name}: {str(error)[:200]}")
             continue
-        note.parent.mkdir(parents=True, exist_ok=True)
         stamp = now or time.gmtime()
-        note.write_text(note_text(image, reply, _Stamp(stamp)), encoding="utf-8")
+        vault_files.write_text(note, note_text(image, reply, _Stamp(stamp)))
         written += 1
         log(f"{image.parent.parent.name}/{image.parent.name}/{image.name}: note written")
     return written

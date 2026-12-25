@@ -136,7 +136,8 @@ void main() {
     expect(reviewer.asks, 2);
     expect(report['notReviewed'], 1);
     expect(report['dropped'], {'unreadable answer': 1});
-    expect(report['finished'], true);
+    expect(report['finished'], false);
+    expect(report['stopped'], contains('1 of 1 pages'));
   });
 
   test('splits the questions, leaving out what code answers', () async {

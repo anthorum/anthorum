@@ -9,6 +9,8 @@ Incoming. It never edits notes.
 
 import json
 import os
+import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -16,16 +18,21 @@ import unicodedata
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-USER_AGENT = "TyLog-fill/0.1 (personal knowledge app)"
+import vault_files
+
+USER_AGENT = "Anthorum-fill/0.1 (personal knowledge app)"
+WAIT_SECONDS = 7 * 86400  # a request whose note is not here yet (sync) or can't be read stays this long
 LANGS = ("pt", "en", "ru")
 DEFAULT_TEMPLATES = {
     "place": {"fields": ["type", "address", "period", "status", "hours", "ticket", "link"],
-              "sections": ["Кратко", "История", "Посещение"]},
-    "person": {"fields": ["role", "organization", "link"], "sections": ["Кратко"]},
-    "organization": {"fields": ["type", "address", "link"], "sections": ["Кратко"]},
-    "event": {"fields": ["date", "place", "link"], "sections": ["Кратко"]},
+              "sections": ["Summary", "History", "Visit"]},
+    "person": {"fields": ["role", "organization", "link"], "sections": ["Summary"]},
+    "organization": {"fields": ["type", "address", "link"], "sections": ["Summary"]},
+    "event": {"fields": ["date", "place", "link"], "sections": ["Summary"]},
 }
-FALLBACK_TEMPLATE = {"fields": ["type", "link"], "sections": ["Кратко"]}
+FALLBACK_TEMPLATE = {"fields": ["type", "link"], "sections": ["Summary"]}
+RUSSIAN = {"Summary": "Кратко", "History": "История", "Visit": "Посещение"}
+CYRILLIC = re.compile(r"[\u0400-\u04FF]")
 
 
 def _header_text(source, field):
@@ -34,30 +41,46 @@ def _header_text(source, field):
 
 
 def is_public(source):
-    header = re.split(r"\n\)\n", source, maxsplit=1)[0]
-    return bool(re.search(r'["\']?public["\']?\s*:\s*(?:true|"true")', header))
+    """Whether the header says `public: true`. Only its own fields count: the same words in a title, in another
+    value or in the text would send a private page's name to Wikipedia."""
+    header, _ = vault_files.split_header(source)
+
+    def known(string):
+        name = re.match(r"\s*:", header[string.end():])
+        return string[0] if name or string[0] == '"true"' else '""'
+    return bool(re.search(r'(?<![\w-])(?:"public"|public)\s*:\s*(?:true\b|"true")',
+                          re.sub(r'"(?:\\.|[^"\\])*"', known, header)))
 
 
 def read_page(path):
     source = Path(path).read_text(encoding="utf-8")
     aliases = re.search(r"aliases\s*:\s*\(([^)]*)\)", source)
+    _, body = vault_files.split_header(source)
     return {
         "id": _header_text(source, "id") or Path(path).stem,
         "title": _header_text(source, "title") or Path(path).stem,
         "kind": _header_text(source, "kind") or "note",
         "public": is_public(source),
         "aliases": re.findall(r'"((?:\\.|[^"\\])*)"', aliases.group(1)) if aliases else [],
-        "text": re.split(r"\n\)\n", source, maxsplit=1)[-1].strip()[:800],
+        "text": body.strip()[:800],
     }
 
 
-def template_for(vault, kind):
+def language_of(page):
+    """The language a draft is written in: the page's own, as far as its letters tell."""
+    letters = CYRILLIC.search(page["title"] + page["text"])
+    return "Russian" if letters else "the language of the page's title and text (English when it is unclear)"
+
+
+def template_for(vault, kind, russian=False):
     try:
         registry = json.loads((Path(vault) / "_system/settings/kinds.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         registry = {}
     entry = registry.get(kind) if isinstance(registry, dict) else None
     base = DEFAULT_TEMPLATES.get(kind, FALLBACK_TEMPLATE)
+    if russian:
+        base = {**base, "sections": [RUSSIAN[name] for name in base["sections"]]}
     if not isinstance(entry, dict):
         return base
     return {key: [v for v in entry[key] if isinstance(v, str)] if isinstance(entry.get(key), list) else base[key]
@@ -151,7 +174,8 @@ def build_messages(page, template, sources):
             "Reply with one JSON object: {\"properties\": {key: short value}, \"sections\": {heading: plain text}}. "
             f"Allowed property keys: {json.dumps(template['fields'], ensure_ascii=False)}. "
             f"Section headings, in this order: {json.dumps(template['sections'], ensure_ascii=False)}. "
-            "Write values and sections in Russian, 2-5 sentences per section, no markdown. "
+            f"Write values and sections in {language_of(page)}, "
+            "2-5 sentences per section, no markdown. "
             "Omit a section the sources do not cover; never repeat the same fact in two sections. "
             "If the SOURCES describe something else than this page (another kind of thing, or the page "
             "text contradicts them), reply exactly {\"mismatch\": true}. "
@@ -190,13 +214,21 @@ def process(vault, chat, opener=urlopen, now=None):
         try:
             note = json.loads(request.read_text(encoding="utf-8"))["note"]
             path = (vault / note).resolve()
-            if vault.resolve() not in path.parents or path.suffix != ".typ":
-                raise ValueError("note outside the vault")
+            if vault not in path.parents or path.suffix != ".typ":
+                request.unlink(missing_ok=True)
+                continue
             page = read_page(path)
-        except (OSError, ValueError, KeyError, TypeError):
-            request.unlink(missing_ok=True)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            # Sync may still bring the note, or the rest of the request.
+            try:
+                old = time.time() - request.stat().st_mtime > WAIT_SECONDS
+            except OSError:
+                continue
+            print(f"fill {request.stem}: {'given up' if old else 'waits'}: {error}", file=sys.stderr)
+            if old:
+                request.unlink(missing_ok=True)
             continue
-        template = template_for(vault, page["kind"])
+        template = template_for(vault, page["kind"], russian=language_of(page) == "Russian")
         draft = {"schema": 1, "note": note, "title": page["title"], "properties": {}, "sections": {},
                  "sources": [],
                  "generated_at": (now or datetime.now(timezone.utc)).isoformat()}
@@ -218,7 +250,7 @@ def process(vault, chat, opener=urlopen, now=None):
         else:
             draft["status"] = "not_found" if page["public"] else "skipped_private"
         out = vault / "_system/enrich/fill" / f"{request.stem}.json"
-        out.write_text(json.dumps(draft, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        vault_files.write_json(out, draft)
         request.unlink(missing_ok=True)
         done += 1
     return done

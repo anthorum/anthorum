@@ -66,13 +66,21 @@ bool AnthorumLogBody::add(const char *name, double value, unsigned char decimals
   if (isnan(value) || isinf(value)) return false;
   if (decimals > 6) decimals = 6;
   char number[32];
-  snprintf(number, sizeof(number), "%.*f", (int)decimals, value);
+  // A number that does not fit would be cut to another value.
+  int length = snprintf(number, sizeof(number), "%.*f", (int)decimals, value);
+  if (length < 0 || (size_t)length >= sizeof(number)) return false;
   return put(name, number);
 }
 
 bool AnthorumLogBody::add(const char *name, long value) {
   char number[24];
   snprintf(number, sizeof(number), "%ld", value);
+  return put(name, number);
+}
+
+bool AnthorumLogBody::add(const char *name, unsigned long value) {
+  char number[24];
+  snprintf(number, sizeof(number), "%lu", value);
   return put(name, number);
 }
 

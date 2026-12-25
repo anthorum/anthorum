@@ -111,7 +111,8 @@ handler, both running the engine from `System\bin`); the app copies it to
 `System\shell\<version>\` (Explorer keeps a loaded DLL locked, so never
 `bin`) and runs `regsvr32 /s` on it, which writes only HKCU
 (`installWindowsShell`). A note that does not compile keeps the plain icon;
-the preview pane shows the error.
+the preview pane says so. Nothing undoes this when the app's folder is
+deleted by hand: run `regsvr32 /u` on that DLL first.
 
 ## Passwords and encrypted backup
 

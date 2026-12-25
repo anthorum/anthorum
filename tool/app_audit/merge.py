@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
-"""Merge per-dimension findings into one list. merge.py <run_dir> list | build
+"""Merge per-dimension findings into one list. merge.py <run_dir> list | build [--app "Anthorum 0.51.0, commit abc"]
+[--platform android] [--device "Huawei P30, Android 10"] [--date 2026-12-25]
 
 list : print every raw finding, one line each, grouped by screen (to choose merges by hand)
 build: apply <run_dir>/merge-map.json {"drop":[idx,...], "merge":[[keep, dup, ...], ...], "sev":{"idx": n}},
        write findings.json (ids F-001.. by severity) and print a compact table
 """
-import json, sys, re
+import argparse, datetime, json, sys, re
 from pathlib import Path
 
-run = Path(sys.argv[1])
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("run", type=Path)
+parser.add_argument("what", choices=("list", "build"))
+# What was tested is written into findings.json; what nobody said is "not given", never an earlier run's.
+parser.add_argument("--app", default="not given")
+parser.add_argument("--platform", default="not given")
+parser.add_argument("--device", default="not given")
+parser.add_argument("--date", default=None, help="day of the run; default: the day its newest finding was written")
+args = parser.parse_args()
+run = args.run
 DIMS = ["heuristics", "ux-laws", "visual-design", "design-system", "flows-states"]
 # persona fleet (tool/persona_audit): accessibility and one lens per persona join in
 DIMS += sorted(p.stem[len("findings-"):] for p in run.glob("findings-*.json")
@@ -36,7 +46,7 @@ def load():
 
 
 raw = load()
-if sys.argv[2] == "list":
+if args.what == "list":
     for i, f in sorted(enumerate(raw), key=lambda t: (t[1].get("screen", ""), -t[1]["severity"])):
         ev = re.sub(r"\s+", " ", f.get("evidence", ""))[:150]
         print(f"{i:3} {'' if f['_ok'] else 'UNTRACEABLE '}s{f['severity']} {f.get('criterion', '?'):14} {f.get('screen', '?')[:34]:34} {ev}")
@@ -63,9 +73,10 @@ else:
                  "dimension": f["dimension"]} for n, f in enumerate(kept, 1)]
     flows = json.loads((run / "flows-results.json").read_text())
     screens = len(list((run / "hierarchy").glob("*.json")))
+    newest = max((p.stat().st_mtime for p in run.glob("findings-*.json")), default=run.stat().st_mtime)
     (run / "findings.json").write_text(json.dumps({
-        "app": "TyLog (org.tylog.tylog.profiletest) 0.38.0+203, commit e4e062cc", "platform": "android",
-        "device": "Huawei P30 ELE-L29, Android 10, 1080x2340", "date": "2026-12-10",
+        "app": args.app, "platform": args.platform, "device": args.device,
+        "date": args.date or datetime.date.fromtimestamp(newest).isoformat(),
         "screens_audited": screens, "flows": flows, "findings": findings}, indent=1, ensure_ascii=False))
     by = {s: sum(f["severity"] == s for f in findings) for s in (4, 3, 2, 1)}
     print(f"{len(findings)} findings {by}; dropped {len(raw) - len(findings)}; screens {screens}")
