@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Every screen, sheet and dialog class in lib/ (found by test/design/screen_inventory_test.dart) is listed here once: framed (its FigCraft frames), parts (not a screen of its own) or unframed (shipped before this check, no frame yet). unframed may only shrink: a new screen needs a frame in design/figcraft/specs and a screen test before it lands.",
+  "about": "Every screen, sheet and dialog class in lib/ (found by test/design/screen_inventory_test.dart) is listed here once: framed (its FigCraft frames), parts (not a screen of its own) or unframed (shipped before this check, no frame yet). unframed may only shrink: a new screen needs a frame in design/figcraft/specs and a screen test before it lands. \"dialogs\" lists, under the same three names, the dialogs and sheets that a function builds without a class of their own, as \"function: title\" or the class that is shown; its unframed list may only shrink too.",
   "framed": {
     "AboutPage": [
       "settings_about"
@@ -354,7 +354,141 @@
     "_RecorderSheet": "lib/widgets/audio_sheets.dart",
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
+  "dialogs": {
+    "framed": {
+      "_showMoreMenu: More": [
+        "main_more_sheet"
+      ],
+      "showConflictDialog: This page changed on another device": [
+        "page_changed_dialog"
+      ],
+      "showFamilyPath: How are we related?": [
+        "w64_family_path"
+      ],
+      "_resolveAll: Resolve … conflicts": [
+        "sync_resolve_all_sheet"
+      ],
+      "_show": [
+        "sync_version_sheet"
+      ],
+      "_export: Export as": [
+        "short_choice_popover"
+      ],
+      "_openFilters: Filters": [
+        "graph_timeline_window"
+      ],
+      "showTodaySheet: Today": [
+        "today_a_sheet",
+        "today_b_sheet"
+      ]
+    },
+    "parts": {
+      "showAppSheet": "the design system's way to open any sheet",
+      "showConfirmDialog: dialog()": "the shared question before a removal; its frames are the *_delete_dialog and *_remove_dialog ones",
+      "_secondary": "the Details button of AppEmptyState, shows the error text",
+      "_ask": "shows AnthorumPasswordDialog, which is under \"framed\"",
+      "_unlockFolderSecrets: unlockAnthorumDialog()": "shows AnthorumPasswordDialog, which is under \"framed\"",
+      "showKindIconPicker: Kind icon": "the dialog around KindIconPicker, which is under \"unframed\"",
+      "_addBook: …ing": "progress only: it closes by itself when the work ends",
+      "_importMarkdownArticles: Importing Markdown articles": "progress only: it closes by itself when the work ends",
+      "_relinkVault": "progress only: it closes by itself when the work ends",
+      "_withModuleProgress": "progress only: it closes by itself when the work ends",
+      "_installAndroidUpdate: Downloading update…": "progress only: it closes by itself when the work ends",
+      "_applyUpdate: Updating…": "progress only: it closes by itself when the work ends",
+      "_importVault: Importing vault": "progress only: it closes by itself when the work ends",
+      "_moveVaultToAppStorage: Moving vault": "progress only: it closes by itself when the work ends",
+      "_migrateNamespaces": "progress only: it closes by itself when the work ends"
+    },
+    "unframed": {
+      "_addColumn: Add column": "lib/widgets/entity_board.dart",
+      "_addGitHub: Add GitHub repo": "lib/widgets/settings/extensions_page.dart",
+      "_addTask: New task in …": "lib/widgets/entity_board.dart",
+      "_askName": "lib/table/column_menu.dart",
+      "_askNewValue: New value": "lib/widgets/ds/property_field.dart",
+      "_askPageTitle: New page": "lib/app_mobile/navigation_flow.dart",
+      "_askStart: No Anthorum notes here": "lib/app_mobile/vault_lifecycle.dart",
+      "_askTableSize: Table size": "lib/app_mobile/magic_flow.dart",
+      "_askText": "lib/app_mobile/magic_flow.dart",
+      "_buildProjectPdf: Build PDF": "lib/app_mobile/share_flow.dart",
+      "_card: Which “…”?": "lib/widgets/enrich_review.dart",
+      "_choose": "lib/table/display_sheet.dart",
+      "_choose: Which “…”?": "lib/widgets/enrich_review.dart",
+      "_chooseCitation: Citations": "lib/app_mobile/share_flow.dart",
+      "_chooseLinkOwner: “…” matches … notes": "lib/app_mobile/navigation_flow.dart",
+      "_chooseTemplate: Choose template": "lib/app_mobile/navigation_flow.dart",
+      "_chooseVaultDialect: What kind of vault is this?": "lib/app_mobile/vault_import_flow.dart",
+      "_configureRepo: GitHub repository": "lib/widgets/entity_board.dart",
+      "_confirmRemoveTag: #…": "lib/widgets/enrich_review.dart",
+      "_ConnectionEditor": "lib/widgets/ai_connections_settings.dart",
+      "_createEntity: New person or place": "lib/app_mobile/magic_flow.dart",
+      "_createFromLink: Create note?": "lib/app_mobile/navigation_flow.dart",
+      "_editCurrentMetadata: Edit details": "lib/app_mobile/navigation_flow.dart",
+      "_editDivider: Divider": "lib/app_mobile/navigation_flow.dart",
+      "_editPassageComment: Comment on passage": "lib/pdf/pdf_reader_screen.dart",
+      "_editProtectedBlock: Edit Typst block": "lib/app_mobile/navigation_flow.dart",
+      "_editTableCell: Edit cell": "lib/app_mobile/navigation_flow.dart",
+      "_entityPage": "lib/app_mobile/home_panes.dart",
+      "_entityPage (2)": "lib/app_mobile/home_panes.dart",
+      "_EntityRelationshipsState.build: Contains": "lib/widgets/entity_relationships.dart",
+      "_EntityRelationshipsState.build: Remove from Part of": "lib/widgets/entity_relationships.dart",
+      "_handlePendingShares: Share": "lib/app_mobile.dart",
+      "_importVault: namespaceImportDialog()": "lib/app_mobile/vault_import_flow.dart",
+      "_insertAudio: Audio": "lib/app_mobile/audio_flow.dart",
+      "_installModulePack: … is installed": "lib/app_mobile/module_flow.dart",
+      "_leaveRunningTask: This timer ran for …": "lib/app_mobile.dart",
+      "_longPressProtected: Reference actions": "lib/app_mobile/navigation_flow.dart",
+      "_longPressProtected: Rename note": "lib/app_mobile/navigation_flow.dart",
+      "_migrateNamespaces: Migrate namespace titles": "lib/app_mobile.dart",
+      "_moduleRepoDialog": "lib/app_mobile/module_flow.dart",
+      "_moveVaultToAppStorage: Move failed; original kept": "lib/app_mobile/vault_lifecycle.dart",
+      "_openAttachment: Choose a paper page": "lib/app_mobile/settings_flow.dart",
+      "_openAttachment: Create a paper page for this PDF?": "lib/app_mobile/settings_flow.dart",
+      "_openCitedPaper: No paper page for …": "lib/app_mobile/navigation_flow.dart",
+      "_openDuplicateOwners: Duplicate owners": "lib/app_mobile/knowledge_flow.dart",
+      "_openIncoming: … · …": "lib/widgets/entity_relationships.dart",
+      "_passageActions: Passage saved": "lib/pdf/pdf_reader_screen.dart",
+      "_pickVault: Add or create vault": "lib/app_mobile/vault_lifecycle.dart",
+      "_removeField: Remove field": "lib/widgets/entity_board.dart",
+      "_rename: Rename board": "lib/widgets/whiteboard.dart",
+      "_renameCluster: Rename top-level cluster \"…\"": "lib/voronoi_view.dart",
+      "_resolveMarkdownDuplicate: Article changed: …": "lib/app_mobile/markdown_import_flow.dart",
+      "_review: Highlight needs review": "lib/pdf/pdf_reader_screen.dart",
+      "_rowMenu: Link to …": "lib/widgets/enrich_review.dart",
+      "_runMagic: Highlight": "lib/app_mobile/magic_flow.dart",
+      "_saveCurrentSearch: Save search": "lib/knowledge_screen.dart",
+      "_settleGroupCopy": "lib/app_mobile/group_flow.dart",
+      "_showBotItems": "lib/widgets/settings/extensions_page.dart",
+      "_showBotItems: Could not read item": "lib/widgets/settings/extensions_page.dart",
+      "_showBotItems: Could not read item (2)": "lib/widgets/settings/extensions_page.dart",
+      "_showCalendarPicker": "lib/app_mobile/navigation_flow.dart",
+      "_showEnrichIncoming: Incoming": "lib/app_mobile/enrich_flow.dart",
+      "_showLinkedPages: Linked pages": "lib/app_mobile.dart",
+      "_showMarkdownImportReport: Markdown import complete": "lib/app_mobile/markdown_import_flow.dart",
+      "_showModules: Modules": "lib/app_mobile/module_flow.dart",
+      "_showNextcloudSetupError: Nextcloud not connected": "lib/app_mobile/sync_flow.dart",
+      "_showRatingSheet: Rate this article": "lib/widgets/reading_mode.dart",
+      "_showSemanticSearch: Semantic search": "lib/app_mobile.dart",
+      "_showTypstHelp: Insert formatting": "lib/app_mobile/settings_flow.dart",
+      "_showVaultImportReport": "lib/app_mobile/vault_import_flow.dart",
+      "add: Add task card": "lib/widgets/whiteboard.dart",
+      "chooseNoteText: Which text?": "lib/widgets/text_note_widgets.dart",
+      "confirmFormatFixes": "lib/widgets/format_fix_dialog.dart",
+      "newProjectBoard: Choose a GitHub project": "lib/widgets/whiteboard.dart",
+      "NotePickerSheet": "lib/app_mobile/magic_flow.dart",
+      "prompt": "lib/widgets/whiteboard.dart",
+      "ProposedEntitySheet": "lib/app_mobile/enrich_flow.dart",
+      "ScreenshotStrip.build": "lib/widgets/screenshot_strip.dart",
+      "ScreenshotStrip.build: ………": "lib/widgets/screenshot_strip.dart",
+      "ShareFromSheet": "lib/app_mobile/audio_flow.dart",
+      "showColumnList: Columns": "lib/table/column_menu.dart",
+      "showColumnMenu": "lib/table/column_menu.dart",
+      "showColumnMenu: Change type": "lib/table/column_menu.dart",
+      "showLoanSheet": "lib/widgets/loan_list.dart",
+      "showToTableSheet: To table": "lib/table/to_table_sheet.dart"
+    }
+  },
   "baseline": {
-    "unframed": 18
+    "unframed": 18,
+    "dialogs": 85
   }
 }

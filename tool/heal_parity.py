@@ -97,7 +97,7 @@ def main(argv=None):
     parser.add_argument('--compile', action='store_true')
     args = parser.parse_args(argv)
     if not args.vault:
-        print('usage: w46_metrics.sh VAULT' if args.metrics else 'usage: heal_parity.py VAULT --detector D')
+        print('usage: heal_parity.py VAULT --metrics' if args.metrics else 'usage: heal_parity.py VAULT --detector D')
         return 2
     vault = os.path.abspath(args.vault)
     index = dead_links.load_index(os.path.join(vault, '_index', 'index.json'))

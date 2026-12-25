@@ -4,8 +4,9 @@
 // temp folder. The vault holds private notes: this test prints counts and
 // kinds of mismatch with a table number, never any note text or path.
 //
+//   cd packages/anthorum_core
 //   ANTHORUM_TABLES_VAULT=<app folder>/backups/w55-mac-check/vault \
-//     bash tool/w58_gate.sh core test/table/typst_table_vault_copy_test.dart
+//     dart test test/table/typst_table_vault_copy_test.dart
 import 'dart:convert';
 import 'dart:io';
 
