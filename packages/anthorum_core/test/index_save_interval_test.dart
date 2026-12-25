@@ -141,7 +141,8 @@ void main() {
   });
 
   test('a pause between passes saves the index, not the shared copy', () async {
-    final maintenance = app(idle: const Duration(milliseconds: 500));
+    // Long enough that a busy machine reads the saved index before the timer.
+    final maintenance = app(idle: const Duration(seconds: 2));
     addTearDown(maintenance.flushIndex);
     await note('One');
     await pass(maintenance);

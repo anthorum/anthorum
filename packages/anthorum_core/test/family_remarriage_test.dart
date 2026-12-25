@@ -1,6 +1,10 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+// The largest tree needs about 0.4 s on a laptop, and once 1.01 s on a busy CI
+// machine. The limit only catches work that never ends or grows without bound.
+const _limit = Duration(seconds: 10);
+
 void main() {
   test('shared parent sits between partners in one generation', () {
     final people = [
@@ -35,7 +39,7 @@ void main() {
     expect(positions['z']!.x, lessThan(xs.last));
   });
 
-  test('parent cycle returns all positions in under one second', () {
+  test('parent cycle returns all positions in time', () {
     final people = [
       (id: 'p', parents: ['q'], spouse: null),
       (id: 'q', parents: ['p'], spouse: null),
@@ -44,7 +48,7 @@ void main() {
     final positions = layoutFamily(people);
     watch.stop();
 
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(watch.elapsed, lessThan(_limit));
     expect(positions.keys, containsAll(['p', 'q']));
   });
 
@@ -57,7 +61,7 @@ void main() {
     final positions = layoutFamily(people);
     watch.stop();
 
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(watch.elapsed, lessThan(_limit));
     expect(positions.keys, containsAll(['self', 'unknown-spouse']));
   });
 
@@ -75,7 +79,7 @@ void main() {
     final positions = layoutFamily(people);
     watch.stop();
 
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(watch.elapsed, lessThan(_limit));
     expect(positions.keys, containsAll(['m', 'z', 'a', 'c', 'x', 'y', 'w']));
     expect(positions['a']!.x, lessThan(positions['c']!.x));
     expect(positions['c']!.x, lessThan(positions['z']!.x));
@@ -97,7 +101,7 @@ void main() {
     final positions = layoutFamily(people);
     watch.stop();
 
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(watch.elapsed, lessThan(_limit));
     expect(positions, hasLength(500));
     expect(positions.values.toSet(), hasLength(500));
   });

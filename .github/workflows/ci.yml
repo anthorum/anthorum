@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.scope.outputs.code }}
-      screens: ${{ steps.screens.outputs.screens }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -32,16 +31,6 @@ jobs:
             git diff --name-only HEAD^1 HEAD | python3 tool/ci_scope.py
           else
             echo code=true
-          fi | tee -a "$GITHUB_OUTPUT"
-      - id: screens
-        # The pixel goldens only matter when app or package code, the goldens,
-        # the packages or this CI setup change.
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 HEAD \
-              | grep -qE '^(lib/|packages/[^/]+/lib/|test/golden/|pubspec\.(yaml|lock)$|\.github/(workflows/ci\.yml|actions/))'; then
-            echo screens=true
-          else
-            echo screens=false
           fi | tee -a "$GITHUB_OUTPUT"
 
   # The Python tools, the roadmap and the design audit: always.
@@ -150,14 +139,12 @@ jobs:
           name: coverage-part-${{ matrix.part }}
           path: coverage/lcov.info
 
-  # Pixel goldens (test/golden) are made on macOS, so they are checked there.
-  # Before this job they ran only nightly and before a release, and a stale
-  # golden stopped the 0.47.0 release. Remake them with Integration's
-  # update_goldens input.
+  # Pixel goldens (test/golden) need a Mac, and GitHub often has none free. So
+  # only a release (release.yml calls this file) waits for them here; pull
+  # requests and main get them from pictures.yml, which blocks nothing.
   goldens:
     timeout-minutes: 25
-    needs: scope
-    if: needs.scope.outputs.screens == 'true'
+    if: github.workflow == 'Release'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -183,15 +170,15 @@ jobs:
       - name: Every part passed
         env:
           RESULTS: ${{ toJSON(needs) }}
+          WORKFLOW: ${{ github.workflow }}
         run: |
           echo "$RESULTS" | jq -e '
             .scope.outputs.code as $code
-            | .scope.outputs.screens as $screens
             | map_values(.result)
             | .scope == "success" and .tools == "success"
               and ([.static, .core, .app]
                    | all(. == "success" or (. == "skipped" and $code == "false")))
-              and (.goldens == "success" or (.goldens == "skipped" and $screens == "false"))'
+              and (.goldens == "success" or (.goldens == "skipped" and env.WORKFLOW != "Release"))'
       - if: github.ref == 'refs/heads/main'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - if: github.ref == 'refs/heads/main'

@@ -54,8 +54,8 @@ jobs:
       - run: flutter config --no-enable-swift-package-manager
       # pkms_native_test compares the embedded engine with the Typst CLI.
       - run: brew install typst && typst --version
-      # Pixel goldens (#48.8) are made here (update_goldens); ci.yml also checks
-      # them on every pull request that touches app or package code.
+      # Pixel goldens (#48.8) are made here (update_goldens); pictures.yml
+      # also checks them on pull requests with app or package code and on main.
       - name: Golden tests
         env:
           GOLDENS: '1'
