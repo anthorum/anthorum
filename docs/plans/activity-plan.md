@@ -4293,7 +4293,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 
 - [x] RC.0 one list: board note with every task, `tool/roadmap.py sync` and `check` (in CI through `tool/test_roadmap.py`), the rule in `AGENTS.md`
 - [ ] `G1` RC.1 Three-day sync test on the Mac and the phone: no crash, no false conflict (exit test of G1; starts with 0.46.1)
-- [ ] `G1` RC.2 Inserting a table never overwrites the table above it (PC editor lost text on 2026-12-18 14:50; failing test first)
+- [x] `G1` RC.2 Inserting a table never overwrites the table above it (PC editor lost text on 2026-12-18 14:50; failing test first)
 - [ ] `G1` RC.3 First sync of an existing vault: no conflicts on files nobody edited (18 on 2026-12-18; without a base the newer side wins, bot records merge field by field)
 - [ ] `G2` RC.4 Set a task to Cancelled from the opened task (owner 2026-12-22, on the board)
 - [ ] `G2` RC.5 GitHub board shows one card per issue (owner's note; check first whether it still doubles)

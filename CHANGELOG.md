@@ -23,6 +23,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Inserting a table never changes the table above it any more. The same goes for two equal chips or formulas on a page: a tap edits the one you tapped.
+- Undo goes on working after the clock button, after Convert to board and while another device types in the same note. It takes back only what you did on this device.
+- `//` and `~` that you type are printed. Before, everything after `//` was missing in Preview and PDF. A comment in a page's source stays as it is when you edit around it.
+- A table with a quote mark in a cell, such as 5", is shown as a table.
+- After a search result opens, the caret stays where you put it.
+- The next article opens at its own place, and the place in the one before is kept.
+- Linked references show the text a page has now, not the text it had when the list was opened first.
+- Backspace at the start of a line and Delete at its end join two lines on very long pages.
+- Highlights and comments on pages whose names are in other letters, such as Cyrillic, no longer end up in one review note. Marks saved before are still found.
+- A PDF gets highlights again after an update that reads its text differently, and its text no longer takes places in the search by meaning, where it was never shown.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.

@@ -169,7 +169,7 @@ Fields are `id` (stable, readable plus random), `page` (1-based), `quote`, `pref
 
 ### Review notes
 
-Highlights, comments, tags and entity links made on any note, chapter or shared note live outside the annotated text, so chapter files never change. Each reader keeps one app-owned review note per target: `notes/reviews/<target>.typ` (kind `review`, header property `target`), or `mine/reviews/<target>.typ` inside a shared space. The app rewrites its body from the list on every change. Each annotation is one line:
+Highlights, comments, tags and entity links made on any note, chapter or shared note live outside the annotated text, so chapter files never change. Each reader keeps one app-owned review note per target: `notes/reviews/<target>.typ` (kind `review`, header property `target`), or `mine/reviews/<target>.typ` inside a shared space. The file name keeps only `a-z`, `0-9`, `.`, `_` and `-`; a target with letters outside ASCII or more than 80 characters also gets `-` and 10 characters of its SHA-256, so two targets never share a note. Marks in a note without that ending (before 0.50.2) are read by their `target`. The app rewrites its body from the list on every change. Each annotation is one line:
 
 ```typst
 #metadata("{\"schema\":1,\"id\":\"a-20261215-k3x9q2\",\"target\":\"chapter-01\",\"kind\":\"comment\",\"quote\":\"…\",\"prefix\":\"…\",\"suffix\":\"…\",\"comment\":\"…\"}") <tylog-annotation>

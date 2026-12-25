@@ -205,6 +205,10 @@ class AnthorumEditingController extends TextEditingController {
       : _imageCache.putIfAbsent(path, () => imageResolver!(path));
   final List<_Snapshot> _undo = [];
   final List<_Snapshot> _redo = [];
+
+  /// Changes of other devices since the oldest step in [_undo] and [_redo]:
+  /// a step from before one takes it in when it comes back.
+  final List<({String before, String now})> _taken = [];
   static _RichClipboard? _richClipboard;
   final Map<int, TapGestureRecognizer> _foldRecognizers = {};
 
@@ -306,7 +310,8 @@ class AnthorumEditingController extends TextEditingController {
         selection: TextSelection.collapsed(offset: at - 1),
       );
     }
-    loadSource(
+    final before = document.toSource(validate: false);
+    _load(
       source,
       place: (text) {
         final moved = movedValue(old, text);
@@ -318,6 +323,34 @@ class AnthorumEditingController extends TextEditingController {
         );
       },
     );
+    if (before == source) return;
+    final steps = _undo.followedBy(_redo);
+    if (steps.isEmpty) {
+      _taken.clear();
+    } else if (_taken.isNotEmpty &&
+        _taken.last.now == before &&
+        steps.every((step) => step.taken < _taken.length)) {
+      _taken.last = (before: _taken.last.before, now: source);
+    } else {
+      _taken.add((before: before, now: source));
+    }
+  }
+
+  /// Shows [source], this same note as a button of the app changed it. Undo
+  /// takes the change back in one step.
+  void replaceSource(String source, {int Function()? caret}) {
+    final before = _snapshot();
+    _typingStyle = const AnthorumInlineStyle();
+    _load(source, place: (text) => movedValue(before.value, text));
+    if (caret != null) {
+      value = value.copyWith(
+        selection: TextSelection.collapsed(offset: caret()),
+      );
+    }
+    _addUndo(before);
+    _redo.clear();
+    onSourceChanged(document.toSource());
+    notifyListeners();
   }
 
   /// Hands over the word being composed without ending the composition.
@@ -333,12 +366,16 @@ class AnthorumEditingController extends TextEditingController {
     onSourceChanged(source);
   }
 
-  /// [place] puts the caret in the visible text of the same note. Without it
-  /// this is a page that was just opened, and the caret goes to its end.
-  void loadSource(
-    String source, {
-    TextEditingValue Function(String text)? place,
-  }) {
+  /// Shows a page that was just opened, with the caret at its end.
+  void loadSource(String source) {
+    _undo.clear();
+    _redo.clear();
+    _taken.clear();
+    _load(source);
+  }
+
+  /// [place] puts the caret in the visible text of the same note.
+  void _load(String source, {TextEditingValue Function(String text)? place}) {
     _updating = true;
     _pendingTasks.clear();
     _rebaseTaskIme = null;
@@ -360,8 +397,6 @@ class AnthorumEditingController extends TextEditingController {
         );
     _lastValue = value;
     _compositionStart = null;
-    _undo.clear();
-    _redo.clear();
     _updating = false;
     notifyListeners();
   }
@@ -397,7 +432,7 @@ class AnthorumEditingController extends TextEditingController {
     // keystroke made plain-text editing scale with note size.
     _Snapshot? before;
     _Snapshot snapshotBefore() =>
-        before ??= _Snapshot(document.copy(), _lastValue);
+        before ??= _Snapshot(document.copy(), _lastValue, _taken.length);
     final composing = _isComposing(next);
     if (composing) _compositionStart ??= snapshotBefore();
     try {
@@ -1122,7 +1157,7 @@ class AnthorumEditingController extends TextEditingController {
     try {
       change();
       final source = document.toSource();
-      _undo.add(before);
+      _addUndo(before);
       _redo.clear();
       if (value.text != document.visibleText) {
         final offset = math.min(
@@ -1186,9 +1221,11 @@ class AnthorumEditingController extends TextEditingController {
       lastLine = head.substring(head.lastIndexOf('\n') + 1);
     }
     final gap = lastLine.startsWith('- ') ? '\n' : '\n\n';
-    loadSource('$head$gap- $time $tail');
-    // Caret at the end of the new item: the last bullet with this time before
-    // the Reading heading.
+    replaceSource('$head$gap- $time $tail', caret: () => _timeItemEnd(time));
+  }
+
+  /// The end of the last bullet with [time] before the Reading heading.
+  int _timeItemEnd(String time) {
     var pos = 0;
     var caret = text.length;
     for (var i = 0; i < document.blocks.length; i++) {
@@ -1208,8 +1245,7 @@ class AnthorumEditingController extends TextEditingController {
       }
       pos += visible.length + document.gapAfter(i).length;
     }
-    value = value.copyWith(selection: TextSelection.collapsed(offset: caret));
-    onSourceChanged(document.toSource());
+    return caret;
   }
 
   void applyMagic(MagicRequest request) {
@@ -1302,7 +1338,7 @@ class AnthorumEditingController extends TextEditingController {
           _lastValue = value;
           _updating = false;
           final source = document.toSource();
-          _undo.add(before);
+          _addUndo(before);
           _redo.clear();
           onSourceChanged(source);
         } catch (error, stack) {
@@ -1779,15 +1815,35 @@ class AnthorumEditingController extends TextEditingController {
     _pendingTasks.clear();
     if (_undo.isEmpty) return;
     _redo.add(_snapshot());
-    _restore(_undo.removeLast());
+    _restore(_caughtUp(_undo.removeLast()));
   }
 
   void redo() {
     _rebaseTaskIme = null;
     _pendingTasks.clear();
     if (_redo.isEmpty) return;
-    _undo.add(_snapshot());
-    _restore(_redo.removeLast());
+    _addUndo(_snapshot());
+    _restore(_caughtUp(_redo.removeLast()));
+  }
+
+  /// [step] with what other devices changed since then, so Undo takes back
+  /// only what was done here.
+  _Snapshot _caughtUp(_Snapshot step) {
+    if (step.taken >= _taken.length) return step;
+    var source = step.document.toSource(validate: false);
+    for (final change in _taken.skip(step.taken)) {
+      source = mergedText(
+        before: change.before,
+        mine: source,
+        theirs: change.now,
+      );
+    }
+    final document = AnthorumDocument.parse(source);
+    return _Snapshot(
+      document,
+      movedValue(step.value, document.visibleText),
+      _taken.length,
+    );
   }
 
   Future<void> copySelection() async {
@@ -1832,7 +1888,7 @@ class AnthorumEditingController extends TextEditingController {
         _lastValue = value;
         _updating = false;
         final source = document.toSource();
-        _undo.add(before);
+        _addUndo(before);
         _redo.clear();
         onSourceChanged(source);
         return;
@@ -1917,7 +1973,7 @@ class AnthorumEditingController extends TextEditingController {
     return token.length - 1;
   }
 
-  _Snapshot _snapshot() => _Snapshot(document.copy(), value);
+  _Snapshot _snapshot() => _Snapshot(document.copy(), value, _taken.length);
 
   void _restore(_Snapshot snapshot, {bool emit = true}) {
     _updating = true;

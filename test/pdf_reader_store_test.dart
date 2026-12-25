@@ -5,51 +5,52 @@ import 'package:anthorum/pdf/pdf_extraction.dart';
 import 'package:anthorum/pdf/pdf_reader_store.dart';
 
 void main() {
-  test('persists stable source/version and chunks only once', () async {
-    final database = AnthorumDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
-    final first = await persistPdfReaderExtraction(
-      database: database,
-      path: 'assets/paper.pdf',
-      bytes: const [37, 80, 68, 70, 45, 49],
-      pageTexts: const ['Alpha'],
-    );
-    final second = await persistPdfReaderExtraction(
-      database: database,
-      path: 'assets/paper.pdf',
-      bytes: const [37, 80, 68, 70, 45, 49],
-      pageTexts: const ['Alpha'],
-    );
-    expect(second.sourceVersionId, first.sourceVersionId);
-    expect(await database.select(database.sources).get(), hasLength(1));
-    expect(await database.select(database.sourceVersions).get(), hasLength(1));
-    expect(await database.select(database.chunks).get(), hasLength(1));
-  });
-
-  test('rejects a changed projection under the same source version', () async {
-    final database = AnthorumDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
-    final first = await persistPdfReaderExtraction(
-      database: database,
-      path: 'assets/paper.pdf',
-      bytes: const [37, 80, 68, 70, 45, 49],
-      pageTexts: const ['persisted'],
-    );
-    expect(
-      () => persistPdfReaderExtraction(
+  test(
+    'persists stable source/version once and queues nothing for search',
+    () async {
+      final database = AnthorumDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final first = await persistPdfReaderExtraction(
         database: database,
         path: 'assets/paper.pdf',
         bytes: const [37, 80, 68, 70, 45, 49],
-        pageTexts: const ['different reader projection'],
-      ),
-      throwsStateError,
+        pageTexts: const ['Alpha'],
+      );
+      final second = await persistPdfReaderExtraction(
+        database: database,
+        path: 'assets/paper.pdf',
+        bytes: const [37, 80, 68, 70, 45, 49],
+        pageTexts: const ['Alpha'],
+      );
+      expect(second.sourceVersionId, first.sourceVersionId);
+      expect(await database.select(database.sources).get(), hasLength(1));
+      expect(
+        await database.select(database.sourceVersions).get(),
+        hasLength(1),
+      );
+      expect(await database.select(database.chunks).get(), isEmpty);
+    },
+  );
+
+  test('the same file read differently gets a version of its own', () async {
+    final database = AnthorumDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    Future<PdfExtraction> open(String text) => persistPdfReaderExtraction(
+      database: database,
+      path: 'assets/paper.pdf',
+      bytes: const [37, 80, 68, 70, 45, 49],
+      pageTexts: [text],
     );
+    final first = await open('persisted');
+    final second = await open('different reader projection');
+    expect(second.sourceVersionId, isNot(first.sourceVersionId));
+    expect(second.pages.single.text, 'different reader projection');
     expect(
-      (await database.sourceVersionsFor(
-        (await database.select(database.sources).get()).single.id,
-      )).single.id,
-      first.sourceVersionId,
+      (await open('different reader projection')).sourceVersionId,
+      second.sourceVersionId,
     );
+    expect((await open('persisted')).sourceVersionId, first.sourceVersionId);
+    expect(await database.select(database.sourceVersions).get(), hasLength(2));
   });
 
   test('changed bytes retain old version and selection offsets', () async {

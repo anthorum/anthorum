@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import '../live/live_text.dart' show LiveText, movedValue;
+import '../live/live_text.dart' show mergedText, movedValue;
 import 'constants.dart';
 
 /// Plain-note editor that keeps only visible rows in the render tree.
@@ -79,7 +80,9 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
       if (_emitPending) {
         // Typed in the last moment, not handed over yet: it goes into the new
         // text, and from there to the page.
-        _replaceControllers(_merged(before, _readSource(), _source));
+        _replaceControllers(
+          mergedText(before: before, mine: _readSource(), theirs: _source),
+        );
         _emitTimer?.cancel();
         _emitTimer = Timer(Duration.zero, flush);
       } else {
@@ -88,14 +91,6 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
       _undo.clear();
       _redo.clear();
     }
-  }
-
-  static String _merged(String before, String typed, String now) {
-    final mine = LiveText(before);
-    final change = mine.replace(typed);
-    final text = LiveText(before)..replace(now);
-    if (change != null) text.apply(change);
-    return text.text;
   }
 
   /// Shows [source], in which another device changed this same note. A line
@@ -241,8 +236,56 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     ],
   );
 
-  Widget _line(BuildContext context, int index) => TextField(
+  /// Each line is a field of its own: Backspace at its start and Delete at
+  /// its end join it with its neighbour.
+  KeyEventResult _joinKey(int index, KeyEvent event) {
+    if (event is KeyUpEvent || widget.readOnly) return KeyEventResult.ignored;
+    final value = _controllers[index].value;
+    if (!value.selection.isCollapsed || value.composing.isValid) {
+      return KeyEventResult.ignored;
+    }
+    final at = value.selection.extentOffset;
+    final int first;
+    if (event.logicalKey == LogicalKeyboardKey.backspace && at == 0) {
+      first = index - 1;
+    } else if (event.logicalKey == LogicalKeyboardKey.delete &&
+        at == value.text.length) {
+      first = index;
+    } else {
+      return KeyEventResult.ignored;
+    }
+    if (first < 0 || first + 1 >= _controllers.length) {
+      return KeyEventResult.ignored;
+    }
+    // The field with the keyboard stays; the other one goes.
+    final kept = _controllers[index];
+    final gone = _controllers[first == index ? index + 1 : first];
+    final head = _controllers[first].text;
+    final joined = head + _controllers[first + 1].text;
+    setState(() {
+      kept.value = TextEditingValue(
+        text: joined,
+        selection: TextSelection.collapsed(offset: head.length),
+      );
+      _controllers = [
+        for (final line in _controllers)
+          if (!identical(line, gone)) line,
+      ];
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => gone.dispose());
+    _changed();
+    return KeyEventResult.handled;
+  }
+
+  Widget _line(BuildContext context, int index) => Focus(
     key: ObjectKey(_controllers[index]),
+    canRequestFocus: false,
+    skipTraversal: true,
+    onKeyEvent: (_, event) => _joinKey(index, event),
+    child: _field(context, index),
+  );
+
+  Widget _field(BuildContext context, int index) => TextField(
     readOnly: widget.readOnly,
     controller: _controllers[index],
     maxLines: null,

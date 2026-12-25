@@ -92,6 +92,19 @@ class LiveTextChange {
   }
 }
 
+/// [theirs] with the change from [before] to [mine] made in it too.
+String mergedText({
+  required String before,
+  required String mine,
+  required String theirs,
+}) {
+  final own = LiveText(before);
+  final change = own.replace(mine);
+  final text = LiveText(before)..replace(theirs);
+  if (change != null) text.apply(change);
+  return text.text;
+}
+
 /// [old] with its text changed to [text]: the caret, the selection and the word
 /// being composed stay on their characters.
 TextEditingValue movedValue(TextEditingValue old, String text) {

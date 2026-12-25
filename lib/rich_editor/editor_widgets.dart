@@ -326,9 +326,11 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     );
     if (range == null) return;
     final previous = widget.controller.selection;
-    widget.controller.selection = TextSelection(
-      baseOffset: range.start,
-      extentOffset: range.end,
+    final shown = widget.controller.value = widget.controller.value.copyWith(
+      selection: TextSelection(
+        baseOffset: range.start,
+        extentOffset: range.end,
+      ),
     );
     widget.controller._searchReveal = range;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -350,7 +352,11 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     _revealTimer?.cancel();
     _revealTimer = Timer(const Duration(seconds: 2), () {
       if (!mounted) return;
-      widget.controller.selection = previous;
+      // Not when the user has typed or moved the caret meanwhile.
+      if (widget.controller.text == shown.text &&
+          widget.controller.selection == shown.selection) {
+        widget.controller.selection = previous;
+      }
       widget.controller._searchReveal = null;
     });
   }
@@ -637,11 +643,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         showSnack(context, 'A chart is drawn in Preview, not on a board');
         return;
       }
-      final board = mermaidTextBoard(
-        body,
-        id: id,
-        title: title,
-      );
+      final board = mermaidTextBoard(body, id: id, title: title);
       final next = linkBoardUnderFence(
         source,
         number,
@@ -649,9 +651,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       );
       await writeBoard(storage, board);
       if (!mounted || next == source) return;
-      // The normal edit path: reload, then the same validated save as a typed edit.
-      c.loadSource(next);
-      c.onSourceChanged(c.document.toSource());
+      c.replaceSource(next);
     } on MermaidParseError catch (e) {
       if (mounted) showSnack(context, mermaidProblem(e));
     } catch (e) {

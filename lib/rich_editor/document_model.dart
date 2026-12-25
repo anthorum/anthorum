@@ -255,7 +255,7 @@ class AnthorumBlock {
     this.headingLevel = 1,
   });
 
-  final String id;
+  String id;
   AnthorumBlockStyle style;
   List<AnthorumInline> parts;
   final String originalSource;
@@ -356,7 +356,35 @@ class AnthorumDocument {
     return AnthorumDocument._(
       prefix: source.substring(0, prefixEnd),
       blocks: blocks,
-    );
+    ).._uniqueIds();
+  }
+
+  /// Gives a copy of a table, a chip or a formula an id of its own. An edit
+  /// finds its target by id, so with one id for two it changes the first.
+  void _uniqueIds() {
+    final seen = <String>{};
+    String own(String id) {
+      var result = id;
+      for (var n = 2; !seen.add(result); n++) {
+        result = '$id~$n';
+      }
+      return result;
+    }
+
+    for (final block in blocks) {
+      block.id = own(block.id);
+      for (var i = 0; i < block.parts.length; i++) {
+        final part = block.parts[i];
+        if (!part.isAtom) continue;
+        final id = own(part.id!);
+        if (id == part.id) continue;
+        block.parts[i] = AnthorumInline.atom(
+          source: part.source,
+          label: part.label,
+          id: id,
+        );
+      }
+    }
   }
 
   AnthorumDocument copy() => AnthorumDocument._(
@@ -879,6 +907,7 @@ class AnthorumDocument {
               protectedLabel: 'Custom Typst',
             );
       blocks[index] = replacement;
+      _uniqueIds();
       return;
     }
     for (final block in blocks) {
@@ -1104,6 +1133,16 @@ class AnthorumDocument {
   /// [inPlace]: split a paragraph at the selection so the block lands there,
   /// not after the whole paragraph (To table on some of a paragraph's lines).
   int insertBlock(TextRange selection, String source, {bool inPlace = false}) {
+    final offset = _insertBlock(selection, source, inPlace: inPlace);
+    _uniqueIds();
+    return offset;
+  }
+
+  int _insertBlock(
+    TextRange selection,
+    String source, {
+    required bool inPlace,
+  }) {
     final parsed = parseControlledTypst(source);
     final replacements = [
       for (var i = 0; i < parsed.blocks.length; i++)
@@ -1468,6 +1507,7 @@ class AnthorumDocument {
     block
       ..parts = rebuilt.parts
       ..dirty = true;
+    _uniqueIds();
   }
 
   void _replaceWithParts(TextRange selection, List<AnthorumInline> inserted) {
@@ -1491,6 +1531,7 @@ class AnthorumDocument {
     block
       ..parts = _parts(units)
       ..dirty = true;
+    _uniqueIds();
   }
 
   List<AnthorumInline>? _inlineFragment(TextRange selection) {
@@ -1664,9 +1705,12 @@ class _Replacement {
 }
 
 class _Snapshot {
-  const _Snapshot(this.document, this.value);
+  const _Snapshot(this.document, this.value, this.taken);
   final AnthorumDocument document;
   final TextEditingValue value;
+
+  /// How many changes of other devices this state already holds.
+  final int taken;
 }
 
 class _RichClipboard {

@@ -174,13 +174,16 @@ String mailtoLinkSource(String address) =>
     '#link("mailto:$address")[${address.replaceAll('@', r'\@')}]';
 
 /// The character at [i] that must be written back as it is, and where its
-/// writing ends: an escape, the `\` that ends a line or the page, or the `<` of
-/// a label. Null when it is an ordinary character.
+/// writing ends: an escape, the `\` that ends a line or the page, the `<` of a
+/// label, a `~` (a space that keeps two words together) or the first `/` of a
+/// comment. Null when it is an ordinary character.
 (String, int)? _keptWriting(String source, int i) {
   final code = source.codeUnitAt(i);
   if (code == 60) {
     return _labelPattern.matchAsPrefix(source, i) == null ? null : ('<', i + 1);
   }
+  if (code == 126) return ('~', i + 1);
+  if (code == 47 && source.startsWith('//', i)) return ('/', i + 1);
   if (code != 92) return null;
   if (i + 1 == source.length) return (r'\', i + 1);
   final point = _codePointEscape.matchAsPrefix(source, i);
@@ -198,11 +201,30 @@ String mailtoLinkSource(String address) =>
   return (next, i + 1 + next.length);
 }
 
+/// How [character] is written when the user types it.
+String _typedMarkup(String character) =>
+    character == '~' ? r'\~' : escapeMarkup(character);
+
 final _codePointEscape = RegExp(r'\\u\{([0-9a-fA-F]{1,6})\}');
 final _labelPattern = RegExp(
   r'<[\p{L}\p{N}_][\p{L}\p{N}_.:-]*>',
   unicode: true,
 );
+
+/// Where the block comment that starts at [start] ends (they nest), or null.
+int? _commentEnd(String source, int start) {
+  var depth = 0;
+  for (var i = start; i + 1 < source.length; i++) {
+    if (source.startsWith('/*', i)) {
+      depth++;
+      i++;
+    } else if (source.startsWith('*/', i)) {
+      i++;
+      if (--depth == 0) return i + 1;
+    }
+  }
+  return null;
+}
 
 /// The characters Typst takes into a bare address. A `#` that starts a call
 /// is a mark right after the address.
@@ -257,7 +279,7 @@ List<AnthorumInline>? _parseInline(
     if (kept != null) {
       final (text, end) = kept;
       final written = source.substring(i, end);
-      if (escapeMarkup(text) == written) {
+      if (written != '/' && _typedMarkup(text) == written) {
         plain.write(text);
       } else {
         flush();
@@ -268,6 +290,25 @@ List<AnthorumInline>? _parseInline(
           ),
         );
       }
+      i = end;
+      continue;
+    }
+    // A block comment stays whole: nothing in it is markup.
+    if (source.startsWith('/*', i) && (i == 0 || source[i - 1] != '/')) {
+      final end = _commentEnd(source, i);
+      if (end == null) {
+        plain.write('/*');
+        i += 2;
+        continue;
+      }
+      flush();
+      parts.add(
+        AnthorumInline.atom(
+          source: source.substring(i, end),
+          label: 'Comment',
+          id: 'atom-${source.hashCode}-${atom++}',
+        ),
+      );
       i = end;
       continue;
     }

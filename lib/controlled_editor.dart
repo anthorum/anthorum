@@ -474,25 +474,50 @@ int _bodyStart(String source) {
   return cursor;
 }
 
+/// Where the `(...)` at [open] ends, or null. Inside `[...]` a quote or a
+/// round bracket is a character of the text, unless it belongs to a call.
 int? _balancedParenEnd(String source, int open) {
-  var depth = 0;
-  var inString = false;
+  // The closing brackets waited for, innermost last.
+  final waiting = <int>[];
   for (var i = open; i < source.length; i++) {
     final code = source.codeUnitAt(i);
-    if (code == 34 && (i == 0 || source.codeUnitAt(i - 1) != 92)) {
-      inString = !inString;
+    if (code == 92) {
+      i++;
+      continue;
     }
-    if (inString) continue;
     if (code == 36) {
       final end = mathEnd(source, i);
       if (end != null) i = end - 1;
       continue;
     }
-    if (code == 40) depth++;
-    if (code == 41 && --depth == 0) return i + 1;
+    final inText = waiting.isNotEmpty && waiting.last == 93;
+    if (code == 34 && !inText) {
+      i++;
+      while (i < source.length && source.codeUnitAt(i) != 34) {
+        i += source.codeUnitAt(i) == 92 ? 2 : 1;
+      }
+    } else if (code == 91) {
+      waiting.add(93);
+    } else if (code == 40 && (!inText || _isCallAt(source, i))) {
+      waiting.add(41);
+    } else if (waiting.isNotEmpty && code == waiting.last) {
+      waiting.removeLast();
+      if (waiting.isEmpty) return i + 1;
+    }
   }
   return null;
 }
+
+/// Whether the `(` at [open] in text belongs to a call such as `#link(`.
+bool _isCallAt(String source, int open) {
+  var start = open;
+  while (start > 0 && _callName.hasMatch(source[start - 1])) {
+    start--;
+  }
+  return start > 0 && source.codeUnitAt(start - 1) == 35;
+}
+
+final _callName = RegExp(r'[A-Za-z0-9_.-]');
 
 /// A [MagicRequest.value] of this means "remove the highlight" for
 /// [MagicAction.highlight] — distinct from a null/empty value, which applies
