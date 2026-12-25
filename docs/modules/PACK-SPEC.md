@@ -7,7 +7,7 @@ A data-only zip. Nothing in a pack executes. Implementation:
 ## Layout
 ```
 manifest.json
-notes/**.typ     TyLog format v1 notes (spec/tylog-format-v1.md)
+notes/**.typ     Anthorum Format v1 notes (spec/tylog-format-v1.md)
 assets/**        audio, images (anything)
 ontology.json    optional: the pack's domain ontology (docs/ontology/README.md)
 settings/ai.json optional: an AI setup, servers and task routing, never keys (docs/extension-packs.md)
