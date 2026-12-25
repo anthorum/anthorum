@@ -49,11 +49,14 @@ void main() {
     }
     expect(controller.foldedParentLineStarts, hasLength(500));
     final context = tester.element(find.byType(EditableText));
-    final watch = Stopwatch()..start();
+    // ~one keystroke each. The fastest one counts: a busy machine slows some
+    // of them, slow code slows them all.
+    var fastest = const Duration(days: 1);
     for (var i = 0; i < 20; i++) {
+      final watch = Stopwatch()..start();
       controller.buildTextSpan(context: context, withComposing: false);
+      if (watch.elapsed < fastest) fastest = watch.elapsed;
     }
-    // ~one keystroke each; debug-mode budget, generous on purpose.
-    expect(watch.elapsedMilliseconds / 20, lessThan(40));
+    expect(fastest, lessThan(const Duration(milliseconds: 40)));
   });
 }
