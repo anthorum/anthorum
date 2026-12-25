@@ -58,4 +58,14 @@ void main() {
     expect(out.endsWith(')\n'), isTrue);
     expect(replaceLineWithTask(source, 'Nothing like it', due, 'x'), isNull);
   });
+
+  test('the line of the caret and the one before it', () {
+    expect(caretLines('one\ntwo\nthree', 5), ['two', 'one']);
+    expect(caretLines('one\ntwo', null), ['two', 'one']);
+    expect(caretLines('one', 0), ['one']);
+    expect(caretLines('', null), ['']);
+    // An empty first line has no text before it to look for.
+    expect(caretLines('\nEssay due tomorrow', 5), ['Essay due tomorrow', '']);
+    expect(caretLines('\n', 1), ['', '']);
+  });
 }

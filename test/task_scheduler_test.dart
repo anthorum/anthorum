@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:anthorum/models.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/controlled_editor.dart';
@@ -59,7 +61,29 @@ void main() {
       recurrence: 'RRULE:FREQ=DAILY',
     );
     expect(nextTaskReminder(oneOff, now), DateTime.utc(2026, 7, 4, 9));
-    expect(nextTaskReminder(recurring, now), DateTime.utc(2026, 7, 4, 9));
+    expect(
+      nextTaskReminder(recurring, now)?.toUtc(),
+      DateTime.utc(2026, 7, 4, 9),
+    );
+  });
+
+  test('a repeating reminder keeps its hour when the clock changes', () {
+    tz_data.initializeTimeZones();
+    final lisbon = tz.getLocation('Europe/Lisbon');
+    const task = TaskRef(
+      id: 'daily',
+      notePath: 'notes/a.typ',
+      text: 'Daily',
+      // 09:00 in Lisbon in summer.
+      remind: '2026-10-01T08:00:00Z',
+      recurrence: 'RRULE:FREQ=DAILY',
+    );
+    DateTime? after(DateTime now) =>
+        nextTaskReminder(task, now, zone: lisbon)?.toUtc();
+    expect(after(DateTime.utc(2026, 10, 24, 7)), DateTime.utc(2026, 10, 24, 8));
+    // Winter time starts on 25 October 2026.
+    expect(after(DateTime.utc(2026, 10, 26, 7)), DateTime.utc(2026, 10, 26, 9));
+    expect(after(DateTime.utc(2026, 10, 26, 8)), DateTime.utc(2026, 10, 26, 9));
   });
 
   test('unknown variables get a deterministic source-mode fix', () {

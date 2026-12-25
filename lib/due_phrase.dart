@@ -75,6 +75,18 @@ String _day(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
+/// The line of [text] around [caret] and the line before it (the one just
+/// finished with Enter); the last lines when the caret is not placed.
+List<String> caretLines(String text, int? caret) {
+  final at = (caret ?? text.length).clamp(0, text.length);
+  final start = at == 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
+  final end = text.indexOf('\n', at);
+  final current = text.substring(start, end < 0 ? text.length : end);
+  if (start == 0) return [current];
+  final before = start == 1 ? 0 : text.lastIndexOf('\n', start - 2) + 1;
+  return [current, text.substring(before, start - 1)];
+}
+
 /// The deadline in [line] relative to [today], or null.
 DueLine? findDueLine(String line, DateTime today) {
   final body = line.substring(linePrefix.matchAsPrefix(line)?.end ?? 0);

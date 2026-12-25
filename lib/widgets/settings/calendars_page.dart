@@ -29,6 +29,24 @@ class _CalendarsPageState extends State<CalendarsPage> {
       if (feed is Map) Map<String, dynamic>.from(feed),
   ];
   bool _linkBusy = false;
+  Future<void> _saving = Future.value();
+
+  /// Changes the list and saves it at once: leaving with Back loses nothing.
+  void _change(VoidCallback change) {
+    setState(change);
+    final list = [for (final feed in feeds) Map<String, dynamic>.from(feed)];
+    final save = widget.settings.onConfigureCalendars;
+    // One after the other, so the last change is the one that stays.
+    _saving = _saving.then((_) async {
+      try {
+        await save?.call({'feeds': list});
+      } catch (error) {
+        if (mounted) showSnack(context, 'Could not save calendars: $error');
+      }
+    });
+    unawaited(_saving);
+  }
+
   Map<String, dynamic> get cache =>
       (widget.settings.calendarSettings['cache'] as Map?)
           ?.cast<String, dynamic>() ??
@@ -45,7 +63,10 @@ class _CalendarsPageState extends State<CalendarsPage> {
         ),
       Align(
         alignment: Alignment.centerRight,
-        child: TextButton(onPressed: _done, child: const Text('Done')),
+        child: TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done'),
+        ),
       ),
       if (feeds.isEmpty) const ListTile(title: Text('No calendars configured')),
       for (final (index, feed) in feeds.indexed)
@@ -181,6 +202,9 @@ class _CalendarsPageState extends State<CalendarsPage> {
   }
 
   String _status(Map<String, dynamic> feed) {
+    if ('${feed['url'] ?? ''}'.trim().isEmpty) {
+      return 'Off: it has no link. Tap to add one.';
+    }
     final value = cache[feed['id']];
     if (value is Map && value['error'] != null) {
       return 'Error: ${value['error']}';
@@ -197,7 +221,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
       );
       if (!mounted) return;
       if (choices != null) {
-        setState(() => feeds.addAll(choices));
+        _change(() => feeds.addAll(choices));
       }
       return;
     }
@@ -206,16 +230,16 @@ class _CalendarsPageState extends State<CalendarsPage> {
       builder: (_) => _CalendarEditor(preset: kind),
     );
     if (!mounted) return;
-    if (feed != null) setState(() => feeds.add(feed));
+    if (feed != null) _change(() => feeds.add(feed));
   }
 
-  /// Removes at once and offers Undo: nothing is saved until Done.
+  /// Removes at once and offers Undo.
   void _remove(int index) {
     final feed = feeds[index];
-    setState(() => feeds.removeAt(index));
+    _change(() => feeds.removeAt(index));
     showUndoSnack(context, 'Removed ${feed['name'] ?? 'calendar'}', () {
       if (mounted) {
-        setState(() => feeds.insert(index.clamp(0, feeds.length), feed));
+        _change(() => feeds.insert(index.clamp(0, feeds.length), feed));
       }
     });
   }
@@ -226,12 +250,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
       builder: (_) => _CalendarEditor(feed: feeds[index]),
     );
     if (!mounted) return;
-    if (feed != null) setState(() => feeds[index] = feed);
-  }
-
-  Future<void> _done() async {
-    await widget.settings.onConfigureCalendars?.call({'feeds': feeds});
-    if (mounted) Navigator.pop(context);
+    if (feed != null) _change(() => feeds[index] = feed);
   }
 }
 
@@ -253,6 +272,8 @@ class _CalendarEditorState extends State<_CalendarEditor> {
   late final hours = TextEditingController(
     text: '${widget.feed?['hours'] ?? 6}',
   );
+  String? _nameError, _urlError, _hoursError;
+
   @override
   void initState() {
     super.initState();
@@ -277,9 +298,10 @@ class _CalendarEditorState extends State<_CalendarEditor> {
         children: [
           TextField(
             controller: name,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               border: kFieldBorder,
               labelText: 'Name',
+              errorText: _nameError,
             ),
           ),
           TextField(
@@ -287,6 +309,7 @@ class _CalendarEditorState extends State<_CalendarEditor> {
             decoration: InputDecoration(
               border: kFieldBorder,
               labelText: 'ICS URL',
+              errorText: _urlError,
               helperMaxLines: 5,
               helperText: widget.preset == 'google'
                   ? 'Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format'
@@ -298,9 +321,10 @@ class _CalendarEditorState extends State<_CalendarEditor> {
           const SizedBox(height: kSpace8),
           TextField(
             controller: hours,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               border: kFieldBorder,
               labelText: 'Refresh hours',
+              errorText: _hoursError,
             ),
             keyboardType: TextInputType.number,
           ),
@@ -314,11 +338,16 @@ class _CalendarEditorState extends State<_CalendarEditor> {
       ),
       FilledButton(
         onPressed: () {
-          final refreshHours = int.tryParse(hours.text.trim());
-          if (name.text.trim().isEmpty ||
-              !isValidFeedUrl(url.text.trim()) ||
-              refreshHours == null ||
-              refreshHours < 1) {
+          final refreshHours = int.tryParse(hours.text.trim()) ?? 0;
+          final link = url.text.trim();
+          setState(() {
+            _nameError = name.text.trim().isEmpty ? 'Give it a name' : null;
+            _urlError = link.isEmpty || !isValidFeedUrl(link)
+                ? 'Paste the link. It starts with https://'
+                : null;
+            _hoursError = refreshHours < 1 ? 'A number, 1 or more' : null;
+          });
+          if (_nameError != null || _urlError != null || _hoursError != null) {
             return;
           }
           Navigator.pop(context, {
@@ -328,7 +357,7 @@ class _CalendarEditorState extends State<_CalendarEditor> {
                 'calendar-${DateTime.now().microsecondsSinceEpoch}',
             'kind': 'ics',
             'name': name.text.trim(),
-            'url': url.text.trim(),
+            'url': link,
             'hours': refreshHours,
           });
         },

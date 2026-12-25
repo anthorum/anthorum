@@ -1,7 +1,7 @@
 part of 'workspace_controller.dart';
 
 extension _WorkspaceMountsCalendar on WorkspaceController {
-  Future<void> _checkModuleUpdates() async {
+  Future<void> _checkModuleUpdates({required bool automatic}) async {
     final opened = vault;
     if (opened == null) return;
     try {
@@ -15,7 +15,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         final last =
             DateTime.tryParse(record['updateAttemptedAt'] as String? ?? '') ??
             module.updateCheckedAt;
-        if (last != null && _now().difference(last) < const Duration(days: 7)) {
+        if (automatic &&
+            last != null &&
+            _now().difference(last) < const Duration(days: 7)) {
           continue;
         }
         record['updateAttemptedAt'] = _now().toIso8601String();
@@ -400,6 +402,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       // Event ids stay stable: the migrated IADE feeds ('classes', 'lab')
       // keep their original ids; every other ICS feed prefixes its own id,
       // so two calendars can never collide (event notes are keyed by id).
+      // One `now` for all, or a repeat's window could move between two reads.
+      final now = _now();
       List<FeedEvent> parse(Map<String, dynamic> feed, String body) =>
           feed['kind'] == 'iade-timetable'
           ? parseTimetable(
@@ -411,6 +415,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           : parseIcsCalendar(
               body,
               idPrefix: feed['id'] == 'lab' ? '' : '${feed['id']}:',
+              now: now,
             );
 
       final cached = <FeedEvent>[];

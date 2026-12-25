@@ -198,6 +198,28 @@ void main() {
     expect(calls.field, ['t|due|2027-01-03']);
   });
 
+  testWidgets('due takes words and refuses what is no date', (tester) async {
+    final calls = await _pump(tester);
+    final due = find.byKey(const Key('task-edit-due'));
+    final save = find.byKey(const Key('task-edit-save'));
+    await tester.enterText(due, 'when it rains');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Not a date. Try 2027-01-31 or tomorrow.'), findsOne);
+    expect(calls.field, isEmpty);
+
+    await tester.enterText(due, 'tomorrow');
+    await tester.pump();
+    expect(find.text('Not a date. Try 2027-01-31 or tomorrow.'), findsNothing);
+    final now = DateTime.now();
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final day = DateTime(now.year, now.month, now.day + 1);
+    expect(calls.field, ['t|due|${day.toIso8601String().substring(0, 10)}']);
+  });
+
   testWidgets('files and the active own field wait for Save', (tester) async {
     final writes = <String>[];
     await tester.pumpWidget(

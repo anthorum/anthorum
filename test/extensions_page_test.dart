@@ -447,9 +447,12 @@ void main() {
           'updateAvailableVersion': '2.0.0',
         }),
       );
-      await workspace.checkModuleUpdates();
-      await workspace.checkModuleUpdates();
+      await workspace.checkModuleUpdates(automatic: true);
+      await workspace.checkModuleUpdates(automatic: true);
       expect(client.releaseChecks, 1);
+      // The button asks however short ago the last check was.
+      await workspace.checkModuleUpdates();
+      expect(client.releaseChecks, 2);
       expect(
         (jsonDecode(await storage.readText('_system/modules/course.json'))
             as Map)['updateAvailableVersion'],
@@ -457,8 +460,8 @@ void main() {
       );
       now = now.add(const Duration(days: 7));
       client.offline = false;
-      await workspace.checkModuleUpdates();
-      expect(client.releaseChecks, 2);
+      await workspace.checkModuleUpdates(automatic: true);
+      expect(client.releaseChecks, 3);
       expect(
         (jsonDecode(await storage.readText('_system/modules/course.json'))
             as Map)['updateAvailableVersion'],

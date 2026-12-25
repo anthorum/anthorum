@@ -10,7 +10,9 @@ import 'package:timezone/timezone.dart' as tz;
 import 'models.dart';
 import 'sync_notices.dart';
 
-DateTime? nextTaskReminder(TaskRef task, DateTime now) {
+/// The next time [task] reminds after [now]. A repeat keeps its hour on the
+/// clock of [zone] (this device's own without one) through summer and winter.
+DateTime? nextTaskReminder(TaskRef task, DateTime now, {tz.Location? zone}) {
   final initial = DateTime.tryParse(task.remind ?? task.due ?? '');
   if (initial == null || task.status == 'done' || task.status == 'cancelled') {
     return null;
@@ -20,12 +22,23 @@ DateTime? nextTaskReminder(TaskRef task, DateTime now) {
   }
   try {
     final rule = RecurrenceRule.fromString(task.recurrence!);
-    return rule
-        .getInstances(
-          start: initial.toUtc().copyWith(isUtc: true),
-          after: now.toUtc().copyWith(isUtc: true),
-        )
+    // The rrule package takes wall clock times marked as UTC.
+    DateTime wall(DateTime time) =>
+        (zone == null ? time.toLocal() : tz.TZDateTime.from(time, zone))
+            .copyWith(isUtc: true);
+    final next = rule
+        .getInstances(start: wall(initial), after: wall(now))
         .firstOrNull;
+    if (next == null || zone == null) return next?.copyWith(isUtc: false);
+    return tz.TZDateTime(
+      zone,
+      next.year,
+      next.month,
+      next.day,
+      next.hour,
+      next.minute,
+      next.second,
+    );
   } catch (error) {
     debugPrint('Invalid recurrence for task ${task.id}: $error');
     return null;

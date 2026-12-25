@@ -137,4 +137,108 @@ void main() {
     expect(isValidFeedUrl('http://example.org/lab.ics'), isFalse);
     expect(isValidFeedUrl('not a url'), isFalse);
   });
+
+  group('ICS as calendars write it', () {
+    String event(String lines, {String uid = 'a', String title = 'Class'}) =>
+        'BEGIN:VEVENT\nUID:$uid\nSUMMARY:$title\n$lines\nEND:VEVENT';
+    List<FeedEvent> parse(List<String> events) => parseIcsCalendar(
+      'BEGIN:VCALENDAR\n${events.join('\n')}\nEND:VCALENDAR',
+      now: DateTime(2026, 10, 10),
+    );
+    DateTime utc(FeedEvent event, [String key = 'start']) =>
+        DateTime.parse(event.properties[key] as String).toUtc();
+
+    test('Windows zone names are known, an unknown one is local time', () {
+      final events = parse([
+        event('DTSTART;TZID=W. Europe Standard Time:20261008T190000'),
+        event(
+          'DTSTART;TZID="(UTC+01:00) Amsterdam, Berlin":20261008T190000',
+          uid: 'b',
+        ),
+      ]);
+      expect(utc(events.first), DateTime.utc(2026, 10, 8, 17));
+      expect(events.last.properties['start'], '2026-10-08T19:00:00.000');
+    });
+
+    test('an alarm keeps its own text', () {
+      final events = parse([
+        event(
+          'DTSTART:20261008T190000Z\nDESCRIPTION:Bring paper\n'
+          'BEGIN:VALARM\nDESCRIPTION:Reminder\nSUMMARY:Alarm\nEND:VALARM',
+        ),
+      ]);
+      expect(events.single.title, 'Class');
+      expect(events.single.properties['description'], 'Bring paper');
+    });
+
+    test('a broken event is left out, a calendar of them fails', () {
+      final broken = event('DTSTART:soon');
+      expect(
+        parse([broken, event('DTSTART:20261008T190000Z', uid: 'b')]).single.id,
+        'b',
+      );
+      expect(() => parse([broken]), throwsFormatException);
+    });
+
+    test('a repeat is on each of its dates, at the same hour', () {
+      final events = parse([
+        event(
+          'DTSTART;TZID=Europe/Lisbon:20261012T190000\n'
+          'DTEND;TZID=Europe/Lisbon:20261012T210000\n'
+          'RRULE:FREQ=WEEKLY;UNTIL=20261102T190000Z\n'
+          'EXDATE;TZID=Europe/Lisbon:20261019T190000',
+        ),
+      ]);
+      expect(events.map(utc), [
+        DateTime.utc(2026, 10, 12, 18),
+        // Winter time since 25 October.
+        DateTime.utc(2026, 10, 26, 19),
+        DateTime.utc(2026, 11, 2, 19),
+      ]);
+      expect(utc(events.last, 'end'), DateTime.utc(2026, 11, 2, 21));
+      expect(events.map((e) => e.id), [
+        'a',
+        'a@20261026T190000Z',
+        'a@20261102T190000Z',
+      ]);
+      expect(events.map((e) => e.path).toSet(), hasLength(3));
+    });
+
+    test('one moved and one cancelled date replace their own only', () {
+      final events = parse([
+        event(
+          'RECURRENCE-ID:20261013T090000Z\nDTSTART:20261014T100000Z',
+          title: 'Moved',
+        ),
+        event('DTSTART:20261012T090000Z\nRRULE:FREQ=DAILY;COUNT=4'),
+        event(
+          'RECURRENCE-ID:20261014T090000Z\nDTSTART:20261014T090000Z\n'
+          'STATUS:CANCELLED',
+        ),
+      ]);
+      expect(
+        {for (final e in events) e.id: utc(e)},
+        {
+          'a': DateTime.utc(2026, 10, 12, 9),
+          'a@20261015T090000Z': DateTime.utc(2026, 10, 15, 9),
+          'a@20261013T090000Z': DateTime.utc(2026, 10, 14, 10),
+        },
+      );
+      expect(events.last.title, 'Moved');
+    });
+
+    test('a repeat without an end stops a year from now', () {
+      final events = parse([
+        event('DTSTART;VALUE=DATE:20200106\nRRULE:FREQ=WEEKLY'),
+        event('DTSTART:20261001T090000Z\nRRULE:FREQ=SECONDLY', uid: 'b'),
+        event('DTSTART:20261001T090000Z\nRRULE:FREQ=SOMETIMES', uid: 'c'),
+      ]);
+      final weekly = events.where((e) => e.id.startsWith('a')).toList();
+      expect(weekly.first.date, '2020-01-06');
+      expect(weekly[1].date, '2026-07-13');
+      expect(weekly[1].id, 'a@20260713');
+      expect(weekly.last.date, '2027-10-04');
+      expect(events, hasLength(weekly.length + 2));
+    });
+  });
 }

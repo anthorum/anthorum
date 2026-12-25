@@ -548,10 +548,9 @@ extension _WorkspaceIndex on WorkspaceController {
   }
 
   void _publishCalendar(VaultIndex? source) {
+    final feedPaths = {for (final event in feedEvents) event.path};
     calendar = [
-      ...?source?.calendar.where(
-        (item) => !feedEvents.any((event) => event.path == item.notePath),
-      ),
+      ...?source?.calendar.where((item) => !feedPaths.contains(item.notePath)),
       for (final event in feedEvents)
         CalendarItem(
           date: event.date,
@@ -564,7 +563,7 @@ extension _WorkspaceIndex on WorkspaceController {
       for (final note in source?.notes ?? const <NoteRef>[])
         if (note.kind == 'event' &&
             note.date != null &&
-            !feedEvents.any((e) => e.path == note.path))
+            !feedPaths.contains(note.path))
           CalendarItem(
             date: note.date!,
             start: note.properties['start']?.toString(),

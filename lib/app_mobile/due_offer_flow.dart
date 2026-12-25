@@ -11,22 +11,6 @@ extension _DueOfferFlow on _HomeScreenState {
     _dueOfferTimer = Timer(const Duration(milliseconds: 1200), _offerDueTask);
   }
 
-  /// The editor line around the caret and the line before it (the one just
-  /// finished with Enter); the last lines when the caret is not placed.
-  List<String> _caretLines() {
-    final text = richController.text;
-    final selection = richController.selection;
-    final caret = selection.isValid
-        ? selection.extentOffset.clamp(0, text.length)
-        : text.length;
-    final start = caret == 0 ? 0 : text.lastIndexOf('\n', caret - 1) + 1;
-    final end = text.indexOf('\n', caret);
-    final current = text.substring(start, end < 0 ? text.length : end);
-    if (start == 0) return [current];
-    final before = text.lastIndexOf('\n', start - 2) + 1;
-    return [current, text.substring(before, start - 1)];
-  }
-
   void _offerDueTask() {
     if (!mounted || mode != 'normal') return;
     final path = note;
@@ -34,7 +18,11 @@ extension _DueOfferFlow on _HomeScreenState {
     final now = DateTime.now();
     String? line;
     DueLine? due;
-    for (final candidate in _caretLines()) {
+    final selection = richController.selection;
+    for (final candidate in caretLines(
+      richController.text,
+      selection.isValid ? selection.extentOffset : null,
+    )) {
       due = findDueLine(candidate, now);
       if (due != null) {
         line = candidate;

@@ -23,6 +23,14 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Calendars: a repeating event is on each of its dates (three months back, one year ahead), with its moved, skipped and cancelled dates. Before, only its first date showed. Outlook calendars with Windows time zone names work, an alarm no longer replaces the text of its event, and one broken event no longer stops the whole calendar.
+- Settings > Calendars saves each change at once, so leaving with Back loses nothing. A calendar needs a link, and the form says what is missing.
+- A repeating task reminder keeps its hour when summer or winter time starts.
+- Edit task: Due takes words such as "tomorrow" or "+3d" and says when the text is no date.
+- "Check for updates" of extension packs asks GitHub each time, not at most once a week.
+- The offer to make a task of a line with a deadline also comes when the page starts with an empty line.
+- Your year: sharing the picture works on an iPad.
+- A task whose properties are computed by your own code is no longer changed in a wrong way: the change is refused.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.

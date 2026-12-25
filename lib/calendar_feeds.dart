@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:crypto/crypto.dart';
+import 'package:rrule/rrule.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'editor_autocomplete.dart' show foldAccents;
 import 'models.dart';
+import 'windows_time_zones.dart';
 
 /// A blank URL turns the feed off; anything else must be an https URL.
 bool isValidFeedUrl(String url) {
@@ -19,7 +21,7 @@ class FeedEvent {
   FeedEvent(this.id, this.title, this.date, this.properties);
   final String id, title, date;
   final Map<String, Object?> properties;
-  String get path =>
+  late final String path =
       'events/${date.substring(0, 4)}/${date.substring(5, 7)}/${Uri.encodeComponent(id)}.typ';
   String get label {
     String time(Object? value) {
@@ -109,97 +111,284 @@ List<FeedEvent> parseTimetable(
   ];
 }
 
-List<FeedEvent> parseIcsCalendar(String body, {String idPrefix = ''}) {
+/// A date or time as an ICS line holds it: the clock on the wall, and the zone
+/// of that clock. Without a [zone] it is the time of wherever the reader is.
+class _IcsTime {
+  const _IcsTime(this.wall, this.zone, {this.dayOnly = false});
+
+  factory _IcsTime.parse(String raw, String? zoneName) {
+    final match = RegExp(
+      r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2}))?(Z)?$',
+    ).firstMatch(raw.trim());
+    if (match == null) throw FormatException('Invalid ICS date', raw);
+    final parts = [for (var i = 1; i <= 6; i++) int.parse(match[i] ?? '0')];
+    return _IcsTime(
+      DateTime.utc(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]),
+      match[7] != null ? tz.UTC : _zone(zoneName),
+      dayOnly: match[4] == null,
+    );
+  }
+
+  /// Marked as UTC, which is how the rrule package takes wall clock times.
+  final DateTime wall;
+  final tz.Location? zone;
+  final bool dayOnly;
+
+  /// A zone nobody knows reads as local time: the event stays in the calendar.
+  static tz.Location? _zone(String? name) {
+    if (name == null) return null;
+    return tz.timeZoneDatabase.locations[windowsTimeZones[name] ?? name];
+  }
+
+  _IcsTime at(DateTime wall) => _IcsTime(wall, zone, dayOnly: dayOnly);
+
+  DateTime get local {
+    final zone = this.zone;
+    if (zone == null) return wall.copyWith(isUtc: false);
+    return DateTime.fromMillisecondsSinceEpoch(
+      _in(zone).millisecondsSinceEpoch,
+    );
+  }
+
+  tz.TZDateTime _in(tz.Location zone) => tz.TZDateTime(
+    zone,
+    wall.year,
+    wall.month,
+    wall.day,
+    wall.hour,
+    wall.minute,
+    wall.second,
+  );
+
+  /// The same on every device, whatever its own time zone.
+  String get key {
+    final zone = this.zone;
+    final time = zone == null || dayOnly ? wall : _in(zone).toUtc();
+    final text = time
+        .toIso8601String()
+        .substring(0, 19)
+        .replaceAll(RegExp('[-:]'), '');
+    if (dayOnly) return text.substring(0, 8);
+    return zone == null ? text : '${text}Z';
+  }
+
+  String get day => wall.toIso8601String().substring(0, 10).replaceAll('-', '');
+}
+
+/// One VEVENT: its own lines, without those of the alarms inside it.
+class _IcsEvent {
+  final fields = <String, String>{};
+  final zones = <String, String>{};
+  final skipped = <_IcsTime>[];
+
+  void read(String line) {
+    final match = RegExp(
+      r'^([^:;"]+)((?:[^:"]|"[^"]*")*):(.*)$',
+      dotAll: true,
+    ).firstMatch(line);
+    if (match == null) return;
+    final key = match[1]!.toUpperCase();
+    final zone = RegExp(
+      r';TZID=(?:"([^"]*)"|([^;]*))',
+      caseSensitive: false,
+    ).firstMatch(match[2]!);
+    final zoneName = zone?[1] ?? zone?[2];
+    if (key == 'EXDATE') {
+      for (final value in match[3]!.split(',')) {
+        try {
+          skipped.add(_IcsTime.parse(value, zoneName));
+        } on FormatException {
+          continue;
+        }
+      }
+      return;
+    }
+    fields[key] = match[3]!.replaceAllMapped(
+      RegExp(r'\\([nN,;\\])'),
+      (escape) => switch (escape[1]!) {
+        'n' || 'N' => '\n',
+        final char => char,
+      },
+    );
+    if (zoneName != null) zones[key] = zoneName;
+  }
+
+  _IcsTime? time(String key) => switch (fields[key]) {
+    final value? => _IcsTime.parse(value, zones[key]),
+    null => null,
+  };
+
+  bool get complete =>
+      fields['UID'] != null &&
+      fields['DTSTART'] != null &&
+      fields['SUMMARY'] != null;
+
+  FeedEvent event(String id, _IcsTime start, _IcsTime end) => FeedEvent(
+    id,
+    fields['SUMMARY']!,
+    start.local.toIso8601String().substring(0, 10),
+    {
+      'event_type': 'lab',
+      'start': start.local.toIso8601String(),
+      'end': end.local.toIso8601String(),
+      'course': '',
+      'teachers': '',
+      'rooms': fields['LOCATION'] ?? '',
+      'description': fields['DESCRIPTION'] ?? '',
+      'source_status': 'current',
+    },
+  );
+
+  /// The starts of a repeating event between [from] and [until], and always
+  /// the first one. One start when it doesn't repeat, or repeats by a rule
+  /// that can't be read or that runs more than once a day.
+  Iterable<_IcsTime> starts(_IcsTime first, DateTime from, DateTime until) {
+    final text = fields['RRULE'];
+    if (text == null) return [first];
+    final walls = {first.wall};
+    try {
+      var rule = RecurrenceRule.fromString('RRULE:$text');
+      if (rule.frequency > Frequency.daily) return [first];
+      if (RegExp('UNTIL=([^;]+)').firstMatch(text)?[1] case final raw?) {
+        rule = rule.copyWith(until: _last(_IcsTime.parse(raw, null), first));
+      }
+      walls.addAll(
+        rule.getInstances(
+          start: first.wall,
+          after: from.isAfter(first.wall) ? from : first.wall,
+          includeAfter: true,
+          before: until,
+        ),
+      );
+    } on Object {
+      return [first];
+    }
+    return walls.map(first.at);
+  }
+
+  /// The end of a repeat on the clock of its [first] event.
+  static DateTime _last(_IcsTime until, _IcsTime first) {
+    if (until.dayOnly) {
+      return until.wall.add(
+        const Duration(hours: 23, minutes: 59, seconds: 59),
+      );
+    }
+    final zone = first.zone;
+    if (until.zone == null || zone == null) return until.wall;
+    final wall = tz.TZDateTime.from(until.wall, zone);
+    return DateTime.utc(
+      wall.year,
+      wall.month,
+      wall.day,
+      wall.hour,
+      wall.minute,
+      wall.second,
+    );
+  }
+}
+
+/// The events of an ICS calendar. A repeating event is one event per date,
+/// from three months before [now] to a year after it. Its first date keeps the
+/// plain id, so a note already made of it stays its note.
+List<FeedEvent> parseIcsCalendar(
+  String body, {
+  String idPrefix = '',
+  DateTime? now,
+}) {
   if (!body.contains('BEGIN:VCALENDAR') && !body.contains('BEGIN:VEVENT')) {
     throw const FormatException('Invalid ICS calendar');
   }
   tzdata.initializeTimeZones();
-  final result = <FeedEvent>[];
-  var fields = <String, String>{};
-  var zones = <String, String>{};
-  DateTime instant(String key) {
-    final raw = fields[key]!;
-    final match = RegExp(
-      r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2}))?(Z)?$',
-    ).firstMatch(raw);
-    if (match == null) throw FormatException('Invalid ICS date', raw);
-    final parts = [for (var i = 1; i <= 6; i++) int.parse(match[i] ?? '0')];
-    if (match[7] != null) {
-      return DateTime.utc(
-        parts[0],
-        parts[1],
-        parts[2],
-        parts[3],
-        parts[4],
-        parts[5],
-      ).toLocal();
-    }
-    final zone = zones[key];
-    if (zone != null) {
-      return tz.TZDateTime(
-        tz.getLocation(zone),
-        parts[0],
-        parts[1],
-        parts[2],
-        parts[3],
-        parts[4],
-        parts[5],
-      ).toLocal();
-    }
-    return DateTime(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]);
-  }
+  final today = now ?? DateTime.now();
+  final from = DateTime.utc(today.year, today.month - 3, today.day);
+  final until = DateTime.utc(today.year + 1, today.month, today.day);
 
+  final read = <_IcsEvent>[];
+  _IcsEvent? current;
+  var inner = 0;
   for (final line
       in body
           .replaceAll('\r\n', '\n')
           .replaceAll(RegExp(r'\n[ \t]'), '')
           .split('\n')) {
-    if (line == 'BEGIN:VEVENT') {
-      fields = {};
-      zones = {};
+    final mark = line.trimRight();
+    if (mark == 'BEGIN:VEVENT') {
+      current = _IcsEvent();
+      inner = 0;
+    } else if (current == null) {
       continue;
+    } else if (mark == 'END:VEVENT') {
+      read.add(current);
+      current = null;
+    } else if (mark.startsWith('BEGIN:')) {
+      inner++;
+    } else if (mark.startsWith('END:')) {
+      inner--;
+    } else if (inner == 0) {
+      current.read(line);
     }
-    if (line == 'END:VEVENT') {
-      if (fields['UID'] == null ||
-          fields['DTSTART'] == null ||
-          fields['SUMMARY'] == null) {
-        throw const FormatException('Incomplete VEVENT');
+  }
+
+  // One date of a repeating event that was moved or cancelled by itself.
+  final moved = <String, Set<String>>{};
+  for (final event in read) {
+    if (event.fields['UID'] == null) continue;
+    try {
+      if (event.time('RECURRENCE-ID') case final date?) {
+        (moved[event.fields['UID']!] ??= {}).add(date.key);
       }
-      final start = instant('DTSTART');
-      final end = fields.containsKey('DTEND') ? instant('DTEND') : start;
-      result.add(
-        FeedEvent(
-          '$idPrefix${fields['UID']!}',
-          fields['SUMMARY']!,
-          start.toIso8601String().substring(0, 10),
-          {
-            'event_type': 'lab',
-            'start': start.toIso8601String(),
-            'end': end.toIso8601String(),
-            'course': '',
-            'teachers': '',
-            'rooms': fields['LOCATION'] ?? '',
-            'description': fields['DESCRIPTION'] ?? '',
-            'source_status': 'current',
-          },
-        ),
-      );
+    } on FormatException {
       continue;
     }
-    final colon = line.indexOf(':');
-    if (colon < 0) continue;
-    final key = line.substring(0, colon).split(';').first;
-    fields[key] = line
-        .substring(colon + 1)
-        .replaceAll(r'\n', '\n')
-        .replaceAll(r'\N', '\n')
-        .replaceAll(r'\,', ',')
-        .replaceAll(r'\;', ';')
-        .replaceAll(r'\\', '\\');
-    final zone = RegExp(
-      r';TZID="?([^;":]+)',
-    ).firstMatch(line.substring(0, colon));
-    if (zone != null) zones[key] = zone[1]!;
+  }
+  final firsts = <String, String>{};
+  final result = <FeedEvent>[];
+  var broken = 0;
+  // The repeating events first: a moved date asks which date was the first.
+  for (final single in [false, true]) {
+    for (final event in read) {
+      if (event.fields.containsKey('RECURRENCE-ID') != single) continue;
+      try {
+        if (!event.complete) throw const FormatException('Incomplete VEVENT');
+        final uid = event.fields['UID']!;
+        final start = event.time('DTSTART')!;
+        final end = event.time('DTEND') ?? start;
+        if (single) {
+          if (event.fields['STATUS']?.toUpperCase() == 'CANCELLED') continue;
+          final date = event.time('RECURRENCE-ID')!.key;
+          final id = firsts[uid] == date ? uid : '$uid@$date';
+          result.add(event.event('$idPrefix$id', start, end));
+          continue;
+        }
+        firsts[uid] = start.key;
+        final length = start.zone == end.zone
+            ? end.wall.difference(start.wall)
+            : end.local.difference(start.local);
+        final skipped = {for (final date in event.skipped) date.key};
+        for (final date in event.starts(start, from, until)) {
+          if (skipped.contains(date.key) ||
+              skipped.contains(date.day) ||
+              (moved[uid]?.contains(date.key) ?? false)) {
+            continue;
+          }
+          result.add(
+            event.event(
+              date.wall == start.wall
+                  ? '$idPrefix$uid'
+                  : '$idPrefix$uid@${date.key}',
+              date,
+              date.at(date.wall.add(length)),
+            ),
+          );
+        }
+      } on FormatException {
+        broken++;
+      }
+    }
+  }
+  // One bad event is left out; a calendar with nothing else says so.
+  if (broken > 0 && broken == read.length) {
+    throw const FormatException('Incomplete VEVENT');
   }
   return result;
 }
