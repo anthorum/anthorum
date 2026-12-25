@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart' show Mount;
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
 import 'github_client.dart';
 import 'github_outbox.dart';
@@ -76,14 +77,15 @@ class MountFetcher {
         : await clientProvider!();
     final sha = await currentClient.commitSha(repo, ref);
     if (sha == meta?['sha'] && meta?['blobs'] is Map) {
-      await File(
-        '${cache.path}/${mountCacheName(mount)}/.tylog-mount.json',
-      ).writeAsString(
-        jsonEncode({
-          ...?meta,
-          'sha': sha,
-          'fetchedAt': DateTime.now().toUtc().toIso8601String(),
-        }),
+      await writeFileAtomic(
+        File('${cache.path}/${mountCacheName(mount)}/.tylog-mount.json'),
+        utf8.encode(
+          jsonEncode({
+            ...?meta,
+            'sha': sha,
+            'fetchedAt': DateTime.now().toUtc().toIso8601String(),
+          }),
+        ),
       );
       return;
     }

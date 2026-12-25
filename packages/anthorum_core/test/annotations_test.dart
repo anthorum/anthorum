@@ -272,7 +272,7 @@ void main() {
           await vault.readText(
             'notes/reviews/from-prof-b-thesis/chapter-01.typ',
           ),
-          contains('id: "review-chapter-01-from-prof-b",'),
+          contains('id: "review-chapter-01-from-prof-b-thesis",'),
         );
         expect(await vault.exists('mine/notes/private.typ'), isFalse);
       },

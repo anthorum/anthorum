@@ -545,4 +545,21 @@ score:: 32/40
       expect(await extensionEnabled(storage, 'research'), isTrue);
     });
   });
+
+  test('a damaged record is listed by its id and hides no other', () async {
+    await installModule(
+      storage,
+      ModulePack.parse(archive(files)),
+      DateTime(2026, 1, 1),
+    );
+    await storage.writeText(moduleRecordPath('a-cut'), '{"name":"A');
+    await storage.writeText(moduleRecordPath('b-list'), '[]');
+    await storage.writeText(
+      moduleRecordPath('c-types'),
+      '{"name":1,"start":2}',
+    );
+    final modules = await listInstalledModules(storage);
+    expect(modules.map((m) => m.id), ['a-cut', 'b-list', 'c-types', 'p1']);
+    expect(modules.first.name, 'a-cut');
+  });
 }

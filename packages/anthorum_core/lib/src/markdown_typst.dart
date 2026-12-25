@@ -35,41 +35,61 @@ String _convertInline(String text) {
   return result.toString();
 }
 
+final _fence = RegExp(r'^(\s*)(`{3,}|~{3,})\s*([\w+-]*)');
+
 String markdownToTypst(String markdown, {int headingOffset = 0}) {
-  var inFence = false;
-  String? fence;
-  final converted = markdown
-      .split('\n')
-      .map((line) {
-        final marker = RegExp(r'^\s*(`{3,}|~{3,})').firstMatch(line);
-        if (inFence) {
-          if (marker != null &&
-              marker[1]![0] == fence![0] &&
-              marker[1]!.length >= fence!.length) {
-            inFence = false;
-          }
-          return line;
-        }
-        if (marker != null) {
-          inFence = true;
-          fence = marker[1];
-          return line;
-        }
-        final heading = RegExp(r'^(#{1,6})\s+(.*)$').firstMatch(line);
-        if (heading != null) {
-          final level = heading[1]!.length + headingOffset;
-          return '${'=' * (level < 1 ? 1 : level)} ${_convertInline(heading[2]!)}';
-        }
-        final list = RegExp(r'^(\s*)([-+*]|\d+\.)\s+(.*)$').firstMatch(line);
-        if (list != null) {
-          final bullet = RegExp(r'^\d').hasMatch(list[2]!) ? '+' : list[2]!;
-          return '${list[1]}$bullet ${_convertInline(list[3]!)}';
-        }
-        final converted = _convertInline(line);
-        return converted.startsWith('=') ? '\\$converted' : converted;
-      })
-      .join('\n');
-  return inFence
-      ? '$converted${converted.endsWith('\n') ? '' : '\n'}$fence'
-      : converted;
+  final lines = markdown.split('\n');
+  final out = <String>[];
+  for (var i = 0; i < lines.length; i++) {
+    final open = _fence.firstMatch(lines[i]);
+    if (open == null) {
+      out.add(_convertLine(lines[i], headingOffset));
+      continue;
+    }
+    final fence = open[2]!;
+    var close = i + 1;
+    while (close < lines.length) {
+      final marker = _fence.firstMatch(lines[close]);
+      if (marker != null &&
+          marker[2]![0] == fence[0] &&
+          marker[2]!.length >= fence.length) {
+        break;
+      }
+      close++;
+    }
+    final body = lines.sublist(i + 1, close);
+    final closed = close < lines.length;
+    // Text that ends in a line break has its last line empty.
+    if (!closed && body.isNotEmpty && body.last.isEmpty) body.removeLast();
+    // Typst's raw text has backticks only, and ends at the first run as long
+    // as its own.
+    var ticks = fence.length;
+    for (final run in RegExp('`{3,}').allMatches(body.join('\n'))) {
+      if (run[0]!.length >= ticks) ticks = run[0]!.length + 1;
+    }
+    final mark = '`' * ticks;
+    final same = mark == fence;
+    out
+      ..add(same ? lines[i] : '${open[1]}$mark${open[3]}')
+      ..addAll(body)
+      ..add(same && closed ? lines[close] : '${open[1]}$mark');
+    i = close;
+  }
+  return out.join('\n');
+}
+
+String _convertLine(String line, int headingOffset) {
+  final heading = RegExp(r'^(#{1,6})\s+(.*)$').firstMatch(line);
+  if (heading != null) {
+    final level = heading[1]!.length + headingOffset;
+    return '${'=' * (level < 1 ? 1 : level)} ${_convertInline(heading[2]!)}';
+  }
+  final list = RegExp(r'^(\s*)([-+*]|\d+\.)\s+(.*)$').firstMatch(line);
+  if (list != null) {
+    // In Typst "+" counts and "*" is bold.
+    final bullet = RegExp(r'^\d').hasMatch(list[2]!) ? '+' : '-';
+    return '${list[1]}$bullet ${_convertInline(list[3]!)}';
+  }
+  final converted = _convertInline(line);
+  return converted.startsWith('=') ? '\\$converted' : converted;
 }

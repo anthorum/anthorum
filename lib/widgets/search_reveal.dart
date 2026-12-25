@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 TextRange? findSearchRevealRange(
@@ -27,12 +27,29 @@ TextRange? findSearchRevealRange(
 int _normalizedOffset(String text, int originalOffset) =>
     unorm.nfc(text.substring(0, originalOffset)).length;
 
+/// Where the start of [text] ends that holds [normalizedOffset] characters once
+/// normalized. Walks letter by letter (with its accents), because a letter
+/// normalizes the same alone as in the text.
 int _originalOffset(String text, int normalizedOffset) {
   if (normalizedOffset <= 0) return 0;
-  var original = 0;
-  while (original < text.length &&
-      unorm.nfc(text.substring(0, original)).length < normalizedOffset) {
-    original++;
+  var original = 0, normalized = 0;
+  for (final letter in text.characters) {
+    final length = unorm.nfc(letter).length;
+    if (normalized + length < normalizedOffset) {
+      normalized += length;
+      original += letter.length;
+      continue;
+    }
+    if (normalized + length == normalizedOffset) {
+      return original + letter.length;
+    }
+    for (var part = 1; part < letter.length; part++) {
+      if (normalized + unorm.nfc(letter.substring(0, part)).length >=
+          normalizedOffset) {
+        return original + part;
+      }
+    }
+    return original + letter.length;
   }
   return original;
 }

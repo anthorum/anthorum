@@ -43,7 +43,13 @@ class AnthorumLanguageServer {
   Directory? _root;
   final _sources = <String, String>{}; // vault-relative path -> text
   final _notes = <String, NoteRef>{};
+
+  /// Time and size of each file at the last look, so a look reads only changes.
+  final _stamps = <String, (DateTime, int)>{};
   final _open = <String>{};
+
+  /// Whether the editor can tell about files changed outside it.
+  var _canWatch = false;
   LinkResolver? _resolver;
   final _links = <String, List<_Link>>{};
 
@@ -80,6 +86,26 @@ class AnthorumLanguageServer {
         'anthorum.heal',
       ],
     },
+    'workspace': {
+      'fileOperations': {
+        'didCreate': _noteFiles,
+        'didRename': _noteFiles,
+        'didDelete': _noteFiles,
+      },
+    },
+  };
+
+  static const _noteFiles = {
+    'filters': [
+      {
+        'scheme': 'file',
+        'pattern': {'glob': '**/*.typ', 'matches': 'file'},
+      },
+      {
+        'scheme': 'file',
+        'pattern': {'glob': '**', 'matches': 'folder'},
+      },
+    ],
   };
 
   /// Handles one request or notification; returns the result for requests.
@@ -106,11 +132,44 @@ class AnthorumLanguageServer {
         _update(path, (changes.last as Map)['text'] as String);
         _publish(path);
         await _engineOpen(path);
-      case 'textDocument/didSave':
-        // A rename or a new note elsewhere can heal links: re-check open notes.
-        for (final path in _open) {
-          _publish(path);
+      case 'initialized':
+        if (_canWatch) {
+          requestClient?.call('client/registerCapability', {
+            'registrations': [
+              {
+                'id': 'anthorum-notes',
+                'method': 'workspace/didChangeWatchedFiles',
+                'registerOptions': {
+                  'watchers': [
+                    {'globPattern': '**/*.typ'},
+                  ],
+                },
+              },
+            ],
+          });
         }
+      case 'textDocument/didSave':
+        // An editor that can't watch files: a save is the moment to look.
+        if (!_canWatch) await _readFiles();
+        // A rename or a new note elsewhere can heal links: re-check open notes.
+        _publishOpen();
+      case 'workspace/didChangeWatchedFiles':
+        await _filesChanged([
+          for (final change in (params['changes'] as List).cast<Map>())
+            change['uri'] as String,
+        ]);
+      case 'workspace/didCreateFiles' || 'workspace/didDeleteFiles':
+        await _filesChanged([
+          for (final file in (params['files'] as List).cast<Map>())
+            file['uri'] as String,
+        ]);
+      case 'workspace/didRenameFiles':
+        await _filesChanged([
+          for (final file in (params['files'] as List).cast<Map>()) ...[
+            file['oldUri'] as String,
+            file['newUri'] as String,
+          ],
+        ]);
       case 'textDocument/didClose':
         final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
         if (path == null) return null;
@@ -118,8 +177,7 @@ class AnthorumLanguageServer {
         _checks.remove(path)?.cancel();
         _typst.remove(path);
         await _engineRequest({'op': 'close', 'path': _absolute(path)});
-        final file = File('${_root!.path}/$path');
-        if (file.existsSync()) _update(path, file.readAsStringSync());
+        await _reread(path);
         notify('textDocument/publishDiagnostics', {
           'uri': _uriOf(path),
           'diagnostics': <Object?>[],
@@ -164,7 +222,22 @@ class AnthorumLanguageServer {
     _root = Directory(
       found.length > 1 ? found.replaceFirst(RegExp(r'[\\/]+$'), '') : found,
     );
-    final files = <String, File>{};
+    final workspace = switch (params['capabilities']) {
+      {'workspace': final Map workspace} => workspace,
+      _ => const {},
+    };
+    _canWatch = switch (workspace['didChangeWatchedFiles']) {
+      {'dynamicRegistration': true} => true,
+      _ => false,
+    };
+    await _readFiles();
+    _engine = await _startEngine(_root!.path);
+  }
+
+  /// Reads every note of the vault that is not open in the editor, and
+  /// forgets those that are gone.
+  Future<void> _readFiles() async {
+    final files = <String>{};
     await for (final entity in _root!.list(
       recursive: true,
       followLinks: false,
@@ -172,17 +245,48 @@ class AnthorumLanguageServer {
       if (entity is! File || !entity.path.endsWith('.typ')) continue;
       final path = _relative(entity.path);
       if (path == null || _skipped(path)) continue;
-      files[path] = entity;
+      files.add(path);
     }
     // Sorted, so answers come in the same order on every machine.
-    for (final path in files.keys.toList()..sort()) {
-      try {
-        _update(path, await files[path]!.readAsString());
-      } on FileSystemException {
-        continue;
-      }
+    for (final path in {...files, ..._sources.keys}.toList()..sort()) {
+      if (_open.contains(path)) continue;
+      final stat = await File(_absolute(path)).stat();
+      final stamp = (stat.modified, stat.size);
+      if (_stamps[path] == stamp) continue;
+      await _reread(path);
+      _stamps[path] = stamp;
     }
-    _engine = await _startEngine(_root!.path);
+  }
+
+  /// Files or folders the editor, or a program beside it, made, changed,
+  /// moved or removed. A note open in the editor keeps the editor's text.
+  Future<void> _filesChanged(List<String> uris) async {
+    for (final uri in uris) {
+      final path = _pathOf(uri);
+      if (path == null || _skipped(path)) continue;
+      if (!path.endsWith('.typ')) {
+        // A folder: its notes are not named one by one.
+        await _readFiles();
+        break;
+      }
+      if (!_open.contains(path)) await _reread(path);
+    }
+    _publishOpen();
+  }
+
+  /// Takes the text of [path] from disk; a file that is gone is forgotten.
+  Future<void> _reread(String path) async {
+    final file = File(_absolute(path));
+    try {
+      final source = await file.readAsString();
+      if (source != _sources[path]) _update(path, source);
+    } on FileSystemException {
+      if (await file.exists()) return;
+      _sources.remove(path);
+      _notes.remove(path);
+      _links.remove(path);
+      _resolver = null;
+    }
   }
 
   /// Stops the engine.
@@ -820,6 +924,12 @@ class AnthorumLanguageServer {
   }
 
   // ---- diagnostics --------------------------------------------------------
+
+  void _publishOpen() {
+    for (final path in _open) {
+      _publish(path);
+    }
+  }
 
   void _publish(String path) {
     final source = _sources[path];

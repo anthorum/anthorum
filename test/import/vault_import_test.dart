@@ -1,0 +1,175 @@
+import 'dart:io';
+
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/import/vault_import.dart';
+import 'package:anthorum/import/vault_import_assets.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late Directory root;
+  late VaultStorage source, target;
+  late AnthorumDatabase database;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('vault_import_');
+    source = LocalVaultStorage(await Directory('${root.path}/old').create());
+    target = LocalVaultStorage(await Directory('${root.path}/new').create());
+    database = AnthorumDatabase(NativeDatabase.memory());
+  });
+  tearDown(() async {
+    await database.close();
+    await root.delete(recursive: true);
+  });
+
+  /// Stands in for the native library: a journal by its name, and each
+  /// `![](…)` as the converter writes it.
+  Future<ConvertedVaultNote?> convert(
+    String dialect,
+    String path,
+    String markdown,
+  ) async {
+    final stem = path.split('/').last.replaceFirst('.md', '');
+    final day = RegExp(r'^\d{4}_\d\d_\d\d$').hasMatch(stem)
+        ? stem.replaceAll('_', '-')
+        : null;
+    final references = [
+      for (final match in RegExp(r'!\[\]\(([^)]+)\)').allMatches(markdown))
+        match[1]!,
+    ];
+    final body = markdown.replaceAllMapped(
+      RegExp(r'!\[\]\(([^)]+)\)'),
+      (match) => '#image("/assets/$dialect/${importAssetKey(match[1]!)}")',
+    );
+    return (
+      relPath: day == null
+          ? 'notes/$stem.typ'
+          : 'daily/${day.substring(0, 4)}/${day.substring(5, 7)}/$day.typ',
+      typst:
+          '#import "/_system/tylog.typ" as tylog\n\n'
+          '#show: tylog.note.with(id: "$stem", title: "$stem", '
+          'kind: "${day == null ? 'note' : 'daily'}", '
+          'properties: ("import_source_name": "$stem.md",))\n\n'
+          '= $stem\n\n$body',
+      title: stem,
+      kind: day == null ? 'note' : 'daily',
+      date: day,
+      aliases: <String>[],
+      referencedAssets: references,
+      wikilinkTargets: <String>[],
+      diagnostics: <String>[],
+    );
+  }
+
+  Future<VaultImportReport> run(
+    String dialect, {
+    VaultNoteConverter? converter,
+  }) => importVault(
+    opened: Vault.withStorage(target),
+    source: source,
+    dialect: dialect,
+    database: database,
+    notes: const <NoteRef>[],
+    onProgress: (_) {},
+    cancelled: () => false,
+    converter: converter ?? convert,
+  );
+
+  const day = 'daily/2025/01/2025-01-02.typ';
+  const mine =
+      '#import "/_system/tylog.typ" as tylog\n\n'
+      '#show: tylog.note.with(id: "2025-01-02", title: "2025-01-02", '
+      'kind: "daily", date: "2025-01-02")\n\n= 2025-01-02\n\nMine.\n';
+
+  test(
+    'a journal is added to a day once, however often it is imported',
+    () async {
+      await target.writeText(day, mine);
+      await source.writeText('journals/2025_01_02.md', 'Fog in the harbour.\n');
+      final first = await run('logseq');
+      expect((first.appended, first.complete), (1, true));
+      final text = await target.readText(day);
+      expect(text, startsWith(mine));
+
+      // Another page makes it a new import of the same journal.
+      await source.writeText('pages/Boats.md', 'Two.\n');
+      final second = await run('logseq');
+      expect((second.pages, second.appended), (1, 0));
+      expect(await target.readText(day), text);
+
+      // Changed words are new, and counted as such.
+      await source.writeText('journals/2025_01_02.md', 'Sun in the harbour.\n');
+      final third = await run('logseq');
+      expect((third.appended, third.changedCopies), (1, 1));
+      expect(await target.readText(day), contains('Sun in the harbour.'));
+    },
+  );
+
+  test('a journal an older version added is known by its words', () async {
+    const old = '$mine\n== From Logseq\n\nFog in the harbour.\n';
+    await target.writeText(day, old);
+    await source.writeText('journals/2025_01_02.md', 'Fog in the harbour.\n');
+    expect((await run('logseq')).appended, 0);
+    expect(await target.readText(day), old);
+  });
+
+  test('pictures of one name in two folders both arrive', () async {
+    await source.writeText('a/pic.png', 'A');
+    await source.writeText('b/pic.png', 'B');
+    await source.writeText('files/Only one.png', 'C');
+    await source.writeText('a/One.md', '![](pic.png)');
+    await source.writeText('Two.md', '![](b/pic.png) ![](only%20one.png)');
+    final report = await run('obsidian');
+    expect((report.assetsCopied, report.assetsMissing), (3, 0));
+    Future<List<String>> shown(String note) async => [
+      for (final match in RegExp(
+        r'#image\("/([^"]+)"\)',
+      ).allMatches(await target.readText(note)))
+        await target.readText(match[1]!),
+    ];
+    expect(await shown('notes/One.typ'), ['A']);
+    expect(await shown('notes/Two.typ'), ['B', 'C']);
+  });
+
+  test('a picture never takes the place of another vault\'s', () async {
+    await target.writeText('assets/obsidian/a/pic.png', 'older');
+    await source.writeText('a/pic.png', 'newer');
+    await source.writeText('One.md', '![](a/pic.png)');
+    await run('obsidian');
+    expect(await target.readText('assets/obsidian/a/pic.png'), 'older');
+    expect(await target.readText('assets/obsidian/a/pic (2).png'), 'newer');
+    expect(
+      await target.readText('notes/One.typ'),
+      contains('"/assets/obsidian/a/pic (2).png"'),
+    );
+  });
+
+  test('missing files and unclear names are listed', () async {
+    await source.writeText('x/a/pic.png', 'A');
+    await source.writeText('x/b/pic.png', 'B');
+    await source.writeText(
+      'One.md',
+      '![](pic.png) ![](gone.png) ![](../../no.png)',
+    );
+    final report = await run('obsidian');
+    expect((report.assetsCopied, report.assetsMissing), (1, 2));
+    expect(report.details.join('\n'), contains('gone.png: file not found'));
+    expect(report.details.join('\n'), contains('used x/a/pic.png'));
+  });
+
+  test('a note that fails is named and the others are imported', () async {
+    await source.writeText('pages/Bad.md', 'x');
+    await source.writeText('pages/Good.md', 'y');
+    final report = await run(
+      'logseq',
+      converter: (dialect, path, text) => path.contains('Bad')
+          ? throw StateError('no')
+          : convert(dialect, path, text),
+    );
+    expect((report.pages, report.complete), (1, false));
+    expect(report.details.join(), contains('pages/Bad.md'));
+  });
+}

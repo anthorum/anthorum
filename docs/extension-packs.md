@@ -28,7 +28,8 @@ index ignore these switches.
 A `.anthorumpack` is a ZIP containing `manifest.json` and the files it lists.
 Schema version 1 requires `schema`, `id`, `name`, `version`, and `files`.
 `id` matches `[a-z0-9][a-z0-9-]{0,63}` and remains stable across releases.
-Each file entry has a pack-relative safe `path` under `notes/` or `assets/`
+Each file entry has a pack-relative safe `path` under `notes/` or `assets/`, or
+is `ontology.json` or `settings/ai.json` (AI setups, below),
 and its lowercase SHA-256 digest. Every non-directory archive file except the
 manifest must be listed; missing, unlisted, unsafe, or hash-mismatched files
 are rejected. Optional `unit` (default `tasks`), `lang`, and `description`
@@ -69,8 +70,8 @@ into an existing vault. Allowed paths and `anthorum pack-vault`:
 
 Optional `requires` names what the pack needs: `app` (a version range string,
 for example `">=0.41.0"`; an older app refuses the pack and says so) and `builtin`, a list of
-first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `web`, `books`, `highlights`, `ai`,
-`dev`). An unknown id rejects the pack. Installing the pack switches those
+first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `flashcards`,
+`web`, `books`, `highlights`, `ai`, `dev`). An unknown id rejects the pack. Installing the pack switches those
 extensions on; uninstalling the last pack that needs one switches it off
 again, unless the user had it on before. A family-tree share package, for
 example, declares `"requires": { "builtin": ["family"] }`.
@@ -184,7 +185,7 @@ Install, Remove for a pack, or Switch off for a built-in). It joins two lists of
   "schema": 1,
   "entries": [
     { "id": "family", "kind": "builtin", "name": "Family tree",
-      "category": "Family", "author": "TyLog",
+      "category": "Family", "author": "Anthorum",
       "summary": "Family tree views on people",
       "adds": ["Family tree on a person's page"],
       "permissions": ["Reads people in this vault"] },

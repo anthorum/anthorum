@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/import/vault_import.dart';
+import 'package:anthorum/import/vault_import_assets.dart';
 
 void main() {
   test('decideImportAction classifies source imports', () {
@@ -68,21 +69,31 @@ First paragraph.
       materializeLegacyImportNote(
         typst: '#import "x"\n\n= A\n\nBody\n',
         current: null,
+        sourceName: 'a.md',
         sourceHash: 'sha',
         dialect: 'logseq',
       ),
-      (content: '#import "x"\n\n= A\n\nBody\n', appended: false),
+      (
+        content: '#import "x"\n\n= A\n\nBody\n',
+        appended: false,
+        changed: false,
+      ),
     );
     expect(
       materializeLegacyImportNote(
         typst: '#import "x"\n\n= A\n\nBody\n',
         current: '= Existing\n\nOld\n',
+        sourceName: 'a.md',
         sourceHash: 'sha',
         dialect: 'logseq',
       ),
       (
-        content: '= Existing\n\nOld\n\n== From Logseq\n\nBody\n',
+        content:
+            '= Existing\n\nOld\n\n== From Logseq\n\n'
+            '// {"import_source_name": "a.md", "import_sha256": "sha"}\n'
+            'Body\n',
         appended: true,
+        changed: false,
       ),
     );
   });
@@ -101,25 +112,24 @@ First paragraph.
     );
   });
 
-  test(
-    'resumed imports recover unique asset references from committed nodes',
-    () {
-      expect(
-        legacyImportedAssetPaths([
-          '{"referenced_assets":["assets/logo.png","assets/x.png"]}',
-          '{"referenced_assets":["assets/x.png","assets/diagram.svg"]}',
-        ]),
-        {'assets/logo.png', 'assets/x.png', 'assets/diagram.svg'},
-      );
-    },
-  );
+  test('an import an older version began still finds its files', () {
+    const old = {
+      'referenced_assets': ['assets/logo.png'],
+    };
+    expect(importedAssetCopies(old, 'logseq'), {
+      'assets/logo.png': 'assets/logseq/logo.png',
+    });
+    expect(importedAssetCopies(old, 'obsidian'), {
+      'assets/logo.png': 'assets/obsidian/logo.png',
+    });
+  });
 
   test('resumed imports reconstruct full note counters', () {
     expect(
       legacyImportedCounts([
-        '{"import_is_journal":false,"import_changed_copy":true}',
-        '{"import_is_journal":true,"import_appended":true}',
-        '{"import_is_journal":true,"import_appended":false}',
+        {'import_is_journal': false, 'import_changed_copy': true},
+        {'import_is_journal': true, 'import_appended': true},
+        {'import_is_journal': true, 'import_appended': false},
       ]),
       (pages: 1, journals: 2, appended: 1, changedCopies: 1),
     );

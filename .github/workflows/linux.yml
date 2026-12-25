@@ -18,6 +18,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: linux-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ !inputs.release }}
@@ -32,15 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libjsoncpp-dev
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
-          channel: stable
-          flutter-version: 3.50.0 # pinned so a new stable cannot break CI unreviewed
-          cache: true
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          typst: "false"
+          native: "false"
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: packages/typst_flutter/.typst_flutter_prebuilt
@@ -63,17 +61,8 @@ jobs:
       # The command-line tool (MCP server, `anthorum show`, maintenance), as on macOS.
       - name: Build and package Linux x64 CLI
         run: |
-          mkdir -p anthorum-cli
-          (cd packages/anthorum_core && dart pub get && dart compile exe bin/anthorum.dart -o ../../anthorum-cli/anthorum)
-          # Anthorum's own Typst engine for `anthorum lsp` (docs/editors.md).
-          cargo build --release --manifest-path packages/anthorum_engine/Cargo.toml
-          ./tool/assert_glibc.sh packages/anthorum_engine/target/release/anthorum-engine 2.35
-          cp packages/anthorum_engine/target/release/anthorum-engine anthorum-cli/
-          cp -R typst anthorum-cli/typst
-          cp -R skills anthorum-cli/skills
-          # The app carries the same CLI in cli/; it copies it to the Anthorum
-          # folder's System/bin (docs/app-folders.md).
-          echo "$(sed -n 's/^version: *//p' pubspec.yaml)+$(git rev-parse --short HEAD)" > anthorum-cli/VERSION
+          ./tool/build_cli.sh anthorum-cli
+          ./tool/assert_glibc.sh anthorum-cli/anthorum-engine 2.35
           cp -R anthorum-cli build/linux/x64/release/bundle/cli
           tar czf anthorum-cli-linux-x64.tar.gz -C anthorum-cli .
           sha256sum anthorum-cli-linux-x64.tar.gz > anthorum-cli-linux-x64.tar.gz.sha256

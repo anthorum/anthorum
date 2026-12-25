@@ -145,4 +145,15 @@ void main() {
       '228068dbe790983c15535164cd483eb77ade97e4',
     );
   });
+
+  test('nothing half-written stays beside the entries', () async {
+    await add('a.typ', 1);
+    client.conflicts.add('docs/a.typ');
+    await outbox.pushAll(client, mount, meta);
+    final names = [
+      await for (final f in root.list(recursive: true))
+        if (f is File) f.uri.pathSegments.last,
+    ];
+    expect(names.where((name) => name.endsWith('.tmp')), isEmpty);
+  });
 }

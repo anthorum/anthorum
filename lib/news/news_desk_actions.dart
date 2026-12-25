@@ -436,7 +436,8 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         ),
         if (props['conflict'] is String)
           Text(
-            'Conflict: ${props['conflict']}',
+            // The bot writes "tylog skip lost to telegram publish".
+            'Conflict: ${'${props['conflict']}'.replaceAll('tylog', 'Anthorum').replaceAll('telegram', 'Telegram')}',
             style: theme.textTheme.bodySmall,
           ),
         Wrap(
