@@ -640,7 +640,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.1",
-  text: "Nobody loses this",
+  text: "No loss of a voice recording, when a save fails or on Back",
   status: "todo",
   tags: ("g1",),
 )
@@ -654,14 +654,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.3",
-  text: "Nobody loses this",
+  text: "No loss of page properties on Edit details or rename",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.4",
-  text: "Nobody loses this",
+  text: "No loss of all AI servers, saved views, searches, vault list or document list after one bad file",
   status: "done",
   tags: ("g1",),
 )
@@ -696,42 +696,42 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.9",
-  text: "Nobody loses this",
+  text: "No loss of saved passwords when the Anthorum password is removed or two are saved at once",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.10",
-  text: "Nobody loses this",
+  text: "No loss of a scanned page, or typed corrections",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.11",
-  text: "Nobody loses this",
+  text: "No loss of a typed table or record value",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.12",
-  text: "Nobody loses this",
+  text: "No loss of audio note alias, project, date",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.13",
-  text: "Nobody loses this",
+  text: "No loss of an accepted suggestion, or a comment",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.14",
-  text: "Nobody loses this",
+  text: "No loss of just typed text when a newer source arrives",
   status: "done",
   tags: ("g1",),
 )
@@ -780,7 +780,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.21",
-  text: "Nobody loses this",
+  text: "No loss of text written by an AI agent tool, or their own text under it",
   status: "done",
   tags: ("g1",),
 )
@@ -794,21 +794,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.23",
-  text: "Nobody loses this",
+  text: "No loss of the app stuck on an update or lab call with no way out",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.24",
-  text: "Nobody loses this",
+  text: "No loss of last typing at desktop exit",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.25",
-  text: "Nobody loses this",
+  text: "No loss of edits in a shared group space, if testers share",
   status: "done",
   tags: ("g1",),
 )
