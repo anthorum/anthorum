@@ -5,7 +5,6 @@ import 'dart:io';
 import '../safe_file_name.dart';
 import 'daily_note.dart';
 import 'heal_detect.dart';
-import 'heal_format.dart';
 import 'heal_record.dart';
 import 'helper_name.dart';
 import 'models.dart';

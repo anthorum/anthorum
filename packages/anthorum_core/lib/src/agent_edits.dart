@@ -440,12 +440,42 @@ Future<bool> acceptAgentProposal(
 }) async {
   final plan = await planAgentProposal(storage, proposal);
   if (plan == null) return false;
-  for (final MapEntry(key: path, value: text) in plan.entries) {
-    if (await storage.exists(path) && await storage.readText(path) == text) {
-      continue;
+  Future<bool> save(
+    String path,
+    String text,
+    String? Function(String current) edit,
+  ) async {
+    if (write != null) return write(path, text, edit);
+    await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
+    await storage.writeText(path, text);
+    return true;
+  }
+
+  // The notes written so far, with their text before: null for a new note.
+  final before = <String, String?>{};
+  Future<void> takeBack() async {
+    for (final MapEntry(key: path, value: old) in before.entries) {
+      final text = plan[path]!;
+      try {
+        if (old == null) {
+          if (await storage.readText(path) == text) await storage.delete(path);
+        } else {
+          await save(path, old, (current) => current == text ? old : null);
+        }
+      } on Object {
+        continue; // The others still go back; the proposal stays open.
+      }
     }
-    if (write != null) {
-      final written = await write(path, text, (current) {
+  }
+
+  for (final MapEntry(key: path, value: text) in plan.entries) {
+    final old = await storage.exists(path)
+        ? await storage.readText(path)
+        : null;
+    if (old == text) continue;
+    final bool written;
+    try {
+      written = await save(path, text, (current) {
         String? next = current;
         for (final edit in proposal.edits) {
           if (edit.path != path || next == null) continue;
@@ -453,11 +483,15 @@ Future<bool> acceptAgentProposal(
         }
         return next;
       });
-      if (!written) return false;
-    } else {
-      await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-      await storage.writeText(path, text);
+    } on Object {
+      await takeBack();
+      rethrow;
     }
+    if (!written) {
+      await takeBack();
+      return false;
+    }
+    before[path] = old;
   }
   await decideAgentProposal(storage, proposal, 'accepted', device: device);
   return true;

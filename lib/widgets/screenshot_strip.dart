@@ -188,6 +188,44 @@ class ScreenshotStrip extends StatelessWidget {
         ? [...incomingOnDay(index, day), ...external]
         : screenshotsOnDay(index, day);
     if (notes.isEmpty) return const SizedBox.shrink();
+    // Long press, or right click with a mouse: what to do with this one.
+    VoidCallback? decide(NoteRef note) => incoming && onDecide != null
+        ? () async {
+            final action = await showAppSheet<String>(
+              context,
+              builder: (context) => AppSheet(
+                title: note.title,
+                children: [
+                  for (final (label, value)
+                      in note.kind == 'github-conflict'
+                          ? [
+                              ('Keep mine', 'keep-mine'),
+                              ('Take theirs', 'take-theirs'),
+                            ]
+                          : RegExp(
+                              r'^ext/[^/]+/items/item-[a-zA-Z0-9_-]+\.typ$',
+                            ).hasMatch(note.path)
+                          ? [('Accept', 'accepted'), ('Reject', 'rejected')]
+                          : note.kind == 'event'
+                          ? [
+                              ('Keep', 'accepted'),
+                              ('Remove from calendar', 'removed'),
+                            ]
+                          : [
+                              ('Add to today', 'added-to-today'),
+                              ('Schedule…', 'scheduled'),
+                              ('Dismiss', 'dismissed'),
+                            ])
+                    ListTile(
+                      title: Text(label),
+                      onTap: () => Navigator.pop(context, value),
+                    ),
+                ],
+              ),
+            );
+            if (action != null) onDecide!(note, action);
+          }
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -209,7 +247,11 @@ class ScreenshotStrip extends StatelessWidget {
                   width: 112,
                   child: InkWell(
                     onTap: () {
-                      if (note.kind == 'github-conflict') return;
+                      // Nothing to open: a tap asks which text to keep.
+                      if (note.kind == 'github-conflict') {
+                        decide(note)?.call();
+                        return;
+                      }
                       if (note.properties['source'] == 'lab') {
                         onOpenPath(note.properties['note'] as String);
                       } else if (note.path.startsWith('olt:')) {
@@ -241,53 +283,8 @@ class ScreenshotStrip extends StatelessWidget {
                         onOpenPath(note.path);
                       }
                     },
-                    onLongPress: incoming && onDecide != null
-                        ? () async {
-                            final action = await showAppSheet<String>(
-                              context,
-                              builder: (context) => AppSheet(
-                                title: note.title,
-                                children: [
-                                  for (final (label, value)
-                                      in note.kind == 'github-conflict'
-                                          ? [
-                                              ('Keep mine', 'keep-mine'),
-                                              ('Take theirs', 'take-theirs'),
-                                            ]
-                                          : RegExp(
-                                              r'^ext/[^/]+/items/item-[a-zA-Z0-9_-]+\.typ$',
-                                            ).hasMatch(note.path)
-                                          ? [
-                                              ('Accept', 'accepted'),
-                                              ('Reject', 'rejected'),
-                                            ]
-                                          : note.kind == 'event'
-                                          ? [
-                                              ('Keep', 'accepted'),
-                                              (
-                                                'Remove from calendar',
-                                                'removed',
-                                              ),
-                                            ]
-                                          : [
-                                              (
-                                                'Add to today',
-                                                'added-to-today',
-                                              ),
-                                              ('Schedule…', 'scheduled'),
-                                              ('Dismiss', 'dismissed'),
-                                            ])
-                                    ListTile(
-                                      title: Text(label),
-                                      onTap: () =>
-                                          Navigator.pop(context, value),
-                                    ),
-                                ],
-                              ),
-                            );
-                            if (action != null) onDecide!(note, action);
-                          }
-                        : null,
+                    onLongPress: decide(note),
+                    onSecondaryTap: decide(note),
                     child: Column(
                       children: [
                         if (note.kind == 'screenshot')

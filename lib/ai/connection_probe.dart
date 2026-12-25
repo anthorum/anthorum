@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'server_reach.dart';
+
 class ProbeModel {
   const ProbeModel({required this.id, this.loaded, this.contextLength});
   final String id;
@@ -64,6 +66,12 @@ class ConnectionProbe {
         final uri = Uri.parse(
           '${url.trim().replaceFirst(RegExp(r'/+$'), '')}/$endpoint',
         );
+        if (uri.scheme == 'http' &&
+            key != null &&
+            key.trim().isNotEmpty &&
+            isPublicServer(url)) {
+          throw const HttpException('Use an https address');
+        }
         // Connecting is quick or not at all, whatever the answer takes.
         request = await active!
             .openUrl(body == null ? 'GET' : 'POST', uri)

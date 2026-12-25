@@ -213,4 +213,27 @@ void main() {
       '- a\n- b\n\n// tylog:auto-entities\n#x\n',
     );
   });
+
+  testWidgets('a tap on a conflict asks which text to keep', (tester) async {
+    String? decision;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScreenshotStrip(
+            index: _index(const []),
+            day: '2026-10-21',
+            onOpenPath: (_) {},
+            incoming: true,
+            external: [_note('Two texts', 'github-conflict')],
+            onDecide: (_, action) => decision = action,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Two texts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep mine'));
+    await tester.pumpAndSettle();
+    expect(decision, 'keep-mine');
+  });
 }

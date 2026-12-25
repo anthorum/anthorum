@@ -176,8 +176,15 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         }
       });
       showSnack(context, 'Sent to ${widget.owner}');
-    } on Object catch (error) {
-      if (mounted) showSnack(context, 'Could not send: $error');
+    } on Object catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'send this',
+          error,
+          stack: stack,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -162,12 +162,18 @@ Future<void> claimHealer(
   );
 }
 
-/// The owner's choice, else a phone's own claim, else null.
+/// The owner's choice, else a phone's own claim, else null. A choice that is
+/// there but can't be read counts as off: it may have been "off".
 Future<HealerClaim?> readHealerClaim(VaultStorage storage) async {
   for (final path in [healerPath, autoHealerPath]) {
     final claim = await _readJson(storage, path);
     final host = claim?['host'];
-    if (claim == null || host is! String) continue;
+    if (claim == null || host is! String) {
+      if (path == healerPath && await storage.exists(path)) {
+        return const HealerClaim(host: '', name: '', off: true);
+      }
+      continue;
+    }
     final name = claim['name'];
     final at = claim['claimed_at'];
     return HealerClaim(
@@ -196,12 +202,15 @@ const autoHealerWait = Duration(minutes: 10);
 const autoHealerStale = Duration(days: 7);
 
 /// Whether the phone [device] may repair now. It takes the job itself when
-/// nobody was chosen, then waits [autoHealerWait].
+/// nobody was chosen, then waits [autoHealerWait]. With [syncs] it also waits
+/// for a sync after its claim ([syncedAt]): only that brings another claim.
 Future<bool> phoneMayHeal(
   VaultStorage storage, {
   required String device,
   required String name,
   required DateTime now,
+  bool syncs = false,
+  DateTime? syncedAt,
 }) async {
   final claim = await readHealerClaim(storage);
   if (claim != null && (claim.off || !claim.auto)) {
@@ -209,10 +218,14 @@ Future<bool> phoneMayHeal(
   }
   final at = claim?.claimedAt;
   if (claim != null && claim.host == device) {
-    return at == null || now.difference(at) >= autoHealerWait;
+    if (at == null) return true;
+    if (now.difference(at) < autoHealerWait) return false;
+    return !syncs || (syncedAt?.isAfter(at) ?? false);
   }
   if (claim != null) {
-    final done = (await _readJson(storage, healLastRunPath))?['completed_at'];
+    final run = await _readJson(storage, healLastRunPath);
+    // Only its own runs keep a claim: a lost phone's claim must end.
+    final done = run?['host'] == claim.host ? run!['completed_at'] : null;
     final last = done is String ? DateTime.tryParse(done) : null;
     final seen = last != null && (at == null || last.isAfter(at)) ? last : at;
     if (seen != null && now.difference(seen) < autoHealerStale) return false;

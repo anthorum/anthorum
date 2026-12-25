@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 
+import 'diagnostics/app_log.dart';
+
 enum ReviewQueueType {
   mentions('Enrich mentions'),
   audio('Tasks and dates'),
@@ -32,7 +34,8 @@ class HealthFinding {
   String get label => format?.message ?? healthCodeText(code);
 }
 
-const kProtectedHealthReason = 'Protected folder (thesis): fix in Hermes';
+const kProtectedHealthReason =
+    'This folder is protected. Change the note in the app that owns it.';
 
 /// Splits findings into open ones and those under a protected folder (W67.D-6).
 ({List<HealthFinding> open, List<HealthFinding> protected}) splitProtected(
@@ -115,11 +118,22 @@ Future<List<HealthFinding>> _loadHealthReport(VaultStorage storage) async {
           .map((file) => file.path)
           .toList()
         ..sort();
-  if (reports.isEmpty) return [];
-  final report = jsonDecode(await storage.readText(reports.last)) as Map;
+  // A report that a sync has only half brought is no report yet: the one
+  // before it counts.
+  var issues = const <Object?>[];
+  for (final (i, path) in reports.reversed.indexed) {
+    try {
+      final report = jsonDecode(await storage.readText(path)) as Map;
+      issues = report['issues'] as List;
+      break;
+    } catch (error, stack) {
+      if (i == reports.length - 1) rethrow; // No report can be read.
+      AppLog.instance?.record('read the health report', error, stack);
+    }
+  }
   final findings = <HealthFinding>[];
   final sources = <String, String?>{};
-  for (final issue in report['issues'] as List) {
+  for (final issue in issues) {
     if (issue is! Map || issue['path'] is! String || issue['code'] is! String) {
       continue;
     }
@@ -228,71 +242,13 @@ Future<List<OcrReviewRow>> loadOcrReviewRows(
   int limit = 20,
   ActionableSidecarSummary? summary,
 }) async {
-  if (summary != null) {
-    return summary.ocr(
-      storage,
-      mounts,
-      decisions,
-      offset: offset,
-      limit: limit,
-    );
-  }
-  final decided = decisions
-      .where(
-        (d) =>
-            d.source == 'ocr' &&
-            (d.action == 'accepted' || d.action == 'rejected'),
-      )
-      .map((d) => d.item)
-      .toSet();
-  final result = <OcrReviewRow>[];
-  for (final mount in mounts) {
-    final root = 'ext/$mount';
-    try {
-      var template = mount;
-      var created = '';
-      try {
-        final manifest =
-            jsonDecode(await storage.readText('$root/manifest.json')) as Map;
-        if (manifest['template_id'] is String) {
-          template = manifest['template_id'] as String;
-        }
-        if (manifest['created'] is String) {
-          created = manifest['created'] as String;
-        }
-      } catch (_) {}
-      final text = await storage.readText('$root/rows.jsonl');
-      for (final line in const LineSplitter().convert(text)) {
-        try {
-          final row = jsonDecode(line) as Map;
-          final hash = row['source_photo_hash'];
-          final fields = row['fields'];
-          if (row['review'] != true ||
-              hash is! String ||
-              hash.isEmpty ||
-              fields is! Map) {
-            continue;
-          }
-          final id = 'ocr:$mount:$hash';
-          if (decided.contains(id)) continue;
-          result.add(
-            OcrReviewRow(
-              id,
-              template,
-              created,
-              fields.entries
-                  .map((e) {
-                    final field = e.value;
-                    return '${e.key}: ${field is Map ? field['value'] : field}';
-                  })
-                  .join('\n'),
-            ),
-          );
-        } catch (_) {}
-      }
-    } catch (_) {}
-  }
-  return _page(result, offset, limit);
+  return (summary ?? ActionableSidecarSummary()).ocr(
+    storage,
+    mounts,
+    decisions,
+    offset: offset,
+    limit: limit,
+  );
 }
 
 /// An Incoming "Add task" / "Add to agenda" item from an audio or screenshot
@@ -345,9 +301,7 @@ class ActionableSidecarSummary {
           final cached = await _read(
             storage,
             file,
-            () => <AudioProposal>[],
-            parse: (text) =>
-                _parseAudio(text, source: source, notePrefix: prefix),
+            (text) => _parseAudio(text, source: source, notePrefix: prefix),
           );
           rows.addAll(cached.audio);
         }
@@ -391,8 +345,7 @@ class ActionableSidecarSummary {
         final cached = await _read(
           storage,
           file,
-          () => <OcrReviewRow>[],
-          parse: (text) => _parseOcr(text, mount, template, created),
+          (text) => _parseOcr(text, mount, template, created),
         );
         rows.addAll(cached.ocr);
       } catch (_) {}
@@ -417,9 +370,8 @@ class ActionableSidecarSummary {
   Future<_CachedSidecar> _read<T>(
     VaultStorage storage,
     VaultStorageEntry file,
-    List<T> Function() empty, {
-    List<T> Function(String text)? parse,
-  }) async {
+    List<T> Function(String text) parse,
+  ) async {
     final key = (storage.syncIdentity, file.path);
     final old = _files[key];
     final cacheable = file.size != null && file.modified != null;
@@ -430,9 +382,7 @@ class ActionableSidecarSummary {
       return old;
     }
     final text = await _readTextBounded(storage, file.path);
-    final parsed = parse == null
-        ? (file.path.endsWith('.json') ? _parseAudio(text) : empty())
-        : parse(text);
+    final Object parsed = parse(text);
     final value = _CachedSidecar(
       file.size,
       file.modified,
@@ -593,10 +543,7 @@ Future<List<AudioProposal>> loadAudioProposals(
   int limit = 20,
   ActionableSidecarSummary? summary,
 }) async {
-  if (summary != null) {
-    return summary.audio(storage, decisions, offset: offset, limit: limit);
-  }
-  return ActionableSidecarSummary().audio(
+  return (summary ?? ActionableSidecarSummary()).audio(
     storage,
     decisions,
     offset: offset,
@@ -664,7 +611,6 @@ class FillDraft {
     this.properties = const {},
     this.sections = const {},
     this.sources = const [],
-    this.status,
   });
 
   /// Decision item: draft id plus its generation time, so a later request for
@@ -674,9 +620,6 @@ class FillDraft {
   final Map<String, String> properties;
   final Map<String, String> sections;
   final List<String> sources;
-
-  /// `not_found` or `mismatch` when there is nothing to add.
-  final String? status;
 }
 
 Future<List<FillDraft>> loadFillDrafts(
@@ -693,6 +636,7 @@ Future<List<FillDraft>> loadFillDrafts(
       if (file.isDirectory || !file.path.endsWith('.json')) continue;
       try {
         final data = jsonDecode(await storage.readText(file.path)) as Map;
+        // `not_found` or `mismatch`: there is nothing to add.
         if (data['status'] is String) continue;
         final note = data['note'];
         if (note is! String || !note.endsWith('.typ')) continue;
@@ -718,7 +662,6 @@ Future<List<FillDraft>> loadFillDrafts(
                 if (url is String && RegExp(r'^https?://\S+$').hasMatch(url))
                   url,
             ],
-            status: data['status'] is String ? data['status'] as String : null,
           ),
         );
       } catch (_) {}
@@ -749,8 +692,9 @@ String applyFillDraft(String source, FillDraft draft) {
       '\n\n== ${escapeMarkup(entry.key)}\n\n${escapeMarkup(entry.value)}',
     );
   }
-  if (draft.sources.isNotEmpty && !has('Источники')) {
-    buffer.write('\n\n== Источники\n');
+  // Older versions wrote the heading in Russian.
+  if (draft.sources.isNotEmpty && !has('Sources') && !has('Источники')) {
+    buffer.write('\n\n== Sources\n');
     for (final url in draft.sources) {
       buffer.write('\n- #link(${typstString(url)})');
     }

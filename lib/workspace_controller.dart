@@ -30,6 +30,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         HealOutcome,
         PageFormatFinding,
         applyPageFix,
+        readSettingsMap,
         askForOutsideText,
         applyPageFixes,
         formatDetectorOf,
@@ -96,6 +97,7 @@ import 'widgets/constants.dart'
 import 'database/note_persistence.dart';
 import 'database/revision_publisher.dart';
 import 'database/anthorum_database.dart';
+import 'diagnostics/app_log.dart';
 import 'diagnostics/startup_trace.dart';
 import 'models.dart';
 import 'nextcloud_sync.dart';
@@ -2036,6 +2038,8 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     if (opened == null) return;
     final trimmed = name.trim();
+    // A damaged file read as no names at all; saving would drop them.
+    await readSettingsMap(opened.storage, '_system/clusters/names.json');
     final next = <String, String>{..._clusterNames};
     if (trimmed.isEmpty) {
       next.remove(label);

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import '../http_limits.dart';
+
 const kSemanticModelId = 'multilingual-e5-small@ccc66d3/O4';
 
 class SemanticModelFile {
@@ -61,6 +63,14 @@ class SemanticModelStore {
     );
   }
 
+  /// Whether [item] is already here whole, from a download that broke later.
+  Future<bool> _here(SemanticModelFile item) async {
+    final file = File('${root.path}/${item.name}');
+    return await file.exists() &&
+        await file.length() == item.bytes &&
+        '${await sha256.bind(file.openRead()).first}' == item.sha256;
+  }
+
   Future<void> download({
     /// Called with bytes received across all files and the manifest total.
     void Function(int received, int total)? onProgress,
@@ -69,7 +79,7 @@ class SemanticModelStore {
   }) async {
     await root.create(recursive: true);
     await _delete(File('${root.path}/$_marker'));
-    final http = (client ?? HttpClient.new)();
+    final http = (client ?? limitedClient)();
     try {
       final totalBytes = manifest.fold<int>(0, (sum, item) => sum + item.bytes);
       var doneBytes = 0;
@@ -77,9 +87,17 @@ class SemanticModelStore {
         if (cancelled?.call() ?? false) throw _Cancelled();
         final part = File('${root.path}/${item.name}.part');
         final target = File('${root.path}/${item.name}');
+        if (await _here(item)) {
+          doneBytes += item.bytes;
+          onProgress?.call(doneBytes, totalBytes);
+          continue;
+        }
         await _delete(part);
-        final request = await http.getUrl(Uri.parse('$baseUrl/${item.name}'));
-        final response = await request.close();
+        final response = await sendWithin(
+          http,
+          'GET',
+          Uri.parse('$baseUrl/${item.name}'),
+        );
         if (response.statusCode != HttpStatus.ok) {
           throw HttpException('download failed: ${response.statusCode}');
         }
@@ -88,8 +106,7 @@ class SemanticModelStore {
         final converter = sha256.startChunkedConversion(digestSink);
         var received = 0;
         try {
-          await for (final bytes in response) {
-            if (cancelled?.call() ?? false) throw _Cancelled();
+          await for (final bytes in _watched(response, cancelled)) {
             sink.add(bytes);
             converter.add(bytes);
             received += bytes.length;
@@ -109,7 +126,6 @@ class SemanticModelStore {
       await File('${root.path}/$_marker').writeAsString('verified\n');
     } catch (_) {
       for (final item in manifest) {
-        await _delete(File('${root.path}/${item.name}'));
         await _delete(File('${root.path}/${item.name}.part'));
       }
       await _delete(File('${root.path}/$_marker'));
@@ -117,6 +133,33 @@ class SemanticModelStore {
     } finally {
       http.close(force: true);
     }
+  }
+}
+
+/// [bytes], ended by [cancelled] or by a server that went silent. Both are
+/// looked at each half second, not only when bytes arrive.
+Stream<List<int>> _watched(
+  Stream<List<int>> bytes,
+  bool Function()? cancelled,
+) async* {
+  const step = Duration(milliseconds: 500);
+  final silence = Stopwatch()..start();
+  final watched = bytes.timeout(
+    step,
+    onTimeout: (sink) {
+      if (cancelled?.call() ?? false) {
+        sink.addError(_Cancelled());
+      } else if (silence.elapsed > HttpLimits.idle) {
+        sink.addError(
+          const HttpException('The server stopped answering. Try again later.'),
+        );
+      }
+    },
+  );
+  await for (final part in watched) {
+    if (cancelled?.call() ?? false) throw _Cancelled();
+    silence.reset();
+    yield part;
   }
 }
 

@@ -31,7 +31,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         RegistryEntry,
         EnrichArticleTag,
         HealRecord,
-        enrichArticleTags,
         partOfTargets,
         partOfValue,
         partOfWritesLinks,
@@ -243,6 +242,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         addHighlights,
         bookPage,
         highlightsSeenPath,
+        HighlightsFile,
         parseHighlights,
         readHighlightsSeen,
         writeHighlightsSeen;
@@ -353,6 +353,7 @@ import 'widgets/link_part_sheet.dart';
 import 'widgets/slm_card.dart';
 import 'widgets/ds/app_tile.dart';
 import 'widgets/nextcloud_connect_dialog.dart';
+import 'widgets/guarded.dart';
 import 'widgets/snack.dart';
 import 'desktop_updater.dart' as updater;
 import 'android_updater.dart' as apk_updater;
@@ -1432,7 +1433,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// recent days got their blocks, and the open day's decisions.
   Object? _enrichRevision;
   (Vault, int, DateTime, EnrichMemory)? _enrichMemoryCache;
-  (Object, _EnrichView)? _enrichMemo;
+  final _enrichMemo = <String, (Object, _EnrichView)>{};
   (String, _EnrichView)? _enrichDecisions;
 
   /// The latest health report, loaded at most every 10 minutes per vault.
@@ -2841,7 +2842,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       unawaited(UsageCounter.instance.flush());
-      _semantic?.pause();
+      _semantic?.cancel();
       _batteryMode?.pause();
       unawaited(workspace.flushSearch());
       _keepUnsaved();
@@ -3604,7 +3605,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   'Indexing: $done done, $pending pending',
                 SemanticReady(:final skipped) =>
                   skipped == 0 ? 'Ready' : 'Ready, without $skipped passages',
-                SemanticError(:final message) => 'Error: $message',
+                SemanticError(:final message) => message,
               }),
               const SizedBox(height: kSpace12),
               if (state case SemanticDownloading(:final progress)) ...[

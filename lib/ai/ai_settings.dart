@@ -71,6 +71,9 @@ String? validateConnectionUrl(String value) {
       uri.host.isEmpty) {
     return 'Enter an http or https URL with a server host';
   }
+  if (uri.scheme == 'http' && isPublicServer(value)) {
+    return 'A server on the internet needs an https address';
+  }
   return null;
 }
 
@@ -514,6 +517,15 @@ Future<void> writeAiSettings(
   final path = await settingsPathFor(storage, aiSettingsPath);
   final all = await readSettingsMap(storage, path) ?? {};
   final tasks = all['tasks'];
+  // What this version does not know, or does not mention, stays in the file.
+  Map<String, Object?> mergeTask(String name, AiTask task) => {
+    if (tasks is Map)
+      if (tasks[name] case final Map existing)
+        for (final MapEntry(:key, :value) in existing.entries)
+          if (!const {'quality', 'model', 'connection'}.contains(key))
+            '$key': value,
+    ...task.toJson(),
+  };
   Map<String, Object?> mergeServerTask(String name, AiServerTask task) {
     final existing = tasks is Map ? tasks[name] : null;
     return {
@@ -535,14 +547,8 @@ Future<void> writeAiSettings(
   all.addAll(settings.toJson());
   all['tasks'] = {
     if (tasks is Map) ...tasks.cast<String, Object?>(),
-    'transcribe': settings.transcribe.toJson(),
-    'translate': {
-      // The worker's connection order stays unless the settings mention it.
-      if (tasks is Map)
-        if (tasks['translate'] case {'priority': final List order})
-          'priority': order,
-      ...settings.translate.toJson(),
-    },
+    'transcribe': mergeTask('transcribe', settings.transcribe),
+    'translate': mergeTask('translate', settings.translate),
     'articles': mergeServerTask('articles', settings.articles),
     'screenshots': mergeServerTask('screenshots', settings.screenshots),
     'enrich':
