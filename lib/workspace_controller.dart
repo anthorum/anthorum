@@ -610,6 +610,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Shows a change another device made to the open note.
   void Function(LiveTextChange change)? onLiveChange;
 
+  /// Typing together in the open note stopped.
+  void Function()? onLiveStopped;
+
   void _closeLive() {
     final session = _live;
     if (session == null) return;
@@ -644,6 +647,7 @@ class WorkspaceController extends ChangeNotifier {
         edit(change.text);
         onLiveChange?.call(change);
       },
+      onStopped: () => onLiveStopped?.call(),
       flush: () {
         // Only into its own note: another one may be opening.
         if (note != path) return;

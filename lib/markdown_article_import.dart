@@ -12,8 +12,7 @@ import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:yaml/yaml.dart';
 
-import 'widgets/property_select_chip.dart'
-    show laterArticleStatusStage, articleStatusStage;
+import 'article_status.dart' show laterArticleStatusStage, articleStatusStage;
 
 class MarkdownArticleDiagnostic {
   const MarkdownArticleDiagnostic({

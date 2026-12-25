@@ -51,9 +51,14 @@ class _GeneralPageState extends State<GeneralPage> {
     try {
       await _loginStart!.setEnabled(on);
       if (mounted) setState(() => _startAtLogin = on);
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       if (mounted) {
-        showSnack(context, 'Start at login: $error');
+        showError(
+          ScaffoldMessenger.of(context),
+          'change starting at login',
+          error,
+          stack: stack,
+        );
       }
     } finally {
       if (mounted) setState(() => _loginBusy = false);

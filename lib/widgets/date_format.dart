@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 String isoDay(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
@@ -35,17 +34,12 @@ String humanDate(DateTime day, {DateTime? now}) {
       : '$label, ${day.year}';
 }
 
-String compactHumanDate(DateTime day, {DateTime? now, String? locale}) {
-  initializeDateFormatting();
-  final language = Intl.verifiedLocale(
-    locale ?? WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag(),
-    DateFormat.localeExists,
-    onFailure: (_) => 'en',
-  );
-  return day.year == (now ?? DateTime.now()).year
-      ? DateFormat('EEE d MMM', language).format(day)
-      : DateFormat('d MMM y', language).format(day);
-}
+/// "Mon 5 Oct"; another year has no weekday: "5 Oct 2025". English like every
+/// other word of the app, whatever language the phone has.
+String compactHumanDate(DateTime day, {DateTime? now}) =>
+    day.year == (now ?? DateTime.now()).year
+    ? '${_weekdayNames[day.weekday - 1]} ${dayMonth(day)}'
+    : dayMonthYear(day);
 
 /// A stored timestamp for status lines: 'today 03:01' or '8 Oct 09:05' in
 /// local time; text that is not a timestamp is returned as is.

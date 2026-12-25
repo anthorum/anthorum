@@ -82,7 +82,7 @@ void showError(
       () => unawaited(startSettingsAgain(page(), error)),
     ),
     _ when retry != null => ('Try again', retry),
-    _ => ('Details', () => unawaited(_showDetails(page(), message, error))),
+    _ => ('Details', () => unawaited(showErrorDetails(page(), message, error))),
   };
   messenger.showSnackBar(
     _snackBar(
@@ -99,22 +99,24 @@ void showError(
   );
 }
 
-Future<void> _showDetails(BuildContext context, String title, Object error) =>
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Details'),
-        content: SingleChildScrollView(
-          child: SelectableText('$title\n\n$error'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
+/// The raw [error] under what was [said] about it, to copy into a report.
+Future<void> showErrorDetails(
+  BuildContext context,
+  String said,
+  Object error,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: const Text('Details'),
+    content: SingleChildScrollView(child: SelectableText('$said\n\n$error')),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Close'),
       ),
-    );
+    ],
+  ),
+);
 
 /// The one Undo after a removal: "Removed Lectures" with an Undo action that
 /// calls [onUndo]. Removals follow one rule (docs/design-system.md → Removing):
@@ -144,7 +146,7 @@ void showSettingsError(BuildContext context, String what, Object error) {
   final damaged = error is UnreadableSettings && !error.newer ? error : null;
   showSnack(
     context,
-    '$what: $error',
+    damaged == null ? '$what. ${errorCause(error) ?? 'Try again.'}' : '$error',
     duration: damaged == null ? null : const Duration(seconds: 10),
     action: damaged == null
         ? null
@@ -162,12 +164,14 @@ Future<void> startSettingsAgain(
   UnreadableSettings damaged,
 ) async {
   String message;
+  final messenger = ScaffoldMessenger.of(context);
   try {
     message =
         'Started again. The damaged file is kept as '
         '${await damaged.startAgain()}';
-  } catch (error) {
-    message = 'Could not start again: $error';
+  } catch (error, stack) {
+    showError(messenger, 'start again', error, stack: stack);
+    return;
   }
   if (context.mounted) showSnack(context, message);
 }

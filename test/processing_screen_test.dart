@@ -121,7 +121,7 @@ void main() {
     expect(find.text('Transcription · Processing'), findsOneWidget);
     expect(find.text('Translation · EN · Done'), findsOneWidget);
     expect(find.text('screenshots · Failed'), findsOneWidget);
-    expect(find.text('OCR server unavailable'), findsOneWidget);
+    expect(find.text('OCR server unavailable'), findsNothing);
     expect(
       find.text('Added: ${shortStamp('2026-11-01T10:00:00Z')}'),
       findsOneWidget,
@@ -149,8 +149,8 @@ void main() {
       'timeout': 'site timed out',
       'network_error': 'network error',
       'invalid_url': 'not a valid link',
-      'unknown': 'unknown error',
-      'worker_Exception': 'worker_Exception',
+      'unknown': 'the computer could not finish it',
+      'worker_Exception': 'the computer could not finish it',
     };
     for (final entry in reasons.entries) {
       expect(
@@ -166,7 +166,7 @@ void main() {
         'status': 'failed',
         'error': 'legacy',
       }).failureReason,
-      'legacy',
+      'the computer could not finish it',
     );
   });
 
@@ -220,8 +220,14 @@ void main() {
     addTearDown(jobs.dispose);
     await jobs.refresh(storage);
     await tester.pumpWidget(_screen(jobs));
-    expect(find.text('HTTP 503'), findsOneWidget);
-    expect(find.text('Origin is temporarily unavailable'), findsOneWidget);
+    expect(find.textContaining('HTTP 503'), findsNothing);
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('HTTP 503'), findsOneWidget);
+    expect(
+      find.textContaining('Origin is temporarily unavailable'),
+      findsOneWidget,
+    );
     expect(find.text('HTTP 200'), findsNothing);
     expect(find.text('Completed'), findsNothing);
     expect(find.text('503'), findsNothing);
@@ -286,7 +292,7 @@ void main() {
       expect(after.containsKey('finished_at'), isFalse);
       expect(after.containsKey('processing_at'), isFalse);
       expect(jobs.activeCount, 1);
-      expect(find.text('Queued — see Processing'), findsOneWidget);
+      expect(find.text('Queued again'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -431,7 +437,7 @@ void main() {
     storage.writeFails = true;
     await tester.tap(find.widgetWithText(TextButton, 'Retry'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Write unavailable'), findsOneWidget);
+    expect(find.textContaining('Could not start it again'), findsOneWidget);
     expect(find.text('Transcription · Failed'), findsOneWidget);
     expect(
       tester

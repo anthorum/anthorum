@@ -43,6 +43,7 @@ class LiveSession {
     required this.flush,
     required this.refresh,
     required this.sync,
+    this.onStopped,
     this.retry = const Duration(seconds: 5),
     this.pause = const Duration(seconds: 1),
   }) : _text = text,
@@ -69,6 +70,10 @@ class LiveSession {
 
   /// Makes the editor hand over what it still holds back, by [textChanged].
   final void Function() flush;
+
+  /// The texts stayed different after [maxTries]: this note goes on with the
+  /// ordinary sync until the other device connects again.
+  final void Function()? onStopped;
 
   /// Takes the text from the file when something else wrote it.
   final Future<void> Function() refresh;
@@ -322,6 +327,7 @@ class LiveSession {
     _differs.add(peer);
     _offered.remove(peer);
     final tries = _tries[peer] = (_tries[peer] ?? 0) + 1;
+    if (tries == maxTries) onStopped?.call();
     if (tries > maxTries) return;
     unawaited(_quiet(sync));
     if (!_answers(peer)) _tryAgain(peer, retry);

@@ -1,8 +1,8 @@
 import 'dart:typed_data';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'app_icons.dart';
 import 'constants.dart';
+import 'date_format.dart';
 import '../models.dart';
 import '../github/github_outbox.dart';
 import '../controlled_editor.dart' show localTime;
@@ -105,10 +105,7 @@ String _eventWhen(NoteRef note) {
   final date = DateTime.tryParse(note.date ?? '');
   if (date == null) return '';
   final start = '${note.properties['start'] ?? ''}'.split('T').last;
-  return [
-    DateFormat('d MMM', 'en').format(date),
-    if (start.isNotEmpty) start,
-  ].join(' ');
+  return [dayMonth(date), if (start.isNotEmpty) start].join(' ');
 }
 
 class ScreenshotThumbnail extends StatefulWidget {

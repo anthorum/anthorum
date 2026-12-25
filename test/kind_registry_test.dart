@@ -24,7 +24,7 @@ void main() {
       iconForKind('place', registry: registry),
       Icons.location_on_outlined,
     );
-    expect(labelForKind('lab', registry: registry), 'Entity');
+    expect(labelForKind('lab', registry: registry), 'Item');
   });
 
   test('thesis kinds have their own labels', () {

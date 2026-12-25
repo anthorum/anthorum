@@ -6,6 +6,7 @@ import 'package:anthorum_core/table.dart';
 import '../app_icons.dart';
 import '../constants.dart';
 import '../date_format.dart';
+import 'app_search_field.dart';
 import 'field_type_icons.dart';
 import 'property_pill.dart';
 
@@ -123,6 +124,49 @@ Future<String?> _askNewValue(BuildContext context) {
   );
 }
 
+Future<String?> _findValue(BuildContext context, List<String> options) {
+  var find = '';
+  return showDialog<String>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) {
+        final found = valuesFound(options, find);
+        return AlertDialog(
+          title: const Text('Find a value'),
+          content: SizedBox(
+            width: 400,
+            height: 400,
+            child: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Find a value',
+                  autofocus: true,
+                  onChanged: (text) => setState(() => find = text),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: found.length,
+                    itemBuilder: (context, i) => ListTile(
+                      title: Text(found[i]),
+                      onTap: () => Navigator.pop(context, found[i]),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
 /// How many values a choice shows at once. A field can have thousands (every other name of every note).
 const kMostValues = 40;
 
@@ -142,8 +186,8 @@ Future<String?> pickSelectOption(
   TableColumn column,
   RelativeRect position,
 ) async {
-  // Every item of a menu is built at once. A value past the first ones is
-  // typed under "New value…".
+  // Every item of a menu is built at once: values past the first ones are
+  // under "Find…".
   final shown = math.min(column.options.length, kMostValues);
   final choice = await showMenu<int>(
     context: context,
@@ -153,8 +197,8 @@ Future<String?> pickSelectOption(
         PopupMenuItem(value: i, child: Text(column.options[i])),
       if (shown < column.options.length)
         PopupMenuItem(
-          enabled: false,
-          child: Text('${column.options.length - shown} more, type one below'),
+          value: -1,
+          child: Text('Find… (${column.options.length - shown} more)'),
         ),
       PopupMenuItem(
         value: column.options.length,
@@ -163,7 +207,9 @@ Future<String?> pickSelectOption(
     ],
   );
   if (choice == null || !context.mounted) return null;
-  final value = choice == column.options.length
+  final value = choice == -1
+      ? await _findValue(context, column.options)
+      : choice == column.options.length
       ? await _askNewValue(context)
       : column.options[choice];
   return value == null || value.isEmpty ? null : value;

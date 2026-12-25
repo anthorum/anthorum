@@ -29,7 +29,14 @@ class ExternalEntityPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final children = childrenByParent(notes)[entity.id] ?? const <NoteRef>[];
     final assets = children.where((note) => note.path.startsWith('olt:asset:'));
-    final stock = entity.properties['stock'] as List? ?? const [];
+    final stock = [
+      if (entity.properties['stock'] case final List rows)
+        for (final row in rows)
+          if (row is Map && row['name'] != null) row,
+    ];
+    final parts = children
+        .where((note) => !note.path.startsWith('olt:asset:'))
+        .toList();
     final references = notes.where(
       (note) => note.outgoingLinks.any(
         (link) => link == entity.id || entity.aliases.contains(link),
@@ -56,13 +63,11 @@ class ExternalEntityPage extends StatelessWidget {
                 ].join(' · '),
               ),
             ),
-          const ListTile(title: Text('Children')),
-          for (final child in children.where(
-            (note) => !note.path.startsWith('olt:asset:'),
-          ))
+          if (parts.isNotEmpty) const ListTile(title: Text('Parts')),
+          for (final child in parts)
             ListTile(title: Text(child.title), onTap: () => onOpen(child.path)),
           if (entity.kind == 'place') ...[
-            const ListTile(title: Text('Assets here')),
+            if (assets.isNotEmpty) const ListTile(title: Text('Assets here')),
             for (final asset in assets)
               ListTile(
                 title: Text(asset.title),
@@ -75,7 +80,7 @@ class ExternalEntityPage extends StatelessWidget {
                 ),
                 onTap: () => onOpen(asset.path),
               ),
-            const ListTile(title: Text('Stock')),
+            if (stock.isNotEmpty) const ListTile(title: Text('Stock')),
             for (final row in stock)
               ListTile(
                 title: Text('${row['name']}'),
@@ -87,7 +92,8 @@ class ExternalEntityPage extends StatelessWidget {
                 ),
               ),
           ],
-          const ListTile(title: Text('Linked references')),
+          if (references.isNotEmpty)
+            const ListTile(title: Text('Linked references')),
           for (final ref in references)
             ListTile(title: Text(ref.title), onTap: () => onOpen(ref.path)),
         ],

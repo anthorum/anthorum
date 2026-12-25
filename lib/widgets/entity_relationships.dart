@@ -286,7 +286,7 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
                             },
                           ),
                     title: Text(
-                      '${labelForKind(kind) == 'Entity' ? kind : labelForKind(kind)} (${groups[kind]!.length})',
+                      '${labelForKind(kind) == kUnnamedKind ? kind : labelForKind(kind)} (${groups[kind]!.length})',
                     ),
                   ),
                   for (final child in groups[kind]!)

@@ -45,8 +45,15 @@ class _AgentWritesSwitchState extends State<AgentWritesSwitch> {
     try {
       await writeAgentWrites(widget.storage, rule);
       if (mounted) setState(() => _rule = rule);
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not change the setting: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'change the setting',
+          error,
+          stack: stack,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

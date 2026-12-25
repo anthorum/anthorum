@@ -423,7 +423,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final label in ['Note', 'Article', 'Task', 'Entity']) {
+    for (final label in ['Note', 'Article', 'Task', 'Item']) {
       expect(find.text(label), findsOneWidget);
     }
     for (final kind in ['note', 'article', 'task', 'custom_kind']) {

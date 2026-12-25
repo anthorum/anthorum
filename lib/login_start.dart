@@ -7,7 +7,7 @@ import 'dart:io';
 /// to store in the vault and the OS settings show the same state:
 /// - macOS: `~/Library/LaunchAgents/org.anthorum.app.login.plist`, which runs
 ///   `open -a Anthorum.app --args --hidden` at login;
-/// - Windows: the `TyLog` value under
+/// - Windows: the `Anthorum` value under
 ///   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
 /// - Linux: `~/.config/autostart/org.anthorum.app.desktop` (XDG autostart,
 ///   honoured by Xfce, GNOME, KDE).
@@ -34,8 +34,7 @@ class LoginStart {
   /// would replace the real app's).
   static LoginStart? forPlatform([Map<String, String>? environment]) =>
       (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
-          ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']
-                      ?.trim() ??
+          ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']?.trim() ??
                   '')
               .isEmpty
       ? LoginStart()

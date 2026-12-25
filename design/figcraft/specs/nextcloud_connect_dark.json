@@ -150,11 +150,11 @@
        {
         "t": "input",
         "label": "Remote folder",
-        "v": "TyLogVault"
+        "v": "Anthorum"
        },
        {
         "t": "text",
-        "v": "Created inside your Nextcloud files.",
+        "v": "Created if new, or an existing vault's folder.",
         "style": "bodySmall",
         "color": "onSurfaceVariant",
         "w": "fill"

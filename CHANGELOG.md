@@ -63,6 +63,17 @@ their history is in the commit log and the GitHub release notes.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
+- "Update old kinds", "Clean up imported notes" and the page title change show how far they are, and name the page when one cannot be read. Nothing is changed then.
+- Something shared to the app from a phone waits until it is saved: a failed save offers Try again, and another vault opened meanwhile does not lose it.
+- When something fails, the message says what did not work and why in plain words. The technical text is behind Details.
+- A web page that cannot be read is no longer tried every five minutes for ever: after three times only its link is kept, and the app says so. Without a connection it still waits.
+- When typing together in a note stops because the two texts differ, the app says so.
+- "This device only" off asks first, because the settings of this device then replace the shared ones on all devices.
+- One damaged family tree file no longer keeps the other trees from opening.
+- The GitHub address of a project is also saved when you leave the field, and one that is not an address says so.
+- Portrait pictures of people are no longer squashed in the circle.
+- A choice with more than 40 values has "Find...".
+- Processing lists the other jobs when a sync removes one meanwhile, and Repairs says when it cannot be read.
 
 ### Changed
 
@@ -70,6 +81,10 @@ their history is in the commit log and the GitHub release notes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
 - With the OpenLabTwin extension off, nothing of it shows or runs: not in a whiteboard's Add menu, not in Add calendar (IADE), not on tasks, and nothing asks its server. Signing out of OpenLabTwin now signs out the whole app.
+- Settings > About > Licences shows the licences of the app, its libraries and its fonts.
+- Settings > Maintenance: "Migrate entity types" is now "Update old kinds", and "Migrate namespace titles" is "Turn titles like A/B into parts of a page".
+- A new Nextcloud connection offers the folder "Anthorum". Connections you have keep their folder.
+- Dates are in English like the rest of the app, also on a phone in another language.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237

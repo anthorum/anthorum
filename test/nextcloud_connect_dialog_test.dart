@@ -21,7 +21,7 @@ void main() {
     for (final line in [
       'Start with https://',
       'An app password works too.',
-      'Created inside your Nextcloud files.',
+      "Created if new, or an existing vault's folder.",
     ]) {
       final text = tester.renderObject<RenderParagraph>(
         find.descendant(
@@ -116,7 +116,7 @@ void main() {
         expect(saved?.serverUrl, 'https://approved.example');
         expect(saved?.username, 'alice');
         expect(saved?.password, 'secret');
-        expect(saved?.remoteFolder, 'TyLogVault');
+        expect(saved?.remoteFolder, 'Anthorum');
         expect(find.text('Connect Nextcloud'), findsNothing);
       }
       await tester.pumpWidget(const SizedBox());

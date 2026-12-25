@@ -6,8 +6,6 @@ import 'package:anthorum/widgets/settings_sheet.dart';
 
 SettingsSheet settings() => SettingsSheet(
   vaultPath: '/vault',
-  cloud: null,
-  syncing: false,
   syncStatusSubtitle: 'Offline',
   onNextcloud: () {},
   vaultCount: 1,
@@ -59,10 +57,7 @@ void main() {
     expect(find.byType(ExtensionsPage), findsOneWidget);
     // OpenLabTwin's own page: its switch, and its sign-in section only once
     // it is on.
-    expect(
-      find.byKey(const ValueKey('extensions-olt-switch')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('extensions-olt-switch')), findsOneWidget);
     expect(find.byType(ExpansionTile), findsNothing);
   });
 

@@ -24,9 +24,11 @@ import 'package:anthorum_core/anthorum_core.dart'
         familyPackJson,
         isFamilyPackOld,
         ontologyDir,
+        parseGitHubRepo,
         writeBoard;
 
 import 'app_icons.dart';
+import '../diagnostics/app_log.dart';
 import '../calendar_feeds.dart' show googleCalendarTemplateUrl;
 import '../models.dart';
 import 'constants.dart';
@@ -113,6 +115,17 @@ bool _familyMarked(Board board) =>
       (e) => e.extra.keys.any((key) => key != 'head' && key != 'style'),
     );
 
+/// The saved tree [id], or null when its file cannot be read: one damaged tree
+/// must not keep the others from opening. The file itself is left alone.
+Future<Board?> _readTree(VaultStorage storage, String id) async {
+  try {
+    return await readBoard(storage, id);
+  } catch (error, stack) {
+    unawaited(AppLog.instance?.record('family tree $id', error, stack));
+    return null;
+  }
+}
+
 /// The saved trees of [person], the most recently changed first.
 Future<List<Board>> _savedFamilyTrees(
   VaultStorage storage,
@@ -139,7 +152,7 @@ Future<List<Board>> _savedFamilyTrees(
   return [
     for (final f in found)
       // `family-ann-2` can also be the tree of a person with the id `ann-2`.
-      if (await readBoard(storage, f.id) case final board?
+      if (await _readTree(storage, f.id) case final board?
           when board.scopeEntity == person.id)
         board,
   ];
@@ -267,7 +280,7 @@ Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
           .split('/')
           .last
           .replaceFirst(RegExp(r'\.board\.json$'), '');
-      final board = await readBoard(storage, id);
+      final board = await _readTree(storage, id);
       if (board == null) continue;
       final person = host.index.notes
           .where((n) => n.id == board.scopeEntity)
@@ -435,8 +448,15 @@ class _EntityHeaderState extends State<EntityHeader> {
           context,
         ).push(familyTreeRoute(host, board, imageResolver: imageResolver));
       }
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not draw the family tree: $e');
+    } catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'draw the family tree',
+          error,
+          stack: stack,
+        );
+      }
     }
   }
 
@@ -656,13 +676,10 @@ class _EntityHeaderState extends State<EntityHeader> {
                 _Chips(labels: tags),
               ],
               if (expanded && note.kind == 'project' && onGithubChanged != null)
-                TextFormField(
+                _GithubField(
                   key: ValueKey('github-${note.id}'),
-                  initialValue: note.properties['github'] as String? ?? '',
-                  decoration: const InputDecoration(
-                    labelText: 'GitHub repository (owner/repo)',
-                  ),
-                  onFieldSubmitted: onGithubChanged,
+                  value: note.properties['github'] as String? ?? '',
+                  onChanged: onGithubChanged!,
                 ),
               if (expanded && columns != null)
                 RecordProperties(
@@ -725,7 +742,66 @@ class _EntityHeaderState extends State<EntityHeader> {
   }
 }
 
-class _Avatar extends StatelessWidget {
+/// The GitHub repository of a project. Saved with Enter and on leaving the
+/// field; what is not a repository name stays in the field and says so.
+class _GithubField extends StatefulWidget {
+  const _GithubField({super.key, required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_GithubField> createState() => _GithubFieldState();
+}
+
+class _GithubFieldState extends State<_GithubField> {
+  late final _text = TextEditingController(text: widget.value);
+  late String _saved = widget.value;
+  String? _problem;
+
+  @override
+  void didUpdateWidget(_GithubField old) {
+    super.didUpdateWidget(old);
+    if (widget.value == old.value) return;
+    if (_text.text == _saved) _text.text = widget.value;
+    _saved = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final value = _text.text.trim();
+    if (value == _saved.trim()) return;
+    final valid = value.isEmpty || parseGitHubRepo(value) != null;
+    setState(() => _problem = valid ? null : 'For example name/project');
+    if (!valid) return;
+    _saved = value;
+    widget.onChanged(value);
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    skipTraversal: true,
+    canRequestFocus: false,
+    onFocusChange: (focused) {
+      if (!focused) _save();
+    },
+    child: TextField(
+      controller: _text,
+      decoration: InputDecoration(
+        labelText: 'GitHub address, for example name/project',
+        errorText: _problem,
+      ),
+      onSubmitted: (_) => _save(),
+    ),
+  );
+}
+
+class _Avatar extends StatefulWidget {
   const _Avatar({required this.path, required this.kind, this.imageResolver});
 
   final String? path;
@@ -733,25 +809,47 @@ class _Avatar extends StatelessWidget {
   final Future<Uint8List?> Function(String path)? imageResolver;
 
   @override
+  State<_Avatar> createState() => _AvatarState();
+}
+
+class _AvatarState extends State<_Avatar> {
+  /// Read once per picture, not on every rebuild.
+  late Future<Uint8List?>? _picture = _read();
+
+  Future<Uint8List?>? _read() =>
+      widget.path == null ? null : widget.imageResolver?.call(widget.path!);
+
+  @override
+  void didUpdateWidget(_Avatar old) {
+    super.didUpdateWidget(old);
+    if (widget.path != old.path ||
+        (widget.imageResolver == null) != (old.imageResolver == null)) {
+      _picture = _read();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final fallback = CircleAvatar(
       radius: 20,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Icon(iconForKind(kind), size: kIconSmall),
+      child: Icon(iconForKind(widget.kind), size: kIconSmall),
     );
-    if (path == null || imageResolver == null) return fallback;
+    if (_picture == null) return fallback;
     return FutureBuilder<Uint8List?>(
-      future: imageResolver!(path!),
+      future: _picture,
       builder: (context, snapshot) {
         final data = snapshot.data;
         if (data == null || data.isEmpty) return fallback;
-        final side = (40 * MediaQuery.devicePixelRatioOf(context)).round();
+        // Twice the circle: the shorter side of a photo still fills it.
+        final side = (80 * MediaQuery.devicePixelRatioOf(context)).round();
         return CircleAvatar(
           radius: 20,
           backgroundImage: ResizeImage(
             MemoryImage(data),
             width: side,
             height: side,
+            policy: ResizeImagePolicy.fit,
           ),
         );
       },

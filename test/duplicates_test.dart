@@ -268,8 +268,6 @@ void main() {
           reconcileTasks: (_) async {},
         ),
         vaultPath: '/vault',
-        cloud: null,
-        syncing: false,
         syncStatusSubtitle: '',
         onNextcloud: () {},
         vaultCount: 1,
@@ -320,8 +318,6 @@ void main() {
     final settings = SettingsSheet(
       workspace: workspace,
       vaultPath: '/vault',
-      cloud: null,
-      syncing: false,
       syncStatusSubtitle: '',
       onNextcloud: () {},
       vaultCount: 1,
@@ -354,8 +350,6 @@ void main() {
 SettingsSheet _settings(WorkspaceController workspace) => SettingsSheet(
   workspace: workspace,
   vaultPath: '/vault',
-  cloud: null,
-  syncing: false,
   syncStatusSubtitle: '',
   onNextcloud: () {},
   vaultCount: 1,

@@ -43,15 +43,24 @@ class AppLog {
   }
 
   Future<void> _append(String line) async {
-    var bytes = await file.exists() ? await file.readAsBytes() : <int>[];
-    if (bytes.length > maxBytes) {
+    if (await file.exists() && await file.length() > maxBytes) {
+      final bytes = await file.readAsBytes();
       var start = bytes.length - maxBytes ~/ 2;
       while (start < bytes.length && bytes[start] != 10) {
         start++;
       }
-      bytes = bytes.sublist(start < bytes.length ? start + 1 : bytes.length);
+      final shorter = File('${file.path}.new');
+      await shorter.writeAsBytes(
+        bytes.sublist(start < bytes.length ? start + 1 : bytes.length),
+        flush: true,
+      );
+      await shorter.rename(file.path);
     }
-    await file.writeAsBytes([...bytes, ...utf8.encode('$line\n')], flush: true);
+    await file.writeAsBytes(
+      utf8.encode('$line\n'),
+      mode: FileMode.append,
+      flush: true,
+    );
   }
 }
 

@@ -380,7 +380,7 @@ Settings has a search box: type a word (for example "ocr") to list the matching 
 
 - **Semantic search:** turn it on and use **Download model** (252 MB, once); it then runs offline and needs AI helpers.
 - **Disk space:** what fills your vault, the app's own files or, on a computer, any folder. It deletes nothing.
-- **Relink vault:** repair links after files were moved. **Migrate entity types** updates older pages.
+- **Relink vault:** repair links after files were moved. **Update old kinds** updates older pages.
 - **Repairs:** **Repair notes automatically**, the device that does it, the last run and recent fixes with Undo.
 - **Modules:** **Install from GitHub**, **Check for updates** and **Install from file…** for packs.
 - **Problems**, **Duplicates** and **What Anthorum learned** are described elsewhere in this handbook.

@@ -125,8 +125,8 @@ extension _ReviewFlow on _HomeScreenState {
         _readAnnotations = _readReview.all;
       });
       unawaited(workspace.refreshIndex(always: true));
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not save that: $error');
+    } catch (error, stack) {
+      _failed('save that mark', error, stack);
     }
   }
 
@@ -156,8 +156,8 @@ extension _ReviewFlow on _HomeScreenState {
               resolved: resolved,
               from: from,
             );
-          } catch (error) {
-            if (mounted) showSnack(context, 'Could not save that: $error');
+          } catch (error, stack) {
+            _failed('save that mark', error, stack);
             return;
           }
           if (!mounted || !_isReading(opened, path)) return;
@@ -196,8 +196,8 @@ extension _ReviewFlow on _HomeScreenState {
       if (!saved) throw StateError('today\'s page could not be saved');
       unawaited(workspace.refreshIndex(always: true));
       if (mounted) showSnack(context, 'Task added to today');
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not add the task: $error');
+    } catch (error, stack) {
+      _failed('add the task', error, stack);
     }
   }
 }

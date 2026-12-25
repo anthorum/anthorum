@@ -121,6 +121,14 @@ extension _P2pFlow on _HomeScreenState {
     _plainEditorKey.currentState?.flush();
   }
 
+  void _showLiveStopped() {
+    if (!mounted) return;
+    showSnack(
+      context,
+      'Typing together stopped: the two texts differ. Sync goes on.',
+    );
+  }
+
   void _showLiveChange(LiveTextChange change) {
     if (!mounted) return;
     sourceController.value = movedValue(sourceController.value, change.text);

@@ -38,7 +38,7 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
   late final user = TextEditingController(text: widget.config?.username ?? '');
   late final pass = TextEditingController(text: widget.config?.password ?? '');
   late final folder = TextEditingController(
-    text: widget.config?.remoteFolder ?? 'TyLogVault',
+    text: widget.config?.remoteFolder ?? 'Anthorum',
   );
   HttpClient? client;
   String? error;
@@ -232,7 +232,7 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
               field(
                 folder,
                 'Remote folder',
-                helper: 'Created inside your Nextcloud files.',
+                helper: "Created if new, or an existing vault's folder.",
                 textInputAction: TextInputAction.done,
               ),
           ],
