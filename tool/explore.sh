@@ -8,6 +8,7 @@
 #   tool/explore.sh --dead [PATH] [--limit N]
 #                                       code and scripts that nothing, or only
 #                                       tests, use
+#   tool/explore.sh --cycles            import cycles, imports against the layers, biggest libraries
 #   tool/explore.sh --remember "what" --reason "why" --cite PATH --source "PR 1"
 #                                       proposes a decision; the owner decides
 #
@@ -28,7 +29,10 @@ memory="${ANTHORUM_MEMORY:-/mnt/project-files/app-memory}"
 [ -d "$memory/$records" ] || [ -n "${ANTHORUM_MEMORY:-}" ] || memory="$HOME/Documents/Anthorum/Vault"
 bin="$cache/anthorum"
 
-[ $# -ge 1 ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+# Reads the source files only, so it needs neither Dart nor the map.
+[ "$1" != --cycles ] || { shift; exec python3 "$root/tool/cycles.py" "$@"; }
 
 # The Dart SDK and core's packages: the offline cache first, then the network.
 need_dart() {
