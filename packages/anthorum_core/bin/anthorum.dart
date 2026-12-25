@@ -1581,8 +1581,7 @@ Future<int> _evalLinks(List<String> args) async {
     );
     await writeFileAtomic(
       File(options['--out']!),
-      utf8.encode(rows.map((row) => '${jsonEncode(row)}
-').join()),
+      utf8.encode(rows.map((row) => '${jsonEncode(row)}\n').join()),
     );
     stdout.writeln('To ask: ${rows.length} mentions, in ${options['--out']}');
     for (final MapEntry(key: reason, value: count) in leftOut.entries) {
