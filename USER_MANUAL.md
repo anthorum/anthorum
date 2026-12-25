@@ -328,7 +328,7 @@ A formula stands between dollar signs, in Typst's math language. Without spaces 
 
 ### Diagrams from text
 
-Write a diagram as [Mermaid](https://mermaid.js.org) text between a line that is exactly ```` ```mermaid ```` and a line that is exactly ```` ``` ````, both at the start of the line. Preview and the PDF draw it, also in the chapters of a thesis project, and your text stays as you wrote it.
+Write a diagram as [Mermaid](https://mermaid.js.org) text between a line that is exactly ```` ```mermaid ```` and a line that is exactly ```` ``` ````, at the start of the line or indented in a list item. Preview and the PDF draw it, also in the chapters of a thesis project, and your text stays as you wrote it.
 
 | Drawn, and opens as a board with **Convert to board** | Drawn only |
 |---|---|
