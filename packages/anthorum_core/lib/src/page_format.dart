@@ -11,8 +11,8 @@ import 'helper_name.dart';
 import 'storage.dart';
 import 'values.dart';
 
-/// `_system/format/proposals/<sha1 hex of the note path's UTF-8>.json`, where
-/// `tool/format_fix_worker.py` writes its proposal for that note.
+/// `_system/format/proposals/<sha1 hex of the note path's UTF-8>.json`, where a
+/// worker may write its proposal for that note. No worker does today.
 String modelFixProposalPath(String notePath) =>
     '_system/format/proposals/${sha1.convert(utf8.encode(notePath))}.json';
 
