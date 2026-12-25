@@ -1,8 +1,0 @@
-# W67.A2-25 N10 drag Todo -> Done with edge auto-scroll (P30, .profiletest profile build, copy vault board B2)
-Build: profile, built 2026-12-07 04:27 (includes W67.A2-24 `_edgeScroll`, plus temporary TYLOG_ADD prints from A2-26, reverted).
-Method: `adb input swipe/draganddrop` cannot hold at the edge then move back (linear path only), so a one-gesture injector (MotionEvent via app_process, removed after use) did: long-press `alpha` (900 ms), move to x=1070, hold 3.5 s, move back into the column, release.
-- Todo -> Done: while held at the right edge the board scrolled Todo -> In progress -> Done (screenshot mid-drag showed Done header with `alpha` under the finger); released over Done: `alpha` landed in Done. PASS.
-- Done -> left: held at the left edge 2.2 s, released: overshoot to Backlog (hold too long, my timing), `alpha` landed in Backlog; one more drag Backlog -> Todo returned it. Leftward edge scroll PASS; the second hop was my overshoot, not an app fault.
-- After app restart `alpha` shows in Todo, unchecked, clock total unchanged (01:01); no task in Doing.
-Observation: a drop onto an empty column only counts on the thin strip below the header (the empty column's DragTarget has height 16); dropping 100+ px lower in an empty Done column did nothing and the card stayed in Todo (tried twice with linear drags ending at x=1070-1078 at y=730-870; the right-edge x was also outside the column). Worth a row only if the user hits it; not appended.
-Cleanup: alpha/bravo/charlie back to todo, clocks closed, nothing in Doing, zzadd1-3 deleted, nothing left on the phone, org.tylog.tylog not installed (no firstInstallTime before or after), lib/ clean.

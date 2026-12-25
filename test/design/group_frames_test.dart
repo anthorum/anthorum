@@ -21,7 +21,7 @@ void main() {
     id: 'ux-group-project',
     name: 'UX group project',
     members: [
-      GroupMember(id: 'andre', name: 'Andre', transports: ['p2p', 'github']),
+      GroupMember(id: 'teo', name: 'Teo', transports: ['p2p', 'github']),
       GroupMember(id: 'ana', name: 'Ana', transports: ['file']),
       GroupMember(id: 'rui', name: 'Rui', transports: ['nextcloud']),
     ],
@@ -56,7 +56,7 @@ void main() {
           page,
           builder: (_) => GroupSheet(
             space: space,
-            me: 'andre',
+            me: 'teo',
             pending: 3,
             copies: const [copy],
             sentBefore: true,

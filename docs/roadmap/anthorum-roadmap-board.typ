@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "35"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "34"),
 )
 
 #tylog.task(
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "41"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "40"),
 )
 
 #tylog.task(
@@ -823,7 +823,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.27",
   text: "Privacy fix number 27 of the private audit list, about this public repository's own files",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -3599,7 +3599,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.11",
   text: "Documents",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3661,7 +3661,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "CON.19",
-  text: "Finished experiments under tool/ (about 23,000 lines) are removed or kept on the owner's word (total audit...",
+  text: "Finished experiments under tool/ (about 23,000 lines) move to a private archive where they can still be...",
   status: "todo",
   tags: ("g11",),
 )

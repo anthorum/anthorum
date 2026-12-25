@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/metadata_lines.dart';
 import 'package:anthorum/models.dart';
-import 'package:anthorum_core/anthorum_core.dart' show partOfWritesLinks, scanNote;
+import 'package:anthorum_core/anthorum_core.dart'
+    show partOfWritesLinks, scanNote;
 
 const _iade = NoteRef(
   id: '20260715-001621-iade',
@@ -22,7 +23,7 @@ void main() {
     tags: ['person', 'thesis'],
     outgoingLinks: [],
     properties: {
-      'email': 'fm@iade.pt',
+      'email': 'fm@uni.pt',
       'part_of': ['20260715-001621-iade'],
       'keywords': ['a', 'b'],
     },
@@ -34,7 +35,7 @@ void main() {
       'alias:: FM, Mardel\n'
       'tags:: thesis\n'
       'part of:: IADE\n'
-      'email:: fm@iade.pt',
+      'email:: fm@uni.pt',
     );
   });
 

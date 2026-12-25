@@ -239,7 +239,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 - `remember` needs the words it rests on: `note:<id> "exact words"`. Only a fingerprint of the paragraph is kept.
 - The first answer after a correction starts with an extra text block, `Corrected since you read it: note:<id> (changed)`, for notes and decisions this session was given. It is said once.
 - `corrections` lists decisions held back and files that still name a deleted note or hold a paragraph of it. The same in the terminal: `anthorum corrections check <vault>`; `clean` first removes suggestions made from deleted notes.
-- A deletion in the app writes a receipt without words to `_system/corrections/<device>.jsonl`. Each device also notes there when it first met a correction. How to measure: [research note](research/2026-12-25-corrections-measure.md).
+- A deletion in the app writes a receipt without words to `_system/corrections/<device>.jsonl`. Each device also notes there when it first met a correction. How to measure: research note.
 
 ### Details
 

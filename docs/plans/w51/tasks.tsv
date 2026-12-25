@@ -1,7 +1,0 @@
-id	worker	files	brief	gate	expect
-W51.1	terra	packages/tylog_core/test/markdown_typst_test.dart,packages/tylog_core/lib/src/markdown_typst.dart,packages/tylog_core/lib/tylog_core.dart	docs/plans/w51/briefs/W51.1.md	bash tool/w50_gate.sh tf-core test/markdown_typst_test.dart	pass
-W51.2	terra	packages/tylog_core/lib/src/markdown_typst.dart	docs/plans/w51/briefs/W51.2.md	bash tool/w50_gate.sh core test/markdown_typst_test.dart	pass
-W51.3	terra	packages/tylog_core/test/mcp_cli_test.dart	docs/plans/w51/briefs/W51.3.md	bash tool/w50_gate.sh tf-core test/mcp_cli_test.dart	pass
-W51.4	terra	packages/tylog_core/bin/mcp.dart	docs/plans/w51/briefs/W51.4.md	bash tool/w50_gate.sh core test/mcp_cli_test.dart test/markdown_typst_test.dart	pass
-W51.10	terra	packages/tylog_core/test/markdown_typst_test.dart,packages/tylog_core/test/mcp_cli_test.dart	docs/plans/w51/briefs/W51.10.md	bash tool/w50_gate.sh tf-core test/markdown_typst_test.dart	pass
-W51.11	terra	packages/tylog_core/lib/src/markdown_typst.dart,packages/tylog_core/bin/mcp.dart	docs/plans/w51/briefs/W51.11.md	bash tool/w50_gate.sh core test/mcp_cli_test.dart test/markdown_typst_test.dart	pass

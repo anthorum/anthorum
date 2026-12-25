@@ -5,8 +5,8 @@ import 'package:anthorum/widgets/share_from_sheet.dart';
 
 const _flor = NoteRef(
   id: 'f1',
-  path: 'notes/Flor Damico.typ',
-  title: 'Flor Damico',
+  path: 'notes/Luna Prado.typ',
+  title: 'Luna Prado',
   kind: 'person',
   outgoingLinks: [],
 );
@@ -42,14 +42,14 @@ void main() {
   ) async {
     NoteRef? picked;
     await _open(tester, (value) => picked = value);
-    await tester.enterText(find.byType(TextField), '  Roume ');
+    await tester.enterText(find.byType(TextField), '  Milo ');
     await tester.pump();
-    expect(find.text('Create person "Roume"'), findsOneWidget);
+    expect(find.text('Create person "Milo"'), findsOneWidget);
     await tester.tap(find.byKey(const Key('share-create-person')));
     await tester.pumpAndSettle();
     expect(picked, isNotNull);
     expect(picked!.kind, 'person');
-    expect(picked!.title, 'Roume');
+    expect(picked!.title, 'Milo');
     expect(picked!.path, isEmpty);
   });
 
@@ -57,7 +57,7 @@ void main() {
     tester,
   ) async {
     await _open(tester, (_) {});
-    await tester.enterText(find.byType(TextField), 'Flor');
+    await tester.enterText(find.byType(TextField), 'Luna');
     await tester.pump();
     expect(find.textContaining('Create person'), findsNothing);
     await tester.enterText(find.byType(TextField), '   ');

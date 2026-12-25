@@ -1,0 +1,24 @@
+# Facts about machines, releases and the work log
+
+Collected on 13 December 2026, corrected on 25 December. Check a fact before you build on it.
+
+## Machines
+
+- Mac (main; the real vault; release tags), Studio PC (Windows, local models), an Android phone for tests (only `org.anthorum.app.profiletest`), a small Linux machine that is always on.
+- A cloud container: `bash tool/cloud_setup.sh` installs Flutter and Typst.
+- `dart format` on a whole folder rewrites many unrelated files: format only the files you touched.
+
+## Releases
+
+- `make release` on the Mac; run `tool/setup_typst_native.sh` first when `rust/` changed. Merge the release pull request right before the tag, or other merged work rides along. When the Android job gets a 429 from Maven Central, run it once more.
+- A `release.yml` run on a branch is a full test build that publishes nothing. The Android updater (`lib/android_updater.dart`) needs the `.apk.sha256` asset or GitHub's own digest; a Google Play build leaves the updater out. Linux has none.
+
+## Work log
+
+- On the Mac the Anthorum MCP (`save_conversation`) or the `SessionEnd` hook writes it ([mcp.md](../mcp.md), Work log). A cloud session has no vault: it hands the text to a session on the Mac.
+
+## Decisions worth knowing
+
+- Search is part of Library (ADR 0007). Short commands write readable words (ADR 0005). Students from loan lines go to OpenLabTwin, never to person pages.
+- Clipped GitHub articles are notes: don't map their repositories in bulk.
+- A real vault holds about 14,000 notes: measure speed at that size.
