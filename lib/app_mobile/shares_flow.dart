@@ -382,11 +382,7 @@ extension _SharesFlow on _HomeScreenState {
         for (final file in picked) (file.name, await file.readAsBytes()),
       ];
       final sent = await service.sendShareDrops(source, files);
-      message = sent == 0
-          ? 'Nothing sent: only PNG, JPEG, WebP or HEIC up to 20 MB'
-          : sent < files.length
-          ? 'Sent $sent of ${files.length}: only pictures up to 20 MB go'
-          : 'Sent $sent to ${source.name}; notes arrive with Check for updates';
+      message = screenshotsSentText(sent, files.length, source.name);
     } on HttpException catch (error) {
       message = 'Not sent: ${error.message}';
     } on PeerError catch (error) {

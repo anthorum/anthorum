@@ -27,6 +27,13 @@ void showShareError(BuildContext context, String doing, Object error) =>
     ? showSnack(context, error.message)
     : showError(ScaffoldMessenger.of(context), doing, error);
 
+/// What came of sending [total] screenshots to [name]'s device.
+String screenshotsSentText(int sent, int total, String name) => sent == 0
+    ? 'Nothing sent: only PNG, JPEG, WebP or HEIC up to 20 MB'
+    : sent < total
+    ? 'Sent $sent of $total: only pictures up to 20 MB go'
+    : 'Sent $sent to $name; notes arrive with Check for updates';
+
 /// Shares the vault keeps (docs/sharing.md): one row per share, then new ones.
 class SharesSheet extends StatelessWidget {
   const SharesSheet({
