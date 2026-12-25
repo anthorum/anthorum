@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "26"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "27"),
 )
 
 #tylog.task(
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "31"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "35"),
 )
 
 #tylog.task(
@@ -640,28 +640,28 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.1",
-  text: "Nobody loses this",
+  text: "No loss of a voice recording, when a save fails or on Back",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.2",
-  text: "Nobody loses this",
+  text: "No loss of characters in their own text after an edit",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.3",
-  text: "Nobody loses this",
+  text: "No loss of page properties on Edit details or rename",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.4",
-  text: "Nobody loses this",
+  text: "No loss of all AI servers, saved views, searches, vault list or document list after one bad file",
   status: "done",
   tags: ("g1",),
 )
@@ -696,63 +696,63 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.9",
-  text: "Nobody loses this",
+  text: "No loss of saved passwords when the Anthorum password is removed or two are saved at once",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.10",
-  text: "Nobody loses this",
+  text: "No loss of a scanned page, or typed corrections",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.11",
-  text: "Nobody loses this",
+  text: "No loss of a typed table or record value",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.12",
-  text: "Nobody loses this",
+  text: "No loss of audio note alias, project, date",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.13",
-  text: "Nobody loses this",
+  text: "No loss of an accepted suggestion, or a comment",
   status: "todo",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.14",
-  text: "Nobody loses this",
+  text: "No loss of just typed text when a newer source arrives",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.15",
-  text: "Nobody loses this",
+  text: "No loss of drawings",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.16",
-  text: "Nobody loses this",
+  text: "No loss of notes on a paired device",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.17",
-  text: "Nobody loses this",
+  text: "No loss of their vault seems gone",
   status: "done",
   tags: ("g1",),
 )
@@ -780,7 +780,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.21",
-  text: "Nobody loses this",
+  text: "No loss of text written by an AI agent tool, or their own text under it",
   status: "done",
   tags: ("g1",),
 )
@@ -794,21 +794,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.23",
-  text: "Nobody loses this",
+  text: "No loss of the app stuck on an update or lab call with no way out",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.24",
-  text: "Nobody loses this",
+  text: "No loss of last typing at desktop exit",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.25",
-  text: "Nobody loses this",
+  text: "No loss of edits in a shared group space, if testers share",
   status: "done",
   tags: ("g1",),
 )
@@ -816,6 +816,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.26",
   text: "An app version never writes to a vault in a newer format than it knows (found 25 Dec 2026",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.27",
+  text: "Privacy fix number 27 of the private audit list, about this public repository's own files",
   status: "todo",
   tags: ("g1",),
 )
@@ -3459,6 +3466,34 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.58",
   text: "--dead is exact and quick enough for an audit",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.11",
+  text: "Documents",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.12",
+  text: "Tests say what they test and all of them run",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.13",
+  text: "Release builds the Android native library once, not in both the release and the Play job (24 to 25 minutes...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.59",
+  text: "tool/roadmap.py keeps a task title that holds a colon (the public board showed 17 tasks as \"Nobody loses...",
   status: "todo",
   tags: ("g11",),
 )
