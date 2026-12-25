@@ -174,14 +174,21 @@ class AppPaths {
   }
 }
 
+/// Runs a system tool; tests pass their own.
+typedef RunProcess = ProcessResult Function(String, List<String>);
+
 /// The non-default Anthorum folder this computer remembers, or null.
-String? readHomePointer({String? os, Map<String, String>? environment}) {
+String? readHomePointer({
+  String? os,
+  Map<String, String>? environment,
+  RunProcess run = Process.runSync,
+}) {
   final platform = os ?? Platform.operatingSystem;
   final env = environment ?? Platform.environment;
   try {
     switch (platform) {
       case 'windows':
-        final result = Process.runSync('reg', [
+        final result = run('reg', [
           'query',
           r'HKCU\Software\Anthorum',
           '/v',
@@ -193,7 +200,7 @@ String? readHomePointer({String? os, Map<String, String>? environment}) {
         ).firstMatch('${result.stdout}');
         return match?.group(1)?.trim();
       case 'macos':
-        final result = Process.runSync('defaults', [
+        final result = run('defaults', [
           'read',
           'org.anthorum.app',
           'AnthorumHome',
@@ -214,37 +221,40 @@ String? readHomePointer({String? os, Map<String, String>? environment}) {
 }
 
 /// Remembers [path] as the Anthorum folder; null forgets it (the default).
-void writeHomePointer(String? path, {String? os}) {
+/// Throws a [FileSystemException] when the computer did not take it: the next
+/// start would silently use another folder.
+void writeHomePointer(
+  String? path, {
+  String? os,
+  RunProcess run = Process.runSync,
+}) {
   final platform = os ?? Platform.operatingSystem;
+  void save(String tool, List<String> arguments) {
+    final result = run(tool, arguments);
+    if (result.exitCode == 0) return;
+    // Forgetting what was never remembered also fails, and is fine.
+    if (path == null && readHomePointer(os: platform, run: run) == null) return;
+    throw FileSystemException(
+      'This computer could not remember the Anthorum folder '
+      '(${'${result.stderr}'.trim()})',
+      path ?? '',
+    );
+  }
+
   switch (platform) {
     case 'windows':
-      if (path == null) {
-        Process.runSync('reg', [
-          'delete',
-          r'HKCU\Software\Anthorum',
-          '/v',
-          'Home',
-          '/f',
-        ]);
-      } else {
-        Process.runSync('reg', [
-          'add',
-          r'HKCU\Software\Anthorum',
-          '/v',
-          'Home',
-          '/t',
-          'REG_SZ',
-          '/d',
-          path,
-          '/f',
-        ]);
-      }
-    case 'macos':
-      Process.runSync(
-        'defaults',
+      const key = [r'HKCU\Software\Anthorum', '/v', 'Home'];
+      save(
+        'reg',
         path == null
-            ? ['delete', 'org.anthorum.app', 'AnthorumHome']
-            : ['write', 'org.anthorum.app', 'AnthorumHome', path],
+            ? ['delete', ...key, '/f']
+            : ['add', ...key, '/t', 'REG_SZ', '/d', path, '/f'],
+      );
+    case 'macos':
+      const key = ['org.anthorum.app', 'AnthorumHome'];
+      save(
+        'defaults',
+        path == null ? ['delete', ...key] : ['write', ...key, path],
       );
     case 'linux':
       final file = File(_linuxPointerPath(Platform.environment) ?? '');
@@ -425,10 +435,18 @@ void _move(String from, String to) {
   try {
     File(from).renameSync(to);
   } on FileSystemException {
-    File(from).copySync(to);
-    if (File(to).lengthSync() != File(from).lengthSync()) {
-      File(to).deleteSync();
-      throw FileSystemException('copy size differs', to);
+    // Another volume. The copy gets its name only when it is whole: half a
+    // file under [to] would be taken for the moved one at the next start.
+    final part = File('$to.part');
+    try {
+      File(from).copySync(part.path);
+      if (part.lengthSync() != File(from).lengthSync()) {
+        throw FileSystemException('copy size differs', to);
+      }
+      part.renameSync(to);
+    } on FileSystemException {
+      if (part.existsSync()) part.deleteSync();
+      rethrow;
     }
     File(from).deleteSync();
   }
@@ -534,9 +552,7 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
   if (oldRegistry != null &&
       oldRegistry.existsSync() &&
       !registry.existsSync()) {
-    registry.parent.createSync(recursive: true);
-    oldRegistry.copySync(registry.path);
-    oldRegistry.deleteSync();
+    _move(oldRegistry.path, registry.path);
     report.add('moved ${oldRegistry.path}');
   }
   if (registry.existsSync()) {
@@ -556,7 +572,9 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
         }
       }
       if (changed) {
-        registry.writeAsStringSync(jsonEncode(json));
+        final fresh = File('${registry.path}.new')
+          ..writeAsStringSync(jsonEncode(json), flush: true);
+        fresh.renameSync(registry.path);
         report.add('updated app-local vault paths');
       }
     } on FormatException {

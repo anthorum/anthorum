@@ -67,9 +67,10 @@ class PagePart {
 List<PagePart> pageParts(String source) {
   final found = <(int, PagePart)>[];
   var offset = 0;
-  var inRaw = false;
+  var fence = 0;
   for (final line in source.split('\n')) {
-    if (line.trimLeft().startsWith('```')) inRaw = !inRaw;
+    final inRaw = fence > 0;
+    fence = rawFenceAfter(line, fence);
     final match = inRaw
         ? null
         : RegExp(r'^(=+)\s+(.*?)\s*(?:<[^<>]*>)?\s*$').firstMatch(line);

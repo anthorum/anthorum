@@ -23,6 +23,15 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Search follows a page's name, other names, tags and fields when they are read anew without a change to its text. Tasks with the same id on two pages are both found.
+- A Document named in Cyrillic or another script gets a folder of that name, so a second one can be made. Citations after a web address on the same line are checked too.
+- A photo that differs on the server in its orientation, date or colours is no longer skipped as the same picture: the app asks which one to keep.
+- When this computer can't remember the Anthorum folder you chose, the app says so. Moving old app files to another disk never leaves half a file.
+- Adding the `anthorum` command on Windows keeps entries such as `%USERPROFILE%` in your Path as they are.
+- A link you took out of a page, or a name you told Anthorum to forget, no longer reaches agents as a mention.
+- A link shown as an example in code is not repaired. Agents replace the right section of a page that has code blocks of one line or with longer fences.
+- An editor preview shows a message when Typst stops or gives no answer for two minutes, instead of waiting for ever.
+- A coding session is written to the work log when the agent's own entry failed.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.

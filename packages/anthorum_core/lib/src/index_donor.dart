@@ -150,9 +150,11 @@ class IndexDonorStore {
       // already published and the scan changed nothing, don't encode ~2 MB of
       // JSON and read the same amount back over SAF just to discover the bytes
       // are identical.
+      // Not after a failed write: the donor on disk is then an older one.
       if (published &&
           fresh &&
           _schemaConfirmed &&
+          lastPublishError == null &&
           _sameNotes(previous, index)) {
         return;
       }
@@ -186,6 +188,7 @@ class IndexDonorStore {
       });
       if (published && fresh && await storage.readText(path) == donor) {
         _schemaConfirmed = true;
+        lastPublishError = null;
         return;
       }
       await storage.writeText(path, donor);

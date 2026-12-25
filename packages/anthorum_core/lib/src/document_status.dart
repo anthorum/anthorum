@@ -1,14 +1,11 @@
-import 'document_templates.dart' show documentSlug;
+import 'document_templates.dart' show documentSlug, typstProse;
 import 'typst_projects.dart';
 
 /// Words in a Typst [source] as a reader sees them (DV.4): comments, raw
 /// blocks, `#set`/`#show`/`#let`/`#import`/`#include` lines, labels and
 /// references are left out; headings and body text count.
 int typstWordCount(String source) {
-  var text = source
-      .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), ' ')
-      .replaceAll(RegExp(r'```[\s\S]*?```'), ' ')
-      .replaceAll(RegExp(r'(?<!:)//.*$', multiLine: true), ' ')
+  var text = typstProse(source)
       .replaceAll(
         RegExp(r'^[ \t]*#(set|show|let|import|include)\b.*$', multiLine: true),
         ' ',

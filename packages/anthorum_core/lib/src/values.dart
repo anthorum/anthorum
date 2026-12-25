@@ -47,3 +47,37 @@ String escapeProseLines(String text) => text
       RegExp(r'^(\d+)\.(?=\s|$)', multiLine: true),
       (m) => '${m[1]}\\.',
     );
+
+/// The number of backticks that close the raw block open after [line], or 0
+/// when none is open; [open] is the same number before the line. A block of
+/// four backticks can show a line of three, and "```x```" opens nothing.
+int rawFenceAfter(String line, int open) {
+  if (open == 0 && line.trimLeft().startsWith('//')) return 0;
+  var i = 0;
+  while (true) {
+    if (open > 0) {
+      final close = line.indexOf('`' * open, i);
+      if (close < 0) return open;
+      i = close + open;
+      open = 0;
+    }
+    final start = line.indexOf('`', i);
+    if (start < 0) return 0;
+    if (start > 0 && line[start - 1] == r'\') {
+      i = start + 1;
+      continue;
+    }
+    var end = start + 1;
+    while (end < line.length && line[end] == '`') {
+      end++;
+    }
+    i = end;
+    if (end - start == 1) {
+      final close = line.indexOf('`', end);
+      if (close < 0) return 0;
+      i = close + 1;
+    } else if (end - start > 2) {
+      open = end - start;
+    }
+  }
+}

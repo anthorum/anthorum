@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'helper_name.dart';
+import 'scanner.dart' show refNoteCalls;
 import 'storage.dart';
 import 'values.dart';
 
@@ -195,6 +196,18 @@ List<PageFormatFinding> pageFormatFindings(
 }) {
   final raw = source.split('\n');
   final masked = _maskCode(source).split('\n');
+  // Columns of the live links, by line; one shown in raw text or a comment is
+  // an example.
+  final links = <int, Set<int>>{};
+  if (linkResolves != null) {
+    var line = 0, lineStart = 0;
+    for (final call in refNoteCalls(source)) {
+      while (call.start > lineStart + raw[line].length) {
+        lineStart += raw[line++].length + 1;
+      }
+      (links[line] ??= {}).add(call.start - lineStart);
+    }
+  }
   final imported = RegExp(
     r'import_format"?\s*:\s*"(?:logseq|markdown|obsidian)"',
   ).hasMatch(source);
@@ -303,7 +316,13 @@ List<PageFormatFinding> pageFormatFindings(
       i++;
       continue;
     }
-    final inline = _inlineFix(raw[i], m, linkResolves, suggestTarget);
+    final inline = _inlineFix(
+      raw[i],
+      m,
+      linkResolves,
+      suggestTarget,
+      links[i] ?? const {},
+    );
     if (inline != null) add(inline.$1, i, i + 1, inline.$2);
     i++;
   }
@@ -398,6 +417,7 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
   String masked,
   bool Function(String)? linkResolves,
   String? Function(String)? suggestTarget,
+  Set<int> links,
 ) {
   final edits = <(int, int, String, String)>[];
   void edit(int start, int end, String text, String code) {
@@ -457,6 +477,7 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
     for (final match in RegExp(
       r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',
     ).allMatches(raw)) {
+      if (!links.contains(match.start)) continue;
       final target = match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
       if (linkResolves(target)) continue;
       final id = suggestTarget(target);
