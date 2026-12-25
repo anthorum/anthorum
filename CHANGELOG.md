@@ -23,7 +23,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- An older version of Anthorum, from this one on, no longer writes to a vault that a newer version has converted. It leaves everything as it is and asks you to update, also when it syncs, on the command line and for agents.
+- Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
+- Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
+- Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
+- The reports after an import say in plain words what was not imported and why. A shared link loses the bracket or full stop of the sentence around it, and Retry on a link that could not be saved says when it fails.
+- A picture whose page could not be written can be imported again. A web page that never finishes loading no longer holds back the next one.
+- A web link inside code is no longer turned into a link to an article.
+- Highlights go to the page of a book with the same title only when the author fits, not when one name is the same.
+- Imported books: a damaged photo is left out, and one endless paragraph is cut into pages.
+- Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
+- A contact whose page could not be written is made by the next import.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
@@ -42,6 +51,7 @@ their history is in the commit log and the GitHub release notes.
 - One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
 - Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.
 - A vault that does not open, or whose folder is not there, is no longer replaced by an empty one without a word: the app says what is wrong and asks before it makes a new vault.
+- An older version of Anthorum, from this one on, no longer writes to a vault that a newer version has converted. It leaves everything as it is and asks you to update, also when it syncs, on the command line and for agents.
 - Deleting an AI server also removes its saved key. Signing out of OpenLabTwin also ends the session on its server and removes the rows kept on this device.
 - An update or an OpenLabTwin call gives up after 30 seconds without an answer, instead of waiting for ever.
 - An edit no longer drops characters from the line: `_` and `*` inside a word (`file_name`, `2*3`) or a web address, `~`, `//`, a forced line break and codes like `\u{2014}` stay as they were written.
@@ -53,6 +63,10 @@ their history is in the commit log and the GitHub release notes.
 - When a board changed on another device while you drew on it, your version stands in Library > Boards as "(conflict copy)", also for the board of a page and for a family tree. Before, such a copy could not be found, and Delete board took it along.
 - Every change to a board is marked for sync, so a card moved in the same second as a sync is not missed.
 - When a paired device replaces a file on this one, the file it replaces (up to 10 MB) stays in Older versions. A paired device can no longer delete a note by moving it onto itself.
+- A review someone sends back installs whole or not at all: when a file can't be saved, the earlier review stays. The same reader's reviews of two shares no longer get the same note id.
+- A link to a page that is not in a share or a class pack becomes its title as plain text, also when the title has signs like # or [.
+- A new password that the computer's password store refused is used at once, not the old one it still held. Setting the Anthorum password says when that store did not answer, and changing it shows progress and says when it failed.
+- Group space: starting a space, opening a file or settling a copy says what went wrong, and a space that could not be made leaves no half-made vault behind.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
