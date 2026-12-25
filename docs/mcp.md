@@ -135,7 +135,7 @@ the app: `done` moves a repeating task on and ends its own clock, and a column
 such as `backlog` parks a todo task. One rule differs, to keep the user's time
 log right: `doing` starts no clock and leaves the running one alone. With
 `"clock": true` (`--clock`) it does as in the app: the task's clock starts and
-the running task stops (the answer names it under `stopped`). People must have a person note. The
+the running task stops (the answer names it under `stopped`, or under `still_running` when it could not be stopped). People must have a person note. The
 note is read back before it is saved, and every change is logged in
 `_system/decisions/mcp.jsonl`. In the terminal:
 
@@ -226,7 +226,7 @@ Without a vault (for example a cloud session) it does nothing.
 By default the write tools change notes at once. A note that the app or a sync changed since the tool read it is not written over: the tool answers with an error, and the agent reads the note again. Settings > AI > "Agents only suggest changes", or `anthorum proposals <vault> mode propose`, makes `edit_note`, `daily_append`, `add_task`, `update_task` and `upsert_record` write a proposal instead (`_system/proposals/<id>.json`). No note changes until the user accepts it in Incoming or with `anthorum proposals <vault> accept <id>`. There is no MCP tool that accepts.
 
 - The rule is in `_system/settings/agents.json`, so it goes to every device of the vault: `{"writes": "propose", "direct": ["save_conversation"]}`. A file that can't be read counts as `propose`. A server reads the rule at each call.
-- `direct` lists what may still write by itself: `save_conversation` (the work log; it only makes new notes) and `owner:<name>` for the records of one worker. Change it with `--allow save_conversation,owner:NAME` or `--allow none`.
+- `direct` lists what may still write by itself: `save_conversation` (the work log; it only makes new notes) and `owner:<name>` for the records of one worker. Change it with `--allow save_conversation,owner:NAME` or `--allow none`. The agent itself says which owner it writes for, so this rule sorts honest workers; it is not a lock against a program that lies.
 - A proposal keeps the text it was made against. When that place in the note has changed since, it can only be rejected: the user's text wins.
 - At most 50 proposals wait at a time; after that the tools say so and write nothing.
 - Each proposal carries `origin` (`agent`), `client` (the name the MCP client gave) and `tool`. Each decision is a row in the normal decision log with the source `agent-edit`.
@@ -333,7 +333,7 @@ A worker (a bot that owns records and reads decisions from the outbox) follows [
 
 The tool creates the record when the path does not exist. To update a record, its `owner` property must equal the supplied `owner`; user notes are never updated. Existing properties not sent in `properties` are kept, sent keys replace their old values, and a sent body replaces the whole text. Tags, other names, project, date and fields the tool does not know stay as the user wrote them.
 
-`kind` and `id` must each be 1–80 lowercase letters, digits, dots, underscores, or hyphens, beginning with a lowercase letter or digit. `title` and `owner` must be non-empty and contain no control characters. Property names must start with a lowercase letter and contain at most 64 lowercase letters, digits, or underscores. Property values must be strings or lists of strings without control characters. `body` must be a string without NUL. The id must not already belong to another scanned note. Each successful write adds a create or update line to `_system/decisions/mcp.jsonl`.
+`kind` and `id` must each be 1–80 lowercase letters, digits, dots, underscores, or hyphens, beginning with a lowercase letter or digit. `title` and `owner` must be non-empty and contain no control characters. Property names must start with a lowercase letter and contain at most 64 lowercase letters, digits, or underscores. Property values must be strings or lists of strings without control characters. `body` must be a string without NUL. The id must not already belong to another scanned note. Each successful write adds a row (`created-record` or `updated-record`) to `_system/decisions/mcp.jsonl`, in the form of the other tools.
 
 The written file starts with `#import "/_system/anthorum.typ" as anthorum`, then the note header, then the body, so it compiles on its own. The body is plain text: Typst markup characters are escaped, but a line starting with `=`, `-` or `+` stays a heading or list item, so `== Source` on its own line becomes a heading. Records written before the import fix (W69.5) get the import on their next update.
 

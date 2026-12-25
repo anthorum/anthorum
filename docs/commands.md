@@ -123,15 +123,15 @@ Prints how often and how long each piece of equipment was lent.
 ### share-build
 
 ```text
-anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
+anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P|-] [--dry-run]
 ```
 
-Builds a share file from a share record of the vault; `--dry-run` lists what would go in.
+Builds a share file from a share record of the vault; `--dry-run` lists what would go in. `--passphrase -` reads it from standard input. A share without a password refuses both ways to lock.
 
 ### share-open
 
 ```text
-anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P]
+anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P|-]
 ```
 
 Opens a share file into a shared-space folder; files you changed there are kept.
@@ -402,7 +402,7 @@ Finds problems it can fix, such as broken links and Markdown on daily pages, and
 anthorum dedupe <vault> [--apply]
 ```
 
-Finds notes that share an ID and, with `--apply`, merges, removes or renumbers the copies.
+Finds notes that share an ID and, with `--apply`, merges, removes or renumbers the copies. Quit the app first; each changed page is copied to the app's backup folder.
 
 ### migrate-mentions
 
@@ -410,7 +410,7 @@ Finds notes that share an ID and, with `--apply`, merges, removes or renumbers t
 anthorum migrate-mentions <vault> [--apply]
 ```
 
-Moves links and tags out of the old generated Mentions block into the text and header; a dry run without `--apply`.
+Moves links and tags out of the old generated Mentions block into the text and header; a dry run without `--apply`, which needs the app closed and copies each page to the app's backup folder.
 
 ### repair-merges
 

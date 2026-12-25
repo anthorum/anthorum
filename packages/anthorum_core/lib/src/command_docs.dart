@@ -128,17 +128,18 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'share-build',
       [
-        'anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]',
+        'anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P|-] [--dry-run]',
       ],
       [
         'Builds a share file from a share record of the vault; `--dry-run` '
-            'lists what would go in.',
+            'lists what would go in. `--passphrase -` reads it from standard '
+            'input. A share without a password refuses both ways to lock.',
       ],
     ),
     CliCommand(
       'share-open',
       [
-        'anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P]',
+        'anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P|-]',
       ],
       [
         'Opens a share file into a shared-space folder; files you changed '
@@ -426,7 +427,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['anthorum dedupe <vault> [--apply]'],
       [
         'Finds notes that share an ID and, with `--apply`, merges, removes or '
-            'renumbers the copies.',
+            'renumbers the copies. Quit the app first; each changed page is '
+            "copied to the app's backup folder.",
       ],
     ),
     CliCommand(
@@ -434,7 +436,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['anthorum migrate-mentions <vault> [--apply]'],
       [
         'Moves links and tags out of the old generated Mentions block into the '
-            'text and header; a dry run without `--apply`.',
+            'text and header; a dry run without `--apply`, which needs the '
+            "app closed and copies each page to the app's backup folder.",
       ],
     ),
     CliCommand(

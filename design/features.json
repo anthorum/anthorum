@@ -1297,6 +1297,7 @@
         "packages/anthorum_core/lib/src/agent_facts.dart",
         "packages/anthorum_core/lib/src/corrections.dart",
         "packages/anthorum_core/lib/src/fact_store.dart",
+        "packages/anthorum_core/lib/src/fact_write.dart",
         "packages/anthorum_core/lib/src/held_facts.dart",
         "packages/anthorum_core/lib/src/knowledge.dart",
         "packages/anthorum_core/lib/src/passages.dart",
@@ -1321,9 +1322,11 @@
         "lib/widgets/bulk_rewrite.dart",
         "lib/widgets/settings/maintenance_page.dart",
         "packages/anthorum_core/lib/maintenance.dart",
+        "packages/anthorum_core/lib/src/health_report.dart",
         "packages/anthorum_core/lib/src/maintenance.dart",
         "packages/anthorum_core/lib/src/origin.dart",
         "packages/anthorum_core/lib/src/problem_codes.dart",
+        "packages/anthorum_core/lib/src/typst_run.dart",
         "packages/anthorum_core/lib/src/validation.dart",
         "packages/anthorum_core/lib/validation.dart"
       ]
@@ -1610,7 +1613,9 @@
         "packages/anthorum_core/bin/mcp.dart",
         "packages/anthorum_core/lib/src/agent_edits.dart",
         "packages/anthorum_core/lib/src/markdown_typst.dart",
-        "packages/anthorum_core/lib/src/note_edit.dart"
+        "packages/anthorum_core/lib/src/note_edit.dart",
+        "packages/anthorum_core/lib/src/note_files.dart",
+        "packages/anthorum_core/lib/src/record_write.dart"
       ]
     },
     "cli": {

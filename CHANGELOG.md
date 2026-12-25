@@ -30,6 +30,16 @@ their history is in the commit log and the GitHub release notes.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
+- `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.
+- `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.
+- One damaged page no longer stops search, reading, memory and writing for connected agents; the answer names the page.
+- When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
+- `anthorum preview` follows changes in a project that lies in a hidden folder.
+- Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
+- A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
+- The health report looks for written passwords in every project folder.
+- Two computers with the same name no longer overwrite each other's shared index.
+- `anthorum facts add` says when the cited note has several paragraphs and none is named.
 - When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
 - Inserting a table never changes the table above it any more. The same goes for two equal chips or formulas on a page: a tap edits the one you tapped.
 - Undo goes on working after the clock button, after Convert to board and while another device types in the same note. It takes back only what you did on this device.

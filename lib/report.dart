@@ -27,6 +27,11 @@ class ReportPreparationException implements Exception {
   String toString() => 'Report preparation failed: $message';
 }
 
+/// Plain-Typst notes never reach the theme, so the export paper is also set
+/// ahead of the source; templated notes get the same page from the theme.
+String withPaper(String source, String paper) =>
+    '#set page(paper: "$paper", margin: 2cm)\n$source';
+
 /// Compiles Typst [source] straight to PDF bytes, without writing anything.
 ///
 /// [files] is the same virtual filesystem the preview hands the compiler — the

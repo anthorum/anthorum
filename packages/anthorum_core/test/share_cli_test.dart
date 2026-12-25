@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/src/age.dart';
 import 'package:test/test.dart';
 
 Future<ProcessResult> _cli(List<String> args) => Process.run(
@@ -59,6 +60,26 @@ Knows #tylog.ref-note("secret")[a secret].
       );
       expect(record['version'], 1);
 
+      // Asked to lock a share that is set to go without a password: no file,
+      // never an open one.
+      final recipient = (await AgeIdentity.generate()).recipient;
+      for (final lock in [
+        ['--passphrase', 'kebu-trax'],
+        ['--recipient', recipient],
+        ['--recipient', recipient, '--passphrase', 'kebu-trax'],
+      ]) {
+        final open = '${tmp.path}/open.anthorumshare';
+        final refused = await _cli([
+          'share-build',
+          vault,
+          'family',
+          open,
+          ...lock,
+        ]);
+        expect(refused.exitCode, 64, reason: '${refused.stdout}');
+        expect(await File(open).exists(), isFalse);
+      }
+
       final space = '${tmp.path}/space';
       final open = await _cli(['share-open', out, space]);
       expect(open.exitCode, 0, reason: '${open.stdout}\n${open.stderr}');
@@ -90,6 +111,34 @@ Knows #tylog.ref-note("secret")[a secret].
       ]);
       expect(open2.exitCode, 0, reason: '${open2.stdout}\n${open2.stderr}');
       expect(open2.stdout, contains('family v2'));
+
+      // From standard input, so it is not in the shell's history.
+      final typed = '${tmp.path}/typed.anthorumshare';
+      final build3 = await Process.start(Platform.resolvedExecutable, [
+        'run',
+        'bin/anthorum.dart',
+        'share-build',
+        vault,
+        'family',
+        typed,
+        '--passphrase',
+        '-',
+      ]);
+      build3.stdin.writeln('kebu-trax-mipo');
+      await build3.stdin.close();
+      expect(
+        await build3.stdout.transform(utf8.decoder).join(),
+        isNot(contains('kebu')),
+      );
+      expect(await build3.exitCode, 0);
+      final open3 = await _cli([
+        'share-open',
+        typed,
+        '${tmp.path}/space3',
+        '--passphrase',
+        'kebu-trax-mipo',
+      ]);
+      expect(open3.exitCode, 0, reason: '${open3.stderr}');
     },
   );
 }
