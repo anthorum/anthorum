@@ -10,7 +10,7 @@ The server requires a valid Anthorum vault (including
 `.anthorum/settings.json`). From a checkout of this repository, launch it with:
 
 ```sh
-dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
+dart run /absolute/path/to/anthorum/packages/anthorum_core/bin/anthorum.dart \
   mcp /absolute/path/to/vault
 ```
 
@@ -86,7 +86,7 @@ block such as `Showing 1-25 of 602. Next page: cursor "…"`; call the tool agai
 with the same arguments and that `cursor`. The first block is always the page
 itself (a JSON array for lists), so a one-page result looks as it did before.
 
-`tool/mcp_tokens.dart` measures the cost (bytes, about tokens, ms) of the setup
+`packages/anthorum_core/tool/mcp_tokens.dart` measures the cost (bytes, about tokens, ms) of the setup
 an agent reads and of typical results; on a synthetic 300-note vault:
 
 | What (measured when the server listed 15 tools; it lists more now) | Before (tokens) | After (tokens) |
@@ -178,7 +178,7 @@ they end (`.claude/settings.json`, `SessionEnd`). If the transcript has no
 `save_conversation` call, it runs
 
 ```sh
-anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title TyLog
+anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title Anthorum
 ```
 
 which saves an entry listing the commits made on `HEAD` since the session
@@ -383,7 +383,7 @@ vault paths with absolute local paths:
 
 ```sh
 claude mcp add --transport stdio --scope user anthorum -- \
-  dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
+  dart run /absolute/path/to/anthorum/packages/anthorum_core/bin/anthorum.dart \
   mcp /absolute/path/to/vault
 ```
 
@@ -399,7 +399,7 @@ the first time Claude Code uses them.
       "command": "dart",
       "args": [
         "run",
-        "/absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart",
+        "/absolute/path/to/anthorum/packages/anthorum_core/bin/anthorum.dart",
         "mcp",
         "/absolute/path/to/vault"
       ]
@@ -422,7 +422,7 @@ mcp_servers:
     command: dart
     args:
       - run
-      - /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart
+      - /absolute/path/to/anthorum/packages/anthorum_core/bin/anthorum.dart
       - mcp
       - /absolute/path/to/vault
 ```

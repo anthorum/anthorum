@@ -266,6 +266,26 @@ void main() {
       expect(find.textContaining('· 2'), findsWidgets);
     });
 
+    // ND.13: opened while the index was still being built, it stayed at 0.
+    testWidgets('a database open during a scan fills when it ends', (
+      tester,
+    ) async {
+      final home = await _mountEntityDatabase(tester);
+      final full = home.workspace.index as VaultIndex;
+      home.workspace.index = VaultIndex(
+        notesByPath: {},
+        backlinksByTarget: const {},
+      );
+      await home.openEntityKindTableForTesting('person');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('· 0'), findsWidgets);
+      home.workspace.index = full;
+      home.workspace.indexRevision++;
+      home.workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('· 2'), findsWidgets);
+    });
+
     // W55.T77, T78 (device pass): one header row, and New knows the kind.
     testWidgets('the database is the only header row and has the back step', (
       tester,

@@ -278,7 +278,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'dead-code',
       [
-        'anthorum dead-code <dir> [--under PATH] [--entry PATH]... [--json] [--limit N]',
+        'anthorum dead-code <dir> [--under PATH]... [--entry PATH]... [--json] [--limit N]',
       ],
       [
         'Lists declarations and files of a checkout that nothing uses, or only '
@@ -288,6 +288,28 @@ const cliCommandGroups = <String, List<CliCommand>>{
             'counted apart.',
         'Matching is by name: an entry marked unsure has a reason it may '
             'still be needed.',
+      ],
+    ),
+    CliCommand(
+      'audit',
+      [
+        'anthorum audit <dir> <state-dir> start <name> [--lines N]',
+        'anthorum audit <dir> <state-dir> slice <name> <N> [--cycles FILE]',
+        'anthorum audit <dir> <state-dir> read <name> <N> <path>...|--all',
+        'anthorum audit <dir> <state-dir> status <name> [--all]',
+        'anthorum audit <dir> <state-dir> features [<name>]',
+        'anthorum audit <dir> <state-dir> paths [<path>...]',
+        'anthorum audit <dir> <state-dir> findings <ledger.tsv> [<results-dir>] [--all]',
+      ],
+      [
+        'Keeps the coverage list of a total audit: every tracked file of a '
+            'checkout once, cut into slices. Writes only in the state folder.',
+        '`slice` prints what the repo map knows of each file: who uses it, '
+            'which tests reach it, dead code, the last change. `read` marks '
+            'files as read. `status` counts them and names what is unread, '
+            'or changed after it was read.',
+        '`features` lists the features of design/features.json, or all that '
+            'belongs to one: files, screens, settings, guides and tests.',
       ],
     ),
     CliCommand(

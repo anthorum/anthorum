@@ -14,10 +14,24 @@ import 'package:anthorum_core/src/fact_write.dart';
 import 'package:anthorum_core/src/health_report.dart';
 import 'package:anthorum_core/src/learn_report.dart';
 import 'package:anthorum_core/src/typst_run.dart';
+import 'package:anthorum_core/src/audit_findings.dart';
+import 'package:anthorum_core/src/doc_edges.dart';
+import 'package:anthorum_core/src/native_edges.dart';
 
 import 'mcp.dart';
 
-Future<void> main(List<String> arguments) async {
+void main(List<String> arguments) =>
+    runZonedGuarded(() => _main(arguments), (error, stack) {
+      // Whoever read the output has seen enough (`| head`).
+      if (error is FileSystemException &&
+          const {32, 109, 232}.contains(error.osError?.errorCode)) {
+        exit(0);
+      }
+      stderr.writeln('Unhandled exception:\n$error\n$stack');
+      exit(255);
+    });
+
+Future<void> _main(List<String> arguments) async {
   try {
     exitCode = await runAnthorum(arguments);
   } on _UsageException catch (error) {
@@ -84,6 +98,7 @@ Future<int> runAnthorum(List<String> arguments) async {
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
     'dead-code' => _deadCode(args),
+    'audit' => _audit(args),
     'disk-space' => _diskSpace(args),
     'recap' => _recap(args),
     'facts' => _facts(args),
@@ -385,9 +400,9 @@ Future<int> _repoMap(List<String> args) async {
 /// `anthorum dead-code <dir>`: [findDeadCode] over a checkout; reads only.
 Future<int> _deadCode(List<String> args) async {
   const usage =
-      'Expected dead-code <dir> [--under <path>] [--entry <path>]... [--json] [--limit <n>]';
-  String? dir, under;
-  final entries = <String>[];
+      'Expected dead-code <dir> [--under <path>]... [--entry <path>]... [--json] [--limit <n>]';
+  String? dir;
+  final under = <String>[], entries = <String>[];
   var json = false;
   int? limit;
   for (var i = 0; i < args.length; i++) {
@@ -399,7 +414,7 @@ Future<int> _deadCode(List<String> args) async {
       final value = args[++i];
       switch (arg) {
         case '--under':
-          under = value;
+          under.add(value);
         case '--entry':
           entries.add(value);
         case '--limit' when (int.tryParse(value) ?? 0) > 0:
@@ -436,11 +451,291 @@ Future<int> _deadCode(List<String> args) async {
   }
   final map = buildRepoMap(files, repo: dir, skipped: tooBig);
   var report = findDeadCode(files, map, entries: entries);
-  if (under != null) report = report.under(under);
+  if (under.isNotEmpty) report = report.under(under);
   stdout.writeln(
     json
         ? jsonEncode(report.toJson(limit: limit))
         : report.toText(lines: limit ?? 60),
+  );
+  if (!json) {
+    final channels = unsentChannelText({
+      for (final f in map.files)
+        if (files[f.path] case final bytes? when f.lang != 'binary')
+          f.path: utf8.decode(bytes, allowMalformed: true),
+    }, under: under);
+    if (channels.isNotEmpty) stdout.writeln('\n$channels');
+  }
+  return 0;
+}
+
+/// `anthorum audit`: the coverage list of a total audit ([auditLedger]).
+/// Writes only in the state folder.
+Future<int> _audit(List<String> args) async {
+  const usage =
+      'Expected audit <dir> <state-dir> start <name> [--lines N] | '
+      'slice <name> <N> [--cycles FILE] | read <name> <N> <path>...|--all | '
+      'status <name> [--all] | features [<name>] | paths [<path>...] | '
+      'findings <ledger.tsv> [<results-dir>] [--all]';
+  if (args.length < 3) throw _UsageException(usage);
+  final [dir, stateDir, action, ...named] = args;
+  if (action == 'findings') {
+    final all = named.remove('--all');
+    if (named.isEmpty || named.length > 2) throw _UsageException(usage);
+    final results = <String, Map<String, String>>{};
+    if (named.length == 2) {
+      for (final f in Directory(named[1]).listSync().whereType<File>()) {
+        if (!f.path.endsWith('.tsv')) continue;
+        final task = f.uri.pathSegments.last;
+        results[task.substring(0, task.length - 4)] = decodeResults(
+          f.readAsStringSync(),
+        );
+      }
+    }
+    stdout.writeln(
+      findingsText(
+        decodeFindings(File(named[0]).readAsStringSync()),
+        results,
+        most: all ? null : 40,
+      ),
+    );
+    return 0;
+  }
+  final ofFeatures = action == 'features', ofPaths = action == 'paths';
+  if (named.length < (ofFeatures || ofPaths ? 0 : 1) ||
+      (ofFeatures && named.length > 1)) {
+    throw _UsageException(usage);
+  }
+  final name = named.isEmpty ? '' : named.first;
+  final rest = named.skip(1).toList();
+  if (!ofFeatures && !ofPaths && !isAuditName(name)) {
+    throw _UsageException('An audit name has letters, digits, . _ - only');
+  }
+  Future<String> git(List<String> words) async {
+    final run = await Process.run('git', [
+      '-C',
+      dir,
+      ...words,
+    ], stdoutEncoding: utf8);
+    if (run.exitCode != 0) {
+      throw StateError('git ${words.first} failed in $dir');
+    }
+    return run.stdout as String;
+  }
+
+  final top = (await git(['rev-parse', '--show-toplevel'])).trim();
+  final folder = Directory('$stateDir/$name');
+  final list = File('${folder.path}/ledger.tsv');
+
+  // Every tracked file that is on the disk. A link counts as the path it
+  // holds, a submodule as an empty file.
+  final files = <String, List<int>>{};
+  final tracked = await git(['-C', top, 'ls-files', '-z']);
+  for (final path in tracked.split('\x00').toSet()..remove('')) {
+    final at = '$top/$path';
+    switch (FileSystemEntity.typeSync(at, followLinks: false)) {
+      case FileSystemEntityType.link:
+        files[path] = utf8.encode(Link(at).targetSync());
+      case FileSystemEntityType.directory:
+        files[path] = const [];
+      case FileSystemEntityType.file:
+        files[path] = File(at).readAsBytesSync();
+      default: // removed, not yet committed
+    }
+  }
+
+  // What the map reads: no build output, nothing too large.
+  Map<String, List<int>> mapped() => {
+    for (final e in files.entries)
+      if (!repoMapSkips(e.key) && e.value.length <= repoMapMaxFileBytes)
+        e.key: e.value,
+  };
+  final listText = files['design/features.json'];
+  final features = listText == null
+      ? null
+      : FeatureList.parse(utf8.decode(listText));
+
+  if (ofPaths) {
+    // Documents that are not a record of their day, with the paths in them
+    // that lead nowhere.
+    final docs = DocPaths(files.keys);
+    final broken = <(String, DocPath)>[];
+    for (final path in files.keys.toList()..sort()) {
+      if (!docLangs.contains(repoLangOf(path)) || historyFile.hasMatch(path)) {
+        continue;
+      }
+      if (named.isNotEmpty &&
+          !named.any((n) => path == n || path.startsWith('$n/'))) {
+        continue;
+      }
+      for (final p in docs.of(path, auditText(files[path]!) ?? '')) {
+        if (p.files.isEmpty) broken.add((path, p));
+      }
+    }
+    // Build output and local files are named on purpose.
+    final ignore = await Process.start('git', [
+      '-C', top, 'check-ignore', '--stdin', '--no-index', //
+    ]);
+    ignore.stdin.writeln(broken.map((b) => b.$2.written).toSet().join('\n'));
+    final said = ignore.stdout.transform(utf8.decoder).join();
+    await ignore.stdin.close();
+    final ignored = const LineSplitter().convert(await said).toSet();
+    broken.removeWhere((b) => ignored.contains(b.$2.written));
+    stdout.writeln('${broken.length} paths in documents lead nowhere');
+    for (final (path, p) in broken) {
+      stdout.writeln('$path:${p.line} ${p.written}');
+    }
+    return 0;
+  }
+  if (ofFeatures) {
+    if (features == null) throw StateError('No design/features.json in $top');
+    final code = {
+      for (final r in auditLedger(files))
+        if (r.kind == 'code') r.path: r.lines,
+    };
+    if (name.isEmpty) {
+      stdout.writeln(features.overview(code.keys));
+      return 0;
+    }
+    final found = features.named(name);
+    if (found.isEmpty) throw StateError('No feature is called $name');
+    final surfaces = files['design/surface_map.json'];
+    final read = mapped();
+    final users = FileUsers(
+      buildRepoMap(read, repo: dir),
+      (path) => read[path] == null ? null : auditText(read[path]!),
+    );
+    stdout.writeln(
+      [
+        for (final f in found)
+          features.describe(
+            f,
+            lines: code,
+            pages: surfaces == null
+                ? const {}
+                : ((jsonDecode(utf8.decode(surfaces)) as Map)['pages'] as Map)
+                      .cast<String, String>(),
+            users: users,
+          ),
+      ].join('\n\n'),
+    );
+    return 0;
+  }
+
+  if (action == 'start') {
+    var lines = 8500;
+    if (rest.isNotEmpty) {
+      final given = rest.length == 2 && rest[0] == '--lines'
+          ? int.tryParse(rest[1]) ?? 0
+          : 0;
+      if (given < 1) throw _UsageException(usage);
+      lines = given;
+    }
+    if (folder.existsSync()) {
+      throw StateError('There is already an audit $name in $stateDir');
+    }
+    final rows = auditLedger(files, lines: lines);
+    await writeFileAtomic(list, utf8.encode(encodeAuditLedger(rows)));
+    final head = (await git(['rev-parse', '--short', 'HEAD'])).trim();
+    stdout.writeln('audit $name at $head: ${rows.length} files');
+    for (final kind in auditKinds) {
+      final of = rows.where((r) => r.kind == kind).toList();
+      if (of.isEmpty) continue;
+      final total = of.fold(0, (n, r) => n + r.lines);
+      stdout.writeln(
+        '  $kind: ${of.length} files, $total lines, '
+        'slices ${of.first.slice} to ${of.last.slice}',
+      );
+    }
+    return 0;
+  }
+  if (!list.existsSync()) throw StateError('No audit $name in $stateDir');
+  final rows = decodeAuditLedger(list.readAsStringSync());
+
+  if (action == 'status') {
+    if (rest.isNotEmpty && (rest.length > 1 || rest[0] != '--all')) {
+      throw _UsageException(usage);
+    }
+    final marks = [
+      for (final f in folder.listSync().whereType<File>())
+        if (RegExp(r'^read-\d+\.tsv$').hasMatch(f.uri.pathSegments.last))
+          ...decodeAuditMarks(f.readAsStringSync()),
+    ];
+    stdout.writeln(
+      AuditStatus(rows, marks, {
+        for (final e in files.entries) e.key: auditSha(e.value),
+      }).toText(most: rest.isEmpty ? 40 : null),
+    );
+    return 0;
+  }
+
+  final number = rest.isEmpty ? null : int.tryParse(rest.first);
+  if (number == null) throw _UsageException(usage);
+  final slice = rows.where((r) => r.slice == number).toList();
+  if (slice.isEmpty) throw StateError('No slice $number in audit $name');
+
+  if (action == 'read') {
+    final given = rest.skip(1).toSet();
+    if (given.isEmpty) throw _UsageException(usage);
+    final own = {for (final r in slice) r.path};
+    final paths = given.length == 1 && given.first == '--all'
+        ? own.where(files.containsKey)
+        : given;
+    for (final path in paths) {
+      if (!own.contains(path)) {
+        throw StateError('$path is not in slice $number; nothing is marked');
+      }
+      if (!files.containsKey(path)) {
+        throw StateError('$path is gone; nothing is marked');
+      }
+    }
+    // One file for each slice: readers of two slices never share one.
+    final read = File('${folder.path}/read-$number.tsv');
+    await writeFileAtomic(read, [
+      if (read.existsSync()) ...read.readAsBytesSync(),
+      ...utf8.encode(
+        encodeAuditMarks([
+          for (final p in paths) (path: p, sha: auditSha(files[p]!)),
+        ]),
+      ),
+    ]);
+    stdout.writeln('${paths.length} files of slice $number marked as read');
+    return 0;
+  }
+  if (action != 'slice') throw _UsageException(usage);
+  final cycles = <String, String>{};
+  if (rest.length > 1) {
+    if (rest.length != 3 || rest[1] != '--cycles') throw _UsageException(usage);
+    for (final line in File(rest[2]).readAsLinesSync()) {
+      if (line.split('\t') case [final path, final said]) cycles[path] = said;
+    }
+  }
+  final changed = <String, String>{};
+  if ((await git(['rev-parse', '--is-shallow-repository'])).trim() == 'false') {
+    // Newest first, so the first day of a path is its last change.
+    var day = '';
+    final log = await git([
+      '-C', top, '-c', 'core.quotePath=false', //
+      'log', '--format=%x01%cs', '--name-only', '--no-renames', '--',
+      ...slice.map((r) => ':(literal)${r.path}'),
+    ]);
+    for (final line in const LineSplitter().convert(log)) {
+      if (line.startsWith('\x01')) {
+        day = line.substring(1);
+      } else if (line.isNotEmpty) {
+        changed.putIfAbsent(line, () => day);
+      }
+    }
+  }
+  final read = mapped();
+  stdout.writeln(
+    auditFacts(
+      slice,
+      read,
+      buildRepoMap(read, repo: dir),
+      changed: changed,
+      cycles: cycles,
+      features: features,
+    ),
   );
   return 0;
 }
@@ -2834,7 +3129,7 @@ Future<int> _explore(List<String> args) async {
     return _exploreTests(args[0], args.sublist(2));
   }
   const usage =
-      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout <dir>]';
+      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout [<owner/name>=]<dir>]';
   if (args.length < 2 || args[0].startsWith('-') || args[1].startsWith('-')) {
     throw _UsageException(usage);
   }
