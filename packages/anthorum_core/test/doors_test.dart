@@ -90,7 +90,11 @@ final List<Feature> features = [
   ),
   _feature(
     'task list',
-    files: ['table/task_table.dart', 'task_tools.dart'],
+    files: [
+      'table/task_table.dart',
+      'table/task_timeline.dart',
+      'task_tools.dart',
+    ],
     cli: 'tasks',
     mcp: 'list_tasks',
   ),
