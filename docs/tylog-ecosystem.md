@@ -166,7 +166,7 @@ official CLI and embedded runtime, then verifies fallback indexing on
 intentionally malformed source. `make verify` runs the full local gate,
 including both release builds.
 
-Private SQLite projections, annotations, and durable revision envelopes already ship; note-file authority and projection retry are described in [the status page of November 2026](plans/2026-11-11-implementation-status.md#persistence-and-retrieval).
+Private SQLite projections, annotations, and durable revision envelopes already ship; note-file authority and projection retry are described in the status page of November 2026.
 
 Code plugins are deliberately left out; extensions are data packs
 ([extension packs](extension-packs.md)). (A scoped Rust core does ship today:

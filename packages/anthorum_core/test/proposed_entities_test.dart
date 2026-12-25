@@ -234,37 +234,33 @@ void main() {
 
   group('first-name aliases in the same note', () {
     const page = NoteRef(
-      id: 'dyakov',
-      path: 'people/dyakov.typ',
-      title: 'Дьяков Андрей Викторович',
-      aliases: ['berlogabob', 'Andrey Dyakov'],
+      id: 'orlov',
+      path: 'people/orlov.typ',
+      title: 'Орлов Степан Ильич',
+      aliases: ['orlovstudio', 'Stepan Orlov'],
       outgoingLinks: [],
     );
 
     Map<String, EnrichMentions> pairedNotes() => {
       'screenshots/a.typ': mentions('a', [
-        mention('Andrey'),
-        mention('berlogabob'),
+        mention('Stepan'),
+        mention('orlovstudio'),
       ]),
       'screenshots/b.typ': mentions('b', [
-        mention('Andrey'),
-        mention('berlogabob'),
+        mention('Stepan'),
+        mention('orlovstudio'),
       ]),
     };
 
     Map<String, EnrichMentions> firstNameOnlyNotes() => {
-      'notes/c.typ': mentions('c', [mention('Andrey')]),
-      'notes/d.typ': mentions('d', [mention('Andrey')]),
+      'notes/c.typ': mentions('c', [mention('Stepan')]),
+      'notes/d.typ': mentions('d', [mention('Stepan')]),
     };
 
     test('resolves a first name paired with another alias on each note', () {
-      final result = proposedEntities(
-        pairedNotes(),
-        indexOf([page]),
-        const [],
-      );
+      final result = proposedEntities(pairedNotes(), indexOf([page]), const []);
 
-      expect(result.where((entity) => entity.key == 'andrey'), isEmpty);
+      expect(result.where((entity) => entity.key == 'stepan'), isEmpty);
     });
 
     test('proposes first name mentions without another page alias', () {
@@ -274,7 +270,7 @@ void main() {
         const [],
       );
 
-      final entity = result.singleWhere((entity) => entity.key == 'andrey');
+      final entity = result.singleWhere((entity) => entity.key == 'stepan');
       expect(entity.notes, {'notes/c.typ', 'notes/d.typ'});
     });
 
@@ -285,7 +281,7 @@ void main() {
         const [],
       );
 
-      final entity = result.singleWhere((entity) => entity.key == 'andrey');
+      final entity = result.singleWhere((entity) => entity.key == 'stepan');
       expect(entity.notes, {'notes/c.typ', 'notes/d.typ'});
     });
   });
@@ -294,59 +290,59 @@ void main() {
     test(
       'loads recursive sidecars, derives note keys, and skips broken JSON',
       () async {
-      final root = await Directory.systemTemp.createTemp('mentions-');
-      try {
-        Future<void> writeSidecar(
-          String path,
-          String note,
-          String surface,
-        ) async {
-          final file = File('${root.path}/$path');
-          await file.parent.create(recursive: true);
-          await file.writeAsString(
-            jsonEncode({
-              'schema': 1,
-              'note': note,
-              'content_sha': 'sha',
-              'mentions': [
-                {'surface': surface, 'type': 'person', 'line': 1},
-              ],
-            }),
+        final root = await Directory.systemTemp.createTemp('mentions-');
+        try {
+          Future<void> writeSidecar(
+            String path,
+            String note,
+            String surface,
+          ) async {
+            final file = File('${root.path}/$path');
+            await file.parent.create(recursive: true);
+            await file.writeAsString(
+              jsonEncode({
+                'schema': 1,
+                'note': note,
+                'content_sha': 'sha',
+                'mentions': [
+                  {'surface': surface, 'type': 'person', 'line': 1},
+                ],
+              }),
+            );
+          }
+
+          await writeSidecar(
+            '_system/enrich/mentions/daily/2026/12/2026-12-01.json',
+            'daily/2026/12/2026-12-01.typ',
+            'Ada Lovelace',
           );
+          await writeSidecar(
+            '_system/enrich/mentions/notes/person.json',
+            'notes/person.typ',
+            'Grace Hopper',
+          );
+          final broken = File(
+            '${root.path}/_system/enrich/mentions/daily/broken.json',
+          );
+          await broken.parent.create(recursive: true);
+          await broken.writeAsString('{broken');
+
+          final result = await loadAllEnrichMentions(LocalVaultStorage(root));
+          expect(result.keys.toSet(), {
+            'daily/2026/12/2026-12-01.typ',
+            'notes/person.typ',
+          });
+          expect(
+            result['daily/2026/12/2026-12-01.typ']!.mentions.single.surface,
+            'Ada Lovelace',
+          );
+          expect(
+            result['notes/person.typ']!.mentions.single.surface,
+            'Grace Hopper',
+          );
+        } finally {
+          await root.delete(recursive: true);
         }
-
-        await writeSidecar(
-          '_system/enrich/mentions/daily/2026/12/2026-12-01.json',
-          'daily/2026/12/2026-12-01.typ',
-          'Ada Lovelace',
-        );
-        await writeSidecar(
-          '_system/enrich/mentions/notes/person.json',
-          'notes/person.typ',
-          'Grace Hopper',
-        );
-        final broken = File(
-          '${root.path}/_system/enrich/mentions/daily/broken.json',
-        );
-        await broken.parent.create(recursive: true);
-        await broken.writeAsString('{broken');
-
-        final result = await loadAllEnrichMentions(LocalVaultStorage(root));
-        expect(result.keys.toSet(), {
-          'daily/2026/12/2026-12-01.typ',
-          'notes/person.typ',
-        });
-        expect(
-          result['daily/2026/12/2026-12-01.typ']!.mentions.single.surface,
-          'Ada Lovelace',
-        );
-        expect(
-          result['notes/person.typ']!.mentions.single.surface,
-          'Grace Hopper',
-        );
-      } finally {
-        await root.delete(recursive: true);
-      }
       },
     );
 

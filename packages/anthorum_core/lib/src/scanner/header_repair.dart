@@ -205,7 +205,7 @@ String repairArticleTypst(String source) {
   // (Only `]` — never `)`, so legit `#link("u")[label]` call syntax is kept.)
   out = out.replaceAllMapped(RegExp(r'\]([(\[])'), (m) => '] ${m[1]}');
   // Bare `word@domain.tld` in prose parses as a Typst `@label` ref (e.g.
-  // `20251186@iade.pt` -> `<iade.pt>` does not exist). Escape the `@` outside
+  // `20250001@uni.pt` -> `<uni.pt>` does not exist). Escape the `@` outside
   // quoted strings (mailto: URLs stay intact) and skip already-escaped `\@`.
   out = out.splitMapJoin(
     RegExp(r'"(?:\\.|[^"\\])*"'),

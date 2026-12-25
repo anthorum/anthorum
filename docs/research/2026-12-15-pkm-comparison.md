@@ -23,6 +23,6 @@ Only TyLog carries one format from phone capture through linked research notes t
 
 ## Articles
 
-- Blog: [articles/2026-12-15-blog-day-log-is-a-typst-program.md](../articles/2026-12-15-blog-day-log-is-a-typst-program.md), for the Typst Forum Showcase and a dev blog.
-- CHI 2027 Poster (21 Jan 2027 AoE, 4 pages, anonymous): [articles/2026-12-15-chi27-poster-draft.md](../articles/2026-12-15-chi27-poster-draft.md).
+- Blog: `articles/2026-12-15-blog-day-log-is-a-typst-program.md`, for the Typst Forum Showcase and a dev blog.
+- CHI 2027 Poster (21 Jan 2027 AoE, 4 pages, anonymous): `articles/2026-12-15-chi27-poster-draft.md`.
 - Later: DocEng 2027 short paper or demo (CFP not out; 2026 short papers were due mid-June), JOSS after the licence.

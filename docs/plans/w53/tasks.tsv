@@ -1,4 +1,0 @@
-id	worker	files	brief	gate	expect
-W53.1	luna	test/w53/inline_display_table_test.dart	docs/plans/w53/briefs/W53.1.md	bash tool/w50_gate.sh tf test/w53	pass
-W53.2	luna	lib/rich_editor/editing_controller.dart	docs/plans/w53/briefs/W53.2.md	bash tool/w50_gate.sh app test/w53 test/w52 test/rich_editor_test.dart test/widget_test.dart	pass
-W53.3	luna	tool/prefetch_pdfium.sh,.github/workflows/release.yml,.github/workflows/ci.yml	docs/plans/w53/briefs/W53.3.md	bash docs/plans/w53/w53_3_gate.sh	pass

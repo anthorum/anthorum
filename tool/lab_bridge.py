@@ -95,7 +95,7 @@ def bridge(rows, db, staff_id=None, apply=False):
                         person, reason = resolve_person(
                             people, [row.get('borrower'), *row.get('assignees', [])], number)
                         if person is None and number and row.get('borrower') and reason.startswith('no such'):
-                            # Andre 2026-12-12: an unknown student with a number is added to OLT people.
+                            # the owner 2026-12-12: an unknown student with a number is added to OLT people.
                             new = {'name': row['borrower'], 'kind': 'student', 'student_number': number}
                             try:
                                 person, reason = (db.insert_person(new) if apply else {'id': None, **new}), None
