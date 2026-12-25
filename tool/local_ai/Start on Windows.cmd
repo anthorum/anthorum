@@ -11,18 +11,17 @@ if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "SUM=a7427ea0440bb826b6716d1837ff3
 if exist "runtime\%VERSION%\uv.exe" goto run
 echo Downloading a small helper program (once)...
 if not exist "runtime\%VERSION%" mkdir "runtime\%VERSION%"
-curl.exe -fL --retry 3 --progress-bar -o runtime\uv.zip "https://github.com/astral-sh/uv/releases/download/%VERSION%/%FILE%.zip" || goto failed
-certutil -hashfile runtime\uv.zip SHA256 | findstr /i "%SUM%" >nul || goto failed
-tar.exe -xf runtime\uv.zip -C "runtime\%VERSION%" || goto failed
+"%SystemRoot%\System32\curl.exe" -fL --retry 3 --progress-bar -o runtime\uv.zip "https://github.com/astral-sh/uv/releases/download/%VERSION%/%FILE%.zip" || goto failed
+"%SystemRoot%\System32\certutil.exe" -hashfile runtime\uv.zip SHA256 | "%SystemRoot%\System32\findstr.exe" /i "%SUM%" >nul || goto failed
+rem Windows' own tar: the one Git brings can't unpack a zip.
+"%SystemRoot%\System32\tar.exe" -xf runtime\uv.zip -C "runtime\%VERSION%" || goto failed
 del runtime\uv.zip
 :run
 set "UV_CACHE_DIR=%CD%\runtime\cache"
 set "UV_PYTHON_INSTALL_DIR=%CD%\runtime\python"
 set "UV_NO_CONFIG=1"
 set "PYTHONUTF8=1"
-set "DO=%*"
-if "%DO%"=="" set "DO=start"
-"runtime\%VERSION%\uv.exe" run --quiet --no-project --managed-python --python 3.13 --script app\local_ai.py %DO%
+"runtime\%VERSION%\uv.exe" run --quiet --no-project --managed-python --python 3.13 --script app\local_ai.py %*
 goto end
 :failed
 echo The download did not finish or is damaged. Check the internet connection and start this again.

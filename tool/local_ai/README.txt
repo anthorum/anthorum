@@ -21,6 +21,7 @@ START
      press Open Anyway and type your Mac's password.
      If it asks whether Terminal may use a folder, allow it.
      Windows: double-click "Start on Windows".
+     Windows warns that the publisher is unknown: press Run.
      If a blue window appears: More info > Run anyway.
   3. Answer the questions. The first start downloads the models
      (8 to 17 GB) and can take an hour.

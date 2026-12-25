@@ -23,7 +23,7 @@ CONFIG = {"text": "gemma4:e4b", "speech": "gemma4:e4b", "languages": ["en", "pt"
 
 class Ollama(BaseHTTPRequestHandler):
     """Answers like Ollama; `seen` keeps what was asked."""
-    seen, picture_text = [], "LOJA AZUL\n- 2 cafés #promo"
+    seen, picture_text = [], "LOJA AZUL\n- 2 cafés #promo\nA $\\rightarrow$ B"
 
     def log_message(self, *_):
         pass
@@ -114,7 +114,7 @@ def test_does_the_three_jobs_and_then_rests(vault, ollama, monkeypatch):
     shot = (vault / "screenshots/shot-1.typ").read_text(encoding="utf-8")
     assert 'title: "Café \\"Azul\\""' in shot
     assert "== Description\n\nA receipt." in shot
-    assert "== Text\n\nLOJA AZUL\n\\- 2 cafés \\#promo\n" in shot
+    assert "== Text\n\nLOJA AZUL\n\\- 2 cafés \\#promo\nA → B\n" in shot
     assert "== Translation en" in shot and "== Translation pt" not in shot
     note = (vault / "notes/Audio one.typ").read_text(encoding="utf-8")
     assert "== Transcript\n\n- 00:00 We meet on Friday at the shop." in note

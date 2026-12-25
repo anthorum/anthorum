@@ -58,6 +58,8 @@ ABOUT_PROMPT = ('Describe this screenshot in LANGUAGE. Reply with one JSON objec
 SPOKEN_PROMPT = ("Which languages are spoken in this transcript? Reply with one JSON object: "
                  '{"languages": [ISO 639-1 codes, the most used first]}. Leave out a language with only a name or '
                  "a single word.\n\n")
+SIGNS = {"rightarrow": "→", "to": "→", "leftarrow": "←", "leftrightarrow": "↔", "uparrow": "↑", "downarrow": "↓",
+         "times": "×", "bullet": "•", "checkmark": "✓"}
 AUTO_TITLE = re.compile(r"^(screen ?shot|screenshot|img|image|photo|signal|whatsapp|captura|снимок|скриншот|"
                         r"bildschirmfoto|capture|schermata)?[\W_\d]*(at|em|às|в|um|à|alle|am|pm|wa)?[\W_\d]*(am|pm)?$", re.I)
 
@@ -391,6 +393,8 @@ def with_title(text, title):
 def read_screenshot(vault, note, picture, config):
     seen = chat(config["text"], READ_PROMPT, picture)
     seen = re.sub(r"\A```\w*\n|\n?```\Z", "", seen).strip()
+    for name, sign in SIGNS.items():  # the models write an arrow in a picture as a formula
+        seen = re.sub(rf"\$\s*\\{name}\s*\$", sign, seen)
     if seen.strip(" .").upper() == "NOTHING":
         seen = ""
     language = language_of(seen, config) if seen else None
