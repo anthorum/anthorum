@@ -7,13 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:anthorum_audio/anthorum_audio.dart';
 
-import 'package:anthorum_core/scanner.dart'
-    show NoteMetadataDraft, replaceNoteHeader, scanNote;
+import 'package:anthorum_core/scanner.dart' show scanNote;
 
 import 'app_icons.dart';
 import '../audio/audio_info.dart';
 import '../audio/audio_note_actions.dart';
 import '../audio/audio_note_doc.dart';
+import '../audio/audio_note_header.dart';
 import '../audio/audio_peaks.dart';
 import '../audio/processing_policy.dart';
 import '../models.dart';
@@ -322,6 +322,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
   bool _parallel = true;
   bool _requestingTranscript = false;
   bool _sharing = false;
+  bool _sending = false;
   String? _audioPath;
   String? _transcriptState;
   late AudioTab _tab = widget.initialTab ?? AudioTab.comments;
@@ -413,17 +414,8 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       final source = await widget.readSource(widget.note.path);
       if (!mounted) return;
       // The NoteRef we were opened with may be a stub (index still building);
-      // the file is the truth, and later header rewrites must not drop it.
-      final fresh = scanNote(widget.note.path, source);
-      _aliases = [...fresh.aliases];
-      _tags
-        ..clear()
-        ..addAll(
-          fresh.tags.where((t) => t != fresh.kind),
-        ); // kind is an implicit tag
-      _props
-        ..clear()
-        ..addAll(fresh.properties);
+      // the file is the truth.
+      _applyHeader(source);
       if (_peaks.isEmpty) _peaks = decodePeaks(_props['peaks']);
       final path = audioPathOf(source);
       if (path == null) throw StateError('No audio file in this note');
@@ -460,31 +452,53 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     await writePeakSidecar(_audioPath!, peaks, widget.writeBytes);
   }
 
-  /// Rewrites the note header from this screen's copy of the metadata.
-  Future<void> _writeHeader() async {
-    final n = widget.note;
-    await widget.mutate(
-      n.path,
-      (cur) => replaceNoteHeader(
-        cur,
-        NoteMetadataDraft(
-          id: n.id,
-          title: n.title,
-          kind: n.kind,
-          project: n.project,
-          date: n.date,
-          tags: _tags,
-          aliases: _aliases,
-          properties: _props,
-        ),
-      ),
-    );
+  void _applyHeader(String source) {
+    final fresh = scanNote(widget.note.path, source);
+    final typing = _aliasInput.text.trim() != (_aliases.firstOrNull ?? '');
+    _aliases = [...fresh.aliases];
+    if (!typing || _aliasInput.text.isEmpty) {
+      _aliasInput.text = _aliases.firstOrNull ?? '';
+    }
+    _tags
+      ..clear()
+      ..addAll(
+        fresh.tags.where((t) => t != fresh.kind),
+      ); // kind is an implicit tag
+    _props
+      ..clear()
+      ..addAll(fresh.properties);
   }
 
-  Future<void> _saveMeta() async {
-    await _writeHeader();
-    widget.onChanged?.call();
-    if (mounted) showSnack(context, 'Saved');
+  /// Changes one thing in the note and shows what the file has then.
+  Future<bool> _change(String Function(String source) change) async {
+    String? next;
+    var saved = false;
+    try {
+      saved = await widget.mutate(
+        widget.note.path,
+        (current) => next = change(current),
+      );
+    } catch (_) {
+      // Told below, like a refused one.
+    }
+    if (saved) widget.onChanged?.call();
+    if (!mounted) return saved;
+    if (saved && next != null) setState(() => _applyHeader(next!));
+    showSnack(context, saved ? 'Saved' : 'Could not save. Try again.');
+    return saved;
+  }
+
+  Future<void> _saveAlias() => _change(
+    (source) => withFirstAlias(widget.note.path, source, _aliasInput.text),
+  );
+
+  Future<void> _addTag(String text) async {
+    final tag = text.trim().replaceFirst(RegExp(r'^#'), '');
+    if (tag.isEmpty || _tags.contains(tag)) return _tagInput.clear();
+    final saved = await _change(
+      (source) => withTag(widget.note.path, source, tag, on: true),
+    );
+    if (saved && mounted && _tagInput.text == text) _tagInput.clear();
   }
 
   Future<void> _reloadComments() async {
@@ -590,26 +604,54 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     }
   }
 
+  Future<bool> _mutateComments(String Function(String source) change) async {
+    try {
+      return await widget.mutate(widget.note.path, change);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _addComment() async {
-    final text = _input.text.trim();
+    final typed = _input.text;
+    final text = typed.trim();
     final ms = _pendingMs ?? _position.inMilliseconds;
-    if (text.isEmpty) return;
-    _input.clear();
-    final ok = await widget.mutate(
-      widget.note.path,
-      (cur) => appendComment(cur, ms, text),
-    );
+    if (text.isEmpty || _sending) return;
+    _sending = true;
+    final ok = await _mutateComments((cur) => appendComment(cur, ms, text));
+    _sending = false;
     if (!mounted) return;
-    if (!ok) showSnack(context, 'Could not save comment');
+    if (!ok) {
+      showSnack(context, 'Could not save comment');
+      return;
+    }
+    if (_input.text == typed) _input.clear();
     await _reloadComments();
   }
 
   Future<void> _deleteComment(AudioComment c) async {
-    await widget.mutate(
-      widget.note.path,
-      (cur) => removeComment(cur, c.ms, c.text),
-    );
-    if (mounted) await _reloadComments();
+    String? before, after;
+    final ok = await _mutateComments((cur) {
+      before = cur;
+      return after = removeComment(cur, c.ms, c.text);
+    });
+    if (!mounted) return;
+    if (!ok) {
+      showSnack(context, 'Could not remove comment');
+      return;
+    }
+    if (before != after) {
+      showUndoSnack(context, 'Removed comment', () async {
+        final back = await _mutateComments(
+          // Changed since: the comment goes back in by its time.
+          (cur) => cur == after ? before! : appendComment(cur, c.ms, c.text),
+        );
+        if (!mounted) return;
+        if (!back) showSnack(context, 'Could not put the comment back');
+        await _reloadComments();
+      });
+    }
+    await _reloadComments();
   }
 
   void _seek(Duration to) => _player.seek(
@@ -639,9 +681,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     final active = activeIndex(_comments, _position.inMilliseconds);
     return Scaffold(
       appBar: AppBar(
-        title: BarTitle(
-          _aliases.isEmpty ? widget.note.title : _aliases.first,
-        ),
+        title: BarTitle(_aliases.isEmpty ? widget.note.title : _aliases.first),
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Audio note menu',
@@ -1174,18 +1214,10 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
             suffixIcon: IconButton(
               tooltip: 'Save alias',
               icon: const Icon(Icons.check),
-              onPressed: () {
-                final v = _aliasInput.text.trim();
-                setState(() => _aliases = v.isEmpty ? [] : [v]);
-                unawaited(_saveMeta());
-              },
+              onPressed: () => unawaited(_saveAlias()),
             ),
           ),
-          onSubmitted: (v) {
-            final t = v.trim();
-            setState(() => _aliases = t.isEmpty ? [] : [t]);
-            unawaited(_saveMeta());
-          },
+          onSubmitted: (_) => unawaited(_saveAlias()),
         ),
         const SizedBox(height: kSpace16),
         Wrap(
@@ -1194,10 +1226,11 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
             for (final t in _tags)
               InputChip(
                 label: Text('#$t'),
-                onDeleted: () {
-                  setState(() => _tags.remove(t));
-                  unawaited(_saveMeta());
-                },
+                onDeleted: () => unawaited(
+                  _change(
+                    (source) => withTag(widget.note.path, source, t, on: false),
+                  ),
+                ),
               ),
           ],
         ),
@@ -1205,13 +1238,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
           controller: _tagInput,
           textInputAction: TextInputAction.done,
           decoration: const InputDecoration(labelText: 'Add tag'),
-          onSubmitted: (v) {
-            final t = v.trim().replaceFirst(RegExp(r'^#'), '');
-            _tagInput.clear();
-            if (t.isEmpty || _tags.contains(t)) return;
-            setState(() => _tags.add(t));
-            unawaited(_saveMeta());
-          },
+          onSubmitted: (v) => unawaited(_addTag(v)),
         ),
         const SizedBox(height: kSpace16),
         Text('File', style: Theme.of(context).textTheme.titleSmall),

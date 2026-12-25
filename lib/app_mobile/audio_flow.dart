@@ -430,7 +430,7 @@ extension _AudioFlow on _HomeScreenState {
       final existed = await v.storage.exists('notes/$title.typ');
       final path = await workspace.createPage(title, kind: 'audio', id: id);
       if (!existed) {
-        await workspace.mutateNote(path, (current) {
+        final written = await workspace.mutateNote(path, (current) {
           final header = replaceNoteHeader(
             current,
             NoteMetadataDraft(
@@ -450,6 +450,7 @@ extension _AudioFlow on _HomeScreenState {
                 fromTitle: origin?.title,
               );
         });
+        if (!written) throw StateError('Its note was not written');
         unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       }
       if (!mounted) return;

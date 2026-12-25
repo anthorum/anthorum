@@ -1288,6 +1288,7 @@ extension _EnrichIncoming on _HomeScreenState {
     var ocrOffset = 0;
     List<Decision>? decisionSnapshot;
     Object? loadError;
+    var notSaved = false;
     final views = <String, _EnrichView>{};
     final decidedClusters = <String>{};
     final decidedFills = <String>{};
@@ -1486,6 +1487,13 @@ extension _EnrichIncoming on _HomeScreenState {
           updateProposals = () {
             if (context.mounted) setSheetState(() {});
           };
+          Future<bool> fill(FillDraft draft, bool accept) async {
+            final done = await _decideFill(draft, accept);
+            if (done) decidedFills.add(draft.item);
+            return done;
+          }
+
+          // An action that answers false was not done: its card stays.
           void decide(
             Future<void> Function() action, {
             String? path,
@@ -1493,8 +1501,14 @@ extension _EnrichIncoming on _HomeScreenState {
           }) {
             unawaited(
               _enrichOnce(() async {
-                await action();
-                if (decision case final row? when row.device.isNotEmpty) {
+                try {
+                  final Future<Object?> done = action();
+                  notSaved = await done == false;
+                } catch (_) {
+                  notSaved = true;
+                }
+                if (decision case final row?
+                    when !notSaved && row.device.isNotEmpty) {
                   decisionSnapshot = [...?decisionSnapshot, row];
                 }
                 if (context.mounted) {
@@ -1709,6 +1723,12 @@ extension _EnrichIncoming on _HomeScreenState {
                               () => _decideAgentProposal(proposal, accept),
                             ),
                           ),
+                          if (notSaved)
+                            const ListTile(
+                              title: Text(
+                                'Nothing was saved. It is still here.',
+                              ),
+                            ),
                           if (loadError != null || snapshot.hasError)
                             ListTile(
                               title: const Text('Could not load suggestions'),
@@ -2193,17 +2213,13 @@ extension _EnrichIncoming on _HomeScreenState {
                                     children: [
                                       if (draft.status == null)
                                         TextButton(
-                                          onPressed: () => decide(() async {
-                                            await _decideFill(draft, true);
-                                            decidedFills.add(draft.item);
-                                          }),
+                                          onPressed: () =>
+                                              decide(() => fill(draft, true)),
                                           child: const Text('Add to page'),
                                         ),
                                       TextButton(
-                                        onPressed: () => decide(() async {
-                                          await _decideFill(draft, false);
-                                          decidedFills.add(draft.item);
-                                        }),
+                                        onPressed: () =>
+                                            decide(() => fill(draft, false)),
                                         child: Text(
                                           draft.status == null
                                               ? 'Reject'
