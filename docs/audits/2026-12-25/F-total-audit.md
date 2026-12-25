@@ -10,9 +10,9 @@ The list of files comes from the repo map (`tool/explore.sh`), 5,285 files at co
 |---|---|---|---|
 | Code (app, core, packages, tools, platform folders, workflows) | 1,422 | 284,000 | all read, 35 parts; 1,410 files matched by path in the merged rows, the other 12 are in their report under a short name |
 | Changed during the day | 141 | 15,600 changed lines | all read |
-| Documents | 1,610 | 102,000 | 2 of 9 parts read; 7 wait for account limits on the Mac |
-| Tests | 1,294 | 249,000 | indexed per file, not read line by line; 4 parts wait |
-| Design files, generated code, data | 959 | 331,000 | 1 part waits |
+| Documents | 1,610 | 102,000 | all 9 parts; guides and references read one by one, about 820 machine-made wave briefs classified by folder after reading 5 to 8 of each |
+| Tests | 1,294 | 249,000 | every file indexed (what it tests, smells) by script, 136 read in full; not read line by line |
+| Design files, generated code, data, workflows | 959 | 331,000 | checked by folder and script; all workflows read |
 
 Readers: 18 code parts by cloud workers, 17 code parts and the documents on the Mac by the owner's own Claude (10) and Codex (9). Nothing was run: findings come from reading, and the worst ones were checked a second time in the code.
 
@@ -74,8 +74,15 @@ It was used by every reader, and 36 of 39 reports say its file view (who imports
 
 With FAST.48, FAST.49 and FAST.57 the next total audit starts from one command.
 
+## Documents, tests and CI
+
+These parts add about 150 findings to the 856 of the code.
+
+- **Documents.** Of 1,610 files about 67 are guides and references a user or contributor reads. The rest are working records: wave briefs, old plans, research, audits, handoffs. Many name scripts that no longer exist. Proposal: keep the 67, move the records to a private archive (CON.11). Ten findings at severity 1 are about this repository's own files and are one privacy task (AUD.27), to be done first.
+- **Tests.** 1,294 files. The audio package's 82 tests, the Typst view test and the 9 Python tests under `test/tool` run in no workflow (CON.1). Some tests always skip in CI, four assert nothing, five only match source text, one sleeps about 30 seconds, and speed limits by wall clock run in normal CI (CON.12). 270 files sit in folders named after waves, not features.
+- **CI.** A release tag builds the Android native library twice, 24 to 25 minutes each; the last two nightly runs got no Mac and nothing said so (CON.13).
+
 ## Still open
 
-- Seven document parts, four test parts and one design part: running on the Mac as account limits allow; this page gets their counts.
 - The learning and healing layer has its own audit: `E-learning-and-healing.md`.
 - Nothing was run on a device. Each AUD task starts with a test that shows the loss.
