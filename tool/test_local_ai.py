@@ -1,0 +1,212 @@
+"""tool/local_ai (the testers' package) against a made-up vault and a stand-in for Ollama."""
+import array
+import json
+import math
+import re
+import subprocess
+import sys
+import threading
+import zipfile
+from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent / "local_ai")]
+import build_local_ai  # noqa: E402
+import local_ai  # noqa: E402
+import transcribe_worker as worker  # noqa: E402
+
+CONFIG = {"text": "gemma4:e4b", "speech": "gemma4:e4b", "languages": ["en", "pt"]}
+
+
+class Ollama(BaseHTTPRequestHandler):
+    """Answers like Ollama; `seen` keeps what was asked."""
+    seen, picture_text = [], "LOJA AZUL\n- 2 cafés #promo"
+
+    def log_message(self, *_):
+        pass
+
+    def reply(self, value):
+        body = json.dumps(value).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self.reply({"version": "0.40.19"} if self.path == "/api/version" else
+                   {"data": [{"id": "gemma4:e4b"}]} if self.path == "/v1/models" else {"models": [{"name": "gemma4:e4b"}]})
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/v1/audio/transcriptions":
+            assert b"RIFF" in body
+            self.seen.append("audio")
+            return self.reply({"text": "We meet on Friday at the shop. Bring the blue bag please."})
+        asked = json.loads(body)
+        assert asked["reasoning_effort"] == "none"
+        last, first = asked["messages"][-1]["content"], asked["messages"][0]["content"]
+        if isinstance(last, list):
+            self.seen.append("picture")
+            text = (self.picture_text if last[0]["text"] == local_ai.READ_PROMPT else
+                    json.dumps({"title": 'Café "Azul"', "description": "A receipt.", "language": "pt"}))
+        elif "ISO 639-1" in first:
+            text = "en"
+        else:
+            self.seen.append("translate")
+            lines = json.loads(last.splitlines()[-1])
+            text = json.dumps({key: f"T {value}" for key, value in lines.items()})
+        return self.reply({"choices": [{"message": {"content": text}}]})
+
+
+@pytest.fixture
+def ollama(monkeypatch, tmp_path):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Ollama)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    Ollama.seen.clear()
+    monkeypatch.setattr(local_ai, "OLLAMA", f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setattr(local_ai.app_paths, "workers_dir", lambda: tmp_path / "machine")
+    for name in ("TRANSLATION_LANGS", "LANGUAGE_NAMES", "TRANSLATION_WINDOW", "REVIEW"):
+        monkeypatch.setattr(worker, name, getattr(worker, name))  # put back after the test
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture
+def vault(tmp_path):
+    root = tmp_path / "vault"
+    for folder in ("_system/settings", "screenshots", "assets/screenshots", "notes", "assets/audio"):
+        (root / folder).mkdir(parents=True)
+    (root / "assets/screenshots/shot-1.png").write_bytes(b"png")
+    (root / "screenshots/shot-1.typ").write_text(
+        '#import "/_system/anthorum.typ" as anthorum\n\n#show: anthorum.note.with(\n  id: "shot-1",\n'
+        f'  title: "Screenshot 2026-12-25 at 10.00.00",\n  kind: "screenshot",\n  date: "{date.today()}",\n)\n\n'
+        '#anthorum.attachment("/assets/screenshots/shot-1.png", kind: "image")'
+        '[#align(center, image("/assets/screenshots/shot-1.png", width: 100%))]\n', encoding="utf-8")
+    (root / "assets/audio/a.wav").write_bytes(local_ai.wav(tone(30)))
+    (root / "notes/Audio one.typ").write_text(
+        '#show: anthorum.note.with(\n  id: "a1",\n  kind: "audio",\n)\n\n'
+        '#anthorum.attachment("/assets/audio/a.wav", kind: "audio")\n\n== Comments\n\nMine.\n', encoding="utf-8")
+    return root
+
+
+def tone(seconds, quiet=()):
+    return array.array("h", (0 if any(a <= i / local_ai.RATE < b for a, b in quiet) else
+                             int(8000 * math.sin(i / 9)) for i in range(int(seconds * local_ai.RATE))))
+
+
+def rounds(vault, state, count=3):
+    return [local_ai.round_(vault, CONFIG, state) for _ in range(count)]
+
+
+def test_does_the_three_jobs_and_then_rests(vault, ollama, monkeypatch):
+    monkeypatch.setattr(local_ai, "samples_of", lambda path: tone(30))
+    local_ai.write_settings(vault, CONFIG)
+    state = {}
+    # A recording's translations are queued in the round after its words are written.
+    assert rounds(vault, state)[-1] == 0
+    shot = (vault / "screenshots/shot-1.typ").read_text(encoding="utf-8")
+    assert 'title: "Café \\"Azul\\""' in shot
+    assert "== Description\n\nA receipt." in shot
+    assert "== Text\n\nLOJA AZUL\n\\- 2 cafés \\#promo\n" in shot
+    assert "== Translation en" in shot and "== Translation pt" not in shot
+    note = (vault / "notes/Audio one.typ").read_text(encoding="utf-8")
+    assert "== Transcript\n\n- 00:00 We meet on Friday at the shop." in note
+    assert "== Translation pt\n\n- 00:00 T We meet" in note
+    assert "== Translation en" not in note and "== Translation ru" not in note
+    assert "== Comments\n\nMine." in note
+    jobs = [json.loads(path.read_text()) for path in (vault / "_system/jobs").glob("trans*/*.json")]
+    assert len(jobs) == 3 and {job["status"] for job in jobs} == {"done"}
+    asked = list(Ollama.seen)
+    rounds(vault, state, 1)
+    assert Ollama.seen == asked
+
+
+def test_a_picture_without_text_is_read_once(vault, ollama, monkeypatch):
+    monkeypatch.setattr(Ollama, "picture_text", "NOTHING")
+    (vault / "notes/Audio one.typ").unlink()
+    state = {}
+    assert rounds(vault, state, 2) == [1, 0]
+    assert (vault / "screenshots/shot-1.typ").read_text(encoding="utf-8").endswith("== Text\n\n\n")
+
+
+def test_a_failing_picture_is_left_after_three_tries(vault, ollama, monkeypatch):
+    monkeypatch.setattr(local_ai, "read_screenshot", lambda *_: (_ for _ in ()).throw(ValueError("no")))
+    (vault / "notes/Audio one.typ").unlink()
+    state = {}
+    rounds(vault, state, 5)
+    assert state["failed"] == {"screenshots/shot-1.typ": 3}
+
+
+def test_ollama_gone_leaves_the_job_waiting(vault, ollama, monkeypatch):
+    (vault / "screenshots/shot-1.typ").unlink()
+    local_ai.write_settings(vault, CONFIG)
+    monkeypatch.setattr(local_ai, "samples_of", lambda path: tone(5))
+    monkeypatch.setattr(local_ai, "OLLAMA", "http://127.0.0.1:9")
+    with pytest.raises(local_ai.Stop, match="stopped answering"):
+        local_ai.round_(vault, CONFIG, {})
+    job, = (json.loads(path.read_text()) for path in (vault / "_system/jobs/transcripts").glob("*.json"))
+    assert job["status"] == "queued"
+
+
+def test_an_interrupted_job_waits_again_only_on_its_computer(vault):
+    folder = vault / "_system/jobs/transcripts"
+    folder.mkdir(parents=True)
+    for name, host in (("a", local_ai.socket.gethostname()), ("b", "another")):
+        (folder / f"{name}.json").write_text(json.dumps({"status": "processing", "host": host}))
+    local_ai.take_back(vault)
+    assert [json.loads((folder / f"{name}.json").read_text())["status"] for name in "ab"] == ["queued", "processing"]
+
+
+def test_settings_stay_on_this_computer_and_come_back(vault, ollama, monkeypatch):
+    shared = vault / "_system/settings/ai.json"
+    shared.write_text(json.dumps({"schema": 1, "other": 1, "connections": [{"id": "x", "url": "http://x/v1"}],
+                                  "tasks": {"translate": {"priority": ["x"]}, "enrich": {"connection": "x"}}}))
+    before = shared.read_text()
+    config = {**CONFIG, "vault": str(vault)}
+    config["before"] = local_ai.write_settings(vault, config)
+    own = json.loads((vault / "_system/settings/ai.local.json").read_text())
+    assert [one["id"] for one in own["connections"]] == ["ollama-here", "x"]
+    assert own["other"] == 1 and own["tasks"]["enrich"] == {"connection": "x"}
+    assert own["tasks"]["translate"] == {"connection": "ollama-here", "model": "gemma4:e4b"}
+    local_ai.vault_files.write_json(local_ai.config_path(), config)
+    local_ai.remove()
+    assert shared.read_text() == before
+    assert not list((vault / "_system/settings").glob("*.local.json")) and not local_ai.config_path().exists()
+
+
+def test_recordings_are_cut_in_pauses_and_silence_is_left_out():
+    rate = local_ai.RATE
+    found = local_ai.pieces(tone(60, quiet=[(20, 21), (30, 60)]))
+    assert found[0][0] == 0 and 20 * rate <= found[0][1] <= 21 * rate
+    assert all(end - start <= local_ai.CHUNK * rate for start, end in found)
+    assert found[-1][1] <= 56 * rate and len(found) == 2
+
+
+@pytest.mark.parametrize("title, auto", [
+    ("Screenshot 2026-12-25 at 10.00.00", True), ("IMG_2041", True), ("Screenshot_20261225-101500", True),
+    ("Снимок 12", True), ("Train to Porto", False), ("Image of the shop", False)])
+def test_only_a_file_name_is_replaced_as_title(title, auto):
+    assert bool(local_ai.AUTO_TITLE.match(title)) is auto
+
+
+@pytest.mark.parametrize("memory, model", [(8, "gemma4:e2b"), (15.6, "gemma4:e4b"), (24, "gemma4:12b"), (0, "gemma4:e2b")])
+def test_the_model_fits_the_computer(memory, model):
+    assert local_ai.models_for(memory)[0] == model
+
+
+def test_the_package_runs_on_its_own_and_names_nobody(tmp_path):
+    package = zipfile.ZipFile(build_local_ai.build(tmp_path))
+    package.extractall(tmp_path)
+    top = tmp_path / build_local_ai.TOP
+    done = subprocess.run([sys.executable, "-I", str(top / "app/local_ai.py"), "--help"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert package.getinfo(f"{build_local_ai.TOP}/Start on Mac.command").external_attr >> 16 & 0o111
+    for name in ("Start on Windows.cmd", "README.txt"):
+        assert re.search(rb"(?<!\r)\n", (top / name).read_bytes()) is None
+    for name in package.namelist():
+        text = package.read(name).decode("utf-8")
+        assert not re.search(r"/Users/|C:\\Users|\b(?:192\.168|100\.\d+)\.\d+\.\d+|sk-[A-Za-z0-9]{8}", text), name

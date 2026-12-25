@@ -37,6 +37,7 @@ REVIEW_LOW = 3  # a line scored below this is retranslated once; still below, it
 REVIEW_RETRY_SECONDS = 300  # deadline of the one retranslation request, which thinks
 SCREENSHOT_REVIEW_SECONDS = 600  # one screenshot translation spends at most this long on retranslating weak lines
 LANGUAGE_NAMES = {"ru": "Russian", "en": "English", "pt": "Portuguese"}
+REVIEW = True  # tool/local_ai turns the scoring of translations off: too slow on a small computer
 SCREENSHOT_AUTO_DAYS = 7  # screenshots dated within this many days get translations automatically
 CYRILLIC = re.compile(r"[\u0400-\u04FF]")
 # Ordered by size; a name not listed here counts as the largest.
@@ -170,8 +171,13 @@ def decode_nonempty(audio, decode_audio):
 def deadline(seconds):
     """Raise TimeoutError after a wall-clock limit, even when a socket never times out.
 
-    Uses SIGALRM, so it only works on the main thread (the worker's CLI).
+    Uses SIGALRM, so it only works on the main thread (the worker's CLI). Windows has no SIGALRM: there the
+    requests' own socket timeouts are the only limit.
     """
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+
     def expire(signum, frame):
         raise TimeoutError(f"No answer within {seconds} s")
 
@@ -1025,7 +1031,7 @@ def review_translation(note, sidecar, target, source_langs, settings, context, m
     """
     import audio_v2
 
-    if not connection_credentials(translate_connection(settings))[0]:
+    if not REVIEW or not connection_credentials(translate_connection(settings))[0]:
         return None
     lines = translation_lines(sidecar["translations"][target])
     texts = [line.get("source", "") for line in lines]
@@ -1230,7 +1236,8 @@ def screenshot_translation(note, job, translate, settings):
         job["llm"] = translate.last_model
 
 
-def sweep(vault, now, state, force=False):
+def sweep(vault, now, state, force=False, screenshots=True):
+    """Queues what is missing. With screenshots=False only recordings are looked at (tool/local_ai)."""
     vault = Path(vault).resolve()
     audio_settings = _read_json(_settings_path_for(vault / "_system/settings/processing.json")).get("audio", {})
     transcribe_enabled = audio_settings.get("transcribe", False)
@@ -1297,7 +1304,7 @@ def sweep(vault, now, state, force=False):
                              "source_langs": source_langs})
     # Screenshots: the language of the OCR text is asked once (no job or section yet); a language's
     # own translation is skipped. A note with any target's section or job is not looked at again.
-    if llm:
+    if llm and screenshots:
         for note in sorted((vault / "screenshots").rglob("shot-*.typ")):
             text = vault_files.read_text(note)
             if text is None:
