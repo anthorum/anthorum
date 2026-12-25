@@ -12,6 +12,7 @@ import '../settings_sheet.dart';
 import '../snack.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
+import '../../lab_results.dart';
 import '../../workspace_controller.dart';
 
 class CalendarsPage extends StatefulWidget {
@@ -62,11 +63,15 @@ class _CalendarsPageState extends State<CalendarsPage> {
       PopupMenuButton<String>(
         tooltip: 'Add calendar',
         onSelected: _add,
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'google', child: Text('Google Calendar')),
-          PopupMenuItem(value: 'outlook', child: Text('Microsoft Outlook')),
-          PopupMenuItem(value: 'iade', child: Text('IADE')),
-          PopupMenuItem(value: 'other', child: Text('Other (ICS link)')),
+        itemBuilder: (_) => [
+          const PopupMenuItem(value: 'google', child: Text('Google Calendar')),
+          const PopupMenuItem(
+            value: 'outlook',
+            child: Text('Microsoft Outlook'),
+          ),
+          if (openLabTwinOn.value)
+            const PopupMenuItem(value: 'iade', child: Text('IADE')),
+          const PopupMenuItem(value: 'other', child: Text('Other (ICS link)')),
         ],
         child: const Chip(avatar: Icon(Icons.add), label: Text('Add calendar')),
       ),

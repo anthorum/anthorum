@@ -167,7 +167,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> _oltSignedIn() async {
     try {
       return await (hasOltSession ??
-          () async => (await OltClient().session) != null)();
+          () async => (await oltClient.session) != null)();
     } catch (_) {
       return false;
     }

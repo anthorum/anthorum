@@ -1064,7 +1064,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _lastSnackedSyncError;
   int _lastSnackedConflictCount = 0;
   bool _newPageInFlight = false;
-  final _oltClient = OltClient();
   Map<String, List> _oltCache = const {};
   Set<String> _oltDecided = <String>{};
   DateTime? _oltLastSync;
@@ -1129,7 +1128,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _loadOltForToday() {
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
-    if (_oltCacheLoading) return;
+    if (!openLabTwinOn.value || _oltCacheLoading) return;
     if (_oltLastSync != null &&
         DateTime.now().difference(_oltLastSync!) <
             const Duration(minutes: 15)) {
@@ -1143,8 +1142,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final cached = await loadOltCache(dir);
         final decided = await readDecidedOltIds(dir);
         final meta = await loadOltCacheMeta(dir);
-        final signedOut = await _oltClient.session == null;
-        if (mounted) {
+        final signedOut = await oltClient.session == null;
+        if (mounted && openLabTwinOn.value) {
           setState(() {
             _oltCache = cached;
             _oltDecided = decided;
@@ -1153,8 +1152,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             _setOltEntities(cached);
           });
         }
-        final result = await refreshOltCache(_oltClient, dir);
-        if (mounted) {
+        final result = await refreshOltCache(oltClient, dir);
+        if (mounted && openLabTwinOn.value) {
           setState(() {
             _oltCache = result.cache;
             _oltMeta = result.meta;
@@ -1169,11 +1168,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }());
   }
 
+  /// Follows the OpenLabTwin switch of the open vault: off takes everything of
+  /// it from the screen, on lets the next look at today load it (FZ.10).
+  void _oltSwitched() {
+    final on = workspace.enabledExtensions.value.contains('olt');
+    if (on == openLabTwinOn.value) return;
+    openLabTwinOn.value = on;
+    _oltLastSync = null;
+    _labResultsRevision = null;
+    if (!on) {
+      _oltCache = const {};
+      _oltDecided = <String>{};
+      _oltMeta = const OltCacheMeta();
+      _oltSignedOut = false;
+      workspace.setExternalEntities(const []);
+    }
+    _workspaceChanged();
+    if (mounted) setState(() {});
+  }
+
   void _setOltEntities(Map<String, List> cache) {
     final connector = OltConnector(() async => cache);
     unawaited(
       connector.refresh().then((_) {
-        if (mounted) workspace.setExternalEntities(connector.entities());
+        if (mounted && openLabTwinOn.value) {
+          workspace.setExternalEntities(connector.entities());
+        }
       }),
     );
   }
@@ -1634,7 +1654,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ..onLiveChange = _showLiveChange;
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
-    workspace.enabledExtensions.addListener(_updateWebClipServer);
+    workspace.enabledExtensions
+      ..addListener(_updateWebClipServer)
+      ..addListener(_oltSwitched);
     kindRegistry.addListener(_kindRegistryChanged);
     labResultsNotifier.addListener(_kindRegistryChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -1700,7 +1722,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _shareChannel.setMethodCallHandler(null);
     unawaited(_openRequests?.cancel());
     unawaited(_webClipServer?.then((server) => server?.close()));
-    workspace.enabledExtensions.removeListener(_updateWebClipServer);
+    workspace.enabledExtensions
+      ..removeListener(_updateWebClipServer)
+      ..removeListener(_oltSwitched);
+    openLabTwinOn.value = false;
     _previewDebounceTimer?.cancel();
     _dueOfferTimer?.cancel();
     _batteryMode

@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/lab_results.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum/widgets/whiteboard_selection.dart';
@@ -156,6 +157,14 @@ void main() {
         ),
       ),
     );
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shape'), findsOneWidget);
+    expect(find.text('Add from OpenLabTwin'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    openLabTwinOn.value = true;
+    addTearDown(() => openLabTwinOn.value = false);
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add from OpenLabTwin'));
@@ -1714,10 +1723,7 @@ Body
       tester,
       fixes.copyWith(
         strokes: const [
-          BoardStroke(
-            id: 's',
-            points: [InkPoint(60, 200), InkPoint(400, 200)],
-          ),
+          BoardStroke(id: 's', points: [InkPoint(60, 200), InkPoint(400, 200)]),
         ],
       ),
     );
