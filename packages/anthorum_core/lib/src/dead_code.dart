@@ -8,7 +8,10 @@
 import 'dart:convert';
 
 import 'call_sites.dart';
+import 'dead_members.dart';
+import 'doc_edges.dart' show historyFile;
 import 'repo_map.dart';
+import 'script_edges.dart';
 import 'size_tree.dart';
 
 /// A declaration that is `unused` or `testOnly`.
@@ -99,6 +102,7 @@ class DeadCodeReport {
     this.files, {
     this.dataDeclarations = const [],
     this.dataFiles = const [],
+    this.members = const [],
   });
   final List<DeadDecl> declarations;
   final List<DeadFile> files;
@@ -108,11 +112,14 @@ class DeadCodeReport {
   final List<DeadDecl> dataDeclarations;
   final List<DeadFile> dataFiles;
 
-  /// Only what is at or below [path].
-  DeadCodeReport under(String path) {
-    final clean = _cleanPath(path);
+  /// Members of Dart types, by the words alone: not part of [certain].
+  final List<DeadDecl> members;
+
+  /// Only what is at or below one of [paths].
+  DeadCodeReport under(Iterable<String> paths) {
+    final clean = {for (final p in paths) _cleanPath(p)};
     bool inside(String p) =>
-        clean.isEmpty || p == clean || p.startsWith('$clean/');
+        clean.any((c) => c.isEmpty || p == c || p.startsWith('$c/'));
     return DeadCodeReport(
       [
         for (final d in declarations)
@@ -129,6 +136,10 @@ class DeadCodeReport {
       dataFiles: [
         for (final f in dataFiles)
           if (inside(f.path)) f,
+      ],
+      members: [
+        for (final d in members)
+          if (inside(d.path)) d,
       ],
     );
   }
@@ -163,6 +174,10 @@ class DeadCodeReport {
       for (final f in json['dataFiles'] as List? ?? const [])
         DeadFile.fromJson(f as Map<String, dynamic>),
     ],
+    members: [
+      for (final d in json['members'] as List? ?? const [])
+        DeadDecl.fromJson(d as Map<String, dynamic>),
+    ],
   );
 
   /// [limit] caps each list; the counts stay exact.
@@ -184,6 +199,10 @@ class DeadCodeReport {
         ]),
       if (dataFiles.isNotEmpty)
         'dataFiles': capped([for (final f in dataFiles) f.toJson()]),
+      if (members.isNotEmpty) ...{
+        'memberCount': members.length,
+        'members': capped([for (final d in members) d.toJson()]),
+      },
     };
   }
 
@@ -211,6 +230,7 @@ class DeadCodeReport {
         for (final f in files)
           if (f.group == 'script') file(f),
       ],
+      [for (final d in members) decl(d)],
       [
         for (final f in dataFiles) file(f, '${f.group}: '),
         for (final d in dataDeclarations) decl(d, '${d.group}: '),
@@ -220,6 +240,7 @@ class DeadCodeReport {
       '${declarations.length} declarations, ${files.length - scripts} files: '
           'unused or used only by tests'
           '${scripts == 0 ? '' : '; $scripts scripts that nothing, or only a test, calls'}'
+          '${members.isEmpty ? '' : '; ${members.length} members of classes'}'
           '${data == 0 ? '' : '; apart from those, $data data tables and test fixtures'}',
     ];
     final all = sections.fold(0, (sum, s) => sum + s.length);
@@ -325,7 +346,8 @@ final _generatedNote = RegExp(
 );
 
 /// A generated file says so in a comment at its top.
-bool _saysGenerated(String text) => text
+/// Whether [text] says that a program wrote it.
+bool saysGenerated(String text) => text
     .split('\n')
     .take(6)
     .any(
@@ -354,7 +376,8 @@ String _cleanPath(String path) {
   return p == '.' ? '' : p;
 }
 
-bool _isTest(String path) {
+/// Whether [path] is a test or made for tests, by its folder or name.
+bool isTestPath(String path) {
   final parts = path.split('/');
   final name = parts.removeLast();
   return parts.any(
@@ -363,7 +386,8 @@ bool _isTest(String path) {
       RegExp(r'_test\.[^.]+$|^test_.*\.|(^|_)tests\.rs$').hasMatch(name);
 }
 
-bool _isEntry(String path, String text) {
+/// Whether [path] is started by itself: `main`, a script, a command.
+bool isEntryFile(String path, String text) {
   final parts = path.split('/');
   final name = parts.removeLast();
   // `lib/src/tool/x.dart` is library code, not a tool.
@@ -444,37 +468,6 @@ bool _isFixture(String path, String lang, String status, Set<String> packages) {
   return false;
 }
 
-/// Files other than code that can run a script: settings, workflows, build
-/// files. JSON is mostly data, so only manifests and settings in dot folders.
-bool _callsScripts(String path, String lang) {
-  final parts = path.split('/');
-  final name = parts.removeLast();
-  if (lang == 'json') {
-    return parts.any((p) => p.startsWith('.')) ||
-        name.startsWith('.') ||
-        const {
-          'package.json',
-          'manifest.json',
-          'deno.json',
-          'composer.json',
-        }.contains(name);
-  }
-  return const {
-        'build',
-        'yaml',
-        'toml',
-        'xml',
-        'gradle',
-        'cmake',
-        'html',
-      }.contains(lang) ||
-      !name.contains('.') ||
-      RegExp(
-        r'^(?:justfile|Rakefile|Gemfile|Procfile)|'
-        r'\.(?:plist|template|service|timer|cfg|ini|pbxproj|xcscheme|podspec|mk|bat|cmd|iss)$',
-      ).hasMatch(name);
-}
-
 /// Files that name the entry points of what they describe: a browser
 /// extension, a package, a crate, a page, a workflow.
 bool _isManifest(String path) =>
@@ -484,108 +477,6 @@ bool _isManifest(String path) =>
       r'Cargo\.toml|Makefile|[^/]+\.html)$',
     ).hasMatch(path);
 
-/// A record of what was done, not a guide to what to run.
-final _history = RegExp(
-  r'(^|/)(changelog|history|news)\b|\d{4}-\d\d-\d\d|(^|/)(plans|archive)/',
-  caseSensitive: false,
-);
-
-final _scriptEnd = RegExp(
-  r'\.(?:py|sh|bash|zsh|dart|ps1|rb|js|mjs|cjs|ts|swift)\b',
-);
-final _pathChar = RegExp(r'[\w.${}~/-]');
-
-/// The paths of scripts in [text], read backwards from the ending.
-Set<String> _scriptPaths(String text) {
-  final out = <String>{};
-  for (final m in _scriptEnd.allMatches(text)) {
-    var i = m.start;
-    while (i > 0 &&
-        m.start - i < 200 &&
-        _pathChar.matchAsPrefix(text, i - 1) != null) {
-      i--;
-    }
-    if (i < m.start) out.add(text.substring(i, m.end));
-  }
-  return out;
-}
-
-final _shellValue = RegExp(r'\$\{\w+\}|\$\w+');
-
-/// Which files a text names as something to run or load.
-class _Paths {
-  _Paths(Iterable<String> paths) {
-    for (final p in paths) {
-      (_byName[p.split('/').last] ??= []).add(p);
-    }
-  }
-  final _byName = <String, List<String>>{};
-
-  /// The files [text] (of the file [from]) names. A bare name means the file
-  /// beside [from] when there is one, else every file called so. A name a shell
-  /// script puts together (`w${n}_gate.sh`) means all that fit.
-  Set<String> namedIn(String text, String from) {
-    final out = <String>{};
-    final dir = from.contains('/')
-        ? from.substring(0, from.lastIndexOf('/') + 1)
-        : '';
-    for (final token in _scriptPaths(text)) {
-      final parts = token.split('/');
-      final name = parts.last;
-      if (name.contains(r'$')) {
-        final fixed = name.replaceAll(_shellValue, '');
-        if (fixed.lastIndexOf('.') < 4) continue;
-        final pattern = RegExp(
-          '^${name.splitMapJoin(_shellValue, onMatch: (_) => r'[\w-]+', onNonMatch: RegExp.escape)}\$',
-        );
-        for (final e in _byName.entries) {
-          if (pattern.hasMatch(e.key)) out.addAll(e.value);
-        }
-        continue;
-      }
-      final all = _byName[name];
-      if (all == null) continue;
-      // The folders written before the name, as far as they are plain.
-      final folders = parts
-          .take(parts.length - 1)
-          .toList()
-          .reversed
-          .takeWhile(
-            (p) => p.isNotEmpty && !p.contains(r'$') && !p.startsWith('.'),
-          )
-          .toList()
-          .reversed;
-      final path = [...folders, name].join('/');
-      var fit = all.where((p) => p == '$dir$path').toList();
-      if (fit.isEmpty) {
-        fit = all.where((p) => p == path || p.endsWith('/$path')).toList();
-      }
-      out.addAll(fit.isEmpty ? all : fit);
-    }
-    // `python3 -m pkg.mod`
-    for (final m in RegExp(r'-m\s+([A-Za-z_][\w.]*)').allMatches(text)) {
-      out.addAll(module(m[1]!));
-    }
-    return out;
-  }
-
-  /// The Python files of a dotted module name.
-  Iterable<String> module(String dotted) {
-    final path = '${dotted.replaceAll('.', '/')}.py';
-    return (_byName[path.split('/').last] ?? const []).where(
-      (p) => p == path || p.endsWith('/$path'),
-    );
-  }
-}
-
-/// Settings and shell without their comment lines.
-String _uncommented(String text) =>
-    text.replaceAll(RegExp(r'^\s*(?:#(?!!)|//|<!--).*$', multiLine: true), '');
-
-final _dartDirective = RegExp(
-  r'''^(?:import|export|part)\s+(?:of\s+)?[^;]*;''',
-  multiLine: true,
-);
 final _pyDirective = RegExp(
   r'^[ \t]*(?:from[ \t]+[\w.]+[ \t]+import[ \t]*(?:\([^)]*\)|[^\n]*)|import[ \t][^\n]*)',
   multiLine: true,
@@ -602,7 +493,7 @@ final _renamed = RegExp(r'([A-Za-z_$][\w$]*)\s+as\s+[A-Za-z_$]');
 /// A renamed import (`a as b`) puts `a` in [used].
 String _code(String lang, String text, StringSink strings, Set<String> used) {
   final directive = switch (lang) {
-    'dart' => _dartDirective,
+    'dart' => dartDirective,
     'python' => _pyDirective,
     'javascript' || 'typescript' => _jsDirective,
     'rust' => _rustDirective,
@@ -638,6 +529,14 @@ String _nameOf(RepoDef def) {
       ? last.substring(0, last.length - 1)
       : last;
 }
+
+/// Methods that Python's own base classes call: `HTMLParser`, the servers of
+/// `http.server` and `socketserver`, `ast.NodeVisitor`, `Thread`, `Handler`,
+/// `Formatter`, `JSONEncoder`, `ArgumentParser`, `Action`.
+final _pythonCallback = RegExp(
+  r'^(?:handle(?:_\w+)?|do_[A-Z]+|log_(?:message|request|error)|visit(?:_\w+)?|'
+  r'generic_visit|unknown_\w+|run|emit|format|filter|default|error)$',
+);
 
 bool _isDunder(String name) => name.startsWith('__') && name.endsWith('__');
 
@@ -843,6 +742,7 @@ DeadCodeReport findDeadCode(
   final units = <_Unit>[];
   final code = <_File>[];
   final strings = StringBuffer();
+  final dart = <String, String>{};
   final nonCodeText = StringBuffer();
   final word = RegExp(r'[A-Za-z_$][\w$-]*');
   // Settings and documents: path to text.
@@ -855,12 +755,12 @@ DeadCodeReport findDeadCode(
       if (_namingFile.hasMatch(f.path)) {
         nonCodeText.writeln(utf8.decode(bytes, allowMalformed: true));
       }
-      if (_callsScripts(f.path, lang)) {
-        settings[f.path] = _uncommented(
+      if (callsScripts(f.path, lang)) {
+        settings[f.path] = uncommented(
           utf8.decode(bytes, allowMalformed: true),
         );
       } else if (const {'markdown', 'typst', 'rst'}.contains(lang) &&
-          !_history.hasMatch(f.path)) {
+          !historyFile.hasMatch(f.path)) {
         documents[f.path] = utf8.decode(bytes, allowMalformed: true);
       }
       continue;
@@ -869,13 +769,14 @@ DeadCodeReport findDeadCode(
     final file = _File(
       f,
       lang,
-      _isTest(f.path),
-      generated: f.lang == 'generated' || _saysGenerated(text),
+      isTestPath(f.path),
+      generated: f.lang == 'generated' || saysGenerated(text),
     );
     final renamed = <String>{};
     final own = StringBuffer();
     final masked = _code(lang, text, own, renamed);
     strings.write(own);
+    if (lang == 'dart') dart[f.path] = masked;
     file.says = const {'shell', 'powershell'}.contains(lang)
         ? '$own\n$masked'
         : own.toString();
@@ -888,19 +789,19 @@ DeadCodeReport findDeadCode(
     file.named = named.any((e) => f.path == e || f.path.startsWith('$e/'));
     file.entry =
         file.named ||
-        _isEntry(f.path, text) ||
+        isEntryFile(f.path, text) ||
         f.defs.any((d) => d.name == 'main');
     file.script =
         !file.named &&
         !file.test &&
         !file.generated &&
-        _isEntry(f.path, text) &&
+        isEntryFile(f.path, text) &&
         _isScript(f.path, lang);
     code.add(file);
     units.addAll(split);
   }
 
-  final paths = _Paths([for (final f in code) f.map.path]);
+  final paths = ScriptPaths([for (final f in code) f.map.path]);
   final calledBy = <String, Set<String>>{
     for (final e in settings.entries) e.key: paths.namedIn(e.value, e.key),
   };
@@ -961,6 +862,10 @@ DeadCodeReport findDeadCode(
       final name = _nameOf(def);
       root =
           root ||
+          (file.lang == 'python' &&
+              def.kind == 'method' &&
+              u.inherits &&
+              _pythonCallback.hasMatch(name)) ||
           name == 'main' ||
           named.contains(def.name) ||
           def.kind == 'export' ||
@@ -1166,6 +1071,24 @@ DeadCodeReport findDeadCode(
     final first = order(a.sure, a.lines, b.sure, b.lines);
     return first != 0 ? first : a.path.compareTo(b.path);
   });
+  final generated = {
+    for (final f in code)
+      if (f.generated || f.named) f.map.path,
+  };
+  final members = [
+    for (final m in deadDartMembers(
+      map.files,
+      dart,
+      isTest: isTestPath,
+      skip: generated.contains,
+      dead: {for (final d in declarations) '${d.path}#${d.name}'},
+    ))
+      DeadDecl(m.status, m.path, m.def.line, m.def.kind, m.def.name, m.lines, [
+        ...m.why,
+        if (m.def.kind != 'parameter' && stringWords.contains(m.name))
+          'named in a string',
+      ]),
+  ]..sort((a, b) => order(a.sure, a.lines, b.sure, b.lines));
   bool isData(String group) => group == 'data' || group == 'fixture';
   return DeadCodeReport(
     [
@@ -1184,6 +1107,7 @@ DeadCodeReport findDeadCode(
       for (final f in dead)
         if (isData(f.group)) f,
     ],
+    members: members,
   );
 }
 
@@ -1195,7 +1119,7 @@ String _stem(_File f) => f.map.path.split('/').last.split('.').first;
 List<DeadFile> _uncalledScripts(
   List<_File> code,
   Map<String, Set<String>> settings,
-  _Paths paths,
+  ScriptPaths paths,
   Map<String, List<_File>> importers,
   Map<String, String> documents,
 ) {
@@ -1226,10 +1150,17 @@ List<DeadFile> _uncalledScripts(
     for (final f in code)
       if (!f.test && !f.script) ...calls[f]!,
   });
-  final tested = walk({
-    for (final f in code)
-      if (f.test) ...calls[f]!,
-  });
+  final tests = code.where((f) => f.test);
+  final tested = walk({for (final f in tests) ...calls[f]!});
+  // A check such as a lint: its test is how CI runs it. A name that several
+  // files have (`run.sh`) does not tell which one the test means.
+  String? runner(_File f) => !paths.single(f.map.path)
+      ? null
+      : tests
+            .where((t) => calls[t]!.contains(f.map.path))
+            .firstOrNull
+            ?.map
+            .path;
   final guides = <String, String>{};
   for (final e in documents.entries) {
     for (final path in paths.namedIn(e.value, e.key)) {
@@ -1245,7 +1176,10 @@ List<DeadFile> _uncalledScripts(
           f.map.path,
           f.map.lines,
           [
-            if (guides[f.map.path] case final guide?) 'named in $guide',
+            if (guides[f.map.path] case final guide?) ...[
+              'named in $guide',
+              if (runner(f) case final test?) 'run in CI by $test',
+            ],
             if (names.contains(_stem(f))) 'named in a string',
           ],
           group: 'script',
@@ -1258,7 +1192,7 @@ const _reached = {'python', 'rust'};
 
 /// Which declarations of the same name a file can mean.
 class _Reach {
-  _Reach(Map<String, List<int>> files, this.code, _Paths paths) {
+  _Reach(Map<String, List<int>> files, this.code, ScriptPaths paths) {
     final byPath = {for (final f in code) f.map.path: f};
     for (final f in code.where((f) => f.lang == 'python')) {
       // A module that was not found by its path (a changed `sys.path`), or that
