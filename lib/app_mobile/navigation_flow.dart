@@ -542,10 +542,8 @@ extension _NavigationFlow on _HomeScreenState {
           MaterialPageRoute<void>(
             builder: (context) => ExternalEntityPage(
               entity: external.first,
-              offlineSince: _oltMeta.failedAt == null
-                  ? null
-                  : (_oltMeta.lastSuccess ?? _oltMeta.failedAt),
-              signedOut: _oltSignedOut,
+              offlineSince: _olt.offlineSince,
+              signedOut: _olt.signedOut,
               onSignIn: () => unawaited(
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(

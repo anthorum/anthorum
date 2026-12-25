@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/lab_results.dart';
 import 'package:anthorum/widgets/settings_sheet.dart';
 
 void main() {
@@ -89,6 +90,14 @@ void main() {
     );
     await tester.tap(find.text('Calendars'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Add calendar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Google Calendar'), findsOneWidget);
+    expect(find.text('IADE'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    openLabTwinOn.value = true;
+    addTearDown(() => openLabTwinOn.value = false);
     await tester.tap(find.text('Add calendar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('IADE'));

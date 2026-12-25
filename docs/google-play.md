@@ -7,6 +7,7 @@ The Play build is the release code with one switch on, `ANTHORUM_PLAY` (`lib/pla
 | Our own updater, `REQUEST_INSTALL_PACKAGES` | Play forbids apps that update themselves; Play updates this one | `androidSelfUpdatable()` |
 | "Send new screenshots" in a shared space, photo access | Play allows broad photo access only when the system picker is not enough for a core function. Picking pictures by hand still works | `ScreenshotsSource.available` |
 | The sync service and its notification, `FOREGROUND_SERVICE*` | Play wants a declaration with a video first, also for internal testing. Sync runs with the app open; a long first sync needs the app to stay on screen | `SyncForeground` |
+| The extensions OpenLabTwin and Book highlights, also in a vault that has them on | OpenLabTwin has a staff sign-in with a one-time code, and Google's reviewers must reach every function. Book highlights waits until the first testers are done | `extensionOffered()` |
 
 `android/app/src/play/AndroidManifest.xml` removes the permissions, also when a library asks for them.
 

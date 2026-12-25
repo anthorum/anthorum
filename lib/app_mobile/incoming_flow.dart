@@ -325,7 +325,7 @@ extension _IncomingFlow on _HomeScreenState {
     if (note.properties['source'] == 'lab') {
       final dir = await oltCacheDirectory();
       await addDecidedOltId(dir, note.id);
-      if (mounted) _markOltDecided(note.id);
+      if (mounted) _olt.markDecided(note.id);
       await _appendIncomingDecision(
         v,
         device,
@@ -395,7 +395,7 @@ extension _IncomingFlow on _HomeScreenState {
     if (external) {
       final dir = await oltCacheDirectory();
       await addDecidedOltId(dir, note.id);
-      if (mounted) _markOltDecided(note.id);
+      if (mounted) _olt.markDecided(note.id);
       final row = Decision(
         at: DateTime.now().toIso8601String(),
         device: device,

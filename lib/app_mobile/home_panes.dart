@@ -1062,7 +1062,7 @@ extension _HomePanes on _HomeScreenState {
         : noteLockReason(currentNote, headerPacks);
     final headerPicker = relationPickerFor(
       notes: () => index?.notes ?? const [],
-      external: () => oltEntityNotes(_oltCache),
+      external: () => oltEntityNotes(_olt.cache),
       ontology: kindOntology,
       createNote: (title, kind) => _writeEntityNote(title, kind),
     );
@@ -1390,8 +1390,8 @@ extension _HomePanes on _HomeScreenState {
     Widget? referencesView;
     final day = isoDay(currentDaily);
     final external = oltIncomingOnDay(
-      _oltCache,
-      _oltDecided,
+      _olt.cache,
+      _olt.decided,
       day,
       pending: day == isoDay(DateTime.now()),
     );
@@ -1401,7 +1401,7 @@ extension _HomePanes on _HomeScreenState {
         labRefusalIncoming(
           index?.tasks ?? const [],
           labResultsNotifier.value,
-          _oltDecided,
+          _olt.decided,
           day,
         ),
       );
