@@ -379,9 +379,7 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   visualDensity: VisualDensity.standard,
                   key: Key('task-edit-priority-$priority'),
-                  label: Text(
-                    '${priority[0].toUpperCase()}${priority.substring(1)}',
-                  ),
+                  label: Text(taskWord(priority)),
                   selected: _priority == priority,
                   onSelected: (_) {
                     if (priority != _priority) {

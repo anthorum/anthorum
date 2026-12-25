@@ -26,6 +26,46 @@ class _Unanswered implements FlutterLocalNotificationsPlugin {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Holds planned and shown notifications, and says which were taken away.
+class _Held implements FlutterLocalNotificationsPlugin {
+  _Held(this.planned, this.shown);
+  final List<int> planned, shown;
+  final cancelled = <int>[];
+
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback?
+    onDidReceiveBackgroundNotificationResponse,
+  }) async => true;
+
+  @override
+  Future<List<PendingNotificationRequest>>
+  pendingNotificationRequests() async => [
+    for (final id in planned) PendingNotificationRequest(id, '', '', ''),
+  ];
+
+  @override
+  Future<List<ActiveNotification>> getActiveNotifications() async => [
+    for (final id in shown) ActiveNotification(id: id),
+  ];
+
+  @override
+  Future<void> cancel({required int id, String? tag}) async =>
+      cancelled.add(id);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _HeldScheduler extends TaskScheduler {
+  _HeldScheduler(this.held);
+  final _Held held;
+  @override
+  FlutterLocalNotificationsPlugin get plugin => held;
+}
+
 class _AskingScheduler extends TaskScheduler {
   final asking = _Unanswered();
 
@@ -43,6 +83,18 @@ void main() {
     scheduler.asking.answer.complete(true);
     await pumpEventQueue();
     expect(scheduler.ready, !Platform.isWindows);
+  });
+
+  test('reminders leave the notices of others alone', () async {
+    TaskRef task(String id, String status) =>
+        TaskRef(id: id, notePath: 'notes/a.typ', text: id, status: status);
+    final open = stableTaskNotificationId('open');
+    final done = stableTaskNotificationId('done');
+    final held = _Held([1, 2], [open, done, 7300]);
+    await _HeldScheduler(
+      held,
+    ).takeBack([task('open', 'todo'), task('done', 'done')]);
+    expect(held.cancelled, [1, 2, done]);
   });
 
   test('task reminders handle one-off and recurring tasks', () {

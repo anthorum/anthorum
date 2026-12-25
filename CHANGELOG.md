@@ -30,6 +30,11 @@ their history is in the commit log and the GitHub release notes.
 - "Check for updates" of extension packs asks GitHub each time, not at most once a week.
 - The offer to make a task of a line with a deadline also comes when the page starts with an empty line.
 - Your year: sharing the picture works on an iPad.
+- Making a task of a line that starts with a time keeps that time, as the task's `captured` property.
+- Calendar: a tap on a day answers at once (two quick taps still open the day), and a screen reader says what a day holds.
+- Task reminders no longer take away sync notices, and a reminder you have not read stays while its task is open.
+- "Save events and tasks as a file" and the secret link: a timed repeat with an end, a count or a day of the month goes out as its next date.
+- Status, priority and repeat are written the same way in the task popup and in Edit task.
 - A task whose properties are computed by your own code is no longer changed in a wrong way: the change is refused.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
+import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
@@ -761,9 +762,7 @@ void main() {
   });
 
   test('a bare email parses as a mailto link atom and round-trips', () {
-    final document = AnthorumDocument.parse(
-      'Email: ana.lopes@example.org now',
-    );
+    final document = AnthorumDocument.parse('Email: ana.lopes@example.org now');
     final atoms = document.blocks
         .expand((block) => block.parts)
         .where((part) => part.isAtom)
@@ -2490,8 +2489,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.selection, before);
       expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
-      final todo = tester.getRect(find.text('todo'));
-      final cancelled = tester.getRect(find.text('cancelled'));
+      final todo = tester.getRect(find.text(boardColumnLabel('todo')));
+      final cancelled = tester.getRect(
+        find.text(boardColumnLabel('cancelled')),
+      );
       expect(cancelled.top, greaterThan(todo.bottom));
       expect(todo.top, greaterThan(point.dy));
       expect(
@@ -2500,15 +2501,15 @@ void main() {
       );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('todo'), findsNothing);
+      expect(find.text(boardColumnLabel('todo')), findsNothing);
       expect(find.byType(AnthorumRichEditor), findsOneWidget);
       await tester.longPressAt(point);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('doing'));
+      await tester.tap(find.text(boardColumnLabel('doing')));
       await tester.pumpAndSettle();
       expect(controller.document.toSource(), contains('status: "doing"'));
       expect(controller.selection.isCollapsed, isTrue);
-      expect(find.text('todo'), findsNothing);
+      expect(find.text(boardColumnLabel('todo')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
   );

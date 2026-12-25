@@ -71,6 +71,8 @@ import 'bot_vault/decisions.dart' show checkBotManifest;
 import 'calendar_feeds.dart';
 import 'calendar_link.dart';
 import 'connectors/connector.dart';
+import 'diagnostics/app_log.dart';
+import 'error_text.dart';
 import 'github/github_auth.dart';
 import 'github/github_client.dart';
 import 'github/github_outbox.dart';

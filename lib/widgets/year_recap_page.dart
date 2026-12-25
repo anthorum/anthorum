@@ -132,8 +132,11 @@ class _YearRecapPageState extends State<YearRecapPage> {
         'my-${widget.year}-in-anthorum.png',
         origin,
       );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not share the picture: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        showError(messenger, 'share the picture', error, stack: stack);
+      }
     } finally {
       if (mounted) setState(() => _sharing = false);
     }

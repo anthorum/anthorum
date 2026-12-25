@@ -68,4 +68,18 @@ void main() {
     expect(caretLines('\nEssay due tomorrow', 5), ['Essay due tomorrow', '']);
     expect(caretLines('\n', 1), ['', '']);
   });
+
+  test('the time a line was written at stays with its task', () {
+    final due = findDueLine('10:42 Essay due tomorrow', today)!;
+    final source = replaceLineWithTask(
+      '- 10:42 Essay due tomorrow\n',
+      '10:42 Essay due tomorrow',
+      due,
+      't1',
+    )!;
+    expect(source, contains('text: "Essay"'));
+    expect(source, contains('"captured": "10:42"'));
+    final plain = replaceLineWithTask('Essay due tomorrow', '', due, 't1');
+    expect(plain, isNull);
+  });
 }

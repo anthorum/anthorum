@@ -256,6 +256,10 @@ class _CalendarsPageState extends State<CalendarsPage> {
   }
 }
 
+const _linkNote =
+    'Whoever has this link can read the calendar. It is kept as plain text in '
+    'your vault and syncs with it; "This device only" keeps it here.';
+
 class _CalendarEditor extends StatefulWidget {
   const _CalendarEditor({this.feed, this.preset = 'other'});
   final Map<String, dynamic>? feed;
@@ -312,11 +316,11 @@ class _CalendarEditorState extends State<_CalendarEditor> {
               border: kFieldBorder,
               labelText: 'ICS URL',
               errorText: _urlError,
-              helperMaxLines: 5,
+              helperMaxLines: 9,
               helperText: widget.preset == 'google'
-                  ? 'Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format'
+                  ? 'Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format. $_linkNote'
                   : widget.preset == 'outlook'
-                  ? 'Outlook on the web > Settings > Calendar > Shared calendars > Publish a calendar > ICS link'
+                  ? 'Outlook on the web > Settings > Calendar > Shared calendars > Publish a calendar > ICS link. $_linkNote'
                   : null,
             ),
           ),

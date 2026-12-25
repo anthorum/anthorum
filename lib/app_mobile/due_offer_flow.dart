@@ -60,8 +60,14 @@ extension _DueOfferFlow on _HomeScreenState {
       richController.loadSource(updated);
       _acceptRichSource(updated);
       _rebuild(() {});
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not make the task: $error');
+    } catch (error, stack) {
+      if (!mounted) return;
+      showError(
+        ScaffoldMessenger.of(context),
+        'make the task',
+        error,
+        stack: stack,
+      );
     }
   }
 }

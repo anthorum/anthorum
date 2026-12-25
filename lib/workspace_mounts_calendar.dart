@@ -446,11 +446,6 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
             final body = await fetchFeed(url);
             final next = parse(feed, body);
             if (!_owns(opened, generation)) return;
-            previous[key] = {
-              'url': url,
-              'body': body,
-              'fetched': _now().toIso8601String(),
-            };
             final byId = {for (final e in next) e.id: e};
             if (old != null && old['url'] == url) {
               for (final before in parse(feed, old['body'] as String)) {
@@ -473,11 +468,23 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
                 }
               }
             }
-          } catch (error) {
+            // After the marks: when one fails, the next refresh still sees
+            // what changed and marks it then.
+            previous[key] = {
+              'url': url,
+              'body': body,
+              'fetched': _now().toIso8601String(),
+            };
+          } catch (error, stack) {
+            unawaited(
+              AppLog.instance?.record('refresh a calendar', error, stack),
+            );
             previous[key] = {
               ...?previous[key] as Map?,
               'url': url,
-              'error': error.toString(),
+              'error': error is FormatException
+                  ? 'The link gives no calendar.'
+                  : errorCause(error) ?? 'It could not be refreshed.',
             };
           }
         }
@@ -501,8 +508,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       calendarSettings = config;
       _publishCalendar(index);
       notifyListeners();
-    } catch (_) {
-      /* A broken cache must not prevent opening the vault. */
+    } catch (error, stack) {
+      // A broken cache must not prevent opening the vault.
+      unawaited(AppLog.instance?.record('refresh the calendars', error, stack));
     }
   }
 

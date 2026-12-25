@@ -167,10 +167,31 @@ class TaskScheduler {
     }
   }
 
+  /// Takes back this app's planned reminders, and the shown ones whose task is
+  /// done or gone. A shown reminder of an open task stays until it is read, and
+  /// notices of the sync are not this class's to take away.
+  @visibleForTesting
+  Future<void> takeBack(Iterable<TaskRef> tasks) async {
+    for (final request in await plugin.pendingNotificationRequests()) {
+      await plugin.cancel(id: request.id);
+    }
+    final open = {
+      for (final task in tasks)
+        if (task.status != 'done' && task.status != 'cancelled')
+          stableTaskNotificationId(task.id),
+    };
+    for (final shown in await plugin.getActiveNotifications()) {
+      final id = shown.id;
+      if (id != null && !open.contains(id) && !SyncNotices.owns(id)) {
+        await plugin.cancel(id: id);
+      }
+    }
+  }
+
   Future<void> reconcile(Iterable<TaskRef> tasks) async {
     // On Linux the plugin can't schedule a reminder: it throws.
     if (!_ready || Platform.isLinux) return;
-    await plugin.cancelAll();
+    await takeBack(tasks);
     final now = DateTime.now();
     for (final task in tasks) {
       final next = nextTaskReminder(task, now);

@@ -3,6 +3,8 @@
 /// (persona night N-003: no syntax needs to be known).
 library;
 
+import 'package:anthorum_core/scanner.dart' show setTaskProperty;
+
 import 'controlled_editor.dart' show taskSnippet;
 
 /// A line that names a deadline: [text] is the task without the deadline
@@ -144,7 +146,8 @@ DateTime? _resolve(String phrase, DateTime today) {
 
 /// [source] with the source line whose words read [line] turned into a task
 /// due [due.due], or null when no such line is found. Only a plain line or a
-/// list item is changed; the task gets blank lines around it, as a block.
+/// list item is changed, and the time it was written at stays as the task's
+/// `captured` property; the task gets blank lines around it, as a block.
 String? replaceLineWithTask(
   String source,
   String line,
@@ -160,7 +163,13 @@ String? replaceLineWithTask(
     }
     final words = raw.substring(linePrefix.matchAsPrefix(raw)?.end ?? 0).trim();
     if (words != want) continue;
-    final snippet = taskSnippet(id: id, text: due.text, due: due.due);
+    var snippet = taskSnippet(id: id, text: due.text, due: due.due);
+    final time = RegExp(
+      r'(\d{1,2}:\d{2})\s+$',
+    ).firstMatch(linePrefix.stringMatch(raw) ?? '')?[1];
+    if (time != null) {
+      snippet = setTaskProperty(snippet, id, 'captured', time);
+    }
     final before = lines.sublist(0, i);
     final after = lines.sublist(i + 1);
     while (before.isNotEmpty && before.last.trim().isEmpty) {

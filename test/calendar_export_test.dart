@@ -186,6 +186,38 @@ void main() {
     }
   });
 
+  test('a timed repeat with an end or month days moves on too', () {
+    // Today is 24 December 2026; the repeat starts on Tuesday 6 October.
+    for (final (rule, date) in [
+      ('FREQ=DAILY;COUNT=100', '2026-12-24'),
+      ('FREQ=DAILY;UNTIL=20270101T000000Z', '2026-12-24'),
+      ('FREQ=MONTHLY;BYMONTHDAY=15', '2027-01-15'),
+      ('FREQ=MONTHLY;BYMONTHDAY=-1', '2026-12-31'),
+      ('FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH', '2026-12-29'),
+      ('FREQ=YEARLY', '2027-10-06'),
+      ('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=3', '2027-02-03'),
+      // Ended: its last date, still there for 30 days.
+      ('FREQ=DAILY;COUNT=60', '2026-12-04'),
+    ]) {
+      final out = _export(const [], [
+        _task('t', due: '2026-10-06T09:00', recurrence: 'RRULE:$rule'),
+      ]);
+      expect(
+        parseIcsCalendar(out).single.properties['start'],
+        startsWith('${date}T09:00'),
+        reason: rule,
+      );
+    }
+    final ended = _export(const [], [
+      _task(
+        't',
+        due: '2026-10-06T09:00',
+        recurrence: 'RRULE:FREQ=DAILY;COUNT=9',
+      ),
+    ]);
+    expect(ended, isNot(contains('BEGIN:VEVENT')));
+  });
+
   test('a far-off year and a control character do not break the file', () {
     final out = _export(const [], [
       _task('someday', due: '9999-12-31'),
