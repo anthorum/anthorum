@@ -551,8 +551,7 @@ Future<int> _audit(List<String> args) async {
       throw StateError('There is already an audit $name in $stateDir');
     }
     final rows = auditLedger(files, lines: lines);
-    folder.createSync(recursive: true);
-    list.writeAsStringSync(encodeAuditLedger(rows));
+    await writeFileAtomic(list, utf8.encode(encodeAuditLedger(rows)));
     final head = (await git(['rev-parse', '--short', 'HEAD'])).trim();
     stdout.writeln('audit $name at $head: ${rows.length} files');
     for (final kind in auditKinds) {
@@ -607,13 +606,15 @@ Future<int> _audit(List<String> args) async {
       }
     }
     // One file for each slice: readers of two slices never share one.
-    File('${folder.path}/read-$number.tsv').writeAsStringSync(
-      encodeAuditMarks([
-        for (final p in paths) (path: p, sha: auditSha(files[p]!)),
-      ]),
-      mode: FileMode.append,
-      flush: true,
-    );
+    final read = File('${folder.path}/read-$number.tsv');
+    await writeFileAtomic(read, [
+      if (read.existsSync()) ...read.readAsBytesSync(),
+      ...utf8.encode(
+        encodeAuditMarks([
+          for (final p in paths) (path: p, sha: auditSha(files[p]!)),
+        ]),
+      ),
+    ]);
     stdout.writeln('${paths.length} files of slice $number marked as read');
     return 0;
   }

@@ -1700,7 +1700,8 @@
         "docs/app-folders.md"
       ],
       "files": [
-        "lib/diagnostics/"
+        "lib/diagnostics/",
+        "lib/error_text.dart"
       ]
     },
     "design_assets": {
@@ -1719,10 +1720,13 @@
         "lib/widgets/constants.dart",
         "lib/widgets/dialogs.dart",
         "lib/widgets/ds/",
+        "lib/widgets/guarded.dart",
         "lib/widgets/loading.dart",
         "lib/widgets/on_shown.dart",
+        "lib/widgets/progress_dialog.dart",
         "lib/widgets/remove_asks.dart",
         "lib/widgets/snack.dart",
+        "lib/widgets/unsaved_guard.dart",
         "tool/design_tokens_gen.dart",
         "tool/diagram_goldens.sh"
       ]
@@ -1776,9 +1780,10 @@
         "tool/package_ios_legacy.py",
         "tool/play_bundle.py",
         "tool/pr_notes.py",
-        "tool/public_files.py",
         "tool/prefetch_pdfium.sh",
+        "tool/public_files.py",
         "tool/quiet.sh",
+        "tool/ratchet.py",
         "tool/requirements-transcribe.txt",
         "tool/setup_typst_native.sh"
       ]
