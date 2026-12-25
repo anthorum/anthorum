@@ -25,6 +25,13 @@ extension _NoteRename on WorkspaceController {
         'Use a non-empty title without / or \\.',
       );
     }
+    // Its old file could not be deleted: two pages with one id would stay.
+    if (path.startsWith('ext/')) {
+      return const RenameNoteResult.failure(
+        RenameNoteFailure.unavailable,
+        'This page belongs to an extension and keeps its name.',
+      );
+    }
     final opened = vault;
     final generation = _vaultGeneration;
     final currentIndex = index;
@@ -35,7 +42,10 @@ extension _NoteRename on WorkspaceController {
       );
     }
     final safe = safeNoteFileName(title);
-    final newPath = '${path.substring(0, path.lastIndexOf('/') + 1)}$safe.typ';
+    var newPath = '${path.substring(0, path.lastIndexOf('/') + 1)}$safe.typ';
+    // Most disks hold `idea.typ` and `Idea.typ` as one file. Only the title
+    // changes then, so the page has one file name on every device.
+    if (newPath.toLowerCase() == path.toLowerCase()) newPath = path;
     final resolver = linkResolver ?? LinkResolver(currentIndex.notes);
     final referrers = <String>{
       ...currentIndex.backlinksByTarget[path] ?? const <String>[],
@@ -48,11 +58,7 @@ extension _NoteRename on WorkspaceController {
         'The note is no longer available.',
       );
     }
-    for (final target in {
-      oldNote.title,
-      path.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
-      ...oldNote.aliases,
-    }) {
+    for (final target in {oldNote.title, pageStem(path), ...oldNote.aliases}) {
       if (resolver.resolve(target).path == path) {
         targets.add(target);
       }
@@ -153,11 +159,8 @@ extension _NoteRename on WorkspaceController {
           throw StateError('Could not update references in $other');
         }
       }
-      final oldStem = path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
-      final newStem = newPath
-          .split('/')
-          .last
-          .replaceFirst(RegExp(r'\.typ$'), '');
+      final oldStem = pageStem(path);
+      final newStem = pageStem(newPath);
       final rows = <Decision>[];
       final now = DateTime.now().toIso8601String();
       for (final (oldTarget, newTarget) in {
@@ -182,7 +185,7 @@ extension _NoteRename on WorkspaceController {
     } catch (error) {
       return RenameNoteResult.failure(
         RenameNoteFailure.writeFailed,
-        'Rename could not finish: $error',
+        failedLine('Rename could not finish', error),
       );
     } finally {
       if (_owns(opened, generation) && result.succeeded) {

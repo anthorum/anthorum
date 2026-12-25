@@ -51,7 +51,10 @@ extension _SettingsFlow on _HomeScreenState {
                         score: ids.length - i,
                       ),
               ],
-              await workerResults,
+              // A worker that failed costs its half, not what SQLite found.
+              ids.isEmpty
+                  ? await workerResults
+                  : await workerResults.onError((_, _) => const []),
               recent: recent,
               query: query,
             ),

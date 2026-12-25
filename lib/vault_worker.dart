@@ -4,11 +4,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:anthorum_core/anthorum_core.dart' show leftoverProblems;
 import 'package:anthorum_core/graph.dart';
 import 'package:anthorum_core/index_donor.dart';
 import 'package:anthorum_core/maintenance.dart';
 import 'package:anthorum_core/storage.dart';
 
+import 'error_text.dart';
 import 'models.dart';
 import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
@@ -194,12 +196,6 @@ class IndexBuiltEvent extends VaultWorkerEvent {
   final String? donorPublishError;
 }
 
-class CommunitiesBuiltEvent extends VaultWorkerEvent {
-  const CommunitiesBuiltEvent(this.communities);
-
-  final CommunityMap communities;
-}
-
 /// Validation results only. The search index deliberately stays in the worker and
 /// is queried with [SearchCommand]: shipping it cost ~71 ms of root-isolate time
 /// per rebuild on a P30 — ~40 ms to deserialize 1806 documents and ~1M term
@@ -224,7 +220,10 @@ class WorkDoneEvent extends VaultWorkerEvent {
 }
 
 class WorkFailedEvent extends VaultWorkerEvent {
-  const WorkFailedEvent(this.message, {this.cancelled = false});
+  const WorkFailedEvent(this.message, {this.cancelled = false, this.line});
+
+  /// The same for the person ([failedLine]); null when there is no more to say.
+  final String? line;
 
   final String message;
   final bool cancelled;
@@ -361,6 +360,25 @@ class _VaultWorker {
 
   VaultIndex? _searchIndexSource;
 
+  List<PkmsProblem> _lastLeftovers = const [];
+  Stopwatch? _leftoversAge;
+
+  /// What still uses a deleted page. It reads the decision logs, and after a
+  /// deletion more, so a scan within ten minutes repeats the answer.
+  Future<List<PkmsProblem>> _leftovers({required bool force}) async {
+    final age = _leftoversAge;
+    if (!force && age != null && age.elapsed < const Duration(minutes: 10)) {
+      return _lastLeftovers;
+    }
+    try {
+      _lastLeftovers = await leftoverProblems(_vault.storage);
+      _leftoversAge = Stopwatch()..start();
+    } on Exception {
+      // Asked again after the next scan.
+    }
+    return _lastLeftovers;
+  }
+
   Future<void> _rebuild(RebuildIndexCommand command) async {
     _busy = true;
     _cancelled = false;
@@ -436,6 +454,7 @@ class _VaultWorker {
             _indexGeneration++;
             _searchIndexSource = index;
           case MaintenanceValidated(:final report):
+            report.problems.addAll(await _leftovers(force: command.force));
             _send(PkmsBuiltEvent(report));
           case MaintenanceSearchBuilt():
           case MaintenanceSwept():
@@ -447,7 +466,10 @@ class _VaultWorker {
     } on IndexBuildCancelled {
       terminal = const WorkFailedEvent('cancelled', cancelled: true);
     } catch (error) {
-      terminal = WorkFailedEvent('$error');
+      terminal = WorkFailedEvent(
+        '$error',
+        line: failedLine('Index refresh failed', error),
+      );
     } finally {
       final timer = Stopwatch()..start();
       while (_flushReplies.isNotEmpty) {
@@ -481,8 +503,8 @@ class _VaultWorker {
         ),
       );
       _restartSearchIdleTimer();
-    } catch (_) {
-      command.replyTo.send(const <PkmsSearchResult>[]);
+    } catch (error) {
+      command.replyTo.send('$error');
     }
   }
 
@@ -627,8 +649,20 @@ class _VaultWorker {
 
 // ── UI-side handle ───────────────────────────────────────────────────────────
 
+/// The worker died before it answered.
+class VaultWorkerStopped implements Exception {
+  const VaultWorkerStopped();
+  @override
+  String toString() => 'The vault worker stopped';
+}
+
 class VaultWorkerClient {
-  VaultWorkerClient._(this._commands, this._events, this._errors);
+  VaultWorkerClient._(
+    this._isolate,
+    this._commands,
+    this._events,
+    this._errors,
+  );
 
   /// How long the worker keeps the search index in memory after the last
   /// query. Reloading it took about 2 s on a 14,000-note vault, so desktops,
@@ -637,6 +671,17 @@ class VaultWorkerClient {
       Platform.isMacOS || Platform.isWindows || Platform.isLinux
       ? const Duration(minutes: 10)
       : const Duration(seconds: 60);
+
+  final Isolate _isolate;
+
+  /// The isolate ended or [dispose] was called: [run] can't be used again.
+  bool get stopped => _disposed || _exited.isCompleted;
+
+  @visibleForTesting
+  Future<void> kill() {
+    _isolate.kill(priority: Isolate.immediate);
+    return _exited.future;
+  }
 
   final SendPort _commands;
   final ReceivePort _events;
@@ -679,7 +724,7 @@ class VaultWorkerClient {
     final events = ReceivePort('anthorum-vault-worker-events');
     final errors = ReceivePort('anthorum-vault-worker-errors');
     final handshake = ReceivePort('anthorum-vault-worker-handshake');
-    await Isolate.spawn(
+    final isolate = await Isolate.spawn(
       vaultWorkerMain,
       VaultWorkerBoot(
         entry: entry,
@@ -696,7 +741,8 @@ class VaultWorkerClient {
     );
     final commands = await handshake.first as SendPort;
     handshake.close();
-    return VaultWorkerClient._(commands, events, errors).._startRelay();
+    return VaultWorkerClient._(isolate, commands, events, errors)
+      .._startRelay();
   }
 
   @visibleForTesting
@@ -713,15 +759,27 @@ class VaultWorkerClient {
   /// Derives communities beside the worker-owned index without copying that
   /// index through the root isolate.
   Future<CommunityMap?> communities() async {
-    if (_disposed || _relay.isClosed) return null;
-    final reply = ReceivePort('anthorum-vault-worker-communities');
+    if (stopped) return null;
     try {
-      _commands.send(CommunitiesCommand(reply.sendPort));
-      return await reply.first.timeout(
-            const Duration(seconds: 60),
-            onTimeout: () => null,
-          )
-          as CommunityMap?;
+      return await _ask(CommunitiesCommand.new) as CommunityMap?;
+    } on Exception {
+      return null; // the caller works them out itself
+    }
+  }
+
+  /// Sends a command and waits for its answer, but not for ever: a worker can
+  /// die with the question.
+  Future<Object?> _ask(
+    VaultWorkerCommand Function(SendPort replyTo) command, {
+    Duration limit = const Duration(seconds: 60),
+  }) async {
+    final reply = ReceivePort('anthorum-vault-worker-reply');
+    try {
+      _commands.send(command(reply.sendPort));
+      return await Future.any<Object?>([
+        reply.first,
+        _exited.future.then((_) => throw const VaultWorkerStopped()),
+      ]).timeout(limit);
     } finally {
       reply.close();
     }
@@ -734,7 +792,7 @@ class VaultWorkerClient {
   /// events and both mis-report. Throwing here turns that into an obvious bug at
   /// the call site instead of silent cross-talk.
   Stream<VaultWorkerEvent> run(VaultWorkerCommand command) {
-    if (_disposed) {
+    if (stopped) {
       throw StateError('VaultWorkerClient.run called after disposal');
     }
     if (_running) {
@@ -780,22 +838,25 @@ class VaultWorkerClient {
   /// during a rebuild, and its stream carries the rebuild's events. A per-query
   /// port keeps this independent, so a search issued mid-rebuild is answered at
   /// the scanner's next yield instead of waiting minutes for the scan to end.
+  ///
+  /// Throws when it can't answer: an empty list means that nothing matches.
   Future<List<PkmsSearchResult>> search(
     String query, {
     String? tag,
     String? status,
     int limit = 50,
   }) async {
-    if (_disposed || _relay.isClosed) return const [];
-    final reply = ReceivePort('anthorum-vault-worker-search');
+    if (_disposeFuture != null) return const [];
+    if (stopped) throw const VaultWorkerStopped();
+    final Object? results;
     try {
-      _commands.send(
-        SearchCommand(
+      results = await _ask(
+        (replyTo) => SearchCommand(
           query: query,
           tag: tag,
           status: status,
           limit: limit,
-          replyTo: reply.sendPort,
+          replyTo: replyTo,
         ),
       );
       // A liveness guard, not a latency budget. The worker answers from its
@@ -806,26 +867,22 @@ class VaultWorkerClient {
       // flight cannot leave the caller hanging forever.
       // 60 s, not 5: the first query now also loads the search index, which
       // takes 7-20 s on a phone; 5 s returned an empty first result (A24).
-      final results = await reply.first.timeout(
-        const Duration(seconds: 60),
-        onTimeout: () => const <PkmsSearchResult>[],
-      );
-      return results is List<PkmsSearchResult> ? results : const [];
-    } finally {
-      reply.close();
+    } on VaultWorkerStopped {
+      if (_disposeFuture != null) return const []; // the vault closed
+      rethrow;
     }
+    if (results is List<PkmsSearchResult>) return results;
+    throw StateError('$results');
   }
 
   Future<void> flushSearch() async {
-    if (_disposed) return;
-    final reply = ReceivePort();
-    try {
-      _commands.send(FlushSearchCommand(reply.sendPort));
-      final error = await reply.first;
-      if (error != null) throw StateError('$error');
-    } finally {
-      reply.close();
-    }
+    if (stopped) return;
+    // A large vault on a slow phone writes for minutes.
+    final error = await _ask(
+      FlushSearchCommand.new,
+      limit: const Duration(minutes: 5),
+    );
+    if (error != null) throw StateError('$error');
   }
 
   Future<void> dispose() {

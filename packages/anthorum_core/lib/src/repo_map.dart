@@ -11,7 +11,14 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'call_sites.dart';
+import 'dart_members.dart';
 import 'dead_code.dart';
+import 'doc_edges.dart';
+import 'native_edges.dart';
+import 'repo_file.dart';
+import 'script_edges.dart';
+
+export 'repo_file.dart';
 
 const repoMapExtractor = 'repo-map';
 const repoMapVersion = 1;
@@ -26,7 +33,11 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
 /// 6: unused code ([RepoMap.dead]). 7: call sites in Python and Rust, and
 /// unused code with scripts nobody calls, without data tables and fixtures.
-/// 8: Dart declarations read without comments and strings.
+/// 8: members of Dart types, and uses that are not plain calls (reads).
+/// Kotlin, Java and Swift type uses, platform channel calls, [RepoFile.runs],
+/// Python modules by name and Rust paths ([RepoCall.to]); no declarations from
+/// strings, top-level getters, return types with a prefix; files that documents
+/// name, Typst imports.
 const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
@@ -128,117 +139,6 @@ String? _text(Object? value) => value is String ? value : null;
 /// Vault path of the derived map for [repo].
 String repoMapPath(GitHubRepoRef repo) =>
     '$repoMapDir/${repo.owner}__${repo.name}.json';
-
-class RepoDef {
-  const RepoDef(this.kind, this.name, this.line);
-  final String kind, name;
-  final int line;
-  List<Object> toJson() => [kind, name, line];
-  factory RepoDef.fromJson(List<dynamic> json) =>
-      RepoDef(json[0] as String, json[1] as String, json[2] as int);
-}
-
-/// A call from top-level declaration [from] to the name [name], first seen at
-/// [line]. An empty [from] is a file's top level (Python scripts).
-class RepoCall {
-  const RepoCall(this.from, this.name, this.line);
-  final String from, name;
-  final int line;
-  List<Object> toJson() => [from, name, line];
-  factory RepoCall.fromJson(List<dynamic> json) =>
-      RepoCall(json[0] as String, json[1] as String, json[2] as int);
-}
-
-class RepoFile {
-  RepoFile({
-    required this.path,
-    required this.lang,
-    required this.lines,
-    required this.area,
-    this.defs = const [],
-    this.imports = const [],
-    this.external = const [],
-    this.calls = const [],
-    this.uses = const [],
-    this.exports = const [],
-    this.parts = const [],
-    this.importedBy = 0,
-    this.sha,
-  });
-  final String path, lang, area;
-  final int lines;
-
-  /// First 16 hex digits of the sha1 of the file's bytes; null in maps built
-  /// before rules 3.
-  final String? sha;
-  final List<RepoDef> defs;
-
-  /// Repository paths this file imports; a path ending in `/` is a folder
-  /// (a Go package).
-  final List<String> imports;
-
-  /// Packages from outside the repository.
-  final List<String> external;
-  List<RepoCall> calls;
-
-  /// Types of this repository each top-level declaration names outside a
-  /// call (parameter, field, return, generic, `extends`/`implements`/`with`,
-  /// `is`/`as`), one per (declaration, type) at its first line (rules 5).
-  List<RepoCall> uses;
-  final List<String> exports, parts;
-  int importedBy;
-
-  /// Declarations worth naming first: public names (no leading `_`) before
-  /// private ones, headings left out, each group in line order.
-  List<RepoDef> get mainDefs {
-    final named = defs.where((d) => d.kind != 'heading');
-    return [
-      ...named.where((d) => !d.name.startsWith('_')),
-      ...named.where((d) => d.name.startsWith('_')),
-    ];
-  }
-
-  Map<String, Object> toJson() => {
-    'path': path,
-    'lang': lang,
-    'lines': lines,
-    'area': area,
-    if (defs.isNotEmpty) 'defs': [for (final d in defs) d.toJson()],
-    if (imports.isNotEmpty) 'imports': imports,
-    if (external.isNotEmpty) 'external': external,
-    if (calls.isNotEmpty) 'calls': [for (final c in calls) c.toJson()],
-    if (uses.isNotEmpty) 'uses': [for (final c in uses) c.toJson()],
-    if (exports.isNotEmpty) 'exports': exports,
-    if (parts.isNotEmpty) 'parts': parts,
-    if (importedBy > 0) 'importedBy': importedBy,
-    'sha': ?sha,
-  };
-
-  factory RepoFile.fromJson(Map<String, dynamic> json) => RepoFile(
-    path: json['path'] as String,
-    lang: json['lang'] as String,
-    lines: json['lines'] as int,
-    area: json['area'] as String,
-    defs: [
-      for (final d in (json['defs'] as List? ?? const []))
-        RepoDef.fromJson(d as List),
-    ],
-    imports: [...(json['imports'] as List? ?? const []).cast<String>()],
-    external: [...(json['external'] as List? ?? const []).cast<String>()],
-    calls: [
-      for (final c in (json['calls'] as List? ?? const []))
-        RepoCall.fromJson(c as List),
-    ],
-    uses: [
-      for (final c in (json['uses'] as List? ?? const []))
-        RepoCall.fromJson(c as List),
-    ],
-    exports: [...(json['exports'] as List? ?? const []).cast<String>()],
-    parts: [...(json['parts'] as List? ?? const []).cast<String>()],
-    importedBy: json['importedBy'] as int? ?? 0,
-    sha: json['sha'] as String?,
-  );
-}
 
 class RepoArea {
   RepoArea({
@@ -794,6 +694,30 @@ Future<(Map<String, List<int>>, int)> readRepoDirectory(Directory root) async {
 const _maxParseBytes = 512 * 1024;
 const _maxDefsPerFile = 200;
 
+/// Fills in what [nativeTypeUses] and [channelEdges] find.
+void _nativeLinks(Map<String, RepoFile> files, Map<String, String?> texts) {
+  final parsed = {
+    for (final path in files.keys)
+      if (texts[path] case final text? when text.length <= _maxParseBytes)
+        path: text,
+  };
+  List<RepoCall> stored(List<CallSite> calls) => [
+    for (final c in calls) RepoCall(c.from, c.name, c.line),
+  ];
+  final starts = {
+    for (final path in parsed.keys)
+      path: {for (final d in files[path]!.defs) d.line: d.name},
+  };
+  for (final e in nativeTypeUses(parsed, starts).entries) {
+    files[e.key]!
+      ..calls = stored(e.value.calls)
+      ..uses = stored(e.value.uses);
+  }
+  for (final e in channelLinks(channelEdges(parsed)).entries) {
+    files[e.key]!.channels = stored(e.value);
+  }
+}
+
 /// Builds the map from `path → bytes` of one repository snapshot. Pure and
 /// deterministic: the same files give a byte-identical [RepoMap.encode].
 RepoMap buildRepoMap(
@@ -835,6 +759,9 @@ RepoMap buildRepoMap(
   final areaOf = _areas(paths, langOf);
   final files = <RepoFile>[];
   final externalFiles = <String, int>{};
+  // Dart and Python without comments and strings: what stands in a string is no
+  // declaration, no call and no use.
+  final masked = <String, String>{};
   for (final path in paths) {
     final text = texts[path];
     final lang = langOf[path]!;
@@ -846,10 +773,14 @@ RepoMap buildRepoMap(
     var external = const <String>[];
     var exports = const <String>[], parts = const <String>[];
     if (text != null && text.length <= _maxParseBytes) {
+      if (lang == 'dart') {
+        masked[path] = dartCodeAndStrings(text, StringBuffer());
+      } else if (lang == 'python') {
+        masked[path] = maskCode(lang, text, StringBuffer());
+      }
       defs = _defs(
         lang,
-        // Code only: a script kept in a string is not a declaration.
-        lang == 'dart' ? _dartCode(text) : text,
+        masked[path] ?? text,
         header: RegExp(r'\.(h|hh|hpp|hxx)$').hasMatch(path),
       );
       final found = _imports(lang, path, text, ctx);
@@ -892,12 +823,101 @@ RepoMap buildRepoMap(
         if ({'class', 'enum', 'extension', 'type'}.contains(d.kind)) d.name,
   };
   for (final f in dartFiles) {
-    final text = texts[f.path];
-    if (text != null && text.length <= _maxParseBytes) {
-      f.calls = dartCallSites(text, f.defs, names: names, types: types);
-      f.uses = dartTypeUses(text, f.defs, types: types);
+    if (masked[f.path] case final code?) {
+      f.calls = dartCallSites(
+        code,
+        f.defs,
+        names: names,
+        types: types,
+        code: code,
+      );
+      f.uses = dartTypeUses(code, f.defs, types: types, code: code);
+      f.members = [for (final m in dartMembers(code, f.defs)) m.def];
     }
   }
+  final members = {
+    for (final f in dartFiles)
+      for (final m in f.members) m.name.split('.').last,
+  };
+  final values = {
+    for (final f in dartFiles)
+      for (final d in f.defs)
+        if (const {
+          'function',
+          'constant',
+          'variable',
+          'getter',
+        }.contains(d.kind))
+          d.name,
+  };
+  // A part file has the imports of its library.
+  final libraryOf = {
+    for (final f in dartFiles)
+      for (final part in f.parts) part: f.path,
+  };
+  final prefixes = <String, Set<String>>{};
+  final bare = <String, Set<String>>{};
+  for (final f in dartFiles) {
+    (bare[libraryOf[f.path] ?? f.path] ??= {}).addAll(extensionMembers(f));
+  }
+  for (final f in dartFiles) {
+    final code = masked[f.path];
+    if (code == null) continue;
+    final library = libraryOf[f.path] ?? f.path;
+    final calls = <RepoCall>[];
+    f.reads = dartReads(
+      code,
+      f.defs,
+      f.members,
+      values: values,
+      types: types,
+      members: members,
+      prefixes: prefixes[library] ??= dartPrefixes(texts[library] ?? ''),
+      bare: bare[library]!,
+      calls: calls,
+    );
+    final known = {for (final c in f.calls) (c.from, c.name)};
+    f.calls = [
+      ...f.calls,
+      for (final c in calls)
+        if (known.add((c.from, c.name))) c,
+    ];
+  }
+  final scripts = ScriptPaths([
+    for (final f in files)
+      if (isCodeLang(f.lang) || f.lang == 'generated') f.path,
+  ]);
+  for (final f in files) {
+    final text = texts[f.path];
+    if (text == null || text.length > _maxParseBytes) continue;
+    f.runs = scriptRuns(
+      scripts,
+      f.path,
+      f.lang,
+      text,
+      dartCode: dartCodeAndStrings,
+    );
+  }
+  final docs = DocPaths(paths);
+  for (final f in files.where((f) => docLangs.contains(f.lang))) {
+    final text = texts[f.path];
+    if (text == null || text.length > _maxParseBytes) continue;
+    final seen = <String>{};
+    f.names = [
+      for (final p in docs.of(f.path, text))
+        for (final target in p.files)
+          if (seen.add(target)) RepoCall('', target, p.line),
+    ];
+  }
+  final rust = RustPaths(
+    files: pathSet,
+    crates: ctx.rustCrates,
+    crateNames: ctx.rustCrateNames,
+    texts: texts,
+    declares: (path, name) =>
+        files.any((f) => f.path == path && f.defs.any((d) => d.name == name)),
+    usePaths: _rustUsePaths,
+  );
   for (final lang in const ['python', 'rust']) {
     final own = files.where((f) => f.lang == lang).toList();
     final names = {
@@ -910,11 +930,17 @@ RepoMap buildRepoMap(
       final starts = {for (final d in f.defs) d.line: d.name};
       f.calls = [
         for (final c in codeCallSites(lang, text, starts, names: names))
-          RepoCall(c.from, c.name, c.line),
+          RepoCall(
+            c.from,
+            c.name,
+            c.line,
+            rust.target(f.path, c.line, c.path, c.name),
+          ),
       ];
     }
   }
   final byPath = {for (final f in files) f.path: f};
+  _nativeLinks(byPath, texts);
   final edgeCounts = <String, int>{};
   for (final file in files) {
     final targets = <String>{};
@@ -1086,7 +1112,7 @@ final _defRules = <String, List<(RegExp, String)>>{
     ),
     (
       RegExp(
-        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
+        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,.\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
       ),
       'function',
     ),
@@ -1116,10 +1142,17 @@ final _defRules = <String, List<(RegExp, String)>>{
       ),
       'variable',
     ),
+    // `bool get isWide => ...`; a setter goes with its getter.
+    (
+      RegExp(
+        r'^(?:[A-Za-z_(][^=;]*?\s+)?get\s+([a-zA-Z_$][\w$]*)\s*(?:=>|\{|$)',
+      ),
+      'getter',
+    ),
     // One-line arrow functions: `int f(int x) => x;`.
     (
       RegExp(
-        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?:async\s*)?=>',
+        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,.\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\((?:[^()]|\([^()]*\))*\)\s*(?:async\s*)?=>',
       ),
       'function',
     ),
@@ -1683,6 +1716,12 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
   }
 
   switch (lang) {
+    case 'typst':
+      final (:files, :packages) = typstImports(path, text);
+      for (final target in files) {
+        internal(r.paths.contains(target) ? target : null);
+      }
+      found.external.addAll(packages);
     case 'dart':
       for (final m in _dartImport.allMatches(text)) {
         final uri = m.group(2)!;
@@ -1727,7 +1766,9 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
           final hit = r.firstExisting(moduleFiles(root, dotted));
           if (hit != null) return hit;
         }
-        return null;
+        return _pythonStdlib.contains(dotted.split('.').first)
+            ? null
+            : pythonModuleByName(r.byName, path, text, dotted);
       }
       for (final m in _pyImport.allMatches(text)) {
         for (final name in m.group(1)!.split(',')) {
@@ -1853,8 +1894,14 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
       final modDir = {'mod', 'lib', 'main'}.contains(stem)
           ? dir
           : _join(dir, stem);
+      final elsewhere = rustPathModules(text);
+      for (final rel in elsewhere.values) {
+        final target = _normalize(_join(dir, rel));
+        if (target != null) internal(r.firstExisting([target]));
+      }
       for (final m in _rustMod.allMatches(text)) {
         final name = m.group(1)!;
+        if (elsewhere.containsKey(name)) continue;
         internal(
           r.firstExisting([
             _join(modDir, '$name.rs'),
@@ -2246,13 +2293,15 @@ class RepoPathIndex {
 /// Calls from each top-level declaration of the Dart source [text] to names
 /// in [names], one per (from, name) at its first line. `X.y(` counts as a
 /// call to X only when X is in [types] (a constructor or static member).
+/// [code] is the text without comments and strings, when it is at hand.
 List<RepoCall> dartCallSites(
   String text,
   List<RepoDef> defs, {
   required Set<String> names,
   required Set<String> types,
+  String? code,
 }) {
-  final lines = _dartCode(text).split('\n');
+  final lines = (code ?? _dartCode(text)).split('\n');
   final starts = {
     for (final d in defs.reversed)
       if (d.kind != 'heading') d.line: d,
@@ -2362,8 +2411,9 @@ List<RepoCall> dartTypeUses(
   String text,
   List<RepoDef> defs, {
   required Set<String> types,
+  String? code,
 }) {
-  final lines = _dartCode(text).split('\n');
+  final lines = (code ?? _dartCode(text)).split('\n');
   final starts = {
     for (final d in defs.reversed)
       if (d.kind != 'heading') d.line: d,

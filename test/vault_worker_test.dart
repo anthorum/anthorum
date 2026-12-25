@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum_core/anthorum_core.dart' show recordDeletion;
 import 'package:anthorum_core/graph.dart';
 import 'package:anthorum_core/search_index.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/vault_worker.dart';
 import 'support/temp_dir.dart';
 
@@ -52,6 +54,59 @@ void main() {
       entry: VaultEntry(id: 'unit', name: 'Unit', path: root.path),
     );
   }
+
+  test('a search the worker can not answer fails, it is not empty', () async {
+    final seeded = await seed(1);
+    final worker = await VaultWorkerClient.spawn(entry: seeded.entry);
+    await worker.run(const RebuildIndexCommand(stale: {})).drain<void>();
+    expect(await worker.search('unit'), isNotEmpty);
+    // It dies with the question on its way.
+    final waiting = worker.search('unit');
+    final failed = expectLater(
+      waiting.then((found) => found.isEmpty ? throw 'empty' : found),
+      anyOf(completes, throwsA(isA<VaultWorkerStopped>())),
+    );
+    await worker.kill();
+    await failed;
+    await expectLater(
+      worker.search('unit'),
+      throwsA(isA<VaultWorkerStopped>()),
+    );
+    expect(await worker.communities(), isNull);
+    await worker.flushSearch();
+    await worker.dispose();
+    expect(await worker.search('unit'), isEmpty);
+  });
+
+  test('worker reports what still uses a deleted page', () async {
+    final seeded = await seed(1);
+    final storage = LocalVaultStorage(seeded.root);
+    await recordDeletion(
+      storage,
+      path: 'notes/Gone.typ',
+      source:
+          '#import "/_system/tylog.typ" as tylog\n'
+          '#show: tylog.note.with(id: "gone-1", title: "Gone")\n\n'
+          'A sentence long enough to be found again in another file.\n',
+      device: 'other',
+    );
+    await storage.createDirectory('_system/agent-memory');
+    await storage.writeText(
+      '_system/agent-memory/left.json',
+      '{"note": "gone-1"}\n',
+    );
+    final worker = await VaultWorkerClient.spawn(entry: seeded.entry);
+    addTearDown(worker.dispose);
+    final events = await worker
+        .run(const RebuildIndexCommand(stale: {}))
+        .toList();
+    expect(
+      events.whereType<PkmsBuiltEvent>().single.report.problems.map(
+        (problem) => problem.code,
+      ),
+      contains('deleted-note-leftover'),
+    );
+  });
 
   test('worker indexes and removes mounted notes', () async {
     final seeded = await seed(0);
@@ -170,12 +225,6 @@ void main() {
     // what ran — and the worker must now say so rather than degrade in silence.
     expect(built.notesByPath['notes/Note0.typ']?.metadataSource, 'fallback');
 
-    expect(
-      events.whereType<CommunitiesBuiltEvent>(),
-      isEmpty,
-      reason:
-          'startup scans should not compute communities before they are requested',
-    );
     expect(events.whereType<SearchReadyEvent>(), isEmpty);
     expect(await worker.search('unit'), isNotEmpty);
     final report = events.whereType<PkmsBuiltEvent>().single.report;
