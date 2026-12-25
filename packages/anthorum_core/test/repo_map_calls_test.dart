@@ -27,6 +27,81 @@ List<String> _calls(
 }
 
 void main() {
+  List<String> links(Map<String, String> sources) => [
+    for (final c in repoMapClaims(
+      buildRepoMap(_files(sources), repo: 'me/x'),
+      at: '2026-01-01',
+    ))
+      if (c.r == 'calls')
+        '${c.s} > ${c.o}:${c.src.line}'.replaceAll('me/x:', ''),
+  ];
+
+  test('Python calls: through imports, on self, from the top level', () {
+    expect(
+      links({
+        'a.py': '''
+import util
+from util import help as h
+
+class Job(Base):
+    def run(self):
+        self.step()
+        other.help()
+
+    def step(self):
+        return h(util.trim(f"{size()}"))  # gone()
+
+def size():
+    "gone()"
+
+Job().run()
+''',
+        'util.py': 'def help():\n    pass\n\ndef trim():\n    pass\n',
+        'far.py': 'def gone():\n    pass\n\ndef size():\n    pass\n',
+        'lib/x.dart': 'void size() {}\nvoid trim() {}\n',
+      }),
+      unorderedEquals([
+        'a.py#Job.run > a.py#Job.step:6',
+        'a.py#Job.step > util.py#help:10',
+        'a.py#Job.step > util.py#trim:10',
+        'a.py#Job.step > a.py#size:10',
+        'a.py > a.py#Job:15',
+      ]),
+    );
+  });
+
+  test('Rust calls: paths, constructors, macros, turbofish', () {
+    expect(
+      links({
+        'Cargo.toml': '[package]\nname = "x"\n',
+        'src/main.rs': '''
+mod shapes;
+macro_rules! say { () => {} }
+fn main() {
+    let s = shapes::Shape::new(shapes::area::<u8>(1));
+    s.draw();
+    say!();
+    // helper()
+}
+fn helper<'a>(x: &'a str) {}
+''',
+        'src/shapes.rs': '''
+pub struct Shape;
+impl Shape { pub fn new() -> Self { super::helper("draw()") } }
+pub fn area<T>() {}
+pub fn draw() { area::<Vec<u8>>() }
+''',
+      }),
+      unorderedEquals([
+        'src/main.rs#main > src/shapes.rs#Shape:4',
+        'src/main.rs#main > src/shapes.rs#area:4',
+        'src/main.rs#main > src/main.rs#say!:6',
+        'src/shapes.rs > src/main.rs#helper:2',
+        'src/shapes.rs#draw > src/shapes.rs#area:4',
+      ]),
+    );
+  });
+
   group('dartCallSites', () {
     test('one call per declaration and name, at its first line', () {
       expect(

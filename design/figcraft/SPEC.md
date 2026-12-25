@@ -25,6 +25,19 @@ uv run --no-project python design/figcraft/build.py screen design/figcraft/specs
 uv run --no-project python design/figcraft/build.py all [--save]
 ```
 
+## Another repository's screens
+
+`FIGCRAFT_PROJECT=<folder> python design/figcraft/build.py check|dryrun|all|audit` works on that folder instead of this
+one: its `specs/`, its `../tokens/tokens.json`, its saved file and queue. The folder holds a `project.json`:
+
+```json
+{"name": "OpenLabTwin", "file": "openlabtwin-screens.figcraft", "pages": ["Main pages", "Components", "Foundations"],
+ "nav": [["Bookings", "calendar_today"], ["More", "more_horiz"]], "ownColours": "LabColors.of(context)."}
+```
+
+`nav` is what `bottomnav` draws. Colours made from a seed in the tokens file (`seeds`) are the project's own;
+`ownColours` is how its code reaches them. OpenLabTwin (berlogabob/openlabtwin) uses this from its `design/figcraft/`.
+
 ## The one FigCraft file
 
 `design/figcraft/tylog-screens.figcraft` on main is the only FigCraft file of the app's screens. The specs are the
@@ -100,7 +113,7 @@ Common container keys: `gap`, `pad` (n, [v,h] or [t,r,b,l]), `bg`, `border`, `bo
 | `button` | `v`, `kind` (filled/primary, tonal, outlined/secondary, text, danger), `icon`, `w`, `state` | FilledButton, FilledButton.tonal, OutlinedButton, TextButton |
 | `fab` | `icon`, `v` | FloatingActionButton (56) or extended with `v` |
 | `chip` | `v`, `count`, `sel`, `icon` | LibraryFilterChip |
-| `pill` | `v`, `tone` (secondary, tertiary, primary, error, neutral), `icon` | select or relation value: small rounded tonal label (radius small) |
+| `pill` | `v`, `tone` (secondary, tertiary, primary, error, neutral) or `bg` and `color`, `icon` | select or relation value: small rounded tonal label (radius small) |
 | `badge` | `v`, `bg`, `color` | count badge |
 | `input` | `label` (above), `hint`, `v`, `icon`, `trail`, `state` | outlined text field, radius medium; `trail: arrow_drop_down` makes a dropdown |
 | `tile` | `lead`, `title`, `sub`, `trail` (icon, text, node or list), `selected`, `enabled`, `bg` | AppTile / ListTile |

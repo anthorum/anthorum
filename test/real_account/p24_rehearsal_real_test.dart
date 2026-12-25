@@ -7,8 +7,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/note_persistence.dart';
-import 'package:anthorum/database/portable_import.dart';
-import 'package:anthorum/database/portable_snapshot.dart';
 import 'package:anthorum/database/revision_publisher.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/nextcloud_sync.dart';
@@ -28,7 +26,8 @@ void main() {
   test(
     'P24 real-vault migration, interrupted sync, restore and restart',
     () async {
-      final folder = 'AnthorumP24Scratch-${DateTime.now().millisecondsSinceEpoch}';
+      final folder =
+          'AnthorumP24Scratch-${DateTime.now().millisecondsSinceEpoch}';
       final config = NextcloudConfig(
         serverUrl: _env['NC_URL']!,
         username: _env['NC_USER']!,
@@ -244,41 +243,6 @@ void main() {
       expect(await _manifest(a), stableA);
       expect(await _manifest(b), stableB);
 
-      final bytes = await exportPortableSnapshot(
-        database: dbB,
-        storage: b.storage,
-      );
-      final cDir = await Directory('${root.path}/roundtrip').create();
-      final c = Vault(cDir);
-      final dbC = await openDatabaseWithFile(File('${root.path}/c.sqlite'));
-      addTearDown(dbC.close);
-      final imported = await importPortableSnapshot(
-        database: dbC,
-        storage: c.storage,
-        bytes: bytes,
-      );
-      expect(imported.hasConflicts, isFalse);
-      expect(imported.insertedRows, greaterThan(0));
-      expect(await dbC.select(dbC.nodes).get(), unorderedEquals(rowsB));
-      final snapshot = parsePortableSnapshot(bytes);
-      for (final entry in snapshot.vaultFiles.entries) {
-        expect(
-          await c.storage.hash(entry.key),
-          sha256.convert(entry.value).toString(),
-        );
-      }
-      final again = await importPortableSnapshot(
-        database: dbC,
-        storage: c.storage,
-        bytes: bytes,
-      );
-      expect(again.hasConflicts, isFalse);
-      expect(again.insertedRows, 0);
-      expect(again.insertedFiles, 0);
-      expect(
-        await exportPortableSnapshot(database: dbC, storage: c.storage),
-        bytes,
-      );
       expect(await _hashPaths(source, sample), sourceBefore);
       print(
         'P24 real-account: notes=${sample.where((s) => s.endsWith('.typ')).length}, '
@@ -286,7 +250,7 @@ void main() {
         'synced=${aManifest.length}, interrupted=${relay.dropped} '
         '(after $interruptedPuts PUTs), '
         'restored=${restored.downloaded}, conflicts=${conflicts.length}, '
-        'restart=unchanged, imported=${imported.insertedRows}, repeat=0',
+        'restart=unchanged',
       );
     },
     skip: !_configured,

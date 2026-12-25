@@ -189,7 +189,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.34.4",
   text: "Code only tests use",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "14"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10"),
 )
 
 #tylog.task(
@@ -2956,21 +2956,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.41",
   text: "Dead code covers scripts",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.42",
   text: "The repo map has call edges for Python and Rust, so their dead code is sure and not guessed (audit of 25...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.43",
   text: "Dead code reports data tables and test fixtures as their own class, apart from unused code (audit of 25...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3005,7 +3005,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.2",
   text: "Delete what nothing uses",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
