@@ -1774,6 +1774,7 @@
         "tool/package_ios_legacy.py",
         "tool/play_bundle.py",
         "tool/pr_notes.py",
+        "tool/public_files.py",
         "tool/prefetch_pdfium.sh",
         "tool/quiet.sh",
         "tool/requirements-transcribe.txt",
