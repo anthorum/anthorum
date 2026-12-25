@@ -87,6 +87,7 @@ extension _VaultLifecycle on _HomeScreenState {
             message: 'Vault folder access must be granted again',
           );
         }
+        await registry.checkFolder(active);
         await Vault.withStorage(storage).ensureCreated(
           createIfMissing:
               active.storageKind != 'android-tree' &&
@@ -106,19 +107,19 @@ extension _VaultLifecycle on _HomeScreenState {
         await Vault.withStorage(
           active.storage,
         ).ensureCreated(createIfMissing: false);
-      } on StateError {
-        if (active.storageKind == 'android-tree') rethrow;
-        var path = '${active.path}-v5';
-        var suffix = 2;
-        while (await Directory(path).exists()) {
-          try {
-            await Vault(Directory(path)).ensureCreated();
-            break;
-          } on StateError {
-            path = '${active.path}-v5-${suffix++}';
-          }
+      } on StateError catch (error) {
+        if (active.storageKind == 'android-tree' || !mounted) rethrow;
+        final made = await askNewVault(
+          context,
+          registry,
+          active,
+          error.message,
+        );
+        if (made == null) {
+          _closeVault('${active.name} did not open: ${error.message}');
+          return;
         }
-        active = await registry.add(path);
+        active = made;
         await registry.select(active);
       }
       if (start?.existing case final existing?) {

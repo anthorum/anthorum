@@ -9,6 +9,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         ShortCommand,
         Mount,
         MountSource,
+        UnreadableSettings,
         RegistryEntry,
         InstalledModule,
         listInstalledModules,
@@ -18,8 +19,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         setNewsPublishMode;
 
 import '../../bot_vault/decisions.dart';
-import '../../github/github_client.dart'
-    show GitHubAuthError, GitHubHttpError;
+import '../../github/github_client.dart' show GitHubAuthError, GitHubHttpError;
 import '../../play_build.dart';
 import '../../short_command_registry.dart';
 import '../../surfaces.dart' show Surface;
@@ -52,8 +52,8 @@ String extensionErrorText(Object error) => switch (error) {
   GitHubHttpError(statusCode: 404) =>
     'GitHub did not find it. Check the name, and sign in if it is private.',
   GitHubHttpError() => 'GitHub did not accept the request. Try again later.',
-  IOException() || TimeoutException() =>
-    'Could not reach the folder or the network. Try again.',
+  IOException() ||
+  TimeoutException() => 'Could not reach the folder or the network. Try again.',
   _ => 'Try again.',
 };
 
@@ -153,10 +153,14 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       await action();
     } catch (error) {
       if (mounted) {
-        showSnack(
-          context,
-          'Could not update extensions. ${extensionErrorText(error)}',
-        );
+        if (error is UnreadableSettings) {
+          showSettingsError(context, 'Could not update extensions', error);
+        } else {
+          showSnack(
+            context,
+            'Could not update extensions. ${extensionErrorText(error)}',
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);

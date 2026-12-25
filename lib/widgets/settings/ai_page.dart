@@ -196,6 +196,8 @@ Widget screenshotsPage(SettingsSheet settings) => SettingsPage(
       folder: settings.screenshotsFolder,
       onFolderChanged: settings.onScreenshotsFolderChanged,
       readWanted: settings.readScreenshotsWanted,
+      sendOwn: settings.sendScreenshots,
+      onSendOwnChanged: settings.onSendScreenshotsChanged,
       editable: true,
     ),
   ],

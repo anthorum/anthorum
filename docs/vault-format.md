@@ -303,6 +303,11 @@ comments, and unrelated metadata on that line.
 `_system/` contains app support files, shared configuration, and derived
 sidecars. It is not a general-purpose place for producer-owned records.
 
+A settings file here that is not readable JSON, or names a newer `schema`, is
+never written over: a writer stops and says so (`readSettingsMap` in
+`packages/anthorum_core/lib/src/settings_file.dart`). Start again in the app
+moves a damaged file to `<name>.corrupt-<time>` beside it.
+
 | Path | Role / ownership |
 | --- | --- |
 | `_system/anthorum.typ` | Anthorum Typst package/helper used when compiling notes. |

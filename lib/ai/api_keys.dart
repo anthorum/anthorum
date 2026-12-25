@@ -3,7 +3,7 @@ import 'dart:io';
 
 import '../secure_storage.dart';
 
-import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
 
 const _storage = SafeSecureStorage();
 
@@ -41,7 +41,11 @@ Future<void> mirrorWorkerKey(
   try {
     final decoded = jsonDecode(await file.readAsString());
     if (decoded is Map) keys = decoded.cast<String, Object?>();
-  } catch (_) {}
+  } on PathNotFoundException {
+    // The first key.
+  } on FormatException {
+    await file.rename(corruptCopyOf(file).path);
+  }
   if (key == null || key.isEmpty) {
     if (keys.remove(connectionId) == null && !await file.exists()) return;
   } else {

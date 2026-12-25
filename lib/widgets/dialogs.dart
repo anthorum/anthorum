@@ -25,9 +25,39 @@ Future<bool> showConfirmDialog(
   Key? confirmKey,
   bool destructive = false,
   bool barrierDismissible = true,
-}) async {
+}) async =>
+    await askYesOrNo(
+      context,
+      title: title,
+      message: message,
+      contentBuilder: contentBuilder,
+      confirmChanges: confirmChanges,
+      canConfirm: canConfirm,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      confirmKey: confirmKey,
+      destructive: destructive,
+      barrierDismissible: barrierDismissible,
+    ) ??
+    false;
+
+/// [showConfirmDialog] for a question whose "no" is remembered: null when it
+/// was closed without an answer.
+Future<bool?> askYesOrNo(
+  BuildContext context, {
+  required String title,
+  String? message,
+  WidgetBuilder? contentBuilder,
+  Listenable? confirmChanges,
+  bool Function()? canConfirm,
+  String confirmLabel = 'Confirm',
+  String cancelLabel = 'Cancel',
+  Key? confirmKey,
+  bool destructive = false,
+  bool barrierDismissible = true,
+}) {
   assert(message != null || contentBuilder != null);
-  final confirmed = await showDialog<bool>(
+  return showDialog<bool>(
     context: context,
     barrierDismissible: barrierDismissible,
     builder: (context) {
@@ -69,5 +99,21 @@ Future<bool> showConfirmDialog(
             );
     },
   );
-  return confirmed ?? false;
 }
+
+/// A vault that did not open. A new one is only ever made on a yes: made
+/// silently, it looks as if every note is gone.
+Future<bool> confirmNewVault(
+  BuildContext context, {
+  required String name,
+  required String path,
+  required String reason,
+}) => showConfirmDialog(
+  context,
+  title: '$name did not open',
+  message:
+      '$reason\n\nNothing in $path was changed. '
+      'Make a new, empty vault beside it?',
+  confirmLabel: 'New vault',
+  barrierDismissible: false,
+);

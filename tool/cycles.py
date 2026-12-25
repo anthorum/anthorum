@@ -32,7 +32,7 @@ LAYERS = [
     ("base", """
         anthorum_assets.dart anthorum_home.dart battery_mode.dart diagnostics entity_kinds.dart
         flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart
-        scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
+        http_limits.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
         vault_lock.dart vault_storage.dart"""),
     ("services", """
         ai android_updater.dart article_jobs.dart audio bibliography.dart board_pdf.dart bot_vault
@@ -45,7 +45,7 @@ LAYERS = [
         processing_jobs.dart project_file_guard.dart reading_log.dart repo_map_follow.dart
         repo_map_service.dart report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart
-        screenshots_ocr.dart
+        screenshots_host.dart screenshots_ocr.dart
         screenshots_pull.dart search_match_label.dart share_spaces.dart sync_notices.dart
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
         usage_counter.dart vault.dart vault_registry.dart vault_watcher.dart web_article.dart

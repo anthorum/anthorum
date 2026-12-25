@@ -16,7 +16,9 @@ class OltToday extends ChangeNotifier {
     OltClient? client,
     Future<Directory> Function()? directory,
   }) : _client = client ?? oltClient,
-       _directory = directory ?? oltCacheDirectory;
+       _directory = directory ?? oltCacheDirectory {
+    _client.signOuts.addListener(_drop);
+  }
 
   final void Function(List<ExternalEntity>) onEntities;
   final OltClient _client;
@@ -29,6 +31,9 @@ class OltToday extends ChangeNotifier {
 
   DateTime? _lastSync;
   bool _loading = false;
+
+  /// Goes up when the rows are dropped: a [load] from before shows nothing.
+  int _loads = 0;
   bool _disposed = false;
 
   bool get _shown => !_disposed && openLabTwinOn.value;
@@ -43,16 +48,25 @@ class OltToday extends ChangeNotifier {
     final on = enabledExtensions.contains('olt');
     if (on == openLabTwinOn.value) return false;
     openLabTwinOn.value = on;
-    _lastSync = null;
-    if (!on) {
-      cache = const {};
-      decided = const {};
-      meta = const OltCacheMeta();
-      signedOut = false;
-      onEntities(const []);
+    if (on) {
+      _lastSync = null;
+      notifyListeners();
+    } else {
+      _drop();
     }
-    notifyListeners();
     return true;
+  }
+
+  /// Nothing of the lab stays in memory: switched off, or signed out.
+  void _drop() {
+    _lastSync = null;
+    _loads++;
+    cache = const {};
+    decided = const {};
+    meta = const OltCacheMeta();
+    signedOut = false;
+    onEntities(const []);
+    notifyListeners();
   }
 
   /// Shows the kept rows, then asks the server, at most every 15 minutes.
@@ -65,17 +79,18 @@ class OltToday extends ChangeNotifier {
     }
     _lastSync = DateTime.now();
     _loading = true;
+    final load = _loads;
     try {
       final dir = await _directory();
       final kept = await loadOltCache(dir);
       final keptDecided = await readDecidedOltIds(dir);
       final keptMeta = await loadOltCacheMeta(dir);
       final noSession = await _client.session == null;
-      if (!_shown) return;
+      if (!_shown || load != _loads) return;
       decided = keptDecided;
       await _show(kept, keptMeta, noSession);
       final result = await refreshOltCache(_client, dir);
-      if (!_shown) return;
+      if (!_shown || load != _loads) return;
       await _show(result.cache, result.meta, result.signedOut);
     } catch (_) {
       // The kept rows stay; the next look at today tries again.
@@ -106,6 +121,7 @@ class OltToday extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _client.signOuts.removeListener(_drop);
     openLabTwinOn.value = false;
     super.dispose();
   }

@@ -544,6 +544,7 @@ const helpers = <String, String>{
   'file_types.dart': 'names of the own file types, new and old',
   'helper_name.dart': 'the helper name in notes, new and old',
   'models.dart': 'shared data types',
+  'settings_file.dart': 'reads a settings file without losing a damaged one',
   'storage.dart': 'file access',
   'tree_layout.dart': 'shared tree layout',
   'typst_engine.dart': 'Typst compiler interface',

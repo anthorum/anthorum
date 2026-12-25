@@ -113,7 +113,7 @@ extension _GraphFlow on _HomeScreenState {
         final views = await readAtlasViews(v.storage);
         if (mounted && identical(vault, v)) _rebuild(() => _atlasViews = views);
       } catch (error) {
-        debugPrint('Could not read saved views: $error');
+        if (mounted) showSettingsError(context, 'No saved views', error);
       }
       try {
         final documents = [
@@ -153,7 +153,7 @@ extension _GraphFlow on _HomeScreenState {
         _rebuild(() => _atlasViews = next);
       }
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not save views: $error');
+      if (mounted) showSettingsError(context, 'Could not save views', error);
     }
   }
 

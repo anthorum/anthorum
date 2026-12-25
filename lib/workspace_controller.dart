@@ -1804,9 +1804,8 @@ class WorkspaceController extends ChangeNotifier {
             jsonDecode(await opened.storage.readText(file.path))
                 as Map<String, Object?>;
         for (final item in json['recent'] as List? ?? const []) {
-          final recent = RecentNote.fromJson(
-            (item as Map).cast<String, Object?>(),
-          );
+          final recent = RecentNote.tryParse(item);
+          if (recent == null) continue;
           final existing = byPath[recent.path];
           if (existing == null || recent.openedAt.isAfter(existing.openedAt)) {
             byPath[recent.path] = recent;

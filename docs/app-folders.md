@@ -41,6 +41,7 @@ What stays outside the Anthorum folder, and why:
 | Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
 | Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |
+| Damaged `vaults.json`, `keys.json` or `secrets.json` | the same folder, `<name>.corrupt-<time>` | an unreadable list is put aside under a name of its own, never written over |
 | Saved passwords the password store refuses | machine folder `secrets.json` (owner-only) | the Mac build is signed ad hoc, so the macOS keychain refuses its writes; a Linux session may have no keyring. Without this file the Nextcloud password and the peer-to-peer device key were lost at every restart |
 | CLI command name | link `~/.local/bin/anthorum` → `System/bin/anthorum` (macOS, Linux); `System\bin` on the user `Path` (Windows) | a terminal finds commands only there; the tool itself is in `System/bin` |
 
@@ -123,12 +124,14 @@ Settings › Devices and backup › Lock and backup (computers only,
    scrypt) and `passwords.age` (every saved password, locked to the folder
    key). Saved passwords still go to the computer's keychain as well; each
    change is also written to `passwords.age`, so a copy of the folder carries
-   them. The computer keeps the unlocked folder key in its keychain: the
-   password is asked once per computer (on a Mac, or a Linux computer without
-   a keyring, the keychain may refuse to keep it, and it is asked at each start) (a copied or restored folder asks at
+   them. The computer keeps the unlocked folder key in its keychain (or in
+   `secrets.json` when the keychain refuses it): the password is asked once per
+   computer (a copied or restored folder asks at
    start; Cancel skips it for that start). The peer-to-peer device key never
    travels. Forgetting the password loses only the saved passwords, never
-   notes; Remove Anthorum password keeps them in this computer's keychain.
+   notes. Remove Anthorum password first keeps every one of them on this
+   computer (its keychain, or `secrets.json`) and reads it back; when one can't
+   be kept, the lock and the folder's copy stay and the page says why.
 2. **Encrypted backup**: Make encrypted backup writes one
    `Anthorum-backup-<date>.age` file of the whole Anthorum folder (a tar
    inside age, passphrase chosen at backup time; `System/cache` left out).

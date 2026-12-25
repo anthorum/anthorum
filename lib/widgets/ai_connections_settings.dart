@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,9 +7,11 @@ import '../ai/ai_settings.dart';
 import '../ai/api_keys.dart';
 import '../ai/connection_probe.dart' as connection_probe;
 import '../ai/provider_presets.dart';
+import '../ai/server_reach.dart';
 import 'ds/app_sheet.dart';
 import 'constants.dart';
 import 'remove_asks.dart';
+import 'snack.dart';
 
 typedef ServerProbe =
     Future<connection_probe.ProbeResult> Function(
@@ -65,6 +68,16 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
     return id;
   }
 
+  /// The key goes with its server: kept, it would open the next server that
+  /// gets the same id.
+  Future<void> _forgetKey(String id) async {
+    try {
+      await writeApiKey(id, null);
+    } catch (error) {
+      if (mounted) showSnack(context, 'The saved key was not removed: $error');
+    }
+  }
+
   Future<void> _edit(AiConnection? connection, {ProviderPreset? preset}) async {
     connection_probe.ProbeResult? latest;
     String? latestUrl;
@@ -88,6 +101,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
             ? null
             : () {
                 _probes.remove(connection.id);
+                unawaited(_forgetKey(connection.id));
                 widget.onModelsChanged?.call(connection.id, const []);
                 widget.onChanged(
                   widget.settings.removeConnection(connection.id),
@@ -216,8 +230,13 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
       (_kinds.containsKey(widget.connection?.kind)
           ? widget.connection!.kind
           : 'openai-compatible');
-  late final bool _cloud =
-      widget.connection?.cloud ?? widget.preset?.cloud ?? false;
+
+  /// Marked as cloud by hand. A public address is cloud without it.
+  late bool _marked = switch (widget.connection) {
+    final c? => c.markedCloud && !isPublicServer(c.url),
+    null => false,
+  };
+  bool get _public => isPublicServer(normalizeConnectionUrl(_url.text));
   late connection_probe.ProbeResult? _result = widget.initialProbe;
   connection_probe.ModelTestResult? _test;
   String? _model;
@@ -322,6 +341,21 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                   _test = null;
                 }),
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Cloud server'),
+                subtitle: Text(
+                  _public
+                      ? 'This address is on the internet: your text leaves '
+                            'your network'
+                      : 'Turn on if this server passes your text on to the '
+                            'internet',
+                ),
+                value: _public || _marked,
+                onChanged: _busy || _public
+                    ? null
+                    : (value) => setState(() => _marked = value),
+              ),
               DropdownButtonFormField<String>(
                 initialValue: _kind,
                 decoration: const InputDecoration(labelText: 'Kind'),
@@ -410,7 +444,7 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                                   label: _name.text.trim(),
                                   url: normalizeConnectionUrl(_url.text),
                                   kind: _kind,
-                                  cloud: _cloud,
+                                  cloud: _public || _marked,
                                 ),
                                 _key.text,
                               ),

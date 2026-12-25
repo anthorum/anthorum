@@ -7,13 +7,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/dialogs.dart';
 import 'package:anthorum/widgets/remove_asks.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
 /// The asks before a removal that can't be undone (lib/widgets/remove_asks.dart)
-/// against their FigCraft frames. The device ask is checked in
+/// and before a new vault takes the place of one that did not open, against
+/// their FigCraft frames. The device ask is checked in
 /// sync_overview_frames_test.dart beside its sheet.
 void main() {
   final asks = <String, Future<bool> Function(BuildContext)>{
@@ -25,6 +27,12 @@ void main() {
     'library_delete_dialog': (c) =>
         confirmDeleteLibraryItem(c, 'Rain on the Tagus', screenshot: false),
     'vault_delete_dialog': (c) => confirmDeleteVault(c, 'Thesis'),
+    'vault_not_opened_dialog': (c) => confirmNewVault(
+      c,
+      name: 'Thesis',
+      path: '/home/ada/Thesis',
+      reason: 'This vault marker is malformed or unsupported.',
+    ),
     'share_remove_dialog': (c) =>
         confirmRemoveShare(c, 'Family tree', liveDevices: 2),
   };

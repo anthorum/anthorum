@@ -22,7 +22,7 @@ import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show AppPaths, adoptLegacyVaultState, writeSampleVault;
+    show adoptLegacyVaultState, writeSampleVault;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         appSatisfies,
@@ -166,7 +166,8 @@ import 'saved_searches.dart';
 import 'favorites.dart';
 import 'markdown_article_import.dart';
 import 'screenshots_ocr.dart';
-import 'screenshots_pull.dart';
+import 'screenshots_host.dart';
+import 'widgets/screenshot_asks.dart';
 import 'widgets/screenshot_strip.dart';
 import 'lab_results.dart';
 import 'bot_vault/decisions.dart';
@@ -1058,8 +1059,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _screenshotsApplyTimer;
   Timer? _screenshotsPullTimer;
   Timer? _enrichBundleTimer;
-  bool _screenshotsPulling = false;
-  bool _screenshotsPulledOnce = false;
+  final _screenshotsHost = ScreenshotsHost();
   SemanticSearchController? _semantic;
   String? _debouncedPreviewSource;
   String? _pendingPreviewSource;
@@ -1494,8 +1494,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if ((Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
-      // Every desktop sends its own new screenshots to the one inbox
-      // (InstantUpload/Screenshots, where the phone uploads too). A PC named
+      // A desktop whose owner said yes sends its own new screenshots to the
+      // one inbox (InstantUpload/Screenshots, as the phone does). A PC named
       // as the screenshots host (ai.json) also pulls the inbox over the
       // vault's Nextcloud login and processes it, so the job no longer needs
       // the Mac awake.
@@ -3054,130 +3054,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _pullScreenshotsHere() async {
+    final registry = vaultRegistry;
     // Nothing goes into the Anthorum folder before it is chosen.
-    if (AnthorumHome.homeChoicePending) return;
-    _logScreenshotsPull('pass');
-    final opened = vault;
-    final path = _localVaultDirectory?.path;
-    if (opened == null || path == null) {
-      _logScreenshotsPull('no local vault open');
-      return;
-    }
-    if (_screenshotsPulling) return;
-    _screenshotsPulling = true;
-    try {
-      Map<String, Object?>? status;
-      try {
-        final text = await opened.storage.readText(
-          '_system/screenshots/status.json',
-        );
-        status = (jsonDecode(text) as Map).cast<String, Object?>();
-      } catch (_) {}
-      final since = screenshotsPullSince(status);
-      final cloud = workspace.cloud;
-      final login = cloud != null && cloud.isReady && !cloud.isWebDav
-          ? cloud
-          : null;
-      final home = userHome()!;
-      final inbox =
-          vaultRegistry?.screenshotsFolder ?? defaultScreenshotsFolder(home);
-      // This device's own screenshots go to the inbox first, so the host's
-      // pull (here or on another PC) processes them with the phone's. No
-      // processing run recorded yet: nothing is sent, so old shots stay put.
-      if (since != null) {
-        String? macLocation;
-        if (Platform.isMacOS) {
-          try {
-            final read = await Process.run('defaults', [
-              'read',
-              'com.apple.screencapture',
-              'location',
-            ]);
-            if (read.exitCode == 0) macLocation = '${read.stdout}'.trim();
-          } catch (_) {}
-        }
-        String? xdgPictures;
-        String? xfceDir;
-        if (Platform.isLinux) {
-          try {
-            xdgPictures = xdgPicturesDir(
-              await File('$home/.config/user-dirs.dirs').readAsString(),
-            );
-          } catch (_) {}
-          try {
-            xfceDir = xfceScreenshotDir(
-              await File(
-                '$home/.config/xfce4/xfce4-screenshooter',
-              ).readAsString(),
-            );
-          } catch (_) {}
-        }
-        final sources = nativeScreenshotSources(
-          home,
-          os: Platform.operatingSystem,
-          macLocation: macLocation,
-          xdgPictures: xdgPictures,
-          xfceDir: xfceDir,
-        ).where((s) => !s.dir.absolute.path.startsWith(inbox)).toList();
-        final sent = await sendOwnScreenshots(
-          config: login,
-          // The Mac's Nextcloud client uploads its local copy of the inbox.
-          clientFolder: Platform.isMacOS ? Directory(inbox) : null,
-          sources: sources,
-          since: since,
-        );
-        if (sent.isNotEmpty) _logScreenshotsPull('sent ${sent.length} own');
-      }
-      if (Platform.isMacOS) return;
-      final task = (await readAiSettings(opened.storage)).screenshots;
-      if (!screenshotsHostIsHere(task.host, task.mode, aiDeviceName())) {
-        _logScreenshotsPull(
-          'not the screenshots host (${task.host} vs ${aiDeviceName()})',
-        );
-        return;
-      }
-      // The open vault's own login (the registry entry the sync uses).
-      if (login == null) {
-        _logScreenshotsPull('no Nextcloud login for this vault');
-        return;
-      }
-      final result = await pullAndProcessScreenshots(
-        config: login,
-        vault: path,
-        folder:
-            vaultRegistry?.screenshotsFolder ??
-            defaultScreenshotsFolder(userHome()!),
-        imagesSince: since,
-        runAnyway: !_screenshotsPulledOnce,
-      );
-      _screenshotsPulledOnce = true;
-      _logScreenshotsPull(
-        result == null
-            ? 'pulled; scripts missing, nothing run'
-            : 'listed ${result.listed}, downloaded ${result.downloaded.length}',
-      );
-    } catch (error) {
-      // Retried at the next pass.
-      _logScreenshotsPull('failed: $error');
-    } finally {
-      _screenshotsPulling = false;
-    }
-  }
-
-  void _logScreenshotsPull(String line) {
-    // Per machine, in the OS log folder, not in the synced vault.
-    if (AnthorumHome.homeChoicePending) return;
-    final logs = AppPaths.resolve()?.logs;
-    if (logs == null) return;
-    try {
-      final log = File('$logs/screenshots-pull.log');
-      log.parent.createSync(recursive: true);
-      if (log.existsSync() && log.lengthSync() > 1 << 20) log.deleteSync();
-      log.writeAsStringSync(
-        '${DateTime.now().toUtc().toIso8601String()} $line\n',
-        mode: FileMode.append,
-      );
-    } catch (_) {}
+    if (AnthorumHome.homeChoicePending || registry == null) return;
+    await _screenshotsHost.pass(
+      storage: vault?.storage,
+      vaultPath: _localVaultDirectory?.path,
+      cloud: workspace.cloud,
+      registry: registry,
+      askSend: (sentBefore) async =>
+          mounted ? askSendScreenshots(context, sentBefore: sentBefore) : null,
+      askScripts: (folder) async =>
+          mounted ? askRunScreenshotScripts(context, folder) : null,
+    );
   }
 
   void _insertTypstSnippet(String snippet) {

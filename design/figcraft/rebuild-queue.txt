@@ -26,6 +26,10 @@ recording_discard_dialog_dark.json	missing
 recording_discard_dialog_light.json	missing
 row_edits_discard_dialog_dark.json	missing
 row_edits_discard_dialog_light.json	missing
+screenshots_scripts_dialog_dark.json	missing
+screenshots_scripts_dialog_light.json	missing
+screenshots_send_dialog_dark.json	missing
+screenshots_send_dialog_light.json	missing
 settings_about_dark.json	stale
 settings_about_light.json	stale
 settings_ai_dark.json	stale
@@ -72,6 +76,8 @@ sync_versions_page_dark.json	missing
 sync_versions_page_light.json	missing
 sync_waiting_page_dark.json	missing
 sync_waiting_page_light.json	missing
+vault_not_opened_dialog_dark.json	missing
+vault_not_opened_dialog_light.json	missing
 w64_family_life_lines_dark.json	stale
 w64_family_life_lines_light.json	stale
 w64_whiteboard_crop_dark.json	missing

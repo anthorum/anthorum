@@ -103,6 +103,8 @@ that looks like a key, token or password, rejects the pack. Install merges
 the piece into `_system/settings/ai.json` (or `ai.local.json` when the device
 keeps its own) and stores every replaced value in the install record under
 `aiSettings`; uninstall restores them unless they were changed by hand since.
+A damaged settings file stops the install or uninstall before any file is
+written; it is never replaced by the piece.
 `anthorum ai-pack <vault> <id> <name> <out.anthorumpack> [--connections a,b]
 [--tasks screenshots]` builds one from a vault; in the app, Settings > AI >
 Share as setup does the same. Plan and the family route

@@ -433,6 +433,16 @@ void main() {
       await registry.setScreenshotsFolder('/x/Shots');
       final loaded = await VaultRegistry.load();
       expect(loaded.screenshotsFolder, '/x/Shots');
+      // Nothing is on before this device was asked.
+      expect(loaded.sendScreenshots, isNull);
+      expect(loaded.screenshotScripts, isNull);
+      final from = DateTime.utc(2026, 12, 25);
+      await loaded.setSendScreenshots(true, from: from);
+      await loaded.allowScreenshotScripts('hash');
+      final again = await VaultRegistry.load();
+      expect(again.sendScreenshots, isTrue);
+      expect(again.sendScreenshotsFrom, from);
+      expect(again.screenshotScripts, 'hash');
       expect(loaded.screenshotsMode, 'schedule');
       expect(loaded.screenshotsTime, '19:45');
       expect(loaded.pdfPaper, 'a5');

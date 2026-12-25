@@ -29,6 +29,17 @@ their history is in the commit log and the GitHub release notes.
 - Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
 - A comment on a recording stays in the field until it is saved, and a deleted comment has Undo.
 - A suggestion or an item of Incoming leaves the list only when your page really took it.
+- A computer sends its own screenshots to Nextcloud only after you said yes on that computer. It asks once, also where it sent them before; Settings > AI > Screenshots changes the answer. When reading screenshots is off, nothing is sent.
+- The PC that reads screenshots downloads pictures only. It asks before it runs the scripts in its folder, and again when one of them changed.
+- An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
+- A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
+- Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.
+- A damaged settings file no longer costs you what is in it. AI servers, saved views, saved searches, the list of documents and the extension choices are not saved over any more when their file can't be read. The app says so and offers Start again, which keeps the damaged file as a copy.
+- One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
+- Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.
+- A vault that does not open, or whose folder is not there, is no longer replaced by an empty one without a word: the app says what is wrong and asks before it makes a new vault.
+- Deleting an AI server also removes its saved key. Signing out of OpenLabTwin also ends the session on its server and removes the rows kept on this device.
+- An update or an OpenLabTwin call gives up after 30 seconds without an answer, instead of waiting for ever.
 - An edit no longer drops characters from the line: `_` and `*` inside a word (`file_name`, `2*3`) or a web address, `~`, `//`, a forced line break and codes like `\u{2014}` stay as they were written.
 - Renaming a page or saving Edit details changes only what you changed. Computed values, fields and names the app doesn't know, and values of several lines stay. Edit details names what it can't show, and asks you to correct a line that is not `name:: value` instead of dropping it.
 - What you typed in the last moment is kept when a newer text of the page arrives from a sync, another program or the app itself.

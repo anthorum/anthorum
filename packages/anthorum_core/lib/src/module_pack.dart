@@ -5,10 +5,15 @@ import 'package:crypto/crypto.dart';
 
 import 'ai_pack.dart';
 import 'extension_settings.dart'
-    show extensionEnabled, optionalBuiltInExtensions, writeExtensionChoice;
+    show
+        extensionSettingsPath,
+        extensionEnabled,
+        optionalBuiltInExtensions,
+        writeExtensionChoice;
 import 'ontology.dart' show ontologyDir;
 import 'scanner.dart' show locateTypstCalls, taskField;
 import 'short_commands.dart' show parseShortCommands;
+import 'settings_file.dart';
 import 'storage.dart';
 import 'validation.dart' show isSafeVaultPath;
 
@@ -373,6 +378,14 @@ Future<ModuleInstallResult> installModule(
           jsonDecode(await storage.readText(recordPath)) as Map,
         )
       : <String, dynamic>{};
+  // A settings file that can't take its part stops the install before the
+  // first file is written, not halfway.
+  if (pack.aiSettings != null || _aiChanges(record).isNotEmpty) {
+    await checkAiSettingsReadable(storage);
+  }
+  if (pack.requiresBuiltin.isNotEmpty) {
+    await readSettingsMap(storage, extensionSettingsPath);
+  }
   final owned = await _readRecord(storage, pack.id);
   final installed = <String, String>{};
   final written = <String>[];
@@ -462,6 +475,9 @@ Future<ModuleInstallResult> uninstallModule(
 ) async {
   final owned = await _readRecord(storage, id);
   final released = await _requiredBuiltins(storage, id, 'turnedOn');
+  if (released.isNotEmpty) {
+    await readSettingsMap(storage, extensionSettingsPath);
+  }
   final written = <String>[];
   final skipped = <String>[];
   final recordPath = moduleRecordPath(id);
