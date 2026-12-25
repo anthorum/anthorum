@@ -410,15 +410,30 @@ NoteRef? bookPage(Iterable<NoteRef> notes, HighlightedBook book) {
   return named;
 }
 
-/// Whether two spellings can be one author: a word in common ("J. Velmar",
-/// "Velmar, Ona"), or no author given.
+/// Whether two spellings can be one author: every full word of one is in the
+/// other ("J. Velmar", "Velmar, Jona"), or no author given. A given name or a
+/// family name in common is not enough when both have more words than that.
 bool _sameAuthor(String a, String b) {
-  Set<String> words(String name) => {
-    for (final word in name.split(RegExp(r'[^\p{L}\p{M}]+', unicode: true)))
-      if (enrichKey(word).length > 1) enrichKey(word),
-  };
-  final one = words(a), other = words(b);
-  return one.isEmpty || other.isEmpty || one.any(other.contains);
+  ({Set<String> words, Set<String> initials}) parts(String name) {
+    final words = <String>{}, initials = <String>{};
+    for (final part in name.split(RegExp(r'[^\p{L}\p{M}]+', unicode: true))) {
+      final key = enrichKey(part);
+      if (key.isNotEmpty) (key.length > 1 ? words : initials).add(key);
+    }
+    return (words: words, initials: initials);
+  }
+
+  final one = parts(a), other = parts(b);
+  if (one.words.isEmpty || other.words.isEmpty) return true;
+  final (short, long) = one.words.length <= other.words.length
+      ? (one, other)
+      : (other, one);
+  if (!long.words.containsAll(short.words)) return false;
+  // "T. Reel" is not Ona Reel.
+  final rest = long.words.difference(short.words);
+  return short.initials.isEmpty ||
+      rest.isEmpty ||
+      short.initials.any((i) => rest.any((word) => word.startsWith(i)));
 }
 
 /// The passages an import wrote. The same words elsewhere on the page are the

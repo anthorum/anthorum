@@ -81,4 +81,37 @@ void main() {
     ]);
     expect(result.exitCode, 0, reason: '${result.stderr}\n$out');
   });
+
+  test('links in code, strings and comments stay as they are', () {
+    const url = 'https://code.example/a';
+    for (final source in [
+      '```sh\ncurl $url\n```\n',
+      'use `$url` here\n',
+      '#link(\n  "$url",\n)[a]\n',
+      '#show: tylog.note.with(\n  id: "a",\n  properties: ("url": "$url"),\n)\n',
+      '#let home = "$url"\n',
+      '/* one\n$url\n*/\n',
+    ]) {
+      expect(bareLinks(source), isEmpty, reason: source);
+      expect(linkArticle(source, url, article), source);
+    }
+  });
+
+  test('links around code are still found', () {
+    const url = 'https://code.example/a';
+    for (final source in [
+      '`x` $url\n',
+      '#show: tylog.note.with(id: "a")\n\n$url\n',
+      '#let a = 1\n$url\n',
+      'a "quote $url\n',
+      '#table(\n  [\n  $url\n  ],\n)\n$url\n',
+      r'\` '
+          '$url\n',
+      '`` $url',
+    ]) {
+      expect(bareLinks(source).map((l) => l.url).toSet(), {
+        url,
+      }, reason: source);
+    }
+  });
 }

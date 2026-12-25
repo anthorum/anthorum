@@ -1,6 +1,6 @@
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'widgets/audio_sheets.dart' show isAudioPath;
+import 'audio_path.dart';
 
 String? shareSourceApp(String? referrer) {
   if (referrer == null ||

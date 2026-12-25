@@ -1,6 +1,6 @@
 {"name": "plain link", "dialect": "both", "md": "See [[Lighting]] now.", "contains": ["#tylog.ref-note(\"Lighting\")[Lighting]"], "targets": ["Lighting"]}
 {"name": "alias label", "dialect": "both", "md": "See [[Lighting|the light]].", "contains": ["#tylog.ref-note(\"Lighting\")[the light]"], "targets": ["Lighting"]}
-{"name": "obsidian pdf wikilink", "dialect": "obsidian", "md": "Slides: [[_assets/pdfs/Class1.pdf]]", "targets": [], "contains": ["#tylog.attachment(\"assets/obsidian/Class1.pdf\", kind: \"file\")[Class1.pdf]"], "absent": ["ref-note"]}
+{"name": "obsidian pdf wikilink", "dialect": "obsidian", "md": "Slides: [[_assets/pdfs/Class1.pdf]]", "targets": [], "contains": ["#tylog.attachment(\"assets/obsidian/_assets/pdfs/Class1.pdf\", kind: \"file\")[Class1.pdf]"], "absent": ["ref-note"]}
 {"name": "wikilink to file with alias", "dialect": "both", "md": "[[Class1.pdf|Slides]]", "targets": [], "contains": ["kind: \"file\")[Slides]"], "absent": ["ref-note"]}
 {"name": "image wikilink is a link", "dialect": "obsidian", "md": "see [[diagram.PNG]]", "targets": [], "contains": ["#tylog.attachment(\"assets/obsidian/diagram.PNG\", kind: \"file\")"]}
 {"name": "fenced code keeps literal brackets", "dialect": "both", "md": "Run:\n\n```bash\nif [[ \"$STATUS\" == \"1\" ]]; then echo ok; fi\n```\n", "contains": ["[[ \"$STATUS\" == \"1\" ]]"], "absent": ["ref-note"], "targets": []}

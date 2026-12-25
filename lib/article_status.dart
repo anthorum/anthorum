@@ -15,10 +15,6 @@ const articleStatusLabels = {
   'cited': 'Cited',
 };
 
-/// Relevance rating for triage — how much an article matters to the user's work.
-const relevanceOptions = ['high', 'medium', 'low'];
-const relevanceLabels = {'high': 'High', 'medium': 'Medium', 'low': 'Low'};
-
 /// Collapses any stored status string onto one of the five pipeline stages.
 /// Legacy import default `processed` and empty status are unread; the older
 /// `reading` in-progress state and unknown completion values count as read;

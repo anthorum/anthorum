@@ -12,7 +12,8 @@ import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:yaml/yaml.dart';
 
-import 'article_status.dart' show laterArticleStatusStage, articleStatusStage;
+import 'article_status.dart';
+import 'http_limits.dart';
 
 class MarkdownArticleDiagnostic {
   const MarkdownArticleDiagnostic({
@@ -196,7 +197,7 @@ downloadArticleImages({
   if (matches.isEmpty) {
     return (typst: typst, diagnostics: const <MarkdownArticleDiagnostic>[]);
   }
-  final http = client ?? (HttpClient()..connectionTimeout = fetchTimeout);
+  final http = client ?? (limitedClient()..connectionTimeout = fetchTimeout);
   final diagnostics = <MarkdownArticleDiagnostic>[];
   final out = StringBuffer();
   var cursor = 0;

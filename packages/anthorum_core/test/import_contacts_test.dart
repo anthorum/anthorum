@@ -209,4 +209,21 @@ END:VCARD\r
     );
     expect(await vault.list().toList(), isEmpty);
   });
+
+  test('a page that could not be written is made by the next import', () async {
+    final file = await fixture('people.csv', 'Name\nOna Velmar\n');
+    // The write fails after the import has chosen the page.
+    final blocked = File('${vault.path}/.anthorum');
+    await blocked.writeAsString('');
+    await expectLater(
+      importContacts(vault, file, write: true),
+      throwsA(anything),
+    );
+    expect(File('${vault.path}/notes/Ona Velmar.typ').existsSync(), isFalse);
+    await blocked.delete();
+    expect(await importContacts(vault, file, write: true), (
+      created: 1,
+      skipped: 0,
+    ));
+  });
 }

@@ -4,6 +4,10 @@ import 'constants.dart';
 
 export '../article_status.dart';
 
+/// Relevance rating for triage — how much an article matters to the user's work.
+const relevanceOptions = ['high', 'medium', 'low'];
+const relevanceLabels = {'high': 'High', 'medium': 'Medium', 'low': 'Low'};
+
 /// A tappable chip that opens a popup menu to pick one of [options] — the
 /// Notion-style "select" property control, generalized beyond article
 /// status so any single-value enum property can reuse it.
