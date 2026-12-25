@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'typst_projects.dart';
 import 'validation.dart' show isSafeVaultPath;
+import 'settings_file.dart';
 import 'storage.dart';
 
 /// Folder of document templates in a vault (DV.2): `templates/<name>/`, one
@@ -128,6 +129,10 @@ Future<TypstProject> createDocumentFromTemplate(
   if (await storage.exists(root)) {
     throw StateError('$root already exists');
   }
+  // Read before anything is copied. The other entries go back as they are,
+  // also the ones this version can't use.
+  final listed = await readSettingsJson(storage, kTypstProjectsPath);
+  if (listed is! List?) throw UnreadableSettings(storage, kTypstProjectsPath);
   final files = await _filesUnder(storage, template.folder);
   for (final rel in files) {
     if (rel == 'template.json') continue;
@@ -147,13 +152,10 @@ Future<TypstProject> createDocumentFromTemplate(
     template: template.folder,
     deadline: deadline,
   );
-  final existing = await storage.exists(kTypstProjectsPath)
-      ? parseTypstProjects(await storage.readText(kTypstProjectsPath))
-      : const <TypstProject>[];
   await storage.createDirectory('_system/settings');
   await storage.writeText(
     kTypstProjectsPath,
-    encodeTypstProjects([...existing, project]),
+    const JsonEncoder.withIndent('  ').convert([...?listed, project.toJson()]),
   );
   return project;
 }

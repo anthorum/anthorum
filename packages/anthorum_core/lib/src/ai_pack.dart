@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'module_pack.dart' show ModulePack;
+import 'settings_file.dart';
 import 'storage.dart';
 
 /// AI setup packs (decision 0058): a `.anthorumpack` may carry
@@ -349,15 +350,13 @@ Future<Map<String, Object?>> _readSettings(
   VaultStorage storage,
   String path,
 ) async {
-  if (!await storage.exists(path)) return {'schema': 1};
-  try {
-    final data = jsonDecode(await storage.readText(path));
-    if (data is Map) return Map<String, Object?>.from(data);
-  } on FormatException {
-    // A corrupt file is replaced, as writeAiSettings does.
-  }
-  return {'schema': 1};
+  return await readSettingsMap(storage, path) ?? {'schema': 1};
 }
+
+/// Throws [UnreadableSettings] when the AI settings can't be changed, for a
+/// caller that has more to write than this piece.
+Future<void> checkAiSettingsReadable(VaultStorage storage) async =>
+    _readSettings(storage, await _settingsFile(storage));
 
 Future<void> _writeSettings(
   VaultStorage storage,
@@ -512,8 +511,7 @@ Uint8List buildVaultPack({
   String? requiresApp,
 }) {
   final entries = {
-    for (final path in files.keys.toList()..sort())
-      'vault/$path': files[path]!,
+    for (final path in files.keys.toList()..sort()) 'vault/$path': files[path]!,
   };
   final manifest = {
     'schema': 1,

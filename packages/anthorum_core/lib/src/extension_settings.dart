@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'settings_file.dart';
 import 'storage.dart';
 
 /// First-party extensions a vault switches on or off (EXT.3, CX.2; decision
@@ -84,15 +85,8 @@ Future<void> writeExtensionChoice(
   if (!optionalBuiltInExtensions.containsKey(id)) {
     throw ArgumentError.value(id, 'id', 'not an optional built-in extension');
   }
-  Map<String, dynamic> json = {};
-  try {
-    if (await storage.exists(extensionSettingsPath)) {
-      final decoded = jsonDecode(await storage.readText(extensionSettingsPath));
-      if (decoded is Map) json = Map<String, dynamic>.from(decoded);
-    }
-  } catch (_) {
-    // Rewrite a broken file from scratch.
-  }
+  final Map<String, dynamic> json =
+      await readSettingsMap(storage, extensionSettingsPath) ?? {};
   final choices = json['enabled'] is Map
       ? Map<String, dynamic>.from(json['enabled'] as Map)
       : <String, dynamic>{};
@@ -171,15 +165,8 @@ Future<void> applyInferredExtensions(
   VaultStorage storage,
   Set<String> found,
 ) async {
-  Map<String, dynamic> json = {};
-  try {
-    if (await storage.exists(extensionSettingsPath)) {
-      final decoded = jsonDecode(await storage.readText(extensionSettingsPath));
-      if (decoded is Map) json = Map<String, dynamic>.from(decoded);
-    }
-  } catch (_) {
-    // Rewrite a broken file from scratch.
-  }
+  final Map<String, dynamic> json =
+      await readSettingsMap(storage, extensionSettingsPath) ?? {};
   final choices = json['enabled'] is Map
       ? Map<String, dynamic>.from(json['enabled'] as Map)
       : <String, dynamic>{};

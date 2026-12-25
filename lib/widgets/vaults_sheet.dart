@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
 import '../vault_registry.dart';
+import 'dialogs.dart';
 import 'ds/app_sheet.dart';
 import 'ds/app_tile.dart';
 
@@ -158,3 +159,20 @@ String friendlyVaultPath(String location) {
   final root = volume == 'primary' ? 'Internal storage' : 'SD card';
   return rest.isEmpty ? root : '$root/$rest';
 }
+
+/// Asks what to do about [entry], which did not open because of [reason]:
+/// the new vault beside it on a yes, null when nothing should change.
+Future<VaultEntry?> askNewVault(
+  BuildContext context,
+  VaultRegistry registry,
+  VaultEntry entry,
+  String reason,
+) async =>
+    await confirmNewVault(
+      context,
+      name: entry.name,
+      path: entry.path,
+      reason: reason,
+    )
+    ? registry.addBeside(entry)
+    : null;

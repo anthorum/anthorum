@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'desktop_updater.dart';
+import 'http_limits.dart';
 import 'play_build.dart';
 
 /// The package the GitHub release APK installs as. Debug and `.profiletest`
@@ -82,24 +83,13 @@ Future<void> downloadAndInstallApk(
   final apk = File('${directory.path}/anthorum-update.apk');
   final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
-    final request = await http.getUrl(Uri.parse(info.zipUrl));
-    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
-    final response = await request.close();
-    if (response.statusCode != 200) {
-      throw HttpException(
-        'HTTP ${response.statusCode}',
-        uri: Uri.parse(info.zipUrl),
-      );
-    }
-    final total = response.contentLength;
-    final sink = apk.openWrite();
-    var received = 0;
-    await for (final chunk in response) {
-      received += chunk.length;
-      sink.add(chunk);
-      if (total > 0) onProgress?.call(received / total);
-    }
-    await sink.close();
+    await downloadWithin(
+      http,
+      Uri.parse(info.zipUrl),
+      apk,
+      headers: updaterHeaders,
+      onProgress: onProgress,
+    );
     await verifyDownloadedZip(apk, info, http);
     final raw = await _channel.invokeMapMethod<String, Object?>('check', {
       'path': apk.path,

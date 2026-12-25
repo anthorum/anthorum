@@ -23,6 +23,12 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A damaged settings file no longer costs you what is in it. AI servers, saved views, saved searches, the list of documents and the extension choices are not saved over any more when their file can't be read. The app says so and offers Start again, which keeps the damaged file as a copy.
+- One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
+- Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.
+- A vault that does not open, or whose folder is not there, is no longer replaced by an empty one without a word: the app says what is wrong and asks before it makes a new vault.
+- Deleting an AI server also removes its saved key. Signing out of OpenLabTwin also ends the session on its server and removes the rows kept on this device.
+- An update or an OpenLabTwin call gives up after 30 seconds without an answer, instead of waiting for ever.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
 ### Changed

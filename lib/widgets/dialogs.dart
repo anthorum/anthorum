@@ -71,3 +71,20 @@ Future<bool> showConfirmDialog(
   );
   return confirmed ?? false;
 }
+
+/// A vault that did not open. A new one is only ever made on a yes: made
+/// silently, it looks as if every note is gone.
+Future<bool> confirmNewVault(
+  BuildContext context, {
+  required String name,
+  required String path,
+  required String reason,
+}) => showConfirmDialog(
+  context,
+  title: '$name did not open',
+  message:
+      '$reason\n\nNothing in $path was changed. '
+      'Make a new, empty vault beside it?',
+  confirmLabel: 'New vault',
+  barrierDismissible: false,
+);

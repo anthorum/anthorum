@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show UnreadableSettings, readSettingsMap;
 import 'package:anthorum_core/storage.dart';
 
 /// A saved search with a name, query, and optional tag/status filters.
@@ -24,8 +26,8 @@ class SavedSearch {
   };
 
   factory SavedSearch.fromJson(Map<String, Object?> json) => SavedSearch(
-    name: json['name'] as String? ?? 'Untitled',
-    query: json['query'] as String? ?? '',
+    name: _castString(json['name']) ?? 'Untitled',
+    query: _castString(json['query']) ?? '',
     tag: _castString(json['tag']),
     status: _castString(json['status']),
   );
@@ -56,37 +58,42 @@ class SavedSearchStore {
   static const _path = '_system/saved-searches.json';
   static const _version = 1;
 
-  /// Loads saved searches from storage. Returns an empty list if the file is
-  /// missing or corrupt.
+  /// The saved searches; empty when there is no file. A file that can't be
+  /// used throws [UnreadableSettings]: read as empty, the next save would lose
+  /// every search on every device.
   Future<List<SavedSearch>> load() async {
-    try {
-      if (!await storage.exists(_path)) {
-        return const [];
-      }
-      final text = await storage.readText(_path);
-      final json = jsonDecode(text) as Map<String, Object?>;
-
-      // Version gate for future schema changes.
-      if (json['schema'] != _version) {
-        return const [];
-      }
-
-      final searches = json['searches'] as List?;
-      if (searches == null) return const [];
-
-      return [
+    final searches = (await _read())?['searches'];
+    return [
+      if (searches is List)
         for (final item in searches)
-          if (item is Map<String, Object?>)
-            SavedSearch.fromJson(item.cast<String, Object?>()),
-      ];
-    } catch (_) {
-      return const [];
-    }
+          if (item is Map<String, Object?>) SavedSearch.fromJson(item),
+    ];
+  }
+
+  Future<Map<String, Object?>?> _read() =>
+      readSettingsMap(storage, _path, schema: _version);
+
+  /// Adds [search] in place of one with the same name; the list as saved. Reads
+  /// the file first, so that a search from another device stays.
+  Future<List<SavedSearch>> add(SavedSearch search) => _change(search, true);
+
+  Future<List<SavedSearch>> remove(SavedSearch search) =>
+      _change(search, false);
+
+  Future<List<SavedSearch>> _change(SavedSearch search, bool keep) async {
+    final next = [
+      for (final saved in await load())
+        if (saved.name != search.name) saved,
+      if (keep) search,
+    ];
+    await save(next);
+    return next;
   }
 
   /// Saves a list of searches to storage as JSON.
   Future<void> save(List<SavedSearch> searches) async {
     final data = {
+      ...?await _read(),
       'schema': _version,
       'searches': [for (final search in searches) search.toJson()],
     };

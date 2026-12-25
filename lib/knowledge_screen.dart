@@ -452,7 +452,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         }
       } catch (error) {
         if (mounted) {
-          showSnack(context, 'Could not delete search: $error');
+          showSettingsError(context, 'Could not delete search', error);
         }
       } finally {
         if (mounted) setState(() => _presetBusy = false);
@@ -507,7 +507,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         }
       } catch (error) {
         if (mounted) {
-          showSnack(context, 'Could not save search: $error');
+          showSettingsError(context, 'Could not save search', error);
         }
       } finally {
         if (mounted) setState(() => _presetBusy = false);
@@ -1180,8 +1180,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             : Text(
                 '${problem.subject}${problem.fix == null ? '' : '\n${problem.fix}'}',
               ),
-        isThreeLine:
-            problem.fix != null && !_noPage.contains(problem.subject),
+        isThreeLine: problem.fix != null && !_noPage.contains(problem.subject),
         trailing: _canFix(problem.code)
             ? TextButton(
                 onPressed: _fixing ? null : () => _runFix([problem]),

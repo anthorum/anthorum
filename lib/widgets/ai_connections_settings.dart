@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../ai/provider_presets.dart';
 import 'ds/app_sheet.dart';
 import 'constants.dart';
 import 'remove_asks.dart';
+import 'snack.dart';
 
 typedef ServerProbe =
     Future<connection_probe.ProbeResult> Function(
@@ -65,6 +67,16 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
     return id;
   }
 
+  /// The key goes with its server: kept, it would open the next server that
+  /// gets the same id.
+  Future<void> _forgetKey(String id) async {
+    try {
+      await writeApiKey(id, null);
+    } catch (error) {
+      if (mounted) showSnack(context, 'The saved key was not removed: $error');
+    }
+  }
+
   Future<void> _edit(AiConnection? connection, {ProviderPreset? preset}) async {
     connection_probe.ProbeResult? latest;
     String? latestUrl;
@@ -88,6 +100,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
             ? null
             : () {
                 _probes.remove(connection.id);
+                unawaited(_forgetKey(connection.id));
                 widget.onModelsChanged?.call(connection.id, const []);
                 widget.onChanged(
                   widget.settings.removeConnection(connection.id),

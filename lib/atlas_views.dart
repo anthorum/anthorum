@@ -2,7 +2,8 @@ import 'dart:convert';
 
 import 'package:anthorum_core/graph.dart' show GraphEdgeKind;
 import 'package:anthorum_core/storage.dart';
-import 'package:anthorum_core/anthorum_core.dart' show NoteOrigin;
+import 'package:anthorum_core/anthorum_core.dart'
+    show NoteOrigin, UnreadableSettings, readSettingsMap;
 
 import 'atlas.dart';
 
@@ -25,8 +26,8 @@ class AtlasView {
   final Map<String, Object?> extra;
 }
 
-/// The saved views, in file order; `[]` when the file is missing, is not JSON,
-/// has another `schema`, or holds no usable view.
+/// The saved views, in file order; `[]` when the file is missing or holds no
+/// usable view. A file that can't be used throws [UnreadableSettings].
 Future<List<AtlasView>> readAtlasViews(VaultStorage storage) async {
   final file = await _readFile(storage);
   final views = file?['views'];
@@ -65,20 +66,8 @@ Future<void> writeAtlasViews(
   );
 }
 
-/// The file's top-level map when it is schema 1; null otherwise (missing,
-/// corrupt, other schema). An IO error on an existing file propagates.
-Future<Map<String, Object?>?> _readFile(VaultStorage storage) async {
-  if (!await storage.exists(atlasViewsPath)) return null;
-  try {
-    final data = jsonDecode(await storage.readText(atlasViewsPath));
-    if (data is Map && data['schema'] == 1) {
-      return data.cast<String, Object?>();
-    }
-  } on FormatException {
-    // A corrupt file reads as empty and is replaced on the next write.
-  }
-  return null;
-}
+Future<Map<String, Object?>?> _readFile(VaultStorage storage) =>
+    readSettingsMap(storage, atlasViewsPath, schema: 1);
 
 const _known = {
   'name',

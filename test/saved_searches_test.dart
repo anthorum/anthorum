@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/vault_storage.dart';
@@ -49,7 +50,9 @@ void main() {
   });
 
   test('SavedSearchStore load missing file returns empty list', () async {
-    final dir = await Directory.systemTemp.createTemp('anthorum_saved_searches_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_saved_searches_',
+    );
     addTearDown(() => deleteTempDir(dir));
 
     final store = SavedSearchStore(LocalVaultStorage(dir));
@@ -59,7 +62,9 @@ void main() {
   });
 
   test('SavedSearchStore save and load round-trip', () async {
-    final dir = await Directory.systemTemp.createTemp('anthorum_saved_searches_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_saved_searches_',
+    );
     addTearDown(() => deleteTempDir(dir));
 
     final searches = [
@@ -79,8 +84,10 @@ void main() {
     expect(loaded[1].status, equals('todo'));
   });
 
-  test('SavedSearchStore corrupt file returns empty list', () async {
-    final dir = await Directory.systemTemp.createTemp('anthorum_saved_searches_');
+  test('SavedSearchStore tells a damaged file', () async {
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_saved_searches_',
+    );
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/_system').create();
 
@@ -89,8 +96,6 @@ void main() {
     ).writeAsString('{ invalid json');
 
     final store = SavedSearchStore(LocalVaultStorage(dir));
-    final searches = await store.load();
-
-    expect(searches, isEmpty);
+    await expectLater(store.load(), throwsA(isA<UnreadableSettings>()));
   });
 }

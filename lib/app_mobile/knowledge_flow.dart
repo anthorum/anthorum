@@ -148,22 +148,11 @@ extension _KnowledgeFlow on _HomeScreenState {
                     },
                     savedSearches: savedSearches,
                     onSaveSearch: (search) async {
-                      await presets;
-                      final next = [
-                        ...savedSearches.where((s) => s.name != search.name),
-                        search,
-                      ];
-                      await searchStore.save(next);
-                      savedSearches = next;
+                      savedSearches = await searchStore.add(search);
                       _queueCloudSync();
                     },
                     onDeleteSearch: (search) async {
-                      await presets;
-                      final next = savedSearches
-                          .where((s) => s.name != search.name)
-                          .toList();
-                      await searchStore.save(next);
-                      savedSearches = next;
+                      savedSearches = await searchStore.remove(search);
                       _queueCloudSync();
                     },
                     problems: _knowledgeProblems(),
@@ -233,10 +222,15 @@ extension _KnowledgeFlow on _HomeScreenState {
       unawaited(_ensureSemanticController().then((_) => _semantic?.warmUp()));
       ready.value = true;
       unawaited(workspace.refreshIndex());
-      final loaded = await presets;
-      if (!current()) return;
-      savedSearches = loaded;
-      presetsLoaded.value = true;
+      try {
+        final loaded = await presets;
+        if (!current()) return;
+        savedSearches = loaded;
+        presetsLoaded.value = true;
+      } catch (error) {
+        if (!mounted) return;
+        showSettingsError(context, 'No saved searches', error);
+      }
     }
 
     unawaited(prepare());

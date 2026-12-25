@@ -1262,6 +1262,10 @@
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
+    "vault_not_opened_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
     "scan_collection_menu": {
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
@@ -1548,7 +1552,7 @@
     }
   },
   "baseline": {
-    "covered": 208,
+    "covered": 209,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1692,6 +1696,7 @@
       "page_delete_dialog": "723828166976e1541663c648d83032f125aafc76137e06da374a2ceae641cd81",
       "library_delete_dialog": "d0c06f8b620165ad19b34e66bbfcf66dfb7f8cdbbab9f3e0aca45a907cb81dbc",
       "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296",
+      "vault_not_opened_dialog": "fb0039eb2693d0478eb7700713715ea6f4be0d988ec0cabf4bab094764ea9ba5",
       "scan_collection_menu": "5dbf1fdeb04333b167654c9077b70534d8472981482c92ddb011b5324c2670ba",
       "scan_collection_removed": "815f36de0a5e3b853640d2ef488e891c67bc44f7cd002ee6122f1994162c484a",
       "task_options_menu": "af616d605134e9bbc196a6ac33af2c774c9827abd7ebb5a0fd64f12490af3b05",

@@ -39,9 +39,30 @@ void main() {
     expect(() => copy.unlock('horse battery'), throwsA(isA<AgeNoMatch>()));
     expect(await copy.unlock('new one'), key);
 
-    expect(await copy.turnOff(key), {'github-token': 'gh-2'});
+    // Not kept elsewhere: the lock and the passwords stay.
+    await expectLater(
+      copy.turnOff(key, keep: (_) async => throw StateError('refused')),
+      throwsStateError,
+    );
+    expect(copy.isOn, isTrue);
+    expect(await copy.readAll(key), {'github-token': 'gh-2'});
+
+    Map<String, String>? kept;
+    await copy.turnOff(key, keep: (all) async => kept = all);
+    expect(kept, {'github-token': 'gh-2'});
     expect(copy.isOn, isFalse);
     expect(Directory(system).listSync(), isEmpty);
+  });
+
+  test('passwords saved at the same time all land', () async {
+    final system = '${temp.path}/System';
+    final key = await FolderLock(system).turnOn('horse battery', const {});
+    await Future.wait([
+      for (var i = 0; i < 8; i++) FolderLock(system).put(key, 'k$i', 'v$i'),
+    ]);
+    expect(await FolderLock(system).readAll(key), {
+      for (var i = 0; i < 8; i++) 'k$i': 'v$i',
+    });
   });
 
   test('encrypted backup of the whole folder restores byte for byte', () async {
