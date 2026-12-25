@@ -108,6 +108,34 @@ void main() {
       expect(compile.exitCode, 0, reason: '${compile.stderr}');
     });
 
+    test('an update keeps what the user added to the record', () async {
+      expect((await call('upsert_record', record()))['isError'], isNot(true));
+      final file = note('n1');
+      final mine = (await file.readAsString())
+          .replaceFirst('tags: ()', 'tags: ("mine",)')
+          .replaceFirst('aliases: ()', 'aliases: ("Other name",)')
+          .replaceFirst('project: none', 'project: "garden"')
+          .replaceFirst('First body', 'First body\n\n== My own words\n\nKept.');
+      await file.writeAsString(mine);
+      final update = record()
+        ..remove('body')
+        ..['properties'] = {'status': 'published'};
+      expect((await call('upsert_record', update))['isError'], isNot(true));
+      expect(
+        await file.readAsString(),
+        mine.replaceFirst('"status": "draft"', '"status": "published"'),
+      );
+      // A body that is sent replaces the text, not the user's details.
+      expect(
+        (await call('upsert_record', record()..['body'] = 'New'))['isError'],
+        isNot(true),
+      );
+      final source = await file.readAsString();
+      expect(source, endsWith(')\n\nNew\n'));
+      expect(source, contains('"Other name"'));
+      expect(source, contains('project: "garden"'));
+    });
+
     test(
       'updates the same owner, merging properties and replacing body',
       () async {

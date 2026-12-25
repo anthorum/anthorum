@@ -16,8 +16,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 /// A note's editable metadata as Logseq-style `key:: value` lines: aliases,
 /// tags (without the derived kind tag), parents by title, then every text
-/// property. One editing language for the header, the Details card and lines
-/// typed at the top of a page.
+/// property that one line can hold. One editing language for the header, the
+/// Details card and lines typed at the top of a page.
 String metadataLines(NoteRef note, Iterable<NoteRef> notes) {
   final resolve = partOfResolver(notes);
   final parentIds = partOfTargets(note.properties['part_of']);
@@ -27,16 +27,84 @@ String metadataLines(NoteRef note, Iterable<NoteRef> notes) {
       'tags:: ${note.tags.where((t) => t != note.kind).join(', ')}',
     if (parentIds.isNotEmpty)
       'part of:: ${parentIds.map((t) => resolve(t)?.title ?? t).join(', ')}',
-    for (final entry in note.properties.entries)
-      if (entry.key != 'part_of' && entry.value is String)
-        '${entry.key}:: ${entry.value}',
+    for (final key in _lineKeys(note).values) '$key:: ${note.properties[key]}',
   ].join('\n');
 }
 
+/// The text properties whose line reads back as the same value: the key a line
+/// gives (`reading_status`) to the note's own (`Reading status`).
+Map<String, String> _lineKeys(NoteRef note) {
+  const fields = {'alias', 'aliases', 'tags', 'tag', 'part_of'};
+  final keys = <String, String>{};
+  final twice = <String>{};
+  for (final MapEntry(:key, :value) in note.properties.entries) {
+    if (key == 'part_of' || value is! String || value.isEmpty) continue;
+    final line = '$key:: $value';
+    final parsed = line.contains('\n') ? null : parsePropertyLine(line);
+    if (parsed == null ||
+        parsed.value != value ||
+        parsed.key != key.toLowerCase().replaceAll(RegExp(r'[ -]+'), '_') ||
+        fields.contains(parsed.key)) {
+      continue;
+    }
+    if (keys.containsKey(parsed.key)) twice.add(parsed.key);
+    keys[parsed.key] = key;
+  }
+  return keys..removeWhere((key, _) => twice.contains(key));
+}
+
+/// The text properties that [metadataLines] leaves out because one line can't
+/// hold them (`og:title`, a value of several lines). An edit keeps them.
+List<String> metadataNotInLines(NoteRef note) {
+  final shown = _lineKeys(note).values.toSet();
+  return [
+    for (final MapEntry(:key, :value) in note.properties.entries)
+      if (key != 'part_of' &&
+          value is String &&
+          value.isNotEmpty &&
+          !shown.contains(key))
+        key,
+  ];
+}
+
+/// The first of [lines] that is not a `name:: value` line, or null.
+String? unreadableMetadataLine(String lines) => lines
+    .split('\n')
+    .map((line) => line.trim())
+    .where((line) => line.isNotEmpty && parsePropertyLine(line) == null)
+    .firstOrNull;
+
+/// [source], the text of [note], after its [metadataLines] were edited to
+/// [lines]: only what the person changed is written.
+String editMetadataLines(
+  String source,
+  NoteRef note,
+  String lines,
+  Iterable<NoteRef> notes, {
+  String? title,
+  String? kind,
+}) {
+  final after = applyMetadataLines(
+    note,
+    lines,
+    notes,
+    title: title,
+    kind: kind,
+  );
+  if (!hasNoteHeader(source)) return replaceNoteHeader(source, after);
+  return withHelperImport(
+    changeNoteHeader(
+      source,
+      applyMetadataLines(note, metadataLines(note, notes), notes),
+      after,
+    ),
+  );
+}
+
 /// The header for [note] after editing its [lines]: aliases, tags and parents
-/// are replaced by what the lines say; text properties not in the lines are
-/// removed; non-text properties (lists, maps) are kept untouched. Parent
-/// titles that match a page are stored as its id.
+/// are replaced by what the lines say; text properties taken out of the lines
+/// are removed; what the lines never show (lists, maps, [metadataNotInLines])
+/// is kept untouched. Parent titles that match a page are stored as its id.
 NoteMetadataDraft applyMetadataLines(
   NoteRef note,
   String lines,
@@ -62,9 +130,11 @@ NoteMetadataDraft applyMetadataLines(
   final aliases = <String>[];
   final tags = <String>[];
   final parents = <String>[];
+  final lineKeys = _lineKeys(note);
+  final shown = lineKeys.values.toSet();
   final properties = <String, Object?>{
     for (final entry in note.properties.entries)
-      if (entry.key != 'part_of' && entry.value is! String)
+      if (entry.key != 'part_of' && !shown.contains(entry.key))
         entry.key: entry.value,
   };
   for (final line in lines.split('\n')) {
@@ -80,7 +150,7 @@ NoteMetadataDraft applyMetadataLines(
           csv(parsed.value).map((name) => ids[name.toLowerCase()] ?? name),
         );
       default:
-        properties[parsed.key] = parsed.value;
+        properties[lineKeys[parsed.key] ?? parsed.key] = parsed.value;
     }
   }
   return NoteMetadataDraft(

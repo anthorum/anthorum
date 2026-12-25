@@ -13,6 +13,34 @@ import 'attention.dart';
 import 'enrich.dart' show appendAboveAutoBlock, autoEntitiesMarker;
 import 'storage.dart';
 
+Future<void> _noteReplacements = Future.value();
+
+/// Writes [after] to the note at [path], but only over [before] (null: the
+/// note must not exist yet). Throws when the app, a sync or another call wrote
+/// the note since it was read: that text stays.
+Future<void> replaceNoteIfUnchanged(
+  VaultStorage storage,
+  String path,
+  String? before,
+  String after,
+) {
+  final done = _noteReplacements.then((_) async {
+    final now = await storage.exists(path)
+        ? await storage.readText(path)
+        : null;
+    if (now != before) {
+      throw FormatException(
+        before == null
+            ? 'The note was made meanwhile. Read it, then try again.'
+            : 'The note changed meanwhile. Read it again, then try again.',
+      );
+    }
+    await storage.writeText(path, after);
+  });
+  _noteReplacements = done.onError((_, _) {});
+  return done;
+}
+
 /// One JSON file per proposal, written once and never changed.
 const agentProposalsDir = '_system/proposals';
 

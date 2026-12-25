@@ -429,7 +429,6 @@
       "_ConnectionEditor": "lib/widgets/ai_connections_settings.dart",
       "_createEntity: New person or place": "lib/app_mobile/magic_flow.dart",
       "_createFromLink: Create note?": "lib/app_mobile/navigation_flow.dart",
-      "_editCurrentMetadata: Edit details": "lib/app_mobile/navigation_flow.dart",
       "_editDivider: Divider": "lib/app_mobile/navigation_flow.dart",
       "_editPassageComment: Comment on passage": "lib/pdf/pdf_reader_screen.dart",
       "_editProtectedBlock: Edit Typst block": "lib/app_mobile/navigation_flow.dart",
@@ -490,6 +489,7 @@
       "showColumnList: Columns": "lib/table/column_menu.dart",
       "showColumnMenu": "lib/table/column_menu.dart",
       "showColumnMenu: Change type": "lib/table/column_menu.dart",
+      "showEditDetailsDialog: Edit details": "lib/widgets/edit_details_dialog.dart",
       "showLoanSheet": "lib/widgets/loan_list.dart",
       "showToTableSheet: To table": "lib/table/to_table_sheet.dart"
     }

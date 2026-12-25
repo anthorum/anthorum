@@ -103,7 +103,7 @@ void main() {
   });
 
   test('typing at a style boundary inherits the style before it', () {
-    final doc = AnthorumDocument.parse('$_header*bold*plain');
+    final doc = AnthorumDocument.parse('$_header#strong[bold]plain');
     doc.replace(4, 4, 'X');
     expect(doc.visibleText, 'boldXplain');
     final parts = doc.blocks.single.parts;

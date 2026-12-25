@@ -40,7 +40,7 @@ int? _appHeaderLength(NoteMetadataDraft draft, String text) {
 String? _withCanonicalHeader(String path, String text) {
   final draft = NoteMetadataDraft.fromNote(scanNote(path, text));
   final canonical = replaceNoteHeader('', draft);
-  final rewritten = replaceNoteHeader(text, draft);
+  final rewritten = rewriteNoteHeader(text, draft);
   if (!rewritten.startsWith(canonical)) return null;
   final rest = rewritten.substring(canonical.length);
   if (!text.endsWith(rest)) return null;

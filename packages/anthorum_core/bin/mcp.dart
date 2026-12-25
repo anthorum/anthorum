@@ -51,7 +51,9 @@ const _taskArgs = {
 const _tools = [
   {
     'name': 'upsert_record',
-    'description': 'Create or update an owned record.',
+    'description':
+        'Create or update an owned record. On an update, leave out body to '
+        'keep the text of the page; a body replaces all of it.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -990,30 +992,47 @@ Future<Object> callMcpTool(
       }
       merged.addAll(Map<String, Object?>.from(properties));
       merged['owner'] = owner;
-      final header = serializeNoteHeader(
-        NoteMetadataDraft(id: id, title: title, kind: kind, properties: merged),
-      );
-      final source =
-          '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n${escapeMarkup(body as String? ?? '')}\n';
+      final text = body as String?;
+      final String source;
+      if (before == null) {
+        final header = serializeNoteHeader(
+          NoteMetadataDraft(
+            id: id,
+            title: title,
+            kind: kind,
+            properties: merged,
+          ),
+        );
+        source =
+            '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n${escapeMarkup(text ?? '')}\n';
+      } else {
+        // Tags, other names, project and date are the user's; without a body
+        // the text of the page is too.
+        final now = NoteMetadataDraft.fromNote(scanNote(path, before));
+        final changed = replaceNoteHeader(
+          before,
+          NoteMetadataDraft(
+            id: id,
+            title: title,
+            kind: kind,
+            project: now.project,
+            date: now.date,
+            tags: now.tags,
+            aliases: now.aliases,
+            properties: merged,
+          ),
+        );
+        source = text == null
+            ? changed
+            : replaceNoteBody(changed, '${escapeMarkup(text)}\n');
+      }
       guardNoteWrite(path, utf8.encode(source));
       if (writes.propose) {
         await writes.note(path, before, source);
         return reply(await writes.send(title));
       }
       if (existing) {
-        final random = Random.secure();
-        final suffix = List.generate(
-          16,
-          (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-        ).join();
-        final replacement = File('${file.parent.path}/.mcp-$suffix.tmp');
-        await replacement.create(exclusive: true);
-        try {
-          await replacement.writeAsString(source);
-          await replacement.rename(file.path);
-        } finally {
-          if (await replacement.exists()) await replacement.delete();
-        }
+        await writes.note(path, before, source);
       } else {
         await file.create(exclusive: true);
         await file.writeAsString(source);
@@ -1558,9 +1577,12 @@ Future<Object> callMcpTool(
           // A past day gets no clock time: the time of saving is not when the work happened.
           '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#${helperNameIn(dailySource ?? '')}.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
       if (dailySource != null) {
-        await storage.writeText(
+        // The day may have changed since it was checked above.
+        final current = await storage.readText(dailyPath);
+        await writes.note(
           dailyPath,
-          appendAboveAutoBlock(dailySource, dailyLine),
+          current,
+          appendAboveAutoBlock(current, dailyLine),
         );
       } else {
         for (final part in missing) {
@@ -1953,12 +1975,13 @@ class _NoteWrites {
   final bool propose;
   final edits = <AgentEdit>[];
 
-  /// Changes the note at [path] from [before] (null: new) to [after].
+  /// Changes the note at [path] from [before] (null: new) to [after]. Throws
+  /// when the note no longer holds [before]: the app or a sync wrote it.
   Future<void> note(String path, String? before, String after) async {
     if (propose) {
       edits.add(AgentEdit.between(path, before, after));
     } else {
-      await storage.writeText(path, after);
+      await replaceNoteIfUnchanged(storage, path, before, after);
     }
   }
 
