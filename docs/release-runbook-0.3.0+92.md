@@ -45,7 +45,7 @@ make release
 Which does, in order: `bump-version` (0.3.0+91 → 0.3.0+92), `make test`,
 `build-android`, `git add -A`, commit `Release 0.3.0+92`, tag `v0.3.0+92`,
 push branch + tag. GitHub Actions then publishes:
-https://github.com/berlogabob/TypstSeq/actions
+https://github.com/anthorum/anthorum/actions
 
 `CHANGELOG.md` already carries the 0.3.0+92 entry — `git add -A` picks it up.
 
