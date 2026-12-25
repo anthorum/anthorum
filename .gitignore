@@ -89,7 +89,6 @@ docs/brand/*
 !docs/brand/tylog-app-icon.png
 !docs/brand/tylog-symbol-foreground.png
 !docs/brand/tylog-app-icon-square.png
-!docs/brand/tylog-app-icon-macos.png
 !docs/brand/name-and-logo.md
 !docs/brand/tylog-app-icon-macos.png
 
@@ -102,11 +101,15 @@ android/app/*.jks
 .test-pass
 
 # Agent/session artifacts
-.claude/
+.claude/*
+!.claude/session-end.sh
+!.claude/session-log.sh
+!.claude/settings.json
 .codex/
 /2026-*.txt
 .pi-runs/
 /tool/windows_launcher/target/
+/tool/windows_shell/target/
 
 # Generated reports and delegate logs
 /android/build/

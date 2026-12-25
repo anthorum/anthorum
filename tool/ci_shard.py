@@ -14,6 +14,7 @@ from pathlib import Path
 # Seconds that a file takes beyond what its number of tests says, from CI logs.
 # Only a balance hint: a missing or wrong entry never drops a test.
 SLOW = {
+    "publish_15k_test.dart": 60,
     "nextcloud_sync_test.dart": 48,
     "widget_test.dart": 36,
     "enrich_flow_test.dart": 31,

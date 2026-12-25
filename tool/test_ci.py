@@ -1,4 +1,5 @@
 """The CI helpers: no test file is lost, and no needed test is skipped."""
+import re
 from pathlib import Path
 
 import ci_scope
@@ -41,3 +42,15 @@ def test_coverage_of_two_parts_is_joined_by_line():
     assert files == {"lib/a.dart": {1: 1, 2: 3}, "lib/b.dart": {5: 0}}
     assert join_coverage.summary(files) == "Line coverage: 66.7% (2/3)"
     assert join_coverage.join([join_coverage.lcov(files)]) == files
+
+
+def test_actions_are_pinned_and_no_whole_workflow_may_write():
+    github = ROOT / ".github"
+    for path in [*github.glob("workflows/*.yml"), *github.glob("actions/*/action.yml")]:
+        text = path.read_text(encoding="utf-8")
+        for action in re.findall(r"uses: +(\S+)", text):
+            assert action.startswith("./") or re.search(r"@[0-9a-f]{40}$", action), f"{path.name}: {action} needs a commit hash"
+        if path.parent.name == "workflows":
+            top = re.search(r"^permissions:\n((?:  .+\n)+)", text, re.M)
+            assert top, f"{path.name} has no permissions"
+            assert "write" not in top[1], f"{path.name}: give write to the one job that needs it"
