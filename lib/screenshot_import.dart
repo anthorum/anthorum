@@ -29,11 +29,18 @@ Future<bool> saveScreenshot(
   await storage.createDirectory(folder);
   await storage.writeBytes(asset, bytes);
   final path = await workspace.createPage(id, kind: 'screenshot', id: id);
-  await workspace.mutateNote(
-    path,
-    (current) =>
-        '${replaceNoteHeader(current, NoteMetadataDraft(id: id, title: title, kind: 'screenshot', date: day, properties: const {'status': 'inbox'}))}'
-        '\n${imageAttachmentSource('/$asset', width: 100)}\n',
-  );
+  // A page without its picture would make the next try find it "there already".
+  var written = false;
+  try {
+    written = await workspace.mutateNote(
+      path,
+      (current) =>
+          '${replaceNoteHeader(current, NoteMetadataDraft(id: id, title: title, kind: 'screenshot', date: day, properties: const {'status': 'inbox'}))}'
+          '\n${imageAttachmentSource('/$asset', width: 100)}\n',
+    );
+  } finally {
+    if (!written) await storage.delete(path);
+  }
+  if (!written) throw StateError('The page was not written');
   return true;
 }

@@ -17,16 +17,106 @@ class BareLink {
   final String url;
 }
 
-final _url = RegExp(r'https?://[^\s<>\]\)"]+');
+final _url = RegExp(r'https?://[^\s<>\]\)"`]+');
+final _call = RegExp(r'#[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*\(');
+final _statement = RegExp(r'#(?:let|set|show|import|include)\b');
+
+/// The addresses in the text of [source]. Raw text, comments, strings and the
+/// code around them are passed over, whatever line they are on.
+Iterable<Match> _urlsInText(String source) sync* {
+  const text = 0, code = 1, statement = 2;
+  // What each open bracket holds; the note itself is text.
+  final open = [text];
+  var i = 0;
+  while (i < source.length) {
+    if (open.last == text) {
+      if (_url.matchAsPrefix(source, i) case final url?) {
+        yield url;
+        i = url.end;
+        continue;
+      }
+    }
+    if (source.startsWith('//', i)) {
+      final end = source.indexOf('\n', i);
+      if (end < 0) return;
+      i = end;
+      continue;
+    }
+    if (source.startsWith('/*', i)) {
+      var depth = 1;
+      i += 2;
+      while (i < source.length && depth > 0) {
+        final two = source.startsWith('/*', i)
+            ? 1
+            : source.startsWith('*/', i)
+            ? -1
+            : 0;
+        depth += two;
+        i += two == 0 ? 1 : 2;
+      }
+      continue;
+    }
+    final sign = source[i];
+    if (sign == '`') {
+      var ticks = i;
+      while (ticks < source.length && source[ticks] == '`') {
+        ticks++;
+      }
+      if (ticks - i == 2) {
+        i = ticks; // Empty raw text.
+        continue;
+      }
+      final end = source.indexOf('`' * (ticks - i), ticks);
+      if (end < 0) return;
+      i = end + ticks - i;
+      continue;
+    }
+    if (open.last == text) {
+      if (sign == r'\') {
+        i += 2;
+        continue;
+      }
+      if (sign == '#') {
+        final start = _statement.matchAsPrefix(source, i);
+        final call = start ?? _call.matchAsPrefix(source, i);
+        if (call != null) {
+          open.add(start == null ? code : statement);
+          i = call.end;
+          continue;
+        }
+      }
+      if (sign == '[') open.add(text);
+      if (sign == ']' && open.length > 1) open.removeLast();
+      i++;
+      continue;
+    }
+    if (sign == '"') {
+      i++;
+      while (i < source.length && source[i] != '"') {
+        i += source[i] == r'\' ? 2 : 1;
+      }
+    } else if (sign == '(' || sign == '{') {
+      open.add(code);
+    } else if (sign == '[') {
+      open.add(text);
+    } else if (sign == ')' || sign == '}') {
+      if (open.last == code) open.removeLast();
+    } else if (open.last == statement && (sign == '\n' || sign == ']')) {
+      // A bracket that closes the text around the statement is that text's.
+      open.removeLast();
+      if (sign == ']') continue;
+    }
+    i++;
+  }
+}
 
 /// URLs typed as plain text: not inside a call (`#link("…")`, a ref-note
-/// label) and not on a comment line.
+/// label), a comment or raw text.
 List<BareLink> bareLinks(String source) {
   final links = <BareLink>[];
-  for (final match in _url.allMatches(source)) {
+  for (final match in _urlsInText(source)) {
     final lineStart = source.lastIndexOf('\n', match.start) + 1;
     final before = source.substring(lineStart, match.start);
-    if (before.trimLeft().startsWith('//')) continue;
     // Inside `#call(` or its `[label]` on the same line: not ours to touch.
     final call = before.lastIndexOf('#');
     if (call >= 0 &&
@@ -36,7 +126,7 @@ List<BareLink> bareLinks(String source) {
     }
     var raw = match.group(0)!;
     // Sentence punctuation after a link is not part of it.
-    raw = raw.replaceFirst(RegExp(r'[.,;:!?]+$'), '');
+    raw = raw.replaceFirst(RegExp(r'[.,;:!?\\]+$'), '');
     links.add(
       BareLink(match.start, match.start + raw.length, raw, unescapeMarkup(raw)),
     );
