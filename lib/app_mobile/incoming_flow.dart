@@ -2,29 +2,31 @@ part of '../app_mobile.dart';
 
 extension _IncomingFlow on _HomeScreenState {
   /// Writes an agent's suggestion into its pages, or drops it (SL.8).
-  Future<void> _decideAgentProposal(AgentProposal proposal, bool accept) async {
+  Future<bool> _decideAgentProposal(AgentProposal proposal, bool accept) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
-    if (v == null || device == null) return;
+    if (v == null || device == null) return false;
     final done = await decideAgentEdit(v, workspace, device, proposal, accept);
     if (!done && mounted) {
       showSnack(context, 'Could not change ${proposal.title}');
     }
+    return done;
   }
 
   /// Accept adds the draft to its page (missing properties, new sections and
-  /// sources); either way the decision goes to the ledger.
-  Future<void> _decideFill(FillDraft draft, bool accept) async {
+  /// sources); either way the decision goes to the ledger. False when the page
+  /// did not take it: the draft waits then.
+  Future<bool> _decideFill(FillDraft draft, bool accept) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
-    if (v == null || device == null) return;
+    if (v == null || device == null) return false;
     if (accept &&
         !await workspace.mutateNote(
           draft.note,
           (source) => applyFillDraft(source, draft),
         )) {
       if (mounted) showSnack(context, 'Could not update ${draft.title}');
-      return;
+      return false;
     }
     await _appendIncomingDecision(
       v,
@@ -40,59 +42,23 @@ extension _IncomingFlow on _HomeScreenState {
     if (accept) {
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     }
+    return true;
   }
 
-  Future<void> _decideAudioProposal(AudioProposal proposal, bool accept) async {
+  Future<bool> _decideAudioProposal(AudioProposal proposal, bool accept) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
-    final fromScreenshot = proposal.source == 'screenshot';
     final sourceNote = index?.notesByPath[proposal.note];
     if (v == null ||
         device == null ||
-        sourceNote?.kind != (fromScreenshot ? 'screenshot' : 'audio')) {
-      return;
+        sourceNote == null ||
+        sourceNote.kind !=
+            (proposal.source == 'screenshot' ? 'screenshot' : 'audio')) {
+      return false;
     }
-    if (accept &&
-        fromScreenshot &&
-        proposal.kind == 'agenda' &&
-        proposal.date != null) {
-      // A dated item is an event entity of its own, shown in Calendar.
-      await workspace.createPage(
-        proposal.title,
-        kind: 'event',
-        event: screenshotEvent(
-          proposal,
-          date: proposal.date!,
-          from: sourceNote!.id,
-        ),
-      );
-    } else if (accept &&
-        (proposal.kind == 'alias' || proposal.kind == 'tags')) {
-      // An accepted card writes the header through the guarded writer; the
-      // title and the file name are never touched.
-      final written = await workspace.mutateNote(
-        proposal.note,
-        (source) => withProposedNames(source, proposal),
-      );
-      if (!written) {
-        if (mounted) showSnack(context, 'Could not update that note.');
-        return;
-      }
-    } else if (accept) {
-      await workspace.mutateNote(
-        proposal.note,
-        (source) => withProposedTask(
-          source,
-          proposal,
-          isPerson: (id) =>
-              index?.notes.any(
-                (note) =>
-                    note.id == id &&
-                    (note.kind == 'person' || note.kind == 'note'),
-              ) ??
-              false,
-        ),
-      );
+    if (accept && !await writeAudioProposal(workspace, proposal, sourceNote)) {
+      if (mounted) showSnack(context, 'Could not update that note.');
+      return false;
     }
     await _appendIncomingDecision(
       v,
@@ -108,6 +74,7 @@ extension _IncomingFlow on _HomeScreenState {
     if (accept) {
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     }
+    return true;
   }
 
   /// Puts events found in screenshots into the calendar without asking and
@@ -280,29 +247,33 @@ extension _IncomingFlow on _HomeScreenState {
     });
   }
 
-  Future<void> _decideIncoming(NoteRef note, String action) async {
+  /// False when nothing was decided or a page did not take it.
+  Future<bool> _decideIncoming(NoteRef note, String action) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
-    if (v == null || device == null) return;
-    if (action == 'removed') return _removeFoundEvent(v, device, note);
+    if (v == null || device == null) return false;
+    if (action == 'removed') {
+      await _removeFoundEvent(v, device, note);
+      return true;
+    }
     if (RegExp(
           r'^ext/([^/]+)/items/(item-[a-zA-Z0-9_-]+)\.typ$',
         ).firstMatch(note.path)
         case final botMatch?) {
-      if (!{'accepted', 'rejected'}.contains(action)) return;
+      if (!{'accepted', 'rejected'}.contains(action)) return false;
       final mount = workspace.mounts
           .where((mount) => mount.id == botMatch[1])
           .firstOrNull;
       if (mount?.source.extra['botVault'] != true ||
           mount?.source.path == null) {
-        return;
+        return false;
       }
       await BotVaultDecisions(
         Directory(mount!.source.path!),
       ).record(botMatch[2]!, action);
       _rebuild(() => _botDecidedItems.add(note.id));
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
-      return;
+      return true;
     }
     if (note.kind == 'github-conflict') {
       final entry = workspace.githubConflicts
@@ -313,7 +284,7 @@ extension _IncomingFlow on _HomeScreenState {
           .firstOrNull;
       if (entry == null ||
           !await workspace.resolveGitHubConflict(entry, action)) {
-        return;
+        return false;
       }
       await _appendIncomingDecision(
         v,
@@ -326,7 +297,7 @@ extension _IncomingFlow on _HomeScreenState {
           action: action,
         ),
       );
-      return;
+      return true;
     }
     if (note.properties['source'] == 'lab') {
       final dir = await oltCacheDirectory();
@@ -343,7 +314,7 @@ extension _IncomingFlow on _HomeScreenState {
           action: action,
         ),
       );
-      return;
+      return true;
     }
     var targetDay = isoDay(DateTime.now());
     if (action == 'scheduled') {
@@ -353,99 +324,30 @@ extension _IncomingFlow on _HomeScreenState {
         lastDate: DateTime(2200),
         initialDate: DateTime.now(),
       );
-      if (selected == null || !mounted) return;
+      if (selected == null || !mounted) return false;
       targetDay = isoDay(selected);
     }
     final external = note.path.startsWith('olt:');
-    if (action == 'added-to-today' || action == 'scheduled') {
-      final day = action == 'added-to-today'
-          ? DateTime.now()
-          : DateTime.parse(targetDay);
-      final path = await workspace.ensureTodayNote(day);
-      await workspace.mutateNote(path, (source) {
-        final line =
-            '- #$helperName.ref-note(${typstString(note.id)})[${escapeMarkup(note.title)}]';
-        if (source.contains('ref-note(${typstString(note.id)})')) return source;
-        return appendAboveAutoBlock(source, line);
-      });
-    }
-    if (external && (action == 'added-to-today' || action == 'scheduled')) {
-      final props = <String, Object?>{
-        'source': 'openlabtwin',
-        'derivation': 'institutional',
-        'attention': 'acted',
-        if (note.properties['starts_at'] != null)
-          'starts_at': note.properties['starts_at'],
-        if (note.properties['ends_at'] != null)
-          'ends_at': note.properties['ends_at'],
-      };
-      final path = await workspace.createPage(
-        note.title,
-        kind: note.kind,
-        id: note.id,
-        exclusive: true,
-      );
-      await workspace.mutateNote(
-        path,
-        (source) => replaceNoteHeader(
-          source,
-          NoteMetadataDraft(
-            id: note.id,
-            title: note.title,
-            kind: note.kind,
-            properties: props,
-          ),
-        ),
-      );
+    if (!await writeIncoming(workspace, note, action, targetDay)) {
+      if (mounted) showSnack(context, 'Could not save ${note.title}');
+      return false;
     }
     if (external) {
       final dir = await oltCacheDirectory();
       await addDecidedOltId(dir, note.id);
       if (mounted) _olt.markDecided(note.id);
-      final row = Decision(
-        at: DateTime.now().toIso8601String(),
-        device: device,
-        item: note.id,
-        source: 'openlabtwin',
-        action: action,
-        target: action == 'scheduled' ? targetDay : null,
-      );
-      await _appendIncomingDecision(v, device, row);
-      unawaited(workspace.refreshIndex(updateStatus: false, always: true));
-      return;
     }
-    final newAttention = action == 'dismissed' ? 'archived' : 'acted';
-    await workspace.mutateNote(note.path, (source) {
-      final current = NoteMetadataDraft.fromNote(scanNote(note.path, source));
-      return replaceNoteHeader(
-        source,
-        NoteMetadataDraft(
-          id: current.id,
-          title: current.title,
-          kind: current.kind,
-          project: current.project,
-          date: current.date,
-          tags: current.tags,
-          aliases: current.aliases,
-          properties: {
-            ...current.properties,
-            'attention': newAttention,
-            // The screenshot shelf reads its own status vocabulary.
-            if (note.kind == 'screenshot') 'status': newAttention,
-          },
-        ),
-      );
-    });
     final row = Decision(
       at: DateTime.now().toIso8601String(),
       device: device,
       item: note.id,
-      source: note.kind,
+      source: external ? 'openlabtwin' : note.kind,
       action: action,
       target: action == 'scheduled' ? targetDay : null,
     );
     await _appendIncomingDecision(v, device, row);
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
+    return true;
   }
 
   Future<void> _appendIncomingDecision(Vault v, String device, Decision row) {

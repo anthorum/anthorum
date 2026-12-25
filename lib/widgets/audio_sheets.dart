@@ -6,10 +6,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:anthorum_audio/anthorum_audio.dart';
+import '../audio/take_spool.dart';
 import 'ds/app_sheet.dart';
 import 'constants.dart';
+import 'remove_asks.dart';
 
-const _audioExtensions = ['.mp3', '.m4a', '.aac', '.wav', '.ogg', '.oga', '.opus'];
+const _audioExtensions = [
+  '.mp3',
+  '.m4a',
+  '.aac',
+  '.wav',
+  '.ogg',
+  '.oga',
+  '.opus',
+];
 
 bool isAudioPath(String path) {
   final lower = path.toLowerCase();
@@ -32,6 +42,7 @@ class AudioTake {
     this.peaks = const [],
     this.durationMs,
     this.startedAt,
+    this.spooled,
   ]);
   final Uint8List bytes;
   final String extension;
@@ -44,19 +55,33 @@ class AudioTake {
 
   /// When this part began; names its note so parts sort in order.
   final DateTime? startedAt;
+
+  /// The same sound in the app's own folder. The saver drops it once the note
+  /// is in the vault.
+  final SpooledTake? spooled;
 }
 
 AudioTake finishTake(
   Uint8List raw, [
   List<int> peaks = const [],
   DateTime? startedAt,
+  SpooledTake? spooled,
 ]) {
   final ms = audioDurationMs(raw);
   if (AudioNoteRecorder.extension == 'aac') {
     final m4a = m4aFromAdts(raw);
-    if (m4a != null) return AudioTake(m4a, 'm4a', peaks, ms, startedAt);
+    if (m4a != null) {
+      return AudioTake(m4a, 'm4a', peaks, ms, startedAt, spooled);
+    }
   }
-  return AudioTake(raw, AudioNoteRecorder.extension, peaks, ms, startedAt);
+  return AudioTake(
+    raw,
+    AudioNoteRecorder.extension,
+    peaks,
+    ms,
+    startedAt,
+    spooled,
+  );
 }
 
 /// Writes [bytes] to a cache-dir temp file for `just_audio`: the vault may be
@@ -80,23 +105,26 @@ String formatClock(Duration d) {
 
 /// Records until Stop; null when cancelled or the mic is denied. Every
 /// [kSegmentSeconds] a finished part goes to [onPart] (native only); the
-/// result is the last part.
+/// result is the last part. [beginPart] gives the file that keeps a part from
+/// its first second on.
 Future<AudioTake?> showAudioRecorder(
   BuildContext context, {
   Future<void> Function(AudioTake part)? onPart,
+  SpooledTake Function(DateTime startedAt)? beginPart,
 }) {
   return showAppSheet<AudioTake>(
     context,
     isDismissible: false,
     enableDrag: false,
-    builder: (_) => _RecorderSheet(onPart),
+    builder: (_) => _RecorderSheet(onPart, beginPart),
   );
 }
 
 class _RecorderSheet extends StatefulWidget {
-  const _RecorderSheet(this.onPart);
+  const _RecorderSheet(this.onPart, this.beginPart);
 
   final Future<void> Function(AudioTake part)? onPart;
+  final SpooledTake Function(DateTime startedAt)? beginPart;
 
   @override
   State<_RecorderSheet> createState() => _RecorderSheetState();
@@ -108,9 +136,11 @@ class _RecorderSheetState extends State<_RecorderSheet> {
   Timer? _ticker;
   int _seconds = 0;
   DateTime _partStart = DateTime.now();
+  SpooledTake? _spooled;
   final List<double> _recent = []; // 0..1, newest last
   String? _error;
   bool _stopping = false;
+  bool _asking = false;
 
   @override
   void initState() {
@@ -133,8 +163,9 @@ class _RecorderSheetState extends State<_RecorderSheet> {
           if (_recent.length > 60) _recent.removeAt(0);
         });
       };
+      _beginPart();
+      _recorder.onChunk = (chunk) => _spooled?.add(chunk);
       await _recorder.start();
-      _partStart = DateTime.now();
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
         setState(() => _seconds++);
@@ -149,14 +180,20 @@ class _RecorderSheetState extends State<_RecorderSheet> {
     }
   }
 
+  void _beginPart() {
+    _partStart = DateTime.now();
+    _spooled = widget.beginPart?.call(_partStart);
+  }
+
   Future<void> _flushPart() async {
     final part = _recorder.rotate();
     final started = _partStart;
-    _partStart = DateTime.now();
+    final spooled = _spooled?..close();
+    _beginPart();
     if (audioDurationMs(part.bytes) == null) return;
     try {
       await widget.onPart!(
-        finishTake(part.bytes, peaksFromLevels(part.levels), started),
+        finishTake(part.bytes, peaksFromLevels(part.levels), started, spooled),
       );
     } catch (_) {
       // Surfaced by the saver; the take itself keeps recording.
@@ -168,26 +205,54 @@ class _RecorderSheetState extends State<_RecorderSheet> {
     _stopping = true;
     _ticker?.cancel();
     final raw = await _recorder.stop();
-    if (!mounted) return;
+    _spooled?.close();
+    if (!mounted) return; // the next start saves what is on disk
     // A take that doesn't parse as audio is discarded rather than saved.
-    Navigator.pop(
-      context,
-      audioDurationMs(raw) == null
-          ? null
-          : finishTake(raw, peaksFromLevels(_recorder.levels), _partStart),
+    if (audioDurationMs(raw) == null) {
+      _spooled?.drop();
+      setState(() => _error = 'Nothing was recorded');
+      return;
+    }
+    final take = finishTake(
+      raw,
+      peaksFromLevels(_recorder.levels),
+      _partStart,
+      _spooled,
     );
+    // Back may have put its question on top at this very moment.
+    Navigator.popUntil(context, (route) => route == ModalRoute.of(context));
+    Navigator.pop(context, take);
+  }
+
+  /// Back during a recording asks first; the recording goes on meanwhile.
+  Future<void> _askDiscard() async {
+    if (_stopping || _asking) return;
+    _asking = true;
+    final discard = await confirmDiscardRecording(
+      context,
+      earlierParts: widget.onPart != null && _seconds >= kSegmentSeconds,
+    );
+    _asking = false;
+    if (discard && mounted && !_stopping) await _cancel();
   }
 
   Future<void> _cancel() async {
     _stopping = true;
     _ticker?.cancel();
-    await _recorder.cancel();
+    try {
+      await _recorder.cancel();
+    } catch (_) {
+      // Thrown away all the same.
+    }
+    _spooled?.drop();
     if (mounted) Navigator.pop(context);
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    _recorder.onChunk = null;
+    _spooled?.close();
     unawaited(_audio.dispose());
     super.dispose();
   }
@@ -195,44 +260,50 @@ class _RecorderSheetState extends State<_RecorderSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AppSheet(
-      title: 'Record audio',
-      children: [
-        if (_error != null) ...[
-          Text(_error!),
-          const SizedBox(height: kSpace16),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ] else ...[
-          Text(
-            '${formatClock(Duration(seconds: _seconds))} / '
-            '${formatClock(const Duration(seconds: kMaxRecordingSeconds))}',
-            style: Theme.of(context).textTheme.displaySmall,
-          ),
-          const SizedBox(height: kSpace12),
-          SizedBox(
-            height: 56,
-            child: CustomPaint(
-              size: const Size(double.infinity, 56),
-              painter: _LiveWavePainter(_recent, scheme.primary),
+    return PopScope(
+      canPop: _error != null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_askDiscard());
+      },
+      child: AppSheet(
+        title: 'Record audio',
+        children: [
+          if (_error != null) ...[
+            Text(_error!),
+            const SizedBox(height: kSpace16),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
             ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              TextButton(onPressed: _cancel, child: const Text('Cancel')),
-              FilledButton.icon(
-                onPressed: _stop,
-                icon: const Icon(Icons.stop),
-                label: const Text('Save'),
+          ] else ...[
+            Text(
+              '${formatClock(Duration(seconds: _seconds))} / '
+              '${formatClock(const Duration(seconds: kMaxRecordingSeconds))}',
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
+            const SizedBox(height: kSpace12),
+            SizedBox(
+              height: 56,
+              child: CustomPaint(
+                size: const Size(double.infinity, 56),
+                painter: _LiveWavePainter(_recent, scheme.primary),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                TextButton(onPressed: _cancel, child: const Text('Cancel')),
+                FilledButton.icon(
+                  onPressed: _stop,
+                  icon: const Icon(Icons.stop),
+                  label: const Text('Save'),
+                ),
+              ],
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

@@ -2147,6 +2147,79 @@ void main() {
     expect(find.byType(AudioNoteScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a recording whose save fails waits for Try again', (
+    tester,
+  ) async {
+    final storage = _GatedStorage();
+    final home = await _mount(tester, storage);
+    home.workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
+    home.mode = 'library';
+    home.primaryDestination = 2;
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Audio');
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
+    await tester.pumpAndSettle();
+    storage.failWrites = true;
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop(
+      AudioTake(
+        Uint8List.fromList([1, 2, 3]),
+        'aac',
+        const [1, 2],
+        1000,
+        DateTime(2026, 10, 16, 12),
+      ),
+    );
+    await tester.pumpAndSettle();
+    const note = 'notes/Audio 20261016-120000.typ';
+    expect(await storage.exists(note), isFalse);
+    // Not gone by itself: the sound is only in the app.
+    await tester.pump(const Duration(minutes: 1));
+    storage.failWrites = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(
+      await storage.readText(note),
+      contains('assets/audio/2026/10/20261016-120000.aac'),
+    );
+    expect(find.byType(AudioNoteScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a recording dropped into a page stays until it is saved', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    final storage = home.workspace.vault.storage as _GatedStorage;
+    unawaited(home.insertAudioForTesting() as Future<void>);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Record'));
+    await tester.pumpAndSettle();
+    storage.failWrites = true;
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop(
+      AudioTake(
+        Uint8List.fromList([1, 2, 3]),
+        'aac',
+        const [1, 2],
+        1000,
+        DateTime(2026, 10, 16, 12),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // After "Saving recording…".
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    storage.failWrites = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(
+      await storage.readText('notes/Audio 20261016-120000.typ'),
+      contains('assets/audio/2026/10/20261016-120000.aac'),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'landscape uses an icon rail without overflow and switches screens',
     (tester) async {

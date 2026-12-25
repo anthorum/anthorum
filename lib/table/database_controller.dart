@@ -175,6 +175,85 @@ class DatabaseController extends ChangeNotifier {
   }
 
   Future<void> reload() => load();
+
+  /// Reads the table again and drops what open record sheets hold unsaved.
+  Future<void> discardEdits() {
+    _discards++;
+    return load();
+  }
+
+  /// How often the unsaved edits were thrown away, see [discardEdits].
+  int get discards => _discards;
+  int _discards = 0;
+
+  /// Record sheets and panels on screen: they keep their unsaved values
+  /// through a reload by themselves.
+  final openRecords = <Object>{};
+
+  /// The place of [row] of [before] in the table as it is now; null when it is
+  /// gone. A file has no paths: there the row that reads the same counts, then
+  /// one at the same place with the same first cell.
+  int? rowAfter(TableData before, int row) {
+    final now = _data;
+    if (now == null || row < 0 || row >= before.rows.length) return null;
+    if (identical(now, before)) return row;
+    final old = before.rows[row];
+    final path = row < before.rowPaths.length ? before.rowPaths[row] : '';
+    if (path.isNotEmpty) {
+      final places = [
+        for (var i = 0; i < now.rowPaths.length; i++)
+          if (now.rowPaths[i] == path) i,
+      ];
+      if (places.length < 2) return places.firstOrNull;
+      final same = places.where((i) => listEquals(now.rows[i], old));
+      if (same.length == 1) return same.single;
+      return places.contains(row) ? row : null;
+    }
+    if (row < now.rows.length && listEquals(now.rows[row], old)) return row;
+    final same = [
+      for (var i = 0; i < now.rows.length; i++)
+        if (listEquals(now.rows[i], old)) i,
+    ];
+    if (same.length == 1) return same.single;
+    return row < now.rows.length &&
+            old.isNotEmpty &&
+            now.rows[row].firstOrNull == old.first
+        ? row
+        : null;
+  }
+
+  /// [values] typed over [row] of [before], as values of the same row now: the
+  /// typed cells, and the rest as the table has it. [row] is null when the row
+  /// is gone; [theirs] are the typed cells that changed in the table too.
+  ({int? row, List<String> values, List<int> theirs}) typedAfter(
+    TableData before,
+    int row,
+    List<String> values,
+  ) {
+    final now = _data!;
+    final at = rowAfter(before, row);
+    final typed = List.filled(now.columns.length, '');
+    final theirs = <int>[];
+    for (var i = 0; i < now.columns.length; i++) {
+      final from = before.columns.indexWhere(
+        (column) => column.name == now.columns[i].name,
+      );
+      final mine = from >= 0 && from < values.length ? values[from] : '';
+      if (at == null) {
+        typed[i] = mine;
+        continue;
+      }
+      final stored = now.rows[at][i];
+      final old = from < 0 || row >= before.rows.length
+          ? stored
+          : before.rows[row][from];
+      final changed = from >= 0 && mine != old;
+      typed[i] = changed ? mine : stored;
+      if (changed && stored != old && stored != mine) theirs.add(i);
+    }
+    return (row: at, values: typed, theirs: theirs);
+  }
+
   DatabaseView get view => _view;
 
   ({String field, String id, String? title})? _linksTo;

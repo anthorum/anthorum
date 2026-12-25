@@ -575,30 +575,52 @@ void main() {
     expect(find.text('This page changed on another device'), findsNothing);
   });
 
-  testWidgets(
-    'conflict Keep editing keeps the data and lets a later edit through',
-    (tester) async {
-      final state = await _loaded(_data());
-      state.source.next = SaveResult.changedOnDisk;
-      await _screen(tester, state.controller);
-      await state.controller.commitRow(0, ['Ana', '3']);
-      await tester.pumpAndSettle();
-      expect(find.text('This page changed on another device'), findsOneWidget);
-      await tester.tap(find.text('Keep editing'));
-      await tester.pumpAndSettle();
-      expect(find.text('This page changed on another device'), findsNothing);
-      expect(state.controller.data!.rows[0], ['Ana', '1']);
-      expect(state.controller.hasConflict, isFalse);
-      state.source.next = SaveResult.saved;
-      expect(
-        await state.controller.commitRow(0, ['Ana', '3']),
-        SaveResult.saved,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('This page changed on another device'), findsNothing);
-      expect(state.source.saves, hasLength(2));
-    },
-  );
+  testWidgets('conflict Keep editing brings the typed value back', (
+    tester,
+  ) async {
+    final source = await conflictViaPeek(tester);
+    source.next = SaveResult.saved;
+    // The other device wrote a row above and this very cell.
+    source.data = _data(
+      rows: const [
+        ['Zed', '9'],
+        ['Ana', '7'],
+      ],
+    );
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('This page changed on another device'), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(BottomSheet), matching: find.text('3')),
+      findsOneWidget,
+    );
+    _close(tester);
+    await tester.pumpAndSettle();
+    expect(source.saves, hasLength(2));
+    final saved = source.saves.last;
+    expect([...saved.edited.values, ...saved.added].single, ['Ana', '3']);
+  });
+
+  testWidgets('conflict Keep editing says what the other device wrote', (
+    tester,
+  ) async {
+    final source = await conflictViaPeek(tester);
+    source.next = SaveResult.saved;
+    source.data = _data(
+      rows: const [
+        ['Ana', '7'],
+      ],
+    );
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('is "7"'), findsOneWidget);
+    _close(tester);
+    await tester.pumpAndSettle();
+    expect(source.saves.last.edited, {
+      0: ['Ana', '3'],
+    });
+  });
 
   testWidgets('conflict Keep both hands the refused changes to the source', (
     tester,

@@ -6,6 +6,7 @@ import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart' show taskSnippet;
 import 'review_queue.dart';
+import 'screenshot_events.dart';
 import 'vault.dart';
 import 'workspace_controller.dart';
 
@@ -59,6 +60,121 @@ Future<bool> decideAgentEdit(
   }
   return done;
 }
+
+/// Puts an accepted [proposal] into the calendar or its page. [from] is the
+/// page it was found in. False when nothing was written.
+Future<bool> writeAudioProposal(
+  WorkspaceController workspace,
+  AudioProposal proposal,
+  NoteRef from,
+) async {
+  if (proposal.source == 'screenshot' &&
+      proposal.kind == 'agenda' &&
+      proposal.date != null) {
+    // A dated item is an event entity of its own, shown in Calendar.
+    return _written(() async {
+      await workspace.createPage(
+        proposal.title,
+        kind: 'event',
+        event: screenshotEvent(proposal, date: proposal.date!, from: from.id),
+      );
+      return true;
+    });
+  }
+  // Written through the guarded writer; the title and the file name are never
+  // touched.
+  final names = proposal.kind == 'alias' || proposal.kind == 'tags';
+  return _written(
+    () => workspace.mutateNote(
+      proposal.note,
+      (source) => names
+          ? withProposedNames(source, proposal)
+          : withProposedTask(
+              source,
+              proposal,
+              isPerson: (id) =>
+                  workspace.index?.notes.any(
+                    (note) =>
+                        note.id == id &&
+                        (note.kind == 'person' || note.kind == 'note'),
+                  ) ??
+                  false,
+            ),
+    ),
+  );
+}
+
+/// A write that throws was not made, like one that answers false.
+Future<bool> _written(Future<bool> Function() write) async {
+  try {
+    return await write();
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Writes what [action] does with an item of Incoming: a link on [day] for
+/// "today" and "scheduled", a page for a lab item, and the item's own state.
+/// False when one of them was not written; asking again repeats none.
+Future<bool> writeIncoming(
+  WorkspaceController workspace,
+  NoteRef note,
+  String action,
+  String day,
+) => _written(() async {
+  final planned = action == 'added-to-today' || action == 'scheduled';
+  if (planned) {
+    final path = await workspace.ensureTodayNote(DateTime.parse(day));
+    final linked = await workspace.mutateNote(path, (source) {
+      final link = 'ref-note(${typstString(note.id)})';
+      if (source.contains(link)) return source;
+      return appendAboveAutoBlock(
+        source,
+        '- #$helperName.$link[${escapeMarkup(note.title)}]',
+      );
+    });
+    if (!linked) return false;
+  }
+  if (note.path.startsWith('olt:')) {
+    if (!planned) return true;
+    // A page left by a try that failed half way is used, not made again.
+    final path =
+        workspace.recentNotePaths[note.id] ??
+        await workspace.createPage(
+          note.title,
+          kind: note.kind,
+          id: note.id,
+          exclusive: true,
+        );
+    return workspace.mutateNote(
+      path,
+      (source) => replaceNoteHeader(
+        source,
+        NoteMetadataDraft(
+          id: note.id,
+          title: note.title,
+          kind: note.kind,
+          properties: {
+            'source': 'openlabtwin',
+            'derivation': 'institutional',
+            'attention': 'acted',
+            for (final key in const ['starts_at', 'ends_at'])
+              key: ?note.properties[key],
+          },
+        ),
+      ),
+    );
+  }
+  final attention = action == 'dismissed' ? 'archived' : 'acted';
+  return workspace.mutateNote(note.path, (source) {
+    var out = replaceNoteProperty(source, 'attention', attention);
+    // The screenshot shelf reads its own status vocabulary.
+    if (note.kind == 'screenshot') {
+      out = replaceNoteProperty(out, 'status', attention);
+    }
+    return out;
+  });
+});
 
 /// [source] with the accepted task of [proposal] above the generated block;
 /// unchanged when the task is there already. The sender is the last "From:"

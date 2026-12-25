@@ -67,6 +67,38 @@ Future<bool> confirmDeleteLibraryItem(
   destructive: true,
 );
 
+/// Back during a recording: the sound is nowhere else. [earlierParts] were
+/// saved as notes of their own while it ran.
+Future<bool> confirmDiscardRecording(
+  BuildContext context, {
+  bool earlierParts = false,
+}) => showConfirmDialog(
+  context,
+  title: 'Discard recording?',
+  message: earlierParts
+      ? 'The parts saved so far stay. The sound since the last part is lost.'
+      : 'It is not saved yet. The sound is lost.',
+  confirmLabel: 'Discard',
+  destructive: true,
+);
+
+/// Values typed in a table record that could not be saved. Anything but
+/// Discard goes back to them.
+Future<bool> confirmDiscardRowEdits(
+  BuildContext context, {
+  bool gone = false,
+}) => showConfirmDialog(
+  context,
+  title: 'Discard your changes?',
+  message: gone
+      ? 'This record is not in the table any more. Keep editing puts your '
+            'changes in a new row.'
+      : 'They could not be saved.',
+  confirmLabel: 'Discard',
+  cancelLabel: 'Keep editing',
+  destructive: true,
+);
+
 /// The first of two asks before a vault and its files are deleted for good.
 Future<bool> confirmDeleteVault(BuildContext context, String name) =>
     showConfirmDialog(

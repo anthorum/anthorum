@@ -11,6 +11,7 @@ import '../widgets/constants.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/ds/app_sheet.dart';
 import '../widgets/ds/record_properties.dart';
+import '../widgets/remove_asks.dart';
 import '../widgets/snack.dart';
 import 'cell_editor.dart';
 import 'database_controller.dart';
@@ -61,6 +62,41 @@ class RecordPeekScope extends InheritedWidget {
       openPage != oldWidget.openPage;
 }
 
+/// Values typed in a record that are not in the table. [row] is null when the
+/// record is gone from it.
+typedef UnsavedRow = ({int? row, List<String> values});
+
+/// Asks about values that could not be saved, and opens the record with them
+/// again unless they are thrown away.
+Future<void> keepUnsavedRow(
+  BuildContext context,
+  DatabaseController controller,
+  UnsavedRow unsaved, {
+  RecordActions? recordActions,
+  void Function(String path)? onOpenPath,
+  void Function(String url)? onOpenUrl,
+  PickRelation? pickRelation,
+}) async {
+  final gone = unsaved.row == null;
+  if (!context.mounted ||
+      await confirmDiscardRowEdits(context, gone: gone) ||
+      !context.mounted) {
+    return;
+  }
+  await showRecordPeek(
+    context,
+    controller: controller,
+    row: unsaved.row ?? -1,
+    draft: unsaved.values,
+    recordActions: recordActions,
+    onOpenPath: onOpenPath,
+    onOpenUrl: onOpenUrl,
+    pickRelation: pickRelation,
+  );
+}
+
+/// Opens the record of [row]. [draft] are values typed earlier and not saved
+/// yet; [notice] is a line about them.
 Future<void> showRecordPeek(
   BuildContext context, {
   RecordActions? recordActions,
@@ -70,6 +106,8 @@ Future<void> showRecordPeek(
   void Function(String path)? onOpenPath,
   void Function(String url)? onOpenUrl,
   PickRelation? pickRelation,
+  List<String>? draft,
+  String? notice,
 }) async {
   _PeekState? peek;
   final path =
@@ -85,6 +123,8 @@ Future<void> showRecordPeek(
           child: _Peek(
             controller: controller,
             row: isNew ? -1 : row,
+            draft: draft,
+            notice: notice,
             snackContext: context,
             onOpenUrl: onOpenUrl,
             pickRelation: pickRelation,
@@ -94,8 +134,19 @@ Future<void> showRecordPeek(
           ),
         ),
       ).whenComplete(() async {
-        await peek?._commitOnClose();
+        await peek?._leave();
       });
+  if (peek?._unsaved case final unsaved? when context.mounted) {
+    return keepUnsavedRow(
+      context,
+      controller,
+      unsaved,
+      recordActions: recordActions,
+      onOpenPath: onOpenPath,
+      onOpenUrl: onOpenUrl,
+      pickRelation: pickRelation,
+    );
+  }
   if (path != null) onOpenPath?.call(path);
 }
 
@@ -146,6 +197,8 @@ class _Peek extends StatefulWidget {
     required this.onReady,
     required this.onClose,
     this.panel = false,
+    this.draft,
+    this.notice,
     this.onOpenUrl,
     this.pickRelation,
     this.recordActions,
@@ -153,6 +206,8 @@ class _Peek extends StatefulWidget {
 
   final DatabaseController controller;
   final int row;
+  final List<String>? draft;
+  final String? notice;
   final BuildContext snackContext;
   final PickRelation? pickRelation;
   final RecordActions? recordActions;
@@ -181,7 +236,13 @@ class _PeekState extends State<_Peek> {
   int _revision = 0;
   bool _closingCommitted = false;
   bool _busy = false;
-  Future<void>? _pendingCommit;
+  Future<bool>? _pendingCommit;
+  late int _discards = widget.controller.discards;
+  bool _failed = false; // the last save was refused; the draft is still here
+  bool _gone = false; // the record left the table while it had unsaved values
+
+  /// What is typed here and not in the table, after [_leave].
+  UnsavedRow? _unsaved;
 
   /// The phone may close the app while it is out of view: the sheet keeps a
   /// changed record then, not only when it closes. A new row waits: it is not
@@ -195,6 +256,7 @@ class _PeekState extends State<_Peek> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    widget.controller.openRecords.remove(this);
     super.dispose();
   }
 
@@ -209,10 +271,17 @@ class _PeekState extends State<_Peek> {
         ? List.filled(data.columns.length, '')
         : List.of(data.rows[_loadedRow]);
     _loaded = List.of(_draft);
+    if (widget.draft case final draft? when draft.length == _draft.length) {
+      _draft = List.of(draft);
+    }
+    widget.controller.openRecords.add(this);
     widget.onReady(this);
   }
 
-  Future<void> _commit() {
+  bool get _dirty => !listEquals(_draft, _loaded);
+
+  /// True when nothing is left to save.
+  Future<bool> _commit() {
     final pending = _pendingCommit;
     if (pending != null) return pending;
     final future = _save();
@@ -228,20 +297,67 @@ class _PeekState extends State<_Peek> {
 
   bool get _stale => !identical(widget.controller.data, _opened);
 
-  Future<void> _save() async {
-    final controller = widget.controller;
-    final data = controller.data!;
-    if (_stale) return;
-    final sent = List<String>.of(_draft);
-    if (data.readOnly || (_loadedRow >= 0 && data.isLocked(_loadedRow))) return;
+  /// The table was read again under the record: follows its row, and keeps
+  /// what is typed. False when the row is gone.
+  bool _follow() {
+    final now = widget.controller.data!;
+    final discarded = _discards != widget.controller.discards;
+    _discards = widget.controller.discards;
+    final before = _opened;
     if (_loadedRow < 0) {
-      if (sent.every((v) => v.isEmpty)) return;
+      if (discarded) return false;
+      _draft = widget.controller.typedAfter(before, -1, _draft).values;
+      _loaded = List.filled(now.columns.length, '');
+      _opened = now;
+      return true;
+    }
+    // The values as opened stand for the row: a save of it may be in [before].
+    before.rows[_loadedRow] = List.of(_loaded);
+    final (:row, :values, theirs: _) = widget.controller.typedAfter(
+      before,
+      _loadedRow,
+      _draft,
+    );
+    if (row == null) {
+      _gone = _dirty && !discarded;
+      if (_gone) _draft = values;
+      return false;
+    }
+    _opened = now;
+    _loadedRow = row;
+    _loaded = List.of(now.rows[row]);
+    _draft = discarded ? List.of(_loaded) : values;
+    if (discarded) {
+      _failed = false;
+      _revision++;
+    }
+    return true;
+  }
+
+  void _notSaved() {
+    _failed = true;
+    if (mounted) setState(() {});
+  }
+
+  Future<bool> _save() async {
+    final controller = widget.controller;
+    if (_gone || (_stale && !_follow())) return !_gone;
+    final data = controller.data!;
+    final sent = List<String>.of(_draft);
+    if (data.readOnly || (_loadedRow >= 0 && data.isLocked(_loadedRow))) {
+      return true;
+    }
+    if (_loadedRow < 0) {
+      if (sent.every((v) => v.isEmpty)) return true;
       final added = await controller.addRow(sent);
       if (added == SaveResult.saved) {
         _loadedRow = controller.data!.rows.length - 1;
         _loaded = sent;
+        _opened = controller.data!;
+      } else {
+        _notSaved();
       }
-      if (!widget.snackContext.mounted) return;
+      if (!widget.snackContext.mounted) return added == SaveResult.saved;
       ScaffoldMessenger.of(widget.snackContext).clearSnackBars();
       switch (added) {
         case SaveResult.saved:
@@ -259,14 +375,17 @@ class _PeekState extends State<_Peek> {
         case SaveResult.changedOnDisk || SaveResult.readOnly:
           break;
       }
-      return;
+      return added == SaveResult.saved;
     }
     final original = _loaded;
     final count = List.generate(
       _draft.length,
       (i) => i,
     ).where((i) => i >= original.length || sent[i] != original[i]).length;
-    if (count == 0 && sent.length == original.length) return;
+    if (count == 0 && sent.length == original.length) {
+      _failed = false;
+      return true;
+    }
     final result = await commitRowWithSnack(
       widget.snackContext,
       controller,
@@ -274,21 +393,32 @@ class _PeekState extends State<_Peek> {
       sent,
       count: count,
     );
-    if (result == SaveResult.saved) {
-      _loaded = sent;
-    } else if (widget.panel && mounted && !_stale) {
-      // The panel stays open: show what is on disk, not the refused value.
-      setState(() {
-        _draft = List.of(_loaded);
-        _revision++;
-      });
+    if (result != SaveResult.saved) {
+      _notSaved();
+      return false;
     }
+    _loaded = sent;
+    _failed = false;
+    return true;
   }
 
   Future<void> _commitOnClose() async {
     if (!_closingCommitted) {
       await _unfocus();
       await _commit();
+    }
+  }
+
+  /// The sheet or panel goes away: saves, and leaves in [_unsaved] what could
+  /// not be. A conflict is the screen's to ask about.
+  Future<void> _leave() async {
+    await _commitOnClose();
+    final controller = widget.controller;
+    controller.openRecords.remove(this);
+    if (_gone) {
+      _unsaved = (row: null, values: _draft);
+    } else if (_failed && _dirty && !_stale && !controller.hasConflict) {
+      _unsaved = (row: _loadedRow, values: _draft);
     }
   }
 
@@ -325,7 +455,7 @@ class _PeekState extends State<_Peek> {
     _busy = true;
     try {
       await _unfocus();
-      await _commit();
+      if (!await _commit()) return;
       final data = widget.controller.data;
       final row = _loadedRow;
       final source = data?.richSources[row]?[column];
@@ -377,8 +507,8 @@ class _PeekState extends State<_Peek> {
     if (_busy) return;
     _busy = true;
     await _unfocus();
-    await _commit();
-    if (!mounted || _stale) {
+    // Values that could not be saved stay on screen.
+    if (!await _commit() || !mounted || _stale) {
       _busy = false;
       return;
     }
@@ -402,18 +532,18 @@ class _PeekState extends State<_Peek> {
   /// Panel: saves a changed field at once; a second pass catches a change
   /// made while the first save was in flight.
   Future<void> _changed() async {
-    await _commit();
-    if (mounted) await _commit();
+    if (await _commit() && mounted) await _commit();
   }
 
   Future<void> _openPage() async {
     if (_busy) return;
     _busy = true;
     await _unfocus();
-    await _commit();
-    if (mounted && !_stale) {
+    if (await _commit() && mounted && !_stale) {
       _closingCommitted = true;
       widget.onClose(widget.controller.data!.rowPaths[_loadedRow]);
+    } else {
+      _busy = false;
     }
   }
 
@@ -421,8 +551,8 @@ class _PeekState extends State<_Peek> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
     builder: (context, _) {
-      if (_stale && !_following) {
-        // The rows were reloaded under the sheet: drop the draft unsaved.
+      if (_stale && !_following && !_follow()) {
+        // The record is gone; [_leave] hands on what was typed in it.
         if (!_closingCommitted) {
           _closingCommitted = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -471,7 +601,18 @@ class _PeekState extends State<_Peek> {
       final takeover = actions is RecordActionsTakeover
           ? actions as RecordActionsTakeover
           : null;
+      final notice = _failed && _dirty
+          ? 'Could not save. Your changes are still here.'
+          : widget.notice;
       final body = [
+        if (notice != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: kSpace8),
+            child: Text(
+              notice,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         if (actions != null)
           RecordPeekScope(
             openPage: data.rowPaths.isEmpty ? null : _openPage,
@@ -617,8 +758,12 @@ class RecordSidePanelState extends State<RecordSidePanel> {
   /// Commits the shown record, then shows [row].
   Future<void> show(int row) async => _peek?._go((_, _) => row);
 
-  /// Commits the shown record.
-  Future<void> close() async => _peek?._commitOnClose();
+  /// Commits the shown record; returns what could not be saved.
+  Future<UnsavedRow?> close() async {
+    final peek = _peek;
+    await peek?._leave();
+    return peek?._unsaved;
+  }
 
   @override
   Widget build(BuildContext context) => _Peek(

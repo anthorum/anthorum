@@ -33,6 +33,9 @@ class AudioNoteRecorder {
   /// Called with the level of each incoming chunk in dBFS (~-90..0).
   void Function(double dbfs)? onLevel;
 
+  /// Called with each piece of sound as it arrives, to keep it on disk too.
+  void Function(Uint8List chunk)? onChunk;
+
   bool get isRecording => _sub != null;
 
   /// Every level of the take so far, for reducing to waveform peaks.
@@ -62,13 +65,12 @@ class AudioNoteRecorder {
         // Android doesn't smear a riff. Knob — drop back to defaultSource if a
         // device records too hot. autoGain/echoCancel/noiseSuppress are already
         // off by default and stay off for the same reason.
-        androidConfig: AndroidRecordConfig(
-          audioSource: AndroidAudioSource.mic,
-        ),
+        androidConfig: AndroidRecordConfig(audioSource: AndroidAudioSource.mic),
       ),
     );
     _sub = stream.listen((chunk) {
       _buffer.add(chunk);
+      onChunk?.call(chunk);
       if (kIsWeb) _publish(_rmsDbfs(chunk));
     });
     if (!kIsWeb) {
@@ -96,11 +98,15 @@ class AudioNoteRecorder {
 
   /// Stops capture and returns the take: raw ADTS on native, WAV on web.
   Future<Uint8List> stop() async {
-    await _sub?.cancel();
-    _sub = null;
-    await _ampSub?.cancel();
-    _ampSub = null;
-    await _recorder.stop();
+    try {
+      await _sub?.cancel();
+      _sub = null;
+      await _ampSub?.cancel();
+      _ampSub = null;
+      await _recorder.stop();
+    } catch (_) {
+      // The microphone did not stop cleanly: what it gave is still the take.
+    }
     final raw = _buffer.takeBytes();
     // ADTS frames are already a playable stream; PCM needs its container.
     return kIsWeb ? wavFromPcm16(raw, sampleRate: _sampleRate) : raw;

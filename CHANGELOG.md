@@ -23,6 +23,12 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
+- A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
+- A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.
+- Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
+- A comment on a recording stays in the field until it is saved, and a deleted comment has Undo.
+- A suggestion or an item of Incoming leaves the list only when your page really took it.
 - A computer sends its own screenshots to Nextcloud only after you said yes on that computer. It asks once, also where it sent them before; Settings > AI > Screenshots changes the answer. When reading screenshots is off, nothing is sent.
 - The PC that reads screenshots downloads pictures only. It asks before it runs the scripts in its folder, and again when one of them changed.
 - An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
