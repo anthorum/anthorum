@@ -45,7 +45,12 @@ void main() {
   });
 
   test('a pack may pin a release, but not with garbled values', () {
-    final plain = {'kind': 'pack', 'tag': null, 'version': null, 'sha256': null};
+    final plain = {
+      'kind': 'pack',
+      'tag': null,
+      'version': null,
+      'sha256': null,
+    };
     expect(read(vault(plain)).single.tag, isNull);
     expect(read(vault({'kind': 'pack'})).single.sha256, 'a' * 64);
     expect(read(vault({'kind': 'pack', 'sha256': 'x'})), isEmpty);
@@ -117,5 +122,18 @@ void main() {
     expect(all, hasLength(optionalBuiltInExtensions.length));
     expect(searchExtensionRegistry(all, 'loans').map((e) => e.id), ['olt']);
     expect(searchExtensionRegistry(all, ' '), all);
+  });
+
+  test('a broken entry does not take the id of a good one', () {
+    final entries = parseExtensionRegistry(
+      jsonEncode({
+        'schema': 1,
+        'entries': [
+          vault({'repo': 'nope'}),
+          vault({'name': 'Good'}),
+        ],
+      }),
+    );
+    expect(entries.single.name, 'Good');
   });
 }

@@ -111,12 +111,10 @@ extension _MagicFlow on _HomeScreenState {
                   ...paged.where(
                     (item) => !structuralNoteKinds.contains(item.kind),
                   ),
-                  ...workspace.externalEntities.map((e) => e.toNoteRef()),
                 ],
         ),
         createLabel: 'New person or place',
-        subtitleFor: (note) =>
-            note.path.startsWith('olt:') ? 'OpenLabTwin' : note.kind,
+        subtitleFor: (note) => note.kind,
       ),
     );
     if (chosen is NoteRef) return chosen;

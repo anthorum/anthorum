@@ -23,11 +23,7 @@ void main() {
         return const OltResponse(200, '[]');
       },
     );
-    final olt = OltToday(
-      onEntities: (_) {},
-      directory: () async => dir,
-      client: client,
-    );
+    final olt = OltToday(directory: () async => dir, client: client);
     addTearDown(olt.dispose);
     return olt;
   }
@@ -95,6 +91,18 @@ void main() {
     await out;
     expect(olt.cache, isEmpty);
     expect(await loadOltCache(dir), isEmpty);
+  });
+
+  test('a look that failed is marked, not hidden', () async {
+    final failing = OltToday(
+      directory: () async => throw const FileSystemException('gone'),
+      client: OltClient(store: _Store()),
+    );
+    addTearDown(failing.dispose);
+    failing.follow({'olt'});
+    await failing.load();
+    expect(failing.meta.error, isNotEmpty);
+    expect(failing.offlineSince, isNotNull);
   });
 }
 

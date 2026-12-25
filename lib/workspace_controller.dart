@@ -71,7 +71,6 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'bot_vault/decisions.dart' show checkBotManifest;
 import 'calendar_feeds.dart';
 import 'calendar_link.dart';
-import 'connectors/connector.dart';
 import 'diagnostics/app_log.dart';
 import 'error_text.dart';
 import 'github/github_auth.dart';
@@ -432,31 +431,6 @@ class WorkspaceController extends ChangeNotifier {
   Map<String, String> _mountPaths = const {};
   VaultEntry? entry;
   VaultIndex? index;
-  List<ExternalEntity> externalEntities = const [];
-
-  VaultIndex? _mergedIndex;
-  VaultIndex? _mergedSource;
-  int _mergedRevision = -1;
-
-  void setExternalEntities(List<ExternalEntity> entities) {
-    externalEntities = List.unmodifiable(entities);
-    _mergedSource = null;
-    final merged = entityIndex;
-    linkResolver = merged == null ? null : LinkResolver(merged.notes);
-    searchRevision++;
-    notifyListeners();
-  }
-
-  VaultIndex? get entityIndex {
-    final current = index;
-    if (current == null || externalEntities.isEmpty) return current;
-    if (identical(_mergedSource, current) && _mergedRevision == indexRevision) {
-      return _mergedIndex;
-    }
-    _mergedSource = current;
-    _mergedRevision = indexRevision;
-    return _mergedIndex = _mergeExternal(current);
-  }
 
   String? note;
 

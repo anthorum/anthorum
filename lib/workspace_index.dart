@@ -666,8 +666,7 @@ extension _WorkspaceIndex on WorkspaceController {
     // index exists. That matters because the callers that need it run inside
     // build: without a retained resolver they each construct a whole-vault one
     // per link (O(vault) per mention chip per repaint).
-    final merged = _mergeExternal(next);
-    linkResolver = LinkResolver(merged.notes);
+    linkResolver = LinkResolver(next.notes);
     // From `next`, never `index`: the retain path below mutates the *existing*
     // object in place, so reading `index` here would derive from pre-update
     // contents.
@@ -678,14 +677,8 @@ extension _WorkspaceIndex on WorkspaceController {
     if (current == null ||
         identical(current, next) ||
         current.version != next.version) {
-      _mergedSource = next;
-      _mergedRevision = indexRevision;
-      _mergedIndex = merged;
       return next;
     }
-    _mergedSource = current;
-    _mergedRevision = indexRevision;
-    _mergedIndex = merged;
     current.notesByPath
       ..clear()
       ..addAll(next.notesByPath);

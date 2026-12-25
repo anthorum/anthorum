@@ -113,8 +113,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         HealOutcome,
         applyEdits,
-        allClaims,
-        exportClaims,
         healPreview,
         healRunLine,
         healSha,
@@ -173,7 +171,6 @@ import 'lab_results.dart';
 import 'bot_vault/decisions.dart';
 import 'olt/olt_cache.dart';
 import 'connectors/olt_today.dart';
-import 'widgets/external_entity_page.dart';
 import 'mobile_share_intake.dart';
 import 'live/live_setting.dart';
 import 'live/live_session.dart';
@@ -247,7 +244,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         parseHighlights,
         readHighlightsSeen,
         writeHighlightsSeen;
-import 'widgets/graph_svg.dart';
+import 'graph_export.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
 import 'preview_tree.dart';
@@ -1079,9 +1076,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _lastSnackedSyncError;
   int _lastSnackedConflictCount = 0;
   bool _newPageInFlight = false;
-  late final _olt = OltToday(
-    onEntities: (entities) => workspace.setExternalEntities(entities),
-  )..addListener(_kindRegistryChanged);
+  late final _olt = OltToday()..addListener(_kindRegistryChanged);
 
   // Link badges of the open note, cached by (vault, note, index revision).
   Map<String, LinkStatus> _linkStatuses = const {};
@@ -1162,7 +1157,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  VaultIndex? get index => workspace.entityIndex;
+  VaultIndex? get index => workspace.index;
   set index(VaultIndex? value) => workspace.index = value;
 
   List<NoteRef>? _pagedLibraryNotes;
@@ -2314,7 +2309,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final v = vault;
     _projectPreview = null;
     if (path == null || v == null) return;
-    final project = typstProjectFor(path, await loadTypstProjects(v.storage));
+    final project = typstProjectFor(path, await _typstProjects(v.storage));
     if (project == null) return;
     final dir = projectDir(project);
     if (!path.startsWith('$dir/')) return;

@@ -346,7 +346,6 @@
   "unframed": {
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
     "EnrichReview": "lib/widgets/enrich_review.dart",
-    "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
     "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
     "ImageCropPage": "lib/image_crop.dart",
@@ -400,7 +399,6 @@
       "_unlockFolderSecrets: unlockAnthorumDialog()": "shows AnthorumPasswordDialog, which is under \"framed\"",
       "showKindIconPicker: Kind icon": "the dialog around KindIconPicker, which is under \"unframed\"",
       "_addBook: …ing": "progress only: it closes by itself when the work ends",
-      "_withModuleProgress": "progress only: it closes by itself when the work ends",
       "_moveVaultToAppStorage: Moving vault": "progress only: it closes by itself when the work ends",
       "showErrorDetails: Details": "the Details button of an error message, shows the error text",
       "_findValue: Find a value": "the list of a choice in PropertyField, a design-system component",
@@ -458,16 +456,12 @@
       "_pickVault: Add or create vault": "lib/app_mobile/vault_lifecycle.dart",
       "_removeField: Remove field": "lib/widgets/entity_board.dart",
       "_rename: Rename board": "lib/widgets/boards_tab.dart",
-      "_renameCluster: Rename top-level cluster \"…\"": "lib/voronoi_view.dart",
       "_resolveMarkdownDuplicate: Article changed: …": "lib/app_mobile/markdown_import_flow.dart",
       "_review: Highlight needs review": "lib/pdf/pdf_reader_screen.dart",
       "_rowMenu: Link to …": "lib/widgets/enrich_review.dart",
       "_runMagic: Highlight": "lib/app_mobile/magic_flow.dart",
       "_saveCurrentSearch: Save search": "lib/knowledge_screen.dart",
       "askGroupCopy": "lib/widgets/group_sheet.dart",
-      "_showBotItems": "lib/widgets/settings/extensions_page.dart",
-      "_showBotItems: Could not read item": "lib/widgets/settings/extensions_page.dart",
-      "_showBotItems: Could not read item (2)": "lib/widgets/settings/extensions_page.dart",
       "_showCalendarPicker": "lib/app_mobile/navigation_flow.dart",
       "_showEnrichIncoming: Incoming": "lib/app_mobile/enrich_flow.dart",
       "_showLinkedPages: Linked pages": "lib/app_mobile.dart",
@@ -491,11 +485,15 @@
       "showColumnMenu: Change type": "lib/table/column_menu.dart",
       "showEditDetailsDialog: Edit details": "lib/widgets/edit_details_dialog.dart",
       "showLoanSheet": "lib/widgets/loan_list.dart",
-      "showToTableSheet: To table": "lib/table/to_table_sheet.dart"
+      "showToTableSheet: To table": "lib/table/to_table_sheet.dart",
+      "_renameCluster: Rename group \"…\"": "lib/voronoi_view.dart",
+      "showBotItems": "lib/widgets/settings/bot_items_dialog.dart",
+      "_readBotItem": "lib/widgets/settings/bot_items_dialog.dart",
+      "_sayFailed": "lib/widgets/settings/bot_items_dialog.dart"
     }
   },
   "baseline": {
-    "unframed": 18,
+    "unframed": 17,
     "dialogs": 85
   }
 }

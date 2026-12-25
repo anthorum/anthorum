@@ -221,7 +221,7 @@ void main() {
     );
   });
 
-  testWidgets('"In cluster" names the cluster, not the tag', (tester) async {
+  testWidgets('"In group" names the cluster, not the tag', (tester) async {
     // x1 leads the community; m6 carries only x2, so its parent cell is the
     // tag x2 while its cluster is x1.
     final mixed = VaultIndex(
@@ -257,9 +257,9 @@ void main() {
     );
     await settleUntil(
       tester,
-      () => find.text('In cluster Renamed cluster').evaluate().isNotEmpty,
+      () => find.text('In group Renamed cluster').evaluate().isNotEmpty,
     );
-    expect(find.text('In cluster Renamed cluster'), findsOneWidget);
+    expect(find.text('In group Renamed cluster'), findsOneWidget);
   });
 
   testWidgets('renders and a tap selects before Open opens a note', (
@@ -329,10 +329,7 @@ void main() {
     }
     // Open clusters still name themselves (their names vanished at normal
     // zoom once their tags were shown).
-    expect(
-      byLabel.keys.where((label) => label.endsWith(' cluster')),
-      isNotEmpty,
-    );
+    expect(byLabel.keys.where((label) => label.endsWith(' group')), isNotEmpty);
 
     // Activating a leaf's semantics node does exactly what tapping it does:
     // select it, then Open in the shared bar opens the note.

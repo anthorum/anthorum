@@ -225,12 +225,12 @@ NoteGraph buildNoteGraph(VaultIndex index, {List<Claim>? claims}) {
   // Tags and citations become their own hub nodes with note->entity spokes,
   // rather than fanning every co-occurring pair of notes into a clique. Single-
   // note tags are dropped (leaf hubs that connect nothing), and so are tags
-  // that only repeat a page's kind: `person` would join everybody in a contact
-  // book to one hub.
+  // that name no topic (`journal`, a number) or only repeat a page's kind:
+  // `person` would join everybody in a contact book to one hub.
   final kindTags = _kindTags(index);
   _addEntityNodes(
     index.notes,
-    (note) => note.tags.where((tag) => !kindTags.contains(tag)),
+    (note) => note.tags.where((tag) => _isTopicTag(tag, kindTags)),
     GraphNodeKind.concept,
     'concept',
     GraphEdgeKind.tag,
@@ -460,6 +460,11 @@ Set<String> _kindTags(VaultIndex index) => {
     if (note.kind != 'note') normalizeTag(note.kind),
 };
 
+bool _isTopicTag(String tag, Set<String> kindTags) =>
+    !kindTags.contains(tag) &&
+    !_structuralTags.contains(tag) &&
+    !_digitOnlyTagPattern.hasMatch(tag);
+
 /// Maps each tag to the set of note paths carrying it — one cheap pass, shared
 /// by the concept map and community detection.
 /// ponytail: plain helper, not a memoized field — `VaultIndex` is a const model
@@ -476,11 +481,7 @@ Map<String, Set<String>> tagToNotes(VaultIndex index) {
   final byTag = <String, Set<String>>{};
   for (final note in index.notesByPath.values) {
     for (final tag in note.tags) {
-      if (kindTags.contains(tag) ||
-          _structuralTags.contains(tag) ||
-          _digitOnlyTagPattern.hasMatch(tag)) {
-        continue;
-      }
+      if (!_isTopicTag(tag, kindTags)) continue;
       byTag.putIfAbsent(tag, () => {}).add(note.path);
     }
   }

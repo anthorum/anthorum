@@ -51,6 +51,12 @@ their history is in the commit log and the GitHub release notes.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
 - The browser button says so when the app does not answer within a minute.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
+- Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
+- Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
+- Errors of extensions, GitHub sources, repo maps and OpenLabTwin are said in plain words.
+- An issue sent to GitHub no longer names the page it came from.
+- A GitHub source says how many files over 20 MB it left out.
+- When the list of documents is damaged, the app says so instead of hiding the Document menu.
 - When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
 - Inserting a table never changes the table above it any more. The same goes for two equal chips or formulas on a page: a tap edits the one you tapped.
 - Undo goes on working after the clock button, after Convert to board and while another device types in the same note. It takes back only what you did on this device.
