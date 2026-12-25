@@ -2098,6 +2098,10 @@ CommunityMap communitiesFromSnapshotIsolate(
   (VaultIndex, Map<String, List<String>>) input,
 ) => communitiesFromSnapshot(input.$1, input.$2);
 
+/// True while a sync waits for the server's first answer.
+bool syncStageWaitsForServer(String? stage) =>
+    stage == 'probe-root' || stage == 'prepare-remote-folder';
+
 /// Readable text for a sync engine stage id (`push-local`,
 /// `sync-file 3/9 · notes/a.typ`); unknown ids pass through.
 String syncStageLabel(String stage) {

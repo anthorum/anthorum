@@ -652,7 +652,12 @@ class SyncIconButton extends StatefulWidget {
     this.pairedDevices = 0,
     this.showLabel = false,
     this.saved,
+    this.waitingForServer = false,
   });
+
+  /// The sync has not had the server's first answer yet. Only then can 30
+  /// seconds without one mean "Server unreachable": a long upload is not that.
+  final bool waitingForServer;
 
   final int pairedDevices;
 
@@ -690,15 +695,18 @@ class _SyncIconButtonState extends State<SyncIconButton> {
   @override
   void didUpdateWidget(covariant SyncIconButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.syncing != widget.syncing) _watchSync();
+    if (oldWidget.syncing != widget.syncing ||
+        oldWidget.waitingForServer != widget.waitingForServer) {
+      _watchSync();
+    }
   }
 
   void _watchSync() {
     _timeout?.cancel();
     _unreachable = false;
-    if (widget.syncing) {
+    if (widget.syncing && widget.waitingForServer) {
       _timeout = Timer(const Duration(seconds: 30), () {
-        if (mounted && widget.syncing) setState(() => _unreachable = true);
+        if (mounted) setState(() => _unreachable = true);
       });
     }
   }
