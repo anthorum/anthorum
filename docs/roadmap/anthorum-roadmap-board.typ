@@ -449,7 +449,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "18"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "19"),
 )
 
 #tylog.task(
@@ -1700,6 +1700,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.8",
   text: "The extension market waits",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FZ.10",
+  text: "With OpenLabTwin off nothing of it shows or runs (total audit of 25 Dec 2026, owner 25 Dec)",
   status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
