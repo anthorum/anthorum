@@ -13,7 +13,7 @@ The Play build is the release code with one switch on, `ANTHORUM_PLAY` (`lib/pla
 
 ## Build
 
-`.github/workflows/play.yml` builds and checks the signed bundle on every version tag, and by hand from Actions > Google Play > Run workflow. The file is the run's artifact `anthorum-play`; it never goes to the GitHub release, and nothing is sent to Google. `tool/play_bundle.py` fails on a forbidden permission, a wrong app ID, or a library that 16 KB memory pages cannot load.
+`.github/workflows/play.yml` builds and checks the signed bundle. A version tag runs it as a part of `release.yml`: both apps get the same native library, built once, and the GitHub release does not wait for the bundle. It also runs by hand from Actions > Google Play > Run workflow, and on a pull request that changes `android/` or the build steps (not signed, nothing kept). The file is the run's artifact `anthorum-play`; it never goes to the GitHub release, and nothing is sent to Google. `tool/play_bundle.py` fails on a forbidden permission, a wrong app ID, or a library that 16 KB memory pages cannot load.
 
 A test copy for a phone, beside the real app:
 

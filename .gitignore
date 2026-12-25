@@ -101,15 +101,18 @@ android/app/*.jks
 .test-pass
 
 # Agent/session artifacts
-.claude/
+.claude/*
+!.claude/session-end.sh
+!.claude/session-log.sh
+!.claude/settings.json
 .codex/
 /2026-*.txt
 .pi-runs/
 /tool/windows_launcher/target/
+/tool/windows_shell/target/
 
 # Generated reports and delegate logs
 /android/build/
-/tool/audio_plan/logs/
 .codex-runs/
 graphify-out/GRAPH_REPORT.md
 .w48-logs/

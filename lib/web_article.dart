@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -6,6 +7,8 @@ import 'package:html/dom.dart' show DocumentFragment, Element, Node;
 import 'package:html/parser.dart' as html;
 import 'package:html2md/html2md.dart' as html2md;
 import 'package:html_readability/html_readability.dart';
+
+import 'http_limits.dart';
 
 /// A page that has no article in it, or that can't be read at all. The link
 /// is kept; trying again would give the same answer.
@@ -30,9 +33,11 @@ Future<WebPage> fetchWebPage(
   String url, {
   HttpClient? client,
   Duration timeout = const Duration(seconds: 20),
+  Duration total = const Duration(minutes: 2),
   int maxBytes = kMaxWebPageBytes,
 }) async {
-  final http = client ?? HttpClient();
+  final http = client ?? limitedClient();
+  final clock = Stopwatch()..start();
   http.connectionTimeout = timeout;
   // Many sites answer Dart's own name with an error page.
   http.userAgent = 'Mozilla/5.0 (compatible; Anthorum)';
@@ -55,6 +60,10 @@ Future<WebPage> fetchWebPage(
     }
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in response.timeout(timeout)) {
+      // A server that sends a little at a time never goes silent.
+      if (clock.elapsed > total) {
+        throw TimeoutException('The page took too long', total);
+      }
       if (bytes.length + chunk.length > maxBytes) {
         throw const WebPageUnreadable('the page is too large');
       }

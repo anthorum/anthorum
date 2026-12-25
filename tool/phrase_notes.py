@@ -1,6 +1,6 @@
-"""Personal Portuguese phrases from the logbook (plan: tool/championship/2026-11-24-pt-lang-bakeoff.md).
+"""Personal Portuguese phrases from the logbook.
 
-The LLM calls live here so the model competition (tool/championship/lang_bench) measures the prompts the worker ships.
+The LLM calls live here, so a comparison of models can measure the prompts the worker ships.
 `chat(messages, json_mode=False)` is the callable llm_chat() returns.
 """
 import hashlib
@@ -17,7 +17,7 @@ QUIET_SECONDS = 600  # a daily note edited more recently is still being typed
 MAX_ATTEMPTS = 3  # a failed phrase or clip job is queued again at the next sweeps, this many times
 # The tag as the app writes it: the tag call, or a typed hashtag kept as text ("\\#pt").
 TAG = re.compile(r'(?:#(?:tylog|anthorum)\.tag\("|\\#)(pt-ask-audio|pt-ask|pt-audio|pt)(?:"\)|(?![\w-]))')
-# Forms a Portuguese person would not write. Also the competition's Brazilian count (tool/championship/lang_bench).
+# Forms a Portuguese person would not write.
 # ponytail: a fixed list; "Se ..." and "Nos ..." at a sentence start are not checked (they are also "if" and "in the").
 BRAZILIAN = re.compile(
     r"\b(ônibus|trem|celular|banheiro|café da manhã|geladeira|suco|aposentad\w+|ducha|registro|time|tela|gol|"
@@ -25,7 +25,7 @@ BRAZILIAN = re.compile(
     r"|\b(estou|estás|está|estamos|estão|estava|estavam)\s+(?!quando\b|lindo\b|segundo\b)\w+ndo\b"
     r"|(^|[.?!—]\s+)(me|te|lhe)\s+\w+")
 
-# One source for the list: the bench strips it again for its list-free baseline (lang_bench/bench.py).
+# One source for the list: a comparison of models can strip it again for a baseline without the list.
 PT_LIST = (" Use these European forms: telemóvel (not celular), pequeno-almoço (not café da manhã), "
            "casa de banho (not banheiro), 'estar a' + infinitive (not the gerund), and tu for one person (not você).")
 PT_PT = ("Write European Portuguese as spoken in Portugal (pt-PT), never Brazilian Portuguese: "
