@@ -1026,7 +1026,13 @@ extension _WorkspaceSync on WorkspaceController {
       // Keep the conflict in the list rather than silently dropping it —
       // an error here (e.g. the remote moved again) must stay visible, not
       // leave the user thinking it resolved when it didn't.
-      syncError = friendlySyncError(error);
+      // A paired device that is closing still answers, but not for this vault.
+      syncError =
+          config.isPeer &&
+              (error is TimeoutException ||
+                  error is IOException && error is! FileSystemException)
+          ? 'The other device stopped answering. Try again in a moment.'
+          : friendlySyncError(error, peer: config.isPeer);
       status = 'Needs attention';
       notifyListeners();
       return false;

@@ -24,7 +24,7 @@ import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nextcloud_sync/nfc.dart';
 import 'p2p/sync_history.dart';
-import 'sync_versions.dart' show keptOnDelete;
+import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
 import 'vault_storage.dart';
 
@@ -1456,13 +1456,27 @@ class NextcloudSync {
       }
       var currentRemote = await _probeRemoteFile(active.path);
       var refreshed = false;
-      while (_conflictRemoteMoved(active, currentRemote)) {
+      // A paired device's question, settled here because that device is off.
+      // This remote usually holds one of the two sides already: then there is
+      // nothing new to show, and a refresh would put that side in place of the
+      // device's text and drop the choice.
+      final settlesElsewhere =
+          _conflictFromElsewhere(active) &&
+          (currentRemote == null ||
+              !await _isThirdText(vault, active, currentRemote, shownRemote));
+      while (!settlesElsewhere && _conflictRemoteMoved(active, currentRemote)) {
         // One refresh, not a loop: a file being rewritten faster than we can
         // read it must surface rather than spin.
         if (refreshed || currentRemote == null) {
           throw StateError(NextcloudSync.remoteMovedDuringResolve);
         }
         refreshed = true;
+        // The refresh replaces the paired device's text with this remote's.
+        if (_conflictFromElsewhere(active) &&
+            shownRemote != null &&
+            !active.path.startsWith('_system/')) {
+          await keepSyncVersion(vault.storage, active.path, shownRemote);
+        }
         await _refreshConflictRemote(vault, active, currentRemote, null);
         final reloaded = await _readConflictRecord(vault, active);
         // The record can only be gone if something outside this resolve
@@ -1484,6 +1498,8 @@ class NextcloudSync {
       String? remoteEtag;
       String? resolvedHash;
       VaultStorageEntry? resolvedStat;
+      // This remote still has to get the paired device's side that was taken.
+      final sendsTaken = settlesElsewhere && currentRemote != null;
       if (resolution == SyncConflictResolution.keepRemote) {
         // Always a copy: a pass that ran while the conflict waited recorded this
         // text as synced, though the other side never took it.
@@ -1493,8 +1509,22 @@ class NextcloudSync {
           resolvedHash = sha256.convert(bytes).toString();
           _requireLocalReplacementAllowed(conflict.path);
           await vault.storage.writeBytes(conflict.path, bytes);
-          remoteEtag = currentRemote?.etag;
+          if (sendsTaken) {
+            resolvedStat = await vault.storage.stat(conflict.path);
+            remoteEtag = await _uploadStorage(
+              conflict.path,
+              vault.storage,
+              localHash: resolvedHash,
+              remote: currentRemote,
+              bytes: bytes,
+            );
+          } else {
+            remoteEtag = currentRemote?.etag;
+          }
         } else {
+          if (sendsTaken) {
+            await _deleteRemote(conflict.path, currentRemote.etag);
+          }
           await vault.storage.delete(conflict.path);
         }
       } else {
@@ -1532,13 +1562,15 @@ class NextcloudSync {
       if (localExists && remoteExists && !neverHere) {
         final local = resolvedStat ?? await vault.storage.stat(conflict.path);
         state.cursors[nfcPath(conflict.path)] = SyncCursor(
-          remoteConfirmed: resolution == SyncConflictResolution.keepRemote,
+          remoteConfirmed:
+              resolution == SyncConflictResolution.keepRemote && !sendsTaken,
           localSize: local?.size,
           localMillis: local?.modified?.millisecondsSinceEpoch,
           remoteMillis: currentRemote?.modified.millisecondsSinceEpoch,
           // Certify the transferred version, even if autosave has since landed.
           localSha256: resolvedHash,
-          uploadedSha256: resolution == SyncConflictResolution.keepRemote
+          uploadedSha256:
+              resolution == SyncConflictResolution.keepRemote && !sendsTaken
               ? previous?.uploadedSha256
               : resolvedHash,
           remoteEtag: NextcloudSync._normEtag(

@@ -9,7 +9,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- A sync conflict with a paired device that is switched off can be settled: through Nextcloud, when this device uses it. This also works for a page that Nextcloud doesn't have. Before, "Keep both" did nothing until the other device was on, and the reason stood at the top of the page, out of sight. When a conflict can't be settled, the reason now shows right away.
+- A sync conflict with a paired device that is switched off can be settled: through Nextcloud, when this device uses it. This also works for a page that Nextcloud doesn't have, or has with this device's own text. Before, "Keep both" did nothing until the other device was on, and the reason stood at the top of the page, out of sight. When a conflict can't be settled, the reason now shows right away.
 
 ## 0.50.0+236
 
