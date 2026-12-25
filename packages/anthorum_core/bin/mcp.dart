@@ -1637,11 +1637,12 @@ Future<Object> callMcpTool(
       return reply('Invalid arguments', error: true);
     }
     return reply(
-      jsonEncode(
-        learnReportJson(
+      jsonEncode({
+        ...learnReportJson(
           await learnReport(LocalVaultStorage(root), weeks: weeks as int?),
         ),
-      ),
+        'checks': await learnCheckWeeks(LocalVaultStorage(root), weeks: weeks),
+      }),
     );
   }
   if (name == 'health_report') {

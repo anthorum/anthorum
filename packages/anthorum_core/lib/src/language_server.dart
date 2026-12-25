@@ -5,6 +5,7 @@ import 'dart:io';
 import '../safe_file_name.dart';
 import 'daily_note.dart';
 import 'heal_detect.dart';
+import 'heal_format.dart';
 import 'heal_record.dart';
 import 'helper_name.dart';
 import 'models.dart';
@@ -725,6 +726,11 @@ class AnthorumLanguageServer {
         _read,
         HealLedger(const []),
         device: 'anthorum-lsp',
+        // Quick fixes sit on dead links; formatting checks read every day.
+        only: {
+          for (final name in healDetectors.keys)
+            if (!formatDetectorTier.containsKey(name)) name,
+        },
         // An editor request never waits on a compile (HEAL.1).
         levels: const {HealLevel.source, HealLevel.vault},
       );
