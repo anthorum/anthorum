@@ -131,7 +131,9 @@ class SyncOverviewPage extends StatefulWidget {
 }
 
 class _SyncOverviewPageState extends State<SyncOverviewPage> {
-  SyncOverview? _data;
+  /// The loaded data; a page opened from here follows it.
+  final _latest = ValueNotifier<SyncOverview?>(null);
+  SyncOverview? get _data => _latest.value;
   String? _tag;
   var _showVaults = false;
 
@@ -166,6 +168,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     widget.activity?.removeListener(_changed);
     _recheck?.cancel();
     _lifecycle.dispose();
+    _latest.dispose();
     super.dispose();
   }
 
@@ -185,7 +188,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     if (!mounted) return;
     if (load == _loads) {
       setState(() {
-        _data = data;
+        _latest.value = data;
         if (_tag != null && !data.tags.contains(_tag)) _tag = null;
       });
     } else if (!probe) {
@@ -227,6 +230,8 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
           actions: _actions,
           online: _online,
           activity: widget.activity,
+          latest: _latest,
+          onChanged: _reload,
           knownTags: _knownTags,
         ),
       ),

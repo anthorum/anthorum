@@ -339,7 +339,8 @@
     "AudioTranscriptRow": "a row inside a note, its menu is a sheet",
     "PropertyField": "design-system component (lib/widgets/ds), opens a picker dialog",
     "SettingsPage": "design-system shell every Settings page uses, not a screen",
-    "TableHost": "controller host around DatabaseScreen, draws nothing of its own"
+    "TableHost": "controller host around DatabaseScreen, draws nothing of its own",
+    "_ProgressDialog": "progress only: it closes by itself when the work ends"
   },
   "unframed": {
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
@@ -404,7 +405,9 @@
       "_applyUpdate: Updating…": "progress only: it closes by itself when the work ends",
       "_importVault: Importing vault": "progress only: it closes by itself when the work ends",
       "_moveVaultToAppStorage: Moving vault": "progress only: it closes by itself when the work ends",
-      "_migrateNamespaces": "progress only: it closes by itself when the work ends"
+      "_migrateNamespaces": "progress only: it closes by itself when the work ends",
+      "_showDetails: Details": "the Details button of an error message, shows the error text",
+      "_ProgressDialog": "progress only: it closes by itself when the work ends"
     },
     "unframed": {
       "_addColumn: Add column": "lib/widgets/entity_board.dart",
