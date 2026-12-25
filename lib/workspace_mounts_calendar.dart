@@ -1,7 +1,7 @@
 part of 'workspace_controller.dart';
 
 extension _WorkspaceMountsCalendar on WorkspaceController {
-  Future<void> _checkModuleUpdates() async {
+  Future<void> _checkModuleUpdates({required bool automatic}) async {
     final opened = vault;
     if (opened == null) return;
     try {
@@ -15,7 +15,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         final last =
             DateTime.tryParse(record['updateAttemptedAt'] as String? ?? '') ??
             module.updateCheckedAt;
-        if (last != null && _now().difference(last) < const Duration(days: 7)) {
+        if (automatic &&
+            last != null &&
+            _now().difference(last) < const Duration(days: 7)) {
           continue;
         }
         record['updateAttemptedAt'] = _now().toIso8601String();
@@ -400,6 +402,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       // Event ids stay stable: the migrated IADE feeds ('classes', 'lab')
       // keep their original ids; every other ICS feed prefixes its own id,
       // so two calendars can never collide (event notes are keyed by id).
+      // One `now` for all, or a repeat's window could move between two reads.
+      final now = _now();
       List<FeedEvent> parse(Map<String, dynamic> feed, String body) =>
           feed['kind'] == 'iade-timetable'
           ? parseTimetable(
@@ -411,6 +415,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           : parseIcsCalendar(
               body,
               idPrefix: feed['id'] == 'lab' ? '' : '${feed['id']}:',
+              now: now,
             );
 
       final cached = <FeedEvent>[];
@@ -441,11 +446,6 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
             final body = await fetchFeed(url);
             final next = parse(feed, body);
             if (!_owns(opened, generation)) return;
-            previous[key] = {
-              'url': url,
-              'body': body,
-              'fetched': _now().toIso8601String(),
-            };
             final byId = {for (final e in next) e.id: e};
             if (old != null && old['url'] == url) {
               for (final before in parse(feed, old['body'] as String)) {
@@ -468,11 +468,23 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
                 }
               }
             }
-          } catch (error) {
+            // After the marks: when one fails, the next refresh still sees
+            // what changed and marks it then.
+            previous[key] = {
+              'url': url,
+              'body': body,
+              'fetched': _now().toIso8601String(),
+            };
+          } catch (error, stack) {
+            unawaited(
+              AppLog.instance?.record('refresh a calendar', error, stack),
+            );
             previous[key] = {
               ...?previous[key] as Map?,
               'url': url,
-              'error': error.toString(),
+              'error': error is FormatException
+                  ? 'The link gives no calendar.'
+                  : errorCause(error) ?? 'It could not be refreshed.',
             };
           }
         }
@@ -496,8 +508,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       calendarSettings = config;
       _publishCalendar(index);
       notifyListeners();
-    } catch (_) {
-      /* A broken cache must not prevent opening the vault. */
+    } catch (error, stack) {
+      // A broken cache must not prevent opening the vault.
+      unawaited(AppLog.instance?.record('refresh the calendars', error, stack));
     }
   }
 

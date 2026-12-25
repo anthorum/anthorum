@@ -726,6 +726,39 @@ After.
     );
     expect(entries.last.end, '2026-01-02T11:00:00');
   });
+
+  test('a computed properties value is refused, not rewritten', () {
+    for (final value in [
+      'make-props()',
+      'make-props(a: 1)',
+      '(a: 1) + (b: 2)',
+      '(base)',
+    ]) {
+      final source = '#tylog.task(id: "t", text: "T", properties: $value)';
+      expect(
+        () => setTaskProperty(source, 't', 'parent', 'p'),
+        throwsStateError,
+        reason: value,
+      );
+      expect(setTaskProperty(source, 't', 'parent', null), source);
+    }
+    for (final value in [
+      '(:)',
+      '( : )',
+      '()',
+      '(a: 1)',
+      '("a b": (1, 2),)',
+      '(..base, a: 1)',
+      '(\n  // why\n  a: ")", // it\n)',
+    ]) {
+      final source = '#tylog.task(id: "t", text: "T", properties: $value)';
+      expect(
+        setTaskProperty(source, 't', 'parent', 'p'),
+        contains('"parent": "p"'),
+        reason: value,
+      );
+    }
+  });
 }
 
 List<TaskRef> _fallbackTasksFor(String source) {

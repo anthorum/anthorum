@@ -72,6 +72,8 @@ import 'bot_vault/decisions.dart' show checkBotManifest;
 import 'calendar_feeds.dart';
 import 'calendar_link.dart';
 import 'connectors/connector.dart';
+import 'diagnostics/app_log.dart';
+import 'error_text.dart';
 import 'github/github_auth.dart';
 import 'github/github_client.dart';
 import 'github/github_outbox.dart';
@@ -164,8 +166,18 @@ class WorkspaceController extends ChangeNotifier {
 
   final Map<String, ModulePack> moduleUpdates = {};
   Future<void>? _moduleCheck;
-  Future<void> checkModuleUpdates({bool automatic = false}) => _moduleCheck ??=
-      _checkModuleUpdates().whenComplete(() => _moduleCheck = null);
+
+  /// Asks GitHub for newer packs. An [automatic] check asks once in seven days
+  /// for each pack; the button always asks.
+  Future<void> checkModuleUpdates({bool automatic = false}) async {
+    while (_moduleCheck != null) {
+      await _moduleCheck;
+      if (automatic) return;
+    }
+    await (_moduleCheck = _checkModuleUpdates(
+      automatic: automatic,
+    ).whenComplete(() => _moduleCheck = null));
+  }
 
   final GitHubClient Function(String?)? githubClientFactory;
   final Directory? mountCacheDirectory;

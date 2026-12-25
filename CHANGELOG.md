@@ -81,6 +81,19 @@ their history is in the commit log and the GitHub release notes.
 - A new password that the computer's password store refused is used at once, not the old one it still held. Setting the Anthorum password says when that store did not answer, and changing it shows progress and says when it failed.
 - Group space: starting a space, opening a file or settling a copy says what went wrong, and a space that could not be made leaves no half-made vault behind.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
+- Calendars: a repeating event is on each of its dates (three months back, one year ahead), with its moved, skipped and cancelled dates. Before, only its first date showed. Outlook calendars with Windows time zone names work, an alarm no longer replaces the text of its event, and one broken event no longer stops the whole calendar.
+- Settings > Calendars saves each change at once, so leaving with Back loses nothing. A calendar needs a link, and the form says what is missing.
+- A repeating task reminder keeps its hour when summer or winter time starts.
+- Edit task: Due takes words such as "tomorrow" or "+3d" and says when the text is no date.
+- "Check for updates" of extension packs asks GitHub each time, not at most once a week.
+- The offer to make a task of a line with a deadline also comes when the page starts with an empty line.
+- Your year: sharing the picture works on an iPad.
+- Making a task of a line that starts with a time keeps that time, as the task's `captured` property.
+- Calendar: a tap on a day answers at once (two quick taps still open the day), and a screen reader says what a day holds.
+- Task reminders no longer take away sync notices, and a reminder you have not read stays while its task is open.
+- "Save events and tasks as a file" and the secret link: a timed repeat with an end, a count or a day of the month goes out as its next date.
+- Status, priority and repeat are written the same way in the task popup and in Edit task.
+- A task whose properties are computed by your own code is no longer changed in a wrong way: the change is refused.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.

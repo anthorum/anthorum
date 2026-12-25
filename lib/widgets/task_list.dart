@@ -51,6 +51,8 @@ class TaskList extends StatefulWidget {
 
 class _TaskListState extends State<TaskList> {
   Timer? _dayTimer;
+  Object? _orderedFor;
+  List<TaskRef> _ordered = const [];
 
   @override
   void initState() {
@@ -237,16 +239,21 @@ class _TaskListState extends State<TaskList> {
   @override
   Widget build(BuildContext context) {
     final today = isoDay(DateTime.now());
+    final revision = Object.hashAll([
+      today,
+      for (final task in widget.tasks) ...[task, widget.notes[task.notePath]],
+    ]);
+    if (_orderedFor != revision) {
+      _orderedFor = revision;
+      // A copy: the workspace updates its index in place.
+      _ordered = tasksInAgendaOrder(widget.tasks, widget.notes);
+    }
     return ContentList<TaskRef>(
       name: 'tasks',
       title: 'Tasks',
       icon: Icons.checklist,
-      // A copy: the workspace updates its index in place.
-      items: tasksInAgendaOrder(widget.tasks, widget.notes),
-      revision: Object.hashAll([
-        today,
-        for (final task in widget.tasks) widget.notes[task.notePath],
-      ]),
+      items: _ordered,
+      revision: revision,
       fields: _fields(today),
       pathOf: (task) => task.notePath,
       onOpen: (task) => widget.onOpenPath(task.notePath),

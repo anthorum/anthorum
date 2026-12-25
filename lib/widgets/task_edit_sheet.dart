@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show TableColumn, taskFieldValue;
 
+import '../controlled_editor.dart' show localTime;
 import 'app_icons.dart';
 import 'constants.dart';
+import 'date_format.dart' show isoDay;
 import 'ds/library_toolbar.dart';
 import 'ds/property_field.dart';
 import 'task_fields.dart';
@@ -74,6 +76,7 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
   late TaskRef? _parent = widget.parent;
   final _draft = <String, String>{};
   bool _saving = false;
+  String? _dueError;
   bool _editFiles = false;
   late String _column = taskColumn(widget.task);
   late String _priority = widget.task.priority;
@@ -92,8 +95,32 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
     super.dispose();
   }
 
+  /// The typed due date as the note keeps it: '' for none, null when it is no
+  /// date. Takes the words the task popup takes ("tomorrow", "+3d").
+  String? _typedDue() {
+    final typed = _due.text.trim();
+    if (typed.isEmpty || typed == (widget.task.due ?? '')) return typed;
+    if (typed.toLowerCase() == 'none') return '';
+    final date = parseDateWords(
+      typed.replaceFirstMapped(
+        RegExp(r'^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$'),
+        (match) => '${match[1]} ${match[2]}',
+      ),
+      DateTime.now(),
+    ).firstOrNull;
+    if (date == null) return null;
+    return date.hour == 0 && date.minute == 0
+        ? isoDay(date)
+        : '${isoDay(date)}T${localTime(date)}';
+  }
+
   Future<void> _save() async {
     if (_saving) return;
+    final due = _typedDue();
+    if (due == null) {
+      setState(() => _dueError = 'Not a date. Try 2027-01-31 or tomorrow.');
+      return;
+    }
     _saving = true;
     // PropertyField commits its text on focus loss, including a tap on Save.
     FocusManager.instance.primaryFocus?.unfocus();
@@ -103,7 +130,6 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
     final form = widget;
     final task = form.task;
     final text = _text.text.trim();
-    final due = _due.text;
     final priority = _priority;
     final parent = _parent;
     final changes = {
@@ -137,11 +163,15 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
   }
 
   Future<void> _pickDue() async {
-    final current = _due.text;
+    final current = _typedDue() ?? '';
     final day = current.split('T').first;
     final date = await pickDateValue(context, day);
     if (date != null && mounted) {
-      _due.text = date + current.substring(day.length);
+      setState(() {
+        _dueError = null;
+        // A time stays.
+        _due.text = date + current.substring(day.length);
+      });
     }
   }
 
@@ -296,10 +326,15 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
           TextField(
             key: const Key('task-edit-due'),
             controller: _due,
+            onChanged: (_) {
+              if (_dueError != null) setState(() => _dueError = null);
+            },
             decoration: InputDecoration(
               border: kFieldBorder,
               labelText: 'Due',
               hintText: 'YYYY-MM-DD',
+              errorText: _dueError,
+              errorMaxLines: 2,
               suffixIcon: IconButton(
                 tooltip: 'Choose due date',
                 onPressed: _pickDue,
@@ -344,9 +379,7 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   visualDensity: VisualDensity.standard,
                   key: Key('task-edit-priority-$priority'),
-                  label: Text(
-                    '${priority[0].toUpperCase()}${priority.substring(1)}',
-                  ),
+                  label: Text(taskWord(priority)),
                   selected: _priority == priority,
                   onSelected: (_) {
                     if (priority != _priority) {

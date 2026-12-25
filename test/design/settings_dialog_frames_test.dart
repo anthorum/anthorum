@@ -44,7 +44,12 @@ Set<String> _drift(String frame) =>
 SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
   calendarSettings: const {
     'feeds': [
-      {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
+      {
+        'id': 'lectures',
+        'name': 'Lectures',
+        'kind': 'iade-timetable',
+        'url': 'https://example.org/all.json',
+      },
       {
         'id': 'family',
         'name': 'Family',

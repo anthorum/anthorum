@@ -172,8 +172,20 @@ Future<String> exportIcsCalendarNow(
   );
   final pages = <String>{};
   final tasks = <(String, String)>{};
+  // Reading a page for its tags is slow, and most pages say none of these
+  // words. An escaped letter could spell one, so those pages are read too.
+  final words = {
+    'private',
+    r'\u{',
+    for (final MapEntry(:key, :value) in synonyms.entries)
+      if (normalizeTag(value) == 'private') ...key.split('-'),
+  };
   for (final path in paths) {
     final source = await read(path);
+    if (source != null) {
+      final text = source.toLowerCase();
+      if (!words.any(text.contains)) continue;
+    }
     if (source == null ||
         _private(scanNote(path, source, synonyms: synonyms).tags)) {
       pages.add(path);
@@ -232,50 +244,83 @@ String? _rule(String? repeat) {
   );
 }
 
-/// The first date of a timed repeat on or after today, for the plain rules the
-/// app writes. Another rule, or one with an end, keeps [first].
+/// The first date of a timed repeat on or after today; its last one when it
+/// has ended. A rule with a part not read here keeps [first].
 DateTime _nextDate(DateTime first, String? rule, DateTime now) {
-  final parts = RegExp(
-    r'^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(?:;INTERVAL=(\d{1,3}))?'
-    r'(?:;BYDAY=((?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*))?$',
-  ).firstMatch(rule ?? '');
-  if (parts == null) return first;
-  final frequency = parts[1]!;
-  final every = int.parse(parts[2] ?? '1');
-  final days = parts[3]?.split(',');
-  if (days != null && (frequency != 'WEEKLY' || every != 1)) return first;
+  if (rule == null) return first;
+  final parts = {
+    for (final part in rule.split(';'))
+      part.split('=').first: part.split('=').last,
+  };
+  const known = {
+    'FREQ',
+    'INTERVAL',
+    'COUNT',
+    'UNTIL',
+    'BYDAY',
+    'BYMONTHDAY',
+    'BYMONTH',
+    'WKST',
+  };
+  const names = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  final frequency = parts['FREQ'];
+  final every = int.parse(parts['INTERVAL'] ?? '1');
+  final count = int.tryParse(parts['COUNT'] ?? '');
+  final until = parts['UNTIL'];
+  final days = parts['BYDAY']?.split(',').toSet();
+  final months = parts['BYMONTH']?.split(',').map(int.tryParse).toSet();
+  final monthDays = parts['BYMONTHDAY']?.split(',').map(int.tryParse).toSet();
+  if (!parts.keys.every(known.contains) ||
+      (parts['WKST'] ?? 'MO') != 'MO' ||
+      // "The second Monday" is not read here.
+      !(days?.every(names.contains) ?? true) ||
+      (frequency == 'YEARLY' && days != null)) {
+    return first;
+  }
   final local = first.toLocal();
   final today = DateTime(now.year, now.month, now.day);
-  const names = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  final start = DateTime.utc(local.year, local.month, local.day);
+  final monday = start.subtract(Duration(days: start.weekday - 1));
+
+  bool onDay(DateTime day) {
+    final last = DateTime.utc(day.year, day.month + 1, 0).day;
+    if (!(months?.contains(day.month) ?? true)) return false;
+    if (!(days?.contains(names[day.weekday - 1]) ?? true)) return false;
+    if (monthDays != null &&
+        !monthDays.contains(day.day) &&
+        !monthDays.contains(day.day - last - 1)) {
+      return false;
+    }
+    final apart = (day.year - start.year) * 12 + day.month - start.month;
+    return switch (frequency) {
+      'DAILY' => day.difference(start).inDays % every == 0,
+      'WEEKLY' =>
+        day.difference(monday).inDays ~/ 7 % every == 0 &&
+            (days != null || day.weekday == start.weekday),
+      // A month without that day is skipped, as calendars do.
+      'MONTHLY' =>
+        apart % every == 0 &&
+            (days != null || monthDays != null || day.day == start.day),
+      _ =>
+        (day.year - start.year) % every == 0 &&
+            (months != null || day.month == start.month) &&
+            (monthDays != null || day.day == start.day),
+    };
+  }
+
+  var result = first;
+  var seen = 0;
   // Far enough for a yearly 29 February or a daily task from decades ago.
   for (var i = 0; i < 40000; i++) {
-    final months = frequency == 'MONTHLY' ? i * every : i * every * 12;
-    final next = switch (frequency) {
-      'DAILY' || 'WEEKLY' => DateTime(
-        local.year,
-        local.month,
-        local.day +
-            i * (days != null ? 1 : every * (frequency == 'DAILY' ? 1 : 7)),
-        local.hour,
-        local.minute,
-      ),
-      _ => DateTime(
-        local.year,
-        local.month + months,
-        local.day,
-        local.hour,
-        local.minute,
-      ),
-    };
-    // A month without that day is skipped, as calendars do.
-    if ((frequency == 'MONTHLY' || frequency == 'YEARLY') &&
-        next.day != local.day) {
-      continue;
-    }
-    if (days != null && !days.contains(names[next.weekday - 1])) continue;
-    if (!next.isBefore(today)) return next;
+    final day = start.add(Duration(days: i));
+    if (!onDay(day)) continue;
+    // The rule's end is a day by now, see [_rule].
+    if (until != null && _day(day).compareTo(until) > 0) break;
+    result = DateTime(day.year, day.month, day.day, local.hour, local.minute);
+    if (!result.isBefore(today)) break;
+    if (++seen == count) break;
   }
-  return first;
+  return result;
 }
 
 String _hash(String key) =>

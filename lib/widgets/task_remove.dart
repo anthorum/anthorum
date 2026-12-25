@@ -23,9 +23,10 @@ Future<void> removeTaskWithUndo(
       before = source;
       return after = removeTask(source, task.id);
     });
-  } on StateError catch (error) {
+  } on StateError catch (error, stack) {
     if (context.mounted) {
-      showSnack(context, 'Could not remove that task: ${error.message}');
+      final messenger = ScaffoldMessenger.of(context);
+      showError(messenger, 'remove that task', error, stack: stack);
     }
     return;
   }
@@ -45,10 +46,10 @@ Future<void> removeTaskWithUndo(
             showSnack(context, 'Could not put the task back.');
           }
         },
-        onError: (Object error) {
-          if (context.mounted) {
-            showSnack(context, 'Could not put the task back: $error');
-          }
+        onError: (Object error, StackTrace stack) {
+          if (!context.mounted) return;
+          final messenger = ScaffoldMessenger.of(context);
+          showError(messenger, 'put the task back', error, stack: stack);
         },
       ),
     );
