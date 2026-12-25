@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:anthorum/markdown_article_import.dart';
 import 'package:anthorum/web_article.dart';
-import 'package:anthorum/widgets/screenshot_strip.dart' show incomingOnDay;
+import 'package:anthorum/incoming_day.dart' show incomingOnDay;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart' show scanNote;
 import 'package:flutter_test/flutter_test.dart';

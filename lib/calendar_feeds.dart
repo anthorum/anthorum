@@ -5,7 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:crypto/crypto.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'editor_autocomplete.dart' show foldAccents;
+import 'text_fold.dart' show foldAccents;
 import 'models.dart';
 
 /// A blank URL turns the feed off; anything else must be an https URL.

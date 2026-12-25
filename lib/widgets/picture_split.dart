@@ -1,11 +1,11 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'view_state_file.dart';
 
 /// From this width a picture and its details sit side by side.
 const double kPictureSplitWidth = 720;
@@ -43,26 +43,16 @@ class PictureSplitLayout {
   // ponytail: one app-wide value, loaded at startup like FoldStore; tests
   // and a failed load keep the default and save nothing.
   static final current = ValueNotifier(const PictureSplitLayout());
-  static File? _file;
-  static Future<void> _writes = Future.value();
+  static ViewStateFile? _file;
 
   static Future<void> load(File file) async {
-    _file = file;
-    try {
-      current.value = fromJson(jsonDecode(await file.readAsString()));
-    } catch (_) {}
+    _file = ViewStateFile(file);
+    current.value = fromJson(await _file!.read());
   }
 
   static void set(PictureSplitLayout layout, {bool save = true}) {
     current.value = layout;
-    final file = _file;
-    if (!save || file == null) return;
-    _writes = _writes
-        .catchError((Object _) {})
-        .then(
-          (_) =>
-              writeFileAtomic(file, utf8.encode(jsonEncode(layout.toJson()))),
-        );
+    if (save) unawaited(_file?.write(layout.toJson()));
   }
 }
 

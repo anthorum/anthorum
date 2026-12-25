@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart' show sha256;
 
 import 'http_limits.dart';
 import 'nextcloud_sync.dart' show NextcloudConfig;
+import 'screenshots_ocr.dart' show findUv;
 
 /// The phone's instant-upload folder, relative to the user's Nextcloud files.
 const screenshotsRemoteFolder = 'InstantUpload/Screenshots';
@@ -550,31 +551,13 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
   if (!result.changed && !runAnyway) return result;
   final scripts = await screenshotScriptsHash(folder);
   if (scripts == null || !await allowed(scripts)) return null;
-  final uvPath = await (uv ?? findUvAnywhere)();
+  final uvPath = await (uv ?? findUv)();
   if (uvPath == null) throw StateError('uv not found');
   // Not awaited: a run takes minutes; the next pass must not wait for it.
   unawaited(
     (start ?? startScreenshotsBackfill)(uvPath, folder, vault, scripts),
   );
   return result;
-}
-
-/// `findUv` plus the Windows install locations (`uv.exe`).
-Future<String?> findUvAnywhere({String? home}) async {
-  final dir =
-      home ??
-      Platform.environment['USERPROFILE'] ??
-      Platform.environment['HOME'];
-  for (final path in [
-    if (!Platform.isWindows) ...['/opt/homebrew/bin/uv', '/usr/local/bin/uv'],
-    if (dir != null) ...[
-      '$dir/.local/bin/uv${Platform.isWindows ? '.exe' : ''}',
-      '$dir/.cargo/bin/uv${Platform.isWindows ? '.exe' : ''}',
-    ],
-  ]) {
-    if (await File(path).exists()) return path;
-  }
-  return null;
 }
 
 bool _backfillRunning = false;

@@ -86,17 +86,23 @@ bool screenshotsNeedApply(
 String defaultScreenshotsFolder(String home) =>
     '$home/Nextcloud/InstantUpload/Screenshots';
 
-/// First uv binary found: Homebrew, /usr/local, then the user's own installs.
-/// LaunchAgents get no login PATH, so the plist needs the absolute path.
+/// First uv binary found: Homebrew, /usr/local, then the user's own installs
+/// (`uv.exe` on Windows). LaunchAgents get no login PATH, so the plist needs
+/// the absolute path.
 Future<String?> findUv({
   String? home,
   List<String> system = const ['/opt/homebrew/bin/uv', '/usr/local/bin/uv'],
 }) async {
-  final dir = home ?? userHome();
+  final windows = Platform.isWindows;
+  final dir =
+      home ??
+      (windows ? Platform.environment['USERPROFILE'] : null) ??
+      userHome();
+  final name = windows ? 'uv.exe' : 'uv';
   for (final path in [
-    ...system,
-    if (dir != null) '$dir/.local/bin/uv',
-    if (dir != null) '$dir/.cargo/bin/uv',
+    if (!windows) ...system,
+    if (dir != null) '$dir/.local/bin/$name',
+    if (dir != null) '$dir/.cargo/bin/$name',
   ]) {
     if (await File(path).exists()) return path;
   }

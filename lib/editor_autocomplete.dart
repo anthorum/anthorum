@@ -5,7 +5,7 @@ library;
 
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart;
-import 'package:unorm_dart/unorm_dart.dart' as unorm;
+import 'text_fold.dart';
 
 enum AutocompleteTriggerKind { mention, command, wikiLink, tag }
 
@@ -150,10 +150,6 @@ List<MentionSuggestion> partSuggestions(
   }
   return rows;
 }
-
-/// Lowercase without accents, so "eti" finds "Ética".
-String foldAccents(String s) =>
-    unorm.nfd(s).replaceAll(RegExp(r'[\u0300-\u036f]'), '').toLowerCase();
 
 /// Notes matching the page portion of `[[Page#part`: exact title or alias
 /// first, then up to five title prefixes ordered by shortest title.
