@@ -70,6 +70,15 @@ class DocPaths {
           }
           if (_folders.contains(p)) return;
         }
+        if (link) {
+          final page = _page(from, path);
+          if (page != null) {
+            if (page.isNotEmpty && page != from) {
+              out.add((written: path, line: i + 1, files: [page]));
+            }
+            return;
+          }
+        }
         if (!link && !path.contains('/')) {
           final named = _byName[path];
           if (named?.length == 1 && named!.single != from) {
@@ -89,6 +98,9 @@ class DocPaths {
         if (ends.isNotEmpty) return;
         // Typst's `/` is the root of its project, such as a vault.
         if (path.startsWith('/')) return;
+        // `a.mp3` stands for any file; a vault brings its own packages.
+        if (_example.hasMatch(path)) return;
+        if (from.endsWith('.typ') && _vaultPackage.hasMatch(path)) return;
         final sure =
             link ||
             _ending.hasMatch(path) && _folders.contains(path.split('/').first);
@@ -120,8 +132,32 @@ class DocPaths {
     }
     return out;
   }
+
+  /// The page a link on the Hugo page [from] means: links there go from the
+  /// page's own address (`make.md` is `make/`). Empty for a feed Hugo writes,
+  /// null when there is no such page.
+  String? _page(String from, String link) {
+    final at = from.indexOf('content/');
+    if (at < 0 || !from.endsWith('.md')) return null;
+    final site = from.substring(0, at);
+    if (!_files.contains('${site}hugo.toml')) return null;
+    final address = from.replaceFirst(RegExp(r'(?:/_?index)?\.md$'), '');
+    final to = _join(address, link);
+    if (to == null || !'$to/'.startsWith('${site}content/')) return null;
+    if (to.endsWith('/index.xml')) {
+      return _folders.contains(to.substring(0, to.length - 10)) ? '' : null;
+    }
+    for (final p in ['$to.md', '$to/_index.md', '$to/index.md']) {
+      if (_files.contains(p)) return p;
+    }
+    // A page mounted from another folder keeps its name.
+    final named = _byName['${to.split('/').last}.md'];
+    return named?.length == 1 ? named!.single : null;
+  }
 }
 
+final _example = RegExp(r'(?:^|/)[a-z]\.\w+(?:\.\w+)?$');
+final _vaultPackage = RegExp(r'^packages/[\w-]+/\d+\.\d+\.\d+/');
 final _percent = RegExp(r'^(?:[^%]|%[0-9A-Fa-f]{2})*$');
 
 /// [path] seen from the folder [dir], or null when it leaves the repository.
