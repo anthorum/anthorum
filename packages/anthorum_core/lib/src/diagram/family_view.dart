@@ -30,8 +30,8 @@ Map<String, List<String>> _childrenOf(Map<String, List<String>> parents) {
 }
 
 /// Partners of every person: spouse, partnerships (also past ones) and the
-/// other parent of a shared child.
-Map<String, Set<String>> _partnersOf(FamilyTreeData data, Map<String, List<String>> parents) {
+/// other parent of a shared child, by birth or by adoption but not one of each.
+Map<String, Set<String>> _partnersOf(FamilyTreeData data) {
   final ids = {for (final p in data.people) p.id};
   final partners = {for (final id in ids) id: <String>{}};
   void join(String a, String b) {
@@ -46,10 +46,13 @@ Map<String, Set<String>> _partnersOf(FamilyTreeData data, Map<String, List<Strin
   for (final p in data.extras.partnerships) {
     join(p.a, p.b);
   }
-  for (final list in parents.values) {
-    for (var i = 0; i < list.length; i++) {
-      for (var j = i + 1; j < list.length; j++) {
-        join(list[i], list[j]);
+  for (final p in data.people) {
+    for (final set in [p.parents, data.extras.adoptiveParents[p.id] ?? const <String>[]]) {
+      final list = set.where((q) => q != p.id).toList();
+      for (var i = 0; i < list.length; i++) {
+        for (var j = i + 1; j < list.length; j++) {
+          join(list[i], list[j]);
+        }
       }
     }
   }
@@ -129,7 +132,7 @@ Set<String> familyHourglassIds(FamilyTreeData data, String focus, {int up = 3, i
   final parents = _parentsOf(data);
   if (!parents.containsKey(focus)) return {};
   final children = _childrenOf(parents);
-  final partners = _partnersOf(data, parents);
+  final partners = _partnersOf(data);
   final ancestors = _walk(focus, parents, up < 0 ? 0 : up);
   final descendants = _walk(focus, children, down < 0 ? 0 : down);
   return {
@@ -179,7 +182,7 @@ List<FamilyStep> familyPath(FamilyTreeData data, String from, String to) {
   final parents = _parentsOf(data);
   if (from == to || !parents.containsKey(from) || !parents.containsKey(to)) return const [];
   final children = _childrenOf(parents);
-  final partners = _partnersOf(data, parents);
+  final partners = _partnersOf(data);
   final back = <String, FamilyStep>{};
   final seen = {from};
   var level = [from];
@@ -226,7 +229,7 @@ FamilySibling? familySibling(FamilyTreeData data, String a, String b) {
   if (shared.length == 1) return pa.length >= 2 && pb.length >= 2 ? FamilySibling.half : null;
   final allA = {...pa, ...adoptive(a)}, allB = {...pb, ...adoptive(b)};
   if (allA.intersection(allB).isNotEmpty) return FamilySibling.adoptive;
-  final partners = _partnersOf(data, _parentsOf(data));
+  final partners = _partnersOf(data);
   return allA.any((p) => partners[p]?.any(allB.contains) ?? false) ? FamilySibling.step : null;
 }
 
@@ -253,7 +256,7 @@ Map<String, Set<String>> familySides(FamilyTreeData data, String focus) {
   final parents = _parentsOf(data);
   if (!parents.containsKey(focus)) return {};
   final children = _childrenOf(parents);
-  final partners = _partnersOf(data, parents);
+  final partners = _partnersOf(data);
   final person = data.people.firstWhere((p) => p.id == focus);
   final order = [
     ...person.parents.where(parents.containsKey),

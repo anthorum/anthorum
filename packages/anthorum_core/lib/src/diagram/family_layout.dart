@@ -706,8 +706,6 @@ double familyYearSpacing(FamilyDirection direction) => direction == FamilyDirect
 /// `extra.faded`, [focus] gets `extra.focus`.
 Board familyBoard(
   List<FamilyPerson> people, {
-  required String Function(String id) titleOf,
-  String Function(String id)? bodyOf,
   FamilyExtras extras = const FamilyExtras(),
   FamilyDirection direction = FamilyDirection.down,
   Map<String, int>? bornYears,
@@ -1060,7 +1058,7 @@ Map<String, double> familyYearGuesses(
 
   // A year for every couple: its own, else a guess from parents (+25),
   // children (-25), or the mean of its generation.
-  double? mean(Iterable<num> xs) => xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
+  double? mean(Iterable<num> xs) => xs.isEmpty ? null : xs.fold<num>(0, (a, b) => a + b) / xs.length;
   final year = <String, double>{
     for (final g in groups) g: ?mean([for (final m in members[g]!) ?years[m]]),
   };

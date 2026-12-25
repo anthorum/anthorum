@@ -496,7 +496,6 @@ void main() {
     final data = familyOf('ann', index.notes);
     final drawn = familyBoard(
       data.people,
-      titleOf: (id) => id,
       extras: data.extras,
       direction: FamilyDirection.right,
       bornYears: familyBornYears(data),
