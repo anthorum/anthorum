@@ -157,7 +157,7 @@ Tap **Merge 2 pages** (the count varies) to review the page to keep, the pages t
 
 Choose **Not duplicates** to hide just that set in this vault.
 
-Android, macOS, Windows and Linux are the release platforms. The included iOS host supports development checks on iPad. A physical iPad run requires selecting an Apple development team in `ios/Runner.xcworkspace`, allowing Xcode to register and provision the device, and trusting the development certificate on the iPad. An iPad simulator does not require signing.
+Android, macOS, Windows and Linux are the release platforms. Each release also carries unsigned iOS builds that you sign yourself ([iPad build](docs/ios-legacy.md)). The included iOS host supports development checks on iPad. A physical iPad run requires selecting an Apple development team in `ios/Runner.xcworkspace`, allowing Xcode to register and provision the device, and trusting the development certificate on the iPad. An iPad simulator does not require signing.
 
 Below today, the Journal lists existing journal pages only. A day with events has one collapsed Agenda line; expand it to see the events. Events alone do not add empty days or a Coming up card.
 
