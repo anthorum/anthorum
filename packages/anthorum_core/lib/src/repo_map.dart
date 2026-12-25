@@ -13,6 +13,7 @@ import 'package:crypto/crypto.dart';
 import 'call_sites.dart';
 import 'dart_members.dart';
 import 'dead_code.dart';
+import 'doc_edges.dart';
 import 'native_edges.dart';
 import 'repo_file.dart';
 import 'script_edges.dart';
@@ -35,7 +36,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// 8: members of Dart types, and uses that are not plain calls (reads).
 /// Kotlin, Java and Swift type uses, platform channel calls, [RepoFile.runs],
 /// Python modules by name and Rust paths ([RepoCall.to]); no declarations from
-/// strings, top-level getters, return types with a prefix.
+/// strings, top-level getters, return types with a prefix; files that documents
+/// name, Typst imports.
 const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
@@ -896,6 +898,17 @@ RepoMap buildRepoMap(
       dartCode: dartCodeAndStrings,
     );
   }
+  final docs = DocPaths(paths);
+  for (final f in files.where((f) => docLangs.contains(f.lang))) {
+    final text = texts[f.path];
+    if (text == null || text.length > _maxParseBytes) continue;
+    final seen = <String>{};
+    f.names = [
+      for (final p in docs.of(f.path, text))
+        for (final target in p.files)
+          if (seen.add(target)) RepoCall('', target, p.line),
+    ];
+  }
   final rust = RustPaths(
     files: pathSet,
     crates: ctx.rustCrates,
@@ -1703,6 +1716,12 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
   }
 
   switch (lang) {
+    case 'typst':
+      final (:files, :packages) = typstImports(path, text);
+      for (final target in files) {
+        internal(r.paths.contains(target) ? target : null);
+      }
+      found.external.addAll(packages);
     case 'dart':
       for (final m in _dartImport.allMatches(text)) {
         final uri = m.group(2)!;

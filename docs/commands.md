@@ -282,6 +282,8 @@ anthorum audit <dir> <state-dir> slice <name> <N> [--cycles FILE]
 anthorum audit <dir> <state-dir> read <name> <N> <path>...|--all
 anthorum audit <dir> <state-dir> status <name> [--all]
 anthorum audit <dir> <state-dir> features [<name>]
+anthorum audit <dir> <state-dir> paths [<path>...]
+anthorum audit <dir> <state-dir> findings <ledger.tsv> [<results-dir>] [--all]
 ```
 
 Keeps the coverage list of a total audit: every tracked file of a checkout once, cut into slices. Writes only in the state folder.

@@ -10,6 +10,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/command_docs.dart';
 import 'package:anthorum_core/src/learn_report.dart';
+import 'package:anthorum_core/src/audit_findings.dart';
+import 'package:anthorum_core/src/doc_edges.dart';
 import 'package:anthorum_core/src/native_edges.dart';
 
 import 'mcp.dart';
@@ -456,16 +458,40 @@ Future<int> _audit(List<String> args) async {
   const usage =
       'Expected audit <dir> <state-dir> start <name> [--lines N] | '
       'slice <name> <N> [--cycles FILE] | read <name> <N> <path>...|--all | '
-      'status <name> [--all] | features [<name>]';
+      'status <name> [--all] | features [<name>] | paths [<path>...] | '
+      'findings <ledger.tsv> [<results-dir>] [--all]';
   if (args.length < 3) throw _UsageException(usage);
   final [dir, stateDir, action, ...named] = args;
-  final ofFeatures = action == 'features';
-  if (named.length < (ofFeatures ? 0 : 1) || (ofFeatures && named.length > 1)) {
+  if (action == 'findings') {
+    final all = named.remove('--all');
+    if (named.isEmpty || named.length > 2) throw _UsageException(usage);
+    final results = <String, Map<String, String>>{};
+    if (named.length == 2) {
+      for (final f in Directory(named[1]).listSync().whereType<File>()) {
+        if (!f.path.endsWith('.tsv')) continue;
+        final task = f.uri.pathSegments.last;
+        results[task.substring(0, task.length - 4)] = decodeResults(
+          f.readAsStringSync(),
+        );
+      }
+    }
+    stdout.writeln(
+      findingsText(
+        decodeFindings(File(named[0]).readAsStringSync()),
+        results,
+        most: all ? null : 40,
+      ),
+    );
+    return 0;
+  }
+  final ofFeatures = action == 'features', ofPaths = action == 'paths';
+  if (named.length < (ofFeatures || ofPaths ? 0 : 1) ||
+      (ofFeatures && named.length > 1)) {
     throw _UsageException(usage);
   }
   final name = named.isEmpty ? '' : named.first;
   final rest = named.skip(1).toList();
-  if (!ofFeatures && !isAuditName(name)) {
+  if (!ofFeatures && !ofPaths && !isAuditName(name)) {
     throw _UsageException('An audit name has letters, digits, . _ - only');
   }
   Future<String> git(List<String> words) async {
@@ -512,6 +538,38 @@ Future<int> _audit(List<String> args) async {
       ? null
       : FeatureList.parse(utf8.decode(listText));
 
+  if (ofPaths) {
+    // Documents that are not a record of their day, with the paths in them
+    // that lead nowhere.
+    final docs = DocPaths(files.keys);
+    final broken = <(String, DocPath)>[];
+    for (final path in files.keys.toList()..sort()) {
+      if (!docLangs.contains(repoLangOf(path)) || historyFile.hasMatch(path)) {
+        continue;
+      }
+      if (named.isNotEmpty &&
+          !named.any((n) => path == n || path.startsWith('$n/'))) {
+        continue;
+      }
+      for (final p in docs.of(path, auditText(files[path]!) ?? '')) {
+        if (p.files.isEmpty) broken.add((path, p));
+      }
+    }
+    // Build output and local files are named on purpose.
+    final ignore = await Process.start('git', [
+      '-C', top, 'check-ignore', '--stdin', '--no-index', //
+    ]);
+    ignore.stdin.writeln(broken.map((b) => b.$2.written).toSet().join('\n'));
+    final said = ignore.stdout.transform(utf8.decoder).join();
+    await ignore.stdin.close();
+    final ignored = const LineSplitter().convert(await said).toSet();
+    broken.removeWhere((b) => ignored.contains(b.$2.written));
+    stdout.writeln('${broken.length} paths in documents lead nowhere');
+    for (final (path, p) in broken) {
+      stdout.writeln('$path:${p.line} ${p.written}');
+    }
+    return 0;
+  }
   if (ofFeatures) {
     if (features == null) throw StateError('No design/features.json in $top');
     final code = {

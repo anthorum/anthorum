@@ -254,6 +254,9 @@ List<Claim> _claims(RepoMap map, {required String at, required bool uses}) {
     for (final c in uses ? const <RepoCall>[] : f.channels) {
       add('calls', '${map.repo}:${c.from}', line: c.line, why: c.name);
     }
+    for (final c in uses ? f.names : const <RepoCall>[]) {
+      add('names', '${map.repo}:${c.name}', line: c.line);
+    }
     for (final target in uses ? const <String>[] : f.runs) {
       add('runs', '${map.repo}:$target', why: 'named in the text');
     }

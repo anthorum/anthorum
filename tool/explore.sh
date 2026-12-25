@@ -11,6 +11,8 @@
 #   tool/explore.sh --cycles            import cycles, imports against the layers, biggest libraries
 #   tool/explore.sh --audit start|slice|read|status NAME ...
 #                                       a total audit: every tracked file, what is read, what is not
+#   tool/explore.sh --audit paths [FOLDER...]      paths in documents that lead nowhere
+#   tool/explore.sh --audit findings LEDGER [RESULTS]  what became of an audit's findings
 #   tool/explore.sh --audit features [NAME]
 #                                       the features, or the files, screens, settings,
 #                                       guides and tests of one
@@ -34,7 +36,7 @@ memory="${ANTHORUM_MEMORY:-/mnt/project-files/app-memory}"
 [ -d "$memory/$records" ] || [ -n "${ANTHORUM_MEMORY:-}" ] || memory="$HOME/Documents/Anthorum/Vault"
 bin="$cache/anthorum"
 
-[ $# -ge 1 ] || { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 # Reads the source files only, so it needs neither Dart nor the map.
 [ "$1" != --cycles ] || { shift; exec python3 "$root/tool/cycles.py" "$@"; }

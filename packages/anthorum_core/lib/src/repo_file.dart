@@ -40,6 +40,7 @@ class RepoFile {
     this.calls = const [],
     this.uses = const [],
     this.channels = const [],
+    this.names = const [],
     this.exports = const [],
     this.parts = const [],
     this.members = const [],
@@ -73,6 +74,9 @@ class RepoFile {
 
   /// Platform channel sends (rules 8): `from` is the handling file, `name` why.
   List<RepoCall> channels;
+
+  /// The files a document names, `name` each, at its first line (rules 8).
+  List<RepoCall> names;
   final List<String> exports, parts;
 
   /// Members of the Dart types in [defs], named `Type.member` (rules 8).
@@ -105,6 +109,7 @@ class RepoFile {
     if (calls.isNotEmpty) 'calls': [for (final c in calls) c.toJson()],
     if (uses.isNotEmpty) 'uses': [for (final c in uses) c.toJson()],
     if (channels.isNotEmpty) 'channels': [for (final c in channels) c.toJson()],
+    if (names.isNotEmpty) 'names': [for (final c in names) c.toJson()],
     if (exports.isNotEmpty) 'exports': exports,
     if (parts.isNotEmpty) 'parts': parts,
     if (members.isNotEmpty) 'members': [for (final d in members) d.toJson()],
@@ -135,6 +140,10 @@ class RepoFile {
     ],
     channels: [
       for (final c in (json['channels'] as List? ?? const []))
+        RepoCall.fromJson(c as List),
+    ],
+    names: [
+      for (final c in (json['names'] as List? ?? const []))
         RepoCall.fromJson(c as List),
     ],
     exports: [...(json['exports'] as List? ?? const []).cast<String>()],

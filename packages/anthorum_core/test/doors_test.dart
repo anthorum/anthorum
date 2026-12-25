@@ -243,6 +243,7 @@ final List<Feature> features = [
     'code map',
     files: [
       'graph_repo_claims.dart',
+      'doc_edges.dart',
       'native_edges.dart',
       'repo_checkout.dart',
       'repo_map.dart',
@@ -289,7 +290,12 @@ final List<Feature> features = [
   ),
   _feature(
     'total audit of a checkout',
-    files: ['audit.dart', 'feature_list.dart', 'file_users.dart'],
+    files: [
+      'audit.dart',
+      'audit_findings.dart',
+      'feature_list.dart',
+      'file_users.dart',
+    ],
     cli: 'audit',
     noMcp: 'no agent needs it: it reads a checkout',
   ),

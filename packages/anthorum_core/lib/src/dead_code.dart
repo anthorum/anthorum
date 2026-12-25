@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'call_sites.dart';
 import 'dead_members.dart';
+import 'doc_edges.dart' show historyFile;
 import 'repo_map.dart';
 import 'script_edges.dart';
 import 'size_tree.dart';
@@ -476,12 +477,6 @@ bool _isManifest(String path) =>
       r'Cargo\.toml|Makefile|[^/]+\.html)$',
     ).hasMatch(path);
 
-/// A record of what was done, not a guide to what to run.
-final _history = RegExp(
-  r'(^|/)(changelog|history|news)\b|\d{4}-\d\d-\d\d|(^|/)(plans|archive)/',
-  caseSensitive: false,
-);
-
 final _pyDirective = RegExp(
   r'^[ \t]*(?:from[ \t]+[\w.]+[ \t]+import[ \t]*(?:\([^)]*\)|[^\n]*)|import[ \t][^\n]*)',
   multiLine: true,
@@ -765,7 +760,7 @@ DeadCodeReport findDeadCode(
           utf8.decode(bytes, allowMalformed: true),
         );
       } else if (const {'markdown', 'typst', 'rst'}.contains(lang) &&
-          !_history.hasMatch(f.path)) {
+          !historyFile.hasMatch(f.path)) {
         documents[f.path] = utf8.decode(bytes, allowMalformed: true);
       }
       continue;

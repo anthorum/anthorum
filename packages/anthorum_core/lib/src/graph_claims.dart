@@ -21,6 +21,7 @@ const coreGraphRelations = [
   'declares',
   'imports',
   'runs',
+  'names',
   'calls',
   'uses_type',
   'cites',

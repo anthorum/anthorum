@@ -8,6 +8,8 @@
 | Facts for one reader | `tool/explore.sh --audit slice NAME 12` |
 | Mark files as read | `tool/explore.sh --audit read NAME 12 PATH...`, or `--all` for the whole slice |
 | How far are we | `tool/explore.sh --audit status NAME [--all]` |
+| Paths in documents that lead nowhere | `tool/explore.sh --audit paths [FOLDER...]` |
+| What became of the findings | `tool/explore.sh --audit findings LEDGER.tsv [RESULTS-FOLDER] [--all]` |
 
 `start` lists every tracked file once and cuts the list into slices: one kind of file, neighbouring paths, about 8,500 lines. The kinds are read in this order: code, tests, docs, design, data, generated.
 
@@ -27,6 +29,10 @@ These are hints made from names, not from types. Check a "nobody" before you rem
 `status` says 100% only when every file is read. A file that changed after it was read counts as unread again. New files and files that are gone are listed apart.
 
 Readers can work at the same time: each slice has its own file of marks. The state is in `.anthorum-explore/audits/`, outside git. For readers on several machines, set `ANTHORUM_AUDITS` to a folder they share. Keep findings out of this repository too: they can name faults that are still open.
+
+`paths` reads the code spans, links and imports of Markdown and Typst files. Records of a day (a date in the name, plans, changelogs) are left out: their paths were right then.
+
+`findings` needs a table with the columns `id`, `path` and `task` (or `lane`) and a folder with one `<task>.tsv` per task: an id, a tab, what became of it (`fixed PR n`, `gone already`, `not a fault: why`, `moved to <task>`, `needs a device`). It counts them by task and lists what is not closed. Both stay outside this repository.
 
 ## The feature list
 

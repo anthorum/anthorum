@@ -21,6 +21,10 @@ List<String> scriptRuns(
     case 'shell' || 'powershell':
       final code = maskCode(lang, text, strings);
       says = '$strings\n$code';
+    // Most files start nothing: masking them is the slow part.
+    case 'python' when !_pythonRuns.hasMatch(text):
+    case 'dart' when !_dartRuns.hasMatch(text):
+      return [];
     case 'python':
       final code = maskCode(lang, text, strings);
       says = _pythonRuns.hasMatch(code) ? '$strings' : '';

@@ -167,6 +167,7 @@ const _headings = {
   'reads': ('reads', 'read by'),
   'imports': ('imports', 'imported by'),
   'runs': ('runs', 'run by'),
+  'names': ('names', 'named in'),
   'declares': ('declares', 'declared in'),
   'part_of': ('part of', 'has parts'),
   'about': ('about', 'subject of'),
@@ -433,7 +434,8 @@ String exploreText(
     // caller is shown at its call, not at the declaration holding it.
     final def = data.defs[other];
     final callLine =
-        !outgoing && const {'calls', 'uses_type', 'reads'}.contains(c.r)
+        !outgoing &&
+            const {'calls', 'uses_type', 'reads', 'names'}.contains(c.r)
         ? c.src.line
         : null;
     final place = callLine != null
