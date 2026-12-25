@@ -346,6 +346,10 @@ A note about a GitHub repository shows **Repo map · owner/name** above its text
 
 Settings > AI > "Agents only suggest changes" stops connected agents from changing your pages. What they want to add or change waits in Incoming, with the agent's name. Tap a row to see the text, then accept or reject it. If you changed that place yourself in the meantime, the row says "The page changed since" and can only be rejected. The setting holds for all your devices. The work log still saves its own new pages.
 
+## Correct or delete what a decision rests on
+
+A decision that agents remember rests on one paragraph of your page. When you change that paragraph, or delete it or the page, agents stop getting the decision, on every device once it has synced. Incoming then shows "Your text changed" with what the page says now: accept if the decision still holds, or drop it. When nothing is left to rest on, you can only drop it. Decisions you accepted before this version are not checked this way. Earlier versions of a deleted page are kept so that you can bring it back.
+
 ## Save agent chats
 
 Anthorum's command-line tool has an MCP server: `anthorum mcp <vault>`. Without the source code, download `anthorum-cli-macos-arm64.tar.gz` from the latest release (install steps in docs/mcp.md). Its `save_conversation` tool saves a chat as a note in `notes/`, as the whole dialog or as a summary, and adds a linked line to today's daily page (or to the day given as `date`; `project` sets the note's project). It never overwrites a note, and creates the daily page if the day has none yet. When an agent connects, the server asks it to log its work this way by itself: a short entry with what was done, why, the decision and the pull request, without personal names. In this repository, a Claude Code session-end hook (`.claude/session-log.sh`) writes that entry from the session's commits and pull requests when the agent did not.

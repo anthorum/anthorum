@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-13
 - Revised 2026-12-13 after Andre's review (see "Revision" below).
+- Citations of notes: see [0013](0013-corrections-reach-every-reader.md) (2026-12-25), they are checked by paragraph.
 - Replaces the build order of `docs/plans/2026-12-09-tylog-agent-memo/README.md` (phases AM.A-AM.I). Its principles and research stay.
 
 ## Context

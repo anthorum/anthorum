@@ -12,6 +12,8 @@ flashcards_question_dark.json	missing
 flashcards_question_light.json	missing
 incoming_agent_changes_dark.json	missing
 incoming_agent_changes_light.json	missing
+incoming_held_decisions_dark.json	missing
+incoming_held_decisions_light.json	missing
 main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
 nextcloud_connect_dark.json	stale
