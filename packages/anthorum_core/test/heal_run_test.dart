@@ -24,6 +24,44 @@ void main() {
   late Directory backups;
   late LocalVaultStorage storage;
 
+  test('a run that fixes nothing is written and named', () async {
+    await writeHealRun(storage, host: 'mac.local', now: now, found: 4);
+    final row = jsonDecode(await storage.readText(healLastRunPath)) as Map;
+    expect(row['at'], now.toIso8601String());
+    expect((row['found'], row['applied'], row['undone']), (4, 0, 0));
+    expect(row['refused'], isNull);
+    final line = await healRunLine(storage, now: now);
+    expect(line, startsWith('Last repair run: '));
+    expect(line, endsWith('found 4, fixed 0, undone 0'));
+  });
+
+  test('a healer silent for two days is named', () async {
+    await claimHealer(storage, host: 'mac.local', now: now);
+    expect(await healRunLine(storage, now: now), isNull);
+    const warning = 'Healer mac.local has not run for two days';
+    final later = now.add(const Duration(days: 2, minutes: 1));
+    expect(await healRunLine(storage, now: later), contains(warning));
+    await writeHealRun(storage, host: 'mac.local', now: later);
+    expect(await healRunLine(storage, now: later), isNot(contains(warning)));
+  });
+
+  test('a refused run does not count as a completed one', () async {
+    await claimHealer(storage, host: 'mac.local', now: now);
+    await writeHealRun(storage, host: 'mac.local', now: now);
+    final later = now.add(const Duration(days: 3));
+    await writeHealRun(
+      storage,
+      host: 'mac.local',
+      now: later,
+      refused: 'Anthorum is running',
+    );
+    final row = jsonDecode(await storage.readText(healLastRunPath)) as Map;
+    expect(row['completed_at'], now.toIso8601String());
+    final line = await healRunLine(storage, now: later);
+    expect(line, contains('refused: Anthorum is running'));
+    expect(line, contains('has not run for two days'));
+  });
+
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('heal-run-');
     vault = Directory('${temp.path}/vault')..createSync();

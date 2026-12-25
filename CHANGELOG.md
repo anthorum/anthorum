@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
+
 ### Changed
 
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.

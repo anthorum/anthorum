@@ -315,6 +315,9 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. A computer with the Developer extension on and GitHub signed in updates an existing map when the default branch moves, checking at most every 6 hours; it never makes the first one. |
 | `_system/health/YYYY-MM-DD.json` | Dated vault-health report. |
 | `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
+| `_system/heal/healer.json` | The one computer that repairs by itself: `host`, `claimed_at`. |
+| `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. |
+| `_system/heal/last-run.json` | The latest healer run, replaced each time: `at`, `host`, `found`, `applied`, `undone`, `refused` (reason or null), `completed_at` (last run that was not refused). Sync keeps the newer copy. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |
 
 There may be additional app- or feature-specific files under `_system/`.
@@ -533,7 +536,8 @@ Sync skips any path segment `.git`, `.rag` or `build` vault-wide.
 
 The read-only `anthorum vault-health <vault>` check writes
 `_system/health/YYYY-MM-DD.json`. It does not repair notes. A report contains
-`date`, `scanned`, `typstCompile`, and `issues`. `typstCompile` reports the
+`date`, `scanned`, `typstCompile`, `lastRepairRun` (one line of text, when
+there is one), and `issues`. `typstCompile` reports the
 bounded batch's `checked` count and `batchSize`; `issues` is a sorted list of
 findings, each with a vault-relative `path` and a `code` such as
 `unreadable`, `missing-note-header`, `auto-entities`, or
