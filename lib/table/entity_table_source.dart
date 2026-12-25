@@ -273,7 +273,8 @@ class EntityTableSource implements TableSource {
         }
         return source;
       });
-      if (conflict || !success) return SaveResult.changedOnDisk;
+      if (conflict) return SaveResult.changedOnDisk;
+      if (!success) return SaveResult.failed;
       for (final i in changed) {
         loaded[i] = entry.value[i];
         _stored[entry.key][_columns[i].name] = values[_columns[i].name];

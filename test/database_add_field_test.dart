@@ -71,6 +71,44 @@ Future<AddFieldStatus> _added({
 }) async => AddFieldStatus.added;
 
 void main() {
+  test('any label gives a name the vault accepts', () {
+    expect(fieldKey('Phone number'), 'phone_number');
+    expect(fieldKey('Número'), 'numero');
+    expect(fieldKey('Имя'), 'imya');
+    expect(fieldKey('E-mail (work)'), 'e_mail_work');
+    expect(fieldKey('2nd phone'), 'field_2nd_phone');
+    expect(fieldKey('名前'), 'field_540d_524d');
+    for (final label in ['Número', 'Имя', '2nd phone', '名前', '★']) {
+      expect(fieldKey(label), matches(RegExp(r'^[a-z][a-z0-9_]*$')));
+    }
+  });
+
+  testWidgets('a label with other letters is added under its own words', (
+    tester,
+  ) async {
+    (String, String?)? added;
+    await _pumpDialog(
+      tester,
+      onAdd:
+          ({
+            required String key,
+            required String type,
+            String? label,
+            List<String> options = const [],
+            bool multiple = false,
+            String? range,
+          }) async {
+            added = (key, label);
+            return AddFieldStatus.added;
+          },
+    );
+    await tester.enterText(find.byType(TextField).first, 'Número');
+    await tester.pump();
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(added, ('numero', 'Número'));
+  });
+
   testWidgets('the floating Name label has room above the field (T88)', (
     tester,
   ) async {
@@ -342,7 +380,7 @@ void main() {
             AddFieldStatus.conflict =>
               'A field named phone exists with another type',
             AddFieldStatus.invalidKey =>
-              'Use letters, digits and underscores, starting with a letter',
+              'This name is kept for passwords and keys. Choose another one.',
             _ => '',
           }),
           findsOneWidget,

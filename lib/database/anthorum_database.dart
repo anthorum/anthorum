@@ -1083,24 +1083,8 @@ class AnthorumDatabase extends _$AnthorumDatabase {
                 ])
                 ..limit(1))
               .getSingleOrNull();
-      final parentId = revision.parentRevisionId;
-      if (head?.id == parentId && await _isKnownFork(revision.id)) {
-        // Marked as a fork only because it arrived before its parent
-        // (envelopes were read in file-name order); it extends the head now.
-        await (delete(
-          databaseMetadata,
-        )..where((t) => t.key.equals('revision-fork:${revision.id}'))).go();
-      } else if (await _isKnownFork(revision.id)) {
-        return RevisionReceiveResult.knownConflict;
-      }
-      if (head?.id != parentId &&
-          parentId != null &&
-          await (select(
-                revisions,
-              )..where((t) => t.id.equals(parentId))).getSingleOrNull() ==
-              null) {
-        return RevisionReceiveResult.missingParent;
-      }
+      final early = await _arrivedEarly(revision, head?.id);
+      if (early != null) return early;
       if (head?.id != revision.parentRevisionId) {
         if (head != null) {
           await (delete(
@@ -1117,6 +1101,28 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       );
       return RevisionReceiveResult.applied;
     });
+  }
+
+  /// Why [revision] cannot be judged against the head [headId], or null when
+  /// it can: a fork seen before, or a parent that is not here yet.
+  Future<RevisionReceiveResult?> _arrivedEarly(
+    RevisionData revision,
+    String? headId,
+  ) async {
+    final parentId = revision.parentRevisionId;
+    if (await _isKnownFork(revision.id)) {
+      if (headId != parentId) return RevisionReceiveResult.knownConflict;
+      // Marked as a fork only because it arrived before its parent
+      // (envelopes were read in file-name order); it extends the head now.
+      await (delete(
+        databaseMetadata,
+      )..where((t) => t.key.equals('revision-fork:${revision.id}'))).go();
+    }
+    if (headId == parentId || parentId == null) return null;
+    final parent = await (select(
+      revisions,
+    )..where((t) => t.id.equals(parentId))).getSingleOrNull();
+    return parent == null ? RevisionReceiveResult.missingParent : null;
   }
 
   Future<bool> _isKnownFork(String revisionId) async =>
@@ -1147,9 +1153,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         revisions,
       )..where((table) => table.id.equals(revision.id))).getSingleOrNull();
       if (duplicate != null) return RevisionReceiveResult.duplicate;
-      if (await _isKnownFork(revision.id)) {
-        return RevisionReceiveResult.knownConflict;
-      }
       final head =
           await (select(revisions)
                 ..where(
@@ -1163,6 +1166,8 @@ class AnthorumDatabase extends _$AnthorumDatabase {
                 ])
                 ..limit(1))
               .getSingleOrNull();
+      final early = await _arrivedEarly(revision, head?.id);
+      if (early != null) return early;
       if (head?.id != revision.parentRevisionId) {
         await _recordFork(revision.id);
         return RevisionReceiveResult.conflict;

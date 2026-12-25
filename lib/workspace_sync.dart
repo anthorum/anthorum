@@ -182,11 +182,11 @@ extension _WorkspaceSync on WorkspaceController {
             }
             final annotation = envelope.annotation;
             if (annotation != null) {
-              if (await revisionDatabase.receiveAnnotationRevision(
-                    annotation: annotation,
-                    revision: envelope.revision,
-                  ) ==
-                  RevisionReceiveResult.conflict) {
+              result = await revisionDatabase.receiveAnnotationRevision(
+                annotation: annotation,
+                revision: envelope.revision,
+              );
+              if (result == RevisionReceiveResult.conflict) {
                 revisionConflicts.add(envelope.revision.entityId);
               }
             }

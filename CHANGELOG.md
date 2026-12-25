@@ -26,6 +26,12 @@ their history is in the commit log and the GitHub release notes.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.
+- A table takes your next edit while the last one is still being saved, and a value typed while the table was read again is no longer dropped.
+- Add field takes any name: "Número", a name in Cyrillic or one that starts with a digit.
+- A page that could not be saved from a table no longer says that another device changed it.
+- On a phone the "Pin header and first column" switch shows what the table really does.
+- A table with a huge span or column number opens as source and says why.
+- A PDF highlight changed twice on another device arrives in its last state, also when the files come in another order.
 - Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
 - A comment on a recording stays in the field until it is saved, and a deleted comment has Undo.
 - A suggestion or an item of Incoming leaves the list only when your page really took it.

@@ -124,6 +124,48 @@ void main() {
     },
   );
 
+  test('a highlight read before its parent applies after it', () async {
+    final database = AnthorumDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    AnnotationData mark(String quote) => AnnotationData(
+      id: 'mark',
+      sourceVersionId: 'version',
+      page: 1,
+      startOffset: 0,
+      endOffset: 5,
+      quote: quote,
+      context: '',
+      createdAtMs: 1,
+      updatedAtMs: 1,
+    );
+    RevisionData revision(String id, String? parent, int at) => RevisionData(
+      id: id,
+      entityKind: 'annotation',
+      entityId: 'mark',
+      parentRevisionId: parent,
+      payloadJson: '{}',
+      createdAtMs: at,
+    );
+    Future<RevisionReceiveResult> receive(String quote, RevisionData r) =>
+        database.receiveAnnotationRevision(
+          annotation: mark(quote),
+          revision: r,
+        );
+    await database.customStatement('PRAGMA foreign_keys = OFF');
+    final child = revision('b', 'a', 2);
+    expect(await receive('new', child), RevisionReceiveResult.missingParent);
+    expect(
+      await receive('old', revision('a', null, 1)),
+      RevisionReceiveResult.applied,
+    );
+    expect(await receive('new', child), RevisionReceiveResult.applied);
+    expect((await database.annotationsFor('version')).single.quote, 'new');
+    // A real fork still is one.
+    final fork = revision('c', 'a', 3);
+    expect(await receive('x', fork), RevisionReceiveResult.conflict);
+    expect(await receive('x', fork), RevisionReceiveResult.knownConflict);
+  });
+
   test(
     'a fork mark from out-of-order reading heals when the parent is the head',
     () async {

@@ -888,7 +888,7 @@ class _DisplayBodyState extends State<_DisplayBody> {
               SwitchListTile(
                 key: const Key('display-pin'),
                 title: const Text('Pin header and first column'),
-                value: pinnedOf(view) ?? true,
+                value: effectivePin(view, MediaQuery.sizeOf(context).width),
                 onChanged: (on) => _update(viewWith(view, pinned: on)),
               ),
             ],

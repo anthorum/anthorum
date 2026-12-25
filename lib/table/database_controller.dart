@@ -10,6 +10,12 @@ import 'quick_filters.dart' as qf show quickFilters;
 /// One edit of a row, for Undo.
 typedef _Edit = ({int row, List<String> previous, List<String> values});
 
+/// A record sheet or panel, see [DatabaseController.openRecords].
+abstract interface class OpenRecord {
+  /// The row it holds; negative for a new one.
+  int get openRow;
+}
+
 class DatabaseController extends ChangeNotifier {
   DatabaseController(
     this.source, {
@@ -40,6 +46,7 @@ class DatabaseController extends ChangeNotifier {
   final _undoStack = <_Edit>[];
   bool _hasConflict = false;
   bool _busy = false;
+  bool _reshaping = false; // the running write moves rows or columns
   String? _refusal;
   TableChanges? _pendingChanges;
 
@@ -126,6 +133,7 @@ class DatabaseController extends ChangeNotifier {
       _loadError = error;
     } finally {
       notifyListeners();
+      _nextTurn();
     }
   }
 
@@ -186,9 +194,9 @@ class DatabaseController extends ChangeNotifier {
   int get discards => _discards;
   int _discards = 0;
 
-  /// Record sheets and panels on screen: they keep their unsaved values
-  /// through a reload by themselves.
-  final openRecords = <Object>{};
+  /// Record sheets and panels on screen: each keeps the unsaved values of its
+  /// row through a reload by itself.
+  final openRecords = <OpenRecord>{};
 
   /// The place of [row] of [before] in the table as it is now; null when it is
   /// gone. A file has no paths: there the row that reads the same counts, then
@@ -422,10 +430,98 @@ class DatabaseController extends ChangeNotifier {
         values.length != data.columns.length) {
       return SaveResult.failed;
     }
-    if (_busy) return SaveResult.failed;
+    // Columns or rows that move under the edit: it cannot wait for them.
+    if (_reshaping) return SaveResult.failed;
     if (data.readOnly || data.isLocked(row)) return SaveResult.readOnly;
     if (listEquals(values, data.rows[row])) return SaveResult.saved;
-    final previous = List<String>.of(data.rows[row]);
+    if (_busy || _turns.isNotEmpty) return _commitInTurn(data, row, values);
+    return _commit(data, row, values, List.of(data.rows[row]));
+  }
+
+  /// An edit made while another write runs: shown at once, written after it.
+  /// It waits for the answer to a conflict too, because the table is read
+  /// again then.
+  Future<SaveResult> _commitInTurn(
+    TableData data,
+    int row,
+    List<String> values,
+  ) async {
+    final discards = _discards;
+    final seen = data.rows[row];
+    final before = TableData(
+      title: data.title,
+      columns: List.of(data.columns),
+      rows: List.of(data.rows),
+      rowPaths: List.of(data.rowPaths),
+    );
+    _show(data, row, values);
+    while (_busy || (_hasConflict && !_disposed)) {
+      final turn = Completer<void>();
+      _turns.add(turn);
+      await turn.future;
+    }
+    try {
+      if (_discards != discards) return SaveResult.changedOnDisk;
+      final now = _data!;
+      if (identical(now, data)) {
+        // A cell that no longer shows the typed value was put back by the
+        // write before this one.
+        final shown = now.rows[row];
+        final previous = [
+          for (var i = 0; i < shown.length; i++)
+            shown[i] == values[i] ? seen[i] : shown[i],
+        ];
+        final typed = [
+          for (var i = 0; i < shown.length; i++)
+            values[i] == seen[i] ? previous[i] : values[i],
+        ];
+        if (_hasConflict) {
+          _show(now, row, previous);
+          return SaveResult.failed;
+        }
+        return await _commit(now, row, typed, previous);
+      }
+      _show(data, row, seen);
+      final after = typedAfter(before, row, values);
+      final at = after.row;
+      if (at == null) return SaveResult.failed;
+      if (now.readOnly || now.isLocked(at)) return SaveResult.readOnly;
+      if (listEquals(after.values, now.rows[at])) return SaveResult.saved;
+      return await _commit(now, at, after.values, List.of(now.rows[at]));
+    } finally {
+      _nextTurn();
+    }
+  }
+
+  /// Edits that wait for the write before them, the oldest first.
+  final _turns = <Completer<void>>[];
+
+  void _nextTurn() {
+    if (_turns.isEmpty || _busy || (_hasConflict && !_disposed)) return;
+    _turns.removeAt(0).complete();
+  }
+
+  bool _disposed = false;
+
+  /// Waiting edits are still written after this.
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+    _nextTurn();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  Future<SaveResult> _commit(
+    TableData data,
+    int row,
+    List<String> values,
+    List<String> previous,
+  ) async {
     final savedValues = List<String>.of(values);
     // Shown at once: on a slow phone the note write takes over a second.
     _show(data, row, savedValues);
@@ -442,10 +538,11 @@ class DatabaseController extends ChangeNotifier {
     return result;
   }
 
-  /// Puts [values] in [row] of [data] if that data is still the one on screen.
+  /// Puts [values] in [row] of [data], and on screen if that data still is.
   void _show(TableData data, int row, List<String> values) {
-    if (!identical(_data, data) || row >= data.rows.length) return;
+    if (row >= data.rows.length) return;
     data.rows[row] = List.of(values);
+    if (!identical(_data, data)) return;
     _dataVersion++;
     notifyListeners();
   }
@@ -454,7 +551,7 @@ class DatabaseController extends ChangeNotifier {
 
   Future<SaveResult> addRow(List<String> values) async {
     final data = _data;
-    if (data == null || _busy || values.length != data.columns.length) {
+    if (data == null || _locked || values.length != data.columns.length) {
       return SaveResult.failed;
     }
     if (data.readOnly) return SaveResult.readOnly;
@@ -468,7 +565,7 @@ class DatabaseController extends ChangeNotifier {
 
   Future<SaveResult> deleteRow(int row) async {
     final data = _data;
-    if (data == null || _busy || row < 0 || row >= data.rows.length) {
+    if (data == null || _locked || row < 0 || row >= data.rows.length) {
       return SaveResult.failed;
     }
     if (data.readOnly || !data.canDeleteRows || data.isLocked(row)) {
@@ -494,7 +591,7 @@ class DatabaseController extends ChangeNotifier {
 
   Future<SaveResult> renameColumn(int index, String name) async {
     final data = _data;
-    if (data == null || _busy || index < 0 || index >= data.columns.length) {
+    if (data == null || _locked || index < 0 || index >= data.columns.length) {
       return SaveResult.failed;
     }
     if (data.readOnly || data.fixedColumns) return SaveResult.readOnly;
@@ -552,7 +649,7 @@ class DatabaseController extends ChangeNotifier {
 
   Future<SaveResult> addColumn(String name) async {
     final data = _data;
-    if (data == null || _busy) return SaveResult.failed;
+    if (data == null || _locked) return SaveResult.failed;
     if (data.readOnly || data.fixedColumns) return SaveResult.readOnly;
     name = name.trim();
     if (name.isEmpty || data.columns.any((c) => c.name == name)) {
@@ -581,7 +678,7 @@ class DatabaseController extends ChangeNotifier {
 
   Future<SaveResult> deleteColumn(int index) async {
     final data = _data;
-    if (data == null || _busy || index < 0 || index >= data.columns.length) {
+    if (data == null || _locked || index < 0 || index >= data.columns.length) {
       return SaveResult.failed;
     }
     if (data.readOnly || data.fixedColumns) return SaveResult.readOnly;
@@ -634,7 +731,7 @@ class DatabaseController extends ChangeNotifier {
   Future<bool> setColumnType(int index, ColumnType type) async {
     final data = _data;
     if (data == null ||
-        _busy ||
+        _locked ||
         data.readOnly ||
         data.fixedColumns ||
         index < 0 ||
@@ -656,6 +753,7 @@ class DatabaseController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      _nextTurn();
     }
   }
 
@@ -698,6 +796,7 @@ class DatabaseController extends ChangeNotifier {
     FutureOr<void> Function() onSaved,
   ) async {
     _busy = true;
+    _reshaping = changes.deleted.isNotEmpty || changes.allRows != null;
     _refusal = null;
     SaveResult result;
     try {
@@ -715,8 +814,9 @@ class DatabaseController extends ChangeNotifier {
     } catch (_) {
       result = SaveResult.failed;
     } finally {
-      _busy = false;
+      _busy = _reshaping = false;
       notifyListeners();
+      _nextTurn();
     }
     return result;
   }
@@ -728,7 +828,11 @@ class DatabaseController extends ChangeNotifier {
     _hasConflict = false;
     _pendingChanges = null;
     notifyListeners();
+    _nextTurn();
   }
 
   bool get busy => _busy;
+
+  /// Rows and columns must stay in place while an edit is written or waits.
+  bool get _locked => _busy || _turns.isNotEmpty;
 }

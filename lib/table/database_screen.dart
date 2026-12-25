@@ -235,8 +235,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   Future<void> _keepEditing(TableChanges refused, TableData before) async {
     // A cell's own dialog still holds its text.
     if (_editingRich) return _c.clearConflict();
-    // So does a record that is still open.
-    final open = _c.openRecords.isNotEmpty;
+    // So does the record of that row, when it is still open.
+    final refusedRow = refused.edited.keys.firstOrNull ?? -1;
+    final open = _c.openRecords.any((r) => r.openRow == refusedRow);
     await _c.reload();
     final data = _c.data;
     if (open || !mounted || data == null) return;
@@ -396,16 +397,29 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             : [for (final r in data.rows) column < r.length ? r[column] : ''],
       );
     }
-    if (!mounted || next == null || next == old || !identical(_c.data, data)) {
-      return;
-    }
-    final values = [
+    if (!mounted || next == null || next == old) return;
+    var values = [
       ...data.rows[row],
       for (var i = data.rows[row].length; i < data.columns.length; i++) '',
     ];
     values[column] = next;
+    // The table can be read again while the cell is open, and while the edit
+    // waits for the write before it.
+    if (!identical(_c.data, data)) {
+      final typed = _c.typedAfter(data, row, values);
+      if (typed.row == null) {
+        return _keepUnsaved((row: null, values: typed.values));
+      }
+      row = typed.row!;
+      values = typed.values;
+    }
+    final asked = _c.data!;
     final result = await commitRowWithSnack(context, _c, row, values, count: 1);
     if (result == SaveResult.failed && mounted) {
+      if (!identical(_c.data, asked)) {
+        final typed = _c.typedAfter(asked, row, values);
+        return _keepUnsaved((row: typed.row, values: typed.values));
+      }
       await _keepUnsaved((row: row, values: values));
     }
   }
@@ -626,7 +640,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   /// A card dropped on another column writes the group field of its row.
   void _move(int row, RowGroup from, RowGroup to) {
     final data = _c.data;
-    if (data == null || _c.busy) return;
+    if (data == null) return;
     final column = data.columns.indexWhere((c) => c.name == _c.view.group);
     if (column < 0) return;
     final values = List<String>.of(data.rows[row]);

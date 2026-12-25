@@ -85,6 +85,22 @@ void main() {
     expect(data.rows.map((row) => row[0]), isNot(contains('')));
   });
 
+  test('a note that could not be written is not a change elsewhere', () async {
+    final source = EntityTableSource(
+      kind: 'person',
+      notes: () => [
+        for (final entry in files.entries) scanNote(entry.key, entry.value),
+      ],
+      mutateNote: (path, mutate) async {
+        mutate(files[path]!);
+        return false;
+      },
+      createEntity: (_, _) async => null,
+    );
+    final row = List.of((await source.load()).rows.first)..[1] = 'new@x.pt';
+    expect(await source.save(TableChanges(edited: {0: row})), SaveResult.failed);
+  });
+
   test('loads entity fields, scalar properties and tags', () async {
     final table = await source.load();
     expect(table.title, 'person');
