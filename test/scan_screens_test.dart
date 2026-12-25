@@ -679,9 +679,204 @@ void main() {
     await _summariesSaved(tester, archive);
     await tester.runAsync(() => deleteTempDir(root));
   });
+
+  testWidgets('a page that cannot be stored is kept until it can', (
+    tester,
+  ) async {
+    late Directory root;
+    late _FullStorage storage;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    final photo = encodeJpeg(
+      RgbaImage(Uint8List.fromList(List.filled(64 * 64 * 4, 200)), 64, 64),
+    );
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-full');
+      storage = _FullStorage(root)..broken = false;
+      archive = ScanArchive(storage);
+      forms = await archive.createCollection('Forms');
+      storage.broken = true;
+    });
+    Future<int> stored() async =>
+        (await tester.runAsync(() => archive.scans(forms.id)))!.length;
+    Widget screen() => MaterialApp(
+      home: CollectionScreen(
+        key: UniqueKey(),
+        archive: archive,
+        collection: forms,
+        pickPhotos: () async => [photo],
+      ),
+    );
+    await tester.pumpWidget(screen());
+    await settleUntil(
+      tester,
+      () => find.text('No scans yet').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byTooltip('Import photos'));
+    await tester.pump();
+    final save = find.byWidgetPredicate(
+      (w) => w is IconButton && w.tooltip == 'Save page' && w.onPressed != null,
+    );
+    await settleUntil(tester, () => save.evaluate().isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(save);
+    final again = find.text('Try again');
+    await settleUntil(
+      tester,
+      () => again.evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(find.textContaining('Could not save 1 page.'), findsOneWidget);
+
+    // Leaving the collection, or a new start of the app, does not lose it.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(screen());
+    await settleUntil(
+      tester,
+      () => again.evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(again, findsOneWidget);
+    storage.broken = false;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(again);
+    await settleUntilAsync(
+      tester,
+      () async => (await archive.scans(forms.id)).isNotEmpty,
+    );
+    expect(await stored(), 1);
+    // Nothing is left behind, so it is not stored twice.
+    final kept = Directory('${root.path}/.anthorum/scan-unsaved/${forms.id}');
+    await settleUntil(tester, () => kept.listSync().isEmpty);
+    expect(kept.listSync(), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets('typed corrections are back after Next and after leaving', (
+    tester,
+  ) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    late List<ScanRecord> scans;
+    final page = encodeJpeg(RgbaImage(Uint8List(16 * 16 * 4), 16, 16));
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-draft');
+      archive = ScanArchive(LocalVaultStorage(root));
+      forms = await archive.createCollection('Forms');
+      for (var i = 0; i < 2; i++) {
+        await archive.addScan(forms, original: page, page: page);
+      }
+      scans = await archive.scans(forms.id);
+    });
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ScanReviewScreen(
+            key: UniqueKey(),
+            archive: archive,
+            collection: forms,
+            record: scans.first,
+            scans: scans,
+          ),
+        ),
+      );
+    }
+
+    final name = find.widgetWithText(TextField, 'Name');
+    Future<void> shown(String text) async {
+      await settleUntil(
+        tester,
+        () =>
+            name.evaluate().isNotEmpty &&
+            tester.widget<TextField>(name).controller!.text == text,
+      );
+      expect(tester.widget<TextField>(name).controller!.text, text);
+    }
+
+    await open();
+    await shown('');
+    await tester.enterText(name, 'Ana Example');
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pump();
+    await shown('');
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await tester.pump();
+    await shown('Ana Example');
+    expect(find.textContaining('not marked reviewed yet'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open();
+    await shown('Ana Example');
+
+    // Marked reviewed: the draft has done its work.
+    await tester.tap(find.byTooltip('Mark reviewed'));
+    await settleUntilAsync(
+      tester,
+      () async =>
+          (await archive.scan(forms.id, scans.first.id))?.fields['name'] ==
+          'Ana Example',
+    );
+    await tester.pumpWidget(const SizedBox());
+    final draft = File(
+      '${root.path}/.anthorum/scan-unsaved/${forms.id}/'
+      '${scans.first.id}.draft.json',
+    );
+    await settleUntil(tester, () => !draft.existsSync());
+    expect(draft.existsSync(), isFalse);
+    await _summariesSaved(tester, archive);
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets('scans that cannot be read show Retry, not a spinner', (
+    tester,
+  ) async {
+    late Directory root;
+    late _FullStorage storage;
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-unread');
+      storage = _FullStorage(root)..broken = false;
+      await ScanArchive(storage).createCollection('Forms');
+    });
+    storage.unreadable = true;
+    await tester.pumpWidget(
+      MaterialApp(home: DigitisationScreen(storage: storage)),
+    );
+    await settleUntil(tester, () => find.text('Retry').evaluate().isNotEmpty);
+    storage.unreadable = false;
+    await tester.tap(find.text('Retry'));
+    await settleUntil(tester, () => find.text('Forms').evaluate().isNotEmpty);
+    expect(find.text('Forms'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => deleteTempDir(root));
+  });
 }
 
 /// Deleting waits for [gate].
+/// The disk says no to the scans while [broken].
+class _FullStorage extends LocalVaultStorage {
+  _FullStorage(super.root);
+  bool broken = true;
+  bool unreadable = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) =>
+      broken && path.startsWith('assets/scans/')
+      ? throw const FileSystemException('disk full')
+      : super.writeBytes(path, bytes);
+  @override
+  Future<List<VaultStorageEntry>> listNow({
+    String path = '',
+    bool recursive = false,
+  }) => unreadable && path.startsWith('assets/scans')
+      ? throw const FileSystemException('not reachable')
+      : super.listNow(path: path, recursive: recursive);
+}
+
 class _SlowStorage extends LocalVaultStorage {
   _SlowStorage(super.root);
 

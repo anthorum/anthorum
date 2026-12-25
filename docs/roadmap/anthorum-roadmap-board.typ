@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "22"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "17"),
 )
 
 #tylog.task(
@@ -641,7 +641,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.1",
   text: "No loss of a voice recording, when a save fails or on Back",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -704,28 +704,28 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.10",
   text: "No loss of a scanned page, or typed corrections",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.11",
   text: "No loss of a typed table or record value",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.12",
   text: "No loss of audio note alias, project, date",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.13",
   text: "No loss of an accepted suggestion, or a comment",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 

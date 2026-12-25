@@ -228,7 +228,7 @@ void main() {
     expect(panel.bottom, 800);
   });
 
-  testWidgets('a reload under the panel closes it and saves nothing', (
+  testWidgets('a reload under the panel keeps what is being typed', (
     tester,
   ) async {
     final source = await _open(tester);
@@ -237,8 +237,11 @@ void main() {
     await _controller.reload();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(_panel, findsNothing);
+    expect(_panel, findsOneWidget);
     expect(source.saves, isEmpty);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(source.saves.single.edited[0]![1], 'm@x.org');
   });
 
   testWidgets('New sits in the toolbar above the panel', (tester) async {
@@ -281,13 +284,23 @@ void main() {
     ]);
   });
 
-  testWidgets('a refused save puts the old value back', (tester) async {
-    final source = await _open(tester);
-    source.result = SaveResult.failed;
-    await _tapCard(tester, 0);
-    await _setRole(tester, 'Engineer', 'Designer');
-    expect(find.text('Could not save.'), findsOneWidget);
-    expect(_in('Engineer'), findsOneWidget);
-    expect(_in('Designer'), findsNothing);
-  });
+  testWidgets(
+    'a refused save keeps the new value and says so; the next one saves it',
+    (tester) async {
+      final source = await _open(tester);
+      source.result = SaveResult.failed;
+      await _tapCard(tester, 0);
+      await _setRole(tester, 'Engineer', 'Designer');
+      expect(find.text('Could not save.'), findsOneWidget);
+      expect(_in('Designer'), findsOneWidget);
+      expect(
+        _in('Could not save. Your changes are still here.'),
+        findsOneWidget,
+      );
+      source.result = SaveResult.saved;
+      await _typeEmail(tester, 'mara@x.org', 'm@x.org');
+      expect(source.saves.last.edited[0], containsAll(['m@x.org', 'Designer']));
+      expect(_in('Could not save. Your changes are still here.'), findsNothing);
+    },
+  );
 }

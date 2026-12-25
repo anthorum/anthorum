@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/audio/audio_note_doc.dart';
+import 'package:anthorum_core/scanner.dart' show scanNote;
 import 'package:anthorum/models.dart';
 import 'package:anthorum/audio/audio_note_actions.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
@@ -24,6 +26,7 @@ Future<void> _pumpNote(
   Future<void> Function(String, String, AudioExportFormat)? onExport,
   Future<void> Function(String, List<String>)? onOpenAsPage,
   AudioTab? initialTab = AudioTab.transcribe,
+  Future<bool> Function(String, String Function(String))? mutate,
 }) => tester.pumpWidget(
   MaterialApp(
     home: AudioNoteScreen(
@@ -38,7 +41,7 @@ Future<void> _pumpNote(
       readSource: readSource,
       readBytes: readBytes ?? (_) => Completer<Uint8List>().future,
       writeBytes: (_, _) async {},
-      mutate: (_, _) async => true,
+      mutate: mutate ?? (_, _) async => true,
       transcriptStatus: (_) async => null,
       transcriptLang: (_) async => sourceLanguage,
       requestTranscript: requestTranscript ?? (_, _) async {},
@@ -660,5 +663,146 @@ void main() {
     expect(gap.segment.ms, 5000);
     await tester.tap(find.text('—'));
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  group('what is typed changes only what it is about', () {
+    const header =
+        '#show: tylog.note.with(id: "theatre", title: "Theatre", kind: "audio", '
+        'tags: ("stage",), aliases: ("Opening night", "Premiere"), '
+        'project: "plays", custom: "kept")\n\n';
+    late String file;
+    late bool refuse, breaks;
+
+    setUp(() {
+      file = '$header$_attachment\n== Comments\n\n- 00:05 Bell\n- 00:09 Door\n';
+      refuse = breaks = false;
+    });
+
+    Future<void> open(WidgetTester tester, AudioTab tab) async {
+      await _pumpNote(
+        tester,
+        initialTab: tab,
+        readSource: (_) async => file,
+        mutate: (_, change) async {
+          if (breaks) throw StateError('disk');
+          if (refuse) return false;
+          file = change(file);
+          return true;
+        },
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder field(String label) => find.widgetWithText(TextField, label);
+
+    testWidgets('an alias keeps the others and what changed elsewhere', (
+      tester,
+    ) async {
+      await open(tester, AudioTab.properties);
+      expect(
+        tester.widget<TextField>(field('Alias')).controller!.text,
+        'Opening night',
+      );
+      // Another device adds a tag while the screen is open.
+      file = file.replaceFirst('("stage",)', '("stage", "lisbon",)');
+      await tester.enterText(field('Alias'), 'First night');
+      await tester.tap(find.byTooltip('Save alias'));
+      await tester.pumpAndSettle();
+      final note = scanNote('notes/theatre.typ', file);
+      expect(note.aliases, ['First night', 'Premiere']);
+      expect(note.tags, containsAll(['stage', 'lisbon']));
+      expect(file, contains('project: "plays", custom: "kept"'));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('an empty alias removes only the shown one', (tester) async {
+      await open(tester, AudioTab.properties);
+      await tester.enterText(field('Alias'), '');
+      await tester.tap(find.byTooltip('Save alias'));
+      await tester.pumpAndSettle();
+      expect(scanNote('notes/theatre.typ', file).aliases, ['Premiere']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a tag that was not saved stays typed', (tester) async {
+      await open(tester, AudioTab.properties);
+      final before = file;
+      refuse = true;
+      await tester.enterText(field('Add tag'), 'opera');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(file, before);
+      expect(find.text('Could not save. Try again.'), findsOneWidget);
+      expect(find.text('Saved'), findsNothing);
+      expect(find.text('#opera'), findsNothing);
+      expect(find.text('opera'), findsOneWidget);
+      refuse = false;
+      await tester.showKeyboard(field('Add tag'));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      final note = scanNote('notes/theatre.typ', file);
+      expect(note.tags, containsAll(['stage', 'opera']));
+      expect(note.aliases, ['Opening night', 'Premiere']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a comment stays typed until it is written', (tester) async {
+      await open(tester, AudioTab.comments);
+      final before = file;
+      final input = find.byType(TextField);
+      await tester.enterText(input, 'Curtain');
+      for (final fail in [() => refuse = true, () => breaks = true]) {
+        refuse = breaks = false;
+        fail();
+        await tester.tap(find.byIcon(Icons.send));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.widget<TextField>(input).controller!.text, 'Curtain');
+        expect(file, before);
+        // The message covers the send button.
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+      }
+      refuse = breaks = false;
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+      expect('Curtain'.allMatches(file), hasLength(1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    for (final changed in [false, true]) {
+      testWidgets('a deleted comment comes back, file changed: $changed', (
+        tester,
+      ) async {
+        await open(tester, AudioTab.comments);
+        final before = file;
+        await tester.tap(find.byTooltip('Delete comment').first);
+        await tester.pumpAndSettle();
+        expect(file, isNot(contains('Bell')));
+        if (changed) file = file.replaceFirst('Door', 'Doors');
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        if (changed) {
+          expect(file, contains('Doors'));
+          expect(parseComments(file).first.text, 'Bell');
+        } else {
+          expect(file, before);
+        }
+        expect(find.text('Bell'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    testWidgets('a comment that could not be deleted stays', (tester) async {
+      await open(tester, AudioTab.comments);
+      breaks = true;
+      await tester.tap(find.byTooltip('Delete comment').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Bell'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+      expect(find.text('Could not remove comment'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 }

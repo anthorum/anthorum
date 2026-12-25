@@ -165,7 +165,7 @@ void main() {
     expect(source.saves.single.edited[0], ['First', 'typed']);
   });
 
-  testWidgets('reload dismisses a peek without committing its stale draft', (
+  testWidgets('a reload keeps an open record and what is being typed in it', (
     tester,
   ) async {
     final source = _MemorySource(_data());
@@ -189,8 +189,11 @@ void main() {
     await tester.enterText(find.byKey(const Key('property-edit')), 'stale');
     await controller.reload();
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Next record'), findsNothing);
+    expect(find.byTooltip('Next record'), findsOneWidget);
     expect(source.saves, isEmpty);
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(source.saves.single.edited[0], ['First', 'stale']);
   });
 
   testWidgets('kind dates use ISO and file dates follow the column format', (
