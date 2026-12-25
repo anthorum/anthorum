@@ -531,38 +531,6 @@ extension _NavigationFlow on _HomeScreenState {
     int? searchOffset,
   }) async {
     final request = generation ??= ++_openGeneration;
-    final external = workspace.externalEntities.where(
-      (item) => item.id == path,
-    );
-    if (external.isNotEmpty) {
-      if (dirty && !await _save()) return false;
-      if (!mounted) return false;
-      unawaited(
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (context) => ExternalEntityPage(
-              entity: external.first,
-              offlineSince: _olt.offlineSince,
-              signedOut: _olt.signedOut,
-              onSignIn: () => unawaited(
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ExtensionsPage(workspace: workspace, only: 'olt'),
-                  ),
-                ),
-              ),
-              notes: index?.notes ?? const <NoteRef>[],
-              onOpen: (path) {
-                Navigator.of(context).pop();
-                unawaited(_openPath(path));
-              },
-            ),
-          ),
-        ),
-      );
-      return true;
-    }
     final v = vault;
     if (v == null) return false;
     if (dirty && !await _save()) return false;

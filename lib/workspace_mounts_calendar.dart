@@ -83,24 +83,6 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (_owns(opened, generation)) await loadGitHubConflicts();
   }
 
-  VaultIndex _mergeExternal(VaultIndex current) {
-    if (externalEntities.isEmpty) return current;
-    return VaultIndex(
-      version: current.version,
-      queryVersion: current.queryVersion,
-      notesByPath: {
-        ...current.notesByPath,
-        for (final entity in externalEntities) entity.id: entity.toNoteRef(),
-      },
-      backlinksByTarget: current.backlinksByTarget,
-      attachmentBacklinksByPath: current.attachmentBacklinksByPath,
-      problems: current.problems,
-      tasks: current.tasks,
-      issues: current.issues,
-      issueLines: current.issueLines,
-    );
-  }
-
   Mount? _pushMountFor(String path) {
     final parts = path.split('/');
     if (parts.length < 3 || parts.first != 'ext') return null;

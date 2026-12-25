@@ -13,23 +13,6 @@ extension _SettingsFlow on _HomeScreenState {
     String? tag,
     String? status,
   }) async {
-    final externalResults = <PkmsSearchResult>[
-      if (tag == null && status == null)
-        for (final item in workspace.externalEntities)
-          if (query.trim().isEmpty ||
-              [item.title, item.id, ...item.aliases].any(
-                (text) =>
-                    text.toLowerCase().contains(query.trim().toLowerCase()),
-              ))
-            PkmsSearchResult(
-              id: item.id,
-              path: item.id,
-              title: item.title,
-              kind: item.kind,
-              tags: const [],
-              score: 0,
-            ),
-    ];
     final recent = workspace.recentWrites.search(
       query,
       tag: tag,
@@ -51,7 +34,6 @@ extension _SettingsFlow on _HomeScreenState {
           final byId = {for (final note in fallbackIndex.notes) note.id: note};
           final pathsById = await db.nodePathsForIds(ids);
           return [
-            ...externalResults,
             ...mergeKeywordResults(
               [
                 for (var i = 0; i < ids.length; i++)
@@ -80,7 +62,6 @@ extension _SettingsFlow on _HomeScreenState {
       }
     }
     return [
-      ...externalResults,
       ...mergeKeywordResults(
         const [],
         await (workerResults ??

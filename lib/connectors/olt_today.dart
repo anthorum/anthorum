@@ -5,22 +5,16 @@ import 'package:flutter/foundation.dart';
 import '../lab_results.dart';
 import '../olt/olt_cache.dart';
 import '../olt/olt_client.dart';
-import 'connector.dart';
-import 'olt_connector.dart';
 
 /// What the home screen knows of OpenLabTwin: the rows kept on this device and
 /// how fresh they are. Switched off, it is empty and asks nothing (FZ.10).
 class OltToday extends ChangeNotifier {
-  OltToday({
-    required this.onEntities,
-    OltClient? client,
-    Future<Directory> Function()? directory,
-  }) : _client = client ?? oltClient,
-       _directory = directory ?? oltCacheDirectory {
+  OltToday({OltClient? client, Future<Directory> Function()? directory})
+    : _client = client ?? oltClient,
+      _directory = directory ?? oltCacheDirectory {
     _client.signOuts.addListener(_drop);
   }
 
-  final void Function(List<ExternalEntity>) onEntities;
   final OltClient _client;
   final Future<Directory> Function() _directory;
 
@@ -65,7 +59,6 @@ class OltToday extends ChangeNotifier {
     decided = const {};
     meta = const OltCacheMeta();
     signedOut = false;
-    onEntities(const []);
     notifyListeners();
   }
 
@@ -90,10 +83,10 @@ class OltToday extends ChangeNotifier {
       final noSession = await _client.session == null;
       if (!_shown || load != _loads) return;
       decided = keptDecided;
-      await _show(kept, keptMeta, noSession);
+      _show(kept, keptMeta, noSession);
       final result = await refreshOltCache(_client, dir);
       if (!_shown || load != _loads) return;
-      await _show(result.cache, result.meta, result.signedOut);
+      _show(result.cache, result.meta, result.signedOut);
     } catch (error) {
       debugPrint('OpenLabTwin rows not read: $error');
       if (!_shown || load != _loads) return;
@@ -109,18 +102,11 @@ class OltToday extends ChangeNotifier {
     }
   }
 
-  Future<void> _show(
-    Map<String, List> rows,
-    OltCacheMeta newMeta,
-    bool noSession,
-  ) async {
+  void _show(Map<String, List> rows, OltCacheMeta newMeta, bool noSession) {
     cache = rows;
     meta = newMeta;
     signedOut = noSession;
     notifyListeners();
-    final connector = OltConnector(() async => rows);
-    await connector.refresh();
-    if (_shown) onEntities(connector.entities());
   }
 
   void markDecided(String id) {

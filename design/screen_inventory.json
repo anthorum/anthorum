@@ -345,7 +345,6 @@
   "unframed": {
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
     "EnrichReview": "lib/widgets/enrich_review.dart",
-    "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
     "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
     "ImageCropPage": "lib/image_crop.dart",
@@ -494,7 +493,7 @@
     }
   },
   "baseline": {
-    "unframed": 18,
+    "unframed": 17,
     "dialogs": 85
   }
 }

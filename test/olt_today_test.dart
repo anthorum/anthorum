@@ -23,11 +23,7 @@ void main() {
         return const OltResponse(200, '[]');
       },
     );
-    final olt = OltToday(
-      onEntities: (_) {},
-      directory: () async => dir,
-      client: client,
-    );
+    final olt = OltToday(directory: () async => dir, client: client);
     addTearDown(olt.dispose);
     return olt;
   }
@@ -99,7 +95,6 @@ void main() {
 
   test('a look that failed is marked, not hidden', () async {
     final failing = OltToday(
-      onEntities: (_) {},
       directory: () async => throw const FileSystemException('gone'),
       client: OltClient(store: _Store()),
     );

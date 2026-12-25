@@ -175,9 +175,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // index does: this is the fast path, so the editor starts rendering
       // mention chips well before the first scan finishes, and until now
       // linkResolver stayed null for all of that window.
-      linkResolver = entityIndex == null
-          ? null
-          : LinkResolver(entityIndex!.notes);
+      linkResolver = index == null ? null : LinkResolver(index!.notes);
       _publishCalendar(loaded);
       validation = null;
       searchIndex = PkmsSearchIndex.empty();
