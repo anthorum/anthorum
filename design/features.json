@@ -1095,7 +1095,6 @@
       ],
       "files": [
         "lib/workspace_mounts_calendar.dart",
-        "packages/anthorum_core/lib/mounts.dart",
         "packages/anthorum_core/lib/src/mounts.dart"
       ]
     },
@@ -1294,8 +1293,7 @@
         "packages/anthorum_core/lib/src/passages.dart",
         "packages/anthorum_core/lib/src/proposal_origin.dart",
         "packages/anthorum_core/lib/src/scanner/passages.dart",
-        "packages/anthorum_core/lib/src/standing_claims.dart",
-        "packages/anthorum_core/tool/measure_corrections.dart"
+        "packages/anthorum_core/lib/src/standing_claims.dart"
       ]
     },
     "health": {
@@ -1680,7 +1678,6 @@
       ],
       "files": [
         "lib/flutter_typst_inspector.dart",
-        "packages/anthorum_core/lib/cli_typst_inspector.dart",
         "packages/anthorum_core/lib/src/cli_typst_inspector.dart",
         "packages/anthorum_core/lib/src/typst_engine.dart",
         "packages/anthorum_engine/",
@@ -1762,7 +1759,6 @@
         ".gitattributes",
         ".github/",
         ".gitignore",
-        ".graphifyignore",
         ".metadata",
         "LICENSE",
         "Makefile",
@@ -1808,7 +1804,6 @@
         "tool/agent_use.py",
         "tool/answers.py",
         "tool/brief.py",
-        "tool/disk_guard.sh",
         "tool/explore.sh",
         "tool/glossary.json",
         "tool/glossary.py",
@@ -1817,7 +1812,6 @@
         "tool/plain_names.py",
         "tool/roadmap.py",
         "tool/roadmap_sync.py",
-        "tool/studio_ensure.py",
         "tool/thread_size.py",
         "tool/worker.py"
       ]
@@ -1847,7 +1841,6 @@
         "tool/anthorum_corpus_manifest.py",
         "tool/anthorum_scale_fixture.py",
         "tool/arena/run.sh",
-        "tool/asr_bakeoff.py",
         "tool/audio_plan/",
         "tool/benchmark_embedding_quality.py",
         "tool/benchmark_exact_cosine.py",
@@ -1866,7 +1859,6 @@
         "tool/p05_ort_spike/",
         "tool/repo_map_parity/",
         "tool/requirements-p05.txt",
-        "tool/run_private_pdf_acceptance.sh",
         "tool/validate_embedding_benchmark.py"
       ]
     },
