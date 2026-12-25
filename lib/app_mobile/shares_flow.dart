@@ -129,11 +129,11 @@ extension _SharesFlow on _HomeScreenState {
       builder: (context) => ShareEditorSheet(
         initial: initial,
         preview: (record) => previewShare(v.storage, idx, record),
-        liveDevices:
-            _liveDevices(
-              vaultRegistry?.active.shareRecipients ?? const [],
-            )[initial.id] ??
-            0,
+        devices: [
+          for (final r in vaultRegistry?.active.shareRecipients ?? const [])
+            if (r.shares.contains(initial.id)) (id: r.nodeId, name: r.name),
+        ],
+        onRemoveDevice: (id) => _removeShareDevices(initial, [id]),
         canRemove: !isNew,
       ),
     );
@@ -191,6 +191,27 @@ extension _SharesFlow on _HomeScreenState {
     }
   }
 
+  /// Stops sending [share] to the devices [ids], and stops taking files from
+  /// them.
+  Future<void> _removeShareDevices(ShareRecord share, List<String> ids) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    final service = _p2p;
+    if (service != null) {
+      for (final id in ids) {
+        await service.removeRecipient(id, shareId: share.id);
+      }
+    } else if (ids.isNotEmpty) {
+      await registry.setShareRecipients(registry.active.id, [
+        for (final r in registry.active.shareRecipients)
+          if (!ids.contains(r.nodeId) || !r.shares.contains(share.id))
+            r
+          else if (r.shares.length > 1)
+            r.copyWith(shares: [...r.shares]..remove(share.id)),
+      ]);
+    }
+  }
+
   /// Asks first (live devices lose it, sent files stay out), then stops
   /// sending it to every live device and deletes the share.
   Future<void> _removeShare(ShareRecord share) async {
@@ -211,20 +232,7 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     try {
-      final service = _p2p;
-      if (service != null) {
-        for (final r in recipients) {
-          await service.removeRecipient(r.nodeId, shareId: share.id);
-        }
-      } else if (recipients.isNotEmpty) {
-        await registry.setShareRecipients(registry.active.id, [
-          for (final r in registry.active.shareRecipients)
-            if (!r.shares.contains(share.id))
-              r
-            else if (r.shares.length > 1)
-              r.copyWith(shares: [...r.shares]..remove(share.id)),
-        ]);
-      }
+      await _removeShareDevices(share, [for (final r in recipients) r.nodeId]);
       await v.storage.delete(shareRecordPath(share.id));
       if (mounted) showSnack(context, 'Removed ${share.name}');
     } catch (error) {
@@ -388,10 +396,13 @@ extension _SharesFlow on _HomeScreenState {
       message = sent == 0
           ? 'Nothing sent: only pictures and recordings up to 20 MB'
           : 'Sent $sent to ${source.name}; notes arrive with Check for updates';
-    } on HttpException catch (error) {
+    } on DropRefused catch (error) {
       message = 'Not sent: ${error.message}';
     } on PeerError catch (error) {
       message = 'Could not reach ${source.name}: ${error.message}';
+    } on Exception {
+      // The tunnel is cut: the computer is off, or this phone was removed.
+      message = 'Not sent: ${source.name} is off or no longer takes your files';
     }
     if (mounted) showSnack(context, message);
   }
@@ -553,6 +564,8 @@ extension _SharesFlow on _HomeScreenState {
             .replaceFirst(RegExp(r'\.board\.json$'), '');
         final board = await readBoard(opened.entry.storage, id);
         if (board != null && mounted) _openBoardScreen(context, board);
+      } else if (open != null) {
+        await _openPath(open);
       }
     } on StateError catch (error) {
       if (mounted) showSnack(context, error.message);

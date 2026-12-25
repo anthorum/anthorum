@@ -536,7 +536,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     List<(String, Uint8List)> files,
   ) async {
     final link = await _shareLink(source);
-    if (link == null) throw const HttpException('Not joined to live updates');
+    if (link == null) throw const DropRefused('Not joined to live updates');
     return sendLiveShareDrops(
       space: vault.storage,
       baseUrl: link.$1,

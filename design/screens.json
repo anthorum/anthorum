@@ -1310,6 +1310,10 @@
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
+    "share_device_remove_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
     "pair_confirm_sheet": {
       "status": "covered",
       "test": "test/design/pair_confirm_frames_test.dart"
@@ -1568,7 +1572,7 @@
     }
   },
   "baseline": {
-    "covered": 213,
+    "covered": 214,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1724,6 +1728,7 @@
       "news_peek_removed": "e8841ad8faf1cae1bdf589dfd094b50534780cfbc4371768a8956432ebb6084a",
       "channel_peek_removed": "5b3a531faaf25adce2bfa8d3f6e01f0841c53e5662fad75834d41f9c334483c0",
       "share_remove_dialog": "6d63d086c2bea46e04613d07aa2ad51ae59ffe7d33503c68110e1153158351f5",
+      "share_device_remove_dialog": "df208f568b6b8a02c51c96dd4ff24e669c9b3648a5e4ad86d5d458c3a11a35a5",
       "pair_confirm_sheet": "8f9724cdeaffdd9a67510432f06c349b91ae64052b14a058fbe6f4444f9b3f8c",
       "sync_overview_tag": "b5d27338108666225756f883247502fcf7330fe5e12be3d58d30e34633f30136",
       "sync_give_vault_sheet": "36f28a5930a710fc265edab197157ef9d0309031473793a5c2ff2878a7a40293",

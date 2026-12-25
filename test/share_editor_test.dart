@@ -49,7 +49,8 @@ void main() {
 
   Future<List<(ShareRecord, Completer<SharePreview>)>> open(
     WidgetTester tester, {
-    int liveDevices = 0,
+    List<({String id, String name})> devices = const [],
+    Future<void> Function(String id)? onRemoveDevice,
   }) async {
     final asked = <(ShareRecord, Completer<SharePreview>)>[];
     await tester.pumpWidget(
@@ -64,7 +65,8 @@ void main() {
                 'tags': ['class'],
               },
             }),
-            liveDevices: liveDevices,
+            devices: devices,
+            onRemoveDevice: onRemoveDevice,
             preview: (record) {
               final answer = Completer<SharePreview>();
               asked.add((record, answer));
@@ -104,7 +106,7 @@ void main() {
   testWidgets('a switch turns Send off until its preview is there', (
     tester,
   ) async {
-    final asked = await open(tester, liveDevices: 1);
+    final asked = await open(tester, devices: [(id: 'a', name: 'Pixel 8')]);
     await tester.tap(find.text('Living people in full'));
     await tester.pump();
     expect(canSend(tester), isFalse);
@@ -113,5 +115,28 @@ void main() {
     asked.last.$2.complete(_preview(2));
     await tester.pump();
     expect((canSend(tester), canSave(tester)), (true, true));
+  });
+
+  testWidgets('one device can be taken off a share', (tester) async {
+    final removed = <String>[];
+    await open(
+      tester,
+      devices: [(id: 'a', name: 'Pixel 8'), (id: 'b', name: 'Moto')],
+      onRemoveDevice: (id) async => removed.add(id),
+    );
+    await tester.ensureVisible(find.text('Pixel 8'));
+    await tester.tap(find.text('Pixel 8'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(removed, isEmpty);
+    await tester.tap(find.text('Pixel 8'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(removed, ['a']);
+    expect(find.text('Pixel 8'), findsNothing);
+    expect(find.text('Moto'), findsOneWidget);
+    expect(find.textContaining('1 device'), findsOneWidget);
   });
 }

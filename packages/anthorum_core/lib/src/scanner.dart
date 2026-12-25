@@ -1048,6 +1048,9 @@ const _noteRoots = [
   'scans/',
   'collections/',
   'ext/',
+  // In a shared space: what the owner's AI wrote for this device
+  // (family_drops.dart).
+  'mine/screenshots/',
 ];
 
 /// The hidden temp/backup copies of the Android SAF atomic write

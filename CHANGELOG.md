@@ -20,10 +20,13 @@ their history is in the commit log and the GitHub release notes.
 - The weekly report shows ignored offers, removed links and where suggestions came from. When more than 90% of the answers in four weeks were a yes, it names ten accepted links to look at again.
 
 - Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
+- Sharing: one device can be taken off a share (its name in the share's sheet), the others keep it.
 - Sharing: people you share with can send recordings as well as pictures to be read by your AI, and the note that comes back shows the picture or recording. The sheet says that you can see what they send. File names in any alphabet work. Both sides need this version for recordings.
 
 ### Fixed
 
+- Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
+- Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
 - Windows: starting a new version no longer takes files from an older one that still runs, and two starts at once don't get in each other's way. The preview pane in Explorer says in plain words when it can't show a note.
 - Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.

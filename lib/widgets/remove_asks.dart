@@ -129,3 +129,15 @@ Future<bool> confirmRemoveShare(
   confirmLabel: 'Remove',
   destructive: true,
 );
+
+/// One device on a share's live updates: the others keep it.
+Future<bool> confirmRemoveShareDevice(BuildContext context, String name) =>
+    showConfirmDialog(
+      context,
+      title: 'Remove $name?',
+      message:
+          'It gets no more updates and can send nothing. Notes it already '
+          'has stay there. To add it again, make a new code.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    );

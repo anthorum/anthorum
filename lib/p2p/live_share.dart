@@ -170,6 +170,11 @@ Future<LiveShareFetch> fetchLiveShare({
   }
 }
 
+/// The owner's device answered that it does not take the files.
+class DropRefused extends HttpException {
+  const DropRefused(super.message);
+}
+
 /// What the file picker offers for [sendLiveShareDrops].
 final dropPickExtensions = [
   for (final extension in [...dropImageExtensions, ...dropAudioExtensions])
@@ -178,7 +183,7 @@ final dropPickExtensions = [
 
 /// Family AI (decision 0059): sends pictures and recordings from a shared space to the
 /// owner's device at [baseUrl] for its AI to read. Returns how many it took;
-/// throws [HttpException] with the answer when the owner refuses (the share
+/// throws [DropRefused] with the answer when the owner refuses (the share
 /// does not take screenshots).
 Future<int> sendLiveShareDrops({
   required VaultStorage space,
@@ -189,7 +194,7 @@ Future<int> sendLiveShareDrops({
   Duration timeout = const Duration(seconds: 60),
 }) async {
   final installed = await readShareSpace(space);
-  if (installed == null) throw const HttpException('Not a shared space');
+  if (installed == null) throw const DropRefused('Not a shared space');
   final auth = 'Basic ${base64Encode(utf8.encode('$user:$password'))}';
   final client = HttpClient()..connectionTimeout = timeout;
   var sent = 0;
@@ -208,7 +213,7 @@ Future<int> sendLiveShareDrops({
       final response = await request.close().timeout(timeout);
       await response.drain<void>();
       if (response.statusCode == HttpStatus.forbidden && sent == 0) {
-        throw const HttpException('The owner has not switched this on');
+        throw const DropRefused('The owner has not switched this on');
       }
       if (response.statusCode == HttpStatus.created) {
         await keepSentDrop(space, name, bytes);

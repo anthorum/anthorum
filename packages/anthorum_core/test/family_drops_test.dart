@@ -44,4 +44,19 @@ void main() {
     );
     expect(await space.readText('$dropResultsDir/b.typ'), note);
   });
+
+  test('the notes that came back are in the index', () async {
+    final folder = await Directory.systemTemp.createTemp('drops');
+    addTearDown(() => folder.delete(recursive: true));
+    final space = LocalVaultStorage(folder);
+    await space.createDirectory('_system');
+    await importDropResults(space, {
+      'Voice-1.typ':
+          '#import "/_system/tylog.typ" as tylog\n\n'
+          '#show: tylog.note.with(\n  id: "drop-voice-1",\n'
+          '  title: "Voice",\n  kind: "note",\n)\n\nWe meet on Friday.\n',
+    });
+    final index = await scanVaultStorage(space);
+    expect(index.notes.map((n) => n.path), ['$dropResultsDir/Voice-1.typ']);
+  });
 }

@@ -16,6 +16,7 @@ import 'constants.dart';
 import 'ds/app_section.dart';
 import 'ds/app_sheet.dart';
 import 'ds/app_tile.dart';
+import 'remove_asks.dart';
 
 /// Shares the vault keeps (docs/sharing.md): one row per share, then new ones.
 class SharesSheet extends StatelessWidget {
@@ -178,15 +179,17 @@ class ShareEditorSheet extends StatefulWidget {
     super.key,
     required this.initial,
     required this.preview,
-    this.liveDevices = 0,
+    this.devices = const [],
+    this.onRemoveDevice,
     this.canRemove = false,
   });
 
   final ShareRecord initial;
   final Future<SharePreview> Function(ShareRecord record) preview;
 
-  /// Devices on this share's live updates.
-  final int liveDevices;
+  /// Devices on this share's live updates, and what takes one off.
+  final List<({String id, String name})> devices;
+  final Future<void> Function(String id)? onRemoveDevice;
 
   /// A saved share offers Remove share (a new one has nothing to remove).
   final bool canRemove;
@@ -204,6 +207,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
   late bool _password = widget.initial.password;
   late bool _livingFull = !widget.initial.limitsLiving;
   late bool _readsScreenshots = shareReadsScreenshots(widget.initial.extra);
+  late final _devices = [...widget.devices];
   SharePreview? _preview;
 
   /// The choices [_preview] was made for. Nothing leaves while they differ
@@ -292,7 +296,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
         children: [
           TextButton(
             // Devices on live updates get what is saved.
-            onPressed: preview == null && widget.liveDevices > 0
+            onPressed: preview == null && _devices.isNotEmpty
                 ? null
                 : () => Navigator.pop(context, (
                     record: _record,
@@ -364,7 +368,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
         AppTile(
           icon: Icons.cell_tower,
           title: 'Live updates',
-          subtitle: switch (widget.liveDevices) {
+          subtitle: switch (_devices.length) {
             0 => 'Invite a device with a code',
             1 => '1 device · invite another with a code',
             final n => '$n devices · invite another with a code',
@@ -375,6 +379,20 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
             action: ShareEditAction.invite,
           )),
         ),
+        if (widget.onRemoveDevice case final remove?)
+          for (final device in _devices)
+            AppTile(
+              icon: Icons.smartphone,
+              title: device.name,
+              subtitle: 'Tap to remove it from this share',
+              onTap: () async {
+                if (!await confirmRemoveShareDevice(context, device.name)) {
+                  return;
+                }
+                await remove(device.id);
+                if (mounted) setState(() => _devices.remove(device));
+              },
+            ),
         // Family AI (decision 0059): what live recipients send is read
         // by this vault's AI and comes back to them as notes.
         SwitchListTile(

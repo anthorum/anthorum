@@ -99,6 +99,11 @@ flows:
     why: "letting the other side read screenshots is a choice about their device, not something to grant silently"
     expect: "Read their pictures and recordings"
     on: [share_editor]
+  - id: SH-EDIT-DEVICE-REMOVE
+    verb: edit
+    why: "one person's access must be taken back without cutting off everyone else"
+    expect: "It gets no more updates and can send nothing"
+    on: [share_device_remove_dialog]
   - id: SH-ACT-SAVE
     verb: act
     why: "changes to a share must be committed somewhere a person can see, or they will assume nothing was kept"

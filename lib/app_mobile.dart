@@ -365,7 +365,7 @@ import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
 import 'open_requests.dart';
 import 'p2p/live_share.dart'
-    show LiveShareStatus, dropPickExtensions, readLivePackage;
+    show DropRefused, LiveShareStatus, dropPickExtensions, readLivePackage;
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
