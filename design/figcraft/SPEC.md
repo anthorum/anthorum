@@ -1,4 +1,4 @@
-# TyLog screen spec format
+# Anthorum screen spec format
 
 One JSON file per frame in `design/figcraft/specs/`. `build.py` turns it into an auto-layout frame in FigCraft.
 Tokens come from `design/tokens/tokens.json` only.
@@ -40,10 +40,10 @@ one: its `specs/`, its `../tokens/tokens.json`, its saved file and queue. The fo
 
 ## The one FigCraft file
 
-`design/figcraft/tylog-screens.figcraft` on main is the only FigCraft file of the app's screens. The specs are the
+`design/figcraft/anthorum-screens.figcraft` on main is the only FigCraft file of the app's screens. The specs are the
 source; the file is built from them and is never edited or saved by hand, from a worktree or as a copy elsewhere.
 
-- Every frame carries a stamp of its spec and the tokens (plugin data `tylog.spec`).
+- Every frame carries a stamp of its spec and the tokens (plugin data `anthorum.spec`).
 - `build.py audit` (offline) lists the frames the saved file lacks, has unstamped or has from an older spec.
   `audit --queue` writes that list to `design/figcraft/rebuild-queue.txt`; CI runs `audit --check`
   (`tool/test_figcraft_audit.py`) and fails while the queue does not match the file.
@@ -53,7 +53,7 @@ source; the file is built from them and is never edited or saved by hand, from a
 
 To look at the screens, open the canonical file from an up-to-date main checkout.
 
-`all` builds a NEW scratch document ("TyLog Screens") with the `TyLog` variable collection (modes Light, Dark;
+`all` builds a NEW scratch document ("Anthorum Screens") with the `Anthorum` variable collection (modes Light, Dark;
 Light is the default), the 15 text styles, number collections Spacing, Radius, Icon and Size, the pages, a
 Foundations page and every spec. Without `--save` it never saves or publishes; with `--save` it saves the scratch
 document over the canonical file (only when every spec built). Either way it re-activates the previous document.
@@ -64,7 +64,7 @@ document over the canonical file (only when every spec built). Either way it re-
 {
   "name": "People cards · Light",   // frame name, unique
   "page": "Databases",              // Databases | Main pages | Notes | Sheets & Dialogs | Components | Foundations | Alternatives
-  "mode": "light",                  // optional: light | dark, selects the TyLog variable mode
+  "mode": "light",                  // optional: light | dark, selects the Anthorum variable mode
   "size": "phone",                  // optional: phone (360x800, default) | desktop (1280x800) | desktop-tall (1280x1400) | desktop-xtall (1280x1800): long boards
   "source": "lib/...dart",          // optional: what it recreates
   "slot": 0,                        // position on the page (unique per page); light/dark take 2k and 2k+1
@@ -157,7 +157,7 @@ drawn at `FG_SCALE` (68%) to fit Android's 66 of 108 dp safe zone. Drawing rules
 
 ## Components
 
-Pages: Databases, Main pages, Notes, Sheets & Dialogs, Components, Foundations. There is no component-instance library: the
+Pages: Databases, Main pages, Notes, Sheets & Dialogs, Components, Foundations, Alternatives (app icon and mascot only). There is no component-instance library: the
 Components page is drawn by `specs/components_core_*.json` from the same nodes. Dimensions follow
 `lib/widgets/ds/*.dart` and `docs/design-system.md`: AppTile (24 icon, 56 min, pad s8), AppSection (labelMedium,
 onSurfaceVariant), AppSheet (extra-large top radius, handle, titleLarge), AppEmptyState (48 icon), AppSearchField

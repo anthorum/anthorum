@@ -245,7 +245,15 @@ final List<Feature> features = [
   ),
   _feature(
     'code map',
-    files: ['graph_repo_claims.dart', 'repo_checkout.dart', 'repo_map.dart'],
+    files: [
+      'graph_repo_claims.dart',
+      'doc_edges.dart',
+      'native_edges.dart',
+      'repo_checkout.dart',
+      'repo_map.dart',
+      'repo_file.dart',
+      'script_edges.dart',
+    ],
     cli: 'repo-map',
     mcp: 'repo_map',
   ),
@@ -275,8 +283,24 @@ final List<Feature> features = [
   ),
   _feature(
     'dead code',
-    files: ['dead_code.dart', 'call_sites.dart'],
+    files: [
+      'dead_code.dart',
+      'dead_members.dart',
+      'call_sites.dart',
+      'dart_members.dart',
+    ],
     cli: 'dead-code',
+    noMcp: 'no agent needs it: it reads a checkout',
+  ),
+  _feature(
+    'total audit of a checkout',
+    files: [
+      'audit.dart',
+      'audit_findings.dart',
+      'feature_list.dart',
+      'file_users.dart',
+    ],
+    cli: 'audit',
     noMcp: 'no agent needs it: it reads a checkout',
   ),
   _feature(
@@ -569,6 +593,8 @@ const List<({String function, String cli, String? mcp})> doors = [
   (function: 'testsReaching', cli: 'explore', mcp: null),
   // RC.89: reads a checkout, so no MCP tool.
   (function: 'findDeadCode', cli: 'dead-code', mcp: null),
+  // FAST.49: reads a checkout, so no MCP tool.
+  (function: 'auditLedger', cli: 'audit', mcp: null),
   // GF.4b: agents propose decisions; recall answers as of a day.
   (function: 'checkFactProposal', cli: 'facts propose', mcp: 'remember'),
   (function: 'factIsMemoryOn', cli: 'recall', mcp: 'recall'),

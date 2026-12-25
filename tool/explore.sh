@@ -5,10 +5,17 @@
 #   tool/explore.sh <name | path | path#decl | words> [--depth 2] [--relation calls] [--budget 1500]
 #   tool/explore.sh --tests [FILE...]   the tests a change reaches, or `all`
 #   tool/explore.sh --recall [words]    the accepted decisions that match
-#   tool/explore.sh --dead [PATH] [--limit N]
-#                                       code and scripts that nothing, or only
-#                                       tests, use
+#   tool/explore.sh --dead [PATH...] [--limit N]
+#                                       code, class members and scripts that
+#                                       nothing, or only tests, use
 #   tool/explore.sh --cycles            import cycles, imports against the layers, biggest libraries
+#   tool/explore.sh --audit start|slice|read|status NAME ...
+#                                       a total audit: every tracked file, what is read, what is not
+#   tool/explore.sh --audit paths [FOLDER...]      paths in documents that lead nowhere
+#   tool/explore.sh --audit findings LEDGER [RESULTS]  what became of an audit's findings
+#   tool/explore.sh --audit features [NAME]
+#                                       the features, or the files, screens, settings,
+#                                       guides and tests of one
 #   tool/explore.sh --remember "what" --reason "why" --cite PATH --source "PR 1"
 #                                       proposes a decision; the owner decides
 #
@@ -29,7 +36,7 @@ memory="${ANTHORUM_MEMORY:-/mnt/project-files/app-memory}"
 [ -d "$memory/$records" ] || [ -n "${ANTHORUM_MEMORY:-}" ] || memory="$HOME/Documents/Anthorum/Vault"
 bin="$cache/anthorum"
 
-[ $# -ge 1 ] || { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 # Reads the source files only, so it needs neither Dart nor the map.
 [ "$1" != --cycles ] || { shift; exec python3 "$root/tool/cycles.py" "$@"; }
@@ -45,11 +52,12 @@ need_dart() {
 
 # One build at a time: sessions share this folder. The others wait for it; a lock older than five
 # minutes is left over from a build that was stopped.
-lock="$cache/building"
+# A file bash itself creates (noclobber): Ubuntu 26.04's mkdir can tell two callers that both made it.
+lock="$cache/building.lock"
 mine=
 work=
 clean() {
-  [ -z "$mine" ] || rmdir "$lock" 2>/dev/null || true
+  [ -z "$mine" ] || rm -f "$lock"
   [ -z "$work" ] || rm -rf "$work"
 }
 trap clean EXIT
@@ -58,16 +66,16 @@ trap 'exit 143' TERM
 take_lock() {
   mkdir -p "$cache"
   local waited=0
-  until mkdir "$lock" 2>/dev/null; do
+  until (set -C; : >"$lock") 2>/dev/null; do
     [ $((waited % 50)) -ne 0 ] || [ -z "$(find "$lock" -maxdepth 0 -mmin +5 2>/dev/null)" ] ||
-      rmdir "$lock" 2>/dev/null || true
+      rm -f "$lock"
     [ "$waited" -lt 3600 ] || { echo "explore: another build is still running" >&2; exit 1; }
     sleep 0.1
     waited=$((waited + 1))
   done
   mine=1
 }
-drop_lock() { rmdir "$lock" 2>/dev/null || true; mine=; }
+drop_lock() { rm -f "$lock"; mine=; }
 
 # A compiled binary (about 4 s to build, then 0.1 s a call instead of 2 s)
 # counts only while no core source is newer than it.
@@ -90,11 +98,28 @@ fi
 
 if [ "$1" = --dead ]; then
   shift
-  case "${1:-}" in
-    '' | --*) ;;
-    *) set -- --under "$@" ;;
-  esac
+  under=()
+  while [ $# -gt 0 ]; do
+    case "$1" in --*) break ;; esac
+    under+=(--under "$1")
+    shift
+  done
+  # bash 3.2 calls an empty array unset.
+  [ ${#under[@]} -eq 0 ] || set -- "${under[@]}" "$@"
   exec "${cli[@]}" dead-code "$root" "$@"
+fi
+
+# docs/dev/audit.md. The state is private (findings can name open holes), so it stays out of git.
+if [ "$1" = --audit ]; then
+  shift
+  audits="${ANTHORUM_AUDITS:-$cache/audits}"
+  if [ "${1:-}" = slice ]; then
+    work=$(mktemp -d "$cache/call.XXXXXX")
+    python3 "$root/tool/cycles.py" --files >"$work/cycles"
+    set -- "$@" --cycles "$work/cycles"
+  fi
+  "${cli[@]}" audit "$root" "$audits" "$@"
+  exit
 fi
 
 origin=$(git -C "$root" remote get-url origin 2>/dev/null || true)
@@ -106,7 +131,7 @@ case "$repo" in
   *) repo="local/$(basename "$root")" ;;
 esac
 head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
-stamp="$head $(git -C "$root" status --porcelain -z --untracked-files=no 2>/dev/null | shasum | cut -c1-16)"
+stamp="$head $({ git -C "$root" status --porcelain -z --untracked-files=no; git -C "$root" diff HEAD; } 2>/dev/null | shasum | cut -c1-16)"
 derived=_system/derived
 map="$vault/$derived/repo-map@1/$(printf '%s' "$repo" | sed 's#/#__#').json"
 
@@ -117,7 +142,7 @@ current() { [ -f "$cache/stamp" ] && [ "$(cat "$cache/stamp")" = "$stamp" ] && [
 find "$cache" -maxdepth 1 -name 'call.*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
 take_lock
 work=$(mktemp -d "$cache/call.XXXXXX")
-# --tests always builds: the stamp does not see a second edit of the same file.
+# --tests always builds: the stamp does not see new files that are not added yet.
 if [ "$1" = --tests ] || ! current; then
   new="$cache/vault.new"
   rm -rf "$new"
@@ -196,4 +221,6 @@ if [ "$1" = --tests ]; then
 fi
 
 cd "$root"
+# The map keeps the old id, so the checkout is named; its first line then says fresh or STALE.
+[ "$1" = --tests ] || set -- "$@" --checkout "$repo=$root"
 "${cli[@]}" explore "$vault" "$@"

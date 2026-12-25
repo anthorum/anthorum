@@ -333,6 +333,32 @@ void main() {
     ]);
     expect(oltEntityNotes({}), isEmpty);
   });
+
+  test('a damaged file does not stop the refresh', () async {
+    final dir = await Directory.systemTemp.createTemp('olt_damaged');
+    addTearDown(() => deleteTempDir(dir));
+    await File('${dir.path}/places.json').writeAsString('[{"id":');
+    final client = OltClient(
+      store: _Store(),
+      request: (_, _, _, _) async => const OltResponse(200, '[{"id":1}]'),
+    );
+    final result = await refreshOltCache(client, dir);
+    expect(result.meta.error, isNull);
+    expect(result.cache['places'], hasLength(1));
+  });
+
+  test('damaged decisions are kept beside the new file', () async {
+    final dir = await Directory.systemTemp.createTemp('olt_decided');
+    addTearDown(() => deleteTempDir(dir));
+    await File('${dir.path}/decided.json').writeAsString('["olt-idea-1","ol');
+    await addDecidedOltId(dir, 'olt-idea-2');
+    expect(await readDecidedOltIds(dir), {'olt-idea-2'});
+    final kept = await dir
+        .list()
+        .where((f) => f.path.contains('decided.json.corrupt-'))
+        .toList();
+    expect(await File(kept.single.path).readAsString(), contains('olt-idea-1'));
+  });
 }
 
 String _localDay(String utc) {

@@ -133,10 +133,6 @@
       },
       "test": "test/design/board_frames_test.dart"
     },
-    "db_bulk_bar": {
-      "status": "pending",
-      "reason": "W60.10: DatabaseScreen has no card selection state or bulk action bar, so this frame cannot be built as the requested screen."
-    },
     "db_display_sheet": {
       "status": "covered",
       "knownDrift": [
@@ -718,14 +714,6 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "today_a_sheet": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
-    "today_a_summary": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
     "today_b_dock": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
@@ -734,11 +722,11 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "today_c_agenda": {
+    "today_b_reading": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "today_c_switch": {
+    "today_b_incoming": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
@@ -1569,7 +1557,7 @@
   },
   "baseline": {
     "covered": 213,
-    "manual": 14,
+    "manual": 12,
     "drift": 259,
     "hashes": {
       "db_add_field": "71b5aa195603534c943e66700bb95dedd032f71185e29d7d068c420a304a86d5",

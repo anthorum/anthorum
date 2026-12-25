@@ -189,6 +189,11 @@ class DatabaseController extends ChangeNotifier {
 
   Future<void> reload() => load();
 
+  /// A scan ended: an open table shows what it found, unless an edit waits.
+  void notesChanged() {
+    if (!_busy && _pendingChanges == null) unawaited(load());
+  }
+
   /// Reads the table again and drops what open record sheets hold unsaved.
   Future<void> discardEdits() {
     _discards++;

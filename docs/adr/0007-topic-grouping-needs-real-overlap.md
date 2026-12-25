@@ -1,6 +1,7 @@
 # 0007 - Graph topics group tags only on real overlap, and ask only about real topics
 
 - Status: accepted
+- The number 0007 was given twice; the other record is [Search is part of Library](0007-search-is-part-of-library.md). Both keep it, because older notes name them by file.
 - Date: 2026-12-13
 
 ## Context

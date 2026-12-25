@@ -643,7 +643,6 @@ extension _WorkspaceSync on WorkspaceController {
         // A peer's outcome is its own: the server's status, backoff and
         // last-sync time describe Nextcloud.
         peerSyncErrors.remove(config.peerId);
-        peerLastSyncAt[config.peerId!] = _now();
       } else {
         lastSync = result;
         _pollNextAt = null;

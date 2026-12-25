@@ -1,6 +1,6 @@
 """Draw the `logo` nodes of FigCraft specs as SVG, offline, with the same geometry as build.py's m_logo.
 
-  uv run --no-project python design/figcraft/logo_preview.py [--cols N] specs/alternatives/logo_options_light.json [...] > out.svg
+  uv run --no-project python design/figcraft/logo_preview.py [--cols N] specs/alternatives/app_icon_light.json [...] > out.svg
 
 Per spec (its mode picks the palette): each big logo (size >= 96) with its small sizes beside it and its
 `label` (preview only) below, in rows of N (default: all in one row).

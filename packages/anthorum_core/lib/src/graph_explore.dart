@@ -6,7 +6,9 @@ import 'dart:math' as math;
 import 'agent_facts.dart';
 import 'enrich.dart' show enrichFeedbackDir;
 import 'fact_store.dart';
+import 'file_users.dart';
 import 'graph_claims.dart';
+import 'graph_repo_claims.dart';
 import 'maintenance.dart';
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
@@ -15,6 +17,7 @@ import 'repo_checkout.dart';
 import 'repo_map.dart';
 import 'standing_claims.dart';
 import 'storage.dart';
+import 'test_reach.dart';
 import 'vault.dart' show AnthorumVaultPaths;
 
 /// Everything explore reads, loaded once; the MCP server keeps it between
@@ -39,7 +42,7 @@ class ExploreData {
     for (final map in maps.values) {
       for (final file in map.files) {
         files['${map.repo}:${file.path}'] = file;
-        for (final def in file.defs) {
+        for (final def in [...file.defs, ...file.members]) {
           if (def.kind == 'heading') continue;
           final id = '${map.repo}:${file.path}#${def.name}';
           defs.putIfAbsent(id, () => def);
@@ -89,12 +92,15 @@ Future<ExploreData> loadExploreData(VaultStorage storage) async {
   final data = ExploreData(
     index: index,
     indexDate: indexFile == null ? null : _day(indexFile.modified),
-    claims: index == null
-        ? await standingClaims(
-            storage,
-            (await readVaultClaims(storage)).map((e) => e.claim),
-          )
-        : await allClaims(storage, index),
+    claims: [
+      ...index == null
+          ? await standingClaims(
+              storage,
+              (await readVaultClaims(storage)).map((e) => e.claim),
+            )
+          : await allClaims(storage, index),
+      for (final map in maps.values) ...repoMapUseClaims(map, at: map.at ?? ''),
+    ],
     maps: maps,
     mapDates: mapDates,
     facts: await readFactRecords(storage),
@@ -158,7 +164,10 @@ const _headings = {
   'mentions': ('mentions', 'mentioned in'),
   'calls': ('calls', 'called by'),
   'uses_type': ('uses type', 'type used by'),
+  'reads': ('reads', 'read by'),
   'imports': ('imports', 'imported by'),
+  'runs': ('runs', 'run by'),
+  'names': ('names', 'named in'),
   'declares': ('declares', 'declared in'),
   'part_of': ('part of', 'has parts'),
   'about': ('about', 'subject of'),
@@ -235,7 +244,7 @@ String exploreText(
   }
 
   // a. Resolve.
-  final candidates = _resolve(data, query);
+  final (candidates, guess: guess) = _resolve(data, query);
   if (candidates.isEmpty) {
     final nearest = 'Nearest names: ${_nearest(data, query).join(', ')}';
     final hits = _wordMatches(data, query);
@@ -256,7 +265,9 @@ String exploreText(
     final listed = top.take(8).toList();
     final (inside, show) = _shortIds(listed);
     return [
-      'Several nodes match "$query":',
+      guess
+          ? 'No node is named "$query"; these names contain it:'
+          : 'Several nodes match "$query":',
       ?inside,
       for (final id in listed)
         '- ${show(id)}  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'})',
@@ -264,8 +275,11 @@ String exploreText(
     ].join('\n');
   }
   final id = candidates.single;
+  // A type that uses its own members says nothing new about the type.
+  bool ownMember(Claim c) => c.s == id && c.o.startsWith('$id.');
   final around = {
-    for (final c in [...?data.outgoing[id], ...?data.incoming[id]]) c.key: c,
+    for (final c in [...?data.outgoing[id], ...?data.incoming[id]])
+      if (!ownMember(c)) c.key: c,
   }.values.toList();
   final (inside, show) = _shortIds([
     id,
@@ -296,12 +310,27 @@ String exploreText(
     );
   }
   if (inside != null) out.add(inside);
+  if (guess) {
+    out.add('No node is named "$query". A guess, the only name with it:');
+  }
   out.add('${show(id)}  ${kindOf(id)}');
   final m = _codeId.firstMatch(id);
   if (data.notes[id] case final note?) {
     out.add('${note.title} - ${note.path}');
   } else if (data.defs[id] case final def?) {
     out.add('${def.kind} ${def.name} - ${placeOf(id)}');
+    final members = [
+      for (final d
+          in data.files[id.split('#').first]?.members ?? const <RepoDef>[])
+        if (d.name.startsWith('${def.name}.'))
+          d.name.substring(def.name.length + 1),
+    ];
+    if (members.isNotEmpty) {
+      out.add(
+        'members: ${members.take(12).join(', ')}'
+        '${members.length > 12 ? ', +${members.length - 12}' : ''}',
+      );
+    }
   } else if (data.files[id] case final file?) {
     out.add('${file.lang}, ${file.lines} lines, area ${file.area}');
   } else if (map != null && m![2] == null) {
@@ -354,7 +383,17 @@ String exploreText(
   }
   if (waiting > 0) out.add('Not yet decided: $waiting');
 
-  // e. Groups.
+  // e. Groups. A file lists who really uses it, through parts and exports; the
+  // plain importers are there with relation=imports.
+  final users = <String>[];
+  if (data.files[id] case final file? when map != null) {
+    users.addAll(FileUsers(map).of(file.path).map((p) => '${map.repo}:$p'));
+    final tests = TestWalk(map, testSources: const {})
+        .reaching([file.path])
+        .where((p) => p.endsWith('_test.dart') && p != file.path)
+        .length;
+    if (tests > 0) out.add('tests that reach it: $tests (explore --tests)');
+  }
   final groups = <(String, String), Map<String, String>>{};
   String marker(Claim c, String other) => c.sure == 'ambiguous'
       ? '  (one of: ${(c.maybe ?? const []).map(show).join(', ')})'
@@ -379,11 +418,24 @@ String exploreText(
       groups.putIfAbsent(('imports', 'imports'), () => {});
       return;
     }
-    final names = _headings[c.r] ?? (c.r, '${c.r} (incoming)');
+    var names = _headings[c.r] ?? (c.r, '${c.r} (incoming)');
+    if (!outgoing && c.r == 'imports') {
+      final from = data.files[other];
+      final path = data.files[id]?.path;
+      if (from != null && from.parts.contains(path)) {
+        names = (names.$1, 'part of the library');
+      } else if (from != null && from.exports.contains(path)) {
+        names = (names.$1, 'exported by');
+      } else if (relation == null && users.contains(other)) {
+        return;
+      }
+    }
     // A declaration's id already names its file: only the line is new. A
     // caller is shown at its call, not at the declaration holding it.
     final def = data.defs[other];
-    final callLine = !outgoing && (c.r == 'calls' || c.r == 'uses_type')
+    final callLine =
+        !outgoing &&
+            const {'calls', 'uses_type', 'reads', 'names'}.contains(c.r)
         ? c.src.line
         : null;
     final place = callLine != null
@@ -404,18 +456,31 @@ String exploreText(
   }
 
   for (final c in data.outgoing[id] ?? const <Claim>[]) {
-    addItem(c, true);
+    if (!ownMember(c)) addItem(c, true);
   }
   for (final c in data.incoming[id] ?? const <Claim>[]) {
     addItem(c, false);
   }
-  final order = [..._headings.keys];
+  if (relation == null || relation == 'used_by') {
+    final ranked = <String, List<String>>{};
+    for (final user in users) {
+      (ranked[userKind(data.files[user]!.path)] ??= []).add(user);
+    }
+    for (final kind in const ['app', 'tools', 'tests']) {
+      final of = ranked[kind];
+      if (of == null) continue;
+      groups[('used_by', 'used by $kind (${of.length})')] = {
+        for (final user in of) user: '- ${show(user)}',
+      };
+    }
+  }
+  final order = ['used_by', ..._headings.keys];
   final keys = groups.keys.toList()
     ..sort((a, b) {
       int rank((String, String) k) {
         final i = order.indexOf(k.$1);
         return (i < 0 ? order.length : i) * 2 +
-            (_headings[k.$1]?.$2 == k.$2 || k.$2.endsWith('(incoming)')
+            (_headings[k.$1]?.$1 != k.$2 || k.$2.endsWith('(incoming)')
                 ? 1
                 : 0);
       }
@@ -451,8 +516,14 @@ String exploreText(
   // f. Budget: headings and "more" lines first, then items round-robin.
   String more((String, String) k, int left) =>
       '... $left more (ask with relation=${k.$1})';
+  // Users that no single claim states: through a part or an export.
+  final importers = {
+    for (final c in around)
+      if (c.r == 'imports') c.s,
+  };
+  final unclaimed = users.where((u) => !importers.contains(u)).length;
   String totals(int shown) =>
-      '${around.length} claims around this node, $shown shown';
+      '${around.length + unclaimed} claims around this node, $shown shown';
   var used = out.fold(0, (n, l) => n + l.length + 1) + totals(99999).length;
   final shown = {for (final k in keys) k: 0};
   final live = <(String, String)>[];
@@ -557,7 +628,31 @@ final _repoPrefix = RegExp(r'^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+):');
   );
 }
 
-List<String> _resolve(ExploreData data, String what) {
+/// The ids [what] names. `guess`: no node has that name, these contain it.
+(List<String>, {bool guess}) _resolve(ExploreData data, String what) {
+  final exact = _named(data, what);
+  if (exact.isNotEmpty) return (exact, guess: false);
+  final words = what
+      .toLowerCase()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty);
+  if (words.isEmpty) return (const [], guess: false);
+  bool hit(String text) => words.every(text.toLowerCase().contains);
+  // Several words are a search, not a name.
+  return (
+    {
+      for (final e in data.notes.entries)
+        if (hit(e.value.title)) e.key,
+      for (final id in data.defs.keys)
+        if (hit(id.substring(id.lastIndexOf('#') + 1))) id,
+      for (final e in data.files.entries)
+        if (hit(e.value.path)) e.key,
+    }.toList(),
+    guess: words.length == 1,
+  );
+}
+
+List<String> _named(ExploreData data, String what) {
   final lower = what.toLowerCase();
   final mapRepo = {
     for (final m in data.maps.values) m.repo.toLowerCase(): m.repo,
@@ -598,17 +693,11 @@ List<String> _resolve(ExploreData data, String what) {
       if (e.value.path == what || e.value.path.split('/').last == what) e.key,
   };
   if (code.isNotEmpty) return code.toList();
-  final words = lower.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-  if (words.isEmpty) return const [];
-  bool hit(String text) => words.every(text.toLowerCase().contains);
-  return {
-    for (final e in data.notes.entries)
-      if (hit(e.value.title)) e.key,
+  // A member by its own name: `save` for `Store.save`.
+  return [
     for (final id in data.defs.keys)
-      if (hit(id.substring(id.lastIndexOf('#') + 1))) id,
-    for (final e in data.files.entries)
-      if (hit(e.value.path)) e.key,
-  }.toList();
+      if (id.endsWith('.$what') && id.contains('#')) id,
+  ];
 }
 
 List<String> _nearest(ExploreData data, String what) {
@@ -679,4 +768,4 @@ List<(String, List<String>)> _wordMatches(ExploreData data, String query) {
 
 /// The node ids [what] names, as explore resolves them (GF.6 exports).
 List<String> exploreMatches(ExploreData data, String what) =>
-    _resolve(data, what.trim());
+    _resolve(data, what.trim()).$1;
