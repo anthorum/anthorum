@@ -420,7 +420,9 @@ def main(argv):
     new_board, new_tracker, unknown = merge(board, tracker)
     new_copy = public(new_board, new_tracker)
     if argv[0] == "check":
-        if (new_copy, new_tracker) != (copy, tracker):
+        # Not the stored counts: two pull requests that each close a task are
+        # both right alone and wrong together. The next sync writes them.
+        if (new_copy, new_tracker) != (count_open(copy), tracker):
             sys.exit("The roadmap board and the tracker differ. Run: python3 tool/roadmap.py sync")
         return
     if vault and new_board != board:
