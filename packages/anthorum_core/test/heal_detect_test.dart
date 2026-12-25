@@ -155,13 +155,13 @@ void main() {
     HealRecord record(String detector, int start) => HealRecord.proposed(detector: detector, tier: 1, at: 'now', device: 'd', subject: 's',
         edits: [HealEdit(path: 'notes/a.typ', start: start, before: 'same', after: detector)]);
     Future<List<HealRecord>> first(HealContext _) async => [record('one', 2)];
-    Future<List<HealRecord>> second(HealContext _) async => [record('two', 2), record('two', 3)];
+    Future<List<HealRecord>> second(HealContext _) async => [record('two', 2), record('two', 9)];
     final ctx = healCtx(notes: [], files: {}, broken: []);
     final detectors = {'one': first, 'two': second};
     final result = await detectHeal(ctx.index, ctx.read, ctx.ledger, detectors: detectors);
     expect(result, hasLength(2));
     expect(result.first.detector, 'one');
-    expect(result.last.edits.single.start, 3);
+    expect(result.last.edits.single.start, 9);
     expect(await detectHeal(ctx.index, ctx.read, ctx.ledger, only: {'two'}, detectors: detectors), hasLength(2));
   });
 }

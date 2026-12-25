@@ -147,9 +147,11 @@ final List<Feature> features = [
   _feature(
     'link healing',
     files: [
+      'heal_checks.dart',
       'heal_actions.dart',
       'heal_apply.dart',
       'heal_detect.dart',
+      'heal_format.dart',
       'heal_record.dart',
       'heal_run.dart',
     ],

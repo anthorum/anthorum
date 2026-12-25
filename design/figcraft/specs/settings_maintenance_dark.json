@@ -28,6 +28,12 @@
     },
     {
      "t": "tile",
+     "lead": "healing",
+     "title": "Repairs",
+     "sub": "Which device fixes notes, and which checks run"
+    },
+    {
+     "t": "tile",
      "lead": "content_copy",
      "title": "Duplicates"
     },

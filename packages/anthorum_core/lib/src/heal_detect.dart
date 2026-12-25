@@ -194,6 +194,7 @@ HealContext healContextFor(
   DateTime? now,
   String device = '',
   Map<String, String> redirects = const {},
+  bool ownTextOnly = false,
 }) {
   if (index.problems.any((p) => p.code == 'index-publish-held')) {
     throw const HealRefused('index publish held');
@@ -201,7 +202,9 @@ HealContext healContextFor(
   final fallbacks = index.problems
       .where((p) => p.code == 'metadata-fallback')
       .length;
-  if (fallbacks > 100) {
+  // A phone's index has more of these; checks that read only the note itself
+  // do not depend on them.
+  if (fallbacks > 100 && !ownTextOnly) {
     throw HealRefused('$fallbacks metadata-fallback problems');
   }
   final problems = <HealProblem>[];
@@ -301,6 +304,7 @@ Future<List<HealRecord>> detectHeal(
     now: now,
     device: device,
     redirects: redirects,
+    ownTextOnly: levels != null && levels.every((l) => l == HealLevel.source),
   );
   final result = <HealRecord>[];
   final occupied = <String, List<HealEdit>>{};

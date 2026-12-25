@@ -28,10 +28,18 @@ extension _WorkspaceHeal on WorkspaceController {
     } on HealRefused catch (error) {
       return (cards: <HealCard>[], recent: recent, refused: error.reason);
     }
+    final checks = healChecks(
+      ledger,
+      await loadDecisions(opened.storage, includeEnrichment: false),
+    );
     final sources = <String, String>{};
     final cards = <HealCard>[];
     for (final record in records) {
-      if (record.tier != 2 || ledger.blocks(record.id)) continue;
+      if (record.tier != 2 ||
+          ledger.blocks(record.id) ||
+          (checks[record.detector]?.stopped ?? false)) {
+        continue;
+      }
       final path = record.edits.isEmpty ? null : record.edits.first.path;
       var source = '';
       if (path != null) {
@@ -120,21 +128,83 @@ extension _WorkspaceHeal on WorkspaceController {
     }
   }
 
-  Future<int> _healTier1IfDue(DateTime? now, String? host) async {
+  /// The formatting fixes the owner chose on one page, as repair records:
+  /// logged first, so each can be undone. Null when the page was not saved,
+  /// else how many still fitted.
+  Future<int?> _applyFormatFixes(
+    String path,
+    List<PageFormatFinding> findings,
+    DateTime? now,
+  ) async {
+    final opened = vault;
+    if (opened == null) return null;
+    final at = (now ?? DateTime.now()).toIso8601String();
+    final source = await readNote(path);
+    final fits = [
+      for (final f in findings)
+        if (formatEdit(path, source, f) != null) f,
+    ];
+    if (fits.isEmpty) return 0;
+    final after = healSha(applyPageFixes(source, fits).$1);
+    final rows = [
+      for (final f in fits)
+        HealRecord.proposed(
+          detector: formatDetectorOf(f),
+          tier: formatDetectorTier[formatDetectorOf(f)] ?? 2,
+          at: at,
+          device: deviceId ?? 'unknown',
+          subject: path,
+          edits: [formatEdit(path, source, f)!],
+          evidence: {'problem': f.code, 'by': 'heal/1'},
+        ).copyWith(
+          status: 'accepted',
+          shaBefore: {path: healSha(source)},
+          shaAfter: {path: after},
+        ),
+    ];
+    await _appendHeal(opened, rows);
+    var stale = const <PageFormatFinding>[];
+    final saved = await mutateNote(path, (current) {
+      stale = [
+        for (final f in fits)
+          if (applyPageFix(current, f) == null) f,
+      ];
+      return applyPageFixes(current, fits).$1;
+    });
+    // Written down before the page changed: take back what did not happen.
+    await _appendHeal(opened, [
+      for (final (i, row) in rows.indexed)
+        if (!saved || stale.contains(fits[i]))
+          row.copyWith(
+            status: 'reverted',
+            evidence: {...row.evidence, 'reason': 'write-failed'},
+          ),
+    ]);
+    return saved ? fits.length - stale.length : null;
+  }
+
+  Future<int> _healTier1IfDue(DateTime? now, String? host, bool? phone) async {
     final opened = vault;
     final current = index;
-    if (Platform.isAndroid ||
-        Platform.isIOS ||
-        opened == null ||
-        current == null) {
-      return 0;
-    }
+    if (opened == null || current == null) return 0;
+    final onPhone = phone ?? WorkspaceController.isPhoneHealer;
+    final me = host ?? healerHost;
+    if (me == null) return 0;
     final clock = now ?? DateTime.now();
     final last = _lastHealRunAt;
     if (last != null && clock.difference(last) < const Duration(minutes: 15)) {
       return 0;
     }
-    if (await readHealer(opened.storage) != (host ?? healHost())) return 0;
+    // One healer per vault, so no two devices fix the same thing.
+    final mine = onPhone
+        ? await phoneMayHeal(
+            opened.storage,
+            device: me,
+            name: deviceName ?? 'Phone',
+            now: clock,
+          )
+        : await readHealer(opened.storage) == me;
+    if (!mine) return 0;
     _lastHealRunAt = clock;
     Future<void> logRun({
       int found = 0,
@@ -145,7 +215,7 @@ extension _WorkspaceHeal on WorkspaceController {
       try {
         await writeHealRun(
           opened.storage,
-          host: host ?? healHost(),
+          host: me,
           now: clock,
           found: found,
           applied: applied,
@@ -166,6 +236,8 @@ extension _WorkspaceHeal on WorkspaceController {
         now: clock,
         device: deviceId ?? 'unknown',
         redirects: await loadRedirects(opened.storage),
+        // The other checks walk the whole vault: too heavy for a phone.
+        levels: onPhone ? const {HealLevel.source} : null,
       );
     } on HealRefused catch (error) {
       await logRun(refused: error.reason);
@@ -174,7 +246,16 @@ extension _WorkspaceHeal on WorkspaceController {
     Future<String?> read(String path) async =>
         await opened.storage.exists(path) ? opened.readText(path) : null;
     final applied = <HealRecord>[];
-    for (final record in records.where((r) => r.tier == 1)) {
+    // Last text first, so one fix does not move the next. Formatting on the
+    // open page waits: the owner may still be typing the line.
+    final due = [
+      for (final r in records)
+        if (r.tier == 1 &&
+            r.edits.isNotEmpty &&
+            !(formatDetectorTier.containsKey(r.detector) && r.subject == note))
+          r,
+    ]..sort((a, b) => b.edits.first.start.compareTo(a.edits.first.start));
+    for (final record in due) {
       HealRecord? row;
       final outcome = await applyHealRecord(
         record,

@@ -376,7 +376,8 @@ const _mergeableJsonFolders = [
 const _latestReportFolders = [
   '_system/reading/',
   '_system/screenshots/',
-  '_system/heal/last-run.json',
+  // The healer's claims too: the latest choice holds, not a mix of two.
+  '_system/heal/',
 ];
 
 /// Whether sync settles two copies of [path] itself: a file the app writes, not

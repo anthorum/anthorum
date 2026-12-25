@@ -918,6 +918,10 @@
       "status": "covered",
       "test": "test/design/disk_space_frames_test.dart"
     },
+    "settings_repairs": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
     "settings_maintenance": {
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"

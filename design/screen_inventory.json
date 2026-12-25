@@ -119,6 +119,9 @@
     "MaintenancePage": [
       "settings_maintenance"
     ],
+    "RepairsPage": [
+      "settings_repairs"
+    ],
     "DocumentSheet": [
       "document_sheet"
     ],

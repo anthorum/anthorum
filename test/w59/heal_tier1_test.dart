@@ -244,4 +244,121 @@ void main() {
     final statuses = (await _ledger(f)).map((l) => l['status']).toList();
     expect(statuses, ['applied', 'reverted']);
   });
+
+  group('phone', () {
+    const page = 'daily/2026-11-30.typ';
+    Future<int> heal(_Fixture f, String phone, DateTime at) {
+      f.controller.deviceId = phone;
+      f.controller.deviceName = 'Phone $phone';
+      return f.controller.healTier1IfDue(now: at, phone: true, host: phone);
+    }
+
+    test('a fresh vault gets an automatic fix with undo', () async {
+      final f = await _fixture({page: '## Plan\n* milk'});
+      addTearDown(f.close);
+      // First it takes the job, and waits for a choice that sync may bring.
+      expect(await heal(f, 'p1', now), 0);
+      expect((await readHealerClaim(f.storage))!.name, 'Phone p1');
+      final later = now.add(const Duration(minutes: 11));
+      expect(await heal(f, 'p1', later), 2);
+      expect(await f.storage.readText(page), endsWith('== Plan\n- milk'));
+      final recent = (await f.controller.loadHealCards(now: later)).recent;
+      expect(recent.map((r) => r.detector).toSet(), {
+        'markdown-heading',
+        'star-bullet',
+      });
+      for (final record in recent) {
+        expect(
+          await f.controller.undoHealFix(record, now: later),
+          HealOutcome.done,
+        );
+      }
+      expect(await f.storage.readText(page), endsWith('## Plan\n* milk'));
+      // What was undone stays undone.
+      expect(await heal(f, 'p1', later.add(const Duration(minutes: 20))), 0);
+    });
+
+    test('two devices never fix the same thing', () async {
+      final f = await _fixture({page: '## Plan'});
+      addTearDown(f.close);
+      final later = now.add(const Duration(minutes: 11));
+      await heal(f, 'p1', now);
+      expect(await heal(f, 'p2', later), 0, reason: 'p1 has the job');
+      // The owner's choice of a computer ends the phone's own claim.
+      await claimHealer(f.storage, host: 'mac-1', now: later);
+      expect(await heal(f, 'p1', later), 0);
+      expect(await f.controller.healTier1IfDue(now: later, host: 'mac-1'), 1);
+    });
+
+    test('does nothing while repairs are off', () async {
+      final f = await _fixture({page: '## Plan'});
+      addTearDown(f.close);
+      await claimHealer(f.storage, host: 'p1', now: now, off: true);
+      final later = now.add(const Duration(days: 30));
+      expect(await heal(f, 'p1', later), 0);
+      expect(await f.storage.exists(autoHealerPath), isFalse);
+    });
+
+    test('leaves checks of the whole vault and the open page alone', () async {
+      final f = await _fixture({
+        page: '## Plan',
+        'notes/a.typ': '#tylog.ref-note("B")[x]',
+        'notes/b.typ': 'x',
+      });
+      addTearDown(f.close);
+      await claimHealer(f.storage, host: 'p1', now: now);
+      f.controller.replaceNote(page, await f.storage.readText(page));
+      expect(await heal(f, 'p1', now), 0);
+    });
+  });
+
+  test('formatting fixes chosen by the owner are logged', () async {
+    const page = 'daily/2026-11-30.typ';
+    final f = await _fixture({page: '## Plan\nx\n- [ ] call'});
+    addTearDown(f.close);
+    final source = await f.storage.readText(page);
+    final findings = pageFormatFindings(source, stem: 'd');
+    expect(await f.controller.applyFormatFixes(page, findings, now: now), 2);
+    expect(await f.storage.readText(page), contains('== Plan'));
+    final rows = [
+      for (final line in await _ledger(f)) HealRecord.fromJson(line)!,
+    ];
+    expect(rows.map((r) => (r.detector, r.status)), [
+      ('markdown-heading', 'accepted'),
+      ('markdown-task', 'accepted'),
+    ]);
+    expect(
+      await f.controller.undoHealFix(rows.first, now: now),
+      HealOutcome.done,
+    );
+    expect(await f.storage.readText(page), contains('\n## Plan\n'));
+    expect(
+      await f.controller.applyFormatFixes(page, [findings.last], now: now),
+      0,
+    );
+  });
+
+  test(
+    'three rejected cards stop the check, turning it on brings it back',
+    () async {
+      final f = await _fixture({
+        for (var i = 1; i <= 5; i++) 'daily/2026-11-0$i.typ': '- [ ] call $i',
+      });
+      addTearDown(f.close);
+      var cards = (await f.controller.loadHealCards(now: now)).cards;
+      expect(cards, hasLength(5));
+      for (final card in cards.take(3)) {
+        await f.controller.declineHealCard(card, now: now);
+      }
+      expect((await f.controller.loadHealCards(now: now)).cards, isEmpty);
+      await resumeHealCheck(
+        f.storage,
+        'markdown-task',
+        device: 'devA',
+        now: now.add(const Duration(minutes: 1)),
+      );
+      cards = (await f.controller.loadHealCards(now: now)).cards;
+      expect(cards, hasLength(2));
+    },
+  );
 }

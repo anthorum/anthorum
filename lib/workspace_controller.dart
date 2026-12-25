@@ -26,7 +26,18 @@ import 'package:anthorum_core/graph.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Decision,
+        HealLevel,
         HealOutcome,
+        PageFormatFinding,
+        applyPageFix,
+        applyPageFixes,
+        formatDetectorOf,
+        formatDetectorTier,
+        formatEdit,
+        healChecks,
+        healSha,
+        loadDecisions,
+        phoneMayHeal,
         HealRecord,
         HealRefused,
         appendHealRecords,
@@ -1278,10 +1289,28 @@ class WorkspaceController extends ChangeNotifier {
   Future<HealOutcome> undoHealFix(HealRecord record, {DateTime? now}) =>
       _undoHealFix(record, now);
 
-  /// On the healer host (desktop, `_system/heal/healer.json` names `host`), applies the tier-1 records now,
-  /// at most once per 15 minutes; returns how many were applied. Any other host returns 0.
-  Future<int> healTier1IfDue({DateTime? now, String? host}) =>
-      _healTier1IfDue(now, host);
+  /// Applies [findings] on [path] as repairs the owner accepted. Returns how
+  /// many still fitted the page, or null when it could not be saved.
+  Future<int?> applyFormatFixes(
+    String path,
+    List<PageFormatFinding> findings, {
+    DateTime? now,
+  }) => _applyFormatFixes(path, findings, now);
+
+  /// Who this device is to the healer: a computer's host name, a phone's
+  /// device id (every phone calls itself "localhost").
+  String? get healerHost => isPhoneHealer ? deviceId : healHost();
+  static final isPhoneHealer = Platform.isAndroid || Platform.isIOS;
+
+  /// This device's name for people, set with [deviceId].
+  String? deviceName;
+
+  /// On the vault's healer, applies the automatic repairs now, at most once per
+  /// 15 minutes; returns how many were applied. Any other device returns 0. A
+  /// phone runs only the checks that read the note itself, and takes the job
+  /// when nobody was chosen ([phoneMayHeal]).
+  Future<int> healTier1IfDue({DateTime? now, String? host, bool? phone}) =>
+      _healTier1IfDue(now, host, phone);
 
   DateTime? _lastHealRunAt;
 

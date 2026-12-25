@@ -1,0 +1,79 @@
+{
+ "name": "Settings Repairs \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/repairs_page.dart",
+ "slot": 941,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Repairs",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "switchrow",
+     "lead": "healing",
+     "title": "Repair notes automatically",
+     "sub": "Only sure fixes. Each can be undone in Incoming",
+     "on": true
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "Repairs run on",
+     "sub": "Ana's MacBook"
+    },
+    {
+     "t": "tile",
+     "lead": "smartphone",
+     "title": "Use this phone instead",
+     "sub": "A phone does only the checks that read one note at a time"
+    },
+    {
+     "t": "tile",
+     "lead": "history",
+     "title": "Last repair run",
+     "sub": "2026-12-24 08:30, found 3, fixed 2, undone 0"
+    },
+    {
+     "t": "section",
+     "v": "Checks"
+    },
+    {
+     "t": "tile",
+     "lead": "pause_circle_outline",
+     "title": "Markdown table",
+     "sub": "Stopped after 3 rejections in a row",
+     "trail": {
+      "t": "button",
+      "v": "Turn on",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "tile",
+     "lead": "check_circle_outline",
+     "title": "Capitalisation",
+     "sub": "2 fixed"
+    },
+    {
+     "t": "tile",
+     "lead": "check_circle_outline",
+     "title": "Same page",
+     "sub": "1 accepted \u00b7 1 rejected"
+    }
+   ]
+  }
+ ]
+}

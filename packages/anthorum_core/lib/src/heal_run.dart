@@ -9,6 +9,10 @@ import 'scanner.dart' show withAnthorumImport;
 
 const healerPath = '_system/heal/healer.json';
 
+/// A phone's own claim, made when nobody chose a healer. A file of its own, so
+/// that a phone that has not synced yet can never replace the owner's choice.
+const autoHealerPath = '_system/heal/auto-healer.json';
+
 /// The healer's latest run, also one that fixed nothing or was refused: the
 /// ledger only gets a line when something is repaired.
 const healLastRunPath = '_system/heal/last-run.json';
@@ -61,17 +65,17 @@ Future<Map<Object?, Object?>?> _readJson(
 /// healer to name.
 Future<String?> healRunLine(VaultStorage storage, {DateTime? now}) async {
   final run = await _readJson(storage, healLastRunPath);
-  final claim = await _readJson(storage, healerPath);
+  final claim = await readHealerClaim(storage);
   DateTime? time(Object? value) =>
       value is String ? DateTime.tryParse(value)?.toLocal() : null;
   String stamp(DateTime t) => t.toString().substring(0, 16);
-  final host = claim?['host'];
   final at = time(run?['at']);
   final completed = time(run?['completed_at']);
   // A healer that never completed a run counts from when it was claimed.
-  final since = completed ?? time(claim?['claimed_at']);
+  final since = completed ?? claim?.claimedAt;
   final overdue =
-      host is String &&
+      claim != null &&
+      !claim.off &&
       since != null &&
       (now ?? DateTime.now()).difference(since) > const Duration(days: 2);
   if (at == null && !overdue) return null;
@@ -83,7 +87,7 @@ Future<String?> healRunLine(VaultStorage storage, {DateTime? now}) async {
     at == null
         ? 'Last repair run: none recorded'
         : 'Last repair run: ${stamp(at)}, $result',
-    if (overdue) 'Healer $host has not run for two days',
+    if (overdue) 'Healer ${claim.name} has not run for two days',
   ].join('. ');
 }
 
@@ -110,30 +114,110 @@ final String _healHost = () {
   return Platform.localHostname;
 }();
 
-/// Writes `{"host": host, "claimed_at": now ISO}` to [healerPath] (creating `_system/heal/`).
+/// Who repairs by itself in this vault.
+class HealerClaim {
+  const HealerClaim({
+    required this.host,
+    required this.name,
+    this.claimedAt,
+    this.auto = false,
+    this.off = false,
+  });
+
+  /// [healHost] of a computer, the device id of a phone.
+  final String host;
+
+  /// What the owner reads.
+  final String name;
+  final DateTime? claimedAt;
+
+  /// Taken by a phone itself, not chosen by the owner.
+  final bool auto;
+
+  /// The owner turned automatic repairs off.
+  final bool off;
+}
+
+/// Makes [host] the healer (creating `_system/heal/`), or with [off] turns
+/// automatic repairs off. [auto] is a phone's own claim.
 Future<void> claimHealer(
   VaultStorage storage, {
   required String host,
   required DateTime now,
+  String? name,
+  bool auto = false,
+  bool off = false,
 }) async {
   await storage.createDirectory('_system/heal');
   await storage.writeText(
-    healerPath,
-    jsonEncode({'host': host, 'claimed_at': now.toIso8601String()}),
+    auto ? autoHealerPath : healerPath,
+    jsonEncode({
+      'host': host,
+      'name': ?name,
+      // UTC: sync keeps the newer of two claims.
+      'claimed_at': now.toUtc().toIso8601String(),
+      if (off) 'off': true,
+    }),
   );
 }
 
-/// The claimed host, or null when the file is missing or malformed.
-Future<String?> readHealer(VaultStorage storage) async {
-  if (!await storage.exists(healerPath)) return null;
-  try {
-    final claim = jsonDecode(await storage.readText(healerPath));
-    return claim is Map && claim['host'] is String
-        ? claim['host'] as String
-        : null;
-  } on FormatException {
-    return null;
+/// The owner's choice, else a phone's own claim, else null.
+Future<HealerClaim?> readHealerClaim(VaultStorage storage) async {
+  for (final path in [healerPath, autoHealerPath]) {
+    final claim = await _readJson(storage, path);
+    final host = claim?['host'];
+    if (claim == null || host is! String) continue;
+    final name = claim['name'];
+    final at = claim['claimed_at'];
+    return HealerClaim(
+      host: host,
+      name: name is String && name.isNotEmpty ? name : host,
+      claimedAt: at is String ? DateTime.tryParse(at) : null,
+      auto: path == autoHealerPath,
+      off: claim['off'] == true,
+    );
   }
+  return null;
+}
+
+/// The host the owner chose, or null when nobody was chosen, repairs are off or
+/// the file is malformed.
+Future<String?> readHealer(VaultStorage storage) async {
+  final claim = await readHealerClaim(storage);
+  return claim == null || claim.auto || claim.off ? null : claim.host;
+}
+
+/// How old a phone's own claim must be before it repairs: another phone's
+/// claim, or the owner's choice, can arrive by sync first.
+const autoHealerWait = Duration(minutes: 10);
+
+/// After this long without a finished run another phone takes over.
+const autoHealerStale = Duration(days: 7);
+
+/// Whether the phone [device] may repair now. It takes the job itself when
+/// nobody was chosen, then waits [autoHealerWait].
+Future<bool> phoneMayHeal(
+  VaultStorage storage, {
+  required String device,
+  required String name,
+  required DateTime now,
+}) async {
+  final claim = await readHealerClaim(storage);
+  if (claim != null && (claim.off || !claim.auto)) {
+    return !claim.off && claim.host == device;
+  }
+  final at = claim?.claimedAt;
+  if (claim != null && claim.host == device) {
+    return at == null || now.difference(at) >= autoHealerWait;
+  }
+  if (claim != null) {
+    final done = (await _readJson(storage, healLastRunPath))?['completed_at'];
+    final last = done is String ? DateTime.tryParse(done) : null;
+    final seen = last != null && (at == null || last.isAfter(at)) ? last : at;
+    if (seen != null && now.difference(seen) < autoHealerStale) return false;
+  }
+  await claimHealer(storage, host: device, name: name, now: now, auto: true);
+  return false;
 }
 
 /// True when a process named TyLog runs (`pgrep -x 'Anthorum|TyLog'`); `ANTHORUM_HEAL_SKIP_APP_CHECK=1` in [environment] makes it false.
