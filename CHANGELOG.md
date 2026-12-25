@@ -23,6 +23,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
+- Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
+- Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.
@@ -49,6 +52,10 @@ their history is in the commit log and the GitHub release notes.
 - When a board changed on another device while you drew on it, your version stands in Library > Boards as "(conflict copy)", also for the board of a page and for a family tree. Before, such a copy could not be found, and Delete board took it along.
 - Every change to a board is marked for sync, so a card moved in the same second as a sync is not missed.
 - When a paired device replaces a file on this one, the file it replaces (up to 10 MB) stays in Older versions. A paired device can no longer delete a note by moving it onto itself.
+- A review someone sends back installs whole or not at all: when a file can't be saved, the earlier review stays. The same reader's reviews of two shares no longer get the same note id.
+- A link to a page that is not in a share or a class pack becomes its title as plain text, also when the title has signs like # or [.
+- A new password that the computer's password store refused is used at once, not the old one it still held. Setting the Anthorum password says when that store did not answer, and changing it shows progress and says when it failed.
+- Group space: starting a space, opening a file or settling a copy says what went wrong, and a space that could not be made leaves no half-made vault behind.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
