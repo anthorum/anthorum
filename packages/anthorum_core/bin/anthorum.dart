@@ -1527,7 +1527,9 @@ Future<int> _evalLinks(List<String> args) async {
   final withOntology = args.contains('--ontology');
   final perSource = args.contains('--per-source');
   final ambiguous = args.contains('--ambiguous');
+  final ask = args.contains('--ask');
   args = [...args]
+    ..remove('--ask')
     ..remove('--ontology')
     ..remove('--per-source')
     ..remove('--ambiguous');
@@ -1551,11 +1553,12 @@ Future<int> _evalLinks(List<String> args) async {
   final count = sample == null ? null : int.tryParse(sample);
   if (options['--vault'] == null ||
       (sample == null &&
-          (options['--gold'] == null || options['--out'] != null)) ||
+          (options['--gold'] == null || ask != (options['--out'] != null))) ||
       (sample != null &&
           (count == null || count <= 0 || options['--out'] == null))) {
     throw _UsageException(
-      'eval-links requires --vault and --gold, or --sample N --out',
+      'eval-links requires --vault and --gold (with --ask also --out), '
+      'or --sample N --out',
     );
   }
   final storage = LocalVaultStorage(Directory(options['--vault']!).absolute);
@@ -1569,6 +1572,20 @@ Future<int> _evalLinks(List<String> args) async {
       options['--out']!,
     ).writeAsString('${rows.map(jsonEncode).join('\n')}\n');
     stdout.writeln('Wrote ${rows.length} mentions to ${options['--out']}');
+  } else if (ask) {
+    final (:rows, :leftOut) = await linkQuestions(
+      storage,
+      index,
+      await File(options['--gold']!).readAsString(),
+      ledgerBefore: options['--ledger-before'],
+    );
+    await File(
+      options['--out']!,
+    ).writeAsString(rows.map((row) => '${jsonEncode(row)}\n').join());
+    stdout.writeln('To ask: ${rows.length} mentions, in ${options['--out']}');
+    for (final MapEntry(key: reason, value: count) in leftOut.entries) {
+      stdout.writeln('Left out, $reason: $count');
+    }
   } else {
     stdout.write(
       await evaluateLinks(

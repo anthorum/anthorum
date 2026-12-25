@@ -425,10 +425,12 @@ const cliCommandGroups = <String, List<CliCommand>>{
       [
         'anthorum eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]',
         'anthorum eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]',
+        'anthorum eval-links --vault <dir> --gold <file.jsonl> --ask --out <file.jsonl> [--ledger-before YYYY-MM-DD]',
       ],
       [
         'Measures link suggestions against a file of right answers, or with '
-            '`--sample` writes mentions to label.',
+            '`--sample` writes mentions to label. `--ask` keeps only the '
+            'mentions whose answer can show whether learning helps.',
       ],
     ),
     CliCommand(

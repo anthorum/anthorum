@@ -154,6 +154,184 @@ VaultIndex _withoutLedgerLinks(
   );
 }
 
+/// Only feedback recorded before the cutoff may teach the held-out arm.
+List<EnrichFeedback> _before(List<EnrichFeedback> ledger, String? cutoff) => [
+  for (final event in ledger)
+    if (cutoff == null || event.at.compareTo(cutoff) < 0) event,
+];
+
+/// A mention that is only a date, a time or a number names no page.
+bool _isOnlyDigits(String surface) =>
+    !RegExp(r'\p{L}', unicode: true).hasMatch(surface);
+
+/// The text of [line] (1-based) and up to [around] lines with words before and
+/// after it; empty when the note has no such line.
+Map<String, String> _surroundings(List<String> lines, int line, int around) {
+  String plain(int i) {
+    final text = _plain(lines[i]);
+    return text.length > 300 ? '${text.substring(0, 300)}…' : text;
+  }
+
+  if (line < 1 || line > lines.length) return const {};
+  List<String> near(Iterable<int> places) => [
+    for (final i in places)
+      if (i >= 0 && i < lines.length && _hasWords(plain(i))) plain(i),
+  ].take(around).toList();
+  return {
+    'before': near([
+      for (var i = line - 2; i >= line - 12; i--) i,
+    ]).reversed.join('\n'),
+    'context': plain(line - 1),
+    'after': near([for (var i = line; i < line + 10; i++) i]).join('\n'),
+  };
+}
+
+String _plain(String line) =>
+    enrichPlainLine(line.replaceFirst(RegExp(r'^\s*=+\s+'), '')).trim();
+
+bool _hasWords(String text) =>
+    !text.startsWith('#') && RegExp(r'\p{L}{2}', unicode: true).hasMatch(text);
+
+/// The rows of [goldJsonl] worth asking a person about, and why the others are
+/// left out.
+///
+/// Whether the ledger helps is read from the rows where the first suggestion
+/// with it differs from the one without it ([signTest]). A row where both are
+/// the same cannot change that, whatever its answer, so it is not asked. The
+/// rules never look at an answer. Every row kept shows its text and names its
+/// pages (`choices`), without telling which arm suggested which.
+Future<({List<Map<String, Object?>> rows, Map<String, int> leftOut})>
+linkQuestions(
+  VaultStorage storage,
+  VaultIndex index,
+  String goldJsonl, {
+  String? ledgerBefore,
+}) async {
+  final ledger = await loadEnrichLessons(storage);
+  index = _withoutLedgerLinks(index, ledger);
+  final feedback = _before(ledger, ledgerBefore);
+  final baseline = EnrichMemory.build(index, const []);
+  final byId = {for (final note in index.notesByPath.values) note.id: note};
+  final rows = <Map<String, Object?>>[];
+  final leftOut = <String, int>{};
+  void leave(String reason) => leftOut[reason] = (leftOut[reason] ?? 0) + 1;
+
+  Future<List<String>> linesOf(String path) async {
+    try {
+      return const LineSplitter().convert(await storage.readText(path));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  for (final text in const LineSplitter().convert(goldJsonl)) {
+    if (text.trim().isEmpty) continue;
+    final row = (jsonDecode(text) as Map).cast<String, Object?>();
+    final note = row['note'] as String;
+    final surface = row['surface'] as String;
+    if (_isOnlyDigits(surface)) {
+      leave('only a date or a number');
+      continue;
+    }
+    EnrichMentions? extracted;
+    if (index.notesByPath.containsKey(note)) {
+      try {
+        extracted = await _readMentions(storage, note);
+      } catch (_) {
+        // The mentions went with the note, or were read again since.
+      }
+    }
+    final mention = extracted?.mentions
+        .where((m) => m.surface == surface)
+        .firstOrNull;
+    if (extracted == null || mention == null) {
+      leave('no longer in the vault');
+      continue;
+    }
+    final learned = EnrichMemory.build(
+      index,
+      _notItsOwn(feedback, note, surface),
+    );
+    final arms = [
+      for (final memory in [baseline, learned])
+        [
+          ...?_resolve(
+            extracted,
+            mention,
+            index,
+            memory,
+          )?.candidates.map((c) => c.note.id),
+        ],
+    ];
+    if (arms[0].firstOrNull == arms[1].firstOrNull) {
+      leave('same first suggestion with and without learning');
+      continue;
+    }
+    final around = _surroundings(await linesOf(note), mention.line, 3);
+    if (!around.values.any(_hasWords)) {
+      leave('no text to judge by');
+      continue;
+    }
+    // Both first suggestions are always among the buttons; the order is by
+    // title, so it does not tell which one the ledger prefers.
+    List<String> byTitle(Iterable<String> ids) =>
+        ids.toSet().toList()
+          ..sort((a, b) => byId[a]!.title.compareTo(byId[b]!.title));
+    final top = byTitle([for (final arm in arms) ...arm.take(4)]);
+    final candidates = [
+      ...top,
+      ...byTitle(arms.expand((arm) => arm).where((id) => !top.contains(id))),
+    ];
+    rows.add({
+      'note': note,
+      'surface': surface,
+      'type': mention.type,
+      'line': mention.line,
+      ...around,
+      'candidates': candidates,
+      'choices': [
+        for (final id in candidates)
+          {
+            'id': id,
+            'title': byId[id]!.title,
+            'kind': byId[id]!.kind,
+            'path': byId[id]!.path,
+            if (top.contains(id)) 'about': await _about(linesOf, byId[id]!),
+          },
+      ],
+      'entity': null,
+    });
+  }
+  return (rows: rows, leftOut: leftOut);
+}
+
+/// The first words a page says about itself, for telling two pages apart.
+Future<String> _about(
+  Future<List<String>> Function(String path) linesOf,
+  NoteRef note,
+) async {
+  final words = <String>[];
+  final source = (await linesOf(note.path)).join('\n');
+  for (final line in source.substring(noteHeaderEnd(source) ?? 0).split('\n')) {
+    final plain = _plain(line);
+    if (!_hasWords(plain) || plain == note.title) continue;
+    words.add(plain);
+    if (words.join(' ').length > 140) break;
+  }
+  final text = words.join(' ');
+  return text.length > 160 ? '${text.substring(0, 160)}…' : text;
+}
+
+/// A row's own feedback never teaches the arm that is asked about it.
+Iterable<EnrichFeedback> _notItsOwn(
+  Iterable<EnrichFeedback> feedback,
+  String note,
+  String surface,
+) => feedback.where(
+  (event) =>
+      event.note != note || enrichKey(event.surface) != enrichKey(surface),
+);
+
 /// Each gold row is evaluated in isolation; its own feedback never trains it.
 /// Links written back by accepted mentions are removed from the index first,
 /// and [ledgerBefore] (an ISO date) keeps later feedback out of the held-out arm.
@@ -176,11 +354,7 @@ Future<String> evaluateLinks(
 }) async {
   final ledger = await loadEnrichLessons(storage);
   index = _withoutLedgerLinks(index, ledger);
-  // Only feedback recorded before the cutoff may teach the held-out arm.
-  final feedback = [
-    for (final event in ledger)
-      if (ledgerBefore == null || event.at.compareTo(ledgerBefore) < 0) event,
-  ];
+  final feedback = _before(ledger, ledgerBefore);
   final unified = index;
   // Per-source (silo) arm: a row sees only notes and feedback of its own
   // origin; entity pages stay as targets in every silo.
@@ -255,11 +429,8 @@ Future<String> evaluateLinks(
         : unified;
     final learned = EnrichMemory.build(
       index,
-      feedback.where(
-        (event) =>
-            (!perSource || index.notesByPath.containsKey(event.note)) &&
-            !(event.note == note &&
-                enrichKey(event.surface) == enrichKey(surface)),
+      _notItsOwn(feedback, note, surface).where(
+        (event) => !perSource || index.notesByPath.containsKey(event.note),
       ),
       ontology,
     )..preferMentionType = ontology != null;
