@@ -55,6 +55,10 @@ class OltSignInNeeded implements Exception {
   String toString() => 'OpenLabTwin sign-in needed';
 }
 
+/// The one client of the app, so that signing out ends the session for every
+/// screen that uses it.
+final oltClient = OltClient();
+
 class OltClient {
   OltClient({OltRequest? request, OltSessionStore? store})
     : _request = request ?? _httpRequest,
@@ -92,6 +96,8 @@ class OltClient {
       {'apikey': _anonKey, 'Content-Type': 'application/json'},
       jsonEncode({'refresh_token': current.refresh}),
     );
+    // Signed out while the server answered: the new token must not sign back in.
+    if (!identical(_session, current)) throw OltSignInNeeded();
     if (response.statusCode == 400 ||
         response.statusCode == 401 ||
         response.statusCode == 403) {

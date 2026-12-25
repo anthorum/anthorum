@@ -7,6 +7,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Settings > Maintenance > Repairs: choose the device that repairs notes by itself, or turn automatic repairs off. No command line is needed any more. When nobody was chosen, a phone takes the job and does the checks that read one note at a time.
+- Formatting mistakes on daily pages are now repairs like broken links. Sure ones (Markdown headings, bold, links, * bullets) are fixed by the repair device and can be undone in Incoming; tables, tasks and guessed links ask first, one card per page.
+- A repair check that you reject three times in a row stops asking. Settings > Maintenance > Repairs shows it and turns it on again.
+- The weekly report counts accepted and rejected repairs per check, and what was dismissed in Incoming per source.
 - A read-only weekly learning and repair report is available through the command line and MCP.
 
 - Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
@@ -18,6 +22,8 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
+- The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
+- With the OpenLabTwin extension off, nothing of it shows or runs: not in a whiteboard's Add menu, not in Add calendar (IADE), not on tasks, and nothing asks its server. Signing out of OpenLabTwin now signs out the whole app.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237

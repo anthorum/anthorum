@@ -235,7 +235,7 @@ class _TaskChipStripState extends State<TaskChipStrip> {
               ),
             ),
           ),
-        if (loanEquipmentIds(_task).isNotEmpty)
+        if (openLabTwinOn.value && loanEquipmentIds(_task).isNotEmpty)
           ValueListenableBuilder(
             valueListenable: labResultsNotifier,
             builder: (context, results, _) {

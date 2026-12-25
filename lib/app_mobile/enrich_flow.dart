@@ -1575,8 +1575,8 @@ extension _EnrichIncoming on _HomeScreenState {
                           snapshot.data?.$5 ?? <Map<String, dynamic>>[];
                       final bookings = day == null
                           ? oltIncomingOnDay(
-                              _oltCache,
-                              _oltDecided,
+                              _olt.cache,
+                              _olt.decided,
                               isoDay(DateTime.now()),
                               pending: true,
                             ).where((note) => note.kind == 'booking').toList()
