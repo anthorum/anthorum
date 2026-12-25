@@ -78,7 +78,6 @@ extension _ReviewFlow on _HomeScreenState {
   ) async {
     final opened = vault;
     if (opened == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     String? comment, tag, entity;
     switch (kind) {
       case AnnotationKind.highlight:
@@ -137,7 +136,6 @@ extension _ReviewFlow on _HomeScreenState {
     final opened = vault;
     if (opened == null) return;
     final target = _reviewTarget(path);
-    final messenger = ScaffoldMessenger.of(context);
     await showAppSheet<void>(
       context,
       builder: (_) => ReviewSheet(
@@ -186,7 +184,6 @@ extension _ReviewFlow on _HomeScreenState {
   Future<void> _reviewTask(String text) async {
     final opened = vault;
     if (opened == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final today = await workspace.ensureTodayNote();
       final id = await opened.nextTaskId(

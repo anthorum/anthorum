@@ -71,7 +71,17 @@ class PreviewServer {
   Future<void> _render() async {
     do {
       _again = false;
-      final result = await _engine.request({'op': 'render', 'path': path});
+      final Object? result;
+      try {
+        result = await _engine.request({'op': 'render', 'path': path});
+      } on StateError catch (error) {
+        // Stopped or silent: the last good pages stay, the banner says why.
+        _diagnostics = [
+          {'severity': 'error', 'message': error.message},
+        ];
+        _version++;
+        continue;
+      }
       if (result is Map) {
         final pages = result['pages'] as List? ?? const [];
         // A broken edit keeps the last good pages on screen, like a compiler

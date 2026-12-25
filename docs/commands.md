@@ -187,11 +187,13 @@ anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth
 ### explore
 
 ```text
-anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]
+anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout <dir>]
 anthorum explore <vault> --tests [FILE...]
 ```
 
 Shows a note, repository, file or declaration with its claims grouped by relation; reads only.
+
+`--checkout` names a folder with the code of a mapped repository; the working directory counts by itself.
 
 `--tests` lists the test files that the files (default: changed since origin/main) reach; `all` when unsure.
 

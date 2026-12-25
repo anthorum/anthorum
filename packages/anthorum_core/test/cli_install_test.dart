@@ -7,6 +7,38 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/anthorum_core.dart' as core;
 import 'package:test/test.dart';
 
+/// The folder [path] can be filled but not renamed.
+base class _LockedNew extends IOOverrides {
+  _LockedNew(this.path);
+  final String path;
+
+  @override
+  Directory createDirectory(String path) {
+    final folder = super.createDirectory(path);
+    return path == this.path ? _Locked(folder) : folder;
+  }
+}
+
+class _Locked implements Directory {
+  _Locked(this._folder);
+  final Directory _folder;
+
+  @override
+  String get path => _folder.path;
+  @override
+  bool existsSync() => _folder.existsSync();
+  @override
+  void createSync({bool recursive = false}) =>
+      _folder.createSync(recursive: recursive);
+  @override
+  void deleteSync({bool recursive = false}) =>
+      _folder.deleteSync(recursive: recursive);
+  @override
+  Directory renameSync(String to) => throw FileSystemException('in use', path);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   late Directory tmp;
   setUp(() => tmp = Directory.systemTemp.createTempSync('cli_install'));
@@ -35,6 +67,21 @@ void main() {
     expect(File('$bin/anthorum').readAsStringSync(), 'v1.1.0');
     expect(Directory('$bin.new').existsSync(), isFalse);
     expect(Directory('$bin.old').existsSync(), isFalse);
+  });
+
+  test('the old tool comes back when the new one can not take its place '
+      '(21.16)', () {
+    final bin = '${tmp.path}/System/bin';
+    syncBundledCli(bundled: bundle('1.0.0').path, bin: bin);
+    final next = bundle('1.1.0');
+    expect(
+      IOOverrides.runWithIOOverrides(
+        () => syncBundledCli(bundled: next.path, bin: bin),
+        _LockedNew('$bin.new'),
+      ),
+      CliSync.failed,
+    );
+    expect(File('$bin/anthorum').readAsStringSync(), 'v1.0.0');
   });
 
   test('a bundle without VERSION is not installed', () {
