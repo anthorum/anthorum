@@ -6509,6 +6509,8 @@ class _ResolveHeaders implements HttpHeaders {
 }
 
 class _ResolveRequest implements HttpClientRequest {
+  @override
+  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
   _ResolveRequest(this.url, this.method, this.remoteBody);
   final String? remoteBody;
   @override

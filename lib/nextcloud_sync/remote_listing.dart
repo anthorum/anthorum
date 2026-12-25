@@ -61,6 +61,7 @@ Future<String> _sha256(File file) async =>
   Map<String, _RemoteFile> files,
   String? rootEtag,
   Map<String, String?> folders,
+  int entries,
 })
 _parsePropfindBody(
   ({String body, String rootPath, bool includeNonSyncable}) args,
@@ -211,20 +212,22 @@ _parsePropfindBody(
   if (opened != closed) {
     throw const HttpException('PROPFIND incomplete response entries');
   }
-  return (files: files, rootEtag: rootEtag, folders: folders);
+  return (files: files, rootEtag: rootEtag, folders: folders, entries: opened);
 }
 
 const _listingSep = '\u0000';
 
 @visibleForTesting
-({String files, String folders, String? rootEtag}) parsePropfindTextForTesting(
+({String files, String folders, String? rootEtag, int entries})
+parsePropfindTextForTesting(
   ({String body, String rootPath, bool includeNonSyncable}) args,
 ) => _parsePropfindText(args);
 
 /// [_parsePropfindBody] for compute(): the result crosses the isolate boundary
 /// as text, like the local listing. Handing over one object per vault file is a
 /// suspect in the Mac crashes (SR.3), not a proven cause.
-({String files, String folders, String? rootEtag}) _parsePropfindText(
+({String files, String folders, String? rootEtag, int entries})
+_parsePropfindText(
   ({String body, String rootPath, bool includeNonSyncable}) args,
 ) {
   final parsed = _parsePropfindBody(args);
@@ -250,6 +253,7 @@ const _listingSep = '\u0000';
     files: files.toString(),
     folders: folders.toString(),
     rootEtag: parsed.rootEtag,
+    entries: parsed.entries,
   );
 }
 
@@ -263,7 +267,7 @@ Future<
   })
 >
 _readPropfindText(
-  ({String files, String folders, String? rootEtag}) text,
+  ({String files, String folders, String? rootEtag, int entries}) text,
 ) async {
   String? etag(String value) => value.isEmpty ? null : value.substring(1);
   var source = text.files;

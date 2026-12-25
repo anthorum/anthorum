@@ -19,10 +19,12 @@ import 'secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'http_limits.dart';
 import 'nextcloud_sync/chunked_upload.dart';
 import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nextcloud_sync/nfc.dart';
+import 'p2p/serial_runner.dart';
 import 'p2p/sync_history.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
@@ -43,16 +45,24 @@ part 'nextcloud_sync/webdav_client.dart';
 part 'nextcloud_sync/remote_listing.dart';
 part 'nextcloud_sync/vault_paths.dart';
 part 'nextcloud_sync/conflict_store.dart';
+part 'nextcloud_sync/sync_result.dart';
 
 class NextcloudConfig {
   const NextcloudConfig({
     required this.serverUrl,
     required this.username,
     required this.password,
-    this.remoteFolder = 'TyLogVault',
+    this.remoteFolder = earlierRemoteFolder,
     this.kind = 'nextcloud',
     this.peerId,
   });
+
+  /// The folder a new setup offers.
+  static const newRemoteFolder = 'Anthorum';
+
+  /// The folder of vaults set up before the app was renamed. A saved setup
+  /// that names none means this one.
+  static const earlierRemoteFolder = 'TyLogVault';
 
   final String serverUrl;
   final String username;
@@ -157,7 +167,7 @@ class NextcloudConfig {
     username: json['username'] as String? ?? '',
     // Legacy inline password (pre-keystore files); migrated out on next load/save.
     password: json['password'] as String? ?? '',
-    remoteFolder: json['remoteFolder'] as String? ?? 'TyLogVault',
+    remoteFolder: json['remoteFolder'] as String? ?? earlierRemoteFolder,
     kind: json['kind'] as String? ?? 'nextcloud',
     peerId: json['peerId'] as String?,
   );
@@ -186,9 +196,17 @@ class NextcloudConfig {
   static Future<NextcloudConfig?> load({String? vaultId}) async {
     final file = await settingsFile(vaultId: vaultId);
     if (!await file.exists()) return null;
-    final config = fromJson(
-      jsonDecode(await file.readAsString()) as Map<String, Object?>,
-    );
+    final NextcloudConfig config;
+    try {
+      config = fromJson(
+        jsonDecode(await file.readAsString()) as Map<String, Object?>,
+      );
+    } on FormatException {
+      // Cut off or damaged: no server set up here, not a vault that won't open.
+      return null;
+    } on TypeError {
+      return null;
+    }
     final secret = await readSecret(vaultId: vaultId);
     if (secret != null) return config.withPassword(secret);
     // Migrate a legacy inline password into the keystore and strip it from disk.
@@ -215,6 +233,25 @@ InitialSyncMode initialSyncModeFor({
     : !localHasData && remoteHasData
     ? InitialSyncMode.downloadRemote
     : InitialSyncMode.safeMerge;
+
+/// [config], or the same with the folder from before the app was renamed: when
+/// the offered new name is not on the server and the vault is still under the
+/// old one, a second vault beside it is never what the person wants.
+Future<NextcloudConfig> withEarlierVault(NextcloudConfig config) async {
+  if (config.usesDirectWebDavUrl ||
+      config.remoteFolder.trim() != NextcloudConfig.newRemoteFolder) {
+    return config;
+  }
+  final offered = await NextcloudSync(config).inspectRemoteVault();
+  if (offered.kind != RemoteVaultKind.missing) return config;
+  final earlier = NextcloudConfig(
+    serverUrl: config.serverUrl,
+    username: config.username,
+    password: config.password,
+  );
+  final there = await NextcloudSync(earlier).inspectRemoteVault();
+  return there.kind == RemoteVaultKind.validVault ? earlier : config;
+}
 
 class RemoteVaultInspection {
   const RemoteVaultInspection(this.kind, {this.userFileCount = 0});
@@ -325,12 +362,21 @@ class NextcloudSync {
   final void Function(String path)? onLocalContentChanged;
   final bool isWindows;
   final _windowsSkippedPaths = <String>{};
+
+  // One object serves one call ([sync], [resolveConflict], ...): the call
+  // closes this client when it ends, so a second one needs a new object.
   final _client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+  Future<Directory>? _tempFolder;
 
   /// Set while a person waits for one choice to be carried out: an unreachable
   /// server is said within seconds, and they can press again.
   bool _personWaits = false;
   final _remoteWrites = <String>{};
+
+  /// How many sent files one run reads back itself to confirm them. After more
+  /// writes than this the cursors are also saved before the check starts.
+  @visibleForTesting
+  static int readBackLimit = 20;
   bool _localContentChanged = false;
   var _listedFolders = 0;
   var _listedEntries = 0;
@@ -365,8 +411,8 @@ class NextcloudSync {
     Duration(seconds: 1),
     Duration(seconds: 3),
   ];
-  // ponytail: fixed schedule (~50 s total) for 423/429/503; honour
-  // Retry-After if a server ever needs longer.
+  // ponytail: fixed schedule (~50 s total) for 423/429/500 (_retryTransient);
+  // honour Retry-After if a server ever needs longer.
   static List<Duration> busyRetryDelays = const [
     Duration(seconds: 2),
     Duration(seconds: 8),
@@ -430,7 +476,7 @@ class NextcloudSync {
       vault.lastFullSyncScan = null;
       return false;
     } finally {
-      _client.close(force: true);
+      await _finish();
     }
   }
 
@@ -459,7 +505,7 @@ class NextcloudSync {
         userFileCount: userFiles,
       );
     } finally {
-      _client.close(force: true);
+      await _finish();
     }
   }
 
@@ -568,6 +614,8 @@ class NextcloudSync {
     void progress(String next, [String? path]) {
       final bucket = stage.startsWith('sync-file')
           ? 'sync-file'
+          : stage.startsWith('verify-remote-writes')
+          ? 'verify-remote-writes'
           : stage.startsWith('download-archive')
           ? 'download-archive'
           : stage;
@@ -614,6 +662,31 @@ class NextcloudSync {
     });
     void checkCancellation() {
       if (isCancelled?.call() == true) throw SyncCancelled();
+    }
+
+    /// Confirms what this run sent. After a big upload that takes a while, so
+    /// the cursors are on disk before it starts: a quit loses none of them.
+    Future<void> verifyWrites(
+      Map<String, SyncCursor> cursors,
+      Map<String, String?> folders,
+      String? rootEtag,
+    ) async {
+      if (_remoteWrites.length > readBackLimit) {
+        await _saveSyncState(vault, cursors, rootEtag: rootEtag);
+      }
+      final left = await _refreshWrittenFolders(cursors, folders, (done, all) {
+        checkCancellation();
+        progress('verify-remote-writes $done/$all');
+      });
+      if (left == 0) return;
+      traceEvents.add({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'runId': runId,
+        'event': 'uploads-left-to-confirm',
+        'trigger': trigger,
+        'files': left,
+        'written': _remoteWrites.length,
+      });
     }
 
     try {
@@ -680,6 +753,7 @@ class NextcloudSync {
           // Reject NFC collisions before any upload can overwrite another note.
           scannedListing = await _localFiles(vault.storage);
         }
+        var answered = false;
         for (final path in coveredWrites.toList()) {
           checkCancellation();
           if (_isSyncInternal(path) || conflicted.contains(nfcPath(path))) {
@@ -698,6 +772,11 @@ class NextcloudSync {
               ? await vault.storage.hash(path)
               : sha256.convert(bytes).toString();
           if (hash != previous?.localSha256) {
+            // Until the server has answered once, a small file that hangs means
+            // no server. A large one can take that long by itself.
+            if (!answered && (stat.size ?? 0) <= 256 * 1024) {
+              progress('push-first');
+            }
             try {
               final etag = await _retryTransient(
                 () => _uploadStorage(
@@ -716,6 +795,8 @@ class NextcloudSync {
                         ),
                 ),
               );
+              if (!answered) progress('push-local');
+              answered = true;
               syncState[nfcPath(path)] = SyncCursor(
                 remoteConfirmed: false,
                 recordedAt: readAt,
@@ -732,6 +813,8 @@ class NextcloudSync {
               moved(path, SyncChangeKind.changed, incoming: false);
               if (!isDeviceScopedVaultPath(path)) upContent++;
             } on _RemoteChanged {
+              progress('push-local');
+              answered = true;
               pushRaced = true;
               continue; // Re-list and let the existing conflict path decide.
             }
@@ -745,7 +828,11 @@ class NextcloudSync {
         checkCancellation();
         if (pushOnly && !pushRaced) {
           if (_remoteWrites.isNotEmpty) {
-            await _refreshWrittenFolders(syncState, loadedState.folders);
+            await verifyWrites(
+              syncState,
+              loadedState.folders,
+              loadedState.folders[''],
+            );
           }
           if (cursorsDirty) {
             await _saveSyncState(
@@ -1286,8 +1373,7 @@ class NextcloudSync {
       checkCancellation();
 
       if (_remoteWrites.isNotEmpty) {
-        progress('verify-remote-writes');
-        await _refreshWrittenFolders(syncState, freshFolders);
+        await verifyWrites(syncState, freshFolders, freshRootEtag);
         freshRootEtag = freshFolders[''];
       }
       await _pruneSyncSnapshots(vault.storage);
@@ -1416,7 +1502,7 @@ class NextcloudSync {
       if (archiveSnapshot != null) await archiveSnapshot.close();
       await _trace(vault, traceEvents);
       await appendSyncHistory(vault, changes);
-      _client.close(force: true);
+      await _finish();
     }
   }
 
@@ -1603,7 +1689,7 @@ class NextcloudSync {
         if (snapshot != null) await vault.storage.delete(snapshot);
       }
     } finally {
-      _client.close(force: true);
+      await _finish();
     }
   }
 }

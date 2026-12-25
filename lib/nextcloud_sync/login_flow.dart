@@ -1,6 +1,8 @@
-import 'dart:io';
-import 'dart:convert';
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../http_limits.dart';
 
 class LoginFlowResult {
   final String server;
@@ -21,7 +23,9 @@ Future<LoginFlowStart> startLoginFlow(Uri server, {HttpClient? client}) async {
       client ?? (HttpClient()..connectionTimeout = const Duration(seconds: 20));
   try {
     final Uri uri = Uri.parse('${server.toString()}/index.php/login/v2');
-    final HttpClientRequest request = await httpClient.postUrl(uri);
+    final HttpClientRequest request = await httpClient
+        .postUrl(uri)
+        .timeout(const Duration(seconds: 20));
     request.headers.set('User-Agent', 'Anthorum');
     request.headers.set('Content-Type', 'application/json');
 
@@ -34,9 +38,7 @@ Future<LoginFlowStart> startLoginFlow(Uri server, {HttpClient? client}) async {
       throw FormatException('HTTP ${response.statusCode}');
     }
 
-    final String responseString = await response
-        .transform(utf8.decoder)
-        .join('');
+    final String responseString = await textOf(response, uri);
     final Map<String, dynamic> jsonResponse = json.decode(responseString);
 
     if (!jsonResponse.containsKey('poll') ||
@@ -72,15 +74,26 @@ Future<LoginFlowResult> pollLoginFlow(
 
   try {
     while (stopwatch.elapsed < timeout) {
-      final HttpClientRequest request = await httpClient
-          .postUrl(start.pollEndpoint)
-          .timeout(requestTimeout);
-      request.headers.set('Content-Type', 'application/x-www-form-urlencoded');
-      request.write('token=${Uri.encodeComponent(start.token)}');
-
-      final HttpClientResponse response = await request.close().timeout(
-        requestTimeout,
-      );
+      final HttpClientResponse response;
+      try {
+        final HttpClientRequest request = await httpClient
+            .postUrl(start.pollEndpoint)
+            .timeout(requestTimeout);
+        request.headers.set(
+          'Content-Type',
+          'application/x-www-form-urlencoded',
+        );
+        request.write('token=${Uri.encodeComponent(start.token)}');
+        response = await request.close().timeout(requestTimeout);
+      } on IOException {
+        // The phone is in the browser meanwhile and may change networks: the
+        // sign-in there still counts.
+        await Future<void>.delayed(interval);
+        continue;
+      } on TimeoutException {
+        await Future<void>.delayed(interval);
+        continue;
+      }
 
       if (response.statusCode == 404) {
         // Not yet approved, wait and retry

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/storage.dart';
 
 import '../../settings_path.dart';
-import '../snack.dart';
+import '../guarded.dart';
 
 class DeviceOnlySwitch extends StatefulWidget {
   const DeviceOnlySwitch({
@@ -45,16 +45,12 @@ class _DeviceOnlySwitchState extends State<DeviceOnlySwitch> {
 
   Future<void> _change(bool enabled) async {
     setState(() => _busy = true);
-    try {
+    await guarded(context, 'change where these settings are kept', () async {
       await setSettingsDeviceOnly(widget.storage, widget.sharedPath, enabled);
       if (mounted) setState(() => _enabled = enabled);
-    } catch (error) {
-      if (mounted) {
-        showSnack(context, 'Could not change settings scope: $error');
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+      return true;
+    });
+    if (mounted) setState(() => _busy = false);
   }
 
   @override

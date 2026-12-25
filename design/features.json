@@ -636,6 +636,7 @@
         "lib/widgets/settings/pair_confirm_sheet.dart",
         "packages/anthorum_core/lib/index_donor.dart",
         "packages/anthorum_core/lib/src/index_donor.dart",
+        "lib/vault_p2p.dart",
         "packages/typst_flutter/lib/src/p2p_tunnel.dart",
         "packages/typst_flutter/rust/src/api/p2p_tunnel.rs",
         "packages/typst_flutter/rust/src/p2p_node.rs",
@@ -652,6 +653,7 @@
       "files": [
         "lib/app_mobile/sync_flow.dart",
         "lib/p2p/sync_attention.dart",
+        "lib/p2p/sync_file_lists.dart",
         "lib/p2p/sync_files.dart",
         "lib/p2p/sync_history.dart",
         "lib/p2p/sync_overview.dart",

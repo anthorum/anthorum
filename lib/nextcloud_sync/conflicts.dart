@@ -52,9 +52,7 @@ extension _SyncConflicts on NextcloudSync {
     RemoteArchiveSnapshot? archive,
     _RemoteFile? remoteFile,
   }) async {
-    final file = await File(
-      '${Directory.systemTemp.path}/tylog-conflict-${tempFileStamp()}.tmp',
-    ).create();
+    final file = await _privateTempFile();
     if (archive != null && archive.contains(path)) {
       final bytes = archive.read(path);
       await file.writeAsBytes(bytes, flush: true);
@@ -105,7 +103,6 @@ extension _SyncConflicts on NextcloudSync {
     File? capturedRemote,
     String? observedRemoteEtag,
   }) async {
-    await _discardConflictsForPath(vault, path);
     final id = sha256
         .convert(utf8.encode('$path:${DateTime.now().microsecondsSinceEpoch}'))
         .toString()
@@ -154,6 +151,9 @@ extension _SyncConflicts on NextcloudSync {
         if (remoteExists) 'remoteSnapshot': '$base.remote',
       }),
     );
+    // Only now: a full disk or a stop above must not leave the path with
+    // neither the old record nor the new one.
+    await _discardConflictsForPath(vault, path, except: id);
   }
 
   /// Re-captures the current remote content into an existing unresolved

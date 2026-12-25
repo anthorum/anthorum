@@ -149,8 +149,8 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
               kSpace8,
             ),
             child: Text(
-              'Copies taken before sync replaced a file. They stay 30 days, '
-              'only on this device.',
+              'Copies taken before sync replaced or deleted a file. They stay '
+              '30 days, only on this device. Files over 10 MB have none.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

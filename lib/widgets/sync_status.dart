@@ -9,6 +9,9 @@ enum SyncStatusKind {
   /// No Nextcloud, but the vault syncs with paired devices (P2P).
   devicesOnly,
   syncing,
+
+  /// The last try failed and the next waits: shown as failed, because a pause
+  /// is what a person sets on the Devices page.
   paused,
   conflicts,
   ready,
@@ -67,7 +70,7 @@ String syncStatusTitle(
   SyncStatusKind.notConfigured => 'Only on this device',
   SyncStatusKind.devicesOnly => 'Syncing with paired devices',
   SyncStatusKind.syncing => 'Syncing…',
-  SyncStatusKind.paused => 'Sync paused',
+  SyncStatusKind.paused => 'Sync failed',
   SyncStatusKind.conflicts =>
     '$conflicts ${conflicts == 1 ? 'conflict needs' : 'conflicts need'} review',
   SyncStatusKind.ready => 'Ready to sync',

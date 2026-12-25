@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show DropsFull, dropMaxWaiting, saveDrop;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/http_limits.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault.dart';
@@ -108,5 +112,84 @@ void main() {
     final free = !await vault.storage.exists('notes/A.typ');
     expect(await move('notes/a.typ', 'notes/A.typ'), free ? 201 : 412);
     expect(await vault.storage.readText('notes/A.typ'), 'mine');
+  });
+
+  test('of two writes over one version only one goes through', () async {
+    await vault.storage.writeText('notes/a.typ', 'old');
+    // The version both devices saw last.
+    final client = HttpClient();
+    addTearDown(client.close);
+    final request = await client.getUrl(
+      Uri.parse('http://127.0.0.1:$port${VaultDavServer.rootPath}notes/a.typ'),
+    );
+    request.headers.set(
+      HttpHeaders.authorizationHeader,
+      basicAuth('peer', 'secret'),
+    );
+    final seen = await request.close();
+    await seen.drain<void>();
+    final etag = seen.headers.value(HttpHeaders.etagHeader)!;
+    final answers = await Future.wait([
+      for (var i = 0; i < 6; i++)
+        send(
+          'PUT',
+          'notes/a.typ',
+          body: 'text $i',
+          headers: {HttpHeaders.ifMatchHeader: etag},
+        ),
+    ]);
+    expect(answers.where((status) => status == 204), hasLength(1));
+    expect(answers.where((status) => status == 412), hasLength(5));
+  });
+
+  test('a file too large to hold is refused and changes nothing', () async {
+    final limit = VaultDavServer.maxFileBytes;
+    VaultDavServer.maxFileBytes = 4;
+    addTearDown(() => VaultDavServer.maxFileBytes = limit);
+    await vault.storage.writeText('notes/a.typ', 'old');
+    expect(await send('PUT', 'notes/a.typ', body: 'longer'), 413);
+    expect(await vault.storage.readText('notes/a.typ'), 'old');
+  });
+
+  test('what goes wrong inside stays inside', () async {
+    await vault.storage.writeText('notes/a.typ', 'old');
+    final server = VaultDavServer(
+      storage: vault.storage,
+      password: 'secret',
+      generation: (_) => throw StateError('at /home/alice/private'),
+    );
+    final broken = await server.start();
+    addTearDown(server.close);
+    final client = HttpClient();
+    addTearDown(client.close);
+    final request = await client.getUrl(
+      Uri.parse(
+        'http://127.0.0.1:$broken${VaultDavServer.rootPath}notes/a.typ',
+      ),
+    );
+    request.headers.set(
+      HttpHeaders.authorizationHeader,
+      basicAuth('peer', 'secret'),
+    );
+    final response = await request.close();
+    expect(response.statusCode, 500);
+    expect(await utf8.decodeStream(response), isNot(contains('private')));
+  });
+
+  test('one recipient cannot fill the vault with screenshots', () async {
+    Future<String?> drop(int i, {String from = 'mama'}) => saveDrop(
+      vault.storage,
+      share: 'family',
+      recipient: from,
+      name: 'shot-$i.png',
+      bytes: Uint8List.fromList([1]),
+    );
+    for (var i = 0; i < dropMaxWaiting; i++) {
+      expect(await drop(i), isNotNull);
+    }
+    await expectLater(drop(dropMaxWaiting), throwsA(isA<DropsFull>()));
+    // Sent again, and another recipient: both fine.
+    expect(await drop(0), isNotNull);
+    expect(await drop(0, from: 'papa'), isNotNull);
   });
 }

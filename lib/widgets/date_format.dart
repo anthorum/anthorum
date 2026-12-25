@@ -59,6 +59,27 @@ String shortStamp(String raw, {DateTime? now}) {
       : '${DateFormat('d MMM').format(at)} $hm';
 }
 
+/// [at] in this device's time: "09:05" today, else "19 Dec", with the year when
+/// it is another one.
+String sinceLabel(DateTime at, {DateTime? now}) {
+  final local = at.toLocal();
+  final today = (now ?? DateTime.now()).toLocal();
+  if (isoDay(local) == isoDay(today)) return DateFormat('HH:mm').format(local);
+  return local.year == today.year ? dayMonth(local) : dayMonthYear(local);
+}
+
+/// How long ago a sync was: "just now", "5 min ago", "3 h ago", "2 d ago".
+String syncAgo(DateTime at) {
+  final elapsed = DateTime.now().toUtc().difference(at.toUtc());
+  if (elapsed.inMinutes < 1) return 'just now';
+  if (elapsed.inHours < 1) return '${elapsed.inMinutes} min ago';
+  if (elapsed.inDays < 1) return '${elapsed.inHours} h ago';
+  return '${elapsed.inDays} d ago';
+}
+
+String changesWaiting(int count) =>
+    count == 1 ? '1 change waiting' : '$count changes waiting';
+
 class CompactDateTitle extends StatelessWidget {
   const CompactDateTitle({super.key, required this.day, this.dirty = false});
   final DateTime day;

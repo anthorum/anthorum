@@ -7,7 +7,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Devices and backup",
+   "v": "Devices and sync",
    "leading": "arrow_back"
   }
  ],
@@ -150,7 +150,7 @@
        {
         "t": "input",
         "label": "Remote folder",
-        "v": "TyLogVault"
+        "v": "Anthorum"
        },
        {
         "t": "text",
