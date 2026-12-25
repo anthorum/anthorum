@@ -112,6 +112,7 @@ About 120.
       'date': '2026-12-24',
     },
     'incoming_list': {},
+    'corrections': {},
     'health_report': {'refresh': true},
     'backlinks': {'id': 'garden'},
     'list_tasks': {},
@@ -122,7 +123,7 @@ About 120.
     'recall': {'query': 'glass'},
     'remember': {
       'statement': 'The frame is white',
-      'cites': ['note:garden'],
+      'cites': ['note:garden "About 120"'],
       'source': 'talk',
     },
     'explore': {'what': 'garden'},

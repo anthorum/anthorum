@@ -40,7 +40,8 @@ anthorum call "$VAULT" recall '{"query":"<the task>","repo":"owner/name"}'
 ```
 
 A decision marked `changed` or `missing` must be checked against the code
-before you rely on it. `anthorum recall <vault> <words> --repo owner/name` is the
+before you rely on it. One held back rests on text the user corrected: read the
+note as it is now, and don't use the old decision. `anthorum recall <vault> <words> --repo owner/name` is the
 same as plain text. Add `"as_of":"YYYY-MM-DD"` (`--as-of`) for what was
 decided and valid on a past day.
 
@@ -50,6 +51,9 @@ until then it is not memory:
 ```sh
 anthorum call "$VAULT" remember '{"statement":"...","reason":"...","cites":["owner/name:path#decl"],"source":"<where it was decided>"}'
 ```
+
+To cite a note, give some exact words of the paragraph it rests on:
+`note:<id> "exact words"`.
 
 It is refused without a source, with a citation that does not resolve, for
 a duplicate, or when 20 proposals are waiting.

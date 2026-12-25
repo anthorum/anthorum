@@ -1388,7 +1388,7 @@ extension _EnrichIncoming on _HomeScreenState {
       refused: null as String?,
     );
     var slmCards = <ClassReadiness>[];
-    var factCards = <({AgentFact fact, String status})>[];
+    var factCards = <WaitingFact>[];
     var agentEdits = <AgentEditRow>[];
     Future<
       (
@@ -1461,10 +1461,7 @@ extension _EnrichIncoming on _HomeScreenState {
         try {
           factCards = !workspace.shows(Surface.todayFactDecisions)
               ? []
-              : factsAwaitingDecision(
-                  await readFactRecords(v.storage),
-                  await readFactDecisions(v.storage),
-                );
+              : await waitingFacts(v.storage);
         } catch (_) {
           factCards = [];
         }
@@ -1724,12 +1721,9 @@ extension _EnrichIncoming on _HomeScreenState {
                             FactDecisionTile(
                               fact: item.fact,
                               status: item.status,
+                              now: item.now,
                               onAccept: () => decide(() async {
-                                await recordFactDecision(
-                                  v.storage,
-                                  item.fact,
-                                  'accepted',
-                                );
+                                await acceptWaitingFact(v.storage, item);
                               }),
                               onRetract: () => decide(() async {
                                 await recordFactDecision(

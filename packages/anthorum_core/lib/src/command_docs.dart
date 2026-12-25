@@ -216,6 +216,9 @@ const cliCommandGroups = <String, List<CliCommand>>{
             'refused without a source, with an unknown citation, a duplicate, '
             'or 20 waiting.',
         '`accept`, `retract` and `supersede` decide on one fact.',
+        '`--status held` lists the ones held back because their paragraph '
+            'changed or is gone; `accept` then says that the decision still '
+            'holds and ties it to the paragraph as it is now.',
         '`export` copies the accepted decisions about a repository, never '
             'private ones.',
         '`import` brings the proposals waiting in that folder into Incoming.',
@@ -236,6 +239,19 @@ const cliCommandGroups = <String, List<CliCommand>>{
             '`--allow` names who may still write: the work log '
             '(`save_conversation`, allowed at first) or the owner of records, '
             'such as a bot.',
+      ],
+    ),
+    CliCommand(
+      'corrections',
+      ['anthorum corrections check|clean <vault> [--json]'],
+      [
+        'Lists what still rests on text you corrected or deleted: decisions '
+            'held back, and files that still name a deleted note or hold a '
+            'paragraph of it. Exit code 1 when such a file is in use.',
+        'Earlier versions and logs are counted on their own line: they are '
+            'kept so that a deletion can be undone, and no agent tool reads '
+            'them.',
+        '`clean` first removes the suggestions made from deleted notes.',
       ],
     ),
     CliCommand(

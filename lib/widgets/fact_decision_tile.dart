@@ -7,7 +7,19 @@ import 'constants.dart';
 /// The second line of a decision tile: why it waits, who wrote it, where it
 /// came from, when it holds and what it cites, as
 /// `New decision · user · session · from 2026-12-01 · owner/name:path +1`.
-String factDecisionSubtitle(AgentFact fact, String status) {
+///
+/// One held back (SL.9) says instead what stands now in the paragraph it
+/// rests on, or that nothing does.
+String factDecisionSubtitle(
+  AgentFact fact,
+  String status, {
+  Map<String, ({String path, String text})?> now = const {},
+}) {
+  if (now.isNotEmpty) {
+    return now.values.contains(null)
+        ? 'The text it rests on is gone'
+        : 'Your text changed · now: ${now.values.map((n) => n!.text).join(' · ')}';
+  }
   final parts = <String>[
     status == 'edited' ? 'Edited since accepted' : 'New decision',
     ?fact.agent,
@@ -39,17 +51,24 @@ String _shortCite(String cite) =>
 /// short lines: the statement, then why it waits and what it cites, with
 /// accept and retract as icons. Both write the same human decision row as
 /// `anthorum facts accept|retract`.
+///
+/// For a decision held back by a correction they read "Still holds" and
+/// "Drop"; without a text to rest on it can only be dropped.
 class FactDecisionTile extends StatelessWidget {
   const FactDecisionTile({
     super.key,
     required this.fact,
     required this.status,
+    this.now = const {},
     required this.onAccept,
     required this.onRetract,
   });
 
   final AgentFact fact;
   final String status;
+
+  /// What the changed paragraphs say now ([WaitingFact.now]).
+  final Map<String, ({String path, String text})?> now;
   final VoidCallback onAccept;
   final VoidCallback onRetract;
 
@@ -60,20 +79,21 @@ class FactDecisionTile extends StatelessWidget {
     contentPadding: const EdgeInsets.only(left: kSpace16, right: kSpace4),
     title: Text(fact.statement, maxLines: 1, overflow: TextOverflow.ellipsis),
     subtitle: Text(
-      factDecisionSubtitle(fact, status),
+      factDecisionSubtitle(fact, status, now: now),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     ),
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (!now.values.contains(null))
+          IconButton(
+            tooltip: now.isEmpty ? 'Accept decision' : 'Still holds',
+            icon: const Icon(AppIcons.accept),
+            onPressed: onAccept,
+          ),
         IconButton(
-          tooltip: 'Accept decision',
-          icon: const Icon(AppIcons.accept),
-          onPressed: onAccept,
-        ),
-        IconButton(
-          tooltip: 'Retract decision',
+          tooltip: now.isEmpty ? 'Retract decision' : 'Drop',
           icon: const Icon(AppIcons.close),
           onPressed: onRetract,
         ),
