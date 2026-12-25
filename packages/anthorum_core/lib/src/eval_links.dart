@@ -390,6 +390,20 @@ Future<String> evaluateLinks(
           ..preferMentionType = ontology != null,
   );
   final baseline = baselineOf(unified);
+  // Most rows have no feedback of their own to hold back: they share this one.
+  final memories = <VaultIndex, (List<EnrichFeedback>, EnrichMemory)>{};
+  (List<EnrichFeedback>, EnrichMemory) learnedFrom(VaultIndex index) =>
+      memories.putIfAbsent(index, () {
+        final events = [
+          for (final event in feedback)
+            if (!perSource || index.notesByPath.containsKey(event.note)) event,
+        ];
+        return (
+          events,
+          EnrichMemory.build(index, events, ontology)
+            ..preferMentionType = ontology != null,
+        );
+      });
   final counts = [List<int>.filled(4, 0), List<int>.filled(4, 0)];
   var n = 0;
   var unlabelled = 0;
@@ -436,13 +450,12 @@ Future<String> evaluateLinks(
     final index = perSource && goldNote != null
         ? siloOf(originOf(goldNote))
         : unified;
-    final learned = EnrichMemory.build(
-      index,
-      _notItsOwn(feedback, note, surface).where(
-        (event) => !perSource || index.notesByPath.containsKey(event.note),
-      ),
-      ontology,
-    )..preferMentionType = ontology != null;
+    final (events, everything) = learnedFrom(index);
+    final others = _notItsOwn(events, note, surface).toList();
+    final learned = others.length == events.length
+        ? everything
+        : (EnrichMemory.build(index, others, ontology)
+            ..preferMentionType = ontology != null);
     final first = <bool>[];
     for (final (i, memory) in [baselineOf(index), learned].indexed) {
       final decision = _resolve(extracted, mention, index, memory);
