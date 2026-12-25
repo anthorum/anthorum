@@ -10,8 +10,8 @@ NoteRef person(String id, String title) => NoteRef(
 );
 
 void main() {
-  final alpha = person('p1', 'Sabino Alpha');
-  final beta = person('p2', 'Sabino Beta');
+  final alpha = person('p1', 'Salino Alpha');
+  final beta = person('p2', 'Salino Beta');
   final index = VaultIndex(
     notesByPath: {alpha.path: alpha, beta.path: beta},
     backlinksByTarget: const {},
@@ -38,7 +38,7 @@ void main() {
         note: 'x',
         contentSha: 'x',
         mentions: const [
-          EnrichMention(surface: 'Sabino', type: 'person', line: 1),
+          EnrichMention(surface: 'Salino', type: 'person', line: 1),
         ],
         keywords: const [],
       ),
@@ -46,7 +46,8 @@ void main() {
       EnrichMemory.build(index, feedback),
     );
     return [
-      for (final d in decisions) for (final c in d.candidates) c.note.id,
+      for (final d in decisions)
+        for (final c in d.candidates) c.note.id,
     ]..sort();
   }
 
@@ -55,7 +56,7 @@ void main() {
   });
 
   test('a rejected (surface, entity) pair drops only that entity', () {
-    expect(candidates([reject('Sabino', 'p1')]), ['p2']);
+    expect(candidates([reject('Salino', 'p1')]), ['p2']);
   });
 
   test('a reject for another surface changes nothing', () {

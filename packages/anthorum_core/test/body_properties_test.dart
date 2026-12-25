@@ -5,9 +5,9 @@ const _header = '''#import "/_system/tylog.typ" as tylog
 
 #show: tylog.note.with(
   id: "fm",
-  title: "Fernando Marson",
+  title: "Fabricio Mardel",
   kind: "person",
-  aliases: ("FernandoMarson",),
+  aliases: ("FabricioMardel",),
   properties: (email: "fm@iade.pt",),
 )
 ''';
@@ -15,9 +15,9 @@ const _header = '''#import "/_system/tylog.typ" as tylog
 void main() {
   test('key:: lines at the top of a page become properties', () {
     final note = scanNote('notes/fm.typ', '''$_header
-= Fernando Marson
+= Fabricio Mardel
 
-Alias:: Marson, FM
+Alias:: Mardel, FM
 - Work:: [[IADE]]
 Part of:: UNIDCOM, Lab
 Linked:: my thesis supervisor, professor of emerging technology
@@ -26,7 +26,7 @@ email:: other@example.test
 
 Body text with time:: not a property.
 ''');
-    expect(note.aliases, ['FM', 'FernandoMarson', 'Marson']);
+    expect(note.aliases, ['FM', 'FabricioMardel', 'Mardel']);
     expect(note.partOf, ['UNIDCOM', 'Lab']);
     expect(note.properties['work'], 'IADE');
     expect(
@@ -68,19 +68,21 @@ source:: [[habr.com]]
         'links': const <String>[],
         'dates': const <Object>[],
         'header_properties': {'email': 'fm@iade.pt'},
-        'header_aliases': ['FernandoMarson'],
+        'header_aliases': ['FabricioMardel'],
       },
     );
     final again = rederiveNote(cached, '$_header\n', 'f2', 2)!;
     expect(again.properties.containsKey('work'), isFalse);
     expect(again.properties['email'], 'fm@iade.pt');
-    expect(again.aliases, ['FernandoMarson']);
+    expect(again.aliases, ['FabricioMardel']);
   });
 
   test('Logseq import: keys written as links, tag lines above them', () {
     // As the Logseq import writes a contact card (made-up person): tag
     // lines first, then keys that became ref-note links, spacing as it came.
-    final note = scanNote('people/ivan.typ', r'''#import "/_system/tylog.typ" as tylog
+    final note = scanNote(
+      'people/ivan.typ',
+      r'''#import "/_system/tylog.typ" as tylog
 
 #show: tylog.note.with(
   id: "lsq-00000000000000aa",
@@ -100,7 +102,8 @@ source:: [[habr.com]]
 #tylog.ref-note("1700000000-1700000000-08")[relation tags] :
 - Ivan Petrov
 - NISS:: 123
-''');
+''',
+    );
     expect(note.properties['фамилия'], 'Петров');
     expect(note.properties['e_mail_work'], 'ivan@example.test');
     expect(note.properties['компания'], 'acme');
@@ -108,15 +111,22 @@ source:: [[habr.com]]
     expect(note.properties['in_relation_with'], 'lsq-00000000000000bb');
     expect(note.properties['дата_рождения'], '01.01.1980');
     expect(note.properties['spouse'], 'lsq-00000000000000bb');
-    expect(note.properties.containsKey('niss'), isFalse, reason: 'after other text');
+    expect(
+      note.properties.containsKey('niss'),
+      isFalse,
+      reason: 'after other text',
+    );
   });
 
   test('parsePropertyLine reads a linked key', () {
-    expect(
-      parsePropertyLine('#tylog.ref-note("x")[Full name] ::Ivan'),
-      (key: 'full_name', value: 'Ivan'),
-    );
-    expect(parsePropertyLine('[[Work|Job]]:: IADE'), (key: 'job', value: 'IADE'));
+    expect(parsePropertyLine('#tylog.ref-note("x")[Full name] ::Ivan'), (
+      key: 'full_name',
+      value: 'Ivan',
+    ));
+    expect(parsePropertyLine('[[Work|Job]]:: IADE'), (
+      key: 'job',
+      value: 'IADE',
+    ));
     expect(parsePropertyLine('#tylog.ref-note("x")[Card]'), isNull);
   });
 }

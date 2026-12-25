@@ -24,8 +24,8 @@ NoteRef note(
 
 void main() {
   final notes = [
-    note('notes/AndreSabino.typ', 'AndreSabino', kind: 'person'),
-    note('notes/André Sabino.typ', 'André Sabino'),
+    note('notes/AndreSalino.typ', 'AndreSalino', kind: 'person'),
+    note('notes/André Salino.typ', 'André Salino'),
     note(
       'notes/iade1.typ',
       'IADE',
@@ -40,7 +40,7 @@ void main() {
   final index = VaultIndex(
     notesByPath: {for (final n in notes) n.path: n},
     backlinksByTarget: const {
-      'notes/AndreSabino.typ': ['daily/a.typ', 'daily/b.typ'],
+      'notes/AndreSalino.typ': ['daily/a.typ', 'daily/b.typ'],
     },
   );
 
@@ -53,7 +53,7 @@ void main() {
       expect(groups, hasLength(3));
       expect(
         groups,
-        contains(equals({'notes/AndreSabino.typ', 'notes/André Sabino.typ'})),
+        contains(equals({'notes/AndreSalino.typ', 'notes/André Salino.typ'})),
       );
       expect(
         groups,
@@ -88,10 +88,10 @@ void main() {
     );
     await tester.tap(find.text('Duplicates'));
     await tester.pumpAndSettle();
-    expect(find.text('AndreSabino'), findsOneWidget);
+    expect(find.text('AndreSalino'), findsOneWidget);
     expect(find.textContaining('2 pages link here'), findsOneWidget);
-    expect(find.textContaining('notes/AndreSabino.typ'), findsOneWidget);
-    expect(find.textContaining('notes/André Sabino.typ'), findsOneWidget);
+    expect(find.textContaining('notes/AndreSalino.typ'), findsOneWidget);
+    expect(find.textContaining('notes/André Salino.typ'), findsOneWidget);
     expect(find.text('Merge 2 pages'), findsOneWidget);
     expect(find.text('Keep'), findsOneWidget);
     expect(find.text('Merged, then removed'), findsOneWidget);

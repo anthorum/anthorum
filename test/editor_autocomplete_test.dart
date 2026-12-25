@@ -325,8 +325,8 @@ void main() {
     });
 
     test('caret not at the end of the word cancels the trigger', () {
-      // Caret sits between "Fer" and "nando" in "@Fernando".
-      expect(detectTrigger('@Fernando', 4), isNull);
+      // Caret sits between "Fer" and "nando" in "@Fabricio".
+      expect(detectTrigger('@Fabricio', 4), isNull);
     });
 
     test('whitespace inside the query cancels the trigger', () {

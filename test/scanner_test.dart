@@ -411,7 +411,7 @@ Text "#tylog.tag(\"ignored\")"
       'notes/A.typ',
       r'#show: tylog.note.with(id: "a", title: "A")'
           '\n'
-          r'#tylog.ref-note("fernando")[\@Fernando] and @real.',
+          r'#tylog.ref-note("fabricio")[\@Fabricio] and @real.',
     );
     expect(note.citations, ['real']);
   });

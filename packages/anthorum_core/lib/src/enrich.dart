@@ -1023,7 +1023,7 @@ List<(NoteRef, bool)> _candidates(EnrichMention mention, EnrichMemory memory) {
   ];
   // Plain `note` pages compete unless a typed entity matches the name
   // exactly: "IADE" has an organization page and two stray notes and must
-  // still link, but "Angela" must still find the boss whose page is a note.
+  // still link, but "Angela" must still find the person whose page is a note.
   final typed = match(pool.where((e) => e.kind != 'note'));
   var found = typed.any((c) => c.$2)
       ? typed
@@ -1089,9 +1089,9 @@ bool? _match(
   // Exact only on the user's own words: hints are the model's guesses
   // ("Катя" came back hinted with the surname of a known Катя), so they
   // may find a candidate but never prove one; single words of a name
-  // ("Sabino" in "André Sabino") find, never prove.
+  // ("Salino" in "André Salino") find, never prove.
   final exact = names.contains(surfaceKey);
-  // "Катя" for "Катя Жаворонкова", "Katia" for "katiazhavoronkova".
+  // "Катя" for "Катя Журавлинова", "Katia" for "katiazhuravlinova".
   // Raw name-prefix matching is for typed entities: a plain note whose
   // title merely starts with the same letters ("Заку" -> "Закупка на 2019")
   // is not that person. Case endings still match via _sameStem.

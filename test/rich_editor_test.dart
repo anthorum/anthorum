@@ -2579,8 +2579,8 @@ void main() {
                 queries.add(query);
                 return const [
                   MentionSuggestion(
-                    id: 'FernandoMarson',
-                    title: 'FernandoMarson',
+                    id: 'FabricioMardel',
+                    title: 'FabricioMardel',
                   ),
                 ];
               },
@@ -2600,12 +2600,12 @@ void main() {
 
       expect(queries, contains('Fer'));
       expect(
-        find.byKey(const Key('autocomplete-mention-FernandoMarson')),
+        find.byKey(const Key('autocomplete-mention-FabricioMardel')),
         findsOneWidget,
       );
 
       await tester.tap(
-        find.byKey(const Key('autocomplete-mention-FernandoMarson')),
+        find.byKey(const Key('autocomplete-mention-FabricioMardel')),
       );
       await tester.pumpAndSettle();
 
@@ -2614,11 +2614,11 @@ void main() {
         const TextSelection(baseOffset: 0, extentOffset: 4),
         const MagicRequest(
           action: MagicAction.mention,
-          id: 'FernandoMarson',
-          value: 'FernandoMarson',
+          id: 'FabricioMardel',
+          value: 'FabricioMardel',
         ),
       ).text;
-      expect(expectedSnippet, contains('#tylog.ref-note("FernandoMarson")'));
+      expect(expectedSnippet, contains('#tylog.ref-note("FabricioMardel")'));
       expect(saved, contains(expectedSnippet));
       expect(find.byKey(const Key('autocomplete-mention-list')), findsNothing);
     },

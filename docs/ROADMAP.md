@@ -48,7 +48,7 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 |---|---|---|---|---|
 | G1 | **Sync works again** (Nextcloud + P2P, rename fallout fixed) | 21 Dec - 3 Jan | Phone, Mac and Linux sync one vault for 3 days with no "no server", no crash, no freeze; release 0.45 | - |
 | G2 | **Plan in the app**: Gantt view + roadmap level (Gantt view built 20 Dec, ships with G1's release) | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
-| G3 | **Thesis proposal approved** (gap from literature, Rui Ramos feedback) | 21 Dec - 15 Jan | Fernando's written OK on the proposal | supervisor |
+| G3 | **Thesis proposal approved** (gap from literature, supervisor feedback) | 21 Dec - 15 Jan | The supervisor's written OK on the proposal | supervisor |
 | G4 | **Lab back**: device checks and PC jobs | 5 - 31 Jan | PC and Linux node restarted; the device-check backlog (about 46) is run once and closed or re-filed | campus opens 4 Jan |
 | G5 | **Sync and devices redesign** (dashboard, roles, jobs, pairing as devices only) | Jan - Feb | Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac | G1 |
 | G6 | **Paper archive results** (113 GoPro photos + 32 PS4 scans) | Feb | Fields extracted on the PC, accuracy table (DS.11, DS.13) in the thesis | G4 |

@@ -14,12 +14,12 @@ const linked = NoteRef(
 );
 const decisions = [
   EnrichDecision(
-    EnrichMention(surface: 'José Graça', type: 'person', line: 1),
+    EnrichMention(surface: 'José Traça', type: 'person', line: 1),
     EnrichStatus.review,
     [EnrichCandidate(linked, 1, strong: true)],
   ),
   EnrichDecision(
-    EnrichMention(surface: 'José Graça', type: 'person', line: 2),
+    EnrichMention(surface: 'José Traça', type: 'person', line: 2),
     EnrichStatus.review,
     [EnrichCandidate(linked, 1, strong: true)],
   ),
@@ -35,7 +35,7 @@ Future<void> showReview(
         body: ListView(
           children: [
             EnrichReview(
-              source: 'José Graça\nMet José Graça',
+              source: 'José Traça\nMet José Traça',
               decisions: decisions,
               onAccept: (_, _) {},
               onReject: (_, _) {},
@@ -54,7 +54,9 @@ Future<void> showReview(
 }
 
 void main() {
-  testWidgets('Skip line works while a save is running (W68.9)', (tester) async {
+  testWidgets('Skip line works while a save is running (W68.9)', (
+    tester,
+  ) async {
     final save = Completer<void>();
     var batches = 0;
     await showReview(tester, (body) async {

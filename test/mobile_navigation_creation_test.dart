@@ -1539,10 +1539,10 @@ void main() {
     final storage = _GatedStorage();
     final home = await _mount(tester, storage);
     final Future<void> action = home.openReferenceForTesting(
-      '#tylog.ref-note("AndreSabino")[André Sabino]',
+      '#tylog.ref-note("AndreSalino")[André Salino]',
     );
     await tester.pumpAndSettle();
-    expect(find.text('André Sabino'), findsOneWidget);
+    expect(find.text('André Salino'), findsOneWidget);
     await tester.tap(find.text('Note').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Person').last);
@@ -1550,9 +1550,9 @@ void main() {
     await tester.tap(find.text('Create').last);
     await tester.pumpAndSettle();
     await action;
-    final source = await storage.readText('notes/André Sabino.typ');
-    expect(source, contains('id: "AndreSabino"'));
-    expect(source, contains('title: "André Sabino"'));
+    final source = await storage.readText('notes/André Salino.typ');
+    expect(source, contains('id: "AndreSalino"'));
+    expect(source, contains('title: "André Salino"'));
     expect(source, contains('kind: "person"'));
     await tester.pumpWidget(const SizedBox());
   });
@@ -1586,13 +1586,13 @@ void main() {
       final home = await _mountToday(tester, const Size(1100, 800));
       final editor = find.byKey(const Key('rich-journal-editor'));
       await tester.tap(editor);
-      await tester.enterText(editor, '[[André Sabino');
+      await tester.enterText(editor, '[[André Salino');
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pump();
       await tester.tap(find.text('Create $kind'));
       await tester.pumpAndSettle();
       final source = await home.workspace.vault.storage.readText(
-        'notes/André Sabino.typ',
+        'notes/André Salino.typ',
       );
       expect(source, contains('kind: "$kind"'));
       final id = RegExp(r'id: "([^"]+)"').firstMatch(source)!.group(1)!;

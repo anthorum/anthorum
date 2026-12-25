@@ -60,14 +60,14 @@ void main() {
         EnrichCandidate(ambiguousB, .7, strong: false),
       ], choose: true);
       const willLink = EnrichDecision(
-        EnrichMention(surface: 'José Graça', type: 'person', line: 1),
+        EnrichMention(surface: 'José Traça', type: 'person', line: 1),
         EnrichStatus.review,
         [EnrichCandidate(linked, 1, strong: true)],
       );
       const loan = EnrichLoanOffer(
         line: 1,
         text:
-            'José Graça yellow Quest 3 A very long ambiguous surface that wraps A very long proposed surface that wraps',
+            'José Traça yellow Quest 3 A very long ambiguous surface that wraps A very long proposed surface that wraps',
         ledgerSurface: 'equipment',
         equipment: [linkedEquipment],
       );
@@ -85,7 +85,7 @@ void main() {
               children: [
                 EnrichReview(
                   source:
-                      'José Graça yellow Quest 3 A very long ambiguous surface that wraps A very long proposed surface that wraps',
+                      'José Traça yellow Quest 3 A very long ambiguous surface that wraps A very long proposed surface that wraps',
                   pages: const [linkedEquipment],
                   decisions: const [
                     willLink,
@@ -112,7 +112,7 @@ void main() {
             .getSize(find.byKey(const ValueKey('enrich-row-1-QUEST 3 [1]')))
             .height,
         for (final surface in [
-          'José Graça',
+          'José Traça',
           'A very long ambiguous surface that wraps',
           'A very long proposed surface that wraps',
         ])
@@ -130,7 +130,7 @@ void main() {
       final rows =
           [
                 'QUEST 3 [1]',
-                'José Graça',
+                'José Traça',
                 'A very long ambiguous surface that wraps',
                 'A very long proposed surface that wraps',
               ]

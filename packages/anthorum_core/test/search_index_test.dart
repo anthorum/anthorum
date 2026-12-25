@@ -95,7 +95,9 @@ void main() {
   });
 
   test('search results retain the reason they matched', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_search_reason_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_search_reason_',
+    );
     addTearDown(() => root.delete(recursive: true));
     final index = await _buildIndex(root, {
       'id-note': _note(id: 'exact-id', title: 'Exact Title'),
@@ -120,7 +122,9 @@ void main() {
   });
 
   test('a one-letter prefix counts every matching word, and fast', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_search_prefix_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_search_prefix_',
+    );
     addTearDown(() => root.delete(recursive: true));
     // Many distinct words starting with "a": the prefix matches thousands of
     // vocabulary terms, which once cost one binary search per term per note.
@@ -143,7 +147,9 @@ void main() {
   });
 
   test('title prefix outranks arbitrarily many body hits', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_search_title_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_search_title_',
+    );
     addTearDown(() => root.delete(recursive: true));
     final repeated = List.filled(1200, 'agri-edge').join(' ');
     final index = await _buildIndex(root, {
@@ -164,7 +170,9 @@ void main() {
       // changes tags without touching a byte of any note left search holding
       // pre-fold spellings forever - silently disagreeing with the index it was
       // built from. The file-format version cannot catch it.
-      final root = await Directory.systemTemp.createTemp('anthorum_search_ver_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_search_ver_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final storage = LocalVaultStorage(root);
       await storage.writeText('notes/a.typ', 'alpha beta');
@@ -225,7 +233,9 @@ void main() {
   );
 
   test('packed save/load preserves 50 generated search results', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_search_packed_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_search_packed_',
+    );
     addTearDown(() => root.delete(recursive: true));
     final built = await _buildIndex(root, {
       for (var i = 0; i < 240; i++)
@@ -292,7 +302,9 @@ void main() {
     };
 
     for (final entry in corruptions.entries) {
-      final root = await Directory.systemTemp.createTemp('anthorum_search_bad_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_search_bad_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final storage = LocalVaultStorage(root);
       await storage.writeText('notes/a.typ', _note(id: 'a', title: 'Alpha'));
@@ -337,7 +349,9 @@ void main() {
   // re-posted all of it. Measured on a real device as a "warm" scan that still
   // burned ten minutes at full CPU.
   test('touching mtimes does not invalidate the search index', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_search_mtime_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_search_mtime_',
+    );
     addTearDown(() => root.delete(recursive: true));
     final storage = LocalVaultStorage(root);
     final notesDir = await Directory('${root.path}/notes').create();
@@ -462,14 +476,14 @@ void main() {
 
     test('matches by title prefix, case-insensitively', () async {
       final index = await _buildIndex(root, {
-        'fernando': _note(id: 'fernando', title: 'FernandoMarson'),
+        'fabricio': _note(id: 'fabricio', title: 'FabricioMardel'),
         'other': _note(id: 'other', title: 'Someone Else'),
       });
 
-      final results = index.searchPrefix('fer');
+      final results = index.searchPrefix('fab');
 
       expect(results, hasLength(1));
-      expect(results.single.title, 'FernandoMarson');
+      expect(results.single.title, 'FabricioMardel');
     });
 
     test('matches by id prefix', () async {
@@ -485,9 +499,9 @@ void main() {
 
     test('matches by alias prefix', () async {
       final index = await _buildIndex(root, {
-        'fernando': _note(
-          id: 'fernando',
-          title: 'Fernando Marson',
+        'fabricio': _note(
+          id: 'fabricio',
+          title: 'Fabricio Mardel',
           aliases: ['Nando', 'FM'],
         ),
       });
@@ -495,7 +509,7 @@ void main() {
       final results = index.searchPrefix('nan');
 
       expect(results, hasLength(1));
-      expect(results.single.title, 'Fernando Marson');
+      expect(results.single.title, 'Fabricio Mardel');
     });
 
     test('respects the limit', () async {
@@ -512,21 +526,21 @@ void main() {
       'ranks exact title match above title prefix above alias/id prefix',
       () async {
         final index = await _buildIndex(root, {
-          'exact': _note(id: 'exact', title: 'Fer'),
-          'title-prefix': _note(id: 'title-prefix', title: 'FernandoMarson'),
+          'exact': _note(id: 'exact', title: 'Fab'),
+          'title-prefix': _note(id: 'title-prefix', title: 'FabricioMardel'),
           'alias-prefix': _note(
             id: 'alias-prefix',
             title: 'Someone',
-            aliases: ['Fer the Great'],
+            aliases: ['Fab the Great'],
           ),
-          'id-prefix': _note(id: 'fer-project', title: 'Unrelated'),
+          'id-prefix': _note(id: 'fab-project', title: 'Unrelated'),
         });
 
-        final results = index.searchPrefix('fer');
+        final results = index.searchPrefix('fab');
 
         expect(results.map((result) => result.title).toList(), [
-          'Fer',
-          'FernandoMarson',
+          'Fab',
+          'FabricioMardel',
           'Someone',
           'Unrelated',
         ]);
@@ -535,32 +549,34 @@ void main() {
 
     test('does not match a non-prefix substring', () async {
       final index = await _buildIndex(root, {
-        'a': _note(id: 'a', title: 'The Great Fernando'),
+        'a': _note(id: 'a', title: 'The Great Fabricio'),
       });
 
-      expect(index.searchPrefix('fer'), isEmpty);
+      expect(index.searchPrefix('fab'), isEmpty);
     });
 
     test('a prefix query over 10k documents stays fast', () async {
       final notes = <String, String>{
         for (var i = 0; i < 10000; i++)
           'n$i': _note(id: 'n$i', title: 'Note $i'),
-        'fernando': _note(id: 'fernando', title: 'FernandoMarson'),
+        'fabricio': _note(id: 'fabricio', title: 'FabricioMardel'),
       };
       final index = await _buildIndex(root, notes);
 
       final stopwatch = Stopwatch()..start();
-      final results = index.searchPrefix('Fer');
+      final results = index.searchPrefix('Fab');
       stopwatch.stop();
 
       expect(results, hasLength(1));
-      expect(results.single.title, 'FernandoMarson');
+      expect(results.single.title, 'FabricioMardel');
       expect(stopwatch.elapsed, lessThan(const Duration(milliseconds: 50)));
     });
   });
 
   test('unknown query does not return every note', () async {
-    final dir = await Directory.systemTemp.createTemp('anthorum_search_unknown_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_search_unknown_',
+    );
     addTearDown(() => dir.delete(recursive: true));
     await Directory('${dir.path}/notes').create();
     await File('${dir.path}/notes/unrelated.typ').writeAsString(
@@ -588,7 +604,9 @@ void main() {
 
   group('number phrases', () {
     test('exact date phrase ranks first inside the same title tier', () async {
-      final root = await Directory.systemTemp.createTemp('anthorum_search_num_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_search_num_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final scattered = List.filled(
         20,
@@ -615,7 +633,9 @@ void main() {
     });
 
     test('normalizes separators but preserves number order', () async {
-      final root = await Directory.systemTemp.createTemp('anthorum_search_num_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_search_num_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final index = await _buildIndex(root, {
         'dotted':
@@ -633,7 +653,9 @@ void main() {
     });
 
     test('matches decimal sequences', () async {
-      final root = await Directory.systemTemp.createTemp('anthorum_search_num_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_search_num_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final index = await _buildIndex(root, {
         'pi': '#show: tylog.note.with(id: "pi", title: "Pi")\npi is 3.14',
@@ -645,7 +667,9 @@ void main() {
     });
 
     test('plain queries and a single number keep their existing behavior', () async {
-      final root = await Directory.systemTemp.createTemp('anthorum_search_num_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_search_num_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final index = await _buildIndex(root, {
         'alpha': '#show: tylog.note.with(id: "alpha", title: "Alpha")\nBody.',
@@ -671,7 +695,9 @@ void main() {
     });
 
     test('format version 5 saves and version 4 cache is discarded', () async {
-      final root = await Directory.systemTemp.createTemp('anthorum_search_num_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_search_num_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final index = await _buildIndex(root, {
         'exact':

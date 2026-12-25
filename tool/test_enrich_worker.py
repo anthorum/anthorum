@@ -260,11 +260,11 @@ def test_build_messages_describes_equipment_and_loans():
       {"surface": "Equipment B", "type": "equipment", "line": 1},
       {"surface": "ESP32 library", "type": "topic", "line": 1}],
      {"line": 1, "borrower": "Student 2031", "purpose": "consultation", "topic": "ESP32 library"}),
-    ("- 11:20 Для занятия у Жозе Граса студент взял VR-очки №3",
+    ("- 11:20 Для занятия у Жозе Траса студент взял VR-очки №3",
      [{"surface": "VR-очки №3", "type": "equipment", "line": 1,
        "hints": ["VR-очки 3", "VR glasses 3"]}],
      {"line": 1, "borrower": "студент", "purpose": "class"}),
-    ("- 11:20 for José Graça class a student took VR glasses no. 3",
+    ("- 11:20 for José Traça class a student took VR glasses no. 3",
      [{"surface": "VR glasses no. 3", "type": "equipment", "line": 1}],
      {"line": 1, "borrower": "student", "purpose": "class"}),
 ])
