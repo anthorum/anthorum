@@ -37,8 +37,8 @@ void main() {
     );
     expect(
       groupProblem('send', const FileSystemException('full', '/a/b')),
-      'Could not send: a file could not be read or saved',
+      'Could not send. A file could not be read or saved. Try again.',
     );
-    expect(groupProblem('send', Exception('x')), 'Could not send');
+    expect(groupProblem('send', Exception('x')), 'Could not send.');
   });
 }

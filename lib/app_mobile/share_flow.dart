@@ -31,7 +31,7 @@ extension _ShareFlow on _HomeScreenState {
     try {
       await _assetLoadFuture!;
     } catch (error) {
-      _magicFeedback('Could not load assets: $error');
+      if (mounted) showShareError(context, 'load its files', error);
       return;
     }
     if (!mounted ||
@@ -92,8 +92,8 @@ extension _ShareFlow on _HomeScreenState {
       }
       try {
         files[entry.path] = await v.storage.readText(entry.path);
-      } catch (_) {
-        // An unreadable chapter is left out of the count.
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('count ${entry.path}', error, stack));
       }
     }
     // The open file's unsaved text counts too.
@@ -118,8 +118,8 @@ extension _ShareFlow on _HomeScreenState {
             tags,
           ),
         );
-      } catch (_) {
-        // A page that went away since indexing has nothing to collect.
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('collect ${day.path}', error, stack));
       }
     }
     if (!mounted || vault != v) return;
@@ -218,7 +218,7 @@ extension _ShareFlow on _HomeScreenState {
         mimeType: 'text/calendar',
       );
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not save the calendar: $error');
+      if (mounted) showShareError(context, 'save the calendar', error);
     }
   }
 
@@ -531,7 +531,7 @@ extension _ShareFlow on _HomeScreenState {
         try {
           await _runMagic(action);
         } catch (error) {
-          _magicFeedback('Magic failed: $error');
+          if (mounted) showShareError(context, 'do that', error);
         }
       }
     } finally {
