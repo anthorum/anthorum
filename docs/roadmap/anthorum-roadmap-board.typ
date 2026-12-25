@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "15"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "35"),
 )
 
 #tylog.task(
@@ -384,7 +384,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Fernando's written OK on the proposal (gap from literature)", open-items: "5"),
+  properties: (exit: "The supervisor's written OK on the proposal (gap from literature)", open-items: "5"),
 )
 
 #tylog.task(
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "31"),
 )
 
 #tylog.task(
@@ -635,6 +635,181 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FZ.1",
   text: "Feature freeze for four weeks, to 22 January",
   status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.1",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.2",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.3",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.4",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.5",
+  text: "Privacy or security fix number 5 of the private audit list, before any outside tester",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.6",
+  text: "Privacy or security fix number 6 of the private audit list, before any outside tester",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.7",
+  text: "Privacy or security fix number 7 of the private audit list, before any outside tester",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.8",
+  text: "Privacy or security fix number 8 of the private audit list, before any outside tester",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.9",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.10",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.11",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.12",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.13",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.14",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.15",
+  text: "Nobody loses this",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.16",
+  text: "Nobody loses this",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.17",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.18",
+  text: "Privacy or security fix number 18 of the private audit list, before any outside tester",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.19",
+  text: "Privacy or security fix number 19 of the private audit list, before any outside tester",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.20",
+  text: "Privacy or security fix number 20 of the private audit list, before any outside tester",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.21",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.22",
+  text: "Privacy or security fix number 22 of the private audit list, before any outside tester",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.23",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.24",
+  text: "Nobody loses this",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.25",
+  text: "Nobody loses this",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -790,7 +965,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "LIT.1",
-  text: "Read the sources in literature sections 7 and 8; ask Fernando which source he means",
+  text: "Read the sources in literature sections 7 and 8; ask the supervisor which source is meant",
   status: "todo",
   tags: ("g3",),
 )
@@ -3130,6 +3305,153 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.5",
   text: "One index and one search",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.1",
+  text: "Run the tests that exist",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.2",
+  text: "Remove the sure dead list (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md); done-when",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.3",
+  text: "One atomic write and one VaultSetting (D1, D2) (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.4",
+  text: "Shared text helpers (D3, D4, D5, D8, D9, D15), put in base layer (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.5",
+  text: "Index pass performance (top 1-3, 6) (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md);...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.6",
+  text: "One cache of derived views per index revision (top 8-10) (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.7",
+  text: "One WebDAV helper and one download (D6, D7) (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.8",
+  text: "Cut cycles and upward imports (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md); done-when",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.9",
+  text: "Extension seam, proven on scan, news, flashcards (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.10",
+  text: "One board renderer and one Kanban (D10, D11, D17) (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.48",
+  text: "Parallel tool/explore.sh calls never fail",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.49",
+  text: "tool/explore.sh --audit part 1",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.50",
+  text: "The repo map counts a use that is not a plain call",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.51",
+  text: "Dart class and extension members are in the repo map, with callers, and --dead reports unused and...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.52",
+  text: "The file view shows real users",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.53",
+  text: "The repo map keeps who runs a script (CI, shell, Makefile, plist, subprocess, sys.path import) and follows...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.54",
+  text: "The repo map never answers about the wrong thing",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.55",
+  text: "Platform channels are edges between Dart and Kotlin, Swift or C++, and native files show their users...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.56",
+  text: "Documents are part of the map",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.57",
+  text: "One feature list",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.58",
+  text: "--dead is exact and quick enough for an audit",
   status: "todo",
   tags: ("g11",),
 )

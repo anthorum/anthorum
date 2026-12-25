@@ -68,7 +68,7 @@ User did not understand two things on the phone's Incoming sheet.
 
 ## Open: entity properties in one place (to think through, 2026-11-08)
 Today aliases/part_of/properties are edited in three places (More > aliases, header "+", Part of chips). User wants one.
-- [ ] Logseq-style `key:: value` lines at the top of an entity page = source of truth for properties (`Alias:: Fernando Marson, Marson, FM`, `Work:: IADE`, `Linked:: ...`). Scanner already parses legacy `tags::`/`source::`/`journal-day::` (`packages/tylog_core/lib/src/scanner.dart:1641-1708`), extend to any key.
+- [ ] Logseq-style `key:: value` lines at the top of an entity page = source of truth for properties (`Alias:: Fabricio Mardel, Mardel, FM`, `Work:: IADE`, `Linked:: ...`). Scanner already parses legacy `tags::`/`source::`/`journal-day::` (`packages/tylog_core/lib/src/scanner.dart:1641-1708`), extend to any key.
 - [ ] Open question: keep the header `properties:` dict as the stored form (lines folded into it on save) or keep the lines in the body only. Header = compiles and indexes cheaply; body lines = what the user types.
 - [ ] Rendering: collapsible properties block (collapsed = header chip row as now, expanded = key/value table + raw lines editable). "+" in header adds a line to the same block, so both paths write one thing.
 - [ ] Value resolving: a value matching an entity title/alias becomes a link (`Work:: IADE` -> part_of/link), reuse the enrich resolver; known keys map to fields (alias -> aliases, part of -> part_of).

@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 - When a paired device replaces a file on this one, the file it replaces (up to 10 MB) stays in Older versions. A paired device can no longer delete a note by moving it onto itself.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
+- The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
 ### Changed
@@ -1617,7 +1618,7 @@ Loans need an equipment catalogue in the vault: notes of kind `equipment`. The a
   the people, places, projects and topics you mention; TyLog decides which of
   your pages each one means and adds the sure ones as links (and tags you
   already use) in a `Mentions` block at the end of the day. A strip under the
-  day note confirms ambiguous names ("Катя → katiazhavoronkova?"), unlinks,
+  day note confirms ambiguous names ("Катя → katiazhuravlinova?"), unlinks,
   removes tags, and creates pages for new people. Your text changes only when
   you tap. Every decision is remembered: a confirmed first name links by
   itself next time, and who appears with which project or place tells two

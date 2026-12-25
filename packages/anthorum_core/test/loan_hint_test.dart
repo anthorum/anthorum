@@ -31,8 +31,8 @@ void main() {
         'consultation',
       ),
       (
-        'for José Graça class student asked to use the yellow Quest 3',
-        'José Graça',
+        'for José Traça class student asked to use the yellow Quest 3',
+        'José Traça',
         'student',
         'class',
       ),
@@ -43,36 +43,36 @@ void main() {
         'take-home',
       ),
       (
-        'para a aula de José Graça o aluno 123 levou a Quest 3 para casa',
-        'José Graça',
+        'para a aula de José Traça o aluno 123 levou a Quest 3 para casa',
+        'José Traça',
         'aluno 123',
         'class',
       ),
       (
-        'для занятия José Graça студент 20239876 взял QUEST 3 домой',
-        'José Graça',
+        'для занятия José Traça студент 20239876 взял QUEST 3 домой',
+        'José Traça',
         'студент 20239876',
         'class',
       ),
       ('Андрей взял QUEST 3', 'Андрей', 'Андрей', 'lab'),
-      ('for José Graça class Quest 3', 'José Graça', 'José Graça', 'class'),
-      ('на пару José Graça Quest 3', 'José Graça', 'José Graça', 'class'),
+      ('for José Traça class Quest 3', 'José Traça', 'José Traça', 'class'),
+      ('на пару José Traça Quest 3', 'José Traça', 'José Traça', 'class'),
       (
-        'para a turma de José Graça aluno 2 Quest 3',
-        'José Graça',
+        'para a turma de José Traça aluno 2 Quest 3',
+        'José Traça',
         'aluno 2',
         'class',
       ),
       (
-        'José Graça took Quest 3 for the weekend',
-        'José Graça',
-        'José Graça',
+        'José Traça took Quest 3 for the weekend',
+        'José Traça',
+        'José Traça',
         'take-home',
       ),
       (
-        'José Graça uses Quest 3 for research in the lab',
-        'José Graça',
-        'José Graça',
+        'José Traça uses Quest 3 for research in the lab',
+        'José Traça',
+        'José Traça',
         'research',
       ),
       ('Жозе взял Quest 3 на выходные', 'Жозе', 'Жозе', 'take-home'),
@@ -89,11 +89,11 @@ void main() {
 
   test('corrects only a teacher borrower in a sidecar hint on plain text', () {
     const line =
-        'for #tylog.ref-note("teacher")[José Graça] class student 123 took Quest 3';
+        'for #tylog.ref-note("teacher")[José Traça] class student 123 took Quest 3';
     final corrected = apply(
       line,
-      person: 'José Graça',
-      hint: const EnrichLoanHint(line: 1, borrower: 'José Graça', topic: 'VR'),
+      person: 'José Traça',
+      hint: const EnrichLoanHint(line: 1, borrower: 'José Traça', topic: 'VR'),
     ).loans.single;
     expect(
       (corrected.borrower, corrected.purpose, corrected.topic),
@@ -101,37 +101,37 @@ void main() {
     );
     final kept = apply(
       line,
-      person: 'José Graça',
+      person: 'José Traça',
       hint: const EnrichLoanHint(line: 1, borrower: 'student', purpose: 'lab'),
     ).loans.single;
     expect((kept.borrower, kept.purpose), ('student 123', 'class'));
     final alone = apply(
-      'for José Graça class Quest 3',
-      person: 'José Graça',
+      'for José Traça class Quest 3',
+      person: 'José Traça',
       hint: const EnrichLoanHint(
         line: 1,
-        borrower: 'José Graça',
+        borrower: 'José Traça',
         purpose: 'lab',
       ),
     ).loans.single;
-    expect((alone.borrower, alone.purpose), ('José Graça', 'class'));
+    expect((alone.borrower, alone.purpose), ('José Traça', 'class'));
     final subject = apply(
-      'José Graça uses Quest 3 for research',
-      person: 'José Graça',
+      'José Traça uses Quest 3 for research',
+      person: 'José Traça',
       hint: const EnrichLoanHint(line: 1, purpose: 'research'),
     ).loans.single;
-    expect((subject.borrower, subject.purpose), ('José Graça', 'research'));
+    expect((subject.borrower, subject.purpose), ('José Traça', 'research'));
   });
 
   test('writes and compiles a synthesized teacher-class loan', () {
     const line =
-        '- for #tylog.ref-note("lab-person-7")[José Graça] class student asked to use the yellow Quest 3';
+        '- for #tylog.ref-note("lab-person-7")[José Traça] class student asked to use the yellow Quest 3';
     const source =
         '#show: tylog.note.with(id: "day", title: "Day", kind: "daily")\n\n$line\n';
     const teacher = NoteRef(
       id: 'lab-person-7',
       path: 'teacher.typ',
-      title: 'José Graça',
+      title: 'José Traça',
       kind: 'person',
       outgoingLinks: [],
     );
@@ -160,7 +160,7 @@ void main() {
         note: 'day',
         contentSha: '',
         mentions: [
-          EnrichMention(surface: 'José Graça', type: 'person', line: 3),
+          EnrichMention(surface: 'José Traça', type: 'person', line: 3),
         ],
       ),
       const [
@@ -183,7 +183,7 @@ void main() {
     expect(
       result,
       '#show: tylog.note.with(id: "day", title: "Day", kind: "daily")\n\n'
-      '#tylog.task(\n  id: "loan-class",\n  text: "for José Graça class student asked to use the yellow Quest 3",\n'
+      '#tylog.task(\n  id: "loan-class",\n  text: "for José Traça class student asked to use the yellow Quest 3",\n'
       '  assignees: ("lab-person-7",),\n'
       '  properties: ("loan": true, "purpose": "class", "equipment": ("TL-0201",), "borrower": "student", "clocked": (("2026-11-12T10:00:00.000Z", none),),),\n'
       '  status: "doing",\n)\n',

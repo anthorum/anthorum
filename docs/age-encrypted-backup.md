@@ -1,5 +1,9 @@
 # Minimal age-encrypted backup design
 
+> Superseded. This is an early design note. The app now has its own encrypted
+> backup and restore: Settings > Devices and backup > Lock and backup, described in
+> [app folders](app-folders.md). Do not use the plan below as instructions.
+
 ## Decision
 
 Keep the Anthorum vault plaintext and unchanged so Typst, editors, and sync tools continue to work. Add **no encryption to the vault format**. The first useful version is an external, desktop/operator workflow that:

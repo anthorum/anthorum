@@ -4,7 +4,7 @@
 
 **Status: current**
 
-**Last reviewed: 2026-11-05**
+**Last reviewed: 2026-12-25** (selected sections)
 
 This document defines the portable, on-disk contract for an Anthorum vault. It is
 the reference for external article producers, bots, importers, and other
@@ -117,6 +117,8 @@ folder name.
 Entity parent relations are expressed in the open `properties` map as
 `part_of`, containing one or more parent ids, titles, or aliases. The app
 resolves those names against notes; the value is not a filesystem path.
+Readers also accept `[[Title]]` and `[[id|Title]]` items; writers store the labelled
+`[[id|Title]]` form for a parent they can resolve.
 `project` remains accepted as a legacy parent hint. Aliases are names of the
 same note and should be unique enough to resolve predictably.
 The graph draws `part_of` as the Structure map; the map reads these values and never changes the files.
@@ -278,14 +280,18 @@ out. Other readers show the block as an empty code block.
 
 ## Issue lines
 
-Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,
-`ideas/`, or `events/`. The app recognizes a `anthorum.ref-note` link on the line
-and optional Typst metadata for issue status and GitHub number. Status values
+Issues are lines under `daily/`, `notes/`, `projects/`, `ideas/`, or `events/`
+that name both a project and an issue marker. Either can be a note link or the
+page's name in the text. Markers come from `tasks.enrich.markers` in `ai.json`
+(or, when it is not set, from the links that start many recent daily lines), plus
+the built-in GitHub markers `fixit` and `featurerequest`; an explicitly empty
+marker list turns issues off. Optional Typst metadata on the line stores the
+status and GitHub number. Status values
 are `todo`, `doing`, `done`, and `cancelled`; the positive GitHub number is
 optional. Metadata belongs on the same source line as the issue text.
 
 ```typst
-- #anthorum.ref-note("project-alpha")[Prepare launch] #metadata(("tylog-issue-status": "doing")) #metadata(("tylog-issue-gh": 42))
+- \@fixit #anthorum.ref-note("project-alpha")[Prepare launch] #metadata(("tylog-issue-status": "doing")) #metadata(("tylog-issue-gh": 42))
 ```
 
 The app updates only the relevant inline metadata and checks that the source
@@ -306,6 +312,12 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |
 | `_system/settings/ai.local.json` | Device-local override; keep private and do not sync as shared settings. |
+| `_system/settings/agents.json` | Whether agents write directly or only propose ([MCP](mcp.md#agents-only-suggest-changes)). |
+| `_system/settings/junk-urls.jsonl` | Addresses of articles rated Junk. |
+| `_system/proposals/<id>.json` | Changes an agent proposed, waiting for the user. |
+| `_system/corrections/<device>.jsonl` | What the user corrected that something rests on. |
+| `_system/decisions/facts-copied.txt` | Date of the exported copy of facts, written into that copy. |
+| `_system/reading/<deviceId>.json` | One device's recently read pages and reading progress. |
 | `_system/tag-synonyms.json` | Shared tag normalization data. |
 | `_system/revisions/<envelope-id>.json` | Immutable entity revision envelope files. |
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
@@ -343,8 +355,9 @@ A lock written without `expiresAt` (older builds) expires 10 minutes after
 `_system/index/<deviceId>.json` is an index donor: a copy of one device's
 scanned note index (note refs and tasks, with a schema number) that other
 devices read to avoid recompiling every note. It is inside the sync allowlist,
-so donors travel between devices. Donors carry only an allowlist of note
-properties, not arbitrary user-written ones. They are derived from the notes,
+so donors travel between devices. A note with any property outside the app's
+allowlist is left out of the donor entirely, together with its tasks, so peers
+parse it themselves. They are derived from the notes,
 never authoritative, and can be deleted; the next scan rebuilds them. A donor
 with an old schema number is skipped, not trusted.
 
@@ -355,15 +368,15 @@ Other tools may write `.typ` notes into a vault folder while the app runs
 (macOS, Windows, Linux) watch the vault folder: a created, edited, moved or
 deleted note outside `_system/` and dot folders is re-indexed about 1.5 s later
 with the incremental scan, and the open note reloads if it changed on disk and
-has no unsaved edits (unsaved edits win; the next autosave overwrites the
-outside change). Linux has no recursive watch, so each folder gets its own
+has no unsaved edits. If it has unsaved edits, the next save writes your text and
+keeps both versions as a conflict to settle on the sync screen. Linux has no recursive watch, so each folder gets its own
 watch (up to 4000 folders). Coming back to the window also rescans, at most
 once a minute. On Android a vault in shared storage rescans on resume, at most
 every 5 minutes; an app-storage vault changes only through the app's own sync.
 
 ## Maintenance actions rewrite many notes
 
-Settings → Maintenance has these tiles: Problems, Repairs, What Anthorum learned, Duplicates, Rebuild index,
+Settings → Maintenance has these tiles: Problems, Repairs, What Anthorum learned, Duplicates, Disk space, Rebuild index,
 Relink vault, Migrate entity types, Migrate namespace titles, Clean up imported
 notes, Import vault, Modules, Semantic search (plus a Latest health report tile
 when a report exists). Some of them can rewrite many notes in one pass.
@@ -576,6 +589,13 @@ drawn; a board without strokes needs no `strokes` key.
   }
 ]
 ```
+
+A card can carry `name` (a picture's file name), `grey: true`, `flip: true`,
+`crop: [left, top, right, bottom]` (fractions 0 to 1 of the picture) and, on a
+text card, `shape` (`rect`, `ellipse`, `triangle`, `diamond`), `stroke`
+(`#rrggbb`) and `strokeWidth` (0 is none).
+
+Stroke keys:
 
 | Key | Meaning |
 | --- | --- |

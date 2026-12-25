@@ -48,7 +48,8 @@ void main() {
       memory,
     );
     return [
-      for (final d in decisions) for (final c in d.candidates) c.note.id,
+      for (final d in decisions)
+        for (final c in d.candidates) c.note.id,
     ];
   }
 
@@ -75,7 +76,7 @@ void main() {
   });
 
   test('a word of a person name still finds the person', () {
-    final person = note('p1', 'André Sabino');
-    expect(candidates([person], 'Sabino', type: 'person'), ['p1']);
+    final person = note('p1', 'André Salino');
+    expect(candidates([person], 'Salino', type: 'person'), ['p1']);
   });
 }

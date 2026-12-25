@@ -78,7 +78,7 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 
 `--questions 4,12` sets questions per request in model order (one number applies to all, default 12); trust uses the trial count, and `trial --pages 40` prints a quick trial without saving it.
 
-The trial of 24 December 2026, 38 questions on 152 pages: Sonnet found 73 of 76 planted faults, accused none of the 76 good twins and is trusted for 33 questions; Gemma 4 12B found 64, accused 28 and is trusted for 4. The planted faults are clear ones: a real page is harder.
+The trial of 24 December 2026, 38 questions on 152 pages, is in `trial/trial.json`: `agents:sonnet` at 40 questions per request found 73 of 76 planted faults, accused none of the 76 good twins and is trusted for 33 questions; `claude:sonnet` at 40 per request found 72, accused 2 and is trusted for 30. Gemma 4 12B (same day, not in the shipped file) found 64, accused 28 and was trusted for 4. The planted faults are clear ones: a real page is harder.
 
 A question is trusted when every planted fault of it is found, no good twin is accused, and it is named on at most 1 good page of the other pairs ("Elsewhere" in the trial's table). `trial` asks each model of a list only what those before it are not trusted for (`--all`: every question), and keeps the results of other models in `trial.json`.
 

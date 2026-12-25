@@ -2,14 +2,14 @@
 
 #show: tylog.note.with(
   id: "lab-person-7",
-  title: "José Graça",
+  title: "José Traça",
   kind: "person",
   date: none,
   tags: ("person",),
-  aliases: ("José Graça", "Jose Graca",),
+  aliases: ("José Traça", "Jose Traca",),
   project: none,
   properties: (source: "openlabtwin"),
 )
 
-= José Graça
+= José Traça
 

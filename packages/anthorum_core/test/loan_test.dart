@@ -21,11 +21,11 @@ void main() {
   const header =
       '#show: tylog.note.with(id: "day", title: "Day", kind: "daily")\n\n';
   const ru =
-      '- 11:20 Для занятия у #tylog.ref-note("lab-person-4")[Жозе Граса] студент взял #tylog.ref-note("TL-0003")[VR-очки №3]';
+      '- 11:20 Для занятия у #tylog.ref-note("lab-person-4")[Жозе Траса] студент взял #tylog.ref-note("TL-0003")[VR-очки №3]';
   const en =
       '- 14:05 Student 2031 booked an appointment in the lab, asked for #tylog.ref-note("TL-0007")[Equipment A] and #tylog.ref-note("TL-0008")[B], has problems with the ESP32 library';
   final notes = [
-    entity('lab-person-4', 'Жозе Граса', 'person'),
+    entity('lab-person-4', 'Жозе Траса', 'person'),
     entity('TL-0003', 'VR-очки №3', 'equipment'),
     entity('TL-0007', 'Equipment A', 'equipment'),
     entity('TL-0008', 'B', 'equipment'),
@@ -85,7 +85,7 @@ void main() {
       result,
       '$header#tylog.task(\n'
       '  id: "loan-ru",\n'
-      '  text: "11:20 Для занятия у Жозе Граса студент взял VR-очки №3",\n'
+      '  text: "11:20 Для занятия у Жозе Траса студент взял VR-очки №3",\n'
       '  assignees: ("lab-person-4",),\n'
       '  properties: ("loan": true, "purpose": "class", "equipment": ("TL-0003",), "borrower": "студент", "clocked": (("2026-11-12T10:00:00.000Z", none),),),\n'
       '  status: "doing",\n'

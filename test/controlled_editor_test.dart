@@ -208,21 +208,21 @@ quote #tylog.ref-note("other")[x] and #tylog.ref-note("CH2", label: "ch2-p4-a3f"
   );
 
   test('mentionExcerpts finds ref-note, @mention and [[wiki]] lines', () {
-    const source = '''met #tylog.ref-note("fernando")[Fernando] about the launch
+    const source = '''met #tylog.ref-note("fabricio")[Fabricio] about the launch
 
 random note with no mention
 
-owner is @fernando for this project
+owner is @fabricio for this project
 
-see [[Fernando Marson]] notes
+see [[Fabricio Mardel]] notes
 
 unrelated @someone else''';
-    final targets = {'fernando', 'fernando marson'};
+    final targets = {'fabricio', 'fabricio mardel'};
     final excerpts = mentionExcerpts(source, targets);
     expect(excerpts, [
-      'met Fernando about the launch',
-      'owner is fernando for this project',
-      'see Fernando Marson notes',
+      'met Fabricio about the launch',
+      'owner is fabricio for this project',
+      'see Fabricio Mardel notes',
     ]);
     expect(mentionExcerpts(source, const {}), isEmpty);
     expect(mentionExcerpts('nothing here', targets), isEmpty);
@@ -294,13 +294,13 @@ unrelated @someone else''';
       const TextSelection.collapsed(offset: 0),
       const MagicRequest(
         action: MagicAction.mention,
-        id: 'fernando-marson',
-        value: 'Fernando Marson',
+        id: 'fabricio-mardel',
+        value: 'Fabricio Mardel',
       ),
     );
     // Same shape as noteLink — the old '@'-prefixed body was a second on-disk
     // spelling of the same reference that previews had to strip again.
-    expect(mention.text, '#tylog.ref-note("fernando-marson")[Fernando Marson]');
+    expect(mention.text, '#tylog.ref-note("fabricio-mardel")[Fabricio Mardel]');
 
     final task = applyMagicEdit(
       'write "report"',

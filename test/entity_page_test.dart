@@ -276,11 +276,11 @@ void main() {
         home: Scaffold(
           body: EntityHeader(
             note: _note(
-              id: 'fernando',
-              title: 'Fernando Marson',
+              id: 'fabricio',
+              title: 'Fabricio Mardel',
               kind: 'person',
-              aliases: ['Fernando'],
-              properties: {'email': 'fernando@example.com'},
+              aliases: ['Fabricio'],
+              properties: {'email': 'fabricio@example.com'},
             ),
             onOpenUrl: tapped.add,
           ),
@@ -288,21 +288,21 @@ void main() {
       ),
     );
     // Title and kind are in the app bar, not repeated here (EP.1).
-    expect(find.text('Fernando Marson'), findsNothing);
+    expect(find.text('Fabricio Mardel'), findsNothing);
     expect(find.text('Person'), findsNothing);
     // Collapsed by default: details stay hidden so the body is on screen.
-    expect(find.text('Fernando'), findsNothing);
-    expect(find.text('fernando@example.com'), findsNothing);
+    expect(find.text('Fabricio'), findsNothing);
+    expect(find.text('fabricio@example.com'), findsNothing);
     expect(find.text('person'), findsNothing); // kind tag is not repeated
     await tester.tap(find.text('Details (2)'));
     await tester.pump();
-    expect(find.text('Fernando'), findsOneWidget); // alias chip
-    expect(find.text('fernando@example.com'), findsOneWidget);
-    await tester.tap(find.text('fernando@example.com'));
-    expect(tapped, ['mailto:fernando@example.com']);
+    expect(find.text('Fabricio'), findsOneWidget); // alias chip
+    expect(find.text('fabricio@example.com'), findsOneWidget);
+    await tester.tap(find.text('fabricio@example.com'));
+    expect(tapped, ['mailto:fabricio@example.com']);
     await tester.tap(find.text('Hide details'));
     await tester.pump();
-    expect(find.text('fernando@example.com'), findsNothing);
+    expect(find.text('fabricio@example.com'), findsNothing);
   });
 
   testWidgets('entity header uses pills and has no card or chips', (
@@ -314,9 +314,9 @@ void main() {
           body: EntityHeader(
             note: _note(
               id: 'pills-header',
-              title: 'Fernando Marson',
+              title: 'Fabricio Mardel',
               kind: 'person',
-              aliases: ['Fernando'],
+              aliases: ['Fabricio'],
             ),
             onOpenUrl: (_) {},
           ),
@@ -337,7 +337,7 @@ void main() {
     final pill = tester.widget<PropertyPill>(
       find.descendant(of: header, matching: find.byType(PropertyPill)),
     );
-    expect(pill.label, 'Fernando');
+    expect(pill.label, 'Fabricio');
     expect(pill.tone, PropertyPillTone.neutral);
     expect(pill.onTap, isNull);
   });
@@ -496,9 +496,9 @@ void main() {
             initiallyExpanded: true,
             backlinks: const ['daily/2026-07-21.typ'],
             index: index,
-            targets: const {'fernando', 'fernando marson'},
+            targets: const {'fabricio', 'fabricio mardel'},
             readSource: (path) async =>
-                'met #tylog.ref-note("fernando")[Fernando] about the launch',
+                'met #tylog.ref-note("fabricio")[Fabricio] about the launch',
             onOpenPath: opened.add,
           ),
         ),
@@ -508,7 +508,7 @@ void main() {
     await tester.pump();
     expect(find.text('Linked references (1)'), findsOneWidget);
     expect(find.text('2026-07-21'), findsOneWidget);
-    expect(find.text('met Fernando about the launch'), findsOneWidget);
+    expect(find.text('met Fabricio about the launch'), findsOneWidget);
     await tester.tap(find.text('2026-07-21'));
     expect(opened, ['daily/2026-07-21.typ']);
   });
