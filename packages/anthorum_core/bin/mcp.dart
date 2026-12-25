@@ -201,6 +201,12 @@ const _tools = [
     },
   },
   {
+    'name': 'corrections',
+    'description':
+        'Read only: what the user corrected that something still rests on. Decisions held back because their paragraph changed or is gone, and files that still name a deleted note or hold a paragraph of it (none is the goal).',
+    'inputSchema': {'type': 'object', 'properties': <String, Object>{}},
+  },
+  {
     'name': 'health_report',
     'description':
         'Read the latest saved health report or generate a fresh one.',
@@ -499,6 +505,7 @@ Future<void> serveMcp(
     throw StateError('Anthorum vault marker is missing or invalid');
   }
   final cache = ExploreCache();
+  final session = SessionReads(LocalVaultStorage(root));
   String? clientName;
   void error(Object? id, int code, String message, [Object? data]) =>
       output.writeln(
@@ -568,15 +575,27 @@ Future<void> serveMcp(
         case 'tools/call':
           // The vault can be converted while this server runs.
           await loadHelperName(LocalVaultStorage(root));
+          final corrected = await session.corrected();
           result = Map.of(
             await callMcpTool(
                   root,
                   params,
                   cache: cache,
+                  session: session,
                   client: _clientName(meta) ?? clientName,
                 )
                 as Map<String, Object>,
           );
+          if (params is Map && _noteTools.contains(params['name'])) {
+            // The agent's own change is no news to it.
+            await session.refresh();
+          }
+          if (corrected != null) {
+            result['content'] = [
+              {'type': 'text', 'text': corrected},
+              ...result['content'] as List,
+            ];
+          }
         default:
           error(id, -32601, 'Method not found');
           continue;
@@ -679,6 +698,7 @@ Future<Object> callMcpTool(
   Directory root,
   Object? params, {
   ExploreCache? cache,
+  SessionReads? session,
   String? client,
 }) async {
   Map<String, Object> reply(String text, {bool error = false}) => {
@@ -747,7 +767,7 @@ Future<Object> callMcpTool(
       return reply(error.message, error: true);
     }
   }
-  if (name == 'recall') return _recall(root, args, reply);
+  if (name == 'recall') return _recall(root, args, reply, session: session);
   if (name == 'explore') {
     final what = args['what'], depth = args['depth'];
     final relation = args['relation'], budget = args['budget'];
@@ -1665,6 +1685,13 @@ Future<Object> callMcpTool(
   if (limit is! int || limit < 1 || limit > 100) {
     return reply('Invalid arguments', error: true);
   }
+  if (name == 'corrections') {
+    try {
+      return reply(await correctionsReport(LocalVaultStorage(root)));
+    } catch (error) {
+      return reply('Unable to check corrections: $error', error: true);
+    }
+  }
   if (name == 'health_report') {
     if (args.containsKey('refresh') && args['refresh'] is! bool) {
       return reply('Invalid arguments', error: true);
@@ -1845,6 +1872,7 @@ Future<Object> callMcpTool(
           error: true,
         );
       }
+      session?.read(matches.single.note.id, matches.single.source);
       return _textPage(matches.single.source, offset, 'Note');
     }
     matches.sort((a, b) => a.note.path.compareTo(b.note.path));
@@ -2128,11 +2156,13 @@ Future<String> writeFactRecord(
     for (final c in parsed)
       if (!c.isNote) c.repo!.toLowerCase(),
   });
-  final pinned = <String>[], shas = <String>[];
+  final pinned = <String>[], shas = <String>[], places = <String>[];
   for (final cite in parsed) {
     if (cite.isNote) {
       pinned.add('$cite');
-      shas.add(await citedPassageSha(LocalVaultStorage(root), cite) ?? '');
+      final passage = await citedPassage(LocalVaultStorage(root), cite);
+      shas.add(passage?.sha ?? '');
+      places.add(passage?.place ?? '');
       continue;
     }
     final map = maps[cite.repo!.toLowerCase()];
@@ -2145,6 +2175,7 @@ Future<String> writeFactRecord(
       );
     }
     pinned.add('$full');
+    places.add('');
     shas.add(
       map?.files.where((f) => f.path == cite.path).firstOrNull?.sha ?? '',
     );
@@ -2175,6 +2206,7 @@ Future<String> writeFactRecord(
         'reason': ?reason?.trim(),
         if (pinned.isNotEmpty) 'cites': pinned,
         if (shas.any((s) => s.isNotEmpty)) 'cite_shas': shas,
+        if (places.any((p) => p.isNotEmpty)) 'cite_places': places,
         'source': ?source?.trim(),
         'agent': agent.trim(),
         'valid_from': ?validFrom,
@@ -2268,7 +2300,12 @@ Future<List<FactDecision>> loadFactDecisions(Directory root) =>
 /// Every fact record in the vault.
 Future<List<AgentFact>> loadFactRecords(Directory root) => _loadFacts(root);
 
-Future<Object> _recall(Directory root, Map args, _Reply reply) async {
+Future<Object> _recall(
+  Directory root,
+  Map args,
+  _Reply reply, {
+  SessionReads? session,
+}) async {
   final query = args['query'], repo = args['repo'], budget = args['budget'];
   final asOf = args['as_of'];
   if ((asOf != null && (asOf is! String || !isFactDay(asOf))) ||
@@ -2312,8 +2349,6 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
               .length;
     // One pass over the notes: ids (for note citations) and query matches.
     final ids = <String>{};
-    final cited = citedNotes(accepted);
-    final passages = <String, Set<String>>{};
     final hits = <({String id, String title, String path})>[];
     final words = text
         .toLowerCase()
@@ -2344,9 +2379,6 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
         final source = await entry.readAsString();
         final note = scanNote(path, source);
         ids.add(note.id);
-        if (cited.contains(note.id)) {
-          (passages[note.id] ??= {}).addAll(passageShas(source));
-        }
         if (words.isEmpty || path.startsWith('notes/records/$factKind/')) {
           continue;
         }
@@ -2360,6 +2392,9 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
     // a cited one is gone.
     final factIds = {for (final f in facts) f.id};
     final onlyFacts = ids.every(factIds.contains);
+    final passages = onlyFacts
+        ? null
+        : await readPassageShas(LocalVaultStorage(root), citedNotes(accepted));
     final verdicts = {
       for (final f in accepted)
         f.id: verifyFact(f, maps: maps, passages: onlyFacts ? null : passages),
@@ -2410,6 +2445,7 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
       );
       for (final f in accepted) {
         final v = verdicts[f.id]!;
+        session?.gave(f);
         add('- [${v.label}] ${f.statement} · ${f.id}');
         if (f.reason != null) add('  why: ${f.reason}');
         for (final entry in v.checks.entries) {

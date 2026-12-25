@@ -7,13 +7,13 @@ import 'agent_facts.dart';
 import 'enrich.dart' show enrichFeedbackDir;
 import 'fact_store.dart';
 import 'graph_claims.dart';
-import 'graph_note_claims.dart';
 import 'maintenance.dart';
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
 import 'passages.dart';
 import 'repo_checkout.dart';
 import 'repo_map.dart';
+import 'standing_claims.dart';
 import 'storage.dart';
 import 'vault.dart' show AnthorumVaultPaths;
 
@@ -90,7 +90,10 @@ Future<ExploreData> loadExploreData(VaultStorage storage) async {
     index: index,
     indexDate: indexFile == null ? null : _day(indexFile.modified),
     claims: index == null
-        ? [for (final e in await readVaultClaims(storage)) e.claim]
+        ? await standingClaims(
+            storage,
+            (await readVaultClaims(storage)).map((e) => e.claim),
+          )
         : await allClaims(storage, index),
     maps: maps,
     mapDates: mapDates,
@@ -128,6 +131,16 @@ class ExploreCache {
         sum += (e.modified?.microsecondsSinceEpoch ?? 0) + (e.size ?? 0);
       }
       parts.add('${entries.length}:$sum');
+    }
+    // A corrected note takes the claims on its old words away at once.
+    final quoted = {
+      for (final e in await readVaultClaims(storage, dir: graphModelClaimsDir))
+        ?quotedNote(e.claim),
+    };
+    for (final notes in (await readNotesById(storage, quoted)).values) {
+      for (final note in notes) {
+        parts.add('${note.path}:${note.source.hashCode}');
+      }
     }
     final stamp = parts.join('|');
     if (stamp != _stamp || _data == null) {

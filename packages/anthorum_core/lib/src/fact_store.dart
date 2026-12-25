@@ -42,18 +42,6 @@ Future<List<FactDecision>> readFactDecisions(VaultStorage storage) async =>
     ? parseFactDecisions(await storage.readText(factDecisionsPath))
     : [];
 
-/// Facts waiting for a human: never decided (`proposed`) or changed since
-/// the last decision (`edited`), with their status.
-List<({AgentFact fact, String status})> factsAwaitingDecision(
-  List<AgentFact> facts,
-  List<FactDecision> decisions,
-) => [
-  for (final fact in facts)
-    if (factStatus(fact, decisions) case final status
-        when status == 'proposed' || status == 'edited')
-      (fact: fact, status: status),
-];
-
 /// Appends a human decision row on [fact]'s current content: the same row
 /// `anthorum facts accept|retract|supersede` writes.
 Future<void> recordFactDecision(
@@ -80,17 +68,22 @@ Future<void> recordFactDecision(
 /// The fingerprint of the passage of its note that [cite] rests on. A note of
 /// one passage needs no words; else null, unless [mustName], when it throws a
 /// [FormatException] that says how to name it.
-Future<String?> citedPassageSha(
+Future<({String sha, String place})?> citedPassage(
   VaultStorage storage,
   FactCitation cite, {
   bool mustName = false,
 }) async {
   final notes = (await readNotesById(storage, {cite.note!}))[cite.note];
   if (notes == null) throw FormatException('No note with id ${cite.note}.');
+  ({String sha, String place}) found(String source, String passage) {
+    final sha = passageSha(passage);
+    return (sha: sha, place: passagePlace(source, sha)!);
+  }
+
   if (cite.words case final words?) {
     for (final note in notes) {
       final passage = passageWith(note.source, words);
-      if (passage != null) return passageSha(passage);
+      if (passage != null) return found(note.source, passage);
     }
     throw FormatException(
       'The words "$words" are not in exactly one paragraph of note '
@@ -98,7 +91,7 @@ Future<String?> citedPassageSha(
     );
   }
   final passages = {for (final n in notes) ...notePassages(n.source)};
-  if (passages.length == 1) return passageSha(passages.single);
+  if (passages.length == 1) return found(notes.first.source, passages.single);
   if (!mustName) return null;
   throw FormatException(
     'Say which paragraph of the note this rests on: '
@@ -160,7 +153,7 @@ Future<void> checkFactProposal(
   final maps = await loadRepoMaps(storage);
   for (final cite in parsed) {
     if (cite.isNote) {
-      await citedPassageSha(storage, cite, mustName: true);
+      await citedPassage(storage, cite, mustName: true);
     } else {
       final map = maps[cite.repo!.toLowerCase()];
       if (map == null) {

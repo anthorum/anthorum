@@ -157,6 +157,17 @@ Future<void> writeEnrichRecord(
   if (await storage.exists(legacy)) await storage.delete(legacy);
 }
 
+/// Drops [notePath]'s record from its bundle and its old per-note file.
+Future<void> removeEnrichRecord(VaultStorage storage, String notePath) async {
+  final path = enrichBundlePath(notePath);
+  final bundle = await _readJsonObject(storage, path);
+  if (bundle.remove(_bundleKey(notePath)) != null) {
+    await storage.writeText(path, _encodeBundle(bundle));
+  }
+  final legacy = enrichMentionsPath(notePath);
+  if (await storage.exists(legacy)) await storage.delete(legacy);
+}
+
 /// Indented like the sync's JSON merge writes it, so a merge doesn't churn.
 String _encodeBundle(Map<String, Object?> bundle) =>
     '${const JsonEncoder.withIndent('  ').convert(bundle)}\n';

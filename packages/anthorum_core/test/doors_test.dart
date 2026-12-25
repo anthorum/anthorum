@@ -271,6 +271,12 @@ final List<Feature> features = [
     mcp: 'recall',
   ),
   _feature(
+    'corrections reach every agent',
+    files: ['corrections.dart', 'held_facts.dart', 'standing_claims.dart'],
+    cli: 'corrections',
+    mcp: 'corrections',
+  ),
+  _feature(
     'agents propose changes to notes',
     files: ['agent_edits.dart'],
     cli: 'proposals',

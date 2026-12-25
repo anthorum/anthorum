@@ -243,11 +243,14 @@ Future<List<String>> _claimFiles(VaultStorage storage) async {
   return files..sort();
 }
 
+/// Every claim saved in the vault, or only those of the files in [dir].
 Future<List<({String file, Claim claim})>> readVaultClaims(
-  VaultStorage storage,
-) async {
+  VaultStorage storage, {
+  String? dir,
+}) async {
   final result = <({String file, Claim claim})>[];
   for (final file in await _claimFiles(storage)) {
+    if (dir != null && !file.startsWith('$dir/')) continue;
     for (final line in const LineSplitter().convert(
       await storage.readText(file),
     )) {

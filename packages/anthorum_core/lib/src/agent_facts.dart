@@ -124,6 +124,7 @@ class AgentFact {
     this.citeTexts = const [],
     this.badCites = const [],
     this.shas = const {},
+    this.places = const {},
     this.validFrom,
     this.validUntil,
     this.replaces,
@@ -149,6 +150,10 @@ class AgentFact {
 
   /// Cited file content hash per citation text, when known.
   final Map<String, String> shas;
+
+  /// Where a cited passage stood in its note, per citation text
+  /// ([passagePlace]). Not hashed: it only helps to find the passage again.
+  final Map<String, String> places;
 
   /// Reads a fact from a scanned record's id, path, title and properties.
   static AgentFact fromRecord({
@@ -177,7 +182,7 @@ class AgentFact {
       final cite = FactCitation.parse(t);
       cite == null ? bad.add(t) : cites.add(cite);
     }
-    final hashes = list('cite_shas');
+    final hashes = list('cite_shas'), places = list('cite_places');
     return AgentFact(
       id: id,
       path: path,
@@ -196,6 +201,10 @@ class AgentFact {
         for (var i = 0; i < texts.length && i < hashes.length; i++)
           if (RegExp(r'^[0-9a-f]{16}$').hasMatch(hashes[i]))
             texts[i]: hashes[i],
+      },
+      places: {
+        for (var i = 0; i < texts.length && i < places.length; i++)
+          if (places[i].isNotEmpty) texts[i]: places[i],
       },
     );
   }

@@ -48,6 +48,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         applyInferredExtensions,
         mountsSettingsPath,
         writeExtensionChoice,
+        leftoverProblems,
+        recordArrived,
+        recordDeletion,
         redirectDecisionSource;
 
 import 'bot_vault/decisions.dart' show checkBotManifest;
@@ -1231,11 +1234,11 @@ class WorkspaceController extends ChangeNotifier {
     return _queueNoteMutation(path, () async {
       if (!_owns(opened, generation) || note == path) return false;
       var id = index?.notesByPath[path]?.id;
-      if (id == null) {
-        try {
-          id = scanNote(path, await opened.readText(path)).id;
-        } catch (_) {}
-      }
+      String? source;
+      try {
+        source = await opened.readText(path);
+        id ??= scanNote(path, source).id;
+      } catch (_) {}
       await _persistNote(opened, path, null);
       if (!_owns(opened, generation)) return false;
       opened.markLocallyWritten(path);
@@ -1258,6 +1261,15 @@ class WorkspaceController extends ChangeNotifier {
             context: 'delete',
           ),
         ]);
+      }
+      if (source != null) {
+        // Tells agents and other devices that it is deleted, not missing.
+        await recordDeletion(
+          opened.storage,
+          path: path,
+          source: source,
+          device: deviceId ?? 'unknown',
+        ).catchError((_) {});
       }
       _queueMutationRefresh();
       return true;
