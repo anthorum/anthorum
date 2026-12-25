@@ -34,6 +34,7 @@ sys.path[:0] = [str(HERE / "lib"), str(HERE.parent)]  # in the package, in the r
 import app_paths  # noqa: E402
 import audio_v2  # noqa: E402
 import transcribe_worker as worker  # noqa: E402
+import typst_text  # noqa: E402
 import vault_files  # noqa: E402
 
 OLLAMA = os.environ.get("ANTHORUM_OLLAMA", "http://127.0.0.1:11434")
@@ -46,6 +47,8 @@ MODELS = ((22, "gemma4:12b", "gemma4:e2b", 16), (14, "gemma4:e4b", "gemma4:e2b",
 LANGUAGES = {"en": "English", "pt": "Portuguese", "ru": "Russian", "uk": "Ukrainian", "es": "Spanish",
              "fr": "French", "de": "German", "it": "Italian"}
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+SOUNDS = {".m4a", ".aac", ".mp3", ".wav", ".ogg", ".opus", ".flac"}
+DROPS, DROPS_OUT = "_system/drops", "_system/drops-out"  # packages/anthorum_core/lib/src/family_drops.dart
 RATE = 16000
 CHUNK, CHUNK_LEAST = 25, 12  # seconds; a cut falls on the quietest moment between the two
 SILENCE = 120  # a piece whose loudest tenth of a second is below this (of 32767) holds no speech
@@ -278,10 +281,9 @@ def wav(samples):
     return data.getvalue()
 
 
-def write_down(vault, job, config):
-    """A transcript job: the recording's words, with times, in the note's Transcript section."""
-    note = worker._vault_path(vault, job["note"])
-    samples = samples_of(worker._vault_path(vault, job["audio"]))
+def words_of(path, config):
+    """What is said in a recording: [(seconds, sentence)]"""
+    samples = samples_of(path)
     segments = []
     for start, end in pieces(samples):
         text = worker.collapse_repeats(hear(config["speech"], wav(samples[start:end])))
@@ -289,6 +291,13 @@ def write_down(vault, job, config):
             segments += audio_v2.sentence_lines(start / RATE, end / RATE, text)
     if not segments:
         raise ValueError("No speech was heard in this recording")
+    return segments
+
+
+def write_down(vault, job, config):
+    """A transcript job: the recording's words, with times, in the note's Transcript section."""
+    note = worker._vault_path(vault, job["note"])
+    segments = words_of(worker._vault_path(vault, job["audio"]), config)
     languages = [job["lang"]] if job.get("lang") else languages_of("\n".join(text for _, text in segments), config)
     text = worker.read_note(note)  # read after the model ran: an edit made meanwhile stays
     if audio_v2.section_has_lines(text, "Transcript"):
@@ -321,12 +330,17 @@ def worker_settings(config):
             "tasks": {"translate": {"connection": CONNECTION, "model": config["text"]}, "transcribe": {}}}
 
 
-def translate_job(vault, job, config):
+def translator(config):
     settings = worker_settings(config)
 
     def translate(texts, source, target, sources=None, context=None):
         return worker.translate(texts, source, target, sources, settings=settings, context=context)
 
+    return translate
+
+
+def translate_job(vault, job, config):
+    settings, translate = worker_settings(config), translator(config)
     note = worker._vault_path(vault, job["note"])
     if job.get("screenshot"):
         if job.get("lang") in (None, "", "auto"):
@@ -390,7 +404,8 @@ def with_title(text, title):
     return text.replace(header, header[:old.start()] + f'title: "{new}"' + header[old.end():], 1)
 
 
-def read_screenshot(vault, note, picture, config):
+def look_at(picture, config):
+    """(text in the picture, its language, title, one sentence about it)"""
     seen = chat(config["text"], READ_PROMPT, picture)
     seen = re.sub(r"\A```\w*\n|\n?```\Z", "", seen).strip()
     for name, sign in SIGNS.items():  # the models write an arrow in a picture as a formula
@@ -405,10 +420,15 @@ def read_screenshot(vault, note, picture, config):
     except ValueError:
         about = {}  # the text is what counts; the title and the sentence are extra
     title, description = (" ".join(str(about.get(key) or "").split()) for key in ("title", "description"))
+    return seen, language, title[:120], description
+
+
+def read_screenshot(vault, note, picture, config):
+    seen, language, title, description = look_at(picture, config)
     text = worker.read_note(note)
     if worker._section_body(text, "== Text") is not None:
         return
-    text = with_title(text, title[:120])
+    text = with_title(text, title)
     if description and worker._section_body(text, "== Description") is None:
         text = text.rstrip("\n") + f"\n\n== Description\n\n{escape(description)}\n"
     vault_files.write_text(note, text.rstrip("\n") + f"\n\n== Text\n\n{escape(seen)}\n")
@@ -422,6 +442,95 @@ def read_screenshot(vault, note, picture, config):
         if target != language and not path.exists():
             vault_files.write_json(path, {"note": name, "target": target, "lang": language, "screenshot": True,
                                           "requested_at": stamp(), "status": "queued", "auto": True})
+
+
+# --- What other people's phones sent ---------------------------------------------------------------------------------
+
+def waiting_drops(vault):
+    """[(file, note)] a phone sent over a live share (docs/sharing.md, Family AI) that has no note yet. A file whose
+    note is written is deleted: it belongs to the sender."""
+    found = []
+    for file in sorted((vault / DROPS).glob("*/*/*")):
+        if file.name.startswith(".") or not file.is_file() or file.suffix.lower() not in {*IMAGES, ".heic", *SOUNDS}:
+            continue
+        note = vault / DROPS_OUT / file.parent.parent.name / file.parent.name / f"{file.stem}.typ"
+        if note.exists():
+            file.unlink()
+        else:
+            found.append((file, note))
+    return found
+
+
+def drop_note(file, title, kind, body):
+    stem = re.sub(r"[^a-z0-9-]+", "-", file.stem.lower()).strip("-") or "file"
+    return (
+        # Every vault has this name of the helper, also one made by an older app.
+        '#import "/_system/tylog.typ" as tylog\n\n#show: tylog.note.with(\n'
+        f"  id: {typst_text.string('drop-' + stem)},\n  title: {typst_text.string(title)},\n  kind: \"{kind}\",\n"
+        f'  date: "{datetime.now():%Y-%m-%d}",\n  tags: ("{kind}", ),\n  aliases: (),\n  project: none,\n'
+        f"  properties: (\"source\": {typst_text.string(file.name)}, ),\n)\n\n{body.strip()}\n")
+
+
+@contextlib.contextmanager
+def untranslated(target):
+    """The words are worth sending back without their translation."""
+    try:
+        yield
+    except (ValueError, KeyError, RuntimeError) as error:
+        say(f"       no translation into {target}: {error}")
+
+
+def answer_drop(file, config):
+    """The whole note for a picture or a recording someone sent, translations included."""
+    if file.suffix.lower() in SOUNDS:
+        segments = words_of(file, config)
+        languages = languages_of("\n".join(text for _, text in segments), config)
+        text = worker.apply_transcript(drop_note(file, file.stem, "note", ""), segments)
+        for target in config["languages"]:
+            if languages != [target]:
+                with untranslated(target):
+                    text, _ = worker.apply_translation(text, languages[0] if languages else "auto", target,
+                                                       translator(config), languages or None)
+        return text
+    if file.suffix.lower() not in IMAGES:
+        raise ValueError("This kind of picture can't be read. Send a PNG or JPEG.")
+    seen, language, title, description = look_at(file, config)
+    body = (f"== Description\n\n{escape(description)}\n\n" if description else "") + f"== Text\n\n{escape(seen)}\n"
+    text = drop_note(file, title or file.stem, "screenshot", body)
+    with tempfile.TemporaryDirectory() as folder:
+        note = Path(folder) / "note.typ"
+        vault_files.write_text(note, text)
+        for target in config["languages"] if language else ():
+            if target != language:
+                with untranslated(target):
+                    worker.screenshot_translation(note, {"target": target, "lang": language}, translator(config),
+                                                  worker_settings(config))
+        return worker.read_note(note)
+
+
+def answer_drops(vault, config, failed):
+    done = 0
+    for file, note in waiting_drops(vault):
+        name = file.relative_to(vault).as_posix()
+        # Neither the name of the file nor the sender is shown: this window may be seen by others.
+        say(f"{datetime.now():%H:%M}  from a phone  {'recording' if file.suffix.lower() in SOUNDS else 'picture'}")
+        try:
+            vault_files.write_text(note, answer_drop(file, config))
+            say("       done")
+            done += 1
+        except URLError as error:
+            raise Stop(f"Ollama stopped answering ({error.reason}).") from None
+        except (ValueError, OSError, KeyError, RuntimeError) as error:
+            failed[name] = failed.get(name, 0) + 1
+            say(f"       failed: {error}")
+            if failed[name] < TRIES:
+                continue
+            # The sender would wait for ever.
+            vault_files.write_text(note, drop_note(file, f"Not read: {file.stem}", "note",
+                                                   escape(f"This file could not be read: {str(error)[:200]}")))
+        failed.pop(name, None)
+        file.unlink(missing_ok=True)
+    return done
 
 
 # --- One round ------------------------------------------------------------------------------------------------------
@@ -463,6 +572,7 @@ def round_(vault, config, state):
         except (ValueError, OSError, KeyError) as error:
             failed[name] = failed.get(name, 0) + 1
             say(f"       not read: {error}")
+    done += answer_drops(vault, config, failed)
     worker.sweep(vault, datetime.now(timezone.utc), state, screenshots=False)
     for kind, word, run in (("transcripts", "recording", write_down), ("translations", "translation", translate_job)):
         for path in sorted((vault / "_system/jobs" / kind).glob("*.json")):

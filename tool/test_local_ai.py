@@ -231,3 +231,58 @@ def test_the_package_runs_on_its_own_and_names_nobody(tmp_path):
     for name in package.namelist():
         text = package.read(name).decode("utf-8")
         assert not re.search(r"/Users/|C:\\Users|\b(?:192\.168|100\.\d+)\.\d+\.\d+|sk-[A-Za-z0-9]{8}", text), name
+
+
+def sent(vault, name, data=b"png"):
+    file = vault / "_system/drops/testers/phone1" / name
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_bytes(data)
+    return file, vault / "_system/drops-out/testers/phone1" / (Path(name).stem + ".typ")
+
+
+def test_answers_what_a_phone_sent_and_deletes_the_file(vault, ollama, monkeypatch, capsys):
+    monkeypatch.setattr(local_ai, "samples_of", lambda path: tone(30))
+    before = {path: path.read_bytes() for path in (vault / "notes").glob("*")}
+    state = {}
+    local_ai.answer_drops(vault, CONFIG, state)  # nothing sent yet
+    picture, read = sent(vault, "Shot 1.png")
+    sound, heard = sent(vault, "Voice 1.m4a", b"sound")
+    monkeypatch.setattr(worker, "TRANSLATION_LANGS", ("en", "pt"))
+    assert local_ai.answer_drops(vault, CONFIG, state) == 2
+    text = read.read_text(encoding="utf-8")
+    assert "LOJA AZUL" in text and "== Translation en" in text and "== Translation pt" not in text
+    text = heard.read_text(encoding="utf-8")
+    assert "== Transcript\n\n- 00:00 We meet" in text and "== Translation pt\n\n- 00:00 T We meet" in text
+    assert "== Translation en" not in text
+    assert not picture.exists() and not sound.exists()
+    assert {path: path.read_bytes() for path in (vault / "notes").glob("*")} == before
+    assert "Shot" not in (shown := capsys.readouterr().out) and "phone1" not in shown
+    # Sent again: the note stays as it is and the file goes.
+    sent(vault, "Shot 1.png")
+    assert local_ai.answer_drops(vault, CONFIG, state) == 0 and not picture.exists()
+
+
+def test_a_sender_hears_when_a_file_cannot_be_read(vault, ollama):
+    file, note = sent(vault, "photo.heic")
+    state = {}
+    for _ in range(local_ai.TRIES):
+        assert not note.exists() and file.exists()
+        local_ai.answer_drops(vault, CONFIG, state)
+    assert "Not read: photo" in note.read_text(encoding="utf-8") and not file.exists() and not state
+
+
+def test_the_words_come_back_when_the_translation_fails(vault, ollama, monkeypatch):
+    monkeypatch.setattr(local_ai, "samples_of", lambda path: tone(30))
+    monkeypatch.setattr(worker, "translate", lambda *_, **__: (_ for _ in ()).throw(ValueError("no")))
+    _, note = sent(vault, "a.m4a")
+    assert local_ai.answer_drops(vault, CONFIG, {}) == 1
+    text = note.read_text(encoding="utf-8")
+    assert "We meet on Friday" in text and "== Translation" not in text
+
+
+def test_a_file_waits_while_ollama_is_away(vault, monkeypatch):
+    monkeypatch.setattr(local_ai, "OLLAMA", "http://127.0.0.1:9")
+    file, note = sent(vault, "a.png")
+    with pytest.raises(local_ai.Stop):
+        local_ai.answer_drops(vault, CONFIG, {})
+    assert file.exists() and not note.exists()
