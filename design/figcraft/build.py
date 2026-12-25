@@ -678,7 +678,7 @@ def m_input(e, n, parent, pdir):
     val = n.get("v")
     focus = n.get("state") == "focus"
     field = {"t": "row", "name": "Field", "border": "primary" if focus else "outline" if n.get("state") != "error" else "error",
-             "borderW": 2 if focus else 1, "radius": "medium", "minH": "tap", "pad": ["s8", "s16"], "gap": "s8", "cross": "center",
+             "borderW": 2 if focus else 1, "radius": n.get("radius", "medium"), "minH": "tap", "pad": ["s8", "s16"], "gap": "s8", "cross": "center",
              "c": ([ic(n["icon"], "small", "onSurfaceVariant", layer="Icon")] if n.get("icon") else []) +
                   [tx(val or n.get("hint", ""), "bodyLarge", "onSurface" if val else "onSurfaceVariant",
                       w="hug" if n.get("cursor") else "fill", name="Value")] +
