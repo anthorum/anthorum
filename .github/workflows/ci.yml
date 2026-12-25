@@ -58,6 +58,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tool/pr_notes.py --base HEAD^1
+      - name: No new import cycle, upward import or larger biggest library
+        if: github.event_name == 'pull_request'
+        run: python3 tool/cycles.py --base HEAD^1
       - uses: typst-community/setup-typst@6a2cfaf0b28d636b00148f965e315bae81079aaa # v5
         with:
           typst-version: 0.15.0
