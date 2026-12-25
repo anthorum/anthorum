@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "15"),
 )
 
 #tylog.task(
@@ -449,7 +449,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "15"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "18"),
 )
 
 #tylog.task(
@@ -462,7 +462,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "60"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "61"),
 )
 
 #tylog.task(
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "13"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "17"),
 )
 
 #tylog.task(
@@ -628,6 +628,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.86",
   text: "A note write can fail while the vault is scanned",
   status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "FZ.1",
+  text: "Feature freeze for four weeks, to 22 January",
+  status: "todo",
   tags: ("g1",),
 )
 
@@ -1674,6 +1681,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "FZ.6",
+  text: "One front door",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FZ.7",
+  text: "Extensions become packages a build can leave out, first the self-contained ones",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FZ.8",
+  text: "The extension market waits",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
 == G8 Public test
 
 #tylog.task(
@@ -2320,6 +2351,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "FZ.9",
+  text: "First people",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -2959,6 +2998,34 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.47",
   text: "tool/roadmap.py names open tasks whose id appears in a merged pull request, and a glossary check names...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.2",
+  text: "Delete what nothing uses",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.3",
+  text: "Main stays green",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.4",
+  text: "The home screen object loses one flow at a time to controllers with a narrow interface, under the import...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5",
+  text: "One index and one search",
   status: "todo",
   tags: ("g11",),
 )

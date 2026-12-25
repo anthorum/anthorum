@@ -5,7 +5,7 @@ Base: commit `e1eb3cf` (release 0.50.1). Five parts ran side by side: code audit
 - `docs/audits/2026-12-25/A-code.md`, `B-product.md`, `D-maps.md`
 - `docs/research/2026-12-25-competing-apps.md`, `docs/research/2026-12-25-strategy-alternatives.md`
 
-This page joins them. It proposes; nothing here is decided or built. It builds on the review of 24 December.
+This page joins them. The owner chose shape 1 on 25 December (tasks FZ.1 to FZ.9); nothing is built yet. It builds on the review of 24 December.
 
 ## The short answer
 
