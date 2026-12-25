@@ -30,6 +30,13 @@ their history is in the commit log and the GitHub release notes.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
+- When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
+- Search says that it failed instead of "nothing found" when indexing has stopped. After an edit only the changed pages are compared with search, so a large vault stays quick; so does the page picker, the tree in Library and the jump from a search result into a long page.
+- Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
+- On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.
+- A page you deleted is named to your other devices also when the first try to write that down fails. "Fill info" for two pages with names in another script keeps both requests.
+- A new vault after the last one was deleted goes into the Anthorum folder you chose.
+- Audio notes and screenshots offer the languages you chose, and Translate and Retry are full buttons that a screen reader names.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.

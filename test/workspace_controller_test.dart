@@ -5241,6 +5241,21 @@ void main() {
       friendlySyncError(const HttpException('PROPFIND 401'), peer: true),
       'The other device does not share this vault yet. Accept it there.',
     );
+    // The digits of a status code in a path or an id are no status code.
+    for (final digits in ['401', '404', '507']) {
+      final said = friendlySyncError(
+        StateError('Could not write notes/room-$digits.typ'),
+      );
+      expect(
+        said,
+        'Sync stopped before completion: '
+        'Could not write notes/room-$digits.typ',
+      );
+    }
+    expect(
+      friendlySyncError(WebDavStatusException('PUT notes/a.typ 507', 507)),
+      'Nextcloud is out of storage space.',
+    );
     // A paired device is no server: its errors never name Nextcloud.
     for (final error in <Object>[
       const SocketException('offline'),

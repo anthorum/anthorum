@@ -58,11 +58,7 @@ extension _NoteRename on WorkspaceController {
         'The note is no longer available.',
       );
     }
-    for (final target in {
-      oldNote.title,
-      path.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
-      ...oldNote.aliases,
-    }) {
+    for (final target in {oldNote.title, pageStem(path), ...oldNote.aliases}) {
       if (resolver.resolve(target).path == path) {
         targets.add(target);
       }
@@ -163,11 +159,8 @@ extension _NoteRename on WorkspaceController {
           throw StateError('Could not update references in $other');
         }
       }
-      final oldStem = path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
-      final newStem = newPath
-          .split('/')
-          .last
-          .replaceFirst(RegExp(r'\.typ$'), '');
+      final oldStem = pageStem(path);
+      final newStem = pageStem(newPath);
       final rows = <Decision>[];
       final now = DateTime.now().toIso8601String();
       for (final (oldTarget, newTarget) in {
@@ -192,7 +185,7 @@ extension _NoteRename on WorkspaceController {
     } catch (error) {
       return RenameNoteResult.failure(
         RenameNoteFailure.writeFailed,
-        'Rename could not finish: $error',
+        failedLine('Rename could not finish', error),
       );
     } finally {
       if (_owns(opened, generation) && result.succeeded) {

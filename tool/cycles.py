@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAYERS = [
     ("base", """
         anthorum_assets.dart anthorum_home.dart battery_mode.dart diagnostics entity_kinds.dart
-        error_text.dart flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart
+        error_text.dart flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart typst_body_check.dart
         http_limits.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
         vault_lock.dart vault_storage.dart"""),
     ("services", """

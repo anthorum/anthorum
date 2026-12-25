@@ -308,7 +308,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       }());
     } catch (error) {
       if (!_disposed && generation == _vaultGeneration) {
-        close('Open failed: $error', nextCloud: next.cloud);
+        close(failedLine('Open failed', error), nextCloud: next.cloud);
       }
     }
   }
