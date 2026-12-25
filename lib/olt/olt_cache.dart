@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
+import '../lab_results.dart';
 import 'olt_client.dart';
 
 // shortcut: first occurrence only (rrule/exdates ignored), expand when
@@ -135,7 +136,7 @@ Future<({Map<String, List> cache, OltCacheMeta meta, bool signedOut})>
 refreshOltCache(OltClient client, Directory dir) async {
   var cache = await loadOltCache(dir);
   var meta = await loadOltCacheMeta(dir);
-  if (await client.session == null) {
+  if (!openLabTwinOn.value || await client.session == null) {
     return (cache: cache, meta: meta, signedOut: true);
   }
   var signedOut = false;
