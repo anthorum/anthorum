@@ -119,6 +119,7 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [Name and logo (brand note)](docs/brand/name-and-logo.md)
 - [Comparison with InkyCap, Logseq, Obsidian, Zettlr and article drafts](docs/research/2026-12-15-pkm-comparison.md)
 - [Google Play: the bundle, what it leaves out, uploading](docs/google-play.md)
+- For developers: [packages](docs/dev/packages.md), [database](docs/dev/database.md), [index and search](docs/dev/search-index.md), [sync between paired devices](docs/dev/p2p.md), [tools and environment variables](docs/dev/tools.md), [tests](docs/dev/testing.md)
 - [Activity plan (live tracker)](docs/plans/activity-plan.md)
 - [Start here for agents](AGENTS.md)
 - [What is in `docs/`](docs/README.md)

@@ -148,8 +148,8 @@ def unused():
       [for (final f in report.files) '${f.status} ${f.path}'],
       ['unused lib/src/alone.dart'],
     );
-    expect(report.under('lib/src/').files, hasLength(1));
-    expect(report.under('bin').files, isEmpty);
+    expect(report.under(['lib/src/']).files, hasLength(1));
+    expect(report.under(['bin']).files, isEmpty);
     expect(report.toJson()['fileCount'], 1);
     expect(report.toText(lines: 2).split('\n'), hasLength(2));
   });
@@ -218,9 +218,10 @@ if __name__ == "__main__":
     run()
 ''',
     });
+    // The server calls `do_GET`.
     expect(
       {for (final d in report.declarations) d.name: d.sure},
-      {'left_over': true, 'Handler.do_GET': false},
+      {'left_over': true},
     );
   });
 
@@ -449,5 +450,164 @@ class Colours:
     expect(flagged.path, 'lib/src/a.dart/left');
     expect((flagged.node.flag, flagged.node.size), ('unused', 3));
     expect(flagged.node.why, 'function, line 3');
+  });
+
+  group('members, fields and parameters (FAST.51, FAST.58)', () {
+    Map<String, DeadDecl> members(Map<String, String> sources) => {
+      for (final d in _report({
+        'lib/main.dart': "import 'store.dart';\nvoid main() => open();\n",
+        ...sources,
+      }).members)
+        d.name: d,
+    };
+
+    test('a method only a test calls, a getter nobody reads', () {
+      final found = members({
+        'lib/store.dart': '''
+void open() => Store(1, 2, wide: 3).save();
+
+class Store {
+  Store(this.read, this.unread, {required this.wide});
+  final int read;
+  final int unread;
+  final int wide;
+  int latest = 0;
+
+  void save() {
+    latest = read;
+  }
+
+  int count() {
+    return 1;
+  }
+
+  int get spare => 2;
+
+  @override
+  String toString() => 'Store';
+
+  static const limit = 3;
+  static int twice() => limit * 2;
+}
+''',
+        'test/store_test.dart':
+            "import '../lib/store.dart';\nvoid main() => Store(1, 2, wide: 3).count();\n",
+      });
+      expect(
+        {for (final d in found.values) d.name: d.status},
+        {
+          'Store.count': 'testOnly',
+          'Store.unread': 'unused',
+          'Store.wide': 'unused',
+          'Store.latest': 'unused',
+          'Store.spare': 'unused',
+          'Store.twice': 'unused',
+        },
+      );
+      expect(
+        (found['Store.count']!.line, found['Store.count']!.lines),
+        (14, 3),
+      );
+    });
+
+    test('a pattern, a cascade and dot shorthand read a member', () {
+      expect(
+        members({
+          'lib/store.dart': '''
+void open() {
+  final s = Store.empty()..name = 'a';
+  Kind k = .first();
+  if (s case Store(wide: 3)) print(k);
+  print(s.name);
+}
+
+class Store {
+  Store.empty();
+  String name = '';
+  int wide = 0;
+}
+
+class Kind {
+  Kind.first();
+}
+''',
+        }),
+        isEmpty,
+      );
+    });
+
+    test('parameters the body never reads; not of callbacks or overrides', () {
+      final found = members({
+        'lib/store.dart': r'''
+void open() {
+  plain(1, 2, named: 3);
+  [1].forEach(handed);
+  Base().hook(1);
+  Child().hook(1);
+  text('a');
+}
+
+int plain(int a, int b, {int named = 0, int Function(int)? done}) => a;
+void handed(int x) {
+  print('');
+}
+void text(String shown) => print('$shown');
+
+class Base {
+  void hook(int x) {
+    print('');
+  }
+}
+
+class Child extends Base {
+  @override
+  void hook(int x) => print('');
+}
+''',
+      });
+      expect(found.keys, ['plain(b)', 'plain(named)', 'plain(done)']);
+    });
+  });
+
+  test('callbacks of a Python base class are called by it', () {
+    final found = _decls({
+      'tool/read.py': '''
+from html.parser import HTMLParser
+
+class Text(HTMLParser):
+    def handle_data(self, data):
+        print(data)
+
+    def spare(self):
+        return 1
+
+if __name__ == "__main__":
+    Text().feed("")
+''',
+    });
+    expect(found.keys, ['Text.spare']);
+  });
+
+  test('several paths, and a check that its test runs in CI', () {
+    final report = _report({
+      'lib/a.dart': 'void a() {}\n',
+      'lib/b.dart': 'void b() {}\n',
+      'tool/lint.py': 'import sys\nsys.exit(1)\n',
+      'test/test_lint.py':
+          'import subprocess\nsubprocess.run(["tool/lint.py"])\n',
+      'docs/guide.md': 'Run `tool/lint.py`.\n',
+    });
+    expect(
+      [
+        for (final d in report.under(['lib/a.dart', 'tool']).declarations)
+          d.name,
+      ],
+      ['a'],
+    );
+    final lint = report.under(['tool']).files.single;
+    expect(lint.why, [
+      'named in docs/guide.md',
+      'run in CI by test/test_lint.py',
+    ]);
   });
 }

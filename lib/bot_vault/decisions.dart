@@ -122,7 +122,9 @@ class BotVaultDecisions {
     await checkBotManifest(root.path);
     final file = File('${root.path}/outbox/decisions.jsonl');
     if (!await file.exists()) return {};
-    final rows = await _validRows(await file.readAsString());
+    final rows = await _validRows(
+      utf8.decode(await file.readAsBytes(), allowMalformed: true),
+    );
     return rows.map((row) => row['item_id'] as String).toSet();
   }
 
@@ -146,9 +148,16 @@ class BotVaultDecisions {
         await file.lock(FileLock.blockingExclusive);
         await checkBotManifest(root.path);
         await file.setPosition(0);
-        final content = utf8.decode(await file.read(await file.length()));
+        var content = utf8.decode(
+          await file.read(await file.length()),
+          allowMalformed: true,
+        );
+        // A crash or half a sync cut the last row: end its line, so the next
+        // row stands on its own. The bot passes over a broken one.
         if (content.isNotEmpty && !content.endsWith('\n')) {
-          throw const FormatException('Incomplete bot outbox row');
+          await file.setPosition(await file.length());
+          await file.writeString('\n');
+          content += '\n';
         }
         final rows = await _validRows(content);
         if (rows.any(

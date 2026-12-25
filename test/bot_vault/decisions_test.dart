@@ -98,6 +98,21 @@ void main() {
     },
   );
 
+  test('a cut-off last row does not stop later decisions', () async {
+    final outbox = await Directory('${root.path}/outbox').create();
+    final file = File('${outbox.path}/decisions.jsonl');
+    await file.writeAsBytes([...utf8.encode('{"schema":1,"id":"'), 0xd0]);
+    final decisions = BotVaultDecisions(root);
+    await decisions.record(item, 'accepted');
+    expect(await decisions.decidedItems(), {item});
+    final lines = utf8
+        .decode(await file.readAsBytes(), allowMalformed: true)
+        .trimRight()
+        .split('\n');
+    expect(lines, hasLength(2));
+    expect((jsonDecode(lines.last) as Map)['item_id'], item);
+  });
+
   test('concurrent decisions stay complete and retry-safe', () async {
     await Future.wait(
       List.generate(
@@ -171,7 +186,7 @@ void main() {
   });
 
   test(
-    'refuses incompatible vaults, missing items and partial outbox rows',
+    'refuses incompatible vaults and missing items, and leaves the outbox',
     () async {
       final decisions = BotVaultDecisions(root);
       await expectLater(
@@ -185,11 +200,6 @@ void main() {
       final outbox = await Directory('${root.path}/outbox').create();
       final file = File('${outbox.path}/decisions.jsonl');
       await file.writeAsString('{"partial":');
-      await expectLater(
-        decisions.record(item, 'accepted'),
-        throwsFormatException,
-      );
-      expect(await file.readAsString(), '{"partial":');
       await File('${root.path}/bot-vault.json').writeAsString('{"schema":2}');
       await expectLater(
         decisions.record(item, 'accepted'),

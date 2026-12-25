@@ -16,7 +16,7 @@ Anthorum does two things with your notes over time. It **learns**: your yes and 
 | Nightly health report | Lists what is wrong and changes nothing | Incoming; Settings > Maintenance | `page_format.dart`, `anthorum vault-health` |
 | Agent memory | Keeps facts an AI proposed and you accepted | Incoming | `fact_store.dart`, `agent_facts.dart` |
 | Agents only suggest | Turns an agent's edit into a suggestion | Settings > AI | `agent_edits.dart`, `anthorum proposals` |
-| Corrections | Holds back a fact when its source changed | Incoming | `corrections.dart`, `anthorum corrections` |
+| Corrections | Holds back a fact when its source changed | Incoming | `corrections.dart`, `held_facts.dart`, `passages.dart`, `standing_claims.dart`, `anthorum corrections` |
 | Other repairs | Small fixes at fixed moments, listed below | Mostly silent | listed below |
 | Numbers | Counts how often the suggestions were right | Command line, MCP | `learn_report.dart`, `anthorum learn-report` |
 

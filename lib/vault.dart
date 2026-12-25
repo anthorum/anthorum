@@ -215,12 +215,7 @@ class Vault {
   }) async {
     final safe = safeNoteFileName(title.trim());
     if (title.trim().isEmpty) throw ArgumentError('Page title is empty');
-    final directory = switch (kind) {
-      'article' => 'articles',
-      'screenshot' => 'screenshots',
-      _ => 'notes',
-    };
-    final path = eventPath ?? '$directory/$safe.typ';
+    final path = eventPath ?? '${pageFolder(kind)}/$safe.typ';
     if (!await storage.exists(path)) {
       final noteId =
           metadata?.id ??
@@ -621,6 +616,17 @@ class Vault {
   Future<List<int>> readBytes(String path) => storage.readBytes(path);
   Future<bool> exists(String path) => storage.exists(path);
 }
+
+/// The folder a new page of [kind] goes to.
+String pageFolder(String kind) => switch (kind) {
+  'article' => 'articles',
+  'screenshot' => 'screenshots',
+  _ => 'notes',
+};
+
+/// The file name of a page without `.typ`.
+String pageStem(String path) =>
+    path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
 
 Directory defaultVaultDirectory(
   Directory appDocuments, {
