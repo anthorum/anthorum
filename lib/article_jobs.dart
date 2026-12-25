@@ -3,6 +3,23 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/storage.dart';
 
+final _webAddress = RegExp(r'https?://[^\s<>]+');
+
+/// [url] without the signs of the sentence around it: "(see https://x.pt/a)."
+/// A bracket that belongs to the address stays.
+String _withoutSentenceEnd(String url) {
+  while (true) {
+    final end = url[url.length - 1];
+    final open = const {')': '(', ']': '[', '}': '{'}[end];
+    if (open != null
+        ? open.allMatches(url).length >= end.allMatches(url).length
+        : !'.,;:!?\'"»”’'.contains(end)) {
+      return url;
+    }
+    url = url.substring(0, url.length - 1);
+  }
+}
+
 /// A shared web URL, preserving its exact spelling for the worker's job id.
 class SharedArticle {
   const SharedArticle(this.url, {this.title, this.origin});
@@ -15,8 +32,8 @@ class SharedArticle {
   final String? origin;
 
   static SharedArticle? parse(String text, {String? title}) {
-    for (final match in RegExp(r'https?://[^\s<>]+').allMatches(text)) {
-      final url = match.group(0)!;
+    for (final match in _webAddress.allMatches(text)) {
+      final url = _withoutSentenceEnd(match.group(0)!);
       final uri = Uri.tryParse(url);
       if (uri == null || uri.host.isEmpty) continue;
       final label = title?.trim();
@@ -139,7 +156,8 @@ Future<List<ArticleJob>> loadArticleJobs(VaultStorage storage) async {
       final url = data['url'];
       if ((status != 'queued' && status != 'processing') ||
           url is! String ||
-          SharedArticle.parse(url)?.url != url) {
+          _webAddress.matchAsPrefix(url)?.end != url.length ||
+          (Uri.tryParse(url)?.host ?? '').isEmpty) {
         continue;
       }
       jobs.add(

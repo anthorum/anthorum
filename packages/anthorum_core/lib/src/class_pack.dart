@@ -8,6 +8,7 @@ import 'models.dart';
 import 'pictures.dart' show picturePaths, picturesField;
 import 'scanner.dart' show locateTypstCalls, taskField;
 import 'storage.dart';
+import 'values.dart' show escapeMarkup;
 
 class ClassPackSpec {
   const ClassPackSpec({
@@ -174,7 +175,7 @@ Future<ClassPack> buildClassPack(
         final label =
             taskField(call.source, 'text') ??
             (matches.isEmpty ? target : matches.first.title);
-        text = text.replaceRange(call.start, call.end, label);
+        text = text.replaceRange(call.start, call.end, escapeMarkup(label));
         links.add('${entry.value} -> $target');
       }
     }

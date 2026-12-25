@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'vault_registry.dart';
 
@@ -42,15 +43,24 @@ Future<VaultEntry> createGroupVault(
   );
   final id =
       '${groupMemberId(name)}-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
-  await createGroupSpace(
-    entry.storage,
-    GroupSpace(
-      id: id.length > 41 ? id.substring(id.length - 41) : id,
-      name: name,
-      members: [me],
-    ),
-  );
-  await writeGroupMe(entry.storage, me.id);
+  try {
+    await createGroupSpace(
+      entry.storage,
+      GroupSpace(
+        // The cut may land on a dash, which an id can't start with.
+        id: (id.length > 41 ? id.substring(id.length - 41) : id).replaceFirst(
+          RegExp('^-+'),
+          '',
+        ),
+        name: name,
+        members: [me],
+      ),
+    );
+    await writeGroupMe(entry.storage, me.id);
+  } catch (error) {
+    await registry.delete(entry);
+    rethrow;
+  }
   return entry;
 }
 
@@ -90,9 +100,16 @@ Future<void> sendGroupFile(
   }
 }
 
-/// What to say when [sendGroupFile] throws [error].
-String groupSendProblem(Object error) =>
-    error is StateError ? error.message : 'Could not send: $error';
+/// What to say when [what] ("send") ended in [error]. A reason meant for the
+/// reader is passed on; anything else goes to the log.
+String groupProblem(String what, Object error) {
+  if (error is StateError) return error.message;
+  if (error is FormatException) return 'Not a group file: ${error.message}';
+  debugPrint('Group space, $what: $error');
+  return error is FileSystemException
+      ? 'Could not $what: a file could not be read or saved'
+      : 'Could not $what';
+}
 
 /// What opening a `.anthorumsync` did.
 class OpenedGroupBundle {
@@ -102,6 +119,18 @@ class OpenedGroupBundle {
   /// True when an invite started a new space on this device.
   final bool joined;
   final GroupApplyResult? result;
+
+  /// What to say about changes or an invite of [space], sent by [from].
+  String summary({required String space, required String from}) {
+    final result = this.result;
+    if (joined) return 'Joined $space. Send changes to say hello';
+    if (result == null) return 'Opened $space';
+    final n = result.applied.length;
+    return [
+      '$n ${n == 1 ? 'change' : 'changes'} from $from',
+      if (result.kept.isNotEmpty) '${result.kept.length} kept both',
+    ].join(' · ');
+  }
 }
 
 /// Applies a `.anthorumsync` to its group space, or joins the space from an

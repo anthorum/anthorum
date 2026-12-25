@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/import/legacy_import_plan.dart';
 import 'package:anthorum/import/legacy_import_runner.dart';
+import 'package:anthorum/import/vault_import.dart';
 import 'package:anthorum_core/storage.dart';
 import 'dart:io';
 

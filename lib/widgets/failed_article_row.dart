@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../processing_jobs.dart';
+import 'guarded.dart';
 
 class FailedArticleRow extends StatelessWidget {
   const FailedArticleRow({super.key, required this.jobs, required this.job});
@@ -24,10 +25,13 @@ class FailedArticleRow extends StatelessWidget {
           ),
         ),
         TextButton(
-          onPressed: () async {
-            await jobs.retry(job);
+          onPressed: () => guarded(context, 'try the link again', () async {
+            final queued = await jobs.retry(job);
+            // Also when it was not: another device may have taken it.
             await jobs.refresh(jobs.storage);
-          },
+            return queued ||
+                !jobs.jobs.any((j) => j.path == job.path && j.failed);
+          }),
           style: TextButton.styleFrom(foregroundColor: color),
           child: const Text('Retry'),
         ),
