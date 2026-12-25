@@ -40,7 +40,7 @@ final Map<String, OpenPage> tablePages = {
     ),
   ),
   '_AddFieldDialog': (context) async =>
-      unawaited(showAddFieldDialog(context, kind: 'person', onAdd: _added)),
+      unawaited(showAddFieldDialog(context, onAdd: _added)),
   // Opened as a person does it: More > Diagram.
   '_DiagramSheet': (context) async {
     final controller = DatabaseController(_People());

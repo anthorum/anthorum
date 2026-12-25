@@ -85,6 +85,22 @@ void main() {
     expect(data.rows.map((row) => row[0]), isNot(contains('')));
   });
 
+  test('a note that could not be written is not a change elsewhere', () async {
+    final source = EntityTableSource(
+      kind: 'person',
+      notes: () => [
+        for (final entry in files.entries) scanNote(entry.key, entry.value),
+      ],
+      mutateNote: (path, mutate) async {
+        mutate(files[path]!);
+        return false;
+      },
+      createEntity: (_, _) async => null,
+    );
+    final row = List.of((await source.load()).rows.first)..[1] = 'new@x.pt';
+    expect(await source.save(TableChanges(edited: {0: row})), SaveResult.failed);
+  });
+
   test('loads entity fields, scalar properties and tags', () async {
     final table = await source.load();
     expect(table.title, 'person');
@@ -816,6 +832,14 @@ void main() {
           ..createSync(recursive: true);
         File('${modules.path}/broken.json').writeAsStringSync('{broken');
         expect(await installedPackPaths(LocalVaultStorage(root)), isEmpty);
+        // The files a record cut short still names stay locked.
+        File(
+          '${modules.path}/short.json',
+        ).writeAsStringSync('{"files":{"notes/a.typ":"h1","notes/b.typ":');
+        expect(await installedPackPaths(LocalVaultStorage(root)), {
+          'notes/a.typ',
+          'notes/b.typ',
+        });
       },
     );
   });

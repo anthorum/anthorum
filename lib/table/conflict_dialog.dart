@@ -6,14 +6,18 @@ import '../widgets/constants.dart';
 enum ConflictChoice { reload, copy }
 
 /// Asks what to do with a refused save; null means Keep editing.
+/// [file] is a table with a file of its own, not part of a page.
 /// [canCopy] adds Keep both (the screen can open the copy).
 Future<ConflictChoice?> showConflictDialog(
   BuildContext context, {
   required bool canCopy,
+  bool file = false,
 }) => showDialog<ConflictChoice>(
   context: context,
   builder: (context) => AlertDialog(
-    title: const Text('This page changed on another device'),
+    title: file
+        ? const Text('This table changed on another device')
+        : const Text('This page changed on another device'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

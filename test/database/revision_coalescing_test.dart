@@ -9,6 +9,8 @@ import 'package:anthorum/database/revision_publisher.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import '../support/temp_dir.dart';
 
+import '../support/publish_revisions.dart';
+
 void main() {
   late AnthorumDatabase database;
   setUp(() => database = AnthorumDatabase(NativeDatabase.memory()));

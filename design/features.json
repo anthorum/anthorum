@@ -1630,7 +1630,7 @@
         "docs/graph-format.md"
       ],
       "files": [
-        "lib/retrieval/graph_svg.dart",
+        "lib/widgets/graph_svg.dart",
         "packages/anthorum_core/lib/src/graph_claims.dart",
         "packages/anthorum_core/lib/src/graph_explore.dart",
         "packages/anthorum_core/lib/src/graph_export.dart",

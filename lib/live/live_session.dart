@@ -220,7 +220,7 @@ class LiveSession {
         // Without one, an offer still under way stays as it is.
         if (held != null) _offered[from] = held;
         _hello(from);
-      case 'update' || 'state':
+      case 'update':
         _apply(from, message);
       case 'close':
         _leave(from);

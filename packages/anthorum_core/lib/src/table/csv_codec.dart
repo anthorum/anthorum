@@ -129,13 +129,15 @@ class CsvDocument {
           );
       }
     }
-    for (final row in added) {
+    if (added.isNotEmpty) {
       final current = out.toString();
       if (current.isNotEmpty &&
           !current.endsWith('\n') &&
           !current.endsWith('\r')) {
         out.write(_dialect.eol);
       }
+    }
+    for (final row in added) {
       out
         ..write(encodeCsvRow(row, _dialect))
         ..write(_dialect.eol);

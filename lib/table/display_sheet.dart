@@ -46,6 +46,30 @@ int rowLinesOf(DatabaseView v) {
   return lines is int && lines >= 1 && lines <= 3 ? lines : 1;
 }
 
+/// The words and icons of the layouts, in the order they are offered.
+const layoutNames = {
+  ViewLayout.cards: ('Cards', Icons.view_agenda),
+  ViewLayout.table: ('Table', Icons.table_chart),
+  ViewLayout.board: ('Board', Icons.view_week),
+};
+
+/// The choice of lines per row of a table.
+SegmentedButton<int> rowHeightButton({
+  required Key key,
+  required DatabaseView view,
+  required ValueChanged<int> onPick,
+}) => SegmentedButton<int>(
+  key: key,
+  showSelectedIcon: false,
+  segments: const [
+    ButtonSegment(value: 1, label: Text('1 line')),
+    ButtonSegment(value: 2, label: Text('2 lines')),
+    ButtonSegment(value: 3, label: Text('3 lines')),
+  ],
+  selected: {rowLinesOf(view)},
+  onSelectionChanged: (picked) => onPick(picked.first),
+);
+
 bool? pinnedOf(DatabaseView v) {
   final pinned = v.extra['pinned'];
   return pinned is bool ? pinned : null;
@@ -848,22 +872,14 @@ class _DisplayBodyState extends State<_DisplayBody> {
             SegmentedButton<ViewLayout>(
               expandedInsets: EdgeInsets.zero,
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: ViewLayout.cards,
-                  icon: Icon(Icons.view_agenda),
-                  label: Text('Cards'),
-                ),
-                ButtonSegment(
-                  value: ViewLayout.table,
-                  icon: Icon(Icons.table_chart),
-                  label: Text('Table'),
-                ),
-                ButtonSegment(
-                  value: ViewLayout.board,
-                  icon: Icon(Icons.view_week),
-                  label: Text('Board'),
-                ),
+              segments: [
+                for (final MapEntry(:key, value: (name, icon))
+                    in layoutNames.entries)
+                  ButtonSegment(
+                    value: key,
+                    icon: Icon(icon),
+                    label: Text(name),
+                  ),
               ],
               selected: {_layout!},
               onSelectionChanged: (s) {
@@ -873,22 +889,15 @@ class _DisplayBodyState extends State<_DisplayBody> {
             ),
             if (_layout == ViewLayout.table) ...[
               _heading('rows', 'Row height'),
-              SegmentedButton<int>(
+              rowHeightButton(
                 key: const Key('display-row-lines'),
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 1, label: Text('1 line')),
-                  ButtonSegment(value: 2, label: Text('2 lines')),
-                  ButtonSegment(value: 3, label: Text('3 lines')),
-                ],
-                selected: {rowLinesOf(view)},
-                onSelectionChanged: (s) =>
-                    _update(viewWith(view, rowLines: s.first)),
+                view: view,
+                onPick: (lines) => _update(viewWith(view, rowLines: lines)),
               ),
               SwitchListTile(
                 key: const Key('display-pin'),
                 title: const Text('Pin header and first column'),
-                value: pinnedOf(view) ?? true,
+                value: effectivePin(view, MediaQuery.sizeOf(context).width),
                 onChanged: (on) => _update(viewWith(view, pinned: on)),
               ),
             ],

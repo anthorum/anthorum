@@ -73,9 +73,6 @@ class LiveText {
     final now = text;
     return old == now ? null : LiveTextChange(old, now);
   }
-
-  /// Everything this copy holds, for a device that missed updates.
-  Uint8List state() => _doc.binaryExportChanges();
 }
 
 class LiveTextChange {

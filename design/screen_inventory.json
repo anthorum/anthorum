@@ -367,7 +367,7 @@
       "_showMoreMenu: More": [
         "main_more_sheet"
       ],
-      "showConflictDialog: This page changed on another device": [
+      "showConflictDialog": [
         "page_changed_dialog"
       ],
       "showFamilyPath: How are we related?": [

@@ -246,7 +246,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         parseHighlights,
         readHighlightsSeen,
         writeHighlightsSeen;
-import 'retrieval/graph_svg.dart';
+import 'widgets/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
 import 'preview_tree.dart';

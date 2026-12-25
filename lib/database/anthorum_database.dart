@@ -7,9 +7,6 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../pdf/pdf_extraction.dart';
-import '../retrieval/chunking.dart';
-
 part 'anthorum_database.g.dart';
 
 @DataClassName('DatabaseMetadataData')
@@ -410,31 +407,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     );
   }
 
-  Future<void> savePdfExtraction({
-    required String sourceId,
-    required PdfExtraction extraction,
-    required int createdAtMs,
-  }) async {
-    await into(sourceVersions).insertOnConflictUpdate(
-      SourceVersionsCompanion.insert(
-        id: extraction.sourceVersionId,
-        sourceId: sourceId,
-        sha256: extraction.sha256,
-        status: extraction.status.name,
-        pagesJson: jsonEncode([
-          for (final page in extraction.pages)
-            {
-              'page': page.page,
-              'text': page.text,
-              'start': page.start,
-              'end': page.end,
-            },
-        ]),
-        createdAtMs: createdAtMs,
-      ),
-    );
-  }
-
   Future<List<SourceVersionData>> sourceVersionsFor(String sourceId) async =>
       (select(sourceVersions)
             ..where((row) => row.sourceId.equals(sourceId))
@@ -467,8 +439,47 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     );
   }
 
-  Future<void> deleteAnnotation(String id) =>
-      (delete(annotations)..where((row) => row.id.equals(id))).go();
+  /// Removes the annotation here and, by a revision without content, on the
+  /// devices that have it. The id says which state was removed: two devices
+  /// that remove the same one agree.
+  Future<void> deleteAnnotation(String id) => transaction(() async {
+    final head = await _annotationHead(id);
+    await (delete(annotations)..where((row) => row.id.equals(id))).go();
+    if (head == null || isAnnotationRemoval(head)) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final revision = RevisionData(
+      id: 'annotation-removed-${head.id}',
+      entityKind: 'annotation',
+      entityId: id,
+      parentRevisionId: head.id,
+      payloadJson: _annotationRemoved,
+      createdAtMs: math.max(now, head.createdAtMs + 1),
+    );
+    await into(revisions).insert(revision);
+    await into(outboxEntries).insert(
+      OutboxEntry(revisionId: revision.id, createdAtMs: revision.createdAtMs),
+    );
+  });
+
+  static const _annotationRemoved = '{"removed":true}';
+
+  static bool isAnnotationRemoval(RevisionData revision) =>
+      revision.entityKind == 'annotation' &&
+      revision.payloadJson == _annotationRemoved;
+
+  Future<RevisionData?> _annotationHead(String id) =>
+      (select(revisions)
+            ..where(
+              (table) =>
+                  table.entityKind.equals('annotation') &
+                  table.entityId.equals(id),
+            )
+            ..orderBy([
+              (table) => OrderingTerm.desc(table.createdAtMs),
+              (table) => OrderingTerm.desc(table.id),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
 
   Future<List<AnnotationData>> annotationsFor(String sourceVersionId) async =>
       (select(annotations)
@@ -521,26 +532,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         ),
     };
     return [for (final id in ids) ?byId[id]];
-  }
-
-  Future<void> saveChunks(Iterable<TextChunk> values) async {
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(
-        chunks,
-        values
-            .map(
-              (chunk) => ChunksCompanion.insert(
-                id: chunk.id,
-                sourceVersionId: chunk.sourceVersionId,
-                startOffset: chunk.start,
-                endOffset: chunk.end,
-                content: chunk.text,
-                sha256: chunk.sha256,
-              ),
-            )
-            .toList(),
-      );
-    });
   }
 
   Future<List<ChunkData>> pendingChunks({int limit = 100}) =>
@@ -884,11 +875,23 @@ class AnthorumDatabase extends _$AnthorumDatabase {
           await (select(nodes)
                 ..where((table) => table.id.equals(revision.entityId)))
               .getSingleOrNull();
-      final annotation = revision.entityKind == 'annotation'
-          ? await (select(annotations)
+      AnnotationData? annotation;
+      if (revision.entityKind == 'annotation' &&
+          !isAnnotationRemoval(revision)) {
+        annotation =
+            await (select(annotations)
                   ..where((table) => table.id.equals(revision.entityId)))
-                .getSingleOrNull()
-          : null;
+                .getSingleOrNull();
+        // Removed before this revision left the device: a receiver needs it
+        // as the parent of the removal.
+        if (annotation == null) {
+          final payload = jsonDecode(revision.payloadJson);
+          if (payload is Map<String, dynamic> &&
+              payload['id'] == revision.entityId) {
+            annotation = AnnotationData.fromJson(payload);
+          }
+        }
+      }
       uploads.add((revision: revision, node: node, annotation: annotation));
     }
     return uploads;
@@ -934,24 +937,8 @@ class AnthorumDatabase extends _$AnthorumDatabase {
                 ])
                 ..limit(1))
               .getSingleOrNull();
-      final parentId = revision.parentRevisionId;
-      if (head?.id == parentId && await _isKnownFork(revision.id)) {
-        // Marked as a fork only because it arrived before its parent
-        // (envelopes were read in file-name order); it extends the head now.
-        await (delete(
-          databaseMetadata,
-        )..where((t) => t.key.equals('revision-fork:${revision.id}'))).go();
-      } else if (await _isKnownFork(revision.id)) {
-        return RevisionReceiveResult.knownConflict;
-      }
-      if (head?.id != parentId &&
-          parentId != null &&
-          await (select(
-                revisions,
-              )..where((t) => t.id.equals(parentId))).getSingleOrNull() ==
-              null) {
-        return RevisionReceiveResult.missingParent;
-      }
+      final early = await _arrivedEarly(revision, head?.id);
+      if (early != null) return early;
       if (head?.id != revision.parentRevisionId) {
         if (head != null) {
           await (delete(
@@ -970,6 +957,28 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     });
   }
 
+  /// Why [revision] cannot be judged against the head [headId], or null when
+  /// it can: a fork seen before, or a parent that is not here yet.
+  Future<RevisionReceiveResult?> _arrivedEarly(
+    RevisionData revision,
+    String? headId,
+  ) async {
+    final parentId = revision.parentRevisionId;
+    if (await _isKnownFork(revision.id)) {
+      if (headId != parentId) return RevisionReceiveResult.knownConflict;
+      // Marked as a fork only because it arrived before its parent
+      // (envelopes were read in file-name order); it extends the head now.
+      await (delete(
+        databaseMetadata,
+      )..where((t) => t.key.equals('revision-fork:${revision.id}'))).go();
+    }
+    if (headId == parentId || parentId == null) return null;
+    final parent = await (select(
+      revisions,
+    )..where((t) => t.id.equals(parentId))).getSingleOrNull();
+    return parent == null ? RevisionReceiveResult.missingParent : null;
+  }
+
   Future<bool> _isKnownFork(String revisionId) async =>
       await (select(databaseMetadata)
             ..where((t) => t.key.equals('revision-fork:$revisionId')))
@@ -985,12 +994,14 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         ),
       );
 
+  /// [annotation] is null when [revision] removes it ([isAnnotationRemoval]).
   Future<RevisionReceiveResult> receiveAnnotationRevision({
-    required AnnotationData annotation,
+    required AnnotationData? annotation,
     required RevisionData revision,
   }) async {
+    final removes = isAnnotationRemoval(revision);
     if (revision.entityKind != 'annotation' ||
-        revision.entityId != annotation.id) {
+        !removes && revision.entityId != annotation?.id) {
       throw ArgumentError('Revision must describe the edited annotation');
     }
     return transaction(() async {
@@ -998,27 +1009,20 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         revisions,
       )..where((table) => table.id.equals(revision.id))).getSingleOrNull();
       if (duplicate != null) return RevisionReceiveResult.duplicate;
-      if (await _isKnownFork(revision.id)) {
-        return RevisionReceiveResult.knownConflict;
-      }
-      final head =
-          await (select(revisions)
-                ..where(
-                  (table) =>
-                      table.entityKind.equals('annotation') &
-                      table.entityId.equals(annotation.id),
-                )
-                ..orderBy([
-                  (table) => OrderingTerm.desc(table.createdAtMs),
-                  (table) => OrderingTerm.desc(table.id),
-                ])
-                ..limit(1))
-              .getSingleOrNull();
+      final head = await _annotationHead(revision.entityId);
+      final early = await _arrivedEarly(revision, head?.id);
+      if (early != null) return early;
       if (head?.id != revision.parentRevisionId) {
         await _recordFork(revision.id);
         return RevisionReceiveResult.conflict;
       }
-      await into(annotations).insertOnConflictUpdate(annotation);
+      if (removes) {
+        await (delete(
+          annotations,
+        )..where((row) => row.id.equals(revision.entityId))).go();
+      } else {
+        await into(annotations).insertOnConflictUpdate(annotation!);
+      }
       await into(revisions).insert(revision);
       return RevisionReceiveResult.applied;
     });

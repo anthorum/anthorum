@@ -805,7 +805,6 @@ class _EntityBoardState extends State<EntityBoard> {
 
   void _addField() => showAddFieldDialog(
     context,
-    kind: 'task',
     types: const {
       ColumnType.text,
       ColumnType.number,
