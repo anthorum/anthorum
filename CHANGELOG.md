@@ -32,6 +32,9 @@ their history is in the commit log and the GitHub release notes.
 - Imported books: a damaged photo is left out, and one endless paragraph is cut into pages.
 - Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
 - A contact whose page could not be written is made by the next import.
+- Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
+- Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
+- Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.

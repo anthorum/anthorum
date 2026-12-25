@@ -15,6 +15,7 @@ class DavFile {
 }
 
 class Dav {
+  Dav({this.root = '/remote.php/dav/files/alice/TyLogVault/'});
   final files = <String, DavFile>{};
   final folders = <String, String>{'': '"root0"'};
   final trash = <String, List<List<int>>>{}; // every text ever replaced here
@@ -32,7 +33,9 @@ class Dav {
   String? Function(HttpRequest r, String path)? fault;
   FutureOr<void> Function(String method, String path)? before;
   late HttpServer server;
-  static const root = '/remote.php/dav/files/alice/TyLogVault/';
+
+  /// The vault's folder, decoded.
+  final String root;
   static const up = '/remote.php/dav/uploads/alice/';
   int get port => server.port;
   final log = <String>[];
