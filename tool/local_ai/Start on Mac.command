@@ -8,7 +8,7 @@ case "$(uname -m)" in
   *) FILE=uv-x86_64-apple-darwin; SUM=77f5ca26c0de20e992a3677a174fe1121ee25c36f9b1434a863f75bf077a05eb ;;
 esac
 if [ ! -x "runtime/$VERSION/uv" ]; then
-  echo "Getting ready (once)..."
+  echo "Downloading a small helper program (once)..."
   mkdir -p "runtime/$VERSION"
   curl -fL --retry 3 --progress-bar -o runtime/uv.tar.gz "https://github.com/astral-sh/uv/releases/download/$VERSION/$FILE.tar.gz"
   echo "$SUM  runtime/uv.tar.gz" | shasum -a 256 -c - >/dev/null || { echo "The download is damaged. Start this again."; rm -f runtime/uv.tar.gz; exit 1; }

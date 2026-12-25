@@ -15,13 +15,15 @@ YOU NEED
 
 START
   1. Unpack the zip and keep the folder where it is.
-  2. Mac:     double-click "Start on Mac".
-     If the Mac refuses: System Settings > Privacy & Security >
-     scroll down > Open Anyway. Then double-click again.
+  2. Mac:     double-click "Start on Mac". The Mac refuses the first
+     time, because this test version is not registered with Apple.
+     Then open System Settings > Privacy & Security, scroll down,
+     press Open Anyway and type your Mac's password.
+     If it asks whether Terminal may use a folder, allow it.
      Windows: double-click "Start on Windows".
      If a blue window appears: More info > Run anyway.
   3. Answer the questions. The first start downloads the models
-     (8 to 18 GB) and can take an hour.
+     (8 to 17 GB) and can take an hour.
   4. Leave the window open. New screenshots and recordings are done
      within a minute or so of appearing. Close the window to stop.
      Start it again the same way.
@@ -39,7 +41,8 @@ GOOD TO KNOW
   the phone are done when they arrive on this computer.
 
 STOP USING IT
-  Double-click "Remove on Mac" or "Remove on Windows". It puts Anthorum's
+  Double-click "Remove on Mac" (allowed the same way as Start) or
+  "Remove on Windows". It puts Anthorum's
   settings back and can delete the models. Then delete this folder.
   Texts already written stay in your notes.
 

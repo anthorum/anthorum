@@ -38,6 +38,9 @@ REVIEW_RETRY_SECONDS = 300  # deadline of the one retranslation request, which t
 SCREENSHOT_REVIEW_SECONDS = 600  # one screenshot translation spends at most this long on retranslating weak lines
 LANGUAGE_NAMES = {"ru": "Russian", "en": "English", "pt": "Portuguese"}
 REVIEW = True  # tool/local_ai turns the scoring of translations off: too slow on a small computer
+# Without this, models answer in Brazilian Portuguese (seen with gemma4:12b, 2026-12-25).
+VARIANT = {"pt": "Write European Portuguese as spoken in Portugal (pt-PT), never Brazilian: autocarro, comboio, "
+                 "canalizador, bilhete, telemóvel; \"está a chover\", not \"está chovendo\"; no \"você\". "}
 SCREENSHOT_AUTO_DAYS = 7  # screenshots dated within this many days get translations automatically
 CYRILLIC = re.compile(r"[\u0400-\u04FF]")
 # Ordered by size; a name not listed here counts as the largest.
@@ -395,6 +398,8 @@ def looks_translated(source, text, target):
         if not any(char.isalpha() for char in source):
             return True
         return len(CYRILLIC.findall(text)) >= max(1, len(source.split()) // 3)
+    if not any(char.isalpha() for char in source):
+        return True
     return len(source.split()) <= 2 or text.strip() != source.strip()
 
 
@@ -566,7 +571,7 @@ def _glossary_lines(glossary, target):
 def _translation_system(target, source_langs, context):
     """Translation instructions; with a context (summary and glossary from the context pass), both are added."""
     system = (
-        f"Translate faithfully into {target}. Keep names. "
+        f"Translate faithfully into {target} ({LANGUAGE_NAMES.get(target, target)}). {VARIANT.get(target, '')}Keep names. "
         "Segments that are already in the target language must be returned unchanged. "
         f"The source may mix these languages: {', '.join(source_langs)}. "
         "No commentary. Input is a JSON object mapping line ids to source lines; return only a JSON object "
@@ -622,11 +627,13 @@ def translate(texts, source_lang, target, source_langs=None, *, settings=None, c
         nonlocal last_error
         if looks_translated(text, reply, target):
             return reply
+        if target in (source_langs or ()) and reply.strip() == text.strip():
+            return reply  # a line of a mixed recording that was in the target language already
         try:
             retry = chat([
                 {"role": "system", "content": (
                     f"Translate this line into {LANGUAGE_NAMES.get(target, target)}. "
-                    "Reply with the translation only.")},
+                    f"{VARIANT.get(target, '')}Reply with the translation only.")},
                 {"role": "user", "content": text},
             ])
         except (ValueError, OSError) as error:

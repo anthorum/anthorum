@@ -53,9 +53,11 @@ TRIES = 3
 LOCK_PORT = 47811
 READ_PROMPT = ("Write all readable text in this picture exactly as it is, line by line, in its own language. "
                "Text only. If there is no text, reply with the one word NOTHING.")
-ABOUT_PROMPT = ('Describe this screenshot. Reply with one JSON object: {"title": at most 8 words, '
-                '"description": one sentence, "language": ISO 639-1 code of the language of its text}. '
-                "Write title and description in the language of its text.")
+ABOUT_PROMPT = ('Describe this screenshot in LANGUAGE. Reply with one JSON object: {"title": at most 8 words in '
+                'LANGUAGE, "description": one sentence in LANGUAGE}.')
+SPOKEN_PROMPT = ("Which languages are spoken in this transcript? Reply with one JSON object: "
+                 '{"languages": [ISO 639-1 codes, the most used first]}. Leave out a language with only a name or '
+                 "a single word.\n\n")
 AUTO_TITLE = re.compile(r"^(screen ?shot|screenshot|img|image|photo|signal|whatsapp|captura|снимок|скриншот|"
                         r"bildschirmfoto|capture|schermata)?[\W_\d]*(at|em|às|в|um|à|alle|am|pm|wa)?[\W_\d]*(am|pm)?$", re.I)
 
@@ -285,12 +287,22 @@ def write_down(vault, job, config):
             segments += audio_v2.sentence_lines(start / RATE, end / RATE, text)
     if not segments:
         raise ValueError("No speech was heard in this recording")
-    language = job.get("lang") or language_of(" ".join(text for _, text in segments), config)
+    languages = [job["lang"]] if job.get("lang") else languages_of("\n".join(text for _, text in segments), config)
     text = worker.read_note(note)  # read after the model ran: an edit made meanwhile stays
     if audio_v2.section_has_lines(text, "Transcript"):
         audio_v2.backup_legacy_note(vault, job["audio"], text)
     vault_files.write_text(note, worker.apply_transcript(text, segments))
-    job.update(lang=language, langs=[language] if language else [], engine="ollama", model=config["speech"])
+    job.update(lang=languages[0] if languages else None, langs=languages, engine="ollama", model=config["speech"])
+
+
+def languages_of(text, config):
+    """The languages of a transcript: in a mixed one, a line may stay as it is in a translation."""
+    try:
+        found = json.loads(chat(config["text"], SPOKEN_PROMPT + text[:4000], as_json=True, tokens=100))["languages"]
+        found = [code.lower() for code in found if re.fullmatch(r"[A-Za-z]{2}", code)]
+    except (ValueError, KeyError, TypeError):
+        found = []
+    return list(dict.fromkeys(found)) or [code for code in [language_of(text, config)] if code]
 
 
 def language_of(text, config):
@@ -381,13 +393,14 @@ def read_screenshot(vault, note, picture, config):
     seen = re.sub(r"\A```\w*\n|\n?```\Z", "", seen).strip()
     if seen.strip(" .").upper() == "NOTHING":
         seen = ""
+    language = language_of(seen, config) if seen else None
+    name = LANGUAGES.get(language, language or "English")
     try:
-        about = json.loads(chat(config["text"], ABOUT_PROMPT, picture, as_json=True, tokens=400))
+        about = json.loads(chat(config["text"], ABOUT_PROMPT.replace("LANGUAGE", name), picture, as_json=True, tokens=400))
         about = about if isinstance(about, dict) else {}
     except ValueError:
         about = {}  # the text is what counts; the title and the sentence are extra
-    title, description, language = (" ".join(str(about.get(key) or "").split())
-                                    for key in ("title", "description", "language"))
+    title, description = (" ".join(str(about.get(key) or "").split()) for key in ("title", "description"))
     text = worker.read_note(note)
     if worker._section_body(text, "== Text") is not None:
         return
@@ -395,8 +408,7 @@ def read_screenshot(vault, note, picture, config):
     if description and worker._section_body(text, "== Description") is None:
         text = text.rstrip("\n") + f"\n\n== Description\n\n{escape(description)}\n"
     vault_files.write_text(note, text.rstrip("\n") + f"\n\n== Text\n\n{escape(seen)}\n")
-    language = language.lower()
-    if not seen or not re.fullmatch(r"[a-z]{2}", language):
+    if not language:
         return
     if not worker.screenshot_is_recent(text, datetime.now().date()):
         return  # an old one is translated when the person asks for it in the app
@@ -439,6 +451,7 @@ def round_(vault, config, state):
         say(f"{datetime.now():%H:%M}  screenshot  {picture.name}")
         try:
             read_screenshot(vault, note, picture, config)
+            say("       done")
             failed.pop(name, None)
             done += 1
         except URLError as error:
@@ -459,6 +472,7 @@ def round_(vault, config, state):
                 run(vault, job, config)
                 job.update(status="done", finished_at=stamp())
                 job.pop("error", None)
+                say("       done")
                 done += 1
             except Exception as error:
                 if isinstance(error, URLError) and not isinstance(error, HTTPError):  # Ollama is gone: not the job's fault
@@ -595,7 +609,7 @@ def set_up(args):
     config = {"vault": str(vault), "text": text, "speech": speech, "languages": languages, "pulled": missing}
     config["before"] = write_settings(vault, config)
     vault_files.write_json(config_path(), config)
-    say("\nReady. Anthorum shows it under Settings > AI > Servers.")
+    say("\nReady. In Anthorum, switch on Settings > Extensions > AI helpers.")
     return config
 
 
@@ -610,6 +624,8 @@ def remove():
             own.unlink(missing_ok=True)
         elif folder.is_dir():
             vault_files.write_text(own, text)
+    seen = re.sub(r"[^A-Za-z0-9_.-]", "_", socket.gethostname()).strip(".") or "unknown"  # as write_heartbeat names it
+    (Path(config["vault"]) / f"_system/workers/{seen}.json").unlink(missing_ok=True)
     pulled = config.get("pulled") or []
     if pulled and ask(f"Delete the downloaded models too ({', '.join(pulled)})? [y/N]", "n").lower().startswith("y"):
         for model in pulled:
@@ -648,6 +664,7 @@ def work(config, once=False):
     state = worker._read_json(path) if path.exists() else {}
     take_back(vault)
     say("\nWorking. Leave this window open; close it to stop.\n")
+    rested = False
     while True:
         try:
             done = round_(vault, config, state)
@@ -659,7 +676,12 @@ def work(config, once=False):
             done = 0
         if once:
             return done
-        if not done:
+        if done:
+            rested = False
+        else:
+            if not rested:
+                say(f"{datetime.now():%H:%M}  All done. Waiting for new screenshots and recordings.")
+                rested = True
             time.sleep(30)
 
 

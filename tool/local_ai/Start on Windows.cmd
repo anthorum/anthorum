@@ -9,7 +9,7 @@ set "SUM=acfde570451cfdb8689fa159a138ee805ba4e241c466432750302c86254b0984"
 if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "FILE=uv-aarch64-pc-windows-msvc"
 if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "SUM=a7427ea0440bb826b6716d1837ff3d173b8e7d496cb09ee8f456b4e023a2fdcd"
 if exist "runtime\%VERSION%\uv.exe" goto run
-echo Getting ready (once)...
+echo Downloading a small helper program (once)...
 if not exist "runtime\%VERSION%" mkdir "runtime\%VERSION%"
 curl.exe -fL --retry 3 --progress-bar -o runtime\uv.zip "https://github.com/astral-sh/uv/releases/download/%VERSION%/%FILE%.zip" || goto failed
 certutil -hashfile runtime\uv.zip SHA256 | findstr /i "%SUM%" >nul || goto failed

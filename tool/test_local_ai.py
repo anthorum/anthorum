@@ -48,12 +48,15 @@ class Ollama(BaseHTTPRequestHandler):
         asked = json.loads(body)
         assert asked["reasoning_effort"] == "none"
         last, first = asked["messages"][-1]["content"], asked["messages"][0]["content"]
-        if isinstance(last, list):
+        if isinstance(last, list) and last[0]["text"].startswith(local_ai.SPOKEN_PROMPT):
+            text = '{"languages": ["en"]}'
+        elif isinstance(last, list):
             self.seen.append("picture")
             text = (self.picture_text if last[0]["text"] == local_ai.READ_PROMPT else
-                    json.dumps({"title": 'Café "Azul"', "description": "A receipt.", "language": "pt"}))
+                    json.dumps({"title": 'Café "Azul"', "description": "A receipt."}))
+            assert last[0]["text"] == local_ai.READ_PROMPT or "in Portuguese" in last[0]["text"] or self.picture_text == "NOTHING"
         elif "ISO 639-1" in first:
-            text = "en"
+            text = "pt" if "LOJA" in last else "en"
         else:
             self.seen.append("translate")
             lines = json.loads(last.splitlines()[-1])
@@ -159,6 +162,15 @@ def test_an_interrupted_job_waits_again_only_on_its_computer(vault):
         (folder / f"{name}.json").write_text(json.dumps({"status": "processing", "host": host}))
     local_ai.take_back(vault)
     assert [json.loads((folder / f"{name}.json").read_text())["status"] for name in "ab"] == ["queued", "processing"]
+
+
+def test_a_line_already_in_the_target_language_stays_in_a_mixed_recording(monkeypatch):
+    def chat(messages, json_mode=False):
+        assert "(Portuguese). Write European Portuguese" in messages[0]["content"]
+        return json.dumps(json.loads(messages[-1]["content"].splitlines()[-1]))  # everything comes back unchanged
+
+    monkeypatch.setattr(worker, "llm_chat", lambda settings: ("m", chat))
+    assert worker.translate(["Bom dia a todos nós"], "en", "pt", ["en", "pt"]) == ["Bom dia a todos nós"]
 
 
 def test_settings_stay_on_this_computer_and_come_back(vault, ollama, monkeypatch):
