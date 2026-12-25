@@ -27,6 +27,8 @@ Collected from the finished work waves. Read it before you write a widget test o
 - `kVaultIndexVersion` goes up only when parsing changes.
 - Made-up data only. No test reads or writes a real vault.
 
+- For a test at a large size make the data, don't copy a real vault: `python3 tool/anthorum_scale_fixture.py --output-dir <new folder> --nodes 15000 --edges 60000 --chunks 0` writes the same notes and links on every run (three languages, few notes with very many links) as JSON lines.
+
 ## The code around a test
 
 - Never move the editor to another place in the widget tree when something around it comes or goes: it is rebuilt and loses the keyboard. Don't put a scrollable inside a scrollable.
@@ -35,4 +37,4 @@ Collected from the finished work waves. Read it before you write a widget test o
 - `test/release_config_test.dart` pins lines of `Makefile` and `.github/workflows/release.yml`; `test/design_tokens_test.dart` pins the design rules. Change them in the same commit.
 - When a rule changes, grep the tests for the old behaviour first.
 - A check piped into `tail` loses its exit code: use `tool/quiet.sh`.
-- A change to the Typst package also needs a look at a rendered page: a file that compiles can still look wrong.
+- A change to the Typst package also needs a look at a rendered page: a file that compiles can still look wrong. For `typst/packages/anthorum-diagram` CI compares the rendered pages with `tool/diagram_goldens.sha256`; when the new look is right, run `tool/diagram_goldens.sh --update` and commit the file.

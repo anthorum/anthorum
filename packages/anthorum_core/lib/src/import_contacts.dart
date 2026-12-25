@@ -65,16 +65,14 @@ Future<({int created, int skipped})> importContacts(
       continue;
     }
     if (write) {
-      final target = File('${vault.path}/$path');
-      await target.parent.create(recursive: true);
-      try {
-        await target.create(exclusive: true);
-      } on PathExistsException {
+      // Also a name that differs only in case, where the disk sees one file.
+      if (await storage.exists(path)) {
         skipped++;
         continue;
       }
-      final marker = await storage.markIndexDirty(path);
-      await target.writeAsString(
+      // Written whole or not at all: a half page would be skipped next time.
+      await storage.writeText(
+        path,
         replaceNoteHeader(
           '',
           NoteMetadataDraft(
@@ -91,7 +89,6 @@ Future<({int created, int skipped})> importContacts(
           ),
         ),
       );
-      await storage.commitIndexWrite(marker, path);
     }
     ids.add(id);
     names.addAll(keys);

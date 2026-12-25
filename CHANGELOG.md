@@ -23,17 +23,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Search follows a page's name, other names, tags and fields when they are read anew without a change to its text. Tasks with the same id on two pages are both found.
-- A Document named in Cyrillic or another script gets a folder of that name, so a second one can be made. Citations after a web address on the same line are checked too.
-- A photo that differs on the server in its orientation, date or colours is no longer skipped as the same picture: the app asks which one to keep.
-- When this computer can't remember the Anthorum folder you chose, the app says so. Moving old app files to another disk never leaves half a file.
-- Adding the `anthorum` command on Windows keeps entries such as `%USERPROFILE%` in your Path as they are.
-- A link you took out of a page, or a name you told Anthorum to forget, no longer reaches agents as a mention.
-- A link shown as an example in code is not repaired. Agents replace the right section of a page that has code blocks of one line or with longer fences.
-- An editor preview shows a message when Typst stops or gives no answer for two minutes, instead of waiting for ever.
-- A coding session is written to the work log when the agent's own entry failed.
-- The word count of a Document leaves out tag names, picture paths and sizes. `anthorum show` prints when a task is due.
-- Importing many pages with names such as `A/B/C` no longer stops the app for seconds. An update of the `anthorum` command that fails keeps the old one.
+- Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
+- Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
+- Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
+- The reports after an import say in plain words what was not imported and why. A shared link loses the bracket or full stop of the sentence around it, and Retry on a link that could not be saved says when it fails.
+- A picture whose page could not be written can be imported again. A web page that never finishes loading no longer holds back the next one.
+- A web link inside code is no longer turned into a link to an article.
+- Highlights go to the page of a book with the same title only when the author fits, not when one name is the same.
+- Imported books: a damaged photo is left out, and one endless paragraph is cut into pages.
+- Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
+- A contact whose page could not be written is made by the next import.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
@@ -71,6 +70,17 @@ their history is in the commit log and the GitHub release notes.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
+- Search follows a page's name, other names, tags and fields when they are read anew without a change to its text. Tasks with the same id on two pages are both found.
+- A Document named in Cyrillic or another script gets a folder of that name, so a second one can be made. Citations after a web address on the same line are checked too.
+- A photo that differs on the server in its orientation, date or colours is no longer skipped as the same picture: the app asks which one to keep.
+- When this computer can't remember the Anthorum folder you chose, the app says so. Moving old app files to another disk never leaves half a file.
+- Adding the `anthorum` command on Windows keeps entries such as `%USERPROFILE%` in your Path as they are.
+- A link you took out of a page, or a name you told Anthorum to forget, no longer reaches agents as a mention.
+- A link shown as an example in code is not repaired. Agents replace the right section of a page that has code blocks of one line or with longer fences.
+- An editor preview shows a message when Typst stops or gives no answer for two minutes, instead of waiting for ever.
+- A coding session is written to the work log when the agent's own entry failed.
+- The word count of a Document leaves out tag names, picture paths and sizes. `anthorum show` prints when a task is due.
+- Importing many pages with names such as `A/B/C` no longer stops the app for seconds. An update of the `anthorum` command that fails keeps the old one.
 
 ### Changed
 

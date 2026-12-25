@@ -31,7 +31,10 @@ class _MarkdownDuplicateDecision {
 }
 
 extension _MarkdownImportFlow on _HomeScreenState {
-  Future<void> _importMarkdownArticles() async {
+  Future<void> _importMarkdownArticles() =>
+      guarded(context, 'import the articles', _pickAndImportArticles);
+
+  Future<void> _pickAndImportArticles() async {
     final opened = vault;
     if (opened == null) return;
     final picked = await FilePicker.pickFiles(
@@ -42,38 +45,52 @@ extension _MarkdownImportFlow on _HomeScreenState {
     if (dirty && !await _save(syncAfter: false)) return;
     if (!mounted || vault != opened) return;
 
-    final progress = ValueNotifier<String>('Preparing 0 of ${picked.length}');
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Importing Markdown articles'),
-          content: ValueListenableBuilder<String>(
-            valueListenable: progress,
-            builder: (context, message, _) => SizedBox(
-              width: 360,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const LinearProgressIndicator(),
-                  const SizedBox(height: kSpace16),
-                  Text(message),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    final writtenPaths = <String>{};
+    final report = await withProgress(
+      context,
+      'Importing Markdown articles',
+      (progress) =>
+          _writeMarkdownArticles(opened, picked, progress, writtenPaths),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    if (!mounted) return;
+    final successful = report
+        .where((item) => item.outcome != _MarkdownImportOutcome.failed)
+        .length;
+    _rebuild(() {
+      status =
+          'Markdown import: $successful succeeded, '
+          '${report.length - successful} failed';
+    });
+    await _showMarkdownImportReport(report);
+  }
+
+  String _importFailure(Object error) {
+    unawaited(AppLog.instance?.record('Markdown import', error, null));
+    return switch (error) {
+      FormatException(:final message) || StateError(:final message) => message,
+      _ => errorText(error, doing: 'import it'),
+    };
+  }
+
+  /// Turns [picked] into article pages of [opened], one after the other, and
+  /// stops when another vault is opened meanwhile.
+  Future<List<_MarkdownImportReportItem>> _writeMarkdownArticles(
+    Vault opened,
+    List<PlatformFile> picked,
+    WorkProgress progress,
+    Set<String> writtenPaths,
+  ) async {
+    void checkVault() {
+      if (vault != opened) {
+        throw StateError('Another vault was opened. Import this file again.');
+      }
+    }
 
     final prepared = <_PreparedMarkdownArticle>[];
     final report = <_MarkdownImportReportItem>[];
     for (var index = 0; index < picked.length; index++) {
       final file = picked[index];
-      progress.value =
-          'Preparing ${index + 1} of ${picked.length}\n${file.name}';
+      progress.say('Preparing ${index + 1} of ${picked.length}\n${file.name}');
       try {
         final lower = file.name.toLowerCase();
         if (!lower.endsWith('.md') && !lower.endsWith('.markdown')) {
@@ -87,6 +104,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
             await buildMarkdownArticleDraft(
               bytes: await file.readAsBytes(),
               sourceName: file.name,
+              converter: markdownConverterForTesting,
             ),
           ),
         );
@@ -95,25 +113,20 @@ extension _MarkdownImportFlow on _HomeScreenState {
           _MarkdownImportReportItem(
             name: file.name,
             outcome: _MarkdownImportOutcome.failed,
-            detail: error.toString(),
+            detail: _importFailure(error),
           ),
         );
       }
     }
-    if (mounted && Navigator.of(context, rootNavigator: true).canPop()) {
-      Navigator.of(context, rootNavigator: true).pop();
-    }
-    progress.dispose();
-    if (!mounted) return;
-
     final articles = (index?.notes ?? const <NoteRef>[])
         .where((note) => note.kind == 'article')
         .toList();
     var wroteFiles = false;
-    final writtenPaths = <String>{};
-    for (final item in prepared) {
+    for (final (at, item) in prepared.indexed) {
+      progress.say('Saving ${at + 1} of ${prepared.length}\n${item.name}');
       final draft = item.draft;
       try {
+        checkVault();
         final duplicate = classifyMarkdownDuplicate(draft, articles);
         // Fetch remote images into the vault (except for unchanged articles,
         // which are not rewritten) so #image(...) references resolve.
@@ -127,6 +140,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 articleId: draft.id,
                 storage: opened.storage,
               );
+        checkVault();
         final typstSource = assets.typst;
         final warningCount =
             draft.diagnostics.length + assets.diagnostics.length;
@@ -139,8 +153,9 @@ extension _MarkdownImportFlow on _HomeScreenState {
               opened.storage,
               draft.title,
             );
+            checkVault();
             await opened.saveNote(path, typstSource);
-            await workspace.persistCreatedNote(path);
+            if (vault == opened) await workspace.persistCreatedNote(path);
             articles.add(_noteForImportedArticle(path, draft));
             wroteFiles = true;
             writtenPaths.add(path);
@@ -187,7 +202,12 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 'Save the open note before replacing it from the import.',
               );
             }
-            await workspace.mutateNote(existing.path, (_) => source);
+            checkVault();
+            await opened.snapshotNotes([existing.path]);
+            checkVault();
+            if (!await workspace.mutateNote(existing.path, (_) => source)) {
+              throw StateError('This page could not be changed. Try again.');
+            }
             final position = articles.indexOf(existing);
             if (position >= 0) {
               articles[position] = _noteForImportedArticle(
@@ -201,7 +221,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 name: item.name,
                 outcome: _MarkdownImportOutcome.replaced,
                 detail: decision.choice == _MarkdownDuplicateChoice.merged
-                    ? 'Manual merge · ${existing.path}'
+                    ? 'Combined · ${existing.path}'
                     : warningDetail ?? existing.path,
               ),
             );
@@ -212,27 +232,18 @@ extension _MarkdownImportFlow on _HomeScreenState {
           _MarkdownImportReportItem(
             name: item.name,
             outcome: _MarkdownImportOutcome.failed,
-            detail: error.toString(),
+            detail: _importFailure(error),
           ),
         );
       }
     }
 
-    if (wroteFiles) {
+    if (wroteFiles && vault == opened) {
       await workspace.refreshIndex(updateStatus: false, always: true);
       await _autoLinkImportedArticles(writtenPaths);
       _queueCloudSync();
     }
-    if (!mounted) return;
-    final successful = report
-        .where((item) => item.outcome != _MarkdownImportOutcome.failed)
-        .length;
-    _rebuild(() {
-      status =
-          'Markdown import: $successful succeeded, '
-          '${report.length - successful} failed';
-    });
-    await _showMarkdownImportReport(report);
+    return report;
   }
 
   NoteRef _noteForImportedArticle(String path, MarkdownArticleDraft draft) =>
@@ -249,28 +260,33 @@ extension _MarkdownImportFlow on _HomeScreenState {
         metadataSource: 'typst-query',
       );
 
-  Future<int> _appendRelatedSection(
-    String path,
-    List<String> targetPaths,
-  ) async {
+  String _withRelatedSection(String source, List<String> targetPaths) {
     final lines = [
       for (final targetPath in targetPaths)
-        if (index!.notesByPath[targetPath] case final target?)
+        if (index?.notesByPath[targetPath] case final target?)
           // Bulleted so the block renders as a list, and so article-pipeline
           // (which writes the same marked block from its LLM suggestions)
           // produces byte-identical markup.
           '- #$helperName.ref-note(${typstString(target.id)})[${escapeMarkup(target.title)}]',
     ];
+    final stripped = stripAutoRelated(source);
+    return lines.isNotEmpty
+        ? '$stripped\n\n$_autoRelatedMarker\n== Related\n${lines.join('\n')}\n'
+        : stripped;
+  }
+
+  Future<bool> _appendRelatedSection(
+    String path,
+    List<String> targetPaths,
+  ) async {
     var changed = false;
-    await workspace.mutateNote(path, (source) {
-      final stripped = stripAutoRelated(source);
-      final updated = lines.isNotEmpty
-          ? '$stripped\n\n$_autoRelatedMarker\n== Related\n${lines.join('\n')}\n'
-          : stripped;
+    final saved = await workspace.mutateNote(path, (source) {
+      final updated = _withRelatedSection(source, targetPaths);
       changed = updated != source;
       return updated;
     });
-    return changed ? 1 : 0;
+    if (!saved) throw StateError('Nothing was written');
+    return changed;
   }
 
   /// Appends a clearly-labeled links section to freshly imported articles
@@ -290,14 +306,17 @@ extension _MarkdownImportFlow on _HomeScreenState {
     );
     for (final entry in suggestions.entries) {
       appended =
-          await _appendRelatedSection(entry.key, entry.value) > 0 || appended;
+          await _appendRelatedSection(entry.key, entry.value) || appended;
     }
     if (appended) {
       await workspace.waitForMutationRefresh();
     }
   }
 
-  Future<void> _relinkVault() async {
+  Future<void> _relinkVault() =>
+      guarded(context, 'relink all articles', _confirmAndRelink);
+
+  Future<void> _confirmAndRelink() async {
     if (vault == null || index == null) return;
     final idx = index!;
     final communities = computeCommunities(idx);
@@ -321,20 +340,18 @@ extension _MarkdownImportFlow on _HomeScreenState {
       destructive: true,
     );
     if (!confirmed || !mounted) return;
+    if (dirty && !await _save(syncAfter: false)) return;
+    if (!mounted) return;
 
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const Center(child: LoadingIndicator()),
-      ),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    try {
+    final opened = vault;
+    if (opened == null) return;
+    var done = 0, failed = 0;
+    await withProgress(context, 'Relinking', (progress) async {
       // One resolver for every article, not one per article — the per-article
       // form was quadratic and cost tens of seconds of frozen UI on a large
       // vault (see suggestLinkTargetsForNotes).
       final suggestions = suggestLinkTargetsForNotes(articles, idx);
+      final pending = <String, List<String>>{};
       for (final note in articles) {
         final sourceCluster = communities.noteToCluster[note.path];
         final targets = (suggestions[note.path] ?? const <String>[]).where((
@@ -345,17 +362,39 @@ extension _MarkdownImportFlow on _HomeScreenState {
               targetCluster == null ||
               sourceCluster == targetCluster;
         }).toList();
-        await _appendRelatedSection(note.path, targets);
+        try {
+          final source = await opened.readText(note.path);
+          if (_withRelatedSection(source, targets) != source) {
+            pending[note.path] = targets;
+          } else {
+            done++;
+          }
+        } catch (error, stack) {
+          unawaited(AppLog.instance?.record('relink', error, stack));
+          failed++;
+        }
       }
-    } finally {
-      if (mounted && Navigator.of(context, rootNavigator: true).canPop()) {
-        Navigator.of(context, rootNavigator: true).pop();
+      await opened.snapshotNotes(pending.keys);
+      for (final MapEntry(key: path, value: targets) in pending.entries) {
+        if (vault != opened) throw StateError('Another vault was opened');
+        try {
+          await _appendRelatedSection(path, targets);
+          done++;
+        } catch (error, stack) {
+          unawaited(AppLog.instance?.record('relink', error, stack));
+          failed++;
+        }
+        progress.say('${done + failed} of ${articles.length}');
       }
-    }
+    });
     await workspace.waitForMutationRefresh();
     if (!mounted) return;
     if (ScaffoldMessenger.maybeOf(context) != null) {
-      showSnack(context, 'Relinked ${articles.length} articles');
+      showSnack(
+        context,
+        'Relinked $done articles'
+        '${failed == 0 ? '' : ', $failed could not be changed'}',
+      );
     }
   }
 
@@ -383,8 +422,8 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final panes = [
-                      _markdownSourcePane('Existing Typst', existing),
-                      _markdownSourcePane('Incoming Typst', incoming),
+                      _markdownSourcePane('Your page', existing),
+                      _markdownSourcePane('Imported', incoming),
                     ];
                     return constraints.maxWidth >= 700
                         ? Row(
@@ -404,6 +443,11 @@ extension _MarkdownImportFlow on _HomeScreenState {
                           );
                   },
                 ),
+              ),
+              const SizedBox(height: kSpace12),
+              const Text(
+                'Use imported replaces your page, with what you changed in it. '
+                'A copy of your page is kept in .anthorum/undo.',
               ),
               const SizedBox(height: kSpace12),
               Row(
@@ -433,7 +477,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                   ),
                   decoration: const InputDecoration(
                     border: kFieldBorder,
-                    labelText: 'Manual merged Typst source',
+                    labelText: 'Combined text',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -463,7 +507,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
           FilledButton(
             onPressed: () {
               if (merged.text.trim().isEmpty) {
-                showSnack(context, 'Merged Typst cannot be empty');
+                showSnack(context, 'The combined text is empty');
                 return;
               }
               Navigator.pop(
@@ -474,7 +518,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 ),
               );
             },
-            child: const Text('Save manual merge'),
+            child: const Text('Save combined text'),
           ),
         ],
       ),
@@ -537,7 +581,13 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 }),
                 title: Text(item.name),
                 subtitle: Text(
-                  '${item.outcome.name}${item.detail == null ? '' : ' · ${item.detail}'}',
+                  '${switch (item.outcome) {
+                    _MarkdownImportOutcome.imported => 'Imported',
+                    _MarkdownImportOutcome.replaced => 'Replaced',
+                    _MarkdownImportOutcome.kept => 'Your page was kept',
+                    _MarkdownImportOutcome.unchanged => 'No changes',
+                    _MarkdownImportOutcome.failed => 'Not imported',
+                  }}${item.detail == null ? '' : ' · ${item.detail}'}',
                 ),
               ),
           ],
