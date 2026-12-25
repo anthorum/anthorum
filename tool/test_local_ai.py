@@ -263,12 +263,12 @@ def test_answers_what_a_phone_sent_and_deletes_the_file(vault, ollama, monkeypat
 
 
 def test_a_sender_hears_when_a_file_cannot_be_read(vault, ollama):
-    file, note = sent(vault, "photo.heic")
+    file, note = sent(vault, "photo-a1b2c3.heic")
     state = {}
     for _ in range(local_ai.TRIES):
         assert not note.exists() and file.exists()
         local_ai.answer_drops(vault, CONFIG, state)
-    assert "Not read: photo" in note.read_text(encoding="utf-8") and not file.exists() and not state
+    assert 'title: "Not read: photo"' in note.read_text(encoding="utf-8") and not file.exists() and not state
 
 
 def test_the_words_come_back_when_the_translation_fails(vault, ollama, monkeypatch):

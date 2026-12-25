@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 - The weekly report shows ignored offers, removed links and where suggestions came from. When more than 90% of the answers in four weeks were a yes, it names ten accepted links to look at again.
 
 - Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
+- Sharing: people you share with can send recordings as well as pictures to be read by your AI, and the note that comes back shows the picture or recording. The sheet says that you can see what they send. File names in any alphabet work. Both sides need this version for recordings.
 
 ### Fixed
 

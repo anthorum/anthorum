@@ -170,7 +170,13 @@ Future<LiveShareFetch> fetchLiveShare({
   }
 }
 
-/// Family AI (decision 0059): sends screenshots from a shared space to the
+/// What the file picker offers for [sendLiveShareDrops].
+final dropPickExtensions = [
+  for (final extension in [...dropImageExtensions, ...dropAudioExtensions])
+    extension.substring(1),
+];
+
+/// Family AI (decision 0059): sends pictures and recordings from a shared space to the
 /// owner's device at [baseUrl] for its AI to read. Returns how many it took;
 /// throws [HttpException] with the answer when the owner refuses (the share
 /// does not take screenshots).
@@ -188,7 +194,8 @@ Future<int> sendLiveShareDrops({
   final client = HttpClient()..connectionTimeout = timeout;
   var sent = 0;
   try {
-    for (final (name, bytes) in files) {
+    for (final (picked, bytes) in files) {
+      final name = dropSendName(picked, bytes);
       final uri = Uri.parse(
         '$baseUrl${VaultDavServer.dropPath}'
         '${Uri.encodeComponent(installed.id)}/${Uri.encodeComponent(name)}',
@@ -203,7 +210,10 @@ Future<int> sendLiveShareDrops({
       if (response.statusCode == HttpStatus.forbidden && sent == 0) {
         throw const HttpException('The owner has not switched this on');
       }
-      if (response.statusCode == HttpStatus.created) sent++;
+      if (response.statusCode == HttpStatus.created) {
+        await keepSentDrop(space, name, bytes);
+        sent++;
+      }
     }
   } finally {
     client.close(force: true);

@@ -461,6 +461,11 @@ def waiting_drops(vault):
     return found
 
 
+def sent_title(file):
+    """The file's name without the six characters the phone adds."""
+    return re.sub(r"-[0-9a-f]{6}$", "", file.stem)
+
+
 def drop_note(file, title, kind, body):
     stem = re.sub(r"[^a-z0-9-]+", "-", file.stem.lower()).strip("-") or "file"
     return (
@@ -485,7 +490,7 @@ def answer_drop(file, config):
     if file.suffix.lower() in SOUNDS:
         segments = words_of(file, config)
         languages = languages_of("\n".join(text for _, text in segments), config)
-        text = worker.apply_transcript(drop_note(file, file.stem, "note", ""), segments)
+        text = worker.apply_transcript(drop_note(file, sent_title(file), "note", ""), segments)
         for target in config["languages"]:
             if languages != [target]:
                 with untranslated(target):
@@ -496,7 +501,7 @@ def answer_drop(file, config):
         raise ValueError("This kind of picture can't be read. Send a PNG or JPEG.")
     seen, language, title, description = look_at(file, config)
     body = (f"== Description\n\n{escape(description)}\n\n" if description else "") + f"== Text\n\n{escape(seen)}\n"
-    text = drop_note(file, title or file.stem, "screenshot", body)
+    text = drop_note(file, title or sent_title(file), "screenshot", body)
     with tempfile.TemporaryDirectory() as folder:
         note = Path(folder) / "note.typ"
         vault_files.write_text(note, text)
@@ -526,7 +531,7 @@ def answer_drops(vault, config, failed):
             if failed[name] < TRIES:
                 continue
             # The sender would wait for ever.
-            vault_files.write_text(note, drop_note(file, f"Not read: {file.stem}", "note",
+            vault_files.write_text(note, drop_note(file, f"Not read: {sent_title(file)}", "note",
                                                    escape(f"This file could not be read: {str(error)[:200]}")))
         failed.pop(name, None)
         file.unlink(missing_ok=True)

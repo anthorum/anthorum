@@ -98,8 +98,9 @@ class SharesSheet extends StatelessWidget {
           if (source != null && onSendScreenshots != null)
             AppTile(
               icon: Icons.add_photo_alternate_outlined,
-              title: 'Send screenshots',
-              subtitle: '$owner\'s AI reads them, notes come back here',
+              title: 'Send pictures or recordings',
+              subtitle:
+                  '$owner can see them. Their AI writes notes that come back here',
               onTap: () {
                 Navigator.pop(context);
                 onSendScreenshots?.call();
@@ -374,11 +375,11 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
             action: ShareEditAction.invite,
           )),
         ),
-        // Family AI (decision 0059): live recipients' screenshots are read
-        // by this vault's AI and come back to them as notes.
+        // Family AI (decision 0059): what live recipients send is read
+        // by this vault's AI and comes back to them as notes.
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Read their screenshots'),
+          title: const Text('Read their pictures and recordings'),
           subtitle: const Text('With your AI; notes go back to them'),
           value: _readsScreenshots,
           onChanged: (value) => setState(() => _readsScreenshots = value),

@@ -364,7 +364,8 @@ import 'widgets/vaults_sheet.dart';
 import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
 import 'open_requests.dart';
-import 'p2p/live_share.dart' show LiveShareStatus, readLivePackage;
+import 'p2p/live_share.dart'
+    show LiveShareStatus, dropPickExtensions, readLivePackage;
 
 import 'package:anthorum_core/anthorum_core.dart'
     show

@@ -97,7 +97,7 @@ flows:
   - id: SH-EDIT-SCREENSHOTS
     verb: edit
     why: "letting the other side read screenshots is a choice about their device, not something to grant silently"
-    expect: "Read their screenshots"
+    expect: "Read their pictures and recordings"
     on: [share_editor]
   - id: SH-ACT-SAVE
     verb: act

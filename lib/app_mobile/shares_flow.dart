@@ -336,8 +336,8 @@ extension _SharesFlow on _HomeScreenState {
     if (read.isNotEmpty && mounted) {
       showSnack(
         context,
-        '${read.length} ${read.length == 1 ? 'screenshot' : 'screenshots'} '
-        'read by ${source.name}',
+        '${read.length} ${read.length == 1 ? 'note' : 'notes'} '
+        'back from ${source.name}',
       );
     }
     if (mounted) {
@@ -362,13 +362,16 @@ extension _SharesFlow on _HomeScreenState {
     }
   }
 
-  /// Shared space -> Send screenshots: picks images and sends them to the
-  /// owner's device, whose AI reads them (decision 0059); the notes arrive
+  /// Shared space -> Send pictures or recordings: picks files and sends them to
+  /// the owner's device, whose AI reads them (decision 0059); the notes arrive
   /// with a later "Check for updates".
   Future<void> _sendShareScreenshots() async {
     final source = vaultRegistry?.active.shareSource;
     if (source == null) return;
-    final picked = await FilePicker.pickFiles(type: FileType.image);
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: dropPickExtensions,
+    );
     if (picked.isEmpty || !mounted) return;
     await _startP2p(force: true);
     final service = _p2p;
@@ -383,7 +386,7 @@ extension _SharesFlow on _HomeScreenState {
       ];
       final sent = await service.sendShareDrops(source, files);
       message = sent == 0
-          ? 'Nothing sent: only PNG, JPEG, WebP or HEIC up to 20 MB'
+          ? 'Nothing sent: only pictures and recordings up to 20 MB'
           : 'Sent $sent to ${source.name}; notes arrive with Check for updates';
     } on HttpException catch (error) {
       message = 'Not sent: ${error.message}';
