@@ -3396,7 +3396,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.48",
   text: "Parallel tool/explore.sh calls never fail",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
