@@ -40,4 +40,4 @@ Readers can work at the same time: each slice has its own file of marks. The sta
 
 `tool/explore.sh --audit features` prints all of them, `--audit features openlabtwin` everything of one: files, surfaces, screens, settings keys, vault paths, workers, guides and tests. A name, an id or an extension will do. Tests, settings keys and vault paths are read from the code, so they are not in the list.
 
-A new code file needs a place there, and so does a new surface: `packages/anthorum_core/test/features_test.dart` names what is missing.
+A new code file needs a place there: `python3 tool/pr_notes.py --base origin/main`, which CI runs on each pull request, names the ones without. A new surface needs one too (`packages/anthorum_core/test/features_test.dart`).

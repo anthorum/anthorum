@@ -93,30 +93,19 @@ void main() {
     expect(text, contains('tests: 1\n  test/loan_test.dart'));
   });
 
-  test('every code file, surface and guide of this repository has a place', () {
+  // A new code file is checked by tool/pr_notes.py in the pull request that adds
+  // it: here two pull requests that are each fine would turn main red.
+  test('every surface and guide of this repository has a place', () {
     String? text(String path) {
       final file = File('$_root/$path');
       return file.existsSync() ? file.readAsStringSync() : null;
     }
 
-    final git = Process.runSync('git', [
-      '-C', _root, 'ls-files', '-z', '--cached', '--others', //
-      '--exclude-standard',
-    ], stdoutEncoding: utf8);
-    expect(git.exitCode, 0);
-    final files = {
-      for (final path in (git.stdout as String).split('\x00'))
-        if (path.isNotEmpty && FileSystemEntity.isFileSync('$_root/$path'))
-          path: File('$_root/$path').readAsBytesSync(),
-    };
     final map = jsonDecode(text('design/surface_map.json')!) as Map;
     final list = FeatureList.parse(text('design/features.json')!);
     expect(
       list.problems(
-        code: [
-          for (final r in auditLedger(files))
-            if (r.kind == 'code') r.path,
-        ],
+        code: const [],
         surfaces: {
           for (final m in RegExp(
             r'^  (\w+)\(SurfacePlace',

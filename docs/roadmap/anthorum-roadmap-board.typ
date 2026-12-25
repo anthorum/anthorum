@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "31"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "29"),
 )
 
 #tylog.task(
@@ -3564,7 +3564,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.54",
   text: "The repo map never answers about the wrong thing",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3578,7 +3578,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.56",
   text: "Documents are part of the map",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

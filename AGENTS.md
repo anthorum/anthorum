@@ -14,6 +14,7 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 CI runs `python3 tool/pr_notes.py --base <ref>` on each pull request; run it before a push.
 - An app change needs a line in `CHANGELOG.md`, or `No user change: <reason>`.
 - A changed file that a guide describes needs that guide, or `Guide unchanged: <reason>`.
+- A new code file needs its line in `design/features.json` (`files` of one feature).
 - Either reason line goes in the pull request's description or a commit message.
 
 ## Workers: save this session's tokens

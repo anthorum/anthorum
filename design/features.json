@@ -449,6 +449,7 @@
         "lib/app_mobile/audio_flow.dart",
         "lib/audio/",
         "lib/audio_note_writes.dart",
+        "lib/audio_path.dart",
         "lib/widgets/audio_inline_card.dart",
         "lib/widgets/audio_note_screen.dart",
         "lib/widgets/audio_shelf.dart"
@@ -782,6 +783,7 @@
       "files": [
         "lib/app_mobile/article_links_flow.dart",
         "lib/article_jobs.dart",
+        "lib/article_status.dart",
         "lib/widgets/article_list.dart",
         "lib/widgets/failed_article_row.dart",
         "lib/widgets/triage_list.dart",
