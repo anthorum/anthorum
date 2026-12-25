@@ -505,7 +505,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         key: ValueKey(layout),
                         board: board!,
                         initialHash: hash,
-                        storage: widget.vault.storage,
+                        storage: widget.vault.markedStorage,
                         index: _index,
                         embedded: true,
                         registerFlush: (callback) => flush = callback,

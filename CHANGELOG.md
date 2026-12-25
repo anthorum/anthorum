@@ -29,6 +29,12 @@ their history is in the commit log and the GitHub release notes.
 - Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
 - A comment on a recording stays in the field until it is saved, and a deleted comment has Undo.
 - A suggestion or an item of Incoming leaves the list only when your page really took it.
+- Delete board says what goes with it (text cards, pictures, pen strokes) and has Undo. Older versions keeps a copy of the deleted board.
+- When a board changed on another device while you drew on it, your version stands in Library > Boards as "(conflict copy)", also for the board of a page and for a family tree. Before, such a copy could not be found, and Delete board took it along.
+- Every change to a board is marked for sync, so a card moved in the same second as a sync is not missed.
+- When a paired device replaces a file on this one, the file it replaces (up to 10 MB) stays in Older versions. A paired device can no longer delete a note by moving it onto itself.
+- Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
+- Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
