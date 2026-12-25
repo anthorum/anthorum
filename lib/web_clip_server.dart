@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'web_article.dart' show WebPage;
+import 'diagnostics/app_log.dart';
+import 'error_text.dart';
+import 'web_article.dart' show WebPage, WebPageUnreadable;
 
 /// Where the browser button sends a page; the add-on names the same port
 /// (`browser/background.js`).
@@ -20,12 +23,15 @@ typedef WebClipResult = ({String status, String title});
 /// origin of a request, so a web page (whose origin is its site) is refused,
 /// also when its name is made to point at this computer (the Host check).
 class WebClipServer {
-  WebClipServer._(this._server, this._onPage) {
+  WebClipServer._(this._server, this._onPage, this._limit) {
     _server.listen(_serve);
   }
 
   final HttpServer _server;
   final Future<WebClipResult> Function(WebPage page, String title) _onPage;
+
+  /// For a page to arrive, and for a save before the next one starts.
+  final Duration _limit;
 
   /// Pages are saved one after the other: a second press on the button must
   /// find the note of the first.
@@ -33,7 +39,9 @@ class WebClipServer {
 
   Future<WebClipResult> _save(WebPage page, String title) {
     final saved = _last.then((_) => _onPage(page, title));
-    _last = saved.then<void>((_) {}, onError: (_) {});
+    _last = saved
+        .then<void>((_) {}, onError: (_) {})
+        .timeout(_limit, onTimeout: () {});
     return saved;
   }
 
@@ -42,9 +50,11 @@ class WebClipServer {
   static Future<WebClipServer> start(
     Future<WebClipResult> Function(WebPage page, String title) onPage, {
     int port = kWebClipPort,
+    Duration limit = const Duration(minutes: 5),
   }) async => WebClipServer._(
     await HttpServer.bind(InternetAddress.loopbackIPv4, port),
     onPage,
+    limit,
   );
 
   int get port => _server.port;
@@ -78,7 +88,9 @@ class WebClipServer {
         return await _answer(request, HttpStatus.methodNotAllowed, 'POST only');
       }
       final bytes = BytesBuilder(copy: false);
-      await for (final chunk in request) {
+      final clock = Stopwatch()..start();
+      await for (final chunk in request.timeout(_limit)) {
+        if (clock.elapsed > _limit) throw TimeoutException(null, _limit);
         if (bytes.length + chunk.length > maxBytes) {
           return await _answer(
             request,
@@ -109,9 +121,15 @@ class WebClipServer {
         });
       }
       await _answer(request, HttpStatus.badRequest, 'Not a web page');
-    } catch (error) {
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('web clip', error, stack));
       try {
-        await _answer(request, HttpStatus.unprocessableEntity, '$error');
+        await _answer(request, HttpStatus.unprocessableEntity, switch (error) {
+          WebPageUnreadable(:final reason) => reason,
+          // The app's own words, such as "No vault is open".
+          StateError(:final message) => message,
+          _ => errorText(error, doing: 'save the page'),
+        });
       } catch (_) {
         // The browser closed the connection.
       }
