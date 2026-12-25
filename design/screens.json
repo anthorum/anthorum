@@ -1536,7 +1536,7 @@
     }
   },
   "baseline": {
-    "covered": 204,
+    "covered": 205,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1608,7 +1608,8 @@
       "settings_commands": "016985ff5a6297c8a0b6f89550c98902e6143c5bf188e28392fba619f8b063ed",
       "vaults_sheet": "49402bc59233f23928313db7680dae7313934372fd63fac50e639f48c87ea0f3",
       "disk_space": "01352b02ccd3c6ae7c88c97e7995b8bec226517dcfae2ac43e5b0767e1fda13e",
-      "settings_maintenance": "a146fd2764bba3e1bbbcc425065775a77be0cdee527ef92bf203cec3664dd55a",
+      "settings_repairs": "5c96ee785c934366cc24f4fa72f11728d3499b82367ad61f8a8cc549ecf6bf8f",
+      "settings_maintenance": "10c6d660f68bbbf6d9913cba64c71e7ac4a3f0a06a72c9d138113bf7e2e84883",
       "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
