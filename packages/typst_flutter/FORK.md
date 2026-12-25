@@ -1,6 +1,6 @@
 # Fork notes
 
-This is TyLog's local fork of `typst_flutter` 2.2.1 (upstream: https://github.com/ajmalbuv/typst_flutter, per `pubspec.yaml`).
+This is Anthorum's local fork of `typst_flutter` 2.2.1 (upstream: https://github.com/ajmalbuv/typst_flutter, per `pubspec.yaml`).
 
 The upstream commit this was copied from is not recorded anywhere in the repo, and the code was added in the same commit as the app rewrite (294e05a0), without upstream history. Only the version (2.2.1) is known.
 
@@ -11,3 +11,13 @@ Local changes, from `git log` (high level):
 - Native embeddings (ONNX on Apple-silicon macOS and arm64 Android), P2P folder-transfer harness, and a Windows plugin folder.
 - Bundled Libertinus Serif Bold, Italic and BoldItalic fonts in the Typst engine.
 - Flutter 3.50 migration and pinned flutter_rust_bridge 2.12.0.
+
+## Building and using
+
+From the Anthorum repository root run `./tool/setup_typst_native.sh`. It takes
+the pinned upstream files as a base, builds this fork from `rust/` and stages
+the libraries in `.typst_flutter_prebuilt/`. Do not rely on
+`dart run typst_flutter:setup` alone: the upstream library lacks this fork's
+bridge and fails to start ("Content hash Dart vs Rust out of sync"). Dispose
+compilers and documents when done. The `p2p` Cargo feature is in shipped
+builds; `p2p-harness` is optional.
