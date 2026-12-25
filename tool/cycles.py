@@ -44,7 +44,7 @@ LAYERS = [
         nextcloud_sync.dart olt open_requests.dart p2p pdf platform_file_actions.dart preview_tree.dart
         processing_jobs.dart project_file_guard.dart reading_log.dart repo_map_follow.dart
         repo_map_service.dart report.dart retrieval review_queue.dart rich_editor sample_vault.dart
-        saved_searches.dart screenshot_events.dart screenshots_auto_send.dart screenshots_ocr.dart
+        marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart screenshots_ocr.dart
         screenshots_pull.dart search_match_label.dart share_spaces.dart sync_notices.dart
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
         usage_counter.dart vault.dart vault_registry.dart vault_watcher.dart web_article.dart

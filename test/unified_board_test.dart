@@ -277,7 +277,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(UnifiedBoard), findsNothing);
 
-    await openBoard(Vault(dir));
+    final vault = Vault(dir);
+    await openBoard(vault);
     await tester.tap(find.byType(BackButton));
     await settleUntil(
       tester,
@@ -285,5 +286,8 @@ void main() {
     );
     final saved = await tester.runAsync(() => readBoard(storage, 'place'));
     expect(saved!.cards.single.x, greaterThan(30));
+    // A moved card often keeps the file's size: without the mark, sync can
+    // take a save in the same second for no change.
+    expect(vault.pendingSyncWrites, contains(boardPath('place')));
   });
 }

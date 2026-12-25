@@ -41,7 +41,7 @@ extension _HomePanes on _HomeScreenState {
     searchRevision: workspace.searchRevision,
     favoriteIds: _favoriteIds,
     recentPaths: _recentPaths(),
-    boardStorage: v?.storage,
+    boardStorage: v?.markedStorage,
     boardsController: _boardsController,
     githubClient: workspace.githubClient,
     boardDeviceId: vaultRegistry?.deviceId ?? 'unknown',
@@ -114,7 +114,7 @@ extension _HomePanes on _HomeScreenState {
   }
 
   FamilyTreeHost _familyTreeHost(Vault v, VaultIndex index) => FamilyTreeHost(
-    storage: v.storage,
+    storage: v.markedStorage,
     index: index,
     deviceId: vaultRegistry?.deviceId ?? 'unknown',
     onOpenPath: (board, path) => unawaited(_openFromBoard(board, path)),
@@ -310,7 +310,7 @@ extension _HomePanes on _HomeScreenState {
     below: below,
     processingJobs: _processingJobs,
     notePath: current,
-    boardStorage: v?.storage,
+    boardStorage: v?.markedStorage,
     issueAction:
         primaryDestination == 0 &&
             currentDaily != null &&

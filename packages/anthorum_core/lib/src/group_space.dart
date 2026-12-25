@@ -4,13 +4,15 @@
 /// same thing: a `.anthorumsync` bundle of changes. A change names its file,
 /// the digest it was made from (`base`) and the digest it makes, and has an
 /// id built from those, so the same change arriving by two routes is applied
-/// once. A change whose base is not the file's current content keeps both:
+/// once. The same edit made again counts up (`n`), which gives it an id of its
+/// own. A change whose base is not the file's current content keeps both:
 /// the incoming text lands beside the file as `<name> (from <member>).typ`
 /// and is listed in the conflicts record.
 ///
 /// Files: `_system/group.json` (id, name, members), `_system/group/state.json`
 /// (the last agreed digest of every file), `_system/group/applied.json`
-/// (change ids seen), `_system/group/conflicts.json` (keep-both copies).
+/// (change ids seen), `_system/group/conflicts.json` (keep-both copies),
+/// `_system/group/last.anthorumsync` (the last changes sent, to send again).
 library;
 
 import 'dart:convert';
@@ -29,6 +31,10 @@ const groupSpacePath = '_system/group.json';
 const groupStatePath = '_system/group/state.json';
 const groupAppliedPath = '_system/group/applied.json';
 const groupConflictsPath = '_system/group/conflicts.json';
+
+/// The last bundle this member sent: a share that did not arrive, or another
+/// member who needs it too.
+const groupLastSentPath = '_system/group/last.anthorumsync';
 
 /// This device's member id (`{"id": …}`); never sent.
 const groupMePath = '_system/group/me.json';
@@ -149,6 +155,7 @@ class GroupChange {
     required this.digest,
     required this.author,
     required this.at,
+    this.n = 1,
   });
 
   final String path;
@@ -156,10 +163,20 @@ class GroupChange {
   final String author;
   final String at;
 
-  /// Same file, same base, same result, same author: the same change,
-  /// whichever route it took.
+  /// Which time the author makes this very edit: 2 after A to B, back to A,
+  /// and to B again.
+  final int n;
+
+  /// Same file, same base, same result, same author, same time round: the
+  /// same change, whichever route it took. The first round has the id that
+  /// versions up to 0.50.1 give it; they refuse a file with a later round.
   String get id => sha256
-      .convert(utf8.encode('$path\n${base ?? '-'}\n${digest ?? '-'}\n$author'))
+      .convert(
+        utf8.encode(
+          '$path\n${base ?? '-'}\n${digest ?? '-'}\n$author'
+          '${n == 1 ? '' : '\n$n'}',
+        ),
+      )
       .toString()
       .substring(0, 20);
 
@@ -170,7 +187,17 @@ class GroupChange {
     'digest': digest,
     'author': author,
     'at': at,
+    if (n != 1) 'n': n,
   };
+
+  GroupChange _round(int n) => GroupChange(
+    path: path,
+    base: base,
+    digest: digest,
+    author: author,
+    at: at,
+    n: n,
+  );
 
   static GroupChange? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -180,13 +207,17 @@ class GroupChange {
     if (author is! String || !_id.hasMatch(author) || at is! String) {
       return null;
     }
-    if (base is! String? || digest is! String?) return null;
+    final n = json['n'] ?? 1;
+    if (base is! String? || digest is! String? || n is! int || n < 1) {
+      return null;
+    }
     final change = GroupChange(
       path: path,
       base: base,
       digest: digest,
       author: author,
       at: at,
+      n: n,
     );
     return json['id'] == change.id ? change : null;
   }
@@ -253,6 +284,7 @@ Future<List<GroupChange>> pendingGroupChanges(
   // Keep-both copies stay with the member who has to sort them out.
   final copies = (await _readJson(storage, groupConflictsPath)).keys.toSet();
   current.removeWhere((path, _) => copies.contains(path));
+  final applied = await _appliedIds(storage);
   final at = now.toUtc().toIso8601String();
   final changes = <GroupChange>[];
   for (final path in {...state.keys, ...current.keys}.toList()..sort()) {
@@ -260,20 +292,33 @@ Future<List<GroupChange>> pendingGroupChanges(
     final digest = current[path];
     if (base == digest) continue;
     changes.add(
-      GroupChange(
-        path: path,
-        base: base,
-        digest: digest,
-        author: memberId,
-        at: at,
+      _unseen(
+        GroupChange(
+          path: path,
+          base: base,
+          digest: digest,
+          author: memberId,
+          at: at,
+        ),
+        applied,
       ),
     );
   }
   return changes;
 }
 
-/// Builds the `.anthorumsync` of [memberId]'s pending edits and takes them as
-/// agreed (they are on their way). Throws [StateError] when [storage] is
+/// [change] in the first round whose id was not used yet.
+GroupChange _unseen(GroupChange change, Set<String> applied) {
+  var next = change;
+  while (applied.contains(next.id)) {
+    next = next._round(next.n + 1);
+  }
+  return next;
+}
+
+/// Builds the `.anthorumsync` of [memberId]'s pending edits. They stay pending
+/// until [markGroupBundleSent], so a share that was cancelled or failed loses
+/// nothing. Throws [StateError] when [storage] is
 /// not a group space, [memberId] is not a member, or nothing changed.
 Future<GroupBundle> buildGroupBundle(
   VaultStorage storage, {
@@ -285,11 +330,39 @@ Future<GroupBundle> buildGroupBundle(
   if (space.member(memberId) == null) {
     throw StateError('$memberId is not a member of ${space.name}');
   }
-  final changes = await pendingGroupChanges(
+  final applied = await _appliedIds(storage);
+  final changes = <GroupChange>[];
+  final files = <String, Uint8List>{};
+  for (final c in await pendingGroupChanges(
     storage,
     memberId: memberId,
     now: now,
-  );
+  )) {
+    if (c.digest == null) {
+      changes.add(c);
+      continue;
+    }
+    // The bytes that go are the ones the change names, also when the file was
+    // saved again since it was listed.
+    final bytes = await storage.readBytes(c.path);
+    final digest = _digest(bytes);
+    if (digest == c.base) continue;
+    files[c.path] = bytes;
+    changes.add(
+      digest == c.digest
+          ? c
+          : _unseen(
+              GroupChange(
+                path: c.path,
+                base: c.base,
+                digest: digest,
+                author: c.author,
+                at: c.at,
+              ),
+              applied,
+            ),
+    );
+  }
   if (changes.isEmpty) throw StateError('Nothing changed since the last sync');
   final archive = Archive();
   final manifest = {
@@ -304,31 +377,48 @@ Future<GroupBundle> buildGroupBundle(
   archive.addFile(
     ArchiveFile('manifest.json', manifestBytes.length, manifestBytes),
   );
-  for (final c in changes) {
-    if (c.digest == null) continue;
-    final bytes = await storage.readBytes(c.path);
-    archive.addFile(ArchiveFile('files/${c.path}', bytes.length, bytes));
+  for (final MapEntry(key: path, value: bytes) in files.entries) {
+    archive.addFile(ArchiveFile('files/$path', bytes.length, bytes));
   }
-  final state = (await _readJson(
-    storage,
-    groupStatePath,
-  )).cast<String, Object?>();
-  final applied = await _appliedIds(storage);
-  for (final c in changes) {
-    if (c.digest == null) {
-      state.remove(c.path);
-    } else {
-      state[c.path] = c.digest;
-    }
-    applied.add(c.id);
-  }
-  await _writeJson(storage, groupStatePath, state);
-  await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
   return GroupBundle(
     zip: Uint8List.fromList(ZipEncoder().encode(archive)),
     changes: changes,
   );
 }
+
+/// Takes the changes of [bundle] as agreed, once the file is out of the app's
+/// hands (saved, or handed to another app), and keeps it at
+/// [groupLastSentPath] to send again.
+Future<void> markGroupBundleSent(
+  VaultStorage storage,
+  GroupBundle bundle,
+) async {
+  // First, so that a failure here leaves the changes pending.
+  await storage.writeBytes(groupLastSentPath, bundle.zip);
+  final state = (await _readJson(
+    storage,
+    groupStatePath,
+  )).cast<String, Object?>();
+  final applied = await _appliedIds(storage);
+  for (final c in bundle.changes) {
+    applied.add(c.id);
+    // A member's file opened meanwhile moved this one on.
+    if (state[c.path] != c.base) continue;
+    if (c.digest == null) {
+      state.remove(c.path);
+    } else {
+      state[c.path] = c.digest;
+    }
+  }
+  await _writeJson(storage, groupStatePath, state);
+  await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
+}
+
+/// The last changes this member sent, or null when none were sent yet.
+Future<Uint8List?> lastSentGroupBundle(VaultStorage storage) async =>
+    await storage.exists(groupLastSentPath)
+    ? storage.readBytes(groupLastSentPath)
+    : null;
 
 Future<Set<String>> _appliedIds(VaultStorage storage) async {
   if (!await storage.exists(groupAppliedPath)) return {};
@@ -482,7 +572,7 @@ Future<String> _freeCopyPath(
 
 /// Builds an invite: a `.anthorumsync` with every file of the space as a new
 /// file, so a member who has nothing yet starts from the whole space.
-/// Changes nothing in [storage].
+/// Changes no file of the space.
 Future<GroupBundle> buildGroupInvite(
   VaultStorage storage, {
   required String memberId,
@@ -508,6 +598,18 @@ Future<GroupBundle> buildGroupInvite(
     );
     final bytes = await storage.readBytes(path);
     archive.addFile(ArchiveFile('files/$path', bytes.length, bytes));
+  }
+  // The new member has these ids seen. A file deleted later and made again with
+  // the same text must not come under one of them.
+  final state = await _readJson(storage, groupStatePath);
+  final applied = await _appliedIds(storage);
+  final seen = applied.length;
+  applied.addAll([
+    for (final c in changes)
+      if (state[c.path] == c.digest) c.id,
+  ]);
+  if (applied.length > seen) {
+    await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
   }
   final manifest = {
     'schema': 1,

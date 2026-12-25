@@ -38,11 +38,11 @@ class SyncRestore {
   final String? previousCopy;
 }
 
-/// Largest file that a copy is kept of when another device deleted it: a
-/// larger one is not read into memory for that.
+/// Largest file that a copy is kept of when another device deleted or replaced
+/// it: a larger one is not read into memory for that.
 const keptOnDelete = 10 * 1024 * 1024;
 
-/// Keeps a copy of [file] before a paired device's delete takes it.
+/// Keeps a copy of [file] before a paired device deletes or replaces it.
 Future<void> keepDeletedCopy(
   VaultStorage storage,
   VaultStorageEntry file,

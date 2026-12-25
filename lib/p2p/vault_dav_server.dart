@@ -11,6 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/sync_paths.dart';
 
 import '../nextcloud_sync.dart' show isSyncInternalPath;
+import '../nextcloud_sync/nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;
 import 'sync_history.dart';
 
@@ -582,6 +583,26 @@ class VaultDavServer {
     return null;
   }
 
+  /// The version of each file that a peer wrote here last, by peer and path.
+  final _written = <(String, String), String>{};
+
+  /// Keeps a copy of [current] before [request] replaces it, unless the same
+  /// peer wrote it and nothing changed it since: a peer that sends a note
+  /// after every pause in typing would leave a copy each time. False when the
+  /// file changed meanwhile, so the peer has to look at it again.
+  Future<bool> _keepReplaced(
+    HttpRequest request,
+    VaultStorageEntry? current,
+  ) async {
+    if (current == null) return true;
+    final path = current.path;
+    if (_written[(_user(request) ?? '', path)] != _etag(current)) {
+      await keepDeletedCopy(storage, current);
+    }
+    final now = await _file(path);
+    return now != null && _etag(now) == _etag(current);
+  }
+
   static String _norm(String etag) =>
       etag.trim().replaceFirst(RegExp(r'^W/'), '').replaceAll('"', '');
 
@@ -610,6 +631,10 @@ class VaultDavServer {
       response.statusCode = HttpStatus.preconditionFailed;
       return;
     }
+    if (!await _keepReplaced(request, current)) {
+      response.statusCode = HttpStatus.preconditionFailed;
+      return;
+    }
     final slash = path.lastIndexOf('/');
     if (slash > 0) await storage.createDirectory(path.substring(0, slash));
     await storage.writeBytes(path, bytes);
@@ -626,6 +651,7 @@ class VaultDavServer {
         ? HttpStatus.created
         : HttpStatus.noContent;
     if (written != null) {
+      _written[(_user(request) ?? '', path)] = _etag(written);
       response.headers.set(HttpHeaders.etagHeader, _etag(written));
     }
     response.headers.set('X-Hash-SHA256', digest);
@@ -692,9 +718,18 @@ class VaultDavServer {
       response.statusCode = HttpStatus.preconditionFailed;
       return;
     }
+    // Copy and delete would delete the file (RFC 4918, 9.9.4).
+    if (destination == path) {
+      response.statusCode = HttpStatus.forbidden;
+      return;
+    }
     final overwrite = request.headers.value('Overwrite')?.toUpperCase() != 'F';
     final existing = await _file(destination);
-    if (existing != null && !overwrite) {
+    // On a Mac or Windows disk two spellings can be one file.
+    final maybeSame =
+        nfcPath(destination).toLowerCase() == nfcPath(path).toLowerCase();
+    if (existing != null &&
+        (!overwrite || maybeSame || !await _keepReplaced(request, existing))) {
       response.statusCode = HttpStatus.preconditionFailed;
       return;
     }
@@ -723,6 +758,7 @@ class VaultDavServer {
         ? HttpStatus.created
         : HttpStatus.noContent;
     if (moved != null) {
+      _written[(_user(request) ?? '', destination)] = _etag(moved);
       response.headers.set(HttpHeaders.etagHeader, _etag(moved));
     }
   }

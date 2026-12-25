@@ -82,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete board'));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 30; i++) {
+    for (var i = 0; i < 90 && find.text('Castle').evaluate().isNotEmpty; i++) {
       await settle(tester);
     }
     expect(
