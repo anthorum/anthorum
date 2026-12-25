@@ -31,7 +31,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LAYERS = [
     ("base", """
         anthorum_assets.dart anthorum_home.dart article_status.dart audio_path.dart battery_mode.dart diagnostics entity_kinds.dart
-        error_text.dart flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart typst_body_check.dart
+        error_text.dart flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart
+        text_fold.dart typst_body_check.dart
         http_limits.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
         vault_lock.dart vault_storage.dart"""),
     ("services", """
@@ -47,6 +48,7 @@ LAYERS = [
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart
         screenshots_host.dart screenshots_ocr.dart
         screenshots_pull.dart search_match_label.dart share_spaces.dart sync_notices.dart
+        incoming_day.dart
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
         usage_counter.dart vault.dart vault_p2p.dart vault_registry.dart vault_watcher.dart web_article.dart
         web_clip_server.dart"""),

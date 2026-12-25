@@ -54,15 +54,25 @@ class WaveformSeekBar extends StatelessWidget {
   final List<double> markers;
   final ValueChanged<double> onSeek;
 
+  /// How far one step of a screen reader goes.
+  static const _step = 0.05;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, box) {
         void seek(double dx) => onSeek((dx / box.maxWidth).clamp(0.0, 1.0));
+        String percent(double at) => '${(at.clamp(0.0, 1.0) * 100).round()}%';
+        void step(double by) => onSeek((progress + by).clamp(0.0, 1.0));
         return Semantics(
           label: 'Waveform',
           slider: true,
+          value: percent(progress),
+          increasedValue: percent(progress + _step),
+          decreasedValue: percent(progress - _step),
+          onIncrease: () => step(_step),
+          onDecrease: () => step(-_step),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) => seek(d.localPosition.dx),
@@ -382,21 +392,36 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       _transcriptState == 'queued' ||
       _transcriptState == 'processing' ||
       _translating.values.any((v) => v == 'queued' || v == 'processing') ||
-      (widget.translationStatus != null &&
-          _transcript.isNotEmpty &&
-          {'ru', 'en', 'pt', ...widget.selectedLanguages}.any(
-            (lang) =>
-                lang != _lang &&
-                !_translations.containsKey(lang) &&
-                _translating[lang] != 'failed',
-          ));
+      (_transcriptState == 'done' && _transcript.isEmpty);
+
+  /// A language that always comes is not there and nobody works on it yet.
+  bool get _languageMissing =>
+      widget.translationStatus != null &&
+      _transcript.isNotEmpty &&
+      {...kTranslatedLanguages, ...widget.selectedLanguages}.any(
+        (lang) =>
+            lang != _lang &&
+            !_translations.containsKey(lang) &&
+            _translating[lang] != 'failed',
+      );
+
+  /// Looks since the last change without a running job.
+  int _idleTicks = 0;
 
   void _tick() {
-    if (mounted &&
-        _watching &&
-        (_jobsPending || (_transcriptState == 'done' && _transcript.isEmpty))) {
-      unawaited(_reloadComments());
-      unawaited(_refreshTranscriptState());
+    if (!mounted || !_watching) return;
+    if (_jobsPending) {
+      _idleTicks = 0;
+      // One that fails is tried again at the next tick.
+      unawaited(_reloadComments(quiet: true));
+      unawaited(_refreshTranscriptState(quiet: true));
+    } else if (_languageMissing) {
+      // A computer may queue it at any time or never: only the job files are
+      // read, after 8, 16 and 32 seconds and then every 64.
+      _idleTicks++;
+      if (_idleTicks % 8 == 0 || const {1, 2, 4}.contains(_idleTicks)) {
+        unawaited(_refreshTranscriptState(quiet: true));
+      }
     }
   }
 
@@ -418,7 +443,10 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       _applyHeader(source);
       if (_peaks.isEmpty) _peaks = decodePeaks(_props['peaks']);
       final path = audioPathOf(source);
-      if (path == null) throw StateError('No audio file in this note');
+      if (path == null) {
+        setState(() => _error = 'No audio file in this note');
+        return;
+      }
       setState(() {
         _audioPath = path;
         _applySource(source);
@@ -429,6 +457,10 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       }
       final bytes = await widget.readBytes(path);
       final file = await writeTempAudio(bytes, path.split('.').last);
+      if (!mounted) {
+        unawaited(file.delete().then((_) {}, onError: (_) {}));
+        return;
+      }
       _info = audioInfo(
         bytes,
         path.split('.').last,
@@ -501,10 +533,13 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     if (saved && mounted && _tagInput.text == text) _tagInput.clear();
   }
 
-  Future<void> _reloadComments() async {
-    final source = await widget.readSource(widget.note.path);
-    if (!mounted) return;
-    setState(() => _applySource(source));
+  Future<void> _reloadComments({bool quiet = false}) async {
+    try {
+      final source = await widget.readSource(widget.note.path);
+      if (mounted) setState(() => _applySource(source));
+    } catch (error, stack) {
+      _failed('read this note', error, stack, quiet: quiet);
+    }
   }
 
   void _applySource(String source) {
@@ -529,7 +564,26 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     _references = parseReferences(_source, selected);
   }
 
-  Future<void> _refreshTranscriptState() async {
+  Future<void> _refreshTranscriptState({bool quiet = false}) async {
+    try {
+      await _readTranscriptState();
+    } catch (error, stack) {
+      _failed('read how far the text is', error, stack, quiet: quiet);
+    }
+  }
+
+  /// Told, but not by a timer that tries again by itself.
+  void _failed(
+    String doing,
+    Object error,
+    StackTrace stack, {
+    bool quiet = false,
+  }) {
+    if (!mounted || quiet) return;
+    showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
+  }
+
+  Future<void> _readTranscriptState() async {
     final path = _audioPath;
     if (path == null) return;
     final state = await widget.transcriptStatus(path);
@@ -538,10 +592,10 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         ? langs.first
         : await widget.transcriptLang?.call(path);
     final jobs = <String, String>{};
+    // Done on the computer, but the note with it is not here yet.
+    var arriving = false;
     final targets = {
-      'ru',
-      'en',
-      'pt',
+      ...kTranslatedLanguages,
       ...widget.selectedLanguages,
       ..._translations.keys,
       ..._translating.keys,
@@ -550,6 +604,9 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       final status = await widget.translationStatus?.call(path, target);
       final pending = status ?? _translating[target];
       if (pending != null && pending != 'done') jobs[target] = pending;
+      if (status == 'done' && !_translations.containsKey(target)) {
+        arriving = true;
+      }
     }
     if (!mounted) return;
     final finished = _translating.keys.any((k) => !jobs.containsKey(k));
@@ -563,8 +620,8 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         ..addAll(jobs);
     });
     // The job finishing and the note arriving are separate sync events.
-    if (finished || (state == 'done' && _transcript.isEmpty)) {
-      unawaited(_reloadComments());
+    if (finished || arriving || (state == 'done' && _transcript.isEmpty)) {
+      unawaited(_reloadComments(quiet: true));
     }
   }
 
@@ -572,13 +629,18 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     final path = _audioPath;
     final lang = _lang;
     if (path == null || lang == null) return;
-    await widget.requestTranslation?.call(
-      path,
-      widget.note.path,
-      target,
-      lang,
-      _langs,
-    );
+    try {
+      await widget.requestTranslation?.call(
+        path,
+        widget.note.path,
+        target,
+        lang,
+        _langs,
+      );
+    } catch (error, stack) {
+      _failed('request the translation', error, stack);
+      return;
+    }
     if (!mounted) return;
     setState(() => _translating[target] = 'queued');
     await _refreshTranscriptState();
@@ -595,10 +657,8 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       if (mounted) {
         showProcessingQueued(context, widget.onOpenProcessing);
       }
-    } catch (error) {
-      if (mounted) {
-        showSnack(context, 'Could not request transcription: $error');
-      }
+    } catch (error, stack) {
+      _failed('request the transcription', error, stack);
     } finally {
       if (mounted) setState(() => _requestingTranscript = false);
     }
@@ -1166,8 +1226,8 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         ),
         format,
       );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not export audio note: $error');
+    } catch (error, stack) {
+      _failed('export the recording', error, stack);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -1183,8 +1243,8 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         _textLanguage(choice) ?? 'original',
         _textLines(choice),
       );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not open text page: $error');
+    } catch (error, stack) {
+      _failed('open the text page', error, stack);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }

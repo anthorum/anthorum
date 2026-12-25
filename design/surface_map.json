@@ -96,6 +96,7 @@
     },
     "lib/rich_editor/editor_popup.dart": "editor",
     "lib/rich_editor/editor_widgets.dart": "editor",
+    "lib/scan/scan_review.dart": "moreDigitisation",
     "lib/scan/scan_screens.dart": "moreDigitisation",
     "lib/table/add_field_dialog.dart": "Tables",
     "lib/table/database_screen.dart": {

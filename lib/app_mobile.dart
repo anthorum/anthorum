@@ -65,8 +65,7 @@ import 'diagnostics/redact.dart';
 import 'error_text.dart';
 
 import 'package:typst_flutter/typst_flutter.dart';
-import 'package:anthorum_audio/anthorum_audio.dart'
-    show audioDurationMs, peaksFromWav;
+import 'package:anthorum_audio/anthorum_audio.dart' show audioDurationMs;
 import 'package:anthorum_core/enrich.dart';
 import 'package:anthorum_core/table.dart'
     show
@@ -167,6 +166,7 @@ import 'markdown_article_import.dart';
 import 'screenshots_ocr.dart';
 import 'screenshots_host.dart';
 import 'widgets/screenshot_asks.dart';
+import 'incoming_day.dart';
 import 'widgets/screenshot_strip.dart';
 import 'lab_results.dart';
 import 'bot_vault/decisions.dart';
@@ -327,6 +327,7 @@ import 'audio/audio_note_doc.dart';
 import 'audio/audio_note_actions.dart';
 import 'audio/processing_policy.dart';
 import 'audio/take_spool.dart';
+import 'audio/audio_notes.dart';
 import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 import 'github/module_updates.dart';
@@ -3009,59 +3010,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _applyWantedScreenshots() async {
-    final opened = vault;
     final registry = vaultRegistry;
     final path = _localVaultDirectory?.path;
-    if (opened == null || registry == null || path == null) return;
+    if (vault == null || registry == null || path == null) return;
     try {
-      final ai = await readAiSettings(opened.storage);
-      var task = ai.screenshots;
-      if (task.host != null &&
-          task.host!.trim().toLowerCase() != aiDeviceName().toLowerCase()) {
-        // Another device processes screenshots: stop this Mac's agents.
-        if (registry.screenshotsMode != 'off') {
-          await configureScreenshotsOcr(
-            path,
-            'off',
-            registry.screenshotsTime,
-            scriptsDir: registry.screenshotsFolder,
-          );
-          await registry.setScreenshotsOcr('off', registry.screenshotsTime);
-        }
-        return;
-      }
-      final publish = screenshotsToPublish(
-        task.mode,
-        await installedScreenshotMode(),
-        registry.screenshotsTime,
-      );
-      if (publish != null) {
-        await writeAiSettings(
-          opened.storage,
-          ai.copyWith(
-            screenshots: task.copyWith(mode: publish.$1, time: publish.$2),
-          ),
-          device: registry.deviceId,
-          deviceName: aiDeviceName(),
-        );
-        return;
-      }
-      if (!screenshotsNeedApply(
-        task.mode,
-        task.time,
-        registry.screenshotsMode,
-        registry.screenshotsTime,
-      )) {
-        return;
-      }
-      final time = task.time ?? registry.screenshotsTime;
-      await configureScreenshotsOcr(
-        path,
-        task.mode!,
-        time,
-        scriptsDir: registry.screenshotsFolder,
-      );
-      await registry.setScreenshotsOcr(task.mode!, time);
+      await applyWantedScreenshots(vault!.storage, registry, path);
     } catch (_) {
       // Retried next minute; the Settings status shows agent problems.
     }

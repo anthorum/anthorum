@@ -54,7 +54,13 @@ bool get scanCameraAvailable => Platform.isAndroid || Platform.isIOS;
 
 /// The back camera through the camera plugin.
 class PluginScanCamera implements ScanCamera {
+  PluginScanCamera({this.cameras = availableCameras});
+
+  final Future<List<CameraDescription>> Function() cameras;
   CameraController? _controller;
+
+  /// The screen may close before the phone names its cameras.
+  bool _disposed = false;
   final _frames = StreamController<GrayFrame>.broadcast();
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
   bool _streaming = false;
@@ -64,7 +70,8 @@ class PluginScanCamera implements ScanCamera {
 
   @override
   Future<void> start() async {
-    final cameras = await availableCameras();
+    final cameras = await this.cameras();
+    if (_disposed) return;
     if (cameras.isEmpty) throw StateError('No camera on this device');
     final back = cameras.firstWhere(
       (c) => c.lensDirection == CameraLensDirection.back,
@@ -184,7 +191,7 @@ class PluginScanCamera implements ScanCamera {
     } on CameraException {
       // Rest is a saving, not a must.
     }
-    return file.readAsBytes();
+    return takeFile(File(file.path));
   }
 
   @override
@@ -236,6 +243,7 @@ class PluginScanCamera implements ScanCamera {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     await _frames.close();
     final controller = _controller;
     _controller = null;
@@ -243,4 +251,16 @@ class PluginScanCamera implements ScanCamera {
     if (_streaming) await controller.stopImageStream();
     await controller.dispose();
   }
+}
+
+/// The bytes of [file], which is gone after: a photo of a page does not stay
+/// behind in the cache of the app.
+Future<Uint8List> takeFile(File file) async {
+  final bytes = await file.readAsBytes();
+  try {
+    await file.delete();
+  } on FileSystemException catch (_) {
+    // The phone clears its cache.
+  }
+  return bytes;
 }

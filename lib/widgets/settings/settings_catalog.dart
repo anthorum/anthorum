@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../audio_processing_settings.dart';
+import '../ai_processing_settings.dart';
 import '../settings_sheet.dart';
 import 'about_page.dart';
 import 'ai_page.dart';

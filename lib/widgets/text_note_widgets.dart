@@ -5,7 +5,8 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
 
 import '../audio/audio_note_doc.dart';
-import '../audio/processing_policy.dart' show kLanguageNames;
+import '../audio/processing_policy.dart'
+    show kLanguageNames, kTranslatedLanguages;
 import 'constants.dart';
 import 'snack.dart';
 import 'ds/app_sheet.dart';
@@ -50,8 +51,8 @@ class AudioLanguageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = {
-      // The chosen languages; a view without a choice offers all three.
-      if (selected.isEmpty) ...const ['ru', 'en', 'pt'],
+      // The chosen languages; a view without a choice offers all of them.
+      if (selected.isEmpty) ...kTranslatedLanguages,
       ...selected,
       ...translated,
       ...translating.keys,

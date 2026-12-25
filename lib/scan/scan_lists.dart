@@ -85,14 +85,6 @@ String scanStage(ScanRecord record) => record.skip != null
 
 const _stages = ['To check', 'Waiting', 'Reviewed', 'Sent', 'Skipped'];
 
-const _loanFields = [
-  ScanFormField(key: 'out_on', label: 'Taken on', kind: 'date'),
-  ScanFormField(key: 'back_on', label: 'Returned on', kind: 'date'),
-  ScanFormField(key: 'student_number', label: 'Student number'),
-  ScanFormField(key: 'course', label: 'Course'),
-  ScanFormField(key: 'lines', label: 'Items', kind: 'list'),
-];
-
 String _cell(Object? value) => switch (value) {
   null => '',
   final List<Object?> items => [
@@ -137,7 +129,9 @@ List<ContentField<ScanRecord>> scanFields(
   ),
   // `f_`: a form may have a field called `status` or `month`.
   for (final field
-      in collection.readsLoanForms ? _loanFields : collection.fields)
+      in collection.readsLoanForms
+          ? loanFormFields.where((field) => field.key != 'name')
+          : collection.fields)
     _read(
       'f_${field.key}',
       field.label,

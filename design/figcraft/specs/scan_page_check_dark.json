@@ -2,7 +2,7 @@
  "name": "Check page \u00b7 Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/scan/scan_screens.dart",
+ "source": "lib/scan/scan_capture.dart",
  "slot": 73,
  "top": [
   {

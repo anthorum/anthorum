@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:anthorum_audio/anthorum_audio.dart';
 import '../audio/take_spool.dart';
+import '../diagnostics/app_log.dart';
+import '../error_text.dart';
 import 'ds/app_sheet.dart';
 import 'constants.dart';
 import 'remove_asks.dart';
@@ -79,7 +81,7 @@ Future<File> writeTempAudio(Uint8List bytes, String extension) async {
     (d) => d.create(recursive: true),
   );
   final file = File(
-    '${dir.path}/tylog-audio-${DateTime.now().microsecondsSinceEpoch}.$extension',
+    '${dir.path}/anthorum-audio-${DateTime.now().microsecondsSinceEpoch}.$extension',
   );
   return file.writeAsBytes(bytes, flush: true);
 }
@@ -162,8 +164,9 @@ class _RecorderSheetState extends State<_RecorderSheet> {
           unawaited(_flushPart());
         }
       });
-    } catch (error) {
-      if (mounted) setState(() => _error = 'Could not record: $error');
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('record', error, stack));
+      if (mounted) setState(() => _error = errorText(error, doing: 'record'));
     }
   }
 

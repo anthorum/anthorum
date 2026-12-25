@@ -1,104 +1,14 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 import '../models.dart';
-import '../github/github_outbox.dart';
 import '../controlled_editor.dart' show localTime;
-export 'package:anthorum_core/enrich.dart' show appendAboveAutoBlock;
-import 'package:anthorum_core/anthorum_core.dart' show attentionOf;
-import '../screenshot_events.dart' show kEventFoundOn;
+import '../incoming_day.dart';
+import 'kept_picture.dart';
 import 'ds/app_sheet.dart';
-
-List<NoteRef> githubConflictNotes(Iterable<GitHubOutboxEntry> entries) => [
-  for (final entry in entries.where((entry) => entry.state == 'conflict'))
-    NoteRef(
-      id: 'github-${entry.mountId}-${entry.id}',
-      path: 'github-conflict:${entry.mountId}/${entry.id}',
-      title: 'GitHub conflict: ${entry.path}',
-      kind: 'github-conflict',
-      outgoingLinks: const [],
-    ),
-];
-
-DateTime? screenshotCapturedAt(NoteRef note) =>
-    DateTime.tryParse('${note.properties['captured_at'] ?? ''}')?.toLocal();
-
-List<NoteRef> screenshotsOnDay(VaultIndex? index, String day) =>
-    (index?.notes ?? const <NoteRef>[])
-        .where((n) => n.kind == 'screenshot' && n.date == day)
-        .toList()
-      ..sort((a, b) {
-        final first = screenshotCapturedAt(a);
-        final second = screenshotCapturedAt(b);
-        final order = first == null
-            ? (second == null ? 0 : 1)
-            : second == null
-            ? -1
-            : first.compareTo(second);
-        return order == 0 ? a.path.compareTo(b.path) : order;
-      });
-
-List<NoteRef> incomingOnDay(VaultIndex? index, String day) {
-  final notes = (index?.notes ?? const <NoteRef>[]).where((note) {
-    if (attentionOf(note) != 'new') return false;
-    // An event found in a screenshot is news on the day it was found.
-    if (note.kind == 'event') return note.properties[kEventFoundOn] == day;
-    if (note.date == day) return true;
-    if (note.kind != 'audio' || note.date != null) return false;
-    final stamp = RegExp(r'^audio-(\d{8})-').firstMatch(note.id)?.group(1);
-    if (stamp == null) return false;
-    final derived =
-        '${stamp.substring(0, 4)}-${stamp.substring(4, 6)}-${stamp.substring(6, 8)}';
-    return derived == day;
-  }).toList();
-  notes.sort((a, b) {
-    if (a.kind == 'screenshot' && b.kind != 'screenshot') return -1;
-    if (a.kind != 'screenshot' && b.kind == 'screenshot') return 1;
-    if (a.kind == 'screenshot') {
-      final first = screenshotCapturedAt(a);
-      final second = screenshotCapturedAt(b);
-      final order = first == null
-          ? (second == null ? 0 : 1)
-          : second == null
-          ? -1
-          : first.compareTo(second);
-      if (order != 0) return order;
-    }
-    return a.path.compareTo(b.path);
-  });
-  return notes;
-}
-
-List<NoteRef> botIncomingOnDay(VaultIndex? index, Set<String> botMountIds) =>
-    (index?.notes ?? const <NoteRef>[])
-        .where(
-          (note) => botMountIds.any(
-            (id) => RegExp(
-              '^ext/${RegExp.escape(id)}/items/item-[a-zA-Z0-9_-]+\\.typ\$',
-            ).hasMatch(note.path),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
-
-String? screenshotAssetPath(NoteRef note) {
-  final date = note.date;
-  if (date == null ||
-      !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date) ||
-      !RegExp(r'^shot-[a-f0-9]{16}$').hasMatch(note.id)) {
-    return null;
-  }
-  final path =
-      'assets/screenshots/${date.substring(0, 4)}/${date.substring(5, 7)}/${note.id}';
-  // An imported picture keeps its own format and is named in the page.
-  for (final attachment in note.attachments) {
-    final own = attachment.path.replaceFirst(RegExp(r'^/+'), '');
-    if (own.startsWith('$path.')) return own;
-  }
-  return '$path.webp';
-}
 
 /// `28 Dec 23:59`, or only the day.
 String _eventWhen(NoteRef note) {
@@ -131,24 +41,17 @@ class ScreenshotThumbnail extends StatefulWidget {
 class _ScreenshotThumbnailState extends State<ScreenshotThumbnail> {
   // Read once per asset: every sync/index update rebuilds the page, and a
   // fresh read each build blanked every thumbnail (the "flicker").
-  String? _path;
-  Future<Uint8List?>? _bytes;
-
-  Future<Uint8List?>? _load() {
-    final path = screenshotAssetPath(widget.note);
-    if (path != _path || _bytes == null) {
-      _path = path;
-      _bytes = path == null ? null : widget.imageResolver?.call(path);
-    }
-    return _bytes;
-  }
+  final _picture = KeptPicture();
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: widget.width,
     height: widget.height,
     child: FutureBuilder<Uint8List?>(
-      future: _load(),
+      future: _picture.of(
+        screenshotAssetPath(widget.note),
+        widget.imageResolver,
+      ),
       builder: (context, snapshot) => snapshot.data == null
           ? const Icon(AppIcons.screenshot)
           : Image.memory(
@@ -202,92 +105,27 @@ class ScreenshotStrip extends StatelessWidget {
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              for (final note in notes)
+              for (final (note, decide) in [
+                for (final note in notes)
+                  (
+                    note,
+                    incoming && onDecide != null
+                        ? () => unawaited(_decide(context, note))
+                        : null,
+                  ),
+              ])
                 SizedBox(
                   // Tiles follow their screenshot when the list changes.
                   key: ValueKey(note.path),
                   width: 112,
                   child: InkWell(
-                    onTap: () {
-                      if (note.kind == 'github-conflict') return;
-                      if (note.properties['source'] == 'lab') {
-                        onOpenPath(note.properties['note'] as String);
-                      } else if (note.path.startsWith('olt:')) {
-                        showAppSheet<void>(
-                          context,
-                          builder: (context) => AppSheet(
-                            title: note.title,
-                            children: [
-                              if (note.properties['starts_at'] != null)
-                                ListTile(
-                                  title: Text(
-                                    '${note.date == null ? '' : '${note.date} · '}${localTime(DateTime.parse('${note.properties['starts_at']}').toLocal())}${note.properties['ends_at'] == null ? '' : ' – ${localTime(DateTime.parse('${note.properties['ends_at']}').toLocal())}'}',
-                                  ),
-                                ),
-                              if ('${note.properties['places'] ?? ''}'
-                                  .isNotEmpty)
-                                ListTile(
-                                  title: Text('${note.properties['places']}'),
-                                ),
-                              if ('${note.properties['summary'] ?? ''}'
-                                  .isNotEmpty)
-                                ListTile(
-                                  title: Text('${note.properties['summary']}'),
-                                ),
-                            ],
-                          ),
-                        );
-                      } else {
-                        onOpenPath(note.path);
-                      }
-                    },
-                    onLongPress: incoming && onDecide != null
-                        ? () async {
-                            final action = await showAppSheet<String>(
-                              context,
-                              builder: (context) => AppSheet(
-                                title: note.title,
-                                children: [
-                                  for (final (label, value)
-                                      in note.kind == 'github-conflict'
-                                          ? [
-                                              ('Keep mine', 'keep-mine'),
-                                              ('Take theirs', 'take-theirs'),
-                                            ]
-                                          : RegExp(
-                                              r'^ext/[^/]+/items/item-[a-zA-Z0-9_-]+\.typ$',
-                                            ).hasMatch(note.path)
-                                          ? [
-                                              ('Accept', 'accepted'),
-                                              ('Reject', 'rejected'),
-                                            ]
-                                          : note.kind == 'event'
-                                          ? [
-                                              ('Keep', 'accepted'),
-                                              (
-                                                'Remove from calendar',
-                                                'removed',
-                                              ),
-                                            ]
-                                          : [
-                                              (
-                                                'Add to today',
-                                                'added-to-today',
-                                              ),
-                                              ('Schedule…', 'scheduled'),
-                                              ('Dismiss', 'dismissed'),
-                                            ])
-                                    ListTile(
-                                      title: Text(label),
-                                      onTap: () =>
-                                          Navigator.pop(context, value),
-                                    ),
-                                ],
-                              ),
-                            );
-                            if (action != null) onDecide!(note, action);
-                          }
-                        : null,
+                    // A conflict has no page to open, only a choice.
+                    onTap: note.kind == 'github-conflict'
+                        ? decide
+                        : () => _open(context, note),
+                    // The same with a mouse, where nobody holds a button.
+                    onSecondaryTap: decide,
+                    onLongPress: decide,
                     child: Column(
                       children: [
                         if (note.kind == 'screenshot')
@@ -324,4 +162,77 @@ class ScreenshotStrip extends StatelessWidget {
       ],
     );
   }
+
+  void _open(BuildContext context, NoteRef note) {
+    final properties = note.properties;
+    if (properties['source'] == 'lab') {
+      onOpenPath(properties['note'] as String);
+      return;
+    }
+    if (!note.path.startsWith('olt:')) {
+      onOpenPath(note.path);
+      return;
+    }
+    String clock(String key) =>
+        localTime(DateTime.parse('${properties[key]}').toLocal());
+    unawaited(
+      showAppSheet<void>(
+        context,
+        builder: (context) => AppSheet(
+          title: note.title,
+          children: [
+            if (properties['starts_at'] != null)
+              ListTile(
+                title: Text(
+                  '${note.date == null ? '' : '${note.date} · '}'
+                  '${clock('starts_at')}'
+                  '${properties['ends_at'] == null ? '' : ' – ${clock('ends_at')}'}',
+                ),
+              ),
+            for (final key in const ['places', 'summary'])
+              if ('${properties[key] ?? ''}'.isNotEmpty)
+                ListTile(title: Text('${properties[key]}')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _decide(BuildContext context, NoteRef note) async {
+    final choices = switch (note) {
+      NoteRef(kind: 'github-conflict') => const [
+        ('Keep mine', 'keep-mine'),
+        ('Take theirs', 'take-theirs'),
+      ],
+      _ when _botItem.hasMatch(note.path) => const [
+        ('Accept', 'accepted'),
+        ('Reject', 'rejected'),
+      ],
+      NoteRef(kind: 'event') => const [
+        ('Keep', 'accepted'),
+        ('Remove from calendar', 'removed'),
+      ],
+      _ => const [
+        ('Add to today', 'added-to-today'),
+        ('Schedule…', 'scheduled'),
+        ('Dismiss', 'dismissed'),
+      ],
+    };
+    final action = await showAppSheet<String>(
+      context,
+      builder: (context) => AppSheet(
+        title: note.title,
+        children: [
+          for (final (label, value) in choices)
+            ListTile(
+              title: Text(label),
+              onTap: () => Navigator.pop(context, value),
+            ),
+        ],
+      ),
+    );
+    if (action != null) onDecide!(note, action);
+  }
+
+  static final _botItem = RegExp(r'^ext/[^/]+/items/item-[a-zA-Z0-9_-]+\.typ$');
 }

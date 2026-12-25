@@ -60,12 +60,12 @@ import 'diagnostics/app_log.dart';
 import 'short_command_registry.dart';
 export 'widgets/task_fields.dart' show autocompletePopupRect;
 
+export 'text_fold.dart';
 export 'editor_autocomplete.dart'
     show
         MentionSuggestion,
         MentionKind,
         AutocompleteTriggerKind,
-        foldAccents,
         mentionScore,
         mentionSubtitle;
 

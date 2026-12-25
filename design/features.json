@@ -191,7 +191,8 @@
       ],
       "files": [
         "lib/rich_editor/outline.dart",
-        "lib/widgets/fold_store.dart"
+        "lib/widgets/fold_store.dart",
+        "lib/widgets/view_state_file.dart"
       ]
     },
     "images": {
@@ -204,6 +205,7 @@
       "files": [
         "lib/image_crop.dart",
         "lib/unused_pictures.dart",
+        "lib/widgets/kept_picture.dart",
         "lib/widgets/picture_split.dart",
         "lib/widgets/picture_viewer.dart",
         "packages/anthorum_core/lib/src/pictures.dart"
@@ -481,7 +483,8 @@
         "lib/audio/audio_info.dart",
         "lib/audio/processing_policy.dart",
         "lib/audio/transcript_jobs.dart",
-        "lib/widgets/audio_processing_settings.dart",
+        "lib/widgets/ai_processing_settings.dart",
+        "lib/widgets/ai_task_fields.dart",
         "tool/audio_v2.py",
         "tool/transcribe_worker.py",
         "tool/typst_text.py"
@@ -1219,6 +1222,7 @@
         "lib/app_mobile/incoming_flow.dart",
         "lib/enrich_ledger_retry.dart",
         "lib/enrich_support.dart",
+        "lib/incoming_day.dart",
         "lib/incoming_writes.dart",
         "lib/review_queue.dart",
         "lib/widgets/enrich_review.dart",
@@ -1477,6 +1481,7 @@
         "lib/database/revision_publisher.dart",
         "lib/models.dart",
         "lib/scanner.dart",
+        "lib/text_fold.dart",
         "lib/vault_worker.dart",
         "lib/workspace_controller.dart",
         "lib/workspace_index.dart",
