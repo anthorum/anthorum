@@ -309,8 +309,9 @@ String exploreText(
     );
   }
   if (inside != null) out.add(inside);
-  if (guess)
+  if (guess) {
     out.add('No node is named "$query". A guess, the only name with it:');
+  }
   out.add('${show(id)}  ${kindOf(id)}');
   final m = _codeId.firstMatch(id);
   if (data.notes[id] case final note?) {

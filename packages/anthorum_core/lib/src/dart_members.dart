@@ -220,6 +220,7 @@ const commonMembers = {
 };
 
 final _itemStart = RegExp(r'^[A-Za-z_$(]');
+final _outsideType = RegExp(r'^[A-Z]\w*[a-z]\w*$');
 final _memberCall = RegExp(r'\.\w+\s*(?:<[^<>()]*>)?\(');
 final _calls = RegExp(r'\s*(?:<[^<>()]*>)?\(');
 
@@ -310,6 +311,8 @@ List<RepoCall> dartReads(
               }
             } else if (left != null && types.contains(left)) {
               if (members.contains(name)) use('$left.$name', number);
+            } else if (left != null && _outsideType.hasMatch(left)) {
+              // `Platform.isWindows`: a type that is not of this repository.
             } else if (members.contains(name) &&
                 !commonMembers.contains(name)) {
               use('.$name', number);

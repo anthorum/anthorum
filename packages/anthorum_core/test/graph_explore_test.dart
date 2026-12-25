@@ -130,6 +130,17 @@ void main() {
       }
     });
 
+    test('a name that only contains the word is called a guess', () async {
+      final one = await explore('Merge');
+      expect(one, contains('No node is named "Merge". A guess'));
+      expect(one, contains('lib/sync.dart#SyncMerge  declaration'));
+      expect(
+        await explore('elper'),
+        startsWith('No node is named "elper"; these names contain it:'),
+      );
+      expect(await explore('retries'), isNot(contains('guess')));
+    });
+
     test('unknown name gives the three nearest names', () async {
       final out = (await explore('retriez')).trim();
       expect(out.split('\n'), hasLength(1));
