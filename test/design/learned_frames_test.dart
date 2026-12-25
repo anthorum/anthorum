@@ -168,7 +168,8 @@ Future<void> _show(
   Brightness brightness = Brightness.light,
   ValueChanged<String>? onOpenPath,
 }) async {
-  tester.view.physicalSize = const Size(360, 1000);
+  // The test font is wider than Roboto, so its rows take more lines.
+  tester.view.physicalSize = Size(360, _renderDir == null ? 1600 : 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
