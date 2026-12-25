@@ -44,7 +44,7 @@ flutter build macos --release
 flutter build linux
 ```
 
-Earlier v5 verification: automated analysis, 66 tests, native macOS integration, Android release, macOS release, an iPad simulator launch, and Linux compilation have passed. The simulator check found and fixed a `ListTile`/`Material` assertion before release. Linux evidence is in [GitHub Actions run 28754170425](https://github.com/berlogabob/TypstSeq/actions/runs/28754170425). The implementation and remaining checks are tracked in [issue #42](https://github.com/berlogabob/TypstSeq/issues/42) under `status:check-needed`.
+Earlier v5 verification: automated analysis, 66 tests, native macOS integration, Android release, macOS release, an iPad simulator launch, and Linux compilation have passed. The simulator check found and fixed a `ListTile`/`Material` assertion before release. Linux evidence is in [GitHub Actions run 28754170425](https://github.com/anthorum/anthorum/actions/runs/28754170425). The implementation and remaining checks are tracked in [issue #42](https://github.com/anthorum/anthorum/issues/42) under `status:check-needed`.
 
 ## Check needed
 
