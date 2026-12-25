@@ -23,6 +23,12 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
+- A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
+- A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.
+- Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
+- A comment on a recording stays in the field until it is saved, and a deleted comment has Undo.
+- A suggestion or an item of Incoming leaves the list only when your page really took it.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
