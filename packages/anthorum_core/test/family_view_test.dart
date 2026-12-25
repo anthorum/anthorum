@@ -81,7 +81,7 @@ void main() {
       expect(cut.titles.keys, unorderedEquals(['kid-partner', 'kid-smith', 'me-smith', 'wife']));
       expect(cut.extras.partnerships.map((p) => '${p.a}+${p.b}'), ['kid-partner+kid-smith']);
       // A board of the cut data draws.
-      final board = familyBoard(cut.people, titleOf: (id) => id, extras: cut.extras);
+      final board = familyBoard(cut.people, extras: cut.extras);
       expect(board.cards.where((c) => c.type == 'person'), hasLength(4));
     });
     test('depths bound the steppers', () {
@@ -212,7 +212,7 @@ void main() {
     }
 
     test('right: the oldest on the left, partners stacked', () {
-      final b = familyBoard(data.people, titleOf: (id) => id, extras: data.extras, direction: FamilyDirection.right);
+      final b = familyBoard(data.people, extras: data.extras, direction: FamilyDirection.right);
       expect(card(b, 'gpa-smith').x, lessThan(card(b, 'dad-smith').x));
       expect(card(b, 'dad-smith').x, lessThan(card(b, 'me-smith').x));
       expect(card(b, 'me-smith').x, lessThan(card(b, 'kid-smith').x));
@@ -223,7 +223,7 @@ void main() {
     });
 
     test('down is unchanged by the new options', () {
-      final plain = familyBoard(data.people, titleOf: (id) => id, extras: data.extras);
+      final plain = familyBoard(data.people, extras: data.extras);
       expect(card(plain, 'gpa-smith').y, lessThan(card(plain, 'dad-smith').y));
       expect(plain.cards.where((c) => c.type == 'text'), isEmpty);
       axisAligned(plain);
@@ -232,13 +232,7 @@ void main() {
 
     for (final direction in FamilyDirection.values) {
       test('years ($direction): placed by birth year, after parents, with a ruler', () {
-        final b = familyBoard(
-          data.people,
-          titleOf: (id) => id,
-          extras: data.extras,
-          direction: direction,
-          bornYears: familyBornYears(data),
-        );
+        final b = familyBoard(data.people, extras: data.extras, direction: direction, bornYears: familyBornYears(data));
         double m(String id) => direction == FamilyDirection.right ? card(b, id).x.toDouble() : card(b, id).y.toDouble();
         final size = direction == FamilyDirection.right ? familyCardWidth : familyCardHeight;
         // Earlier-born sibling first; children after their parents' cards.
@@ -254,13 +248,7 @@ void main() {
     }
 
     test('faded and focus marks', () {
-      final b = familyBoard(
-        data.people,
-        titleOf: (id) => id,
-        extras: data.extras,
-        faded: {'wife'},
-        focus: 'me-smith',
-      );
+      final b = familyBoard(data.people, extras: data.extras, faded: {'wife'}, focus: 'me-smith');
       expect(card(b, 'wife').extra['faded'], isTrue);
       expect(card(b, 'me-smith').extra['focus'], isTrue);
       expect(card(b, 'me-smith').extra.containsKey('faded'), isFalse);

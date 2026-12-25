@@ -150,7 +150,6 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   final family = familyOf(person.id, host.index.notes);
   final drawn = familyBoard(
     family.people,
-    titleOf: (id) => family.titles[id] ?? id,
     extras: family.extras,
   );
   // A drawing that finds fewer people than a saved tree of this person is
