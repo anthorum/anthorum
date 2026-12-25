@@ -158,6 +158,18 @@ their history is in the commit log and the GitHub release notes.
 - A vault from before extensions that has a page tagged `flashcards` starts with Flashcards on.
 - Topics group again when the file of the last grouping is damaged.
 - A date that does not exist, like 2026-02-31, is reported in fields of type date, and a field-definition file that can't be opened is reported instead of stopping the check. The Turtle export holds the links of fields that belong to one kind.
+- Whiteboards: moving around or zooming no longer changes the board's file, so two devices that only look at a board get no conflict copies. Each device keeps its own view of a board.
+- Whiteboards: a task card is found, printed, exported and read aloud by its words, not by an internal id. A board saved as a picture shows the rows of a record, and the birth lines, signs and years of a family tree; the small picture of a board in a note names its pages.
+- Whiteboards opened from Library > Boards have your saved pens, and save new ones.
+- Task boards: a card moved up or down inside Backlog, Review or a column of your own stays where you drop it, and its task is no longer given a status that does not exist. Two tasks with the same id in two notes both show.
+- A board that can't be opened says so and has Retry, instead of loading for ever. A save that failed is tried again when you change the view or leave.
+- Boards: one wrong value in a board file no longer keeps the whole board from opening.
+- Diagrams in a page: an indented diagram in a list prints where it stands, the words `:::name` inside a label stay, times like 12:99 are refused, and codes such as `#quot;` read the same in every kind of diagram.
+- Family trees: a birth parent and an adoptive parent are not shown as partners, and names with an approximate year ("c. 1980") come in the right order on a life line.
+- Library > Boards: a board whose file is damaged keeps a row that says so, instead of being gone, and the list follows a change in the vault at once.
+- Whiteboards with many cards and pen strokes move more smoothly. Words you add at the moment a board comes in from another device go into the saved copy too.
+- A picture on the clipboard that cannot be read, a link that does not open and a board that cannot be made now say so, in plain words with the technical text behind Details. The same goes for every message of the boards.
+- GitHub task boards: one issue that cannot be read no longer stops the others, and a card of a GitHub project moves from its own menu, without dragging. In a database shown as a board, a screen reader can move a card to another column. The menu of a saved view also opens with a right click or from a screen reader.
 - `anthorum lsp` follows notes made, moved or deleted outside the editor without a restart.
 
 ### Changed
@@ -169,6 +181,8 @@ their history is in the commit log and the GitHub release notes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
 - With the OpenLabTwin extension off, nothing of it shows or runs: not in a whiteboard's Add menu, not in Add calendar (IADE), not on tasks, and nothing asks its server. Signing out of OpenLabTwin now signs out the whole app.
+- The GitHub buttons of a task board, and New GitHub project board, show only with the Developer extension on, or on a board that already works with GitHub.
+- Whiteboard words: "Page, person or place", "Delete selected" and "Delete line". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237

@@ -20,11 +20,11 @@ class BoardColumns {
   final Map<String, Object?> extra;
 
   factory BoardColumns.fromJson(Map<String, Object?> json) => BoardColumns(
-    field: json['field'] as String? ?? 'status',
-    values:
-        (json['values'] as List?)?.cast<String>().toList() ??
-        const ['todo', 'doing', 'done'],
-    showCancelled: json['showCancelled'] as bool? ?? false,
+    field: _text(json['field']) ?? 'status',
+    values: json['values'] is List
+        ? _texts(json['values'])
+        : const ['todo', 'doing', 'done'],
+    showCancelled: json['showCancelled'] == true,
     extra: Map.of(json)
       ..removeWhere(
         (key, _) => const {'field', 'values', 'showCancelled'}.contains(key),
@@ -182,10 +182,10 @@ class BoardEdge {
   final String id, from, to, label;
   final Map<String, Object?> extra;
   factory BoardEdge.fromJson(Map<String, Object?> json) => BoardEdge(
-    id: json['id'] as String? ?? '',
-    from: json['from'] as String? ?? '',
-    to: json['to'] as String? ?? '',
-    label: json['label'] as String? ?? '',
+    id: _text(json['id']) ?? '',
+    from: _text(json['from']) ?? '',
+    to: _text(json['to']) ?? '',
+    label: _text(json['label']) ?? '',
     extra: _extra(json, {'id', 'from', 'to', 'label'}),
   );
   Map<String, Object?> toJson() => {
@@ -207,9 +207,9 @@ class BoardViewport {
   final num x, y, zoom;
   final Map<String, Object?> extra;
   factory BoardViewport.fromJson(Map<String, Object?> json) => BoardViewport(
-    x: json['x'] as num? ?? 0,
-    y: json['y'] as num? ?? 0,
-    zoom: json['zoom'] as num? ?? 1,
+    x: _number(json['x']) ?? 0,
+    y: _number(json['y']) ?? 0,
+    zoom: _number(json['zoom']) ?? 1,
     extra: _extra(json, {'x', 'y', 'zoom'}),
   );
   Map<String, Object?> toJson() => {...extra, 'x': x, 'y': y, 'zoom': zoom};
@@ -218,6 +218,17 @@ class BoardViewport {
 String? _text(Object? value) => value is String ? value : null;
 
 num? _number(Object? value) => value is num ? value : null;
+
+/// The texts of a list; anything else in it, or no list at all, is left out.
+List<String> _texts(Object? value) =>
+    value is List ? value.whereType<String>().toList() : [];
+
+/// The maps of a list, each read by [read]; the rest is left out.
+List<T> _each<T>(Object? value, T Function(Map<String, Object?>) read) => [
+  if (value is List)
+    for (final item in value)
+      if (item is Map) read(_stringKeys(item)),
+];
 
 Map<String, Object?> _extra(Map<String, Object?> json, Set<String> known) =>
     Map.of(json)..removeWhere((key, _) => known.contains(key));
@@ -286,37 +297,41 @@ class Board {
                   stroke,
             ]
           : const [],
-      schema: json['schema'] as int? ?? 1,
-      cards: (json['cards'] as List? ?? [])
-          .map((v) => BoardCard.fromJson(Map<String, Object?>.from(v as Map)))
-          .toList(),
-      frames: (json['frames'] as List? ?? [])
-          .map((v) => BoardFrame.fromJson(Map<String, Object?>.from(v as Map)))
-          .toList(),
-      edges: (json['edges'] as List? ?? [])
-          .map((v) => BoardEdge.fromJson(Map<String, Object?>.from(v as Map)))
-          .toList(),
+      // An unreadable schema must not stop cards from being written back.
+      schema: switch (json['schema']) {
+        final int schema => schema,
+        null => 1,
+        _ =>
+          [
+                json['cards'],
+                json['frames'],
+                json['edges'],
+              ].any((v) => v is List && v.isNotEmpty)
+              ? 2
+              : 1,
+      },
+      cards: _each(json['cards'], BoardCard.fromJson),
+      frames: _each(json['frames'], BoardFrame.fromJson),
+      edges: _each(json['edges'], BoardEdge.fromJson),
       viewport: json['viewport'] is Map
-          ? BoardViewport.fromJson(
-              Map<String, Object?>.from(json['viewport'] as Map),
-            )
+          ? BoardViewport.fromJson(_stringKeys(json['viewport'] as Map))
           : const BoardViewport(),
-      id: json['id'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      layout: json['layout'] as String? ?? 'columns',
-      scopeEntity: scope is Map ? scope['entity'] as String? : null,
+      id: _text(json['id']) ?? '',
+      title: _text(json['title']) ?? '',
+      layout: _text(json['layout']) ?? 'columns',
+      scopeEntity: scope is Map ? _text(scope['entity']) : null,
+      // An entity of another shape stays here, to be written back.
       scopeExtra: scope is Map<String, Object?>
-          ? (Map.of(scope)..remove('entity'))
+          ? (Map.of(scope)..removeWhere(
+              (key, value) =>
+                  key == 'entity' && (value is String || value == null),
+            ))
           : const {},
       columns: columns is Map<String, Object?>
           ? BoardColumns.fromJson(columns)
           : const BoardColumns(values: ['todo', 'doing', 'done']),
       order: order is Map<String, Object?>
-          ? {
-              for (final entry in order.entries)
-                entry.key:
-                    (entry.value as List?)?.cast<String>().toList() ?? [],
-            }
+          ? {for (final entry in order.entries) entry.key: _texts(entry.value)}
           : {},
       extra: {
         for (final entry in json.entries)
@@ -360,7 +375,9 @@ class Board {
     List<BoardCard>? cards,
     List<BoardStroke>? strokes,
     int? schema,
-  }) => _copy(cards: cards, strokes: strokes, schema: schema);
+    BoardViewport? viewport,
+  }) =>
+      _copy(cards: cards, strokes: strokes, schema: schema, viewport: viewport);
 
   Board _copy({
     List<BoardStroke>? strokes,
@@ -369,6 +386,7 @@ class Board {
     List<BoardEdge>? edges,
     Map<String, List<String>>? order,
     int? schema,
+    BoardViewport? viewport,
   }) => Board(
     id: id,
     title: title,
@@ -382,7 +400,7 @@ class Board {
     cards: cards ?? this.cards,
     frames: frames ?? this.frames,
     edges: edges ?? this.edges,
-    viewport: viewport,
+    viewport: viewport ?? this.viewport,
     strokes: strokes ?? this.strokes,
   );
 
@@ -524,7 +542,8 @@ Future<String> storeAsset(
   return path;
 }
 
-List<TaskRef> tasksForEntity(String entityId, VaultIndex index) {
+/// [entityId] and everything under it.
+Set<String> _withDescendants(String entityId, VaultIndex index) {
   final children = childrenByParent(index.notes);
   final ids = <String>{entityId};
   final pending = <String>[entityId];
@@ -533,39 +552,62 @@ List<TaskRef> tasksForEntity(String entityId, VaultIndex index) {
       if (ids.add(child.id)) pending.add(child.id);
     }
   }
-  final paths = index.notes
-      .where((note) => ids.contains(note.id))
-      .map((note) => note.path)
-      .toSet();
+  return ids;
+}
+
+Map<String, Set<String>> _parentsByChild(Map<String, List<NoteRef>> children) {
+  final parents = <String, Set<String>>{};
+  for (final entry in children.entries) {
+    for (final child in entry.value) {
+      (parents[child.id] ??= {}).add(entry.key);
+    }
+  }
+  return parents;
+}
+
+/// Adds to [ids] everything above them.
+void _addAncestors(Set<String> ids, Map<String, Set<String>> parents) {
+  final pending = ids.toList();
+  while (pending.isNotEmpty) {
+    for (final parent in parents[pending.removeLast()] ?? <String>{}) {
+      if (ids.add(parent)) pending.add(parent);
+    }
+  }
+}
+
+/// The note each title or alias (in lower case) names; the first one wins.
+Map<String, String> _idsByName(Iterable<NoteRef> notes) {
   final names = <String, String>{};
-  final byId = {for (final note in index.notes) note.id: note.id};
-  for (final note in index.notes) {
+  for (final note in notes) {
     for (final name in [note.title, ...note.aliases]) {
       names.putIfAbsent(name.toLowerCase(), () => note.id);
     }
   }
-  return index.tasks
-      .where(
-        (task) =>
-            ids.contains(
-              byId[task.project] ??
-                  names[task.project?.toLowerCase()] ??
-                  task.project,
-            ) ||
-            paths.contains(task.notePath),
-      )
-      .toList();
+  return names;
+}
+
+/// A task's project as an id: written as one, or as a title or alias.
+String _projectId(String project, Set<String> ids, Map<String, String> names) =>
+    ids.contains(project) ? project : names[project.toLowerCase()] ?? project;
+
+List<TaskRef> tasksForEntity(String entityId, VaultIndex index) {
+  final ids = _withDescendants(entityId, index);
+  final paths = index.notes
+      .where((note) => ids.contains(note.id))
+      .map((note) => note.path)
+      .toSet();
+  final names = _idsByName(index.notes);
+  final noteIds = {for (final note in index.notes) note.id};
+  return index.tasks.where((task) {
+    final project = task.project;
+    return (project != null &&
+            ids.contains(_projectId(project, noteIds, names))) ||
+        paths.contains(task.notePath);
+  }).toList();
 }
 
 List<IssueRef> issuesForEntity(String entityId, VaultIndex index) {
-  final children = childrenByParent(index.notes);
-  final ids = <String>{entityId};
-  final pending = <String>[entityId];
-  while (pending.isNotEmpty) {
-    for (final child in children[pending.removeLast()] ?? <NoteRef>[]) {
-      if (ids.add(child.id)) pending.add(child.id);
-    }
-  }
+  final ids = _withDescendants(entityId, index);
   final seen = <String>{};
   return index.issues.where((issue) {
     if (!ids.contains(issue.projectId)) return false;
@@ -577,30 +619,17 @@ Map<String, ({int tasks, int issues, int children})> boardCounts(
   VaultIndex index,
 ) {
   final children = childrenByParent(index.notes);
-  final parents = <String, Set<String>>{};
-  for (final entry in children.entries) {
-    for (final child in entry.value) {
-      (parents[child.id] ??= {}).add(entry.key);
-    }
-  }
+  final parents = _parentsByChild(children);
   final ids = {for (final note in index.notes) note.id};
-  final names = <String, String>{};
+  final names = _idsByName(index.notes);
   final paths = <String, Set<String>>{};
   for (final note in index.notes) {
-    for (final name in [note.title, ...note.aliases]) {
-      names.putIfAbsent(name.toLowerCase(), () => note.id);
-    }
     (paths[note.path] ??= {}).add(note.id);
   }
   final tasks = <String, int>{};
   final issueKeys = <String, Set<String>>{};
   void countOwners(Set<String> owners, void Function(String owner) count) {
-    final pending = owners.toList();
-    while (pending.isNotEmpty) {
-      for (final parent in parents[pending.removeLast()] ?? <String>{}) {
-        if (owners.add(parent)) pending.add(parent);
-      }
-    }
+    _addAncestors(owners, parents);
     for (final owner in owners) {
       count(owner);
     }
@@ -609,10 +638,7 @@ Map<String, ({int tasks, int issues, int children})> boardCounts(
   for (final task in index.tasks) {
     final project = task.project;
     countOwners({
-      if (project != null)
-        ids.contains(project)
-            ? project
-            : names[project.toLowerCase()] ?? project,
+      if (project != null) _projectId(project, ids, names),
       ...?paths[task.notePath],
     }, (owner) => tasks[owner] = (tasks[owner] ?? 0) + 1);
   }
@@ -635,45 +661,24 @@ Map<String, ({int tasks, int issues, int children})> boardCounts(
 Set<String> boardEntityIds(VaultIndex index) {
   final notes = index.notes;
   final ids = {for (final note in notes) note.id};
-  final names = <String, String>{};
+  final names = _idsByName(notes);
   final paths = <String, Set<String>>{};
   for (final note in notes) {
-    for (final name in [note.title, ...note.aliases]) {
-      names.putIfAbsent(name.toLowerCase(), () => note.id);
-    }
     (paths[note.path] ??= {}).add(note.id);
   }
 
   final owners = <String>{};
   for (final task in index.tasks) {
     final project = task.project;
-    if (project != null) {
-      owners.add(
-        ids.contains(project)
-            ? project
-            : names[project.toLowerCase()] ?? project,
-      );
-    }
+    if (project != null) owners.add(_projectId(project, ids, names));
     owners.addAll(paths[task.notePath] ?? <String>{});
   }
   owners.addAll(index.issues.map((issue) => issue.projectId));
-
-  final parents = <String, Set<String>>{};
-  for (final entry in childrenByParent(notes).entries) {
-    for (final child in entry.value) {
-      (parents[child.id] ??= {}).add(entry.key);
-    }
-  }
-  final pending = owners.toList();
-  while (pending.isNotEmpty) {
-    for (final parent in parents[pending.removeLast()] ?? <String>{}) {
-      if (owners.add(parent)) pending.add(parent);
-    }
-  }
+  _addAncestors(owners, _parentsByChild(childrenByParent(notes)));
   return owners;
 }
 
-/// Display label of a board column id (W67.A2-7 implements it).
+/// Display label of a board column id.
 String boardColumnLabel(String id) => switch (id) {
   'backlog' => 'Backlog',
   'todo' => 'Todo',

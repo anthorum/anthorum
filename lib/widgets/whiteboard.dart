@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:anthorum_core/table.dart' show DatabaseView;
@@ -11,19 +10,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
 import '../anthorum_assets.dart';
-import '../diagnostics/app_log.dart';
-import '../github/github_client.dart';
-import '../github/github_projects.dart';
 import '../lab_results.dart';
 import '../table/database_controller.dart';
 import '../table/database_view_store.dart';
-import 'board_removal.dart';
 import 'constants.dart';
 import 'dialogs.dart';
 import 'edge_bar.dart';
@@ -33,487 +27,27 @@ import 'family_marks.dart';
 import 'family_table.dart';
 import 'family_tree_view.dart';
 import 'family_year_ruler.dart';
+import 'guarded.dart';
 import 'note_picker_sheet.dart';
 import 'app_icons.dart';
+import 'save_or_share.dart';
 import 'snack.dart';
 import 'edge_marks.dart';
-import 'ds/app_empty_state.dart';
 import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
+import 'whiteboard_card_look.dart';
 import 'whiteboard_export.dart';
 import 'whiteboard_find.dart';
 import 'whiteboard_frames.dart';
 import 'whiteboard_history.dart';
 import 'whiteboard_colors.dart';
 import 'whiteboard_ink.dart';
+import 'whiteboard_names.dart';
 import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
 import 'whiteboard_shapes.dart';
-
-String boardNotePreview(String source, {String? title}) {
-  final text = source.trimLeft();
-  final header = RegExp(
-    r'^#show: (?:tylog|anthorum)\.note',
-    multiLine: true,
-  ).firstMatch(text);
-  var body = 0;
-  if (header != null) {
-    // Skip the whole header call, which usually spans several lines; quoted
-    // values may contain parentheses.
-    var depth = 0;
-    var quoted = false;
-    for (
-      var i = text.indexOf('(', header.start);
-      i >= 0 && i < text.length;
-      i++
-    ) {
-      final c = text[i];
-      if (quoted) {
-        if (c == '\\') {
-          i++;
-        } else if (c == '"') {
-          quoted = false;
-        }
-      } else if (c == '"') {
-        quoted = true;
-      } else if (c == '(') {
-        depth++;
-      } else if (c == ')' && --depth == 0) {
-        body = i + 1;
-        break;
-      }
-    }
-  }
-  return text
-      .substring(body)
-      .split('\n')
-      .skipWhile((line) => line.trim().isEmpty || line.startsWith('#import '))
-      // A card shows its title already: drop heading markers and a first heading that repeats it.
-      .map((line) => line.replaceFirst(RegExp(r'^=+\s+'), ''))
-      .skipWhile((line) => line.trim().isEmpty || line.trim() == title)
-      .map(_plainLine)
-      .join('\n')
-      .trimLeft();
-}
-
-/// A preview line without Typst markup: `#tylog.ref-note("id")[Card]` shows
-/// as `Card`, other calls without content go, and list markers are dropped.
-String _plainLine(String line) {
-  const call = r'#[A-Za-z_][\w.-]*\((?:"(?:[^"\\]|\\.)*"|[^()"])*\)';
-  return line
-      .replaceAllMapped(RegExp('$call\\[([^\\]]*)\\]'), (m) => m[1]!)
-      .replaceAll(RegExp(call), '')
-      .replaceFirst(RegExp(r'^\s*[-+]\s+'), '')
-      .replaceAll(RegExp(r'\s{2,}'), ' ')
-      .trimRight();
-}
-
-/// Lets the Library FAB menu start a new board on the Boards tab (W67.A2-5).
-class BoardsTabController {
-  VoidCallback? newWhiteboard;
-  VoidCallback? newProjectBoard;
-}
-
-class BoardsTab extends StatefulWidget {
-  const BoardsTab({
-    super.key,
-    required this.storage,
-    required this.index,
-    this.imageResolver,
-    this.onOpenPath,
-    this.onOpenColumns,
-    this.githubClient,
-    this.deviceId = 'unknown',
-    this.controller,
-  });
-  final BoardsTabController? controller;
-  final Future<GitHubClient> Function()? githubClient;
-  final void Function(BuildContext, Board)? onOpenColumns;
-  final String deviceId;
-  final VaultStorage storage;
-  final VaultIndex? index;
-  final Future<Uint8List?> Function(String)? imageResolver;
-  final ValueChanged<String>? onOpenPath;
-  @override
-  State<BoardsTab> createState() => _BoardsTabState();
-}
-
-class _BoardsTabState extends State<BoardsTab> {
-  @override
-  void initState() {
-    super.initState();
-    widget.controller?.newWhiteboard = _newWhiteboard;
-    widget.controller?.newProjectBoard = widget.githubClient == null
-        ? null
-        : newProjectBoard;
-  }
-
-  @override
-  void dispose() {
-    // On a vault switch the next Boards tab is there before this one leaves.
-    if (widget.controller?.newWhiteboard == _newWhiteboard) {
-      widget.controller?.newWhiteboard = null;
-      widget.controller?.newProjectBoard = null;
-    }
-    super.dispose();
-  }
-
-  void _newWhiteboard() {
-    final id = 'wb-${DateTime.now().microsecondsSinceEpoch}';
-    open(Board(id: id, title: 'Whiteboard', layout: 'free'), create: true);
-  }
-
-  late Future<List<Board>> boards = load();
-  Map<String, ({int tasks, int issues, int children})> counts = {};
-  final hashes = <String, String>{};
-  // Row id -> board files behind that row (empty for an entity-only row).
-  final files = <String, List<Board>>{};
-  Future<List<Board>> load() async {
-    files.clear();
-    final entries = await widget.storage.list(path: 'boards');
-    final result = <Board>[];
-    for (final entry in entries) {
-      if (!entry.isDirectory && entry.path.endsWith('.board.json')) {
-        try {
-          final text = await widget.storage.readText(entry.path);
-          final board = parseBoard(text);
-          hashes[board.id] = sha256.convert(utf8.encode(text)).toString();
-          result.add(board);
-        } catch (_) {
-          /* Keep other boards accessible. */
-        }
-      }
-    }
-    // Its row opens only the board itself, so a copy gets a row of its own.
-    final copies = result.where(isBoardCopy).toList();
-    result.removeWhere(isBoardCopy);
-    // A family tree lives behind its person's Family tree action; listed
-    // here it read as an empty board named after the person (J-007).
-    result.removeWhere(isFamilyBoard);
-    for (final board in [...result, ...copies]) {
-      files[board.id] = [board];
-    }
-    final index = widget.index;
-    counts = index == null ? {} : boardCounts(index);
-    if (index != null) {
-      final children = childrenByParent(index.notes);
-      final owners = boardEntityIds(index);
-      for (final entity in index.notes) {
-        final scoped = result
-            .where(
-              (board) =>
-                  board.scopeEntity == entity.id ||
-                  (board.id == entity.id &&
-                      board.scopeExtra['github_project'] is! Map),
-            )
-            .toList();
-        if (scoped.isEmpty && structuralNoteKinds.contains(entity.kind)) {
-          continue;
-        }
-        if (scoped.isEmpty &&
-            !owners.contains(entity.id) &&
-            (children[entity.id]?.isEmpty ?? true)) {
-          continue;
-        }
-        result.removeWhere((board) => scoped.contains(board));
-        final rowId =
-            scoped.where((b) => b.id == entity.id).firstOrNull?.id ??
-            scoped.where((b) => b.id != '${entity.id}-wb').firstOrNull?.id ??
-            entity.id;
-        files[rowId] = scoped;
-        result.add(
-          Board(id: rowId, title: entity.title, scopeEntity: entity.id),
-        );
-      }
-    }
-    return [...result, ...copies]
-      ..sort((a, b) => boardRowTitle(a).compareTo(boardRowTitle(b)));
-  }
-
-  String _countSubtitle(({int tasks, int issues, int children})? count) {
-    final tasks = count?.tasks ?? 0;
-    final issues = count?.issues ?? 0;
-    final children = count?.children ?? 0;
-    return '$tasks tasks · $issues issues · '
-        "$children ${children == 1 ? 'child' : 'children'}";
-  }
-
-  Future<void> _rename(Board board) async {
-    final controller = TextEditingController(text: board.title);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Rename board'),
-        content: Semantics(
-          label: 'Board name',
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(border: kFieldBorder),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Rename'),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty || name == board.title) return;
-    try {
-      await writeBoard(
-        widget.storage,
-        Board.fromJson({...board.toJson(), 'title': name}),
-      );
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not rename board: $e');
-    }
-    if (mounted) {
-      setState(() {
-        boards = load();
-      });
-    }
-  }
-
-  /// Deletes only the board file(s) behind the row, never the entity or tasks.
-  Future<void> _delete(Board board) async {
-    final storage = widget.storage;
-    final behind = files[board.id] ?? const <Board>[];
-    final title = boardRowTitle(board);
-    final own = boardOwnContent(behind);
-    final ok = await showConfirmDialog(
-      context,
-      title: 'Delete board?',
-      message:
-          'Deletes the board layout of "$title"'
-          '${own.isEmpty ? '' : ', with $own'}. '
-          'Notes and tasks stay, and Older versions keeps a copy.',
-      confirmLabel: 'Delete board',
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-    try {
-      final gone = await deleteBoardFiles(storage, behind.map((b) => b.id));
-      if (mounted) {
-        showUndoSnack(
-          context,
-          'Deleted board $title',
-          () => _putBack(storage, gone),
-          duration: const Duration(seconds: 10),
-        );
-      }
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not delete board: $e');
-    }
-    if (mounted) {
-      setState(() {
-        boards = load();
-      });
-    }
-  }
-
-  Future<void> _putBack(
-    VaultStorage storage,
-    Map<String, Uint8List> gone,
-  ) async {
-    try {
-      await restoreBoardFiles(storage, gone);
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not put the board back: $e');
-    }
-    if (mounted) {
-      setState(() {
-        boards = load();
-      });
-    }
-  }
-
-  Widget _menu(Board board) {
-    final hasFile = (files[board.id] ?? const <Board>[]).isNotEmpty;
-    final canRename = board.scopeEntity == null || isBoardCopy(board);
-    return PopupMenuButton<String>(
-      key: ValueKey('board-menu-${board.id}'),
-      tooltip: 'Board actions',
-      onSelected: (value) =>
-          value == 'rename' ? _rename(board) : _delete(board),
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: 'rename',
-          enabled: canRename,
-          child: Text(
-            canRename ? 'Rename' : 'Rename (rename the entity instead)',
-          ),
-        ),
-        PopupMenuItem(
-          value: 'delete',
-          enabled: hasFile,
-          child: Text(
-            hasFile
-                ? 'Delete board'
-                : 'Remove (no board file; listed for its tasks or children)',
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> open(Board board, {bool create = false}) async {
-    if (create) {
-      await writeBoard(widget.storage, board);
-      hashes[board.id] = await widget.storage.hash(boardPath(board.id));
-    }
-    // The board screens go by the page and would open the board itself.
-    if (!isBoardCopy(board) &&
-        (board.scopeEntity != null ||
-            board.scopeExtra['github_project'] is Map ||
-            const {'columns', 'gantt', 'table'}.contains(board.layout))) {
-      if (mounted) widget.onOpenColumns?.call(context, board);
-      return;
-    }
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Whiteboard(
-          board: board,
-          initialHash: hashes[board.id],
-          deviceId: widget.deviceId,
-          storage: widget.storage,
-          index: widget.index,
-          imageResolver: widget.imageResolver,
-          onOpenPath: widget.onOpenPath,
-        ),
-      ),
-    );
-    if (mounted) {
-      setState(() {
-        boards = load();
-      });
-    }
-  }
-
-  Future<void> newProjectBoard() async {
-    try {
-      final projects = await GitHubProjects(
-        await widget.githubClient!(),
-      ).fetchProjectsFromGitHub();
-      if (!mounted) return;
-      final project = await showDialog<GitHubProject>(
-        context: context,
-        builder: (context) => SimpleDialog(
-          title: const Text('Choose a GitHub project'),
-          children: [
-            for (final project in projects)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, project),
-                child: Text(
-                  '${project.owner} · ${project.title} (#${project.number})',
-                ),
-              ),
-            if (projects.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(kSpace16),
-                child: Text('No projects found'),
-              ),
-          ],
-        ),
-      );
-      if (project == null || !mounted) return;
-      await open(
-        Board(
-          id: 'github-${DateTime.now().microsecondsSinceEpoch}',
-          title: project.title,
-          scopeExtra: {
-            'github_project': {
-              'owner': project.owner,
-              'number': project.number,
-            },
-          },
-        ),
-        create: true,
-      );
-      if (mounted) {
-        setState(() {
-          boards = load();
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        showSnack(context, 'Could not load GitHub projects: $error');
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Expanded(
-        child: FutureBuilder<List<Board>>(
-          future: boards,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Text('Could not load boards: ${snapshot.error}');
-            }
-            if (!snapshot.hasData) {
-              return const Center(child: LoadingIndicator());
-            }
-            final byId = {
-              for (final note in widget.index?.notes ?? <NoteRef>[])
-                note.id: note,
-            };
-
-            if (snapshot.data!.isEmpty) {
-              return const AppEmptyState(
-                icon: Icons.dashboard_outlined,
-                title: 'No boards yet',
-                hint: 'Boards you add show here.',
-              );
-            }
-            // A column, not a lazy list: board rows are cheap and all must exist.
-            return LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  right: listEndInset(box.maxWidth),
-                  bottom: kFabClearance,
-                ),
-                child: Column(
-                  children: [
-                    for (final board in snapshot.data!)
-                      ListTile(
-                        leading: board.scopeEntity == null
-                            ? null
-                            : Icon(
-                                iconForKind(
-                                  byId[board.scopeEntity]?.kind ?? 'note',
-                                ),
-                              ),
-                        title: Text(boardRowTitle(board)),
-                        subtitle: Text(
-                          board.scopeEntity != null &&
-                                  !isBoardCopy(board) &&
-                                  widget.index != null
-                              ? _countSubtitle(counts[board.scopeEntity!])
-                              : '${board.layout} · ${board.cards.length} cards',
-                        ),
-                        trailing: _menu(board),
-                        onTap: () => open(board),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    ],
-  );
-}
 
 /// Asked on Back when the last change of a board could not be written.
 Future<bool> confirmLeavingUnsavedBoard(BuildContext context) =>
@@ -931,6 +465,7 @@ class _WhiteboardState extends State<Whiteboard>
         oldWidget.imageResolver != widget.imageResolver) {
       imageFutures.clear();
       noteFutures.clear();
+      _previews.clear();
     }
   }
 
@@ -961,6 +496,14 @@ class _WhiteboardState extends State<Whiteboard>
         () => widget.storage.readText(note.path),
       );
     },
+  );
+
+  final _previews = <String, Future<String>>{};
+
+  /// The words of [note] a card shows, worked out once for each version.
+  Future<String> notePreview(NoteRef note) => _previews.putIfAbsent(
+    '${note.id}:${note.path}:${note.contentHash ?? note.fingerprint}',
+    () async => boardNotePreview(await noteContent(note), title: note.title),
   );
 
   /// A change of what is on the board: one step to undo, then saved. A drawn
@@ -1125,7 +668,9 @@ class _WhiteboardState extends State<Whiteboard>
   void initState() {
     super.initState();
     widget.registerFlush?.call(() async {
-      if (timer != null) save();
+      _keepView();
+      // A save that failed is tried again: the cause may be gone by now.
+      if (timer != null || saveFailed) save();
       await writes;
       if (saveFailed) throw StateError('Whiteboard could not be saved');
     });
@@ -1135,9 +680,10 @@ class _WhiteboardState extends State<Whiteboard>
           await widget.storage.exists(boardPath(board.id))) {
         savedHash = await widget.storage.hash(boardPath(board.id));
       }
-      fileExists = savedHash != null;
     }();
-    final v = readableViewport(board.viewport);
+    final v = readableViewport(
+      boardViewFrom(widget.prefs[boardLookPref(board.id)]) ?? board.viewport,
+    );
     transform = TransformationController(
       Matrix4.identity()
         ..translateByDouble(
@@ -1146,7 +692,12 @@ class _WhiteboardState extends State<Whiteboard>
           0,
           1,
         )
-        ..scaleByDouble(v.zoom.toDouble(), v.zoom.toDouble(), 1, 1),
+        ..scaleByDouble(
+          v.zoom.toDouble(),
+          v.zoom.toDouble(),
+          v.zoom.toDouble(),
+          1,
+        ),
     );
     transform.addListener(viewportChanged);
     final neverViewed = v.x == 0 && v.y == 0 && v.zoom == 1;
@@ -1285,13 +836,33 @@ class _WhiteboardState extends State<Whiteboard>
       zoom: m.getMaxScaleOnAxis(),
       extra: board.viewport.extra,
     );
-    board = Board.fromJson({...board.toJson(), 'viewport': v.toJson()});
+    board = board.copyWith(viewport: v);
     if (mounted) setState(() {});
-    // A viewport-only change never creates the board file.
-    if (fileExists) scheduleSave();
+    // Looking around is no change of the board: written to its file it made
+    // conflict copies on two devices that only looked. The view is kept on
+    // this device, and goes into the file with the next change. A drawn family
+    // view is not the saved board.
+    if (widget.onPrefs == null || !familyView.isDefault) return;
+    _view = v;
+    _viewTimer?.cancel();
+    _viewTimer = Timer(const Duration(seconds: 2), _keepView);
   }
 
-  bool fileExists = false;
+  bool get fileExists => savedHash != null;
+
+  Timer? _viewTimer;
+  BoardViewport? _view;
+
+  /// Keeps the view last left on this device, when it changed.
+  void _keepView() {
+    final view = _view;
+    _viewTimer?.cancel();
+    _viewTimer = null;
+    _view = null;
+    if (view != null) {
+      widget.onPrefs?.call({boardLookPref(board.id): boardViewText(view)});
+    }
+  }
 
   void scheduleSave() {
     // A drawn family view is not the saved board.
@@ -1318,16 +889,23 @@ class _WhiteboardState extends State<Whiteboard>
             if (await widget.storage.exists(boardPath(copyId))) {
               copyId = '$copyId-${DateTime.now().microsecondsSinceEpoch}';
             }
-            timer?.cancel();
-            timer = null;
-            await writeBoard(
-              widget.storage,
-              Board.fromJson({...board.toJson(), 'id': copyId}),
-            );
-            final text = await widget.storage.readText(path);
+            late Board kept;
+            late String text;
+            // What is changed while this runs goes into the copy too.
+            do {
+              timer?.cancel();
+              timer = null;
+              kept = board;
+              await writeBoard(
+                widget.storage,
+                Board.fromJson({...kept.toJson(), 'id': copyId}),
+              );
+              text = await widget.storage.readText(path);
+            } while (!_sameContent(kept, board));
             final synced = parseBoard(text);
             savedHash = sha256.convert(utf8.encode(text)).toString();
             generation++;
+            saveFailed = false;
             if (mounted) {
               setState(() {
                 board = _drawn(synced);
@@ -1343,7 +921,12 @@ class _WhiteboardState extends State<Whiteboard>
                   0,
                   1,
                 )
-                ..scaleByDouble(v.zoom.toDouble(), v.zoom.toDouble(), 1, 1);
+                ..scaleByDouble(
+                  v.zoom.toDouble(),
+                  v.zoom.toDouble(),
+                  v.zoom.toDouble(),
+                  1,
+                );
               transform.addListener(viewportChanged);
               showSnack(
                 context,
@@ -1354,22 +937,38 @@ class _WhiteboardState extends State<Whiteboard>
           }
           await writeBoard(widget.storage, snapshot);
           saveFailed = false;
-          fileExists = true;
           savedHash = await widget.storage.hash(path);
         })
-        .catchError((Object e) {
+        .catchError((Object error, StackTrace stack) {
           if (mounted) {
-            showSnack(context, 'Could not save board: $e');
+            showError(
+              ScaffoldMessenger.of(context),
+              'save the board',
+              error,
+              stack: stack,
+              retry: () {
+                if (mounted) save();
+              },
+            );
           }
           saveFailed = true;
         });
   }
 
+  /// Whether only the view differs, or nothing.
+  static bool _sameContent(Board a, Board b) =>
+      identical(a.cards, b.cards) &&
+      identical(a.strokes, b.strokes) &&
+      identical(a.frames, b.frames) &&
+      identical(a.edges, b.edges) &&
+      identical(a.extra, b.extra);
+
   Future<void> leave() async {
     if (leaving) return;
     leaving = true;
     pen.finishStroke?.call();
-    if (timer != null) save();
+    _keepView();
+    if (timer != null || saveFailed) save();
     try {
       await writes;
       if (!mounted) return;
@@ -1387,6 +986,13 @@ class _WhiteboardState extends State<Whiteboard>
 
   @override
   void dispose() {
+    // The app redraws when a setting is kept, which it can't in the middle of
+    // taking a page away.
+    if ((_view, widget.onPrefs) case (final view?, final keep?)) {
+      final kept = {boardLookPref(board.id): boardViewText(view)};
+      scheduleMicrotask(() => keep(kept));
+    }
+    _viewTimer?.cancel();
     if (timer != null) {
       save();
       unawaited(writes.catchError((Object _) {}));
@@ -1449,78 +1055,32 @@ class _WhiteboardState extends State<Whiteboard>
       builder: (_) => const BoardPrintSheet(),
     );
     if (picked == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      final notes = {
-        for (final n in widget.index?.notes ?? <NoteRef>[]) n.id: n.title,
-      };
       final pdf = await boardPdfBytes(
         shownBoard,
         files:
             await (widget.printFiles ??
                 () async => (await AnthorumAssets.load()).managedVaultFiles)(),
-        titleOf: (ref) => notes[ref] ?? ref,
+        titleOf: (ref) => boardRefTitle(ref, widget.index),
         readPicture: imageContent,
         compile: widget.printCompile,
         fit: picked.$1,
       );
       if (!mounted) return;
-      await (widget.onSharePdf ?? exportPdf)(board.title, pdf);
-    } catch (error, stack) {
-      unawaited(AppLog.instance?.record('board-print', error, stack));
-      if (mounted) showSnack(context, 'Could not print the board. Try again.');
-    }
-  }
-
-  /// Desktop: a save dialog (the macOS share sheet has no "save to file"),
-  /// then Share on the snack for AirDrop, Mail, Messages or Telegram.
-  /// Phones: the share sheet, which has Save to Files and every app.
-  Future<void> exportPdf(String name, Uint8List pdf) async {
-    final filename = '${exportFileStem(name)}.pdf';
-    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
-      final saved = await FilePicker.saveFile(
-        fileName: filename,
-        bytes: pdf,
-        mimeType: 'application/pdf',
-        allowedExtensions: const ['pdf'],
-        type: FileType.custom,
-      );
-      if (!mounted) return;
-      showSnack(
+      if (widget.onSharePdf case final share?) {
+        return await share(board.title, pdf);
+      }
+      await saveOrShareFile(
         context,
-        saved == null ? 'Not saved' : 'Saved $filename',
-        action: Platform.isLinux
-            ? null
-            : SnackBarAction(
-                label: 'Share',
-                onPressed: () => sharePdf(name, pdf),
-              ),
-        persist: false,
+        '${exportFileStem(board.title)}.pdf',
+        pdf,
+        mimeType: 'application/pdf',
+        subject: board.title,
       );
-      return;
+    } catch (error, stack) {
+      showError(messenger, 'print the board', error, stack: stack);
     }
-    await sharePdf(name, pdf);
-  }
-
-  Future<void> sharePdf(String name, Uint8List pdf) async {
-    final filename = '${exportFileStem(name)}.pdf';
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            pdf,
-            mimeType: 'application/pdf',
-            name: filename,
-            length: pdf.length,
-          ),
-        ],
-        fileNameOverrides: [filename],
-        subject: name,
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
   }
 
   /// Removes the selected cards (with their edges) or edge at once and offers
@@ -1547,7 +1107,7 @@ class _WhiteboardState extends State<Whiteboard>
     }
     final onlyCards = gone.every(selection.cards.contains);
     final what = switch (gone.length) {
-      0 => 'link',
+      0 => 'line',
       1 => onlyCards ? 'card' : 'item',
       final n => onlyCards ? '$n cards' : '$n items',
     };
@@ -1670,10 +1230,11 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   Future<void> add(String type) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       if (type == 'Add from OpenLabTwin') {
         addOltTree();
-      } else if (type == 'Note/entity') {
+      } else if (type == 'Page, person or place') {
         final note = await showAppSheet<Object>(
           context,
           isScrollControlled: true,
@@ -1723,10 +1284,8 @@ class _WhiteboardState extends State<Whiteboard>
         showUnreadPictures(context, failed);
         await addPictures(pictures);
       }
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not add card: $e');
-      }
+    } catch (error, stack) {
+      showError(messenger, 'add the card', error, stack: stack);
     }
   }
 
@@ -1798,20 +1357,19 @@ class _WhiteboardState extends State<Whiteboard>
         );
       }
     } else if (card.type == 'url' && card.ref != null && validUrl(card.ref!)) {
-      await launchUrl(
-        Uri.parse(card.ref!),
-        mode: LaunchMode.externalApplication,
+      await guarded(
+        context,
+        'open the link',
+        () => launchUrl(
+          Uri.parse(card.ref!),
+          mode: LaunchMode.externalApplication,
+        ),
       );
     } else {
+      final names = BoardNames.of(widget.index);
       final path = card.type == 'task'
-          ? widget.index?.tasks
-                .where((t) => t.id == card.ref)
-                .firstOrNull
-                ?.notePath
-          : widget.index?.notes
-                .where((n) => n.id == card.ref)
-                .firstOrNull
-                ?.path;
+          ? names?.task(card.ref)?.notePath
+          : names?.note(card.ref)?.path;
       if (path != null && widget.onOpenPath != null) {
         Navigator.of(context).pop();
         widget.onOpenPath!(path);
@@ -1926,23 +1484,31 @@ class _WhiteboardState extends State<Whiteboard>
     return from != null && to != null ? 'Link from $link' : 'Line to $link';
   }
 
-  bool isCorner(String id) =>
-      board.cards.where((c) => c.id == id).firstOrNull?.type == 'point';
+  List<BoardCard>? _cardsRead;
+  Map<String, BoardCard> _cardsById = const {};
 
-  /// What a card is called. Never its id (a number) nor the path a picture
-  /// is stored under: a picture has its file name, and a card with no words
-  /// is [unnamed].
-  String cardTitle(String id, {String unnamed = 'Untitled'}) {
-    final card = board.cards.where((c) => c.id == id).firstOrNull;
-    if (card == null) return unnamed;
-    final note = widget.index?.notes.where((n) => n.id == card.ref).firstOrNull;
-    final title =
-        note?.title ??
-        card.text ??
-        (card.type == 'asset' ? pictureName(card) : card.ref) ??
-        '';
-    return title.trim().isEmpty ? unnamed : title;
+  /// The card [id]. The cards are read once for each change of the board.
+  BoardCard? _cardOf(String id) {
+    if (!identical(_cardsRead, board.cards)) {
+      _cardsRead = board.cards;
+      _cardsById = {for (final c in board.cards.reversed) c.id: c};
+    }
+    return _cardsById[id];
   }
+
+  /// What a screen reader calls a card before its title.
+  static String _cardKind(BoardCard card) => switch (card.type) {
+    'entity' => 'person or place card',
+    'url' => 'link card',
+    'asset' => 'picture card',
+    final type => '$type card',
+  };
+
+  bool isCorner(String id) => _cardOf(id)?.type == 'point';
+
+  /// What a card is called ([boardCardTitle]).
+  String cardTitle(String id, {String unnamed = 'Untitled'}) =>
+      boardCardTitle(_cardOf(id), widget.index, unnamed: unnamed);
 
   String _cardWords(String id) => cardTitle(id, unnamed: '');
 
@@ -1964,8 +1530,8 @@ class _WhiteboardState extends State<Whiteboard>
     if (!familyView.isDefault) return null;
     final edge = board.edges.where((e) => e.id == selection.edge).firstOrNull;
     if (edge == null) return null;
-    final from = board.cards.where((c) => c.id == edge.from).firstOrNull;
-    final to = board.cards.where((c) => c.id == edge.to).firstOrNull;
+    final from = _cardOf(edge.from);
+    final to = _cardOf(edge.to);
     if (from == null || to == null) return null;
     final route = edgeRoute(
       edge,
@@ -1978,7 +1544,7 @@ class _WhiteboardState extends State<Whiteboard>
     final bar = EdgeBar(
       key: ValueKey('edge-bar-${edge.id}'),
       edge: edge,
-      semanticLabel: 'Arrow options, ${edgeLabel(edge) ?? 'line'}',
+      semanticLabel: 'Line options, ${edgeLabel(edge) ?? 'line'}',
       onChanged: applyEdge,
       onDelete: delete,
       onLabelClosed: canvasFocus.requestFocus,
@@ -2374,11 +1940,11 @@ class _WhiteboardState extends State<Whiteboard>
       return Text(card.text!, maxLines: 6, overflow: TextOverflow.ellipsis);
     }
     if (card.type == 'person') {
-      final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
+      final note = BoardNames.of(widget.index)?.note(ref);
       if (note != null) return _personCard(note, card);
     }
     if (card.type == 'note' || card.type == 'entity' || card.type == 'person') {
-      final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
+      final note = BoardNames.of(widget.index)?.note(ref);
       if (note != null) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2431,11 +1997,9 @@ class _WhiteboardState extends State<Whiteboard>
                   ),
             ] else
               FutureBuilder<String>(
-                future: noteContent(note),
+                future: notePreview(note),
                 builder: (_, s) => Text(
-                  s.data == null
-                      ? ''
-                      : boardNotePreview(s.data!, title: note.title),
+                  s.data ?? '',
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -2445,7 +2009,7 @@ class _WhiteboardState extends State<Whiteboard>
       }
     }
     if (card.type == 'task') {
-      final task = widget.index?.tasks.where((t) => t.id == ref).firstOrNull;
+      final task = BoardNames.of(widget.index)?.task(ref);
       if (task != null) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2522,7 +2086,7 @@ class _WhiteboardState extends State<Whiteboard>
           itemBuilder: (_) => [
             for (final item in [
               if (openLabTwinOn.value) 'Add from OpenLabTwin',
-              'Note/entity',
+              'Page, person or place',
               'Task',
               'Text',
               'Shape',
@@ -2661,7 +2225,7 @@ class _WhiteboardState extends State<Whiteboard>
                 PopupMenuItem(
                   value: 'Delete',
                   enabled: !selection.isEmpty,
-                  child: const Text('Delete selected card'),
+                  child: const Text('Delete selected'),
                 ),
               ...boardViewItems(
                 hasItems: _hasItems,
@@ -2671,7 +2235,7 @@ class _WhiteboardState extends State<Whiteboard>
           ),
         if (!phone)
           IconButton(
-            tooltip: 'Delete selected card',
+            tooltip: 'Delete selected',
             onPressed: selection.isEmpty ? null : delete,
             icon: const Icon(AppIcons.delete),
           ),
@@ -3018,7 +2582,7 @@ class _WhiteboardState extends State<Whiteboard>
                         label: isPicture(card)
                             ? 'Picture ${cardTitle(card.id, unnamed: '')}'
                                   .trim()
-                            : '${card.type} card ${cardTitle(card.id)}',
+                            : '${_cardKind(card)} ${cardTitle(card.id)}',
                         selected: selection.contains(card.id),
                         child: GestureDetector(
                           key: ValueKey('board-card-${card.id}'),
@@ -3374,42 +2938,21 @@ class _EdgePainter extends CustomPainter {
           surface: colors.surface,
         );
       }
-      final sign = edge.extra['sign'] as String?;
-      if (sign != null) {
-        final (mx, my) = routeMidpoint(route, at: edgeLabelAt(edge));
-        final mid = Offset(mx, my) + o;
-        final text = TextPainter(
-          text: TextSpan(
-            text: edge.label,
-            style: labelStyle?.copyWith(color: colors.onSurface),
+      if (edge.extra['sign'] case final String sign) {
+        labels.add(
+          familySignLabel(
+            canvas,
+            sign: sign,
+            label: edge.label,
+            style: labelStyle ?? const TextStyle(),
+            middle: switch (routeMidpoint(route, at: edgeLabelAt(edge))) {
+              (final x, final y) => Offset(x, y) + o,
+            },
+            from: tail,
+            to: tip,
+            colors: colors,
           ),
-          textDirection: TextDirection.ltr,
-          maxLines: 1,
-        )..layout();
-        final rings = familySignSize(sign);
-        // On a level line the years stand under the sign, else beside it.
-        final level = (tip.dx - tail.dx).abs() >= (tip.dy - tail.dy).abs();
-        final gap = edge.label.isEmpty ? 0.0 : kSpace4;
-        final at = level ? mid : mid.translate(-(gap + text.width) / 2, 0);
-        final words = level
-            ? Offset(mid.dx - text.width / 2, mid.dy + rings.height / 2 + 1)
-            : Offset(at.dx + rings.width / 2 + gap, mid.dy - text.height / 2);
-        labels.add(() {
-          final fill = Paint()..color = colors.surface;
-          canvas.drawRect(
-            Rect.fromCenter(
-              center: at,
-              width: rings.width + 4,
-              height: rings.height,
-            ),
-            fill,
-          );
-          paintFamilySign(canvas, at, sign, colors.onSurfaceVariant);
-          if (edge.label.isNotEmpty) {
-            canvas.drawRect(words & text.size, fill);
-            text.paint(canvas, words);
-          }
-        });
+        );
       } else if (edge.label.isNotEmpty) {
         final text = TextPainter(
           text: TextSpan(
@@ -3442,22 +2985,6 @@ class _EdgePainter extends CustomPainter {
   bool shouldRepaint(covariant _EdgePainter oldDelegate) => true;
 }
 
-/// Text without a box: the dates and names beside the bars of a plan.
-bool isPlainText(BoardCard card) =>
-    card.type == 'text' && card.extra['plain'] == true;
-
-/// Space above and below a card's text: 10, or less on a card that is just
-/// high enough for its own lines (20 each, inside the 4 px margin of a box).
-double textMargin(BoardCard card) {
-  final text = card.ref == null ? card.text : null;
-  if (text == null) return 10;
-  final lines = '\n'.allMatches(text).length + 1;
-  final margin = isPlainText(card) ? 0 : 8;
-  return ((card.h - margin - 20 * lines) / 2).clamp(0, 10).toDouble();
-}
-
-/// A card's own colour (`#rrggbb`, e.g. a journey step's score) as a light
-/// tint of the card surface, so text keeps its contrast in both themes.
 /// A saved view the board can be shown with: a zoom outside 0.1 to 4 (a
 /// damaged file may say 0, which no view can be made from) is brought inside.
 BoardViewport readableViewport(BoardViewport v) {
@@ -3467,46 +2994,18 @@ BoardViewport readableViewport(BoardViewport v) {
   return BoardViewport(x: x, y: y, zoom: zoom, extra: v.extra);
 }
 
-Color? cardTint(BuildContext context, BoardCard card) {
-  if (isPlainText(card)) return Colors.transparent;
-  final hex = card.color;
-  if (hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
-  final colour = Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
-  // A palette colour is shown as it is, not as a tint.
-  if (card.extra['swatch'] == true) return colour;
-  return Color.alphaBlend(
-    colour.withValues(alpha: 0.28),
-    Theme.of(context).colorScheme.surfaceContainerLow,
-  );
-}
+/// The setting that keeps where this device last looked at a board.
+String boardLookPref(String id) => 'whiteboard.$id.look';
 
-/// Flowchart outlines: a decision is a diamond, start and end are stadiums.
-/// Null keeps the theme's card shape.
-ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
-  if (isPlainText(card)) return const RoundedRectangleBorder();
-  final side = BorderSide(color: Theme.of(context).colorScheme.outline);
-  return switch (cardShape(card)) {
-    'diamond' => StarBorder.polygon(sides: 4, squash: 1, side: side),
-    'stadium' || 'circle' => StadiumBorder(side: side),
-    'round' => RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(kRadiusLarge),
-      side: side,
-    ),
-    _ => null,
-  };
-}
+String boardViewText(BoardViewport v) => '${v.x} ${v.y} ${v.zoom}';
 
-/// The outline of a selected card: its own shape with the selection's line.
-ShapeBorder selectedCardOutline(BuildContext context, BoardCard card) {
-  final side = boardSelectionSide(context);
-  final shape = cardOutline(context, card);
-  return shape is OutlinedBorder
-      ? shape.copyWith(side: side)
-      : RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(kRadiusMedium),
-          side: side,
-        );
-}
+/// The view [boardViewText] wrote; null when there is none to read.
+BoardViewport? boardViewFrom(String? text) => switch ([
+  for (final part in (text ?? '').split(' ')) num.tryParse(part),
+]) {
+  [final x?, final y?, final zoom?] => BoardViewport(x: x, y: y, zoom: zoom),
+  _ => null,
+};
 
 /// Print and export layouts for a board: the whole board on one page (A4, A3,
 /// or a full-size poster a print dialog scales to any paper), or readable A4

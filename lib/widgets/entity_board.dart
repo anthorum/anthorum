@@ -13,6 +13,7 @@ import '../controlled_editor.dart';
 import 'constants.dart';
 import 'app_icons.dart';
 import 'snack.dart';
+import 'whiteboard_names.dart';
 import 'loading.dart';
 import 'task_clock.dart';
 import 'task_edit_sheet.dart';
@@ -38,6 +39,7 @@ class EntityBoard extends StatefulWidget {
     required this.mutateNote,
     required this.refreshIndex,
     this.githubClient,
+    this.githubTools = true,
     this.onOpenUrl,
     this.onOpenPath,
     this.onOpenRepoFiles,
@@ -67,6 +69,10 @@ class EntityBoard extends StatefulWidget {
   /// The open parents, shared by the Gantt and Table views.
   final BoardFolds? folds;
   final Future<GitHubClient> Function()? githubClient;
+
+  /// Whether the GitHub buttons show on a board that has no GitHub issue or
+  /// repository yet: the Developer extension.
+  final bool githubTools;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
 
@@ -153,6 +159,19 @@ class _EntityBoardState extends State<EntityBoard> {
 
   String? get repo => board.extra['github_repo'] as String?;
 
+  void _failed(String doing, Object error, StackTrace stack) {
+    if (!mounted) return;
+    showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
+  }
+
+  /// Whether the board shows its GitHub buttons: with Developer on, or when it
+  /// already works with GitHub.
+  bool _showsGithub(List<IssueRef> issues) =>
+      widget.githubClient != null &&
+      (widget.githubTools ||
+          repo != null ||
+          issues.any((i) => i.githubNumber != null));
+
   @override
   void initState() {
     super.initState();
@@ -225,13 +244,13 @@ class _EntityBoardState extends State<EntityBoard> {
         });
         await _sync();
       }
-    } catch (e) {
+    } catch (e, stack) {
       if (mounted) {
         setState(() {
           loading = false;
           loadFailed = true;
         });
-        showSnack(context, 'Could not load board: $e');
+        _failed('load the board', e, stack);
       }
     }
   }
@@ -313,17 +332,32 @@ class _EntityBoardState extends State<EntityBoard> {
             )) {
           showSnack(context, 'Stopped the other running timer');
         }
-      } catch (e) {
+      } catch (e, stack) {
         if (!mounted) return;
         setState(() {
           if (_moved[key] == column) _moved.remove(key);
           clearSent();
         });
-        showSnack(context, 'Could not update board: $e');
+        _failed('move the card', e, stack);
       }
     });
     _writes = write;
     await write;
+  }
+
+  /// [cards] by their key in the board's saved order: the task's id, and with
+  /// the note's path for another task of the same id (two notes may use one).
+  static Map<String, TaskRef> _cardsByKey(Iterable<TaskRef> cards) {
+    final byKey = <String, TaskRef>{};
+    for (final task in cards) {
+      var key = task.id;
+      if (byKey.containsKey(key)) key = '${task.notePath}#$key';
+      while (byKey.containsKey(key)) {
+        key = '$key+';
+      }
+      byKey[key] = task;
+    }
+    return byKey;
   }
 
   Future<void> _drop(
@@ -339,55 +373,34 @@ class _EntityBoardState extends State<EntityBoard> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      if (task.status != column) {
-        final stopped =
-            column == 'doing' &&
-            task.properties['loan'] != true &&
-            index.tasks.any(
-              (other) =>
-                  (other.id != task.id || other.notePath != task.notePath) &&
-                  other.properties['loan'] != true &&
-                  other.runningClock != null,
+      if (loadFailed) throw StateError('Board file could not be read');
+      final ordered = _cardsByKey(cards).keys.toList();
+      // Not the same object when the index was read again during the drag.
+      final same = cards.indexOf(task);
+      final old = same >= 0
+          ? same
+          : cards.indexWhere(
+              (t) => t.id == task.id && t.notePath == task.notePath,
             );
-        await widget.setStatus(task, column);
-        final updated = await widget.refreshIndex();
-        if (!mounted) return;
-        if (updated != null) index = updated;
-        if (stopped &&
-            index.tasks.any(
-              (t) =>
-                  t.id == task.id &&
-                  t.notePath == task.notePath &&
-                  t.runningClock != null,
-            )) {
-          showSnack(context, 'Stopped the other running timer');
-        }
-      } else {
-        if (loadFailed) throw StateError('Board file could not be read');
-        final ordered = cards.map((t) => t.id).toList();
-        final old = ordered.indexOf(task.id);
-        if (old < 0) return;
-        ordered.removeAt(old);
-        if (old < position) position--;
-        ordered.insert(position.clamp(0, ordered.length), task.id);
-        final current = await readBoard(widget.vault.storage, id) ?? board;
-        final next = Board.fromJson({
-          ...current.toJson(),
-          'schema': 2,
-          'order': {...current.order, column: ordered},
-        });
-        await writeBoard(widget.vault.storage, next);
-        widget.vault.restoreWriteMarkers(
-          boardPath(id),
-          stale: false,
-          pendingSync: true,
-        );
-        board = next;
-      }
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not update board: $e');
-      }
+      if (old < 0) return;
+      final key = ordered.removeAt(old);
+      if (old < position) position--;
+      ordered.insert(position.clamp(0, ordered.length), key);
+      final current = await readBoard(widget.vault.storage, id) ?? board;
+      final next = Board.fromJson({
+        ...current.toJson(),
+        'schema': 2,
+        'order': {...current.order, column: ordered},
+      });
+      await writeBoard(widget.vault.storage, next);
+      widget.vault.restoreWriteMarkers(
+        boardPath(id),
+        stale: false,
+        pendingSync: true,
+      );
+      board = next;
+    } catch (e, stack) {
+      _failed('move the card', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -507,10 +520,8 @@ class _EntityBoardState extends State<EntityBoard> {
       }
       final next = await widget.refreshIndex();
       if (mounted && next != null) index = next;
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not update board: $e');
-      }
+    } catch (e, stack) {
+      _failed('move the card', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -532,10 +543,8 @@ class _EntityBoardState extends State<EntityBoard> {
       );
       final next = await widget.refreshIndex();
       if (mounted && next != null) index = next;
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not send issue: $e');
-      }
+    } catch (e, stack) {
+      _failed('send the issue', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -595,8 +604,8 @@ class _EntityBoardState extends State<EntityBoard> {
         pendingSync: true,
       );
       if (mounted) setState(() => board = next);
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not add column: $e');
+    } catch (e, stack) {
+      _failed('add the column', e, stack);
     }
   }
 
@@ -620,8 +629,8 @@ class _EntityBoardState extends State<EntityBoard> {
             .whenComplete(_written),
       );
       return true;
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not update that task: $e');
+    } catch (e, stack) {
+      _failed('change the task', e, stack);
       return false;
     } finally {
       if (!refreshing) _written();
@@ -696,8 +705,8 @@ class _EntityBoardState extends State<EntityBoard> {
         task,
         {..._picturesOf(_current(task)), ...paths}.toList(),
       );
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not add the picture: $e');
+    } catch (e, stack) {
+      _failed('add the picture', e, stack);
     }
   }
 
@@ -797,8 +806,8 @@ class _EntityBoardState extends State<EntityBoard> {
       );
       if (mounted) setState(() => board = next);
       return true;
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not save the fields: $e');
+    } catch (e, stack) {
+      _failed('save the fields', e, stack);
       return false;
     }
   }
@@ -985,10 +994,8 @@ class _EntityBoardState extends State<EntityBoard> {
         remoteIssues = [];
       });
       await _sync();
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not save repository: $e');
-      }
+    } catch (e, stack) {
+      _failed('save the repository', e, stack);
     }
   }
 
@@ -1104,10 +1111,8 @@ class _EntityBoardState extends State<EntityBoard> {
       }
       final rows = await client.repositoryIssues(repository);
       if (mounted && repo == repository) setState(() => remoteIssues = rows);
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not update GitHub issue: $e');
-      }
+    } catch (e, stack) {
+      _failed('move the GitHub issue', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -1120,7 +1125,10 @@ class _EntityBoardState extends State<EntityBoard> {
     String column,
   ) {
     if (error is! GitHubManualMoveRequired) {
-      showSnack(context, 'GitHub move refreshed: $error');
+      showSnack(
+        context,
+        'GitHub did not keep the move. The card shows its place on GitHub.',
+      );
       return;
     }
     final instruction = switch (column) {
@@ -1130,7 +1138,7 @@ class _EntityBoardState extends State<EntityBoard> {
     };
     showSnack(
       context,
-      '$instruction on GitHub, then refresh the board.',
+      '$instruction on GitHub, then press Sync with GitHub.',
       duration: const Duration(seconds: 10),
       action: widget.onOpenUrl == null
           ? null
@@ -1156,7 +1164,11 @@ class _EntityBoardState extends State<EntityBoard> {
       'move to $column could not be reconciled: $error; remote status unknown',
     );
     if (mounted) {
-      showSnack(context, 'GitHub status unknown; refresh to reconcile');
+      showSnack(
+        context,
+        'GitHub did not answer, so the move is not certain. '
+        'Press Sync with GitHub.',
+      );
     }
   }
 
@@ -1290,6 +1302,8 @@ class _EntityBoardState extends State<EntityBoard> {
     setState(() => busy = true);
     try {
       final client = await widget.githubClient!();
+      final unread = <IssueRef>[];
+      (Object, StackTrace)? firstError;
       if (repo != null) {
         final rows = await client.repositoryIssues(repo!);
         await _reconcileRepositoryMoves(repo!, rows);
@@ -1297,14 +1311,23 @@ class _EntityBoardState extends State<EntityBoard> {
       }
       for (final issue in issues) {
         final repo = _repo(issue)!;
-        Map<String, dynamic> remote;
+        Map<String, dynamic>? remote;
         try {
           remote = await client.issue(repo, issue.githubNumber!);
-        } catch (_) {
-          final rows = await client.repositoryIssues(repo);
-          remote = rows.firstWhere(
-            (row) => row['number'] == issue.githubNumber,
-          );
+        } catch (e, stack) {
+          try {
+            remote = (await client.repositoryIssues(
+              repo,
+            )).where((row) => row['number'] == issue.githubNumber).firstOrNull;
+          } catch (_) {
+            // The first error says it already.
+          }
+          if (remote == null) {
+            // The other issues are still synced.
+            unread.add(issue);
+            firstError ??= (e, stack);
+            continue;
+          }
         }
         final column = _remoteColumn(remote);
         if (column != issue.status) {
@@ -1325,10 +1348,12 @@ class _EntityBoardState extends State<EntityBoard> {
       }
       final next = await widget.refreshIndex();
       if (mounted && next != null) index = next;
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not sync GitHub issues: $e');
+      if (firstError case (final e, final stack)) {
+        final numbers = [for (final i in unread) '#${i.githubNumber}'];
+        _failed('read ${numbers.join(', ')} on GitHub', e, stack);
       }
+    } catch (e, stack) {
+      _failed('sync with GitHub', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -1416,7 +1441,7 @@ class _EntityBoardState extends State<EntityBoard> {
           );
         }),
       );
-    } catch (e) {
+    } catch (e, stack) {
       if (mounted) {
         if (added != null) {
           setState(() {
@@ -1425,7 +1450,7 @@ class _EntityBoardState extends State<EntityBoard> {
             ]);
           });
         }
-        showSnack(context, 'Could not add task: $e');
+        _failed('add task', e, stack);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -1437,11 +1462,21 @@ class _EntityBoardState extends State<EntityBoard> {
       if (label is Map && label['name'] is String) label['name'] as String,
   ];
 
-  String _noteTitle(String id) {
-    for (final n in index.notes) {
-      if (n.id == id) return n.title;
-    }
-    return id;
+  String _noteTitle(String id) => BoardNames.of(index)?.note(id)?.title ?? id;
+
+  VaultIndex? _readIndex;
+  late List<TaskRef> _tasks;
+  late List<IssueRef> _issues;
+  late int _kids;
+
+  /// What the index says of this board, read once for each index: a rebuild
+  /// for a filter or a drag needs it again and again.
+  void _readBoardData() {
+    if (identical(_readIndex, index)) return;
+    _readIndex = index;
+    _tasks = tasksForEntity(widget.entity.id, index);
+    _issues = issuesForEntity(widget.entity.id, index);
+    _kids = childrenByParent(index.notes)[widget.entity.id]?.length ?? 0;
   }
 
   String _sourceTitle(String path) {
@@ -1528,9 +1563,8 @@ class _EntityBoardState extends State<EntityBoard> {
 
   @override
   Widget build(BuildContext context) {
-    final tasks = tasksForEntity(widget.entity.id, index);
-    final issues = issuesForEntity(widget.entity.id, index);
-    final kids = childrenByParent(index.notes)[widget.entity.id]?.length ?? 0;
+    _readBoardData();
+    final (tasks, issues, kids) = (_tasks, _issues, _kids);
     final tasksByStatus = <String, List<TaskRef>>{};
     final current = <TaskRef>[];
     for (var task in tasks) {
@@ -1633,18 +1667,18 @@ class _EntityBoardState extends State<EntityBoard> {
             );
     }
     final actions = [
-      if (widget.githubClient != null)
+      if (_showsGithub(issues)) ...[
         IconButton(
           tooltip: 'GitHub repository',
           onPressed: busy || loading ? null : _configureRepo,
           icon: const Icon(AppIcons.settings),
         ),
-      if (widget.githubClient != null)
         IconButton(
           tooltip: 'Sync with GitHub',
           onPressed: busy || loading ? null : _sync,
           icon: const Icon(AppIcons.sync),
         ),
+      ],
     ];
     return Scaffold(
       // Embedded, the board screen has the title and the back arrow. The
@@ -1701,15 +1735,14 @@ class _EntityBoardState extends State<EntityBoard> {
                     Builder(
                       builder: (context) {
                         final matching = tasksByStatus[column] ?? <TaskRef>[];
-                        final orderedIds = board.orderCards(
-                          column,
-                          matching.map((t) => t.id),
-                        );
-                        final byId = <String, TaskRef>{};
-                        for (final task in matching) {
-                          byId.putIfAbsent(task.id, () => task);
-                        }
-                        final cards = [for (final id in orderedIds) byId[id]!];
+                        final byKey = _cardsByKey(matching);
+                        final cards = [
+                          for (final key in board.orderCards(
+                            column,
+                            byKey.keys,
+                          ))
+                            byKey[key]!,
+                        ];
                         // An int is the drop place before that card of the
                         // whole column, a String a group's heading.
                         final entries = shown.columnEntries(cards);

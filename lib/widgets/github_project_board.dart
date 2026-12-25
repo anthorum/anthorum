@@ -4,7 +4,7 @@ import '../github/github_client.dart';
 import '../github/github_projects.dart';
 import 'constants.dart';
 import 'snack.dart';
-import 'loading.dart';
+import 'ds/load_view.dart';
 
 class GitHubProjectBoard extends StatefulWidget {
   const GitHubProjectBoard({
@@ -23,13 +23,10 @@ class GitHubProjectBoard extends StatefulWidget {
 }
 
 class _GitHubProjectBoardState extends State<GitHubProjectBoard> {
-  late Future<ProjectBoard> future = load();
+  /// Goes up to load the project again.
+  int loads = 0;
   bool busy = false;
-  void reload() {
-    setState(() {
-      future = load();
-    });
-  }
+  void reload() => setState(() => loads++);
 
   Future<ProjectBoard> load() async {
     final scope = widget.board.scopeExtra['github_project'] as Map;
@@ -51,6 +48,7 @@ class _GitHubProjectBoardState extends State<GitHubProjectBoard> {
       item.status = column.id;
     });
     var moved = false;
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await GitHubProjects(
         await widget.client(),
@@ -66,20 +64,35 @@ class _GitHubProjectBoardState extends State<GitHubProjectBoard> {
           target: column.name,
         ),
       ]);
-    } catch (error) {
-      if (mounted) {
-        if (!moved) setState(() => item.status = previous);
-        showSnack(
-          context,
-          moved
-              ? 'Moved card, but could not log decision: $error'
-              : 'Could not move card: $error',
-        );
-      }
+    } catch (error, stack) {
+      if (mounted && !moved) setState(() => item.status = previous);
+      showError(
+        messenger,
+        moved ? 'note the move in this vault' : 'move the card',
+        error,
+        stack: stack,
+      );
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
+
+  /// The way to move a card without dragging it.
+  Widget _moveMenu(ProjectBoard board, ProjectItem item) =>
+      PopupMenuButton<ProjectColumn>(
+        key: ValueKey('project-move-${item.id}'),
+        tooltip: 'Move ${item.title} to',
+        enabled: !busy,
+        onSelected: (column) => move(board, item, column),
+        itemBuilder: (_) => [
+          for (final column in board.columns)
+            if (column.id != item.status)
+              PopupMenuItem(
+                value: column,
+                child: Text('Move to ${column.name}'),
+              ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -93,32 +106,11 @@ class _GitHubProjectBoardState extends State<GitHubProjectBoard> {
         ),
       ],
     ),
-    body: FutureBuilder<ProjectBoard>(
-      future: future,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(kSpace24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Could not load project: ${snapshot.error}'),
-                  const SizedBox(height: kSpace12),
-                  FilledButton.icon(
-                    onPressed: reload,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: LoadingIndicator());
-        }
-        final board = snapshot.data!;
+    body: LoadView<ProjectBoard>(
+      load: load,
+      doing: 'load the project',
+      reloadOn: loads,
+      builder: (context, board) {
         final itemsByStatus = <String?, List<ProjectItem>>{};
         for (final item in board.items) {
           (itemsByStatus[item.status] ??= []).add(item);
@@ -194,6 +186,12 @@ class _GitHubProjectBoardState extends State<GitHubProjectBoard> {
                                                             item.repo!,
                                                         ].join(' · '),
                                                       ),
+                                                      trailing: board.canMove
+                                                          ? _moveMenu(
+                                                              board,
+                                                              item,
+                                                            )
+                                                          : null,
                                                     ),
                                                   );
                                                   if (!board.canMove) {

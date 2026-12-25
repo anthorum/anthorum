@@ -276,6 +276,8 @@
       "Open shared file": "Shares",
       "Open the tutorial": "Tutorial"
     },
+    "lib/widgets/boards_tab.dart": "libraryBoards",
+    "lib/widgets/github_project_board.dart": "GitHub project boards",
     "lib/widgets/whiteboard.dart": "Whiteboard",
     "lib/widgets/whiteboard_colors.dart": "Whiteboard",
     "lib/widgets/whiteboard_find.dart": "Whiteboard",

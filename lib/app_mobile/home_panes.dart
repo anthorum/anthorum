@@ -1,7 +1,6 @@
 part of '../app_mobile.dart';
 
-// How Library's add button reaches the Boards list. Top level because a part
-// file cannot add State fields; one Library is mounted at a time.
+// Library's add button reaches the Boards list. A part can't add State fields.
 final _boardsController = BoardsTabController();
 
 /// The hint in today's empty page on the Journal.
@@ -43,7 +42,7 @@ extension _HomePanes on _HomeScreenState {
     recentPaths: _recentPaths(),
     boardStorage: v?.markedStorage,
     boardsController: _boardsController,
-    githubClient: workspace.githubClient,
+    githubClient: workspace.githubTools ? workspace.githubClient : null,
     boardDeviceId: vaultRegistry?.deviceId ?? 'unknown',
     onOpenColumns: _openBoardScreen,
     showArticles: workspace.shows(Surface.libraryArticles),
@@ -182,6 +181,7 @@ extension _HomePanes on _HomeScreenState {
           setStatus: _setTaskStatus,
           mutateNote: workspace.mutateNote,
           githubClient: workspace.githubClient,
+          githubTools: workspace.githubTools,
           onOpenUrl: _openUrl,
           refreshIndex: () async {
             await workspace.waitForMutationRefresh();

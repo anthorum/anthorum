@@ -6,7 +6,7 @@ import 'package:anthorum/table/add_field_dialog.dart';
 import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
-import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum/widgets/whiteboard_pictures.dart';
 import 'package:anthorum/widgets/whiteboard_shapes.dart';
 import 'package:anthorum_core/anthorum_core.dart';

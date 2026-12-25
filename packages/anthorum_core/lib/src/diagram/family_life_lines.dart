@@ -91,7 +91,8 @@ List<FamilyLifeSegment> _segments(String title, List<FamilyName> names, String? 
   var from = start;
   final out = <FamilyLifeSegment>[];
   for (final change in changes) {
-    final year = change.year.clamp(start, end);
+    // Never back: names given out of order must not overlap.
+    final year = change.year.clamp(from, end);
     if (year > from) out.add((name: name, surname: key(name), from: from, to: year));
     name = change.name;
     from = year;

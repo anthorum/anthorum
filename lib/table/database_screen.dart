@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -1150,22 +1151,42 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   Widget _viewChip(DatabaseView v, {bool gap = true}) => Padding(
     key: v.id == _openingId ? _openingChip : null,
     padding: EdgeInsets.only(right: gap ? kSpace8 : 0),
-    child: GestureDetector(
-      onLongPressStart: widget.store == null || v.id == 'all'
-          ? null
-          : (d) => _chipMenu(v, d.globalPosition),
-      onSecondaryTapDown: widget.store == null || v.id == 'all'
-          ? null
-          : (d) => _chipMenu(v, d.globalPosition),
-      child: LibraryFilterChip(
-        key: Key('database-chip-${v.id}'),
-        showCheck: false,
-        label: v.name,
-        count: v.id == 'all' ? _recordCount : null,
-        selected:
-            _c.view.id == v.id && (v.id != 'all' || _c.quickFilter == null),
-        onSelected: (_) => _select(v),
-      ),
+    child: Builder(
+      builder: (context) {
+        final fixed = widget.store == null || v.id == 'all';
+        // A right click and a screen reader's action open it too.
+        return Semantics(
+          customSemanticsActions: fixed
+              ? null
+              : {
+                  const CustomSemanticsAction(label: 'View actions'): () {
+                    final box = context.findRenderObject()! as RenderBox;
+                    _chipMenu(
+                      v,
+                      box.localToGlobal(box.size.center(Offset.zero)),
+                    );
+                  },
+                },
+          child: GestureDetector(
+            onLongPressStart: fixed
+                ? null
+                : (d) => _chipMenu(v, d.globalPosition),
+            onSecondaryTapUp: fixed
+                ? null
+                : (d) => _chipMenu(v, d.globalPosition),
+            child: LibraryFilterChip(
+              key: Key('database-chip-${v.id}'),
+              showCheck: false,
+              label: v.name,
+              count: v.id == 'all' ? _recordCount : null,
+              selected:
+                  _c.view.id == v.id &&
+                  (v.id != 'all' || _c.quickFilter == null),
+              onSelected: (_) => _select(v),
+            ),
+          ),
+        );
+      },
     ),
   );
 

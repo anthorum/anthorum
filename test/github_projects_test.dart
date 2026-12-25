@@ -185,9 +185,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     client.failLoad = false;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Todo'), findsOneWidget);
   });
@@ -263,6 +263,47 @@ void main() {
     );
   });
 
+  testWidgets('a card moves from its menu, without a drag', (tester) async {
+    final dir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('github-board'),
+    );
+    addTearDown(() => dir!.delete(recursive: true));
+    final client = FakeGraphQL();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GitHubProjectBoard(
+          board: const Board(
+            id: 'b',
+            title: 'Board',
+            scopeExtra: {
+              'github_project': {'owner': 'a', 'number': 1},
+            },
+          ),
+          storage: Vault(dir!).storage,
+          client: () async => client,
+          deviceId: 'test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Move First to'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move to Todo'), findsNothing);
+    await tester.tap(find.text('Move to Done'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('project-column-done')),
+        matching: find.text('First'),
+      ),
+      findsOneWidget,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+  });
+
   testWidgets('failed move reverts and reports error', (tester) async {
     final dir = await tester.runAsync(
       () => Directory.systemTemp.createTemp('github-board'),
@@ -303,7 +344,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
     await tester.pump();
-    expect(find.textContaining('Could not move card'), findsOneWidget);
+    expect(find.textContaining('Could not move the card'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('project-column-todo')),

@@ -358,6 +358,7 @@ final List<Feature> features = [
       'diagram/mermaid/parse.dart',
       'diagram/mermaid/sequence.dart',
       'diagram/mermaid/state.dart',
+      'diagram/mermaid/text.dart',
       'diagram/mermaid/timeline.dart',
       'diagram/mermaid/usecase.dart',
       'diagram/uml.dart',

@@ -8,7 +8,9 @@ import '../support/temp_dir.dart';
 
 void main() {
   Future<Directory> tempVault() async {
-    final dir = await Directory.systemTemp.createTemp('anthorum_database_views_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_database_views_',
+    );
     addTearDown(() => deleteTempDir(dir));
     return dir;
   }
@@ -35,10 +37,14 @@ void main() {
   });
 
   test('pathFor uses the database views paths', () {
-    expect(DatabaseViewStore.pathFor('person'),
-        '_system/databases/person.views.json');
-    expect(DatabaseViewStore.pathFor('all'),
-        '_system/databases/all.views.json');
+    expect(
+      DatabaseViewStore.pathFor('person'),
+      '_system/databases/person.views.json',
+    );
+    expect(
+      DatabaseViewStore.pathFor('all'),
+      '_system/databases/all.views.json',
+    );
   });
 
   test('save then load round-trip', () async {
@@ -47,8 +53,10 @@ void main() {
     final store = DatabaseViewStore(storage, 'person');
 
     expect(await store.save(next), ViewSaveResult.saved);
-    expect(await storage.readText(DatabaseViewStore.pathFor('person')),
-        next.canonicalJson);
+    expect(
+      await storage.readText(DatabaseViewStore.pathFor('person')),
+      next.canonicalJson,
+    );
     final loaded = await DatabaseViewStore(storage, 'person').load();
     expect(loaded.canonicalJson, next.canonicalJson);
   });
@@ -58,8 +66,10 @@ void main() {
     final storage = LocalVaultStorage(dir);
     final missingStore = DatabaseViewStore(storage, 'person');
     await missingStore.load();
-    expect(await missingStore.save(DatabaseViews.defaults()),
-        ViewSaveResult.unchanged);
+    expect(
+      await missingStore.save(DatabaseViews.defaults()),
+      ViewSaveResult.unchanged,
+    );
     expect(await storage.exists(DatabaseViewStore.pathFor('person')), isFalse);
 
     final store = DatabaseViewStore(storage, 'person');
@@ -70,11 +80,7 @@ void main() {
     expect(after.modified, before.modified);
   });
 
-  for (final contents in [
-    'not json',
-    '[]',
-    '{"schema":2,"views":[]}',
-  ]) {
+  for (final contents in ['not json', '[]', '{"schema":2,"views":[]}']) {
     test('corrupt file is blocked: $contents', () async {
       final dir = await tempVault();
       final storage = LocalVaultStorage(dir);
@@ -154,8 +160,10 @@ void main() {
     final storage = LocalVaultStorage(dir);
     await storage.createDirectory('_system/databases');
 
-    expect(await DatabaseViewStore(storage, 'person').save(next),
-        ViewSaveResult.saved);
+    expect(
+      await DatabaseViewStore(storage, 'person').save(next),
+      ViewSaveResult.saved,
+    );
     expect(await storage.exists(DatabaseViewStore.pathFor('person')), isTrue);
   });
 }

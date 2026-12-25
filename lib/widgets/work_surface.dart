@@ -1,7 +1,7 @@
 import '../github/github_client.dart';
 import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
-import 'whiteboard.dart';
+import 'boards_tab.dart';
 import 'dart:typed_data';
 import 'agenda_timeline.dart';
 import 'article_list.dart';
@@ -691,6 +691,8 @@ class LibraryView extends StatelessWidget {
       onOpenPath: onOpenPath,
       imageResolver: imageResolver,
       controller: boardsController,
+      prefs: shelfPrefs,
+      onPrefs: onShelfPrefsChanged,
     ),
   };
 }

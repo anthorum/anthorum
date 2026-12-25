@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/sync_versions.dart';
-import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/temp_dir.dart';

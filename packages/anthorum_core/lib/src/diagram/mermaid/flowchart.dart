@@ -1,3 +1,5 @@
+import 'text.dart';
+
 class MermaidNode {
   const MermaidNode(this.id, this.label, {this.shape = 'rect'});
 
@@ -206,7 +208,7 @@ MermaidDiagram parseFlowchart(String text) {
     }
     if (sawHeader && styling.hasMatch(line)) continue;
     // `A(x):::cls` attaches a style class; the class only colours the node.
-    line = line.replaceAll(RegExp(r':::\w+(?:-\w+)*'), '');
+    line = mermaidDropClasses(line, flowchart: true);
 
     if (RegExp(r'^subgraph(?:\s|$)').hasMatch(line)) {
       final (id, title) =
