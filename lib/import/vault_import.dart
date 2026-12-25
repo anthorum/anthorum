@@ -13,6 +13,7 @@ import 'package:typst_flutter/typst_flutter.dart' show convertVaultNote;
 
 import '../database/anthorum_database.dart';
 import '../diagnostics/app_log.dart';
+import '../error_text.dart';
 import '../vault.dart';
 import 'legacy_import_plan.dart';
 import 'legacy_import_runner.dart';
@@ -510,11 +511,12 @@ Future<VaultImportReport> importVault({
     interrupted = true;
     unawaited(AppLog.instance?.record('vault import', error, stack));
     report.details.add(
-      'Import interrupted; pending items can resume. See the import job for details.',
+      'The import stopped. ${errorCause(error) ?? ''} Import the vault again to go on.'
+          .replaceAll('  ', ' '),
     );
   }
   if (cancelled()) {
-    report.details.add('Import cancelled; pending items can resume.');
+    report.details.add('Cancelled. Import the vault again to go on.');
   }
   final finalItems = await (database.select(
     database.importItems,
@@ -539,7 +541,10 @@ Future<VaultImportReport> importVault({
   );
   report.skippedEmpty = skippedNotes.length - report.unchanged;
   for (final item in finalItems.where((item) => item.state == 'failed')) {
-    report.details.add('${item.sourcePath}: legacy import failed');
+    final cause = (jsonDecode(item.errorJson) as Map)['cause'];
+    report.details.add(
+      '${item.sourcePath}: could not be imported${cause == null ? '' : '. $cause'}',
+    );
   }
   report.complete = finalItems.every(
     (item) => item.state != 'pending' && item.state != 'failed',
@@ -601,7 +606,7 @@ Future<VaultImportReport> importVault({
   unresolved.removeWhere((key, _) => resolvedLinks.contains(key));
   report.unresolvedWikilinks = unresolved.length;
   report.details.addAll(
-    unresolved.values.map((target) => 'Unresolved wikilink: $target'),
+    unresolved.values.map((target) => 'Link with no page: $target'),
   );
 
   return report;

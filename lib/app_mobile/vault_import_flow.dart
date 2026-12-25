@@ -4,7 +4,7 @@ Widget namespaceImportDialog(
   BuildContext context,
   NamespacePlan plan,
 ) => AlertDialog(
-  title: const Text('Migrate imported namespace titles'),
+  title: const Text('Turn titles like A/B into pages under pages'),
   content: SizedBox(
     width: 500,
     child: SingleChildScrollView(
@@ -118,7 +118,8 @@ extension _VaultImportFlow on _HomeScreenState {
           await workspace.refreshIndex(updateStatus: false, always: true);
         }
       } catch (error) {
-        report.details.add('Namespace migration stopped: $error');
+        unawaited(AppLog.instance?.record('namespace titles', error, null));
+        report.details.add(errorText(error, doing: 'change all titles'));
       }
     }
     _queueCloudSync();
@@ -184,14 +185,14 @@ extension _VaultImportFlow on _HomeScreenState {
               children: [
                 Text('Pages converted: ${report.pages}'),
                 Text('Journals converted: ${report.journals}'),
-                Text('Journals appended: ${report.appended}'),
-                Text('Files skipped-empty: ${report.skippedEmpty}'),
-                Text('Unchanged (skipped): ${report.unchanged}'),
-                Text('Changed (imported as copy): ${report.changedCopies}'),
-                Text('Assets copied: ${report.assetsCopied}'),
-                Text('Assets skipped: ${report.assetsSkipped}'),
-                Text('Assets missing: ${report.assetsMissing}'),
-                Text('Unresolved wikilinks: ${report.unresolvedWikilinks}'),
+                Text('Journals added to a day: ${report.appended}'),
+                Text('Empty files, left out: ${report.skippedEmpty}'),
+                Text('Unchanged, left out: ${report.unchanged}'),
+                Text('Changed, imported as a copy: ${report.changedCopies}'),
+                Text('Pictures and files copied: ${report.assetsCopied}'),
+                Text('Pictures and files left out: ${report.assetsSkipped}'),
+                Text('Pictures and files not found: ${report.assetsMissing}'),
+                Text('Links with no page: ${report.unresolvedWikilinks}'),
                 if (report.details.isNotEmpty) ...[
                   const Divider(),
                   for (final detail in report.details.take(50))

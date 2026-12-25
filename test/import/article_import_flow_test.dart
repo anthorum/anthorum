@@ -166,7 +166,7 @@ void main() {
       (await other.list(recursive: true)).map((entry) => entry.path),
       isNot(contains(startsWith('articles/'))),
     );
-    expect(find.textContaining('failed'), findsWidgets);
+    expect(find.textContaining('Not imported'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

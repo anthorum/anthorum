@@ -64,6 +64,14 @@ extension _MarkdownImportFlow on _HomeScreenState {
     await _showMarkdownImportReport(report);
   }
 
+  String _importFailure(Object error) {
+    unawaited(AppLog.instance?.record('Markdown import', error, null));
+    return switch (error) {
+      FormatException(:final message) || StateError(:final message) => message,
+      _ => errorText(error, doing: 'import it'),
+    };
+  }
+
   /// Turns [picked] into article pages of [opened], one after the other, and
   /// stops when another vault is opened meanwhile.
   Future<List<_MarkdownImportReportItem>> _writeMarkdownArticles(
@@ -105,7 +113,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
           _MarkdownImportReportItem(
             name: file.name,
             outcome: _MarkdownImportOutcome.failed,
-            detail: error.toString(),
+            detail: _importFailure(error),
           ),
         );
       }
@@ -147,8 +155,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
             );
             checkVault();
             await opened.saveNote(path, typstSource);
-            checkVault();
-            await workspace.persistCreatedNote(path);
+            if (vault == opened) await workspace.persistCreatedNote(path);
             articles.add(_noteForImportedArticle(path, draft));
             wroteFiles = true;
             writtenPaths.add(path);
@@ -214,7 +221,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 name: item.name,
                 outcome: _MarkdownImportOutcome.replaced,
                 detail: decision.choice == _MarkdownDuplicateChoice.merged
-                    ? 'Manual merge · ${existing.path}'
+                    ? 'Combined · ${existing.path}'
                     : warningDetail ?? existing.path,
               ),
             );
@@ -225,7 +232,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
           _MarkdownImportReportItem(
             name: item.name,
             outcome: _MarkdownImportOutcome.failed,
-            detail: error.toString(),
+            detail: _importFailure(error),
           ),
         );
       }
@@ -415,8 +422,8 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final panes = [
-                      _markdownSourcePane('Existing Typst', existing),
-                      _markdownSourcePane('Incoming Typst', incoming),
+                      _markdownSourcePane('Your page', existing),
+                      _markdownSourcePane('Imported', incoming),
                     ];
                     return constraints.maxWidth >= 700
                         ? Row(
@@ -436,6 +443,11 @@ extension _MarkdownImportFlow on _HomeScreenState {
                           );
                   },
                 ),
+              ),
+              const SizedBox(height: kSpace12),
+              const Text(
+                'Use imported replaces your page, with what you changed in it. '
+                'A copy of your page is kept in .anthorum/undo.',
               ),
               const SizedBox(height: kSpace12),
               Row(
@@ -465,7 +477,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                   ),
                   decoration: const InputDecoration(
                     border: kFieldBorder,
-                    labelText: 'Manual merged Typst source',
+                    labelText: 'Combined text',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -495,7 +507,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
           FilledButton(
             onPressed: () {
               if (merged.text.trim().isEmpty) {
-                showSnack(context, 'Merged Typst cannot be empty');
+                showSnack(context, 'The combined text is empty');
                 return;
               }
               Navigator.pop(
@@ -506,7 +518,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 ),
               );
             },
-            child: const Text('Save manual merge'),
+            child: const Text('Save combined text'),
           ),
         ],
       ),
@@ -569,7 +581,13 @@ extension _MarkdownImportFlow on _HomeScreenState {
                 }),
                 title: Text(item.name),
                 subtitle: Text(
-                  '${item.outcome.name}${item.detail == null ? '' : ' · ${item.detail}'}',
+                  '${switch (item.outcome) {
+                    _MarkdownImportOutcome.imported => 'Imported',
+                    _MarkdownImportOutcome.replaced => 'Replaced',
+                    _MarkdownImportOutcome.kept => 'Your page was kept',
+                    _MarkdownImportOutcome.unchanged => 'No changes',
+                    _MarkdownImportOutcome.failed => 'Not imported',
+                  }}${item.detail == null ? '' : ' · ${item.detail}'}',
                 ),
               ),
           ],
