@@ -73,7 +73,7 @@ class _NoteListState extends State<NoteList> {
 
   static String _kindLabel(String kind) {
     final plural = pluralLabelForKind(kind);
-    return plural == 'Entity' ? kind : plural;
+    return plural == kUnnamedKind ? kind : plural;
   }
 
   /// The tree chosen before this list kept its own view.

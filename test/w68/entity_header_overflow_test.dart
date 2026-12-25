@@ -1,4 +1,3 @@
-// frame: w68_entity_light
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

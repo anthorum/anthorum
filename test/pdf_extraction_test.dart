@@ -87,4 +87,22 @@ void main() {
       end: 3,
     ));
   });
+
+  test('some bytes before the PDF mark are allowed', () {
+    PdfExtractionStatus read(int before) => versionPdfText(
+      sourceVersionId: 'v',
+      bytes: [...List.filled(before, 32), ...'%PDF-1.7'.codeUnits],
+      pageTexts: const ['Alpha'],
+    ).status;
+    expect(read(100), PdfExtractionStatus.extracted);
+    expect(read(5000), PdfExtractionStatus.invalid);
+  });
+
+  test('a big book is read the same way', () async {
+    final result = await readPdfText(
+      bytes: [...'%PDF-1.7'.codeUnits, ...List.filled(2 * 1024 * 1024, 0)],
+      pageTexts: const ['Alpha'],
+    );
+    expect(result.text, 'Alpha');
+  });
 }

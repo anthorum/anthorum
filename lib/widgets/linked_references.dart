@@ -66,7 +66,7 @@ class _LinkedReferencesState extends State<LinkedReferences> {
   final _sources = <String, Future<String>>{};
 
   /// Excerpts per (path, targets). The bytes were already cached, but the
-  /// *parse* was not: every row re-ran `mentionExcerpts`, which parses the
+  /// *parse* was not: every row re-ran `mentionParts`, which parses the
   /// whole referencing note, on every rebuild of this panel — so a hub note
   /// with 200 backlinks re-parsed 200 notes on every shell notify.
   final _excerpts = <String, Future<List<String>>>{};
@@ -159,6 +159,25 @@ class _LinkedReferencesState extends State<LinkedReferences> {
   @override
   void didUpdateWidget(LinkedReferences old) {
     super.didUpdateWidget(old);
+    if (!identical(old.index, widget.index)) {
+      Object? hash(LinkedReferences of, String path) {
+        final note = of.index?.notesByPath[path];
+        return note?.contentHash ?? note?.modifiedMillis;
+      }
+
+      final changed = {
+        for (final path in _sources.keys)
+          if (hash(old, path) != hash(widget, path)) path,
+      };
+      if (changed.isNotEmpty) {
+        bool stale(String key, Object _) =>
+            changed.contains(key.split('\u0000').first);
+        _sources.removeWhere(stale);
+        _excerpts.removeWhere(stale);
+        _mentions.removeWhere(stale);
+        _groups = null;
+      }
+    }
     // By content, not identity: the parent builds `targets: {…}` as a fresh
     // set literal on every build, so `!=` would be true every time and the
     // cache would clear on every rebuild — exactly the cost it exists to

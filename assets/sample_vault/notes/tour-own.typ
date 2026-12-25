@@ -19,7 +19,7 @@ Open More, then Vaults, and tap your vault. The tutorial stays in the list, so y
 == Good to know
 
 - *It is yours.* Your notes are plain files on your device. No account is needed.
-- *On more devices.* Settings, then Devices and backup, connects your phone and computer directly, or through Nextcloud.
+- *On more devices.* Settings, then Devices and sync, connects your phone and computer directly, or through Nextcloud.
 - *Bring your notes.* Settings, then Maintenance, then Import vault reads a Logseq or Obsidian folder.
 - *Add what you need.* Your own vault starts small. Settings, then Extensions, adds more: family tree, research, AI helpers and others.
 

@@ -1,19 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
-import '../secure_storage.dart';
-import 'package:material_ui/material_ui.dart' show ChangeNotifier;
+import 'package:flutter/foundation.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
+import '../diagnostics/app_log.dart';
+import '../http_limits.dart';
 import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
+import '../secure_storage.dart';
 import '../vault.dart';
+import '../vault_storage.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
 import 'pairing_code.dart';
@@ -51,6 +53,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.isPaused,
     P2pNode? node,
   }) : node = node ?? P2pNode.instance;
+
+  /// Said where something needs device sync and it does not run.
+  static const p2pOff =
+      'Direct device sync is off. Turn it on in Settings > Devices.';
 
   /// The app's iroh node, shared by every vault's service.
   final P2pNode node;
@@ -306,13 +312,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     for (final peer in peers())
       if (_leads(peer.nodeId))
         peer.nodeId: await NextcloudSync(
-          NextcloudConfig(
-            serverUrl: '',
-            username: '',
-            password: '',
-            kind: 'peer',
-            peerId: peer.nodeId,
-          ),
+          _peerConfig(peer.nodeId),
         ).syncedPaths(vault),
   };
 
@@ -491,10 +491,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   Future<LiveShareFetch> fetchShare(PeerEntry source) async {
     final id = _nodeId;
     if (id == null) {
-      return const LiveShareFetch(
-        LiveShareStatus.unavailable,
-        error: 'P2P is off',
-      );
+      return const LiveShareFetch(LiveShareStatus.unavailable, error: p2pOff);
     }
     final secret = await _secure.read(key: _shareSecretKey(source.nodeId));
     if (secret == null || secret.isEmpty) {
@@ -606,12 +603,11 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   static Future<void> holdOfferSecret(PendingVaultOffer offer, String secret) =>
       _secure.write(key: offer.secretKey, value: secret);
 
-  /// The secret of an answered offer, removed from the keystore.
-  static Future<String?> takeOfferSecret(PendingVaultOffer offer) async {
-    final secret = await _secure.read(key: offer.secretKey);
-    await _secure.delete(key: offer.secretKey);
-    return secret;
-  }
+  static Future<String?> offerSecret(PendingVaultOffer offer) =>
+      _secure.read(key: offer.secretKey);
+
+  static Future<void> forgetOfferSecret(PendingVaultOffer offer) =>
+      _secure.delete(key: offer.secretKey);
 
   /// A fresh random pair secret.
   static String newSecret() {
@@ -641,7 +637,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       request.headers
         ..set(
           HttpHeaders.authorizationHeader,
-          'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+          basicAuth(config.username, config.password),
         )
         ..contentType = ContentType.json;
       request.write(
@@ -678,7 +674,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       );
       request.headers.set(
         HttpHeaders.authorizationHeader,
-        'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+        basicAuth(config.username, config.password),
       );
       final response = await request.close().timeout(
         const Duration(seconds: 10),
@@ -703,12 +699,33 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     ]);
     await _secure.delete(key: _secretKey(id));
     _secrets.remove(id);
+    _peerConflicts.remove(id);
+    _exchanged.remove(id);
     if (running) {
       node.refreshAllowed();
       await node.releasePort(id);
     }
+    await forgetSyncState(vault.storage, id);
     notifyListeners();
   }
+
+  /// Deletes the record of what [peerId] and this vault had in common. Paired
+  /// again with a new vault, every file would look deleted there.
+  static Future<void> forgetSyncState(
+    VaultStorage storage,
+    String peerId,
+  ) async {
+    final state = _peerConfig(peerId).syncStatePath;
+    if (await storage.exists(state)) await storage.delete(state);
+  }
+
+  static NextcloudConfig _peerConfig(String peerId) => NextcloudConfig(
+    serverUrl: '',
+    username: '',
+    password: '',
+    kind: 'peer',
+    peerId: peerId,
+  );
 
   /// One pass over every paired peer: sync those this device leads, poke the
   /// others when this device has writes they have not seen.
@@ -727,6 +744,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         }
       } on native.PeerError {
         // Offline or unreachable: the next pass tries again.
+      } on Object catch (error, stack) {
+        // One device's fault must not keep the others from their turn.
+        unawaited(AppLog.instance?.record('peer-sync', error, stack));
       }
     }
   }
@@ -765,8 +785,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
           config.serverUrl,
         ).replace(scheme: 'ws', path: VaultDavServer.livePath).toString(),
         headers: {
-          HttpHeaders.authorizationHeader:
-              'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+          HttpHeaders.authorizationHeader: basicAuth(
+            config.username,
+            config.password,
+          ),
         },
       );
       final socket = await connecting.timeout(
@@ -928,7 +950,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       );
       request.headers.set(
         HttpHeaders.authorizationHeader,
-        'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+        basicAuth(config.username, config.password),
       );
       if (body != null) {
         request.headers.contentType = ContentType.json;
@@ -950,8 +972,6 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// Whether this device runs the sync with [peerId] (and so records the
   /// pair's conflicts); the other side only serves its vault.
-  bool leads(String peerId) => _leads(peerId);
-
   bool _leads(String peerId) => (_nodeId ?? '').compareTo(peerId) < 0;
 
   String _secretKey(String peerId) => 'p2p-dav-$vaultId-$peerId';

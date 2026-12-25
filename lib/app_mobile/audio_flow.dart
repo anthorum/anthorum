@@ -92,18 +92,8 @@ extension _AudioFlow on _HomeScreenState {
   /// The player card for an audio attachment in a note body.
   Widget _audioCard(String assetPath, String label) {
     final v = vault!;
-    NoteRef? audioNote;
-    for (final n in index?.notes ?? const <NoteRef>[]) {
-      if (n.kind == 'audio' &&
-          n.attachments.any(
-            (a) => a.path.replaceFirst(RegExp(r'^/+'), '') == assetPath,
-          )) {
-        audioNote = n;
-        break;
-      }
-    }
     final pending = _pendingAudio[assetPath];
-    final note = audioNote;
+    final note = audioNoteOf(index, assetPath);
     return AudioInlineCard(
       key: ValueKey(assetPath),
       label: label,
@@ -125,7 +115,7 @@ extension _AudioFlow on _HomeScreenState {
       },
       peaks: pending?.peaks ?? decodePeaks(note?.properties['peaks']),
       readPeaks: () => readPeakSidecar(assetPath, v.storage.readBytesNow),
-      onPeaks: (peaks, ms) =>
+      onPeaks: (peaks) =>
           unawaited(writePeakSidecar(assetPath, peaks, v.storage.writeBytes)),
       readBytes: () async =>
           _pendingAudio[assetPath]?.bytes ??
@@ -149,9 +139,8 @@ extension _AudioFlow on _HomeScreenState {
           (_) {
             if (mounted) showSnack(context, 'Saved $label');
           },
-          onError: (Object error) {
-            _saveFailed('Could not save $label: $error', retry);
-          },
+          onError: (Object error, StackTrace stack) =>
+              _saveFailed('save $label', error, stack, retry),
         )
         .whenComplete(() {
           _attachTasks.remove(path);
@@ -161,11 +150,17 @@ extension _AudioFlow on _HomeScreenState {
   }
 
   /// With [retry] the message stays until it is answered.
-  void _saveFailed(String message, VoidCallback? retry) {
+  void _saveFailed(
+    String doing,
+    Object error,
+    StackTrace stack,
+    VoidCallback? retry,
+  ) {
+    unawaited(AppLog.instance?.record(doing, error, stack));
     if (!mounted) return;
     showSnack(
       context,
-      message,
+      errorText(error, doing: doing),
       action: retry == null
           ? null
           : SnackBarAction(label: 'Try again', onPressed: retry),
@@ -196,7 +191,7 @@ extension _AudioFlow on _HomeScreenState {
     await _createAudioNote(
       bytes,
       extension,
-      peaks: extension == 'wav' ? (peaksFromWav(bytes) ?? const []) : const [],
+      peaks: extension == 'wav' ? await wavPeaks(bytes) : const [],
       durationMs: audioDurationMs(bytes),
       inline: inline,
     );
@@ -287,8 +282,8 @@ extension _AudioFlow on _HomeScreenState {
           unawaited(_askShareSender(path, v, app: sourceApp));
         }
         return true;
-      } catch (error) {
-        _saveFailed('Could not save recording: $error', () => unawaited(run()));
+      } catch (error, stack) {
+        _saveFailed('save the recording', error, stack, () => unawaited(run()));
         return false;
       }
     }
@@ -412,14 +407,12 @@ extension _AudioFlow on _HomeScreenState {
     if (shared) await _attachTasks[assetPath];
     await _audioNoteTasks[assetPath];
     if (!mounted || vault != v) return;
-    for (final n in index?.notes ?? const <NoteRef>[]) {
-      if (n.kind == 'audio' && n.attachments.any((a) => a.path == assetPath)) {
-        if (open) await _openAudioNote(n, tab: tab);
-        if (shared && mounted) {
-          unawaited(_askShareSender(n.path, v, app: sourceApp));
-        }
-        return;
+    if (audioNoteOf(index, assetPath) case final n?) {
+      if (open) await _openAudioNote(n, tab: tab);
+      if (shared && mounted) {
+        unawaited(_askShareSender(n.path, v, app: sourceApp));
       }
+      return;
     }
     final (:id, :title) = audioAssetNote(assetPath);
     final base = assetPath
@@ -469,8 +462,8 @@ extension _AudioFlow on _HomeScreenState {
       if (shared && mounted) {
         unawaited(_askShareSender(path, v, app: sourceApp));
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not open audio: $error');
+    } catch (error, stack) {
+      _saveFailed('open the recording', error, stack, null);
     }
   }
 
@@ -514,8 +507,8 @@ extension _AudioFlow on _HomeScreenState {
         await rememberSharePerson(sender.id, app: app);
       } catch (_) {}
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not save sender: $error');
+    } catch (error, stack) {
+      _saveFailed('save the sender', error, stack, null);
     }
   }
 }

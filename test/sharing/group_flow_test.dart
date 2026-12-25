@@ -1,0 +1,145 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/widgets/group_sheet.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        GroupMember,
+        GroupSpace,
+        VaultIndex,
+        createGroupSpace,
+        groupConflictsPath,
+        writeGroupMe;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/main_places.dart';
+import '../support/settle.dart';
+
+/// Shares in a group space, in the whole app: settling a copy that both kept.
+class _Memory extends VaultStorage {
+  final files = <String, Uint8List>{};
+  var full = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (full) throw FileSystemException('no room', path);
+    files[path] = Uint8List.fromList(bytes);
+  }
+
+  @override
+  Future<Uint8List> readBytes(String path) async => files[path]!;
+  @override
+  Future<bool> exists(String path) async =>
+      files.containsKey(path) || files.keys.any((f) => f.startsWith('$path/'));
+  @override
+  Future<void> createDirectory(String path) async {}
+  @override
+  Future<void> delete(String path) async => files.remove(path);
+  @override
+  Future<VaultStorageEntry?> stat(String path) async => files[path] == null
+      ? null
+      : VaultStorageEntry(
+          path: path,
+          isDirectory: false,
+          size: files[path]!.length,
+          modified: DateTime.utc(2026),
+        );
+  @override
+  Future<String> hash(String path) async => '${Object.hashAll(files[path]!)}';
+  @override
+  Future<List<VaultStorageEntry>> list({
+    String path = '',
+    bool recursive = false,
+  }) async => [
+    for (final file in files.keys)
+      if (path.isEmpty || file.startsWith('$path/'))
+        if (recursive ||
+            !file.substring(path.isEmpty ? 0 : path.length + 1).contains('/'))
+          VaultStorageEntry(
+            path: file,
+            isDirectory: false,
+            size: files[file]!.length,
+            modified: DateTime.utc(2026),
+          ),
+  ];
+}
+
+void main() {
+  const mine = 'notes/plan.typ', theirs = 'notes/plan (from Oskar).typ';
+
+  testWidgets('a kept copy is settled, and a failure is told', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final storage = _Memory();
+    await createGroupSpace(
+      storage,
+      const GroupSpace(
+        id: 'reading',
+        name: 'Reading group',
+        members: [
+          GroupMember(id: 'ines', name: 'Ines'),
+          GroupMember(id: 'oskar', name: 'Oskar'),
+        ],
+      ),
+    );
+    await writeGroupMe(storage, 'ines');
+    await storage.writeText(mine, 'mine');
+    await storage.writeText(theirs, 'theirs');
+    await storage.writeText(
+      groupConflictsPath,
+      '{"$theirs": {"of": "$mine", "from": "oskar"}}',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(startup: () async {})),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.vault = Vault.withStorage(storage);
+    home.workspace.index = const VaultIndex(
+      notesByPath: {},
+      backlinksByTarget: {},
+    );
+    home.workspace.notifyListeners();
+    await tester.pump();
+
+    Future<void> takeTheirs() async {
+      await tester.tap(mainPlace('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Devices and sync'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Shares'));
+      await tester.tap(find.text('Shares'));
+      await settleUntil(
+        tester,
+        () => find.byType(GroupSheet).evaluate().isNotEmpty,
+        pump: const Duration(milliseconds: 100),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('plan.typ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take theirs'));
+      await tester.pumpAndSettle();
+    }
+
+    storage.full = true;
+    await takeTheirs();
+    expect(find.textContaining('Could not settle the copy'), findsOneWidget);
+    expect(await storage.readText(mine), 'mine');
+    expect(await storage.exists(theirs), isTrue);
+
+    storage.full = false;
+    await takeTheirs();
+    expect(await storage.readText(mine), 'theirs');
+    expect(await storage.exists(theirs), isFalse);
+    // Settings asks the gh tool for a token and gives it five seconds.
+    await tester.pump(const Duration(seconds: 6));
+  });
+}

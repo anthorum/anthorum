@@ -13,9 +13,9 @@ class LiveMessage {
     this.data,
   });
 
-  static const kinds = {'open', 'close', 'update', 'state', 'caret'};
+  static const kinds = {'open', 'close', 'update', 'caret'};
 
-  /// 'open' | 'close' | 'update' | 'state' | 'caret'
+  /// 'open' | 'close' | 'update' | 'caret' (sent from LV.4 on)
   final String kind;
 
   /// Vault path of the note.
@@ -24,7 +24,7 @@ class LiveMessage {
   /// 'open': sha256 of the text the sender starts from.
   final String? digest;
 
-  /// 'update', 'state'.
+  /// 'update'.
   final Uint8List? bytes;
 
   /// 'caret': {offset, name}

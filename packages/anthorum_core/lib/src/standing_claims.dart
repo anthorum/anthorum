@@ -1,9 +1,9 @@
 // Every claim of the vault graph, without those whose source the person
 // corrected (SL.9).
 
-import 'enrich.dart' show loadEnrichFeedback;
 import 'graph_claims.dart';
 import 'graph_note_claims.dart';
+import 'lessons.dart' show loadEnrichLessons;
 import 'models.dart';
 import 'ontology.dart';
 import 'passages.dart';
@@ -50,7 +50,7 @@ Future<List<Claim>> allClaims(VaultStorage storage, VaultIndex index) async {
   final notes = noteClaims(
     index,
     ontology: (await loadOntology(storage)).ontology,
-    feedback: await loadEnrichFeedback(storage),
+    feedback: await loadEnrichLessons(storage),
   );
   final claims = <String, Claim>{};
   int rank(Claim c) => c.by == 'human'

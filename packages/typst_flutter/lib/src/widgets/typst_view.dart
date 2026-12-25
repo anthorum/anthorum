@@ -91,6 +91,9 @@ class _TypstViewState extends State<TypstView> {
   bool _loading = true;
   TypstException? _error;
 
+  /// Counts renders: only the newest one may change what is shown.
+  int _generation = 0;
+
   bool _didInit = false;
 
   @override
@@ -119,6 +122,8 @@ class _TypstViewState extends State<TypstView> {
   }
 
   Future<void> _prepareAndRender() async {
+    final generation = ++_generation;
+    bool stale() => !mounted || generation != _generation;
     setState(() {
       _loading = true;
       _error = null;
@@ -132,7 +137,7 @@ class _TypstViewState extends State<TypstView> {
       }
 
       final pageInfo = doc.pageInfo(widget.pageIndex);
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _pageInfo = pageInfo;
       });
@@ -146,14 +151,14 @@ class _TypstViewState extends State<TypstView> {
       Object? fallbackReason;
       try {
         svg = inlineTypstGlyphUses(await doc.renderSvg(widget.pageIndex));
-        if (!mounted) return;
+        if (stale()) return;
         if (!await _svgRendersNonBlank(svg)) {
           fallbackReason = 'SVG was blank or could not be decoded';
         }
       } on Object catch (e) {
         fallbackReason = e;
       }
-      if (!mounted) return;
+      if (!mounted || stale()) return;
       if (fallbackReason == null) {
         setState(() {
           _svgString = svg;
@@ -179,7 +184,7 @@ class _TypstViewState extends State<TypstView> {
           pixelsPerPt: pixelsPerPt,
         );
         final image = await result.toImage();
-        if (!mounted) {
+        if (stale()) {
           image.dispose();
           return;
         }
@@ -191,13 +196,13 @@ class _TypstViewState extends State<TypstView> {
         });
       }
     } on TypstException catch (e) {
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _error = e;
         _loading = false;
       });
     } on Object catch (e) {
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _error = TypstRenderException(e.toString());
         _loading = false;

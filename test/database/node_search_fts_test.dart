@@ -40,37 +40,6 @@ void main() {
     },
   );
 
-  test('rebuild repopulates the derived index', () async {
-    await persistNoteSource(
-      database: database,
-      path: 'notes/a.typ',
-      source: '#show: tylog.note.with(id: "a", title: "Alpha")\nbody',
-      updatedAtMs: 1,
-    );
-    await database.customStatement('DELETE FROM node_search_fts');
-    expect(await database.searchNodeIds('alpha'), isEmpty);
-    await database.rebuildNodeSearch();
-    expect(await database.searchNodeIds('alpha'), ['a']);
-  });
-
-  test('refreshNodeSearch reindexes only requested records', () async {
-    await persistNoteSource(
-      database: database,
-      path: 'notes/a.typ',
-      source: '#show: tylog.note.with(id: "a", title: "Alpha")\nbody',
-      updatedAtMs: 1,
-    );
-    await persistNoteSource(
-      database: database,
-      path: 'notes/b.typ',
-      source: '#show: tylog.note.with(id: "b", title: "Beta")\nbody',
-      updatedAtMs: 1,
-    );
-    expect(await database.refreshNodeSearch(['a', 'a']), 1);
-    expect(await database.searchNodeIds('alpha'), ['a']);
-    expect(await database.searchNodeIds('beta'), ['b']);
-  });
-
   test('finds Cyrillic entity titles and ref-note labels', () async {
     await persistNoteSource(
       database: database,

@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
     Embeds the Typst typesetting compiler natively in Flutter apps via Rust
     FFI. Compile Typst markup to PDF or rendered images on macOS with no WASM,
     no WebView, and no server required.
-    Run `dart run typst_flutter:setup` once after `flutter pub get`.
+    Run tool/setup_typst_native.sh of the Anthorum repository first.
   DESC
   s.homepage         = 'https://github.com/ajmalbuv/typst_flutter'
   s.license          = { :file => '../LICENSE' }
@@ -26,7 +26,7 @@ Pod::Spec.new do |s|
 
   # ── Pre-built binary detection ──────────────────────────────────────────────
   #
-  # When `dart run typst_flutter:setup` has been run, the static lib is at:
+  # When tool/setup_typst_native.sh has been run, the static lib is at:
   #   {package_root}/.typst_flutter_prebuilt/macos/libtypst_flutter.a
   # __dir__ is the directory containing this podspec (the macos/ directory).
 

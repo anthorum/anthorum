@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../secure_storage.dart';
+import '../http_limits.dart';
 
 class DeviceCodeResponse {
   const DeviceCodeResponse({
@@ -30,9 +31,7 @@ class GitHubAuth {
     Uri? baseUri,
     FlutterSecureStorage? storage,
     Future<void> Function(Duration)? delay,
-  }) : _client =
-           client ??
-           (HttpClient()..connectionTimeout = const Duration(seconds: 20)),
+  }) : _client = client ?? limitedClient(),
        _clientId =
            clientId ??
            const String.fromEnvironment(

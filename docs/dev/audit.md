@@ -30,7 +30,7 @@ These are hints made from names, not from types. Check a "nobody" before you rem
 
 Readers can work at the same time: each slice has its own file of marks. The state is in `.anthorum-explore/audits/`, outside git. For readers on several machines, set `ANTHORUM_AUDITS` to a folder they share. Keep findings out of this repository too: they can name faults that are still open.
 
-`paths` reads the code spans, links and imports of Markdown and Typst files. Records of a day (a date in the name, plans, changelogs) are left out: their paths were right then.
+`paths` reads the code spans, links and imports of Markdown and Typst files. Records of a day (a date in the name, plans, changelogs) are left out: their paths were right then. Links between website pages are followed as Hugo does; an example name of one letter (`a.mp3`) and a package a vault brings itself do not count.
 
 `findings` needs a table with the columns `id`, `path` and `task` (or `lane`) and a folder with one `<task>.tsv` per task: an id, a tab, what became of it (`fixed PR n`, `gone already`, `not a fault: why`, `moved to <task>`, `needs a device`). It counts them by task and lists what is not closed. Both stay outside this repository.
 

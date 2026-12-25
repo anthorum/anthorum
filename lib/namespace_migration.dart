@@ -1,5 +1,6 @@
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/namespace_plan.dart';
+import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/table.dart' show entityLinks;
 import 'package:anthorum_core/values.dart';
 
@@ -68,16 +69,13 @@ String namespaceHeader(
     updated = replaceNotePartOf(
       updated,
       NoteMetadataDraft.fromNote(note),
-      partOfValue(
-        [...partOfTargets(raw), parent],
-        (target) {
-          if (target == parent && parentTitle != null) {
-            return (id: parent, title: parentTitle);
-          }
-          final label = labelled[target];
-          return label != null ? (id: target, title: label) : resolve(target);
-        },
-      ),
+      partOfValue([...partOfTargets(raw), parent], (target) {
+        if (target == parent && parentTitle != null) {
+          return (id: parent, title: parentTitle);
+        }
+        final label = labelled[target];
+        return label != null ? (id: target, title: label) : resolve(target);
+      }),
     );
   }
   return updated;
@@ -149,12 +147,11 @@ Future<void> applyNamespacePlan(
     if (id == null) {
       id = await vault.nextNoteId(change.fullPath, knownIds: ids);
       ids.add(id);
-      var path =
-          'notes/${change.newTitle.replaceAll(RegExp(r'[\\\\/]'), '-')}.typ';
+      final name = exportFileStem(change.newTitle);
+      var path = 'notes/$name.typ';
       var suffix = 2;
       while (await vault.storage.exists(path)) {
-        path =
-            'notes/${change.newTitle.replaceAll(RegExp(r'[\\\\/]'), '-')} (${suffix++}).typ';
+        path = 'notes/$name (${suffix++}).typ';
       }
       await vault.page(
         change.newTitle,

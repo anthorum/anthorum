@@ -91,14 +91,16 @@ List<FamilyName> familyNames(Object? raw) {
   ];
   final used = of((k) => k != FamilyNameKind.birth && familyNameInUse(k));
   // Sort the dated names among their own places; the index keeps ties stable.
+  // The date in the text is compared, not the words around it ("c. 1980").
+  String? date(FamilyName n) => _year.firstMatch(n.from ?? '')?[0];
   final dated = [
     for (var i = 0; i < used.length; i++)
-      if (used[i].from != null) (i, used[i]),
-  ]..sort((a, b) => a.$2.from!.compareTo(b.$2.from!) != 0 ? a.$2.from!.compareTo(b.$2.from!) : a.$1 - b.$1);
+      if (date(used[i]) case final d?) (i, d, used[i]),
+  ]..sort((a, b) => a.$2.compareTo(b.$2) != 0 ? a.$2.compareTo(b.$2) : a.$1 - b.$1);
   var next = 0;
   return [
     ...of((k) => k == FamilyNameKind.birth),
-    for (final n in used) n.from == null ? n : dated[next++].$2,
+    for (final n in used) date(n) == null ? n : dated[next++].$3,
     ...of((k) => k == FamilyNameKind.spelling),
     ...of((k) => k == FamilyNameKind.aka),
   ];

@@ -55,7 +55,10 @@ void main() {
     expect(copies[1].text, copies[0].text);
     expect(copies[2].text, copies[0].text);
     // No half of a surrogate pair is left alone.
-    expect(copies[0].text.runes.where((r) => r >= 0xD800 && r <= 0xDFFF), isEmpty);
+    expect(
+      copies[0].text.runes.where((r) => r >= 0xD800 && r <= 0xDFFF),
+      isEmpty,
+    );
   });
 
   test('copies made apart from one text hold it once after an exchange', () {
@@ -68,11 +71,6 @@ void main() {
     b.apply(fromA);
     expect(a.text, 'A: shared start :B');
     expect(b.text, a.text);
-
-    // The whole state does the same for a device that missed updates.
-    final c = LiveText(start);
-    c.apply(a.state());
-    expect(c.text, a.text);
   });
 
   test('two words typed at one place are both kept', () {

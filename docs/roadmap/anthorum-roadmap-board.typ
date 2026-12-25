@@ -346,6 +346,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.54",
+  text: "Select several rows of a table and act on them at once",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -501,7 +509,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "29"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "28"),
 )
 
 #tylog.task(
@@ -935,7 +943,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.43",
   text: "Developer tools and workers, the 121 findings of the total audit in this area are closed, first the...",
-  status: "done",
+  status: "todo",
   tags: ("g1",),
 )
 
@@ -3417,7 +3425,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.47",
   text: "tool/roadmap.py names open tasks whose id appears in a merged pull request, and a glossary check names...",
-  status: "done",
+  status: "todo",
   tags: ("g11",),
 )
 
@@ -3620,7 +3628,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.59",
   text: "tool/roadmap.py keeps a task title that holds a colon (the public board showed 17 tasks as \"Nobody loses...",
-  status: "done",
+  status: "todo",
   tags: ("g11",),
 )
 
@@ -3669,13 +3677,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.20",
   text: "App code that nothing reaches (the editor window mode, the PDF citation path, the audio trim and marker...",
-  status: "todo",
-  tags: ("g11",),
-)
-
-#tylog.task(
-  id: "CON.21",
-  text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
   status: "todo",
   tags: ("g11",),
 )
@@ -4015,7 +4016,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AIP.9",
   text: "Audio transcription for the family on your computer",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )

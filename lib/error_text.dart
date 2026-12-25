@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
+import 'package:anthorum_core/anthorum_core.dart' show NewerVaultFormat, UnreadableSettings;
 
 import 'diagnostics/app_log.dart';
 
@@ -36,8 +36,8 @@ String? errorCause(Object error) {
     return 'The disk is full. Free some space, then try again.';
   }
   return switch (error) {
-    // Its text is written for the person.
-    UnreadableSettings() => '$error',
+    // Their texts are written for the person.
+    UnreadableSettings() || NewerVaultFormat() => '$error',
     PathNotFoundException() => 'The file or folder is no longer there.',
     FileSystemException() when _notAllowed(error) =>
       'Anthorum is not allowed to use that file or folder.',

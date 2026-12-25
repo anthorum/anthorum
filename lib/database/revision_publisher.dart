@@ -124,13 +124,4 @@ class RevisionPublisher {
       await database.acknowledgeRevisionUpload(id);
     }
   }
-
-  Future<int> publish({
-    required RevisionFileUpload upload,
-    int limit = 100,
-  }) async {
-    final ids = await materialize(write: upload, limit: limit);
-    await acknowledge(ids);
-    return ids.length;
-  }
 }

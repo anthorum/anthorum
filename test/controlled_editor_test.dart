@@ -13,7 +13,7 @@ void main() {
   test('issue metadata is absent from linked-reference excerpts', () {
     const line =
         '- #tylog.ref-note("p")[Project] bug #metadata(("tylog-issue-status": "done"))';
-    expect(mentionExcerpts(line, {'p'}), ['• Project bug']);
+    expect(_excerpts(line, {'p'}), ['• Project bug']);
   });
 
   test('blank lines inside a doing task do not split its call', () {
@@ -201,13 +201,13 @@ quote #tylog.ref-note("other")[x] and #tylog.ref-note("CH2", label: "ch2-p4-a3f"
     () {
       const source =
           '- see #tylog.ref-note("ch5", heading: "Usability (optional, RQ1b)")[Evaluation › Usability (optional, RQ1b)]';
-      expect(mentionExcerpts(source, {'ch5'}), [
+      expect(_excerpts(source, {'ch5'}), [
         '• see Evaluation › Usability (optional, RQ1b)',
       ]);
     },
   );
 
-  test('mentionExcerpts finds ref-note, @mention and [[wiki]] lines', () {
+  test('mentionParts finds ref-note, @mention and [[wiki]] lines', () {
     const source = '''met #tylog.ref-note("fabricio")[Fabricio] about the launch
 
 random note with no mention
@@ -218,14 +218,14 @@ see [[Fabricio Mardel]] notes
 
 unrelated @someone else''';
     final targets = {'fabricio', 'fabricio mardel'};
-    final excerpts = mentionExcerpts(source, targets);
+    final excerpts = _excerpts(source, targets);
     expect(excerpts, [
       'met Fabricio about the launch',
       'owner is fabricio for this project',
       'see Fabricio Mardel notes',
     ]);
-    expect(mentionExcerpts(source, const {}), isEmpty);
-    expect(mentionExcerpts('nothing here', targets), isEmpty);
+    expect(_excerpts(source, const {}), isEmpty);
+    expect(_excerpts('nothing here', targets), isEmpty);
   });
 
   test('preview drops the full importer escape set, not a subset', () {
@@ -433,3 +433,7 @@ unrelated @someone else''';
     expect(result, contains('id: "t1"'));
   });
 }
+
+List<String> _excerpts(String source, Set<String> targets) => [
+  for (final mention in mentionParts(source, targets)) mention.text,
+];

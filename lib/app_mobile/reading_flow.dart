@@ -153,8 +153,9 @@ extension _ReadingFlow on _HomeScreenState {
         // anything written to the day note in between.
         await workspace.mutateNote(dayPath, apply);
       }
-    } catch (_) {
+    } catch (error, stack) {
       // Logging must never break the reading/rating flow.
+      unawaited(AppLog.instance?.record('reading-log', error, stack));
     }
   }
 
@@ -176,8 +177,9 @@ extension _ReadingFlow on _HomeScreenState {
       } else {
         await workspace.mutateNote(dayPath, apply);
       }
-    } catch (_) {
+    } catch (error, stack) {
       // Logging must never undo the saved task.
+      unawaited(AppLog.instance?.record('board-log', error, stack));
     }
   }
 
@@ -222,6 +224,7 @@ extension _ReadingFlow on _HomeScreenState {
   /// to it (AU.4). Moves the editor to Today first, like [_deleteArticle].
   Future<void> _deletePage(NoteRef ref) async {
     if (vault == null || !canDeletePage(ref.path)) return;
+    final messenger = ScaffoldMessenger.of(context);
     final linking = {
       ...?index?.backlinksByTarget[ref.path],
     }.where((path) => path != ref.path).length;
@@ -239,8 +242,8 @@ extension _ReadingFlow on _HomeScreenState {
       if (!await workspace.deleteNote(ref.path)) {
         throw StateError('The page changed while it was being deleted');
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not delete ${ref.title}: $error');
+    } catch (error, stack) {
+      showError(messenger, 'delete ${ref.title}', error, stack: stack);
       return;
     }
     if (mounted) showSnack(context, 'Deleted ${ref.title}');
@@ -249,6 +252,7 @@ extension _ReadingFlow on _HomeScreenState {
   Future<void> _deleteArticle(NoteRef ref, {bool logDeleted = true}) async {
     final v = vault;
     if (v == null) return;
+    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await confirmDeleteLibraryItem(
       context,
       ref.title,
@@ -274,8 +278,8 @@ extension _ReadingFlow on _HomeScreenState {
       if (!await workspace.deleteNote(ref.path)) {
         throw StateError('The article changed while it was being deleted');
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not delete ${ref.title}: $error');
+    } catch (error, stack) {
+      showError(messenger, 'delete ${ref.title}', error, stack: stack);
       return;
     }
     if (ref.kind == 'screenshot') {
@@ -324,25 +328,15 @@ extension _ReadingFlow on _HomeScreenState {
   }
 
   Future<void> _rateArticle(String path, String value) async {
-    if (vault == null) return;
-    try {
-      final updated = await workspace.mutateNote(
-        path,
-        (source) => replaceNoteProperty(source, 'rating', value),
-      );
-      if (!updated) {
-        if (mounted) {
-          showSnack(context, 'Could not rate that article: the vault changed.');
-        }
-        return;
-      }
-    } on StateError catch (error) {
-      if (mounted) {
-        showSnack(context, 'Could not rate that article: ${error.message}');
-      }
-      return;
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not rate that article: $error');
+    if (vault == null ||
+        !await guarded(
+          context,
+          'rate that article',
+          () => workspace.mutateNote(
+            path,
+            (source) => replaceNoteProperty(source, 'rating', value),
+          ),
+        )) {
       return;
     }
     final rated = index?.notesByPath[path];

@@ -153,6 +153,11 @@ impl Engine {
     }
 
     fn check(&mut self, path: &Path) -> Result<Value, String> {
+        Ok(self.compile(path)?.0)
+    }
+
+    /// The diagnostics, and whether the text as it is now compiled.
+    fn compile(&mut self, path: &Path) -> Result<(Value, bool), String> {
         let main = self.world.file_id(path)?;
         self.world.reset(main);
         let warned = typst::compile::<PagedDocument>(&self.world);
@@ -161,6 +166,7 @@ impl Engine {
             .iter()
             .filter_map(|d| self.diagnostic(d))
             .collect();
+        let compiled = warned.output.is_ok();
         match warned.output {
             Ok(document) => {
                 self.documents.insert(main, document);
@@ -168,7 +174,7 @@ impl Engine {
             Err(errors) => diagnostics.extend(errors.iter().filter_map(|d| self.diagnostic(d))),
         }
         comemo::evict(10);
-        Ok(json!({ "diagnostics": diagnostics }))
+        Ok((json!({ "diagnostics": diagnostics }), compiled))
     }
 
     fn diagnostic(&self, diagnostic: &SourceDiagnostic) -> Option<Value> {
@@ -330,9 +336,11 @@ impl Engine {
     }
 
     fn export(&mut self, path: &Path, out: &Path) -> Result<Value, String> {
-        let checked = self.check(path)?;
-        let main = self.world.main();
-        let Some(document) = self.documents.get(&main) else {
+        let (checked, compiled) = self.compile(path)?;
+        // [documents] still holds the last good version after an error: that
+        // one is for completion and hover, never for a file.
+        let document = self.documents.get(&self.world.main());
+        let Some(document) = document.filter(|_| compiled) else {
             return Ok(checked);
         };
         let pdf =
@@ -342,7 +350,8 @@ impl Engine {
                     .map(|e| e.message.to_string())
                     .unwrap_or_default()
             })?;
-        std::fs::write(out, pdf).map_err(|e| format!("cannot write {}: {e}", out.display()))?;
+        write_whole(out, |file| file.write_all(&pdf))
+            .map_err(|e| format!("cannot write {}: {e}", out.display()))?;
         Ok(json!({"diagnostics": checked["diagnostics"], "written": out.to_string_lossy()}))
     }
 
@@ -361,6 +370,34 @@ impl Engine {
         let cursor = byte_offset(&source, line, character);
         Ok((source, cursor))
     }
+}
+
+/// Writes [out] through a file beside it that takes its place at the end, so
+/// a failed or interrupted write never damages the file that was there. A
+/// link at [out] stays a link, and the old file's permissions are kept.
+fn write_whole(
+    out: &Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let target = std::fs::canonicalize(out).unwrap_or_else(|_| out.to_path_buf());
+    let mut name = std::ffi::OsString::from(".");
+    name.push(target.file_name().unwrap_or_default());
+    name.push(format!(".{}.tmp", std::process::id()));
+    let part = target.with_file_name(name);
+    let written = (|| {
+        let mut file = std::fs::File::create(&part)?;
+        write(&mut file)?;
+        file.sync_all()?;
+        drop(file);
+        if let Ok(old) = std::fs::metadata(&target) {
+            std::fs::set_permissions(&part, old.permissions())?;
+        }
+        std::fs::rename(&part, &target)
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    written
 }
 
 fn position(request: &Value) -> Result<(usize, usize), String> {

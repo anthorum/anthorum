@@ -7,10 +7,9 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/models.dart' show VaultIndex;
-import 'package:anthorum_core/mounts.dart' show Mount, MountSource;
 import 'package:anthorum_core/storage.dart' show indexDirtyPath;
 import 'package:anthorum_core/anthorum_core.dart'
-    show loadDecisions, redirectDecisionSource;
+    show Mount, MountSource, loadDecisions, redirectDecisionSource;
 
 import 'w48/typst_compile.dart';
 

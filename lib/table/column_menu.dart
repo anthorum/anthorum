@@ -67,7 +67,9 @@ Future<void> showColumnMenu(
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(dialog, type),
                 child: Text(switch (type) {
-                  ColumnType.multiSelect => 'Multi select',
+                  ColumnType.multiSelect => 'Multi-select',
+                  ColumnType.url => 'URL',
+                  ColumnType.relation => 'Link to page',
                   _ => '${type.name[0].toUpperCase()}${type.name.substring(1)}',
                 }),
               ),

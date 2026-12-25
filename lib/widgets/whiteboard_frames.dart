@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'constants.dart';
 import 'snack.dart';
+import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_selection.dart';
 
 /// The colours a frame can have, stored as `#rrggbb` like a card's.
@@ -192,14 +193,6 @@ Board _restoreFrame(Board now, Board before, BoardFrame frame) {
   });
 }
 
-Color? _colourOf(BoardFrame frame) {
-  final hex = frame.extra['color'];
-  if (hex is! String || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) {
-    return null;
-  }
-  return Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
-}
-
 /// One frame on the board. Its title drags it (with its cards) and, tapped,
 /// opens its menu; the corner handle resizes it.
 class BoardFrameView extends StatelessWidget {
@@ -302,7 +295,7 @@ class BoardFrameView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final colour = _colourOf(frame);
+    final colour = boardHexColor(frame.extra['color']);
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: colour ?? scheme.outline),

@@ -38,7 +38,10 @@ class SemanticIndexing extends SemanticSearchState {
 }
 
 class SemanticReady extends SemanticSearchState {
-  const SemanticReady();
+  const SemanticReady({this.skipped = 0});
+
+  /// Passages the model could not read; search does not find them.
+  final int skipped;
 }
 
 class SemanticError extends SemanticSearchState {
@@ -222,7 +225,7 @@ class SemanticSearchController extends ChangeNotifier {
       } finally {
         indexer.progress.removeListener(listen);
       }
-      if (!_cancelled) _set(const SemanticReady());
+      if (!_cancelled) _set(SemanticReady(skipped: indexer.failed));
     } catch (error) {
       if (!_cancelled) _set(SemanticError('$error'));
     }

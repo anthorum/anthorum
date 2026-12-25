@@ -21,7 +21,13 @@ Future<List<AgentFact>> readFactRecords(VaultStorage storage) async {
     final path = entry.path.startsWith('$factRecordsFolder/')
         ? entry.path
         : '$factRecordsFolder/${entry.path.split('/').last}';
-    final note = scanNote(path, await storage.readText(path));
+    final String source;
+    try {
+      source = await storage.readText(path);
+    } on FormatException {
+      continue; // Not text: one damaged record must not hide the others.
+    }
+    final note = scanNote(path, source);
     if (note.kind != factKind) continue;
     facts.add(
       AgentFact.fromRecord(

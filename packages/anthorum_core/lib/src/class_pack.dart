@@ -40,7 +40,7 @@ class ClassPackPlan {
   });
   final List<String> notePaths; // vault-relative, index order
   final List<String>
-  assetPaths; // attachments of those notes that start with `assets/`, sorted, unique
+  assetPaths; // attachments of those notes that start with `assets/` and their pictures, sorted, unique
   final List<ExternalRef>
   externalLinks; // outgoing links to a note that is not in the pack, sorted by fromPath then target
   final List<String>

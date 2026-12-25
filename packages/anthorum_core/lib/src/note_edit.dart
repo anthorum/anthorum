@@ -1,8 +1,7 @@
 import 'enrich.dart' show autoEntitiesMarker, appendAboveAutoBlock;
-import 'values.dart' show escapeMarkup;
+import 'values.dart' show escapeMarkup, rawFenceAfter;
 
 final _headingLine = RegExp(r'^(=+)\s+(.*?)\s*$');
-final _fenceLine = RegExp(r'^\s*(`{3,})');
 
 /// Replaces the body of the section headed [heading] (Typst `= `, `== `, ...,
 /// matched by its text, case ignored) with [body], up to the next heading of
@@ -21,7 +20,7 @@ String replaceNoteSection(
   final lines = source.split('\n');
   final wanted = heading.trim().toLowerCase();
   var offset = 0;
-  var inRaw = false;
+  var fence = 0;
   int? start, level;
   var end = lines.length;
   for (var i = 0; i < lines.length; i++) {
@@ -32,7 +31,8 @@ String replaceNoteSection(
       if (start != null) end = i;
       break;
     }
-    if (_fenceLine.hasMatch(line)) inRaw = !inRaw;
+    final inRaw = fence > 0;
+    fence = rawFenceAfter(line, fence);
     if (inRaw || lineStart < headerEnd) continue;
     final match = _headingLine.firstMatch(line);
     if (match == null) continue;
@@ -65,10 +65,11 @@ String replaceNoteSection(
 /// The heading level of the section [heading] in [source], or null.
 int? noteSectionLevel(String source, String heading) {
   final wanted = heading.trim().toLowerCase();
-  var inRaw = false;
+  var fence = 0;
   for (final line in source.split('\n')) {
     if (line.trim() == autoEntitiesMarker) return null;
-    if (_fenceLine.hasMatch(line)) inRaw = !inRaw;
+    final inRaw = fence > 0;
+    fence = rawFenceAfter(line, fence);
     if (inRaw) continue;
     final match = _headingLine.firstMatch(line);
     if (match != null && match[2]!.toLowerCase() == wanted) {

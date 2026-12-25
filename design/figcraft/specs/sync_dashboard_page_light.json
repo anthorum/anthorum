@@ -76,7 +76,7 @@
        "t": "tile",
        "lead": "folder_open",
        "title": "Journal",
-       "sub": "/home/mara/Journal\nPermission and safe writes verified"
+       "sub": "/home/mara/Journal\nAnthorum can read and save files here."
       }
      ]
     },
@@ -96,13 +96,10 @@
      ]
     },
     {
-     "t": "text",
-     "v": "Diagnostics log",
-     "style": "titleLarge"
-    },
-    {
      "t": "tile",
-     "title": "No sync events recorded"
+     "title": "Technical details",
+     "sub": "No sync events recorded",
+     "trail": "expand_more"
     },
     {
      "t": "col",

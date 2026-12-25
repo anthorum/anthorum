@@ -181,7 +181,7 @@ refreshOltCache(OltClient client, Directory dir) async {
     meta = OltCacheMeta(
       lastSuccess: meta.lastSuccess,
       failedAt: DateTime.now(),
-      error: error.toString(),
+      error: oltErrorText(error),
     );
   }
   await _writeOltMeta(dir, meta);

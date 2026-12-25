@@ -6,7 +6,9 @@ import '../audio/audio_note_doc.dart';
 import 'text_note_widgets.dart';
 import 'snack.dart';
 import '../models.dart';
-import 'screenshot_strip.dart';
+import '../audio/processing_policy.dart' show kTranslatedLanguages;
+import '../incoming_day.dart';
+import 'kept_picture.dart';
 import '../controlled_editor.dart' show localTime;
 import 'app_icons.dart';
 import 'picture_split.dart';
@@ -309,7 +311,7 @@ class _ScreenshotTextViewState extends State<ScreenshotTextView> {
   void initState() {
     super.initState();
     unawaited(_refresh());
-    _poll = Timer.periodic(const Duration(seconds: 8), (_) => _refresh());
+    _poll = Timer.periodic(const Duration(seconds: 8), (_) => _tick());
   }
 
   @override
@@ -321,14 +323,39 @@ class _ScreenshotTextViewState extends State<ScreenshotTextView> {
     }
   }
 
-  Future<void> _refresh() async {
+  /// Looks since the last change without a running job.
+  int _idleTicks = 0;
+
+  void _tick() {
+    if (_statuses.values.any((s) => s == 'queued' || s == 'processing')) {
+      _idleTicks = 0;
+      unawaited(_refresh());
+      return;
+    }
+    if (kTranslatedLanguages.every(
+      (l) => l == _sourceLanguage || _translations.containsKey(l),
+    )) {
+      return;
+    }
+    // A computer may queue the rest at any time or never: only the job files
+    // are read, after 8, 16 and 32 seconds and then every 64.
+    _idleTicks++;
+    if (_idleTicks % 8 == 0 || const {1, 2, 4}.contains(_idleTicks)) {
+      unawaited(_refresh(note: false));
+    }
+  }
+
+  /// Reads the job files, and the page with them ([note]) or when a job says
+  /// that its text is written.
+  Future<void> _refresh({bool note = true}) async {
     if (_refreshing) return;
     _refreshing = true;
     final generation = _generation;
     try {
       final jobs = <String, String>{};
       String? language;
-      for (final target in {'ru', 'en', 'pt', ...translationLangs(_source)}) {
+      final have = _translations.keys.toSet();
+      for (final target in {...kTranslatedLanguages, ...have}) {
         final job = await widget.translationJob?.call(target);
         if (!mounted || generation != _generation) return;
         if (job?['status'] case final String status) jobs[target] = status;
@@ -336,8 +363,17 @@ class _ScreenshotTextViewState extends State<ScreenshotTextView> {
           language = lang;
         }
       }
-      final source = await widget.readSource?.call();
+      note |= jobs.entries.any(
+        (e) => e.value == 'done' && !have.contains(e.key),
+      );
+      final source = note ? await widget.readSource?.call() : null;
       if (!mounted || generation != _generation) return;
+      if ((source == null || source == _source) &&
+          (language == null || language == _language) &&
+          jobs.entries.every((e) => _statuses[e.key] == e.value)) {
+        return;
+      }
+      _idleTicks = 0;
       setState(() {
         if (source != null) _source = source;
         final viewingSource = _view == _sourceLanguage;
@@ -345,7 +381,7 @@ class _ScreenshotTextViewState extends State<ScreenshotTextView> {
         if (viewingSource) _view = _sourceLanguage;
         _statuses.addAll(jobs);
       });
-    } catch (_) {
+    } on Exception catch (_) {
       // A sync replacement can be incomplete; keep the last visible snapshot.
     } finally {
       _refreshing = false;
@@ -361,10 +397,15 @@ class _ScreenshotTextViewState extends State<ScreenshotTextView> {
         _language ?? _guessed ?? 'auto',
       );
       if (mounted) unawaited(_refresh());
-    } catch (error) {
+    } catch (error, stack) {
       if (!mounted) return;
       setState(() => _statuses[target] = 'failed');
-      showSnack(context, 'Could not request translation: $error');
+      showError(
+        ScaffoldMessenger.of(context),
+        'request the translation',
+        error,
+        stack: stack,
+      );
     }
   }
 
@@ -411,8 +452,15 @@ class _ScreenshotTextViewState extends State<ScreenshotTextView> {
         choice == 'original' ? _sourceLanguage : language,
         lines,
       );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not open text page: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'open the text page',
+          error,
+          stack: stack,
+        );
+      }
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -503,27 +551,7 @@ class _ScreenshotPicture extends StatefulWidget {
 }
 
 class _ScreenshotPictureState extends State<_ScreenshotPicture> {
-  Future<Uint8List?>? _bytes;
-
-  String? _path;
-
-  void _load() {
-    _path = screenshotAssetPath(widget.note);
-    _bytes = _path == null ? null : widget.imageResolver(_path!);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(_ScreenshotPicture old) {
-    super.didUpdateWidget(old);
-    // Same view reused for another screenshot: load its picture.
-    if (screenshotAssetPath(widget.note) != _path) _load();
-  }
+  final _picture = KeptPicture();
 
   @override
   Widget build(BuildContext context) {
@@ -533,7 +561,10 @@ class _ScreenshotPictureState extends State<_ScreenshotPicture> {
       child: InteractiveViewer(
         maxScale: 5,
         child: FutureBuilder<Uint8List?>(
-          future: _bytes,
+          future: _picture.of(
+            screenshotAssetPath(widget.note),
+            widget.imageResolver,
+          ),
           builder: (context, snapshot) {
             final bytes = snapshot.data;
             if (bytes == null) {

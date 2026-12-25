@@ -27,7 +27,7 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 | Index data | Relation | Object |
 |---|---|---|
 | `NoteRef.outgoingLinks`: `#anthorum.ref-note` (older: `#tylog.ref-note`), `[[wiki]]`, legacy `source::` (targets with `://` are skipped, as in the scanner) | `links_to` | the target note, or `?target` |
-| An accepted mention: the last row for (note, entity) in `_system/enrich/feedback/*.jsonl` is `accept` (`at` = that row's day). Proposed but undecided mentions (`_system/enrich/by-folder/`, with legacy records in `_system/enrich/mentions/`) and rejected ones are not claims | `mentions` | the entity note |
+| An accepted mention: the last row for (note, entity) in `_system/enrich/feedback/*.jsonl` is `accept`, and the answer was not forgotten nor the link taken out of the text (`at` = that row's day). Proposed but undecided mentions (`_system/enrich/by-folder/`, with legacy records in `_system/enrich/mentions/`) and rejected ones are not claims | `mentions` | the entity note |
 | An ontology slot of type `entity` for the note's kind (`slotFor`), from `NoteRef.properties` and `NoteRef.partOf` | the slot name (`part_of`, `location`, ...) | the target note, or `?target` |
 | `NoteRef.citations` (`@key`, `#cite(<key>)`) | `cites` | `cite:<key>` |
 | `github:` or a GitHub `url:` property (`repoOfProperties`) | `about` | `owner/name` |

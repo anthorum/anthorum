@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -992,18 +993,26 @@ Future<ShareInstallResult> installShare(
 }
 
 /// Locks a package for paired devices' age [recipients], or with
-/// [passphrase] (age allows one or the other).
+/// [passphrase] (age allows one or the other). Off the calling isolate, so the
+/// app stays usable; not with a [random] of a test, which has to stay here.
 Future<Uint8List> lockSharePackage(
   Uint8List zip, {
   List<String> recipients = const [],
   String? passphrase,
   Random? random,
-}) => ageEncrypt(
-  zip,
-  recipients: recipients,
-  passphrase: passphrase,
-  random: random,
-);
+}) {
+  if (random != null) {
+    return ageEncrypt(
+      zip,
+      recipients: recipients,
+      passphrase: passphrase,
+      random: random,
+    );
+  }
+  return Isolate.run(
+    () => ageEncrypt(zip, recipients: recipients, passphrase: passphrase),
+  );
+}
 
 /// Reads a `.anthorumshare` file, unlocking it first when it is an age file.
 /// Throws [AgeNoMatch] when the identities or passphrase do not open it.
@@ -1015,11 +1024,13 @@ Future<SharePackageContents> readShareFile(
   String? passphrase,
 }) async => parseSharePackage(
   isAgeFile(bytes)
-      ? await ageDecrypt(
-          bytes,
-          identities: identities,
-          passphrase: passphrase,
-          maxScryptLogN: ageMaxReceivedScryptLogN,
+      ? await Isolate.run(
+          () => ageDecrypt(
+            bytes,
+            identities: identities,
+            passphrase: passphrase,
+            maxScryptLogN: ageMaxReceivedScryptLogN,
+          ),
         )
       : bytes,
 );

@@ -94,6 +94,17 @@ void main() {
       expect(parseWav(m4a), isNull);
     });
 
+    test('returns null for a header of zeros, which nothing can divide by', () {
+      for (final (at, bytes) in [(22, 2), (24, 4), (34, 2)]) {
+        final wav = _wav(50)..fillRange(at, at + bytes, 0);
+        expect(parseWav(wav), isNull, reason: 'field at $at');
+        expect(audioDurationMs(wav), isNull, reason: 'field at $at');
+      }
+      final fourBit = _wav(50);
+      ByteData.sublistView(fourBit).setUint16(34, 4, Endian.little);
+      expect(audioDurationMs(fourBit), isNull);
+    });
+
     test('returns null for a truncated header', () {
       expect(parseWav(Uint8List(8)), isNull);
     });

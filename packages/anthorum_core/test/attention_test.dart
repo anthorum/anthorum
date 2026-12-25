@@ -61,7 +61,49 @@ Future<LocalVaultStorage> _localStorage() async {
   return LocalVaultStorage(directory);
 }
 
+/// One log that can't be read, as while a sync writes it.
+class _OneBroken extends _MemoryStorage {
+  @override
+  Future<Uint8List> readBytes(String path) async =>
+      path.endsWith('/broken.jsonl')
+      ? throw const FileSystemException('locked')
+      : super.readBytes(path);
+}
+
 void main() {
+  test('a log that cannot be read costs only its own rows', () async {
+    final storage = _OneBroken();
+    Decision row(String item) => Decision(
+      at: '2026-12-25T10:00:00Z',
+      device: 'mac',
+      item: item,
+      source: 'ocr',
+      action: 'accepted',
+    );
+    await storage.writeText(
+      '$decisionsDir/a.jsonl',
+      encodeDecisions([row('1')]),
+    );
+    await storage.writeText('$decisionsDir/broken.jsonl', 'x');
+    await storage.writeText(
+      '$decisionsDir/z.jsonl',
+      encodeDecisions([row('2')]),
+    );
+    final feedback = jsonEncode({
+      'at': '2026-12-25T10:00:00Z',
+      'decision': 'accept',
+      'surface': 'Kit',
+      'entity': 'kit',
+      'note': 'daily/a.typ',
+    });
+    await storage.writeText('$enrichFeedbackDir/broken.jsonl', 'x');
+    await storage.writeText('$enrichFeedbackDir/z.jsonl', '$feedback\n');
+    final unread = <String>[];
+    final all = await loadDecisions(storage, onUnreadable: unread.add);
+    expect(all.map((d) => d.item), ['1', '2', 'daily/a.typ']);
+    expect(unread, ['$decisionsDir/broken.jsonl']);
+  });
+
   test('storage fallback appends to missing and existing files', () async {
     final storage = _MemoryStorage();
     await storage.appendBytes('events.jsonl', utf8.encode('one\n'));
@@ -219,8 +261,10 @@ void main() {
 
       expect(await storage.exists('$decisionsDir/dev-1.jsonl'), isTrue);
       expect(
-        (await loadDecisions(storage, includeEnrichment: false))
-            .map((row) => row.toJson()),
+        (await loadDecisions(
+          storage,
+          includeEnrichment: false,
+        )).map((row) => row.toJson()),
         unorderedEquals([github.toJson(), device.toJson()]),
       );
     },

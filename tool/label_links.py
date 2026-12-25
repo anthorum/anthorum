@@ -1,15 +1,16 @@
 """Label ambiguous names for `anthorum eval-links`, a few minutes at a time.
 
-    python3 tool/label_links.py page <gold.jsonl> <page.html> --vault <vault>
-    python3 tool/label_links.py merge <gold.jsonl> <answers.json> <labelled.jsonl>
+    python3 tool/label_links.py page <ask.jsonl> <page.html>
+    python3 tool/label_links.py merge <ask.jsonl> <answers.json> <labelled.jsonl>
 
-`page` writes one local web page from the rows of
-`eval-links --sample N --ambiguous`. Lines with the same name and the same
+`page` writes one local web page from the rows of `eval-links --ask`: the names
+whose answer can show whether learning helps, each with its text and with what
+the pages are. Lines with the same name and the same
 choices are one question; a line that means someone else can be answered by
 itself. The questions are shuffled once with a fixed seed, so the answered part
-is a fair sample however early you stop. Lines without text can't be judged and
-are left out. The page keeps its answers in the
-browser and saves them as a file; nothing leaves the computer.
+is a fair sample however early you stop. The page keeps its answers in the
+browser and saves them as a file; nothing leaves the computer. A page written
+to the same path takes over the answers given on the one before.
 
 `merge` writes the answers into a copy of the rows. The rows hold private
 text: keep all of these files out of the repository.
@@ -40,7 +41,7 @@ def row_key(row):
 def questions(rows):
     groups = {}
     for row in rows:
-        if row.get("entity") is None and row.get("context"):
+        if row.get("entity") is None:
             key = (row["surface"].casefold(), row["type"], tuple(sorted(row["candidates"])))
             groups.setdefault(key, []).append(row)
     ordered = [groups[key] for key in sorted(groups)]
@@ -48,18 +49,10 @@ def questions(rows):
     return ordered
 
 
-def titles(vault):
-    if vault is None:
-        return {}
-    import enrich_worker  # only a page with titles needs the vault's index
-    return {note["id"]: note["title"] for note in enrich_worker.read_index(Path(vault)).get("notes", [])}
-
-
-def page(rows, names):
-    data = [{"surface": group[0]["surface"], "type": group[0]["type"],
-             "choices": [{"id": id, "title": names.get(id, id)} for id in group[0]["candidates"]],
-             "lines": [{"key": row_key(row), "note": Path(row["note"]).stem,
-                        "text": row["context"]} for row in group]}
+def page(rows):
+    data = [{"surface": group[0]["surface"], "choices": group[0]["choices"],
+             "lines": [{"key": row_key(row), "note": Path(row["note"]).stem, "text": row["context"],
+                        "before": row["before"], "after": row["after"]} for row in group]}
             for group in questions(rows)]
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     store = hashlib.sha256(text.encode()).hexdigest()[:12]
@@ -82,12 +75,14 @@ def merge(rows, answers):
 
 
 PAGE = """<!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Who is meant?</title>
+<html lang="en"><meta charset="utf-8"><title>Which page is meant?</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root { color-scheme: light dark; font: 17px/1.5 system-ui, sans-serif; }
 body { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
-h1 { font-size: 1.6rem; margin: 1rem 0 0; }
+h1 { font-size: 1.5rem; margin: 1rem 0; }
+mark { padding: 0 .2rem; border-radius: .2rem; }
+.text { white-space: pre-line; }
 .dim { opacity: .65; font-size: .9rem; }
 button { font: inherit; padding: .6rem 1rem; border-radius: .6rem; border: 1px solid #8886;
   background: #8881; color: inherit; cursor: pointer; }
@@ -101,8 +96,17 @@ kbd { opacity: .6; margin-right: .6rem; }
 <div id="app"></div>
 <script>
 const Q = @DATA@, BATCH = @BATCH@, SHOWN = @SHOWN@, STORE = "links-@STORE@";
-let state = JSON.parse(localStorage.getItem(STORE) || '{"at":0,"answers":{}}');
+let state = JSON.parse(localStorage.getItem(STORE) || "null") || {at: 0, answers: carried()};
 state.own ??= {};
+// Answers given on an earlier page at this address, where the same page is still a choice.
+function carried() {
+  const old = {}, answers = {};
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith("links-")) Object.assign(old, JSON.parse(localStorage.getItem(key)).answers);
+  for (const q of Q) for (const line of q.lines)
+    if (old[line.key] === "none" || q.choices.some((c) => c.id === old[line.key])) answers[line.key] = old[line.key];
+  return answers;
+}
 const app = document.getElementById("app");
 const el = (tag, text, props) => Object.assign(document.createElement(tag), {textContent: text ?? ""}, props);
 const keep = () => localStorage.setItem(STORE, JSON.stringify(state));
@@ -134,22 +138,36 @@ function pause() {
   nav.append(el("button", "Back", {onclick: () => go(state.at - 1)}));
   app.append(nav);
 }
+function marked(text, surface) {
+  const box = el("div"), at = text.toLowerCase().indexOf(surface.toLowerCase());
+  if (at < 0) box.textContent = text;
+  else box.append(text.slice(0, at), el("mark", text.slice(at, at + surface.length)), text.slice(at + surface.length));
+  return box;
+}
 function show() {
   if (state.at >= Q.length) return pause();
   const q = Q[state.at];
+  const twice = (c) => q.choices.some((other) => other !== c && other.title === c.title);
+  const label = (c) => c.title + " (" + c.kind + (twice(c) ? ", " + c.path : "") + ")";
   app.replaceChildren(
     el("div", "Question " + (state.at + 1) + " of " + Q.length + ", batch " + (Math.floor(state.at / BATCH) + 1)
       + " of " + Math.ceil(Q.length / BATCH), {className: "dim"}),
-    el("h1", q.surface), el("div", q.type, {className: "dim"}));
+    el("h1", "Which page should \u201c" + q.surface + "\u201d link to?"));
+  if (q.lines.length > 1)
+    app.append(el("p", "It is in " + q.lines.length + " places. Your answer counts for all of them; "
+      + "if one place means something else, choose that under the place."));
   for (const line of q.lines) {
     const was = state.answers[line.key];
     line.own = Boolean(state.own[line.key]);  // answered by itself on an earlier visit
     const box = el("div", "", {className: "line"});
-    box.append(el("div", line.note, {className: "dim"}), el("div", line.text));
+    box.append(el("div", "In \u201c" + line.note + "\u201d", {className: "dim"}));
+    if (line.before) box.append(el("div", line.before, {className: "dim text"}));
+    box.append(marked(line.text, q.surface));
+    if (line.after) box.append(el("div", line.after, {className: "dim text"}));
     if (q.lines.length > 1) {
       const pick = el("select");
       pick.append(el("option", "same as the others", {value: ""}));
-      for (const c of q.choices) pick.append(el("option", c.title, {value: c.id}));
+      for (const c of q.choices) pick.append(el("option", label(c), {value: c.id}));
       pick.append(el("option", "none of these", {value: "none"}), el("option", "not sure", {value: "?"}));
       if (line.own) pick.value = was ?? "?";
       pick.onchange = () => {
@@ -164,14 +182,18 @@ function show() {
     app.append(box);
   }
   const list = el("div", "", {className: "choices"});
-  const add = (key, text, act) => {
+  const add = (key, text, act, about) => {
     const button = el("button", "", {onclick: act});
     button.append(el("kbd", key), text);
+    if (about) button.append(el("div", about, {className: "dim"}));
+    const given = new Set(q.lines.map((line) => state.answers[line.key]));
+    if (given.size === 1 && given.has(act.id)) button.append(el("div", "Your answer", {className: "dim"}));
     list.append(button);
   };
-  const label = (c) => c.title + (c.title === c.id ? "" : " (" + c.id + ")");
-  q.choices.slice(0, SHOWN).forEach((c, i) => add(String(i + 1), label(c), () => answer(c.id)));
-  add("0", "None of these", () => answer("none"));
+  const choose = (id) => Object.assign(() => answer(id), {id});
+  q.choices.slice(0, SHOWN).forEach((c, i) => add(String(i + 1), label(c), choose(c.id),
+    c.about === "" ? "No text on this page yet" : c.about));
+  add("0", "None of these pages", choose("none"));
   app.append(list);
   if (q.choices.length > SHOWN) {
     const rest = q.choices.slice(SHOWN), found = el("div", "", {className: "choices"});
@@ -185,7 +207,7 @@ function show() {
   }
   const nav = el("nav");
   if (state.at) nav.append(el("button", "Back", {onclick: () => go(state.at - 1)}));
-  nav.append(el("button", "Not sure, skip", {onclick: () => {
+  nav.append(el("button", "I can\u2019t tell, skip", {onclick: () => {
     for (const line of q.lines) if (!line.own) delete state.answers[line.key];
     next();
   }}), el("button", "Save answers", {onclick: save}));
@@ -208,7 +230,6 @@ def main(argv=None):
     make = commands.add_parser("page")
     make.add_argument("gold")
     make.add_argument("out")
-    make.add_argument("--vault", help="shows page titles instead of ids")
     join = commands.add_parser("merge")
     join.add_argument("gold")
     join.add_argument("answers")
@@ -216,7 +237,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     rows = read_rows(args.gold)
     if args.command == "page":
-        text, data = page(rows, titles(args.vault))
+        text, data = page(rows)
         Path(args.out).write_text(text, encoding="utf-8")
         lines = sum(len(q["lines"]) for q in data)
         print(f"{lines} lines in {len(data)} questions, {-(-len(data) // BATCH)} batches: {args.out}")

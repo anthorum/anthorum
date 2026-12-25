@@ -10,13 +10,12 @@ import 'package:anthorum_core/anthorum_core.dart'
         transliterationVariants,
         weeklyProposals;
 
-import 'graph.dart' show boundGraphForLayout, colorForSlot, clusterLabelOf;
+import 'graph_layout.dart';
+
+export 'graph_layout.dart' show GraphLayout;
 
 /// What colour means on a map. Append only: saved views store the names.
 enum AtlasLens { topic, kind, origin, recency }
-
-/// Node arrangement selected by an atlas map.
-enum GraphLayout { force, timeline, tree }
 
 GraphLayout layoutOf(String map) => switch (map) {
   'timeline' => GraphLayout.timeline,

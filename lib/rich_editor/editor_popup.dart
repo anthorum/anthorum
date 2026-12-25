@@ -24,7 +24,8 @@ extension _EditorPopup on _AnthorumRichEditorState {
             Future.value(const []),
         _mentionQueryCancelled.future.then((_) => null),
       ]).timeout(const Duration(seconds: 3));
-    } catch (_) {
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('find mentions', error, stack));
       if (mounted && token == _mentionQueryToken) {
         showSnack(context, 'Could not find mentions. Try typing again.');
       }
@@ -54,7 +55,8 @@ extension _EditorPopup on _AnthorumRichEditorState {
             (item) =>
                 item.key == selected?.key &&
                 item.create == selected?.create &&
-                (selected?.create != true || item.noteKind == selected?.noteKind),
+                (selected?.create != true ||
+                    item.noteKind == selected?.noteKind),
           );
     _autocomplete.value = _AutocompleteState(
       trigger: current.trigger,
@@ -83,6 +85,20 @@ extension _EditorPopup on _AnthorumRichEditorState {
       highlighted: next < 0 ? next + count : next,
     );
   }
+
+  /// Whether Enter has something to pick. While the names are still looked up
+  /// it makes a new line, as always.
+  bool get _canPick {
+    final state = _autocomplete.value;
+    return state != null &&
+        (_taskField != null ||
+            !_isMentionLike(state.trigger.kind) ||
+            state.mentionItems.isNotEmpty);
+  }
+
+  void _offerEnter() => widget.controller.onAutocompleteEnter = _canPick
+      ? _activateHighlighted
+      : null;
 
   void _activateHighlighted() {
     final state = _autocomplete.value;
@@ -123,10 +139,12 @@ extension _EditorPopup on _AnthorumRichEditorState {
     final trigger = _autocomplete.value?.trigger;
     if (trigger == null) return;
     final caret = widget.controller.selection.baseOffset;
+    final messenger = ScaffoldMessenger.of(context);
     _cancelAutocomplete();
     try {
       if (!item.create) await widget.onSelectMention?.call(item);
-    } catch (_) {
+    } catch (error, stack) {
+      showError(messenger, 'add ${item.title}', error, stack: stack);
       return;
     }
     if (!mounted) return;
@@ -185,10 +203,10 @@ extension _EditorPopup on _AnthorumRichEditorState {
     focusNode.requestFocus();
     if (creation != null) {
       unawaited(
-        Future<void>.sync(creation.create).catchError((Object error) {
-          if (!mounted) return;
-          showSnack(context, 'Could not create ${item.title}: $error');
-        }),
+        Future<void>.sync(creation.create).catchError(
+          (Object error, StackTrace stack) =>
+              showError(messenger, 'create ${item.title}', error, stack: stack),
+        ),
       );
     }
   }
@@ -425,7 +443,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
   }
 
   void _ensureOverlay() {
-    widget.controller.onAutocompleteEnter = _activateHighlighted;
+    _offerEnter();
     if (_overlayEntry != null) return;
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;

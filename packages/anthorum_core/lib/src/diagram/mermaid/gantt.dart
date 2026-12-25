@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../board.dart';
 import 'flowchart.dart';
+import 'text.dart';
 
 const _done = '#9e9e9e';
 const _active = '#4fc3f7';
@@ -33,7 +34,8 @@ class _Task {
 /// A source line without its end spaces and trailing `;` (an entity's stays).
 String mermaidStatement(String line) {
   var s = line.trim();
-  while (s.endsWith(';') && !RegExp(r'#(?:quot|lt|gt|amp|59);$').hasMatch(s)) {
+  final entity = RegExp(r'#(?:quot|lt|gt|amp|apos|nbsp|\d{1,7});$');
+  while (s.endsWith(';') && !entity.hasMatch(s)) {
     s = s.substring(0, s.length - 1).trimRight();
   }
   return s;
@@ -45,13 +47,7 @@ String mermaidPlainText(String label, {String br = ' '}) {
   if (t.length > 1 && t.startsWith('"') && t.endsWith('"')) {
     t = t.substring(1, t.length - 1);
   }
-  return t
-      .replaceAll(RegExp(r'<br\s*/?>|\\n'), br)
-      .replaceAll('#quot;', '"')
-      .replaceAll('#lt;', '<')
-      .replaceAll('#gt;', '>')
-      .replaceAll('#amp;', '&')
-      .replaceAll('#59;', ';');
+  return mermaidDecode(t, br: br);
 }
 
 /// Reads [value] in a dayjs-like [format]; null when it does not fit.
@@ -96,8 +92,14 @@ DateTime? _parseDate(String value, String format) {
     v['m']!,
     v['s']!,
   );
-  // 30 February would roll over into March.
-  return date.month == v['M'] && date.day == v['D'] ? date : null;
+  // 30 February would roll over into March, 12:99 into 13:39.
+  return date.month == v['M'] &&
+          date.day == v['D'] &&
+          date.hour == v['H'] &&
+          date.minute == v['m'] &&
+          date.second == v['s']
+      ? date
+      : null;
 }
 
 DateTime _addMonths(DateTime d, int months) {

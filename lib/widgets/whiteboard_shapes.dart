@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'constants.dart';
 import 'ds/app_sheet.dart';
+import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
 
@@ -137,11 +138,6 @@ class _ShapePainter extends CustomPainter {
       old.box != box;
 }
 
-Color? _colour(Object? hex) =>
-    hex is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)
-    ? Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000)
-    : null;
-
 /// The body of a shape's card. It is painted, not clipped, so the corner
 /// handles outside an ellipse or triangle still take the pointer.
 class BoardShapeView extends StatelessWidget {
@@ -177,7 +173,7 @@ class BoardShapeView extends StatelessWidget {
           fill ?? scheme.surfaceContainerLow,
           selected
               ? mark.color
-              : _colour(card.extra['stroke']) ?? scheme.outline,
+              : boardHexColor(card.extra['stroke']) ?? scheme.outline,
           selected
               ? mark.width
               : width is num
@@ -230,7 +226,7 @@ List<BoardSelectionAction> boardShapeActions(BoardSelectionHost host) {
       menu: [
         entry('default', 'Plain outline', 'stroke', null),
         for (final (id, label, hex) in boardColours)
-          entry(id, '$label outline', 'stroke', hex, _colour(hex)),
+          entry(id, '$label outline', 'stroke', hex, boardHexColor(hex)),
         entry('none', 'No outline', 'strokeWidth', 0),
         entry('thin', 'Thin outline', 'strokeWidth', null),
         entry('thick', 'Thick outline', 'strokeWidth', 4),

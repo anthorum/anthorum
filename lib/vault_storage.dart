@@ -12,10 +12,13 @@ export 'package:anthorum_core/storage.dart'
     show
         LocalVaultStorage,
         CompositeVaultStorage,
+        NewerVaultFormat,
         VaultStorage,
         VaultStorageEntry,
         tempFileStamp,
         validateVaultPath,
+        vaultFormat,
+        vaultFormatPath,
         writeFileAtomic;
 
 String? userHome([Map<String, String>? env]) {
@@ -121,10 +124,13 @@ class AndroidTreeVaultStorage extends VaultStorage {
       false;
 
   @override
-  Future<void> createDirectory(String path) => invoke(
-    channel.invokeMethod<void>('createDirectory', args({'path': path})),
-    'createDirectory',
-  );
+  Future<void> createDirectory(String path) async {
+    await checkVaultFormat();
+    await invoke(
+      channel.invokeMethod<void>('createDirectory', args({'path': path})),
+      'createDirectory',
+    );
+  }
 
   @override
   Future<List<VaultStorageEntry>> list({
@@ -210,6 +216,7 @@ class AndroidTreeVaultStorage extends VaultStorage {
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
     guardNoteWrite(path, bytes);
+    await checkVaultFormat();
     final marker = await markIndexDirty(path);
     final call = channel.invokeMethod<void>(
       'write',
@@ -230,6 +237,7 @@ class AndroidTreeVaultStorage extends VaultStorage {
       }
       rethrow;
     }
+    forgetVaultFormat(path);
     await commitIndexWrite(marker, path);
   }
 
@@ -243,6 +251,7 @@ class AndroidTreeVaultStorage extends VaultStorage {
     Future<void> run() async {
       try {
         if (previous != null) await previous;
+        await checkVaultFormat();
         await _appendBytes(path, bytes, (error, stack) {
           result.completeError(error, stack);
         });
@@ -312,16 +321,23 @@ class AndroidTreeVaultStorage extends VaultStorage {
   }
 
   @override
-  Future<void> delete(String path) => invoke(
-    channel.invokeMethod<void>('delete', args({'path': path})),
-    'delete',
-  );
+  Future<void> delete(String path) async {
+    await checkVaultFormat();
+    await invoke(
+      channel.invokeMethod<void>('delete', args({'path': path})),
+      'delete',
+    );
+    forgetVaultFormat(path);
+  }
 
   @override
-  Future<void> deleteEmptyDirectory(String path) => invoke(
-    channel.invokeMethod<void>('deleteEmptyDirectory', args({'path': path})),
-    'deleteEmptyDirectory',
-  );
+  Future<void> deleteEmptyDirectory(String path) async {
+    await checkVaultFormat();
+    await invoke(
+      channel.invokeMethod<void>('deleteEmptyDirectory', args({'path': path})),
+      'deleteEmptyDirectory',
+    );
+  }
 
   @override
   Future<String> hash(String path) async => (await invoke<String?>(

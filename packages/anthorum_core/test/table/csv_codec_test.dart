@@ -110,6 +110,14 @@ void main() {
     );
   });
 
+  test('many rows added to a file without a last line end', () {
+    final document = CsvDocument.parse('a,b\n1,2');
+    final added = [for (var i = 0; i < 20000; i++) ['$i', 'x']];
+    final text = document.toText(added: added);
+    expect(text, startsWith('a,b\n1,2\n0,x\n1,x\n'));
+    expect(CsvDocument.parse(text).rows, hasLength(20001));
+  });
+
   test('short and blank rows are padded to the header length', () {
     final doc = CsvDocument.parse('a,b,c\n1\n\n4,5,6\n');
     expect(doc.rows, [

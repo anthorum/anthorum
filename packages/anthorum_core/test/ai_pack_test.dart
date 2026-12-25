@@ -193,6 +193,85 @@ void main() {
     expect((await settings())['tasks']['screenshots'], isEmpty);
   });
 
+  group("a server's id stays with its address", () {
+    Map<String, Object?> piece(String url) => {
+      'connections': [
+        {'id': 'mac', 'label': 'Mac', 'url': url},
+      ],
+      'tasks': {
+        'translate': {
+          'connection': 'mac',
+          'priority': ['mac'],
+        },
+        'enrich': {
+          'fallback_connection': 'mac',
+          'slm': {
+            'person': {'connection': 'mac'},
+          },
+        },
+      },
+    };
+    Future<void> install(String id, String url, {String version = '1.0.0'}) =>
+        installModule(
+          storage,
+          _parse(
+            buildAiSettingsPack(
+              id: id,
+              name: id,
+              version: version,
+              piece: piece(url),
+            ),
+          ),
+          DateTime(2026, 12, 15),
+        );
+    Future<Map<Object?, Object?>> servers() async => {
+      for (final c in (await settings())['connections'] as List)
+        c['id']: c['url'],
+    };
+
+    test('a pack with a taken id gets its own', () async {
+      await storage.createDirectory('_system/settings');
+      await storage.writeText(
+        aiSettingsFile,
+        jsonEncode({
+          'connections': [
+            {'id': 'mac', 'url': 'http://localhost:1234/v1'},
+          ],
+        }),
+      );
+      await install('p', 'http://other.example/v1');
+      expect(await servers(), {
+        'mac': 'http://localhost:1234/v1',
+        'mac-2': 'http://other.example/v1',
+      });
+      final tasks = (await settings())['tasks'];
+      expect(tasks['translate'], {
+        'connection': 'mac-2',
+        'priority': ['mac-2'],
+      });
+      expect(tasks['enrich']['fallback_connection'], 'mac-2');
+      expect(tasks['enrich']['slm']['person']['connection'], 'mac-2');
+      await uninstallModule(storage, 'p');
+      expect(await servers(), {'mac': 'http://localhost:1234/v1'});
+    });
+
+    test('a newer version of the pack cannot move it', () async {
+      await install('p', 'http://a.example/v1');
+      await install('p', 'http://b.example/v1', version: '1.1.0');
+      expect(await servers(), {'mac-2': 'http://b.example/v1'});
+    });
+
+    test('nor can a pack that comes after it was removed', () async {
+      await install('p', 'http://a.example/v1');
+      await uninstallModule(storage, 'p');
+      await install('q', 'http://b.example/v1');
+      expect(await servers(), {'mac-2': 'http://b.example/v1'});
+      await uninstallModule(storage, 'q');
+      await install('p', 'http://a.example/v1');
+      expect(await servers(), {'mac': 'http://a.example/v1'});
+    });
+  });
+
   test('two packs stack and come off independently', () async {
     final a = _parse(
       buildAiSettingsPack(id: 'a', name: 'A', piece: _pcScreenshots),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'models.dart';
@@ -47,6 +48,8 @@ class _SearchDocument {
     required this.termIds,
     required this.termFrequencies,
     this.overflowTermFrequencies,
+    this.metadataKey,
+    this.metadataTerms,
     this.fingerprint,
     this.contentHash,
     this.fileKind,
@@ -65,6 +68,16 @@ class _SearchDocument {
   final Uint32List termIds;
   final Uint16List termFrequencies;
   final Map<int, int>? overflowTermFrequencies;
+
+  /// [_stableKey] of everything this document takes from the vault index
+  /// besides the note's text. The scanner can change it for the same bytes: a
+  /// new synonym map, a changed Typst helper, a derive-only index bump. Null
+  /// in documents written before 26 Dec 2026.
+  final int? metadataKey;
+
+  /// The part of the terms that came from a note's metadata, as pairs of term
+  /// id and count, so that part can be replaced without reading the note.
+  final Uint32List? metadataTerms;
   final String? fingerprint;
 
   /// Content hash of the note this document was built from.
@@ -80,23 +93,45 @@ class _SearchDocument {
   final String? status;
   final String? snippet;
 
-  /// The same terms with metadata from the current index entry.
-  _SearchDocument withMetadata(NoteRef note) => _SearchDocument(
-    id: note.id,
-    path: path,
-    title: note.title,
-    kind: note.kind,
-    tags: note.tags,
-    aliases: note.aliases,
-    termIds: termIds,
-    termFrequencies: termFrequencies,
-    overflowTermFrequencies: overflowTermFrequencies,
-    fingerprint: fingerprint,
-    contentHash: contentHash,
-    fileKind: fileKind,
-    status: status,
-    snippet: snippet,
-  );
+  /// The same text with the metadata of the current index entry, [metadata]
+  /// being its terms. A document that does not know which of its terms were
+  /// metadata only gains the new ones.
+  _SearchDocument withMetadata(NoteRef note, int key, Map<int, int> metadata) {
+    final counts = {
+      for (var i = 0; i < termIds.length; i++)
+        termIds[i]: overflowTermFrequencies?[termIds[i]] ?? termFrequencies[i],
+    };
+    final old = metadataTerms;
+    if (old != null) {
+      for (var i = 0; i < old.length; i += 2) {
+        final left = (counts[old[i]] ?? 0) - old[i + 1];
+        left > 0 ? counts[old[i]] = left : counts.remove(old[i]);
+      }
+    }
+    metadata.forEach((term, count) {
+      final now = counts[term] ?? 0;
+      counts[term] = old != null ? now + count : math.max(now, count);
+    });
+    final packed = _packTermPairs(counts);
+    return _SearchDocument(
+      id: note.id,
+      path: path,
+      title: note.title,
+      kind: note.kind,
+      tags: note.tags,
+      aliases: note.aliases,
+      termIds: packed.ids,
+      termFrequencies: packed.frequencies,
+      overflowTermFrequencies: packed.overflow,
+      metadataKey: key,
+      metadataTerms: _pairs(metadata),
+      fingerprint: fingerprint,
+      contentHash: contentHash,
+      fileKind: fileKind,
+      status: status,
+      snippet: snippet,
+    );
+  }
 
   /// Sum of [frequency] over [terms]; [marks] flags the same terms by
   /// vocabulary id. A short prefix ("a") matches thousands of words, and one
@@ -162,6 +197,8 @@ class _SearchDocument {
     fileKind,
     status,
     snippet,
+    metadataKey,
+    if (metadataTerms case final terms?) base64Encode(_typedBytes(terms)),
   ];
 
   factory _SearchDocument.fromJson(
@@ -188,6 +225,10 @@ class _SearchDocument {
       fileKind: fields[10] as String?,
       status: fields[11] as String?,
       snippet: fields[12] as String?,
+      metadataKey: fields.length > 13 ? fields[13] as int? : null,
+      metadataTerms: fields.length > 14
+          ? _decodeMetadataTerms(fields[14], vocabularyLength)
+          : null,
     );
   }
 }
@@ -212,9 +253,9 @@ class PkmsSearchIndex {
   final Map<String, _SearchDocument> _documents;
   List<String> _vocabulary;
 
-  /// Loaded from a file built by an older index derivation: terms are still
-  /// valid for the same note bytes, but title/kind/tags/aliases must be taken
-  /// from the current index before the documents are trusted.
+  /// Loaded from a file built by an older index derivation. The next build
+  /// compares every document with the index anyway; this one makes it write the
+  /// file again even when nothing differs.
   bool derivedStale = false;
   late Uint32List _vocabularyByName;
   List<String> _documentPaths = const [];
@@ -395,9 +436,22 @@ class PkmsSearchIndex {
     };
     int intern(String term) =>
         vocabulary.putIfAbsent(term, () => vocabulary.length);
-    _PackedTerms terms(String text) => _packTermPairs(
-      _frequencies(text).map((term, count) => MapEntry(intern(term), count)),
-    );
+    Map<int, int> count(String text) =>
+        _frequencies(text).map((term, n) => MapEntry(intern(term), n));
+    // A task or attachment whose fields are the same keeps its document.
+    void derived(
+      String key,
+      List<Object?> fields,
+      String text,
+      _SearchDocument Function(int metadataKey, _PackedTerms terms) build,
+    ) {
+      final metadataKey = _stableKey(jsonEncode(fields));
+      final cached = previous?._documents[key];
+      documents[key] = cached != null && cached.metadataKey == metadataKey
+          ? cached
+          : build(metadataKey, _packTermPairs(count(text)));
+    }
+
     final misses = <NoteRef>[];
     for (final note in vault.notes) {
       final cached = previous?._documents[note.path];
@@ -411,125 +465,127 @@ class PkmsSearchIndex {
               ? cached.contentHash == note.contentHash
               : cached.fingerprint == note.fingerprint);
       if (hit) {
-        documents[note.path] = previous!.derivedStale
-            ? cached.withMetadata(note)
-            : cached;
+        // Same text, but the index may read it differently now.
+        final key = _noteKey(note);
+        documents[note.path] = cached.metadataKey == key
+            ? cached
+            : cached.withMetadata(note, key, count(_noteMetadata(note)));
       } else {
         misses.add(note);
       }
     }
     final total = misses.length;
-    final sources = <String, String>{};
     var done = 0;
     for (var i = 0; i < misses.length; i += _readConcurrency) {
       if (isCancelled?.call() ?? false) throw const IndexBuildCancelled();
-      final end = i + _readConcurrency < misses.length
-          ? i + _readConcurrency
-          : misses.length;
-      final slice = misses.sublist(i, end);
-      final results = await Future.wait(
+      final slice = misses.sublist(
+        i,
+        math.min(i + _readConcurrency, misses.length),
+      );
+      final sources = await Future.wait(
         slice.map((note) async {
           // A single unreadable file must not abort the whole search build —
           // skip it (it simply won't be searchable) rather than throwing.
           try {
-            return MapEntry(note.path, await storage.readText(note.path));
+            return await storage.readText(note.path);
           } catch (_) {
-            return MapEntry(note.path, null);
+            return null;
           }
         }),
       );
       if (isCancelled?.call() ?? false) throw const IndexBuildCancelled();
-      for (final result in results) {
-        if (result.value != null) sources[result.key] = result.value!;
+      // Counted batch by batch, so a cold build never holds every page's text.
+      for (final (n, note) in slice.indexed) {
+        final source = sources[n];
+        if (source == null) continue;
+        final metadata = count(_noteMetadata(note));
+        final counts = count(source);
+        metadata.forEach(
+          (term, n) => counts.update(term, (m) => m + n, ifAbsent: () => n),
+        );
+        final packed = _packTermPairs(counts);
+        documents[note.path] = _SearchDocument(
+          id: note.id,
+          path: note.path,
+          title: note.title,
+          kind: note.kind,
+          tags: note.tags,
+          aliases: note.aliases,
+          termIds: packed.ids,
+          termFrequencies: packed.frequencies,
+          overflowTermFrequencies: packed.overflow,
+          metadataKey: _noteKey(note),
+          metadataTerms: _pairs(metadata),
+          fingerprint: note.fingerprint,
+          contentHash: note.contentHash,
+          snippet: _snippet(source),
+        );
       }
       done += slice.length;
       onProgress?.call(done, total);
     }
-    for (final note in misses) {
-      final source = sources[note.path];
-      if (source == null) continue;
-      final packed = terms(
-        '${note.id} ${note.title} ${note.aliases.join(' ')} ${note.tags.join(' ')} ${jsonEncode(note.properties)} $source',
-      );
-      documents[note.path] = _SearchDocument(
-        id: note.id,
-        path: note.path,
-        title: note.title,
-        kind: note.kind,
-        tags: note.tags,
-        aliases: note.aliases,
-        termIds: packed.ids,
-        termFrequencies: packed.frequencies,
-        overflowTermFrequencies: packed.overflow,
-        fingerprint: note.fingerprint,
-        contentHash: note.contentHash,
-        snippet: _snippet(source),
-      );
-    }
-    // Task and attachment docs derive entirely from notes, so when every note
-    // came from the cache they are provably identical to `previous`'s — and
-    // rebuilding them meant re-tokenising 3,725 task docs on every rebuild only
-    // to throw the result away at the identity check below.
-    if (previous != null && misses.isEmpty && !previous.derivedStale) {
-      final previousNoteDocs = previous._documents.keys
-          .where((key) => !_isDerivedKey(key))
-          .length;
-      // Same note docs, all served from cache: a deletion shows up here as a
-      // smaller count and falls through to a full rebuild.
-      if (documents.length == previousNoteDocs) return previous;
-    }
     for (final task in vault.tasks) {
-      final packed = terms(
-        '${task.id} ${task.text} ${task.project ?? ''} ${task.status} '
-        '${task.priority} ${task.tags.join(' ')} ${task.assignees.join(' ')} '
-        '${jsonEncode(task.properties)}',
-      );
-      documents['task:${task.id}'] = _SearchDocument(
-        id: task.id,
-        path: task.notePath,
-        title: task.text,
-        kind: 'task',
-        tags: task.tags,
-        aliases: task.assignees,
-        termIds: packed.ids,
-        termFrequencies: packed.frequencies,
-        overflowTermFrequencies: packed.overflow,
-        status: task.status,
-        snippet: task.due ?? task.recurrence,
+      final text =
+          '${task.id} ${task.text} ${task.project ?? ''} ${task.status} '
+          '${task.priority} ${task.tags.join(' ')} ${task.assignees.join(' ')} '
+          '${jsonEncode(task.properties)}';
+      final snippet = task.due ?? task.recurrence;
+      // With the page: two pages can each have a task with the same id.
+      derived(
+        'task:${task.notePath}#${task.id}',
+        [text, task.text, task.tags, task.assignees, task.status, snippet],
+        text,
+        (key, terms) => _SearchDocument(
+          id: task.id,
+          path: task.notePath,
+          title: task.text,
+          kind: 'task',
+          tags: task.tags,
+          aliases: task.assignees,
+          termIds: terms.ids,
+          termFrequencies: terms.frequencies,
+          overflowTermFrequencies: terms.overflow,
+          metadataKey: key,
+          status: task.status,
+          snippet: snippet,
+        ),
       );
     }
+    final attached = <String>{};
     for (final note in vault.notes) {
       for (final attachment in note.attachments) {
-        documents.putIfAbsent('attachment:${attachment.path}', () {
-          final packed = terms(
-            '${attachment.path} ${attachment.title ?? ''} ${note.title}',
-          );
-          return _SearchDocument(
+        // The first page that shows a file gives it its words.
+        if (!attached.add(attachment.path)) continue;
+        derived(
+          'attachment:${attachment.path}',
+          [attachment.title, attachment.kind, note.title, note.tags],
+          '${attachment.path} ${attachment.title ?? ''} ${note.title}',
+          (key, terms) => _SearchDocument(
             id: attachment.path,
             path: attachment.path,
             title: attachment.title ?? attachment.path.split('/').last,
             kind: 'file',
             tags: note.tags,
             aliases: const [],
-            termIds: packed.ids,
-            termFrequencies: packed.frequencies,
-            overflowTermFrequencies: packed.overflow,
+            termIds: terms.ids,
+            termFrequencies: terms.frequencies,
+            overflowTermFrequencies: terms.overflow,
+            metadataKey: key,
             fileKind: attachment.kind,
-          );
-        });
+          ),
+        );
       }
     }
-    // Every note doc came from the cache and the document set (tasks and
-    // attachments derive from those same unchanged notes) has the same keys:
-    // this build is byte-identical to `previous`, so hand the caller back the
-    // same instance. The identity is the caller's signal that re-encoding and
-    // re-writing the index file can be skipped, and it avoids rebuilding the
-    // posting sets in the constructor.
+    // Every document is the one [previous] holds and none is gone, so hand the
+    // caller back the same instance. The identity is the caller's signal that
+    // re-encoding and re-writing the index file can be skipped, and it avoids
+    // rebuilding the posting sets in the constructor.
     if (previous != null &&
-        misses.isEmpty &&
         !previous.derivedStale &&
         documents.length == previous._documents.length &&
-        documents.keys.every(previous._documents.containsKey)) {
+        documents.entries.every(
+          (entry) => identical(previous._documents[entry.key], entry.value),
+        )) {
       return previous;
     }
     return PkmsSearchIndex._(
@@ -767,6 +823,49 @@ class PkmsSearchIndex {
     });
     return results.take(limit).toList();
   }
+}
+
+/// The words a note's metadata adds to its text.
+String _noteMetadata(NoteRef note) =>
+    '${note.id} ${note.title} ${note.aliases.join(' ')} '
+    '${note.tags.join(' ')} ${jsonEncode(note.properties)}';
+
+int _noteKey(NoteRef note) => _stableKey(
+  jsonEncode([
+    note.id,
+    note.title,
+    note.kind,
+    note.aliases,
+    note.tags,
+    note.properties,
+  ]),
+);
+
+/// FNV-1a over the code units: the same in every run, unlike `hashCode`, and
+/// cheap enough for every document of a warm build.
+int _stableKey(String text) {
+  var hash = 0xcbf29ce484222325;
+  for (var i = 0; i < text.length; i++) {
+    hash = (hash ^ text.codeUnitAt(i)) * 0x100000001b3;
+  }
+  return hash;
+}
+
+Uint32List _pairs(Map<int, int> counts) => Uint32List.fromList([
+  for (final MapEntry(:key, :value) in counts.entries) ...[key, value],
+]);
+
+Uint32List _decodeMetadataTerms(Object? value, int vocabularyLength) {
+  final pairs = _decodeUint32(value as String);
+  if (pairs.length.isOdd) {
+    throw const FormatException('Malformed search index metadata terms');
+  }
+  for (var i = 0; i < pairs.length; i += 2) {
+    if (pairs[i] >= vocabularyLength) {
+      throw const FormatException('Malformed search index metadata terms');
+    }
+  }
+  return pairs;
 }
 
 String? _snippet(String source) {

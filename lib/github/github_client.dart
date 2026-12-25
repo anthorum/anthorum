@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import '../http_limits.dart';
 
 class GitHubAuthError implements Exception {}
 
@@ -8,7 +9,7 @@ class GitHubConflict implements Exception {}
 
 class GitHubManualMoveRequired extends StateError {
   GitHubManualMoveRequired()
-    : super('Move this issue on GitHub, then refresh the board');
+    : super('Move this issue on GitHub, then press Sync with GitHub');
 }
 
 class GitHubRateLimit implements Exception {
@@ -26,9 +27,7 @@ class GitHubHttpError implements Exception {
 
 class GitHubClient {
   GitHubClient([this.token, HttpClient? client, Uri? baseUri])
-    : _client =
-          client ??
-          (HttpClient()..connectionTimeout = const Duration(seconds: 20)),
+    : _client = client ?? limitedClient(),
       _baseUri = baseUri ?? Uri.parse('https://api.github.com');
   final String? token;
   final HttpClient _client;
@@ -118,12 +117,12 @@ class GitHubClient {
       }
       if (limit != null && response.contentLength > limit) {
         response.listen(null).cancel();
-        throw StateError('Download exceeds size limit');
+        throw StateError('The download is larger than 200 MB');
       }
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in response.timeout(timeout)) {
         if (limit != null && bytes.length + chunk.length > limit) {
-          throw StateError('Download exceeds size limit');
+          throw StateError('The download is larger than 200 MB');
         }
         bytes.add(chunk);
       }
@@ -208,8 +207,12 @@ class GitHubClient {
     );
   }
 
-  Future<Uint8List> downloadAsset(String url) =>
-      _request('GET', Uri.parse(url), accept: 'application/octet-stream');
+  Future<Uint8List> downloadAsset(String url) => _request(
+    'GET',
+    Uri.parse(url),
+    accept: 'application/octet-stream',
+    limit: maxZipBytes,
+  );
   Future<({String sha, Uint8List bytes})> getContent(
     String repo,
     String path,

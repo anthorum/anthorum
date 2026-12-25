@@ -256,7 +256,7 @@ void main() {
       await tester.pump();
       Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await tester.pumpAndSettle();
-      expect(find.text('This page changed on another device'), findsOneWidget);
+      expect(find.text('This table changed on another device'), findsOneWidget);
       expect(find.text('Your edits here are not saved yet.'), findsOneWidget);
       // Three full-width buttons, the safe one first and filled.
       final labels = ['Keep both', 'Keep editing', 'Discard my edits'];
@@ -503,10 +503,10 @@ void main() {
       'Date',
       'Checkbox',
       'Select',
-      'Multi select',
+      'Multi-select',
       'Email',
-      'Url',
-      'Relation',
+      'URL',
+      'Link to page',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
@@ -551,7 +551,7 @@ void main() {
 
   testWidgets('one refused save shows one dialog and no snack', (tester) async {
     await conflictViaPeek(tester, onCopy: (_) {});
-    expect(find.text('This page changed on another device'), findsOneWidget);
+    expect(find.text('This table changed on another device'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Changed on another device. Not saved.'), findsNothing);
   });
@@ -631,7 +631,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(source.copies.single.edited[0], ['Ana', '3']);
     expect(opened, ['/copy.csv']);
-    expect(find.text('This page changed on another device'), findsNothing);
+    expect(find.text('This table changed on another device'), findsNothing);
   });
 
   testWidgets('conflict Keep both failing shows one snack', (tester) async {

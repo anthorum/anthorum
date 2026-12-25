@@ -1,4 +1,5 @@
 import 'flowchart.dart';
+import 'text.dart';
 
 /// A UML class diagram (`classDiagram`).
 ///
@@ -292,6 +293,7 @@ Iterable<(int, String, String)> mermaidLines(String text, RegExp header) sync* {
   final lines = text.split('\n');
   var first = true;
   var described = false;
+  var members = false; // inside `class X {`, where all is member text
   for (var index = 0; index < lines.length; index++) {
     final original = lines[index].trim();
     if (described) {
@@ -299,11 +301,15 @@ Iterable<(int, String, String)> mermaidLines(String text, RegExp header) sync* {
       continue;
     }
     if (original.isEmpty || original.startsWith('%%')) continue;
-    final line = original
-        .replaceFirst(RegExp(r'(?<!#\w{1,5});$'), '')
-        .replaceAll(RegExp(r':::[\w-]+'), '')
-        .trim();
+    var line = original.replaceFirst(RegExp(r'(?<!#\w{1,8});$'), '');
+    if (!members) line = mermaidDropClasses(line);
+    line = line.trim();
     if (line.isEmpty) continue;
+    if (members) {
+      members = line != '}'; // only a lone brace closes the block
+    } else {
+      members = RegExp(r'^class\s.*\{$').hasMatch(line);
+    }
     if (first) {
       first = false;
       if (header.hasMatch(line)) continue;
@@ -323,16 +329,8 @@ String mermaidText(String text, {bool oneLine = false}) {
   if (out.length >= 2 && out.startsWith('"') && out.endsWith('"')) {
     out = out.substring(1, out.length - 1).trim();
   }
-  out = out.replaceAll(
-    RegExp(r'\s*(?:<br\s*/?>|\\n)\s*'),
-    oneLine ? ' ' : '\n',
-  );
-  if (oneLine) out = out.replaceAll('\n', ' ');
-  const entities = {'quot': '"', 'lt': '<', 'gt': '>', 'amp': '&', '59': ';'};
-  return out.replaceAllMapped(
-    RegExp(r'#(quot|lt|gt|amp|59);'),
-    (m) => entities[m.group(1)]!,
-  );
+  out = mermaidDecode(out, br: oneLine ? ' ' : '\n', tight: true);
+  return oneLine ? out.replaceAll('\n', ' ') : out;
 }
 
 /// `List~List~int~~` as `List<List<int>>`.

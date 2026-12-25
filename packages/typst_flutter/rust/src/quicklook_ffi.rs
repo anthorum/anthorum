@@ -45,8 +45,10 @@ pub unsafe extern "C" fn typst_ql_compile_pdf(
         *out_error = ptr::null_mut();
     }
 
-    // Release builds use `panic = "abort"`, so a panic never unwinds to here.
-    match unsafe { compile_pdf(markup_utf8, files, files_len) } {
+    // A panic inside Typst becomes an error page, not a crashed preview.
+    let result = std::panic::catch_unwind(|| unsafe { compile_pdf(markup_utf8, files, files_len) })
+        .unwrap_or_else(|_| Err("Typst stopped unexpectedly on this note.".into()));
+    match result {
         Ok(pdf) => {
             let mut pdf = pdf.into_boxed_slice();
             unsafe {

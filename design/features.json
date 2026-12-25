@@ -122,6 +122,7 @@
       ],
       "files": [
         "lib/database/note_persistence.dart",
+        "lib/typst_body_check.dart",
         "lib/unsaved_text.dart",
         "lib/vault_watcher.dart",
         "lib/workspace_note_io.dart",
@@ -191,7 +192,8 @@
       ],
       "files": [
         "lib/rich_editor/outline.dart",
-        "lib/widgets/fold_store.dart"
+        "lib/widgets/fold_store.dart",
+        "lib/widgets/view_state_file.dart"
       ]
     },
     "images": {
@@ -204,6 +206,7 @@
       "files": [
         "lib/image_crop.dart",
         "lib/unused_pictures.dart",
+        "lib/widgets/kept_picture.dart",
         "lib/widgets/picture_split.dart",
         "lib/widgets/picture_viewer.dart",
         "packages/anthorum_core/lib/src/pictures.dart"
@@ -324,6 +327,8 @@
         "lib/atlas.dart",
         "lib/atlas_views.dart",
         "lib/graph.dart",
+        "lib/graph_export.dart",
+        "lib/graph_layout.dart",
         "lib/widgets/atlas_bar.dart",
         "lib/widgets/graph_label.dart",
         "packages/anthorum_core/lib/graph.dart",
@@ -374,6 +379,7 @@
         "lib/widgets/board_filter.dart",
         "lib/widgets/board_levels.dart",
         "lib/widgets/board_removal.dart",
+        "lib/widgets/boards_tab.dart",
         "lib/widgets/board_table.dart",
         "lib/widgets/entity_board.dart",
         "lib/widgets/gantt_view.dart",
@@ -395,12 +401,14 @@
         "lib/widgets/edge_bar.dart",
         "lib/widgets/edge_marks.dart",
         "lib/widgets/whiteboard.dart",
+        "lib/widgets/whiteboard_card_look.dart",
         "lib/widgets/whiteboard_colors.dart",
         "lib/widgets/whiteboard_export.dart",
         "lib/widgets/whiteboard_find.dart",
         "lib/widgets/whiteboard_frames.dart",
         "lib/widgets/whiteboard_history.dart",
         "lib/widgets/whiteboard_ink.dart",
+        "lib/widgets/whiteboard_names.dart",
         "lib/widgets/whiteboard_pictures.dart",
         "lib/widgets/whiteboard_selection.dart",
         "lib/widgets/whiteboard_selection_bar.dart",
@@ -481,7 +489,8 @@
         "lib/audio/audio_info.dart",
         "lib/audio/processing_policy.dart",
         "lib/audio/transcript_jobs.dart",
-        "lib/widgets/audio_processing_settings.dart",
+        "lib/widgets/ai_processing_settings.dart",
+        "lib/widgets/ai_task_fields.dart",
         "tool/audio_v2.py",
         "tool/transcribe_worker.py",
         "tool/typst_text.py",
@@ -559,7 +568,7 @@
     "nextcloud": {
       "name": "Nextcloud and WebDAV sync",
       "group": "core",
-      "where": "Settings > Devices and backup",
+      "where": "Settings > Devices and sync",
       "guides": [
         "USER_MANUAL.md#Sync",
         "docs/sync-troubleshooting-android.md"
@@ -622,7 +631,7 @@
     "p2p": {
       "name": "Device-to-device sync and pairing",
       "group": "core",
-      "where": "Settings > Devices and backup",
+      "where": "Settings > Devices and sync",
       "surfaces": [
         "settingsSync"
       ],
@@ -638,6 +647,7 @@
         "lib/widgets/settings/pair_confirm_sheet.dart",
         "packages/anthorum_core/lib/index_donor.dart",
         "packages/anthorum_core/lib/src/index_donor.dart",
+        "lib/vault_p2p.dart",
         "packages/typst_flutter/lib/src/p2p_tunnel.dart",
         "packages/typst_flutter/rust/src/api/p2p_tunnel.rs",
         "packages/typst_flutter/rust/src/p2p_node.rs",
@@ -654,6 +664,7 @@
       "files": [
         "lib/app_mobile/sync_flow.dart",
         "lib/p2p/sync_attention.dart",
+        "lib/p2p/sync_file_lists.dart",
         "lib/p2p/sync_files.dart",
         "lib/p2p/sync_history.dart",
         "lib/p2p/sync_overview.dart",
@@ -974,6 +985,7 @@
       ],
       "files": [
         "lib/bot_vault/decisions.dart",
+        "lib/widgets/settings/bot_items_dialog.dart",
         "lib/news/news_desk_actions.dart",
         "packages/anthorum_core/lib/src/news_desk.dart",
         "tool/feeds_worker.py"
@@ -1012,7 +1024,6 @@
         "lib/connectors/",
         "lib/lab_results.dart",
         "lib/olt/",
-        "lib/widgets/external_entity_page.dart",
         "lib/widgets/loan_list.dart",
         "lib/widgets/settings/olt_page.dart",
         "packages/anthorum_core/lib/src/loan.dart",
@@ -1096,7 +1107,6 @@
       ],
       "files": [
         "lib/workspace_mounts_calendar.dart",
-        "packages/anthorum_core/lib/mounts.dart",
         "packages/anthorum_core/lib/src/mounts.dart"
       ]
     },
@@ -1113,6 +1123,7 @@
       "files": [
         "lib/play_build.dart",
         "lib/surfaces.dart",
+        "lib/widgets/extension_error.dart",
         "lib/widgets/settings/extensions_browse_page.dart",
         "lib/widgets/settings/extensions_page.dart",
         "packages/anthorum_core/lib/src/extension_registry.dart",
@@ -1219,6 +1230,7 @@
         "lib/app_mobile/incoming_flow.dart",
         "lib/enrich_ledger_retry.dart",
         "lib/enrich_support.dart",
+        "lib/incoming_day.dart",
         "lib/incoming_writes.dart",
         "lib/review_queue.dart",
         "lib/widgets/enrich_review.dart",
@@ -1289,13 +1301,13 @@
         "packages/anthorum_core/lib/src/agent_facts.dart",
         "packages/anthorum_core/lib/src/corrections.dart",
         "packages/anthorum_core/lib/src/fact_store.dart",
+        "packages/anthorum_core/lib/src/fact_write.dart",
         "packages/anthorum_core/lib/src/held_facts.dart",
         "packages/anthorum_core/lib/src/knowledge.dart",
         "packages/anthorum_core/lib/src/passages.dart",
         "packages/anthorum_core/lib/src/proposal_origin.dart",
         "packages/anthorum_core/lib/src/scanner/passages.dart",
-        "packages/anthorum_core/lib/src/standing_claims.dart",
-        "packages/anthorum_core/tool/measure_corrections.dart"
+        "packages/anthorum_core/lib/src/standing_claims.dart"
       ]
     },
     "health": {
@@ -1311,11 +1323,14 @@
         "USER_MANUAL.md#Backup and troubleshooting"
       ],
       "files": [
+        "lib/widgets/bulk_rewrite.dart",
         "lib/widgets/settings/maintenance_page.dart",
         "packages/anthorum_core/lib/maintenance.dart",
+        "packages/anthorum_core/lib/src/health_report.dart",
         "packages/anthorum_core/lib/src/maintenance.dart",
         "packages/anthorum_core/lib/src/origin.dart",
         "packages/anthorum_core/lib/src/problem_codes.dart",
+        "packages/anthorum_core/lib/src/typst_run.dart",
         "packages/anthorum_core/lib/src/validation.dart",
         "packages/anthorum_core/lib/validation.dart"
       ]
@@ -1429,7 +1444,7 @@
     "lock_backup": {
       "name": "Password lock and encrypted backup",
       "group": "core",
-      "where": "Settings > Devices and backup",
+      "where": "Settings > Devices and sync",
       "guides": [
         "USER_MANUAL.md#Backup and troubleshooting",
         "docs/app-folders.md"
@@ -1455,6 +1470,7 @@
         "android/app/src/androidTest/kotlin/org/anthorum/app/SafBridgeWriteTest.kt",
         "android/app/src/main/kotlin/org/anthorum/app/SafBridge.kt",
         "lib/marking_storage.dart",
+        "lib/write_turns.dart",
         "lib/vault_storage.dart",
         "packages/anthorum_core/lib/src/storage.dart",
         "packages/anthorum_core/lib/storage.dart",
@@ -1472,6 +1488,7 @@
         "lib/database/revision_publisher.dart",
         "lib/models.dart",
         "lib/scanner.dart",
+        "lib/text_fold.dart",
         "lib/vault_worker.dart",
         "lib/workspace_controller.dart",
         "lib/workspace_index.dart",
@@ -1596,7 +1613,9 @@
         "packages/anthorum_core/bin/mcp.dart",
         "packages/anthorum_core/lib/src/agent_edits.dart",
         "packages/anthorum_core/lib/src/markdown_typst.dart",
-        "packages/anthorum_core/lib/src/note_edit.dart"
+        "packages/anthorum_core/lib/src/note_edit.dart",
+        "packages/anthorum_core/lib/src/note_files.dart",
+        "packages/anthorum_core/lib/src/record_write.dart"
       ]
     },
     "cli": {
@@ -1620,7 +1639,7 @@
         "docs/graph-format.md"
       ],
       "files": [
-        "lib/retrieval/graph_svg.dart",
+        "lib/widgets/graph_svg.dart",
         "packages/anthorum_core/lib/src/graph_claims.dart",
         "packages/anthorum_core/lib/src/graph_explore.dart",
         "packages/anthorum_core/lib/src/graph_export.dart",
@@ -1675,7 +1694,6 @@
       ],
       "files": [
         "lib/flutter_typst_inspector.dart",
-        "packages/anthorum_core/lib/cli_typst_inspector.dart",
         "packages/anthorum_core/lib/src/cli_typst_inspector.dart",
         "packages/anthorum_core/lib/src/typst_engine.dart",
         "packages/anthorum_engine/",
@@ -1718,7 +1736,6 @@
       ],
       "files": [
         "lib/widgets/app_icons.dart",
-        "lib/widgets/banner.dart",
         "lib/widgets/constants.dart",
         "lib/widgets/dialogs.dart",
         "lib/widgets/ds/",
@@ -1727,6 +1744,7 @@
         "lib/widgets/on_shown.dart",
         "lib/widgets/progress_dialog.dart",
         "lib/widgets/remove_asks.dart",
+        "lib/widgets/save_or_share.dart",
         "lib/widgets/snack.dart",
         "lib/widgets/unsaved_guard.dart",
         "tool/design_tokens_gen.dart",
@@ -1757,7 +1775,6 @@
         ".gitattributes",
         ".github/",
         ".gitignore",
-        ".graphifyignore",
         ".metadata",
         "LICENSE",
         "Makefile",
@@ -1803,7 +1820,6 @@
         "tool/agent_use.py",
         "tool/answers.py",
         "tool/brief.py",
-        "tool/disk_guard.sh",
         "tool/explore.sh",
         "tool/glossary.json",
         "tool/glossary.py",
@@ -1811,7 +1827,6 @@
         "tool/nearby.py",
         "tool/roadmap.py",
         "tool/roadmap_sync.py",
-        "tool/studio_ensure.py",
         "tool/thread_size.py",
         "tool/worker.py"
       ]
@@ -1838,7 +1853,6 @@
       "files": [
         "packages/anthorum_core/tool/",
         "tool/anthorum_scale_fixture.py",
-        "tool/asr_bakeoff.py",
         "tool/distill/",
         "tool/editor_candidates/",
         "tool/generate_password_pdf.py",
@@ -1849,8 +1863,7 @@
         "tool/p05_ort_bench/",
         "tool/p05_ort_spike/",
         "tool/repo_map_parity/",
-        "tool/requirements-p05.txt",
-        "tool/run_private_pdf_acceptance.sh"
+        "tool/requirements-p05.txt"
       ]
     },
     "website": {

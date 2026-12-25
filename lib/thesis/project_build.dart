@@ -65,7 +65,7 @@ Future<({String path, Uint8List bytes, int pages})> buildTypstProject(
   return (path: path, bytes: compiled.bytes, pages: compiled.pages);
 }
 
-/// Citation check of [project] before a Final build (DV.3): its `.typ`
+/// Citation check of [project], shown once a Final build is open (DV.3): its `.typ`
 /// files under the main file's folder against its bibliography. Null when
 /// there is no bibliography to check against.
 Future<CiteCheck?> checkProjectCitations(

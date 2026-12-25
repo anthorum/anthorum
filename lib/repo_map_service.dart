@@ -22,7 +22,7 @@ Future<RepoMap?> readSavedRepoMap(
   final path = repoMapPath(repo);
   try {
     if (!await storage.exists(path)) return null;
-    return RepoMap.decode(await storage.readText(path));
+    return await _decode(await storage.readText(path));
   } catch (_) {
     return null;
   }
@@ -37,9 +37,14 @@ Future<String?> _savedText(VaultStorage storage, GitHubRepoRef repo) async {
   }
 }
 
-RepoMap? _decodeOrNull(String? text) {
+/// Big maps (a few megabytes) decode off the UI isolate.
+Future<RepoMap> _decode(String text) async => text.length < 256 * 1024
+    ? RepoMap.decode(text)
+    : Isolate.run(() => RepoMap.decode(text));
+
+Future<RepoMap?> _decodeOrNull(String? text) async {
   try {
-    return text == null ? null : RepoMap.decode(text);
+    return text == null ? null : await _decode(text);
   } catch (_) {
     return null;
   }
@@ -77,7 +82,7 @@ Future<(RepoMap, String?)> updateRepoMap(
     rethrow;
   }
   final before = await _savedText(storage, repo);
-  final saved = _decodeOrNull(before);
+  final saved = await _decodeOrNull(before);
   if (existingOnly && saved == null) throw StateError('No saved map');
   if (saved != null && saved.commit == sha && saved.rules >= repoMapRules) {
     await writeRepoMapClaimsOffUi(storage, saved);
@@ -110,10 +115,10 @@ Future<(RepoMap, String?)> updateRepoMap(
   final path = repoMapPath(repo);
   final current = await _savedText(storage, repo);
   if (current != before || !(mayWrite?.call() ?? true)) {
-    return (_decodeOrNull(current) ?? RepoMap.decode(encoded), null);
+    return (await _decodeOrNull(current) ?? await _decode(encoded), null);
   }
   await storage.writeText(path, encoded);
-  final map = RepoMap.decode(encoded);
+  final map = await _decode(encoded);
   await writeRepoMapClaimsOffUi(storage, map);
   return (map, path);
 }

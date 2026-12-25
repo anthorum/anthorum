@@ -2229,7 +2229,7 @@ PRIMARY, SECONDARY = audio_v2.PRIMARY, audio_v2.SECONDARY
 
 
 class FakeStudio:
-    """In-memory Studio STT on the routes tool/asr_bakeoff.py uses. Text depends on the chunk start only."""
+    """In-memory Studio STT on its two routes. Text depends on the chunk start only."""
 
     def __init__(self, texts=None, fail_on=()):
         self.texts = texts or {}

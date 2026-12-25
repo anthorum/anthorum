@@ -188,7 +188,7 @@ extension _SharesFlow on _HomeScreenState {
         mimeType: 'application/octet-stream',
       );
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not share: $error');
+      if (mounted) showShareError(context, 'share', error);
     }
   }
 
@@ -218,7 +218,7 @@ extension _SharesFlow on _HomeScreenState {
       await v.storage.delete(shareRecordPath(share.id));
       if (mounted) showSnack(context, 'Removed ${share.name}');
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not remove: $error');
+      if (mounted) showShareError(context, 'remove the share', error);
     }
   }
 
@@ -235,7 +235,7 @@ extension _SharesFlow on _HomeScreenState {
     final service = _p2p;
     if (!mounted || service == null) return;
     if (!service.running) {
-      showSnack(context, service.unavailable ?? 'P2P is off');
+      showSnack(context, service.unavailable ?? kDeviceSyncOff);
       return;
     }
     final code = await service.shareInviteCode(record.id);
@@ -275,7 +275,7 @@ extension _SharesFlow on _HomeScreenState {
       final service = _p2p;
       if (!mounted || service == null) return;
       if (!service.running) {
-        showSnack(context, service.unavailable ?? 'P2P is off');
+        showSnack(context, service.unavailable ?? kDeviceSyncOff);
         return;
       }
       try {
@@ -300,7 +300,7 @@ extension _SharesFlow on _HomeScreenState {
     final service = _p2p;
     if (service == null || !service.running) {
       if (mounted && !quiet) {
-        showSnack(context, service?.unavailable ?? 'P2P is off');
+        showSnack(context, service?.unavailable ?? kDeviceSyncOff);
       }
       return;
     }
@@ -312,8 +312,8 @@ extension _SharesFlow on _HomeScreenState {
           space: entry.storage,
           send: (files) => service.sendShareDrops(source, files),
         );
-      } catch (_) {
-        // The owner switched it off or went offline: the next check retries.
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('send screenshots', error, stack));
       }
     }
     // Notes the owner's AI finished from screenshots sent earlier.
@@ -366,7 +366,7 @@ extension _SharesFlow on _HomeScreenState {
     await _startP2p(force: true);
     final service = _p2p;
     if (service == null || !service.running) {
-      if (mounted) showSnack(context, service?.unavailable ?? 'P2P is off');
+      if (mounted) showSnack(context, service?.unavailable ?? kDeviceSyncOff);
       return;
     }
     String message;
@@ -375,15 +375,12 @@ extension _SharesFlow on _HomeScreenState {
         for (final file in picked) (file.name, await file.readAsBytes()),
       ];
       final sent = await service.sendShareDrops(source, files);
-      message = sent == 0
-          ? 'Nothing sent: only pictures and recordings up to 20 MB'
-          : 'Sent $sent to ${source.name}; notes arrive with Check for updates';
+      message = screenshotsSentText(sent, files.length, source.name);
     } on DropRefused catch (error) {
       message = 'Not sent: ${error.message}';
-    } on PeerError catch (error) {
-      message = 'Could not reach ${source.name}: ${error.message}';
-    } on Exception {
-      // The tunnel is cut: the computer is off, or this phone was removed.
+    } on Exception catch (error) {
+      // The computer is off, the tunnel is cut, or this phone was removed.
+      debugPrint('Send files: $error');
       message = 'Not sent: ${source.name} is off or no longer takes your files';
     }
     if (mounted) showSnack(context, message);
@@ -471,7 +468,7 @@ extension _SharesFlow on _HomeScreenState {
         mimeType: 'application/octet-stream',
       );
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not build the review: $error');
+      if (mounted) showShareError(context, 'send the review', error);
     }
   }
 
@@ -497,8 +494,8 @@ extension _SharesFlow on _HomeScreenState {
         '${result.annotations == 1 ? 'mark' : 'marks'} in '
         '${result.written.length} ${result.written.length == 1 ? 'note' : 'notes'}',
       );
-    } on StateError catch (error) {
-      if (mounted) showSnack(context, error.message);
+    } catch (error) {
+      if (mounted) showShareError(context, 'add the review', error);
     }
   }
 
@@ -549,8 +546,8 @@ extension _SharesFlow on _HomeScreenState {
       } else if (open != null) {
         await _openPath(open);
       }
-    } on StateError catch (error) {
-      if (mounted) showSnack(context, error.message);
+    } catch (error) {
+      if (mounted) showShareError(context, 'open the share', error);
     }
   }
 }

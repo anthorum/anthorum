@@ -61,7 +61,7 @@ String generateReportSource(
     '''#import "/_system/export.typ" as export
 
 #export.report(${typstString(title)}, [
-${notes.map((note) => '#include "/${note.path}"\n#pagebreak()').join('\n')}
+${notes.map((note) => '#include ${typstString('/${note.path}')}\n#pagebreak()').join('\n')}
 ${notes.any((note) => note.citations.isNotEmpty) ? '${includeZotero ? '#bibliography(("/_system/bibliography.yml", "/_system/zotero.bib"))' : '#bibliography("/_system/bibliography.yml")'}\n' : ''}])
 ''';
 

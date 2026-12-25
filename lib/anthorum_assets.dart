@@ -12,7 +12,9 @@ class AnthorumAssets {
 
   /// Read from the bundled typst.toml, so the package version has exactly
   /// one source of truth and a version bump cannot ship half-applied.
-  String get packageVersion {
+  late final String packageVersion = _readPackageVersion();
+
+  String _readPackageVersion() {
     final toml = text('typst/tylog/typst.toml');
     final match = RegExp(
       r'^version\s*=\s*"(\d+\.\d+\.\d+)"',

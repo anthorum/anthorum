@@ -13,8 +13,11 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
+
 import 'helper_name.dart';
 import 'validation.dart' show isSafeVaultPath;
+import 'values.dart' show escapeProse, typstString;
 
 /// Folder of the owner's review notes (a note root, so search finds them).
 const reviewsDir = 'notes/reviews';
@@ -272,13 +275,29 @@ String annotationLine(Annotation annotation) =>
 
 /// Vault path of the review note for [target]; [inShare] puts it under the
 /// shared space's own `mine/` folder.
-String reviewNotePath(String target, {bool inShare = false}) {
-  final name = _safeSegment(target);
-  return inShare ? '$shareReviewsDir/$name.typ' : '$reviewsDir/$name.typ';
-}
+String reviewNotePath(String target, {bool inShare = false}) =>
+    '${inShare ? shareReviewsDir : reviewsDir}/${_reviewName(target)}.typ';
+
+/// Every path that can hold [target]'s marks, the oldest name first. Before
+/// 0.50.2 targets that differ only in letters outside a-z shared one note.
+List<String> reviewNotePaths(String target, {bool inShare = false}) => {
+  '${inShare ? shareReviewsDir : reviewsDir}/${_safeSegment(target)}.typ',
+  reviewNotePath(target, inShare: inShare),
+}.toList();
 
 /// The note id of the review note for [target].
-String reviewNoteId(String target) => 'review-${_safeSegment(target)}';
+String reviewNoteId(String target) => 'review-${_reviewName(target)}';
+
+/// A readable file name for [target]. When that name leaves out letters or an
+/// end, a short hash of the whole target keeps two targets apart.
+String _reviewName(String target) {
+  final safe = _safeSegment(target);
+  if (target.length <= 80 && !target.codeUnits.any((code) => code > 127)) {
+    return safe;
+  }
+  final hash = sha256.convert(utf8.encode(target)).toString().substring(0, 10);
+  return '$safe-$hash';
+}
 
 String _safeSegment(String value) {
   final cleaned = value
@@ -313,7 +332,7 @@ String renderReviewNote({
     ..writeln(')')
     ..writeln()
     ..writeln(
-      '#$helperName.ref-note(${_typstString(target)})[${_typstText(targetTitle)}]',
+      '#$helperName.ref-note(${_typstString(target)})[${escapeProse(targetTitle)}]',
     );
   for (final a in annotations) {
     buffer
@@ -363,11 +382,9 @@ bool isReviewNotePath(String path) =>
     path.endsWith('.typ') &&
     !path.substring('$shareReviewsDir/'.length).contains('/');
 
+/// On one line, so that an annotation stays one line of its note.
 String _typstString(String value) =>
-    '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll('\n', r'\n').replaceAll('\t', r'\t')}"';
-
-String _typstText(String value) =>
-    value.replaceAllMapped(RegExp(r'[\\#\[\]*_`$<>@=/~-]'), (m) => '\\${m[0]}');
+    typstString(value).replaceAll('\n', r'\n').replaceAll('\t', r'\t');
 
 String? _decodeTypstString(String raw) {
   if (raw.length < 2 || !raw.startsWith('"') || !raw.endsWith('"')) {

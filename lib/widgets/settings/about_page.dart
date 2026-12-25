@@ -140,6 +140,16 @@ class _AboutPageState extends State<AboutPage> {
         title: 'Privacy policy',
         onTap: () => openExternalUrl('https://anthorum.org/privacy/'),
       ),
+      AppTile(
+        icon: Icons.description_outlined,
+        title: 'Licences',
+        subtitle: 'Of the app, its libraries and fonts',
+        onTap: () => showLicensePage(
+          context: context,
+          applicationName: 'Anthorum',
+          applicationLegalese: 'AGPL-3.0',
+        ),
+      ),
     ],
   );
 }

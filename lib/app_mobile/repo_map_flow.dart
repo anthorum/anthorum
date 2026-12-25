@@ -109,7 +109,7 @@ extension _RepoMapFlow on _HomeScreenState {
     bool allowed() =>
         mounted &&
         identical(vault, v) &&
-        workspace.enabledExtensions.value.contains('dev') &&
+        workspace.shows(Surface.todayRepoMap) &&
         !workspace.syncing &&
         !workspace.rebuilding;
     await _repoMapFollower.run(

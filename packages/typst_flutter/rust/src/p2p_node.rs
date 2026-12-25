@@ -27,6 +27,10 @@ const MAX_HEADER: usize = 64 * 1024;
 const PAIR_TTL: Duration = Duration::from_secs(600);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 const ROUTE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a caller may take to show its pairing code, and how many may be
+/// doing so at once: anyone who knows the node id can call.
+const PAIR_TIMEOUT: Duration = Duration::from_secs(30);
+const PAIR_CALLERS: usize = 8;
 /// Connection close code for a node that is not in the allowlist.
 const NOT_PAIRED: u32 = 403;
 const CODE_PREFIX: &str = "TYLOG1";
@@ -320,6 +324,11 @@ struct Shared {
     conns: Mutex<HashMap<EndpointId, Slot>>,
     addrs: Mutex<HashMap<EndpointId, EndpointAddr>>,
     ports: Mutex<HashMap<EndpointId, (u16, tokio::task::JoinHandle<()>)>>,
+    /// Held while a port is opened, so two callers share one listener.
+    opening: tokio::sync::Mutex<()>,
+    /// Live tunnels from paired peers, closed when the peer is unpaired.
+    incoming: Mutex<HashMap<EndpointId, Vec<Connection>>>,
+    pair_callers: tokio::sync::Semaphore,
 }
 
 impl Shared {
@@ -381,6 +390,9 @@ impl Node {
             conns: Default::default(),
             addrs: Default::default(),
             ports: Default::default(),
+            opening: Default::default(),
+            incoming: Default::default(),
+            pair_callers: tokio::sync::Semaphore::new(PAIR_CALLERS),
         });
         let (ep, sh) = (endpoint.clone(), shared.clone());
         tokio::spawn(async move {
@@ -397,7 +409,11 @@ impl Node {
                         sh.learn_addr(&conn);
                         serve_dav(sh, conn, peer).await;
                     } else if conn.alpn() == PAIR_ALPN {
-                        let _ = serve_pair(sh, conn, peer).await;
+                        let Ok(_place) = sh.pair_callers.try_acquire() else {
+                            conn.close(1u32.into(), b"busy");
+                            return;
+                        };
+                        let _ = serve_pair(sh.clone(), conn, peer).await;
                     } else {
                         conn.close(1u32.into(), b"unknown protocol");
                     }
@@ -433,8 +449,23 @@ impl Node {
             .iter()
             .map(|id| parse_id(id))
             .collect::<Result<HashSet<_>, _>>()?;
-        *self.shared.paired.lock().unwrap() = ids;
+        let old = std::mem::replace(&mut *self.shared.paired.lock().unwrap(), ids.clone());
+        for id in old.difference(&ids) {
+            self.cut_off(id);
+        }
         Ok(())
+    }
+
+    /// Ends every open tunnel with a peer that is no longer paired, both ways.
+    fn cut_off(&self, id: &EndpointId) {
+        let mut conns = self.shared.incoming.lock().unwrap().remove(id);
+        let slot = self.shared.conns.lock().unwrap().remove(id);
+        if let Some(conn) = slot.and_then(|slot| slot.try_lock().ok()?.take()) {
+            conns.get_or_insert_default().push(conn);
+        }
+        for conn in conns.unwrap_or_default() {
+            conn.close(NOT_PAIRED.into(), b"not paired");
+        }
     }
 
     pub(crate) fn set_pairs(&self, emit: Emit<PairedPeer>) {
@@ -492,6 +523,7 @@ impl Node {
 
     pub(crate) async fn open_peer_port(self: &Arc<Self>, peer: &str) -> Result<u16, PeerError> {
         let id = parse_id(peer)?;
+        let _opening = self.shared.opening.lock().await;
         if let Some((port, task)) = self.shared.ports.lock().unwrap().get(&id)
             && !task.is_finished()
         {
@@ -625,11 +657,13 @@ impl Node {
 }
 
 async fn serve_pair(sh: Arc<Shared>, conn: Connection, peer: EndpointId) -> Result<(), String> {
-    let (mut send, mut recv) = tokio::time::timeout(Duration::from_secs(30), conn.accept_bi())
-        .await
-        .map_err(|_| "timeout".to_string())?
-        .map_err(|e| e.to_string())?;
-    let (op, header) = read_frame(&mut recv).await?;
+    let ((mut send, _recv), (op, header)) = tokio::time::timeout(PAIR_TIMEOUT, async {
+        let (send, mut recv) = conn.accept_bi().await.map_err(|e| e.to_string())?;
+        let request = read_frame(&mut recv).await?;
+        Ok::<_, String>(((send, recv), request))
+    })
+    .await
+    .map_err(|_| "timeout".to_string())??;
     let secret: Option<[u8; 16]> = text(&header, "secret")
         .and_then(|s| unhex(&s))
         .and_then(|s| s.try_into().ok());
@@ -670,11 +704,33 @@ async fn serve_pair(sh: Arc<Shared>, conn: Connection, peer: EndpointId) -> Resu
     Ok(())
 }
 
-/// Pipes each stream from a paired peer to the local DAV server. The
-/// allowlist is checked again per stream, so unpairing cuts a live peer off.
+/// Pipes each stream from a paired peer to the local DAV server. Unpairing
+/// closes the connection, open streams included ([`Node::cut_off`]); the
+/// allowlist is also checked again per stream.
 async fn serve_dav(sh: Arc<Shared>, conn: Connection, peer: EndpointId) {
+    sh.incoming
+        .lock()
+        .unwrap()
+        .entry(peer)
+        .or_default()
+        .push(conn.clone());
+    // Unpaired between the caller's check and the line above.
+    if !sh.is_paired(&peer) {
+        conn.close(NOT_PAIRED.into(), b"not paired");
+    }
+    serve_streams(&sh, &conn, &peer).await;
+    let mut incoming = sh.incoming.lock().unwrap();
+    if let Some(conns) = incoming.get_mut(&peer) {
+        conns.retain(|c| c.stable_id() != conn.stable_id());
+        if conns.is_empty() {
+            incoming.remove(&peer);
+        }
+    }
+}
+
+async fn serve_streams(sh: &Shared, conn: &Connection, peer: &EndpointId) {
     while let Ok((mut send, mut recv)) = conn.accept_bi().await {
-        if !sh.is_paired(&peer) {
+        if !sh.is_paired(peer) {
             conn.close(NOT_PAIRED.into(), b"not paired");
             break;
         }

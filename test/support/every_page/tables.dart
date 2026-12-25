@@ -6,7 +6,7 @@ import 'package:anthorum/table/add_field_dialog.dart';
 import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
-import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum/widgets/whiteboard_pictures.dart';
 import 'package:anthorum/widgets/whiteboard_shapes.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -40,7 +40,7 @@ final Map<String, OpenPage> tablePages = {
     ),
   ),
   '_AddFieldDialog': (context) async =>
-      unawaited(showAddFieldDialog(context, kind: 'person', onAdd: _added)),
+      unawaited(showAddFieldDialog(context, onAdd: _added)),
   // Opened as a person does it: More > Diagram.
   '_DiagramSheet': (context) async {
     final controller = DatabaseController(_People());

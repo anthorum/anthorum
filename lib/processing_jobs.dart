@@ -22,10 +22,19 @@ class ProcessingJob {
     'timeout' => 'site timed out',
     'network_error' => 'network error',
     'invalid_url' => 'not a valid link',
-    'unknown' => 'unknown error',
-    final reason? => reason,
-    null => text('error'),
+    null when text('error') == null => null,
+    _ => 'the computer could not finish it',
   };
+
+  /// What the worker wrote about the failure, for a report.
+  String? get failureDetails {
+    final lines = [
+      if (data['http_status'] case final int status) 'HTTP $status',
+      for (final key in ['reason', 'error', 'message']) ?text(key),
+    ];
+    return lines.isEmpty ? null : lines.join('\n');
+  }
+
   String? text(String key) => data[key] is String ? data[key] as String : null;
   String? get notePath => text('note_path') ?? text('note') ?? text('origin');
   String get title =>
@@ -62,6 +71,9 @@ Future<List<ProcessingJob>> loadProcessingJobs(VaultStorage storage) async {
         jobs.add(ProcessingJob(entry.path, kind, data));
       } on FormatException {
         // A worker may be replacing this file; the next revision retries it.
+      } catch (_) {
+        // A sync may have removed the file since the list was made.
+        if (await storage.exists(entry.path)) rethrow;
       }
     }
   }

@@ -37,6 +37,12 @@ class _Engine implements TypstEngine {
   Future<void> close() async {}
 }
 
+class _DeadEngine extends _Engine {
+  @override
+  Future<Object?> request(Map<String, Object?> request) async =>
+      throw StateError('the engine is gone');
+}
+
 Future<Map<String, Object?>> _get(Uri url) async {
   final client = HttpClient();
   try {
@@ -64,7 +70,10 @@ void main() {
       final client = HttpClient();
       addTearDown(client.close);
       final html = await (await client.getUrl(preview.url)).close();
-      expect(await utf8.decoder.bind(html).join(), contains('Anthorum preview'));
+      expect(
+        await utf8.decoder.bind(html).join(),
+        contains('Anthorum preview'),
+      );
 
       final first = await _get(preview.url.resolve('/pages'));
       expect(
@@ -139,5 +148,17 @@ void main() {
     post.write(jsonEncode({'page': 1, 'x': 12.0, 'y': 16.0}));
     await (await post.close()).drain<void>();
     expect(jumps.single['line'], 1);
+  });
+
+  test('a start that fails leaves no server behind', () async {
+    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = free.port;
+    await free.close();
+    await expectLater(
+      PreviewServer.start(_DeadEngine(), '/v/a.typ', port: port),
+      throwsStateError,
+    );
+    final again = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+    await again.close();
   });
 }

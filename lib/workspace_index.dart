@@ -244,7 +244,7 @@ extension _WorkspaceIndex on WorkspaceController {
           // No search index to copy — it stays in the worker and is reached
           // through [searchNotes].
           validation = _retainValidation(report);
-          _recordArrivals(opened);
+          _recordArrivals(opened, indexedIndex);
           if (showProgress) {
             status = 'Index rebuilt';
           } else if (updateStatus) {
@@ -340,29 +340,16 @@ extension _WorkspaceIndex on WorkspaceController {
               },
       );
       await _projectIndexToDatabase(opened, built, generation);
+      if (!_owns(opened, generation)) return;
+      // Notes and tasks first, as the worker path does: the checks and the
+      // search build below read many files.
+      index = _retainIndex(built);
+      indexedRevision = revision;
       if (showProgress) {
-        if (!_owns(opened, generation)) return;
-        index = _retainIndex(built);
-        indexedRevision = revision;
         status = 'Indexed · ${built.notes.length} notes · building search…';
-        notifyListeners();
-        unawaited(_reconcileTasks(built.tasks));
-        final pkms = await _readPkms(
-          opened,
-          built,
-          rebuildSearch: force,
-          isCancelled: () => !_owns(opened, generation),
-        );
-        if (!_owns(opened, generation)) return;
-        unawaited(_traceInProcessIndex(opened, built));
-        validation = _retainValidation(pkms.report);
-        searchIndex.replaceWith(pkms.search);
-        searchReady = true;
-        searchRevision++;
-        status = 'Index rebuilt';
-        notifyListeners();
-        return;
       }
+      notifyListeners();
+      unawaited(_reconcileTasks(built.tasks));
       final pkms = await _readPkms(
         opened,
         built,
@@ -371,15 +358,16 @@ extension _WorkspaceIndex on WorkspaceController {
       );
       if (!_owns(opened, generation)) return;
       unawaited(_traceInProcessIndex(opened, built));
-      index = _retainIndex(built);
       validation = _retainValidation(pkms.report);
       searchIndex.replaceWith(pkms.search);
       searchReady = true;
       searchRevision++;
-      indexedRevision = revision;
-      if (updateStatus) status = 'Indexed · ${pkms.report.summary()}';
+      if (showProgress) {
+        status = 'Index rebuilt';
+      } else if (updateStatus) {
+        status = 'Indexed · ${pkms.report.summary()}';
+      }
       notifyListeners();
-      unawaited(_reconcileTasks(built.tasks));
     } on IndexBuildCancelled {
       if (_owns(opened, generation)) {
         status = 'Index rebuild cancelled';
@@ -541,10 +529,13 @@ extension _WorkspaceIndex on WorkspaceController {
     // not anthorum_core) into the same Problems report the UI already shows.
     report.problems.addAll(validateTaskRecurrences(built.tasks));
     report.problems.addAll(
-      await leftoverProblems(opened.storage).catchError((_) => <PkmsProblem>[]),
+      await leftoverProblems(
+        opened.storage,
+        scanned: built,
+      ).catchError((_) => <PkmsProblem>[]),
     );
     opened.maintenance.stageMillis['validate'] = timer.elapsedMilliseconds;
-    _recordArrivals(opened);
+    _recordArrivals(opened, built);
     final search = await opened.maintenance.buildSearch(
       built,
       rebuildSearch: rebuildSearch,
@@ -555,7 +546,7 @@ extension _WorkspaceIndex on WorkspaceController {
 
   /// Notes which deletions and held decisions reached this device. It reads
   /// every decision log, so at most once in ten minutes for a vault.
-  void _recordArrivals(Vault opened) {
+  void _recordArrivals(Vault opened, VaultIndex? scanned) {
     final device = deviceId;
     final now = _now();
     final last = _arrivalsRecorded;
@@ -567,7 +558,11 @@ extension _WorkspaceIndex on WorkspaceController {
     }
     _arrivalsRecorded = (opened, now);
     unawaited(
-      recordArrived(opened.storage, device: device).then<void>(
+      recordArrived(
+        opened.storage,
+        device: device,
+        scanned: scanned,
+      ).then<void>(
         (_) {},
         onError: (Object error, StackTrace stack) {
           _arrivalsRecorded = null; // again after the next scan
@@ -666,8 +661,7 @@ extension _WorkspaceIndex on WorkspaceController {
     // index exists. That matters because the callers that need it run inside
     // build: without a retained resolver they each construct a whole-vault one
     // per link (O(vault) per mention chip per repaint).
-    final merged = _mergeExternal(next);
-    linkResolver = LinkResolver(merged.notes);
+    linkResolver = LinkResolver(next.notes);
     // From `next`, never `index`: the retain path below mutates the *existing*
     // object in place, so reading `index` here would derive from pre-update
     // contents.
@@ -678,14 +672,8 @@ extension _WorkspaceIndex on WorkspaceController {
     if (current == null ||
         identical(current, next) ||
         current.version != next.version) {
-      _mergedSource = next;
-      _mergedRevision = indexRevision;
-      _mergedIndex = merged;
       return next;
     }
-    _mergedSource = current;
-    _mergedRevision = indexRevision;
-    _mergedIndex = merged;
     current.notesByPath
       ..clear()
       ..addAll(next.notesByPath);

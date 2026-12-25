@@ -2,10 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 ai_setup_share_sheet_dark.json	stale
 ai_setup_share_sheet_light.json	stale
-alternatives/w65_graph_dark.json	stale
-alternatives/w65_graph_light.json	stale
-alternatives/w65_review_dark.json	stale
-alternatives/w65_review_light.json	stale
+alternatives/app_icon_dark.json	stale
+alternatives/app_icon_light.json	stale
 extensions_browse_dark.json	stale
 extensions_browse_light.json	stale
 flashcards_answer_dark.json	missing
@@ -30,8 +28,20 @@ note_habits_dark.json	missing
 note_habits_light.json	missing
 recording_discard_dialog_dark.json	missing
 recording_discard_dialog_light.json	missing
+review_slm_card_dark.json	stale
+review_slm_card_light.json	stale
 row_edits_discard_dialog_dark.json	missing
 row_edits_discard_dialog_light.json	missing
+scan_capture_dark.json	stale
+scan_capture_light.json	stale
+scan_page_check_dark.json	stale
+scan_page_check_light.json	stale
+scan_review_dark.json	stale
+scan_review_desktop_dark.json	stale
+scan_review_desktop_light.json	stale
+scan_review_desktop_stacked_dark.json	stale
+scan_review_desktop_stacked_light.json	stale
+scan_review_light.json	stale
 screenshots_scripts_dialog_dark.json	missing
 screenshots_scripts_dialog_light.json	missing
 screenshots_send_dialog_dark.json	missing
@@ -46,6 +56,8 @@ settings_calendars_removed_dark.json	stale
 settings_calendars_removed_light.json	stale
 settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
+settings_home_dark.json	stale
+settings_home_light.json	stale
 settings_learned_dark.json	missing
 settings_learned_forgotten_dark.json	missing
 settings_learned_forgotten_light.json	missing
@@ -54,6 +66,8 @@ settings_maintenance_dark.json	stale
 settings_maintenance_light.json	stale
 settings_repairs_dark.json	missing
 settings_repairs_light.json	missing
+settings_sync_storage_dark.json	stale
+settings_sync_storage_light.json	stale
 share_device_remove_dialog_dark.json	missing
 share_device_remove_dialog_light.json	missing
 share_editor_dark.json	stale
@@ -88,8 +102,14 @@ sync_versions_page_dark.json	missing
 sync_versions_page_light.json	missing
 sync_waiting_page_dark.json	missing
 sync_waiting_page_light.json	missing
+today_b_incoming_dark.json	missing
+today_b_incoming_light.json	missing
+today_b_reading_dark.json	missing
+today_b_reading_light.json	missing
 vault_not_opened_dialog_dark.json	missing
 vault_not_opened_dialog_light.json	missing
+vaults_sheet_dark.json	stale
+vaults_sheet_light.json	stale
 w64_family_life_lines_dark.json	stale
 w64_family_life_lines_light.json	stale
 w64_whiteboard_crop_dark.json	missing

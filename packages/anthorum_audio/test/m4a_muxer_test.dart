@@ -312,32 +312,7 @@ void main() {
   });
 
   group('metadata', () {
-    test('carries the title and artist', () {
-      final m4a = m4aFromAdts(_adts(3), title: 'Bridge riff', artist: 'FlowGroove')!;
-      expect(() => _find(m4a, 'moov/udta/meta/ilst', skip: {'meta': 4}),
-          returnsNormally);
-      expect(String.fromCharCodes(m4a), contains('Bridge riff'));
-      expect(String.fromCharCodes(m4a), contains('FlowGroove'));
-    });
-
-    test('the copyright fourcc is one byte, not UTF-8 encoded', () {
-      // utf8.encode('©nam') is FIVE bytes; that would corrupt the box type and
-      // shift every size after it.
-      final m4a = m4aFromAdts(_adts(3), title: 'x')!;
-      final (ilst, _) = _find(m4a, 'moov/udta/meta/ilst', skip: {'meta': 4});
-      expect(m4a.sublist(ilst + 12, ilst + 16), [0xA9, 0x6E, 0x61, 0x6D]);
-      expect(m4a.sublist(ilst + 12, ilst + 16), isNot(utf8.encode('©nam')));
-    });
-
-    test('meta is a FullBox, so version/flags precede its children', () {
-      final m4a = m4aFromAdts(_adts(3), title: 'x')!;
-      final (meta, _) = _find(m4a, 'moov/udta/meta');
-      expect(m4a.sublist(meta + 8, meta + 12), [0, 0, 0, 0]);
-      // The first child starts after those four bytes, not immediately.
-      expect(String.fromCharCodes(m4a.sublist(meta + 16, meta + 20)), 'hdlr');
-    });
-
-    test('omits udta entirely when there is nothing to say', () {
+    test('moov holds the header and one track, no metadata', () {
       final m4a = m4aFromAdts(_adts(3))!;
       expect(_boxes(m4a, 0, m4a.length).containsKey('moov'), isTrue);
       final (moov, moovSize) = _find(m4a, 'moov');

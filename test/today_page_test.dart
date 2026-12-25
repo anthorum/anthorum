@@ -221,7 +221,7 @@ void main() {
     expect(find.text('Next: Wed'), findsOneWidget);
     expect(find.text('2'), findsNothing);
     await openDock(tester, 'agenda');
-    final next = find.text('No classes · Next: Wed 3 Jan 08:00 Lab');
+    final next = find.text('Nothing today · Next: Wed 3 Jan 08:00 Lab');
     expect(next, findsOneWidget);
     expect(find.text('Lab'), findsNothing);
     await tester.tap(next);
