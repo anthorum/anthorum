@@ -26,7 +26,7 @@ The layer exists and its design is sound: what the app learns or repairs is a li
 5. **No proof that it learns.** The link test of 4 December showed no effect and had a flawed design; its repeat waits for a labelled set. The memory pilot showed no effect.
 6. **It learns in one place.** Repair cards, Incoming dismissals, format fixes, duplicate choices and edits after an accept teach it nothing. Automatic accepts were never sampled.
 7. **One person, one machine.** Mentions need the Mac worker and an AI server; automatic repair needs a desktop and a command line claim.
-8. **Agents write directly.** In December the MCP log has 168 direct writes (`edit_note`, `daily_append`, `add_task`, `update_task`, `upsert_record`) against 33 accepted proposals. Facts are the exception.
+8. **Agents write directly.** In December the MCP log has about 200 direct writes to notes, tasks and records (`edit_note`, `daily_append`, `add_task`, `update_task`, `upsert_record`) and no accepted proposal: the 33 rows named `accepted` are tasks that `add_task` wrote directly under that action name. The 198 work-log entries (`save_conversation`) are meant writes and are not counted. Facts are the exception.
 9. **A correction does not travel.** A changed note drops its old mentions and an edited fact leaves memory, but nothing tells agents and other devices that what they built on a corrected or deleted note is stale.
 10. **Nobody can see or undo what was learned.** No screen, no "forget".
 11. **Trust of what comes in.** Shared folders, packs, drops, feeds and cloud agents feed the same proposals; at 99% yes the gate is weak. A risk, not tested.
