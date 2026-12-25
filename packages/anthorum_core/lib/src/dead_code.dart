@@ -325,7 +325,8 @@ final _generatedNote = RegExp(
 );
 
 /// A generated file says so in a comment at its top.
-bool _saysGenerated(String text) => text
+/// Whether [text] says that a program wrote it.
+bool saysGenerated(String text) => text
     .split('\n')
     .take(6)
     .any(
@@ -354,7 +355,8 @@ String _cleanPath(String path) {
   return p == '.' ? '' : p;
 }
 
-bool _isTest(String path) {
+/// Whether [path] is a test or made for tests, by its folder or name.
+bool isTestPath(String path) {
   final parts = path.split('/');
   final name = parts.removeLast();
   return parts.any(
@@ -363,7 +365,8 @@ bool _isTest(String path) {
       RegExp(r'_test\.[^.]+$|^test_.*\.|(^|_)tests\.rs$').hasMatch(name);
 }
 
-bool _isEntry(String path, String text) {
+/// Whether [path] is started by itself: `main`, a script, a command.
+bool isEntryFile(String path, String text) {
   final parts = path.split('/');
   final name = parts.removeLast();
   // `lib/src/tool/x.dart` is library code, not a tool.
@@ -869,8 +872,8 @@ DeadCodeReport findDeadCode(
     final file = _File(
       f,
       lang,
-      _isTest(f.path),
-      generated: f.lang == 'generated' || _saysGenerated(text),
+      isTestPath(f.path),
+      generated: f.lang == 'generated' || saysGenerated(text),
     );
     final renamed = <String>{};
     final own = StringBuffer();
@@ -888,13 +891,13 @@ DeadCodeReport findDeadCode(
     file.named = named.any((e) => f.path == e || f.path.startsWith('$e/'));
     file.entry =
         file.named ||
-        _isEntry(f.path, text) ||
+        isEntryFile(f.path, text) ||
         f.defs.any((d) => d.name == 'main');
     file.script =
         !file.named &&
         !file.test &&
         !file.generated &&
-        _isEntry(f.path, text) &&
+        isEntryFile(f.path, text) &&
         _isScript(f.path, lang);
     code.add(file);
     units.addAll(split);

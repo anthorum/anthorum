@@ -9,6 +9,8 @@
 #                                       code and scripts that nothing, or only
 #                                       tests, use
 #   tool/explore.sh --cycles            import cycles, imports against the layers, biggest libraries
+#   tool/explore.sh --audit start|slice|read|status NAME ...
+#                                       a total audit: every tracked file, what is read, what is not
 #   tool/explore.sh --remember "what" --reason "why" --cite PATH --source "PR 1"
 #                                       proposes a decision; the owner decides
 #
@@ -29,7 +31,7 @@ memory="${ANTHORUM_MEMORY:-/mnt/project-files/app-memory}"
 [ -d "$memory/$records" ] || [ -n "${ANTHORUM_MEMORY:-}" ] || memory="$HOME/Documents/Anthorum/Vault"
 bin="$cache/anthorum"
 
-[ $# -ge 1 ] || { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 # Reads the source files only, so it needs neither Dart nor the map.
 [ "$1" != --cycles ] || { shift; exec python3 "$root/tool/cycles.py" "$@"; }
@@ -95,6 +97,19 @@ if [ "$1" = --dead ]; then
     *) set -- --under "$@" ;;
   esac
   exec "${cli[@]}" dead-code "$root" "$@"
+fi
+
+# docs/dev/audit.md. The state is private (findings can name open holes), so it stays out of git.
+if [ "$1" = --audit ]; then
+  shift
+  audits="${ANTHORUM_AUDITS:-$cache/audits}"
+  if [ "${1:-}" = slice ]; then
+    work=$(mktemp -d "$cache/call.XXXXXX")
+    python3 "$root/tool/cycles.py" --files >"$work/cycles"
+    set -- "$@" --cycles "$work/cycles"
+  fi
+  "${cli[@]}" audit "$root" "$audits" "$@"
+  exit
 fi
 
 origin=$(git -C "$root" remote get-url origin 2>/dev/null || true)

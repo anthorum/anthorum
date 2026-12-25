@@ -62,4 +62,5 @@ Code questions (callers, impact, declarations, type uses, imports): `tool/explor
 - Decisions about the files you change, and the map's answer to a name you search, show up by themselves (`tool/nearby.py`: hooks on the Mac, `tool/quiet.sh` everywhere). Follow the decisions; they are private.
 - `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
 - Text, literals, design JSON and widget internals: use grep.
+- `tool/explore.sh --audit` keeps the list of a total audit: every file, what is read, what is not (`docs/dev/audit.md`).
 - `tool/explore.sh --cycles` lists import cycles, imports against the layers and the biggest libraries. CI fails when a pull request raises one of these numbers: put new code in a library of its own, in the right layer (`LAYERS` in `tool/cycles.py`), not into `lib/app_mobile.dart`.
