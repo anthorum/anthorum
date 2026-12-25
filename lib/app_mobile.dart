@@ -44,6 +44,7 @@ import 'dart:async';
 
 import 'widgets/app_icons.dart';
 import 'widgets/ds/app_popover.dart';
+import 'widgets/bulk_rewrite.dart';
 import 'calendar_feeds.dart';
 
 import 'dart:ui' show AppExitResponse;
@@ -264,6 +265,7 @@ import 'table/entity_table_source.dart'
 import 'table/record_peek.dart' show PickRelation;
 import 'table/relation_picker.dart' show relationPickerFor;
 import 'table/list_shell.dart' show ListAction, ListActionsButton;
+import 'table/csv_row_counts.dart';
 import 'table/table_entry.dart';
 import 'table/to_table_sheet.dart';
 import 'table/database_controller.dart';
@@ -422,7 +424,6 @@ import 'widgets/task_pictures.dart' show pickPictures;
 import 'widgets/task_remove.dart';
 import 'widgets/virtual_plain_editor.dart';
 import 'workspace_controller.dart';
-import 'widgets/banner.dart';
 import 'atlas.dart';
 import 'widgets/atlas_bar.dart';
 import 'due_phrase.dart';
@@ -466,9 +467,7 @@ String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
   if (usage == null || usage.loans == 0) return null;
   final returned = usage.lastReturned;
-  final date = returned == null
-      ? ''
-      : ' · last returned ${returned.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][returned.month - 1]}';
+  final date = returned == null ? '' : ' · last returned ${dayMonth(returned)}';
   return '${usage.loans} loans · ${usage.hoursOut.round()} h out$date';
 }
 
@@ -720,27 +719,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _addingScreenshotEvents = false;
   final Set<String> _reservedTaskIds = {};
 
-  // CSV chip row counts by vault path: counted once, again when its table closes.
-  final Map<String, int?> _csvRowCounts = {};
+  late final _csvRowCounts = CsvRowCounts(() {
+    if (mounted) setState(() {});
+  });
 
   String? _attachmentLabel(String assetPath) {
     final path = assetPath.startsWith('/') ? assetPath.substring(1) : assetPath;
     if (!path.toLowerCase().endsWith('.csv')) return null;
-    if (!_csvRowCounts.containsKey(path)) _refreshCsvRowCount(path);
-    return csvChipLabel(path.split('/').last, _csvRowCounts[path]);
-  }
-
-  void _refreshCsvRowCount(String path) {
-    final opened = vault;
-    if (opened == null) return;
-    _csvRowCounts.putIfAbsent(path, () => null);
-    unawaited(
-      csvRowCount(opened.storage, path).then((count) {
-        if (!mounted || !identical(vault, opened)) return;
-        if (_csvRowCounts[path] == count) return;
-        setState(() => _csvRowCounts[path] = count);
-      }),
-    );
+    final rows = _csvRowCounts.of(vault, path, workspace.indexRevision);
+    return csvChipLabel(path.split('/').last, rows);
   }
 
   final Set<String> _botDecidedItems = {};
@@ -784,7 +771,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Review annotations of the note open in reading mode (RT.2).
   List<Annotation> _readAnnotations = const [];
   DocumentReview _readReview = DocumentReview.empty;
-  String? _readAnnotationsPath;
+  (Vault?, String)? _readAnnotationsOf;
+  int _readAnnotationsRevision = 0;
 
   /// Paths of the repositories mapped in [vault], for the files a note names
   /// (Repo map); loaded once per vault and after a map update.
@@ -1073,6 +1061,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _screenshotsApplyTimer;
   Timer? _screenshotsPullTimer;
   Timer? _enrichBundleTimer;
+  final _startTimers = <Timer>[];
   final _screenshotsHost = ScreenshotsHost();
   SemanticSearchController? _semantic;
   String? _debouncedPreviewSource;
@@ -1235,7 +1224,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Save from the web: the browser button's server, and when each queued
   /// page was last tried.
   Future<WebClipServer?>? _webClipServer;
-  final _pageTries = <String, DateTime>{};
+  final _pageTries = <String, ({DateTime at, int failed})>{};
   bool _savingPages = false;
   final _processingJobs = ProcessingJobs();
   int _articleJobsGeneration = 0;
@@ -1259,8 +1248,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         unawaited(_relinkFinishedArticles(currentVault, previousJobs, jobs));
         unawaited(_saveQueuedPages(currentVault, jobs));
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not read article jobs: $error');
+    } catch (error, stack) {
+      _failed('read the saved links that wait', error, stack);
     }
   }
 
@@ -1306,20 +1295,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         } else {
           showSnack(context, 'Anthorum opens .anthorumshare files only');
         }
-      } on FileSystemException catch (error) {
-        if (mounted) showSnack(context, 'Could not open: ${error.message}');
+      } on FileSystemException catch (error, stack) {
+        _failed('open the file', error, stack);
       }
     }
   }
+
+  /// The share being handled; stays when saving it failed.
+  Map<String, String>? _keptShare;
+  Vault? _sharesTakenFor;
 
   Future<void> _handlePendingShares() async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
     try {
       while (mounted && vault != null) {
-        final data = await _shareChannel.invokeMapMethod<String, String>(
-          'getPendingShare',
-        );
+        final data =
+            _keptShare ??
+            await _shareChannel.invokeMapMethod<String, String>(
+              'getPendingShare',
+            );
+        // The phone gives a share once: kept here until it is dealt with.
+        _keptShare = data;
         if (data == null || !mounted || vault == null) break;
         if (data['action'] == 'record') {
           // The take lands in today's log as a player card.
@@ -1331,6 +1328,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             _showEditor();
             setState(() => primaryDestination = kJournalPlace);
           }
+          _keptShare = null;
           await _recordAudioNote(inline: inToday);
           continue;
         }
@@ -1339,6 +1337,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mightBeShareFile(data['name'] ?? path, data['mime'])) {
           final bytes = await File(path).readAsBytes();
           if (looksLikeShareFile(data['name'] ?? path, bytes)) {
+            _keptShare = null;
             await _openSharedBytes(bytes);
             continue;
           }
@@ -1403,6 +1402,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
           ),
         );
+        // Another vault opened meanwhile: ask again, for that one.
         if (!mounted || !identical(vault, targetVault)) continue;
         if (choice == 'article' && article != null) {
           await article.enqueue(targetVault.storage, device: _webSaver);
@@ -1414,7 +1414,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             sourceApp: shareSourceApp(data['referrer']),
           );
         } else if (choice == 'attach' && path != null) {
-          if (!await _captureTimestamp()) continue;
+          if (!await _captureTimestamp()) {
+            throw StateError('No line was added to today');
+          }
           if (!mounted || !identical(vault, targetVault)) continue;
           final asset = await _attachFile(File(path));
           if (asset != null && isSharedAudio(asset, mime)) {
@@ -1426,7 +1428,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             );
           }
         } else if (choice == 'today') {
-          if (!await _captureTimestamp()) continue;
+          if (!await _captureTimestamp()) {
+            throw StateError('No line was added to today');
+          }
           if (!mounted || !identical(vault, targetVault)) continue;
           richController.value = TextEditingValue(
             text: '${richController.text}$text',
@@ -1435,9 +1439,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           );
         }
+        _keptShare = null;
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not save share: $error');
+    } catch (error, stack) {
+      final kept = _keptShare;
+      _keptShare = null;
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'save what you shared',
+          error,
+          stack: stack,
+          retry: () {
+            _keptShare = kept;
+            unawaited(_handlePendingShares());
+          },
+        );
+      }
     } finally {
       _handlingShare = false;
     }
@@ -1503,9 +1521,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const Duration(seconds: 60),
         (_) => unawaited(_applyWantedScreenshots()),
       );
-      Timer(
-        const Duration(seconds: 10),
-        () => unawaited(_applyWantedScreenshots()),
+      _startTimers.add(
+        Timer(
+          const Duration(seconds: 10),
+          () => unawaited(_applyWantedScreenshots()),
+        ),
       );
     }
     if ((Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
@@ -1519,9 +1539,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const Duration(minutes: 2),
         (_) => unawaited(_pullScreenshotsHere()),
       );
-      Timer(
-        const Duration(seconds: 20),
-        () => unawaited(_pullScreenshotsHere()),
+      _startTimers.add(
+        Timer(
+          const Duration(seconds: 20),
+          () => unawaited(_pullScreenshotsHere()),
+        ),
       );
     }
     if ((Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
@@ -1533,9 +1555,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const Duration(minutes: 30),
         (_) => unawaited(_bundleEnrichRecords()),
       );
-      Timer(
-        const Duration(minutes: 1),
-        () => unawaited(_bundleEnrichRecords()),
+      _startTimers.add(
+        Timer(
+          const Duration(minutes: 1),
+          () => unawaited(_bundleEnrichRecords()),
+        ),
       );
     }
     richController = AnthorumEditingController(
@@ -1611,7 +1635,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     )..addListener(_workspaceChanged);
     workspace
       ..flushEditor = _flushForLive
-      ..onLiveChange = _showLiveChange;
+      ..onLiveChange = _showLiveChange
+      ..onLiveStopped = _showLiveStopped;
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
     workspace.enabledExtensions
@@ -1673,6 +1698,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _screenshotsPullTimer?.cancel();
     _repoMapTimer?.cancel();
     _enrichBundleTimer?.cancel();
+    for (final timer in _startTimers) {
+      timer.cancel();
+    }
     _openGeneration++;
     _databaseController?.dispose();
     HardwareKeyboard.instance.removeHandler(_searchKey);
@@ -1884,7 +1912,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(_addScreenshotEvents());
       unawaited(_logNewArticles());
     }
-    if (Platform.isAndroid) unawaited(_handlePendingShares());
+    // While a vault is open the phone tells of a new share by itself.
+    if (Platform.isAndroid && !identical(_sharesTakenFor, vault)) {
+      _sharesTakenFor = vault;
+      unawaited(_handlePendingShares());
+    }
     _maybeSnackNewSyncTrouble();
     _refreshPagedLibraryNotes();
     setState(() {});
@@ -2326,8 +2358,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (!mounted || opened == null || !identical(vault, opened)) return;
         await action();
         await workspace.waitForMutationRefresh();
-      } catch (error) {
-        if (mounted) showSnack(context, 'Could not update that timer: $error');
+      } catch (error, stack) {
+        _failed('update that timer', error, stack);
       }
     });
     return _clockMutation;
@@ -2494,18 +2526,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!updated && mounted) {
         showSnack(context, 'Could not update that task: the vault changed.');
       }
-    } on StateError catch (error) {
       // The task writers throw when they cannot find the call — an id the
       // index still lists but the file no longer has, or two tasks sharing an
       // id. Callers discard this future (`unawaited(onSetStatus(...))`), so
       // without this the checkbox silently did nothing and the user was told
       // nothing at all.
+    } catch (error, stack) {
       if (!mounted) return;
-      showSnack(context, 'Could not update that task: ${error.message}');
-      return;
-    } catch (error) {
-      if (!mounted) return;
-      showSnack(context, 'Could not update that task: $error');
+      _failed('update that task', error, stack);
       return;
     }
   });
@@ -2517,8 +2545,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         (source) => setOneTaskField(source, task.id, field, value),
       );
       if (!updated) throw StateError('The vault changed');
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not update that task: $error');
+    } catch (error, stack) {
+      _failed('update that task', error, stack);
     }
   }
 
@@ -2554,14 +2582,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
       if (!saved) throw StateError('the vault changed');
       return paths.first;
-    } catch (error) {
-      if (mounted) {
-        showSnack(
-          context,
-          'Could not add the picture: '
-          '${error is StateError ? error.message : error}',
-        );
-      }
+    } catch (error, stack) {
+      _failed('add the picture', error, stack);
       return null;
     }
   }
@@ -2588,17 +2610,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // The user just deleted it (e.g. a rating that deletes the article);
       // the row goes away on the index refresh.
       return false;
-    } on StateError catch (error) {
-      // `replaceNoteProperty` throws on a note with no managed header — four
-      // in this vault. Both call sites are `unawaited(...)` dropdowns, so
-      // without this the control moved, nothing was written, and the user was
-      // told nothing. Same silent-failure shape as `_setTaskStatus` above.
+      // `replaceNoteProperty` throws on a note with no managed header. Both
+      // call sites are `unawaited(...)` dropdowns, so without this the control
+      // moved, nothing was written, and the user was told nothing.
+    } catch (error, stack) {
       if (!mounted) return false;
-      showSnack(context, 'Could not update that note: ${error.message}');
-      return false;
-    } catch (error) {
-      if (!mounted) return false;
-      showSnack(context, 'Could not update that note: $error');
+      _failed('update that note', error, stack);
       return false;
     }
   }
@@ -2623,105 +2640,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : resolveLink(ix, title);
   }
 
+  /// Says in plain words that [doing] did not work, with the cause.
+  void _failed(String doing, Object error, StackTrace stack) {
+    if (!mounted) return;
+    showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
+  }
+
   Future<void> _rebuildIndex({bool force = false}) async {
     await workspace.rebuildIndex(force: force);
   }
 
-  /// Rewrites every note the [transform] changes, but only after saying how
-  /// many and taking a copy.
-  ///
-  /// These are one-tap tiles that write to every note in the vault, and there
-  /// is no vault-level undo — the editor's history is a 100-entry in-memory
-  /// stack cleared on every `setSource`. Before this, one mis-tap rewrote
-  /// 3,351 files with no confirmation and nothing to recover from but the
-  /// server's own versioning.
-  ///
-  /// The pass is computed first and applied second, so the count in the dialog
-  /// is the real one rather than an estimate, and a note is only copied if it
-  /// is actually about to change.
   Future<void> _runBulkRewrite({
     required String title,
     required String confirmLabel,
     required String pastTense,
     required String nothingToDo,
     required String Function(String source) transform,
-  }) async {
-    final v = vault;
-    final ix = index;
-    if (v == null || ix == null) return;
-
-    final pending = <String>{};
-    for (final note in ix.notes) {
-      final source = note.path == workspace.note
-          ? _currentSource()
-          : await v.storage.readText(note.path);
-      final updated = transform(source);
-      if (updated != source) pending.add(note.path);
-    }
-    if (!mounted) return;
-    if (pending.isEmpty) {
-      showSnack(context, nothingToDo);
-      return;
-    }
-
-    final count = '${pending.length} note${pending.length == 1 ? '' : 's'}';
-    final confirmed = await showConfirmDialog(
-      context,
-      title: title,
-      message:
-          'This rewrites $count and cannot be undone from inside Anthorum.\n\n'
-          'A copy of each note as it is now will be written to '
-          '.anthorum/undo/ first.',
-      confirmLabel: confirmLabel,
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
-
-    // The editor may have changed while the confirmation dialog was open.
-    // Persist it before taking the undo snapshot, so the backup and the
-    // subsequent mutateNote both start from the latest user-visible source.
-    if (pending.contains(workspace.note) &&
-        dirty &&
-        !await _save(syncAfter: false)) {
-      if (mounted) showSnack(context, 'Could not save the open note.');
-      return;
-    }
-
-    final String undoDirectory;
-    try {
-      undoDirectory = await v.snapshotNotes(pending);
-    } catch (error) {
-      // No snapshot, no rewrite. The whole point of the copy is that it exists
-      // before anything is overwritten.
-      if (!mounted) return;
-      showSnack(
-        context,
-        'Could not save a backup, so nothing was changed: $error',
-      );
-      return;
-    }
-
-    for (final path in pending) {
-      if (!await workspace.mutateNote(path, transform)) {
-        if (mounted) {
-          showSnack(context, 'Rewrite stopped because the vault changed.');
-        }
-        return;
-      }
-    }
-    await workspace.waitForMutationRefresh();
-    if (!mounted) return;
-    showSnack(context, '$pastTense $count — previous copies in $undoDirectory');
-  }
+  }) => runBulkRewrite(
+    context,
+    workspace: workspace,
+    currentSource: _currentSource,
+    save: () => _save(syncAfter: false),
+    title: title,
+    confirmLabel: confirmLabel,
+    pastTense: pastTense,
+    nothingToDo: nothingToDo,
+    transform: transform,
+  );
 
   /// One-off maintenance action: folds the legacy `properties["type"]`
   /// entity classifier into `kind` across every note in the vault (see
   /// [migrateEntityTypeToKind]). Safe to run multiple times.
   Future<void> _migrateEntityTypes() => _runBulkRewrite(
-    title: 'Migrate entity types',
-    confirmLabel: 'Migrate',
-    pastTense: 'Migrated',
-    nothingToDo: 'No notes needed entity-type migration',
+    title: 'Update old kinds',
+    confirmLabel: 'Update',
+    pastTense: 'Updated',
+    nothingToDo: 'All kinds are up to date',
     transform: migrateEntityTypeToKind,
   );
 
@@ -2732,32 +2686,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final notes = ix.notes.toList();
     if (dirty && !await _save(syncAfter: false)) return;
     if (!mounted) return;
-    if (noteId == null) {
-      unawaited(
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => const AlertDialog(
-            content: Row(
-              children: [
-                LoadingIndicator(),
-                SizedBox(width: 20),
-                Expanded(child: Text('Building namespace preview…')),
-              ],
-            ),
-          ),
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-    }
-    final plan = noteId == null
-        ? await Isolate.run(() => namespacePlan(notes))
-        : namespacePlan(notes, noteId: noteId);
-    if (noteId == null && mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+    final NamespacePlan plan;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      plan = noteId == null
+          ? await withProgress(
+              context,
+              'Reading page titles…',
+              (_) => Isolate.run(() => namespacePlan(notes)),
+            )
+          : namespacePlan(notes, noteId: noteId);
+    } catch (error, stack) {
+      showError(messenger, 'read the page titles', error, stack: stack);
+      return;
     }
     if (noteId != null && plan.changes.isEmpty) {
-      if (mounted) showSnack(context, 'This title cannot be migrated');
+      if (mounted) showSnack(context, 'This title has no parts to split');
       return;
     }
     final lines = [
@@ -2771,7 +2715,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         (await showDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
-                title: const Text('Migrate namespace titles'),
+                title: const Text('Turn titles like A/B into parts of a page'),
                 content: SizedBox(
                   width: 500,
                   child: Column(
@@ -2824,9 +2768,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await applyNamespacePlan(v, notes, plan, mutate: workspace.mutateNote);
       await workspace.waitForMutationRefresh();
       await workspace.refreshIndex(updateStatus: false, always: true);
-      if (mounted) showSnack(context, 'Namespace migration complete');
-    } catch (error) {
-      if (mounted) showSnack(context, 'Namespace migration stopped: $error');
+      if (mounted) showSnack(context, 'The page titles are changed');
+    } catch (error, stack) {
+      _failed('change the page titles', error, stack);
     }
   }
 
@@ -2844,6 +2788,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     nothingToDo: 'No imported notes needed cleaning',
     transform: stripLogseqNoise,
   );
+
+  /// The fixes the last check offers for the open page [path], worked out
+  /// again only when its text or the findings changed.
+  List<PageFormatFinding> _formatFixesOf(String path) {
+    final key = (path, workspace.source, _healthFindings);
+    if (_formatFixesKey == key) return _formatFixesMemo;
+    _formatFixesKey = key;
+    return _formatFixesMemo = [
+      for (final finding in _healthFindings)
+        if (finding.path == path &&
+            finding.format?.fix != null &&
+            applyPageFix(workspace.source, finding.format!) != null)
+          finding.format!,
+    ];
+  }
+
+  Object? _formatFixesKey;
+  List<PageFormatFinding> _formatFixesMemo = const [];
+
+  List<EnrichLineCard> _enrichCardsOf(_EnrichView view) {
+    if (identical(_enrichCardsView, view)) return _enrichCardsMemo;
+    _enrichCardsView = view;
+    return _enrichCardsMemo = enrichLineCards(
+      decisions: view.decisions,
+      loans: view.loans,
+      lines: view.source.split('\n'),
+      openLoans: const {},
+    );
+  }
+
+  _EnrichView? _enrichCardsView;
+  List<EnrichLineCard> _enrichCardsMemo = const [];
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -3187,8 +3163,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return;
       }
       _openBoardScreen(context, board);
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not open the family tree: $e');
+    } catch (error, stack) {
+      _failed('open the family tree', error, stack);
     }
   }
 
@@ -3513,7 +3489,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ? 'Remove from favorites'
       : 'Add to favorites';
 
-  /// What New in the Library makes.
   Future<void> _showLinkedPages(Widget linksPanel) => showDialog<void>(
     context: context,
     builder: (dialog) {
@@ -3962,7 +3937,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           leading: BackButton(onPressed: _back),
           controller: _databaseController!,
-          title: pluralLabelForKind(_databaseTarget!.kind) == 'Entity'
+          title: pluralLabelForKind(_databaseTarget!.kind) == kUnnamedKind
               ? _databaseTarget!.kind
               : pluralLabelForKind(_databaseTarget!.kind),
           kind: _databaseTarget!.kind,
@@ -4022,8 +3997,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SelectableText(
-                    typstEngineMissing('$error') ?? 'Typst error:\n$error',
+                  Text(
+                    typstEngineMissing('$error') ??
+                        'This page cannot be shown: something in its text is '
+                            'not valid. Explain error shows where.',
                   ),
                   if (typstEngineMissing('$error') == null)
                     FilledButton.tonalIcon(
@@ -4204,22 +4181,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? enrichDay?.$2
         : null;
     final formatFixes = mode == 'normal' && current != null
-        ? [
-            for (final finding in _healthFindings)
-              if (finding.path == current &&
-                  finding.format?.fix != null &&
-                  applyPageFix(workspace.source, finding.format!) != null)
-                finding.format!,
-          ]
+        ? _formatFixesOf(current)
         : const <PageFormatFinding>[];
     final reviewCount = enrichView == null
         ? 0
-        : enrichLineCards(
-                decisions: enrichView.decisions,
-                loans: enrichView.loans,
-                lines: enrichView.source.split('\n'),
-                openLoans: const {},
-              )
+        : _enrichCardsOf(enrichView)
               .where(
                 (card) =>
                     !(_enrichSkipped.notes[current]?.contains(card.key) ??
@@ -4246,10 +4212,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     'Could not update that note: the vault changed.',
                   );
                 }
-              } catch (error) {
-                if (context.mounted) {
-                  showSnack(context, 'Could not update that note: $error');
-                }
+              } catch (error, stack) {
+                _failed('update that note', error, stack);
               }
             },
             onStatus: (value) => _setNoteProperty(currentNote, 'status', value),
@@ -4406,7 +4370,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // An entity page shows its kind under the title: the page itself no
       // longer repeats title and kind in a header block.
       currentSubtitle: mode == 'normal' && isEntity
-          ? (labelForKind(currentNote.kind) == 'Entity'
+          ? (labelForKind(currentNote.kind) == kUnnamedKind
                 ? currentNote.kind
                 : labelForKind(currentNote.kind))
           : null,

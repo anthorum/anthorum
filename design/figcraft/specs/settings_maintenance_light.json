@@ -90,14 +90,14 @@
     {
      "t": "tile",
      "lead": "build_outlined",
-     "title": "Migrate entity types",
+     "title": "Update old kinds",
      "sub": "Update older notes to the current format"
     },
     {
      "t": "tile",
      "lead": "account_tree_outlined",
-     "title": "Migrate namespace titles",
-     "sub": "Turn \"a/b\" titles into parts of a page"
+     "title": "Turn titles like A/B into parts of a page",
+     "sub": "\"A/B\" becomes page B, a part of page A"
     },
     {
      "t": "tile",

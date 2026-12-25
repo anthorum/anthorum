@@ -36,7 +36,7 @@ LAYERS = [
         http_limits.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
         vault_lock.dart vault_storage.dart"""),
     ("services", """
-        ai android_updater.dart article_jobs.dart audio bibliography.dart board_pdf.dart bot_vault
+        ai android_updater.dart article_jobs.dart article_status.dart audio bibliography.dart board_pdf.dart bot_vault
         calendar_feeds.dart windows_time_zones.dart calendar_link.dart connectors controlled_editor.dart database
         desktop_updater.dart due_phrase.dart editor_autocomplete.dart enrich_ledger_retry.dart enrich_support.dart
         favorites.dart github group_spaces.dart import import_error.dart lab_results.dart

@@ -10,7 +10,6 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'atlas.dart';
 import 'widgets/graph_label.dart';
-import 'widgets/banner.dart';
 import 'widgets/app_icons.dart';
 import 'widgets/ds/app_empty_state.dart';
 import 'widgets/loading.dart';
@@ -434,7 +433,7 @@ class _GraphViewState extends State<GraphView>
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: appBanner(
+                  child: MaterialBanner(
                     backgroundColor: null,
                     elevation: kElevation2,
                     content: Text(

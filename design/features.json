@@ -1318,6 +1318,7 @@
         "USER_MANUAL.md#Backup and troubleshooting"
       ],
       "files": [
+        "lib/widgets/bulk_rewrite.dart",
         "lib/widgets/settings/maintenance_page.dart",
         "packages/anthorum_core/lib/maintenance.dart",
         "packages/anthorum_core/lib/src/maintenance.dart",
@@ -1730,7 +1731,6 @@
       ],
       "files": [
         "lib/widgets/app_icons.dart",
-        "lib/widgets/banner.dart",
         "lib/widgets/constants.dart",
         "lib/widgets/dialogs.dart",
         "lib/widgets/ds/",

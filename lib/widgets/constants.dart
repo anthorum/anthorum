@@ -7,7 +7,7 @@ import '../kind_registry.dart';
 /// journal, pages, projects, …) rather than a user-defined entity. Defined in
 /// anthorum_core next to the validation vocabulary so the two can't drift.
 export 'package:anthorum_core/models.dart'
-    show structuralNoteKinds, entityNoteKinds, standardNoteKinds;
+    show structuralNoteKinds, entityNoteKinds;
 
 part 'tokens.g.dart';
 
@@ -133,22 +133,12 @@ const kSearchRevealFill = Color(0x8CFFC107);
 /// not match the atlas search.
 const kGraphDimAlpha = 0.15;
 
-// Corner-radius scale. Small = chips/inline chips, medium = list tiles, cards
-// and popovers, large = settings-style container cards.
-
 /// Corner radius shared by rounded [ListTile]s (links panel, [AppTile]).
 const kRadiusListTile = BorderRadius.all(Radius.circular(kRadiusMedium));
 
 /// Border of every outlined text field (dialogs, forms, search). The theme
 /// leaves fields borderless for the editor, so a dialog field sets this.
 const kFieldBorder = OutlineInputBorder(borderRadius: kRadiusListTile);
-
-// Icon sizes. Inline = glyphs inside chips and badges, dense = leading icons
-// of dense rows, small = compact controls, default = standard tile icons,
-// large = the focal icon of an empty or error state.
-
-// Minimum interactive size (Material/WCAG target-size guidance). Controls that
-// draw smaller than this must still *hit* at least this big.
 
 /// Bottom space a list under an extended floating button (Library's New, the
 /// database screen's New) keeps free, so the button never covers its last row.
@@ -267,13 +257,6 @@ final kindRegistry = ValueNotifier<KindRegistry>(const {});
 /// as `loadOntology` returns them in `domains`.
 final ontologyDomains = ValueNotifier<List<Object?>>(const []);
 
-/// The icon representing a note of the given [kind] — person/place/org entities
-/// and structural kinds. Used by inline reference chips and entity lists so
-/// person, place, project, etc. reads at a glance.
-///
-/// This is the *only* place a note kind becomes an icon: routing every list
-/// through it is what stops "note" being `Icons.notes` on one screen and
-/// `Icons.description_outlined` on the next.
 KindRegistry? _kindOntologyFor;
 List<Object?>? _kindOntologyDomains;
 Ontology _kindOntology = Ontology.core;
@@ -294,6 +277,13 @@ Ontology get kindOntology {
   return _kindOntology;
 }
 
+/// The icon representing a note of the given [kind] — person/place/org entities
+/// and structural kinds. Used by inline reference chips and entity lists so
+/// person, place, project, etc. reads at a glance.
+///
+/// This is the *only* place a note kind becomes an icon: routing every list
+/// through it is what stops "note" being `Icons.notes` on one screen and
+/// `Icons.description_outlined` on the next.
 IconData iconForKind(String? kind, {KindRegistry? registry}) {
   final entry = (registry ?? kindRegistry.value)[kind];
   final icon = entry is Map ? kindIconPalette[entry['icon']] : null;
@@ -317,6 +307,9 @@ IconData iconForKind(String? kind, {KindRegistry? registry}) {
         _ => Icons.description_outlined, // generic note reference
       };
 }
+
+/// The label of a kind that neither the app nor the vault has a name for.
+const kUnnamedKind = 'Item';
 
 /// Human labels for search result kinds, including user-defined entities.
 String labelForKind(String kind, {KindRegistry? registry}) {
@@ -342,7 +335,9 @@ String labelForKind(String kind, {KindRegistry? registry}) {
     'paper' => 'Paper',
     'chapter' => 'Chapter',
     'typst-file' => 'Typst file',
-    _ => 'Entity',
+    'news-item' => 'News item',
+    'channel' => 'Channel',
+    _ => kUnnamedKind,
   };
 }
 

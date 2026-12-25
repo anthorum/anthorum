@@ -412,7 +412,7 @@ Future<void> verifyDownloadedZip(
   final expected = stable && info.digest != null
       ? info.digest
       : await _fetchDigest(info.digestUrl, http);
-  final actual = sha256.convert(await zip.readAsBytes()).toString();
+  final actual = '${await sha256.bind(zip.openRead()).first}';
   if (expected == null || expected != actual) {
     throw UpdateNotVerified(expected: expected, actual: actual);
   }

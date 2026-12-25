@@ -76,6 +76,24 @@ their history is in the commit log and the GitHub release notes.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
+- A field you open and leave without typing no longer puts its old value back over one that another device changed meanwhile.
+- A family tree with something you added (a frame, a drawing, a colour) is never drawn over when the family changes: the new drawing is saved next to it.
+- Reading mode shows the marks of the page you read, also after you change the vault, and marks that arrive with a sync appear.
+- Back no longer closes the download window of an update and then the screen under it. A computer whose download does not match the release says so and keeps the version you have.
+- When earlier settings cannot be moved into the Anthorum folder, the app says so and where they are, instead of starting as if new.
+- The number of rows on a table's chip follows changes from other devices, and "Contains" on a person or place counts new pages at once.
+- Pages made from titles like "A/B" get file names that every system can store.
+- "Update old kinds", "Clean up imported notes" and the page title change show how far they are, and name the page when one cannot be read. Nothing is changed then.
+- Something shared to the app from a phone waits until it is saved: a failed save offers Try again, and another vault opened meanwhile does not lose it.
+- When something fails, the message says what did not work and why in plain words. The technical text is behind Details.
+- A web page that cannot be read is no longer tried every five minutes for ever: after three times only its link is kept, and the app says so. Without a connection it still waits.
+- When typing together in a note stops because the two texts differ, the app says so.
+- "This device only" off asks first, because the settings of this device then replace the shared ones on all devices.
+- One damaged family tree file no longer keeps the other trees from opening.
+- The GitHub address of a project is also saved when you leave the field, and one that is not an address says so.
+- Portrait pictures of people are no longer squashed in the circle.
+- A choice with more than 40 values has "Find...".
+- Processing lists the other jobs when a sync removes one meanwhile, and Repairs says when it cannot be read.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.
 - A table takes your next edit while the last one is still being saved, and a value typed while the table was read again is no longer dropped.
@@ -192,6 +210,10 @@ their history is in the commit log and the GitHub release notes.
 - With the OpenLabTwin extension off, nothing of it shows or runs: not in a whiteboard's Add menu, not in Add calendar (IADE), not on tasks, and nothing asks its server. Signing out of OpenLabTwin now signs out the whole app.
 - The GitHub buttons of a task board, and New GitHub project board, show only with the Developer extension on, or on a board that already works with GitHub.
 - Whiteboard words: "Page, person or place", "Delete selected" and "Delete line". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
+- Settings > About > Licences shows the licences of the app, its libraries and its fonts.
+- Settings > Maintenance: "Migrate entity types" is now "Update old kinds", and "Migrate namespace titles" is "Turn titles like A/B into parts of a page".
+- A new Nextcloud connection offers the folder "Anthorum". Connections you have keep their folder.
+- Dates are in English like the rest of the app, also on a phone in another language.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237

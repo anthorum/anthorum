@@ -8,13 +8,21 @@ extension _ReviewFlow on _HomeScreenState {
   String _reviewTarget(String path) =>
       index?.notesByPath[path]?.id ?? path.replaceAll(RegExp(r'\.typ$'), '');
 
-  /// Loads the annotations of [path] once per opened note.
+  /// Loads the annotations of [path] once per opened note, and again when
+  /// the vault's files changed (a sync brought new marks).
   void _ensureReadAnnotations(String? path) {
-    if (path == null || path == _readAnnotationsPath) return;
-    _readAnnotationsPath = path;
-    _readAnnotations = const [];
-    _readReview = DocumentReview.empty;
     final opened = vault;
+    if (path == null) return;
+    final revision = workspace.indexRevision;
+    if (_isReading(opened, path) && _readAnnotationsRevision == revision) {
+      return;
+    }
+    if (!_isReading(opened, path)) {
+      _readAnnotations = const [];
+      _readReview = DocumentReview.empty;
+    }
+    _readAnnotationsOf = (opened, path);
+    _readAnnotationsRevision = revision;
     if (opened == null) return;
     unawaited(() async {
       try {
@@ -22,7 +30,11 @@ extension _ReviewFlow on _HomeScreenState {
           opened.storage,
           _reviewTarget(path),
         );
-        if (!mounted || _readAnnotationsPath != path) return;
+        if (!mounted ||
+            !_isReading(opened, path) ||
+            _readAnnotationsRevision != revision) {
+          return;
+        }
         _rebuild(() {
           _readReview = review;
           _readAnnotations = review.all;
@@ -33,6 +45,9 @@ extension _ReviewFlow on _HomeScreenState {
       }
     }());
   }
+
+  bool _isReading(Vault? opened, String path) =>
+      _readAnnotationsOf == (opened, path);
 
   List<ReadSelectionAction> _readSelectionActions(String? path) {
     if (path == null || vault == null) return const [];
@@ -103,7 +118,7 @@ extension _ReviewFlow on _HomeScreenState {
           created: now.toUtc().toIso8601String(),
         ),
       );
-      if (!mounted || _readAnnotationsPath != path) return;
+      if (!mounted || !_isReading(opened, path)) return;
       _rebuild(() {
         _readReview = DocumentReview(
           own: saved,
@@ -113,7 +128,7 @@ extension _ReviewFlow on _HomeScreenState {
       });
       unawaited(workspace.refreshIndex(always: true));
     } catch (error, stack) {
-      showError(messenger, 'save that', error, stack: stack);
+      _failed('save that mark', error, stack);
     }
   }
 
@@ -145,10 +160,10 @@ extension _ReviewFlow on _HomeScreenState {
               from: from,
             );
           } catch (error, stack) {
-            showError(messenger, 'save that', error, stack: stack);
+            _failed('save that mark', error, stack);
             return;
           }
-          if (!mounted || _readAnnotationsPath != path) return;
+          if (!mounted || !_isReading(opened, path)) return;
           List<Annotation> swap(List<Annotation> list) => [
             for (final a in list) a.id == annotation.id ? annotation : a,
           ];
@@ -186,7 +201,7 @@ extension _ReviewFlow on _HomeScreenState {
       unawaited(workspace.refreshIndex(always: true));
       if (mounted) showSnack(context, 'Task added to today');
     } catch (error, stack) {
-      showError(messenger, 'add the task', error, stack: stack);
+      _failed('add the task', error, stack);
     }
   }
 }

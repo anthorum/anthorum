@@ -235,7 +235,7 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
               field(
                 folder,
                 'Remote folder',
-                helper: 'Created inside your Nextcloud files.',
+                helper: "Created if new, or an existing vault's folder.",
                 textInputAction: TextInputAction.done,
               ),
           ],

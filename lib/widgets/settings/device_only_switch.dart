@@ -3,6 +3,8 @@ import 'package:anthorum_core/storage.dart';
 
 import '../../settings_path.dart';
 import '../guarded.dart';
+import '../dialogs.dart';
+import '../snack.dart';
 
 class DeviceOnlySwitch extends StatefulWidget {
   const DeviceOnlySwitch({
@@ -44,6 +46,19 @@ class _DeviceOnlySwitchState extends State<DeviceOnlySwitch> {
   }
 
   Future<void> _change(bool enabled) async {
+    if (!enabled &&
+        !await showConfirmDialog(
+          context,
+          title: 'Use these settings on all your devices?',
+          message:
+              'The settings of this device replace the shared ones, also on '
+              'your other devices.',
+          confirmLabel: 'Use everywhere',
+          destructive: true,
+        )) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _busy = true);
     await guarded(context, 'change where these settings are kept', () async {
       await setSettingsDeviceOnly(widget.storage, widget.sharedPath, enabled);

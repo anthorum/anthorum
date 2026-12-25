@@ -24,7 +24,6 @@ import 'widgets/task_row.dart';
 import 'widgets/task_agenda.dart';
 import 'widgets/date_format.dart';
 import 'widgets/dialogs.dart';
-import 'widgets/banner.dart';
 import 'search_match_label.dart';
 
 enum KnowledgeView { search, problems }
@@ -560,7 +559,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: appBanner(
+                child: MaterialBanner(
                   backgroundColor: Theme.of(context).colorScheme.errorContainer,
                   content: const Text('Search failed. Try again.'),
                   actions: [

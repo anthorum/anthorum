@@ -424,7 +424,7 @@ class _SizeTreeViewState extends State<SizeTreeView> {
                     top: layout.at[row.id]!.dy,
                     width: layout.box.width,
                     height: layout.box.height,
-                    child: _box(theme, row, scale),
+                    child: _box(theme, row, scale, rows),
                   ),
               ],
             ),
@@ -434,13 +434,13 @@ class _SizeTreeViewState extends State<SizeTreeView> {
     );
   }
 
-  Widget _box(ThemeData theme, SizeRow row, double scale) {
+  Widget _box(ThemeData theme, SizeRow row, double scale, List<SizeRow> rows) {
     final scheme = theme.colorScheme;
     final node = row.node, flag = node.flag;
     final below = _state.flaggedIn(node);
     final more = node.kind == 'rest';
     final parent = more
-        ? _state.rows().where((r) => r.id == row.parent).firstOrNull
+        ? rows.where((r) => r.id == row.parent).firstOrNull
         : null;
     final canTap =
         !more || (parent != null && _state.hasMore(parent.id, parent.node));

@@ -12,7 +12,6 @@ import 'annotation_migration.dart';
 import 'pdf_extraction.dart';
 import 'pdf_reader_store.dart';
 import 'pdf_text_view.dart';
-import '../widgets/banner.dart';
 import '../widgets/snack.dart';
 import '../widgets/constants.dart';
 import '../widgets/ds/app_empty_state.dart';
@@ -806,7 +805,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             child: Text(_status!),
           ),
         if (_offersConvert)
-          appBanner(
+          MaterialBanner(
             key: const ValueKey('pdf-convert-offer'),
             backgroundColor: null,
             content: const Text(
@@ -829,7 +828,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             ],
           ),
         if (_reassigningAnnotation != null)
-          appBanner(
+          MaterialBanner(
             backgroundColor: null,
             content: const Text(
               'Select replacement text, then save highlight.',

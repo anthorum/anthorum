@@ -103,6 +103,13 @@ class TodayPage extends StatefulWidget {
   State<TodayPage> createState() => _TodayPageState();
 }
 
+typedef _DayPlan = ({
+  List<TaskRef> agenda,
+  List<TaskRef> overdue,
+  List<CalendarItem> todayEvents,
+  List<CalendarItem> upcoming,
+});
+
 class _TodayPageState extends State<TodayPage> {
   List<CalendarItem> get events => widget.events;
   DateTime? get shownDay => widget.shownDay;
@@ -129,23 +136,14 @@ class _TodayPageState extends State<TodayPage> {
   Map<TodaySection, WidgetBuilder> _sections = const {};
   final _changes = ValueNotifier(0);
 
-  @override
-  void didUpdateWidget(TodayPage old) {
-    super.didUpdateWidget(old);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _changes.value++;
-    });
-  }
+  /// The day's tasks and events, sorted once per list of tasks and events.
+  _DayPlan? _plan;
+  Object? _planKey;
 
-  @override
-  void dispose() {
-    _changes.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final today = isoDay(shownDay ?? DateTime.now());
+  _DayPlan _planOf(String today) {
+    final key = (tasks, notes, events, today);
+    if (_plan case final plan? when _planKey == key) return plan;
+    _planKey = key;
     final ordered = tasksInAgendaOrder(tasks, notes);
     List<TaskRef> when(String value) => [
       for (final task in ordered)
@@ -168,6 +166,32 @@ class _TodayPageState extends State<TodayPage> {
                 b.start?.split('T').last ?? '9999',
               );
       });
+    return _plan = (
+      agenda: agenda,
+      overdue: overdue,
+      todayEvents: todayEvents,
+      upcoming: upcoming,
+    );
+  }
+
+  @override
+  void didUpdateWidget(TodayPage old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _changes.value++;
+    });
+  }
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = isoDay(shownDay ?? DateTime.now());
+    final (:agenda, :overdue, :todayEvents, :upcoming) = _planOf(today);
     final next = todayEvents.isEmpty ? upcoming.firstOrNull : null;
     final nextDay = DateTime.tryParse(next?.date ?? '');
     final nextStart = DateTime.tryParse(
@@ -215,7 +239,7 @@ class _TodayPageState extends State<TodayPage> {
               if (agendaCount == 0 && next != null)
                 ListTile(
                   title: Text(
-                    'No classes · Next: ${compactHumanDate(nextDay!, now: nextDay)} ${nextStart == null ? '' : '${localTime(nextStart)} '}${next.title}',
+                    'Nothing today · Next: ${compactHumanDate(nextDay!, now: nextDay)} ${nextStart == null ? '' : '${localTime(nextStart)} '}${next.title}',
                   ),
                   onTap: onOpenDay == null
                       ? null

@@ -463,12 +463,17 @@ extension _NavigationFlow on _HomeScreenState {
     final choice = await showAppSheet<String>(
       context,
       builder: (context) => AppSheet(
-        title: '“$target” matches ${candidates.length} notes',
+        title: '“$target” matches ${candidates.length} pages',
         children: [
           for (final path in candidates)
             ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: Text(path),
+              title: Text(
+                workspace.index?.notesByPath[path]?.title ??
+                    path.split('/').last,
+              ),
+              // Two pages can have the same name: the folder tells them apart.
+              subtitle: Text(path),
               onTap: () => Navigator.pop(context, path),
             ),
         ],
@@ -485,9 +490,8 @@ extension _NavigationFlow on _HomeScreenState {
   }
 
   Future<void> _editProtectedBlock(String id) async {
-    final input = TextEditingController(
-      text: richController.protectedSource(id),
-    );
+    final before = richController.protectedSource(id);
+    final input = TextEditingController(text: before);
     final updated = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -518,7 +522,13 @@ extension _NavigationFlow on _HomeScreenState {
         ],
       ),
     );
-    if (updated != null) richController.replaceProtected(id, updated);
+    if (!mounted || updated == null) return;
+    // The note may have changed while the dialog was open.
+    if (richController.protectedSource(id) != before) {
+      showSnack(context, 'The block changed; try again.');
+      return;
+    }
+    richController.replaceProtected(id, updated);
   }
 
   Future<bool> _openNote(
@@ -755,8 +765,8 @@ extension _NavigationFlow on _HomeScreenState {
         WidgetsBinding.instance.ensureVisualUpdate();
       });
       return true;
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not capture: $error');
+    } catch (error, stack) {
+      _failed('add the line', error, stack);
       return false;
     }
   }
@@ -941,8 +951,8 @@ extension _NavigationFlow on _HomeScreenState {
               : 'Created ${result.path}',
         );
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not create page: $error');
+    } catch (error, stack) {
+      _failed('make the page', error, stack);
     } finally {
       _newPageInFlight = false;
     }
@@ -1035,7 +1045,11 @@ extension _NavigationFlow on _HomeScreenState {
       if (!mounted) return;
     }
     final edited = await showEditDetailsDialog(context, current, ix.notes);
-    if (edited == null) return;
+    if (edited == null || !mounted) return;
+    if (note != path || !identical(vault, v)) {
+      showSnack(context, 'Another page is open now. Nothing was changed.');
+      return;
+    }
     _loadSource(edited(_currentSource()));
     _queueAutosave();
     await _save();

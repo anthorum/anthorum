@@ -260,6 +260,35 @@ void main() {
     expect(b.workspace.source, _note('Milk and butter'));
   });
 
+  test('it says once when it stops because the texts stay different', () async {
+    final one = _MemoryLink('one');
+    final two = _MemoryLink('two');
+    one.join(two);
+    final stopped = <String>[];
+    final sessions = [
+      for (final (link, text) in [(one, 'Milk'), (two, 'Bread')])
+        LiveSession(
+          note: _path,
+          text: _note(text),
+          link: link,
+          onChange: (_) {},
+          flush: () {},
+          refresh: () async {},
+          sync: () async {},
+          onStopped: () => stopped.add(link.id),
+          retry: const Duration(milliseconds: 1),
+        ),
+    ];
+    addTearDown(() {
+      for (final session in sessions) {
+        session.close();
+      }
+    });
+    await _until(() => stopped.isNotEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(stopped.toSet().length, stopped.length);
+  });
+
   test('it starts once the sync has brought the same text', () async {
     await live('Milk and bread', 'Milk and butter');
     await _until(() => b.syncs > 0);

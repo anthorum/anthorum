@@ -105,6 +105,10 @@ extension _SettingsFlow on _HomeScreenState {
     final vaultPath = openError
         ? [activeLocation, status].whereType<String>().join('\n')
         : activeLocation ?? status;
+    // The folder for programs; [vaultPath] is text for the person.
+    String vaultFolder() =>
+        _localVaultDirectory?.path ??
+        (throw StateError('The vault is not open in a folder'));
 
     Navigator.of(context)
         .push<void>(
@@ -148,8 +152,6 @@ extension _SettingsFlow on _HomeScreenState {
                       ? null
                       : _exportCalendar,
                   vaultPath: vaultPath,
-                  cloud: cloud,
-                  syncing: syncing,
                   syncStatusSubtitle: syncStatusSubtitle,
                   vaultCount: registry?.entries.length ?? 0,
                   readAi: vault == null
@@ -212,7 +214,7 @@ extension _SettingsFlow on _HomeScreenState {
                     );
                     if (Platform.isMacOS) {
                       await configureScreenshotsOcr(
-                        vaultPath,
+                        vaultFolder(),
                         mode,
                         time,
                         scriptsDir: registry?.screenshotsFolder,
@@ -246,7 +248,7 @@ extension _SettingsFlow on _HomeScreenState {
                           await registry?.setScreenshotsFolder(folder);
                           // Reinstall the agents so they run from the new folder.
                           await configureScreenshotsOcr(
-                            vaultPath,
+                            vaultFolder(),
                             registry?.screenshotsMode ?? 'off',
                             registry?.screenshotsTime ?? '03:00',
                             scriptsDir: folder,
@@ -256,7 +258,7 @@ extension _SettingsFlow on _HomeScreenState {
                   onProcessScreenshots: () async {
                     if (Platform.isMacOS) {
                       await runScreenshotsBackfill(
-                        vaultPath,
+                        vaultFolder(),
                         scriptsDir: registry?.screenshotsFolder,
                       );
                     } else {
@@ -492,7 +494,7 @@ extension _SettingsFlow on _HomeScreenState {
           context,
           v.storage,
           path,
-          onClosed: () => _refreshCsvRowCount(path),
+          onClosed: () => _csvRowCounts.refresh(path),
         )) {
           return;
         }
@@ -679,8 +681,8 @@ extension _SettingsFlow on _HomeScreenState {
           localRoot: _localVaultDirectory,
         );
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not open file: $error');
+    } catch (error, stack) {
+      _failed('open the file', error, stack);
     }
   }
 
@@ -712,8 +714,8 @@ extension _SettingsFlow on _HomeScreenState {
           ),
         ),
       );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not open citation: $error');
+    } catch (error, stack) {
+      _failed('open the quoted page', error, stack);
     }
   }
 

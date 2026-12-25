@@ -13,8 +13,6 @@ void main() {
       MaterialApp(
         home: SettingsSheet(
           vaultPath: '/vault',
-          cloud: null,
-          syncing: false,
           syncStatusSubtitle: 'Offline',
           onNextcloud: () {},
           vaultCount: 1,
@@ -75,7 +73,7 @@ void main() {
       'Clean up imported notes',
       'Rebuild index',
       'Relink vault',
-      'Migrate entity types',
+      'Update old kinds',
     ]);
     await tester.tap(find.text('Maintenance'));
     await tester.pumpAndSettle();

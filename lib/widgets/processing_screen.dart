@@ -68,12 +68,17 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
       if (queued) widget.onQueued(job.path);
       await widget.jobs.refresh(widget.jobs.storage);
       if (mounted && queued) {
-        showProcessingQueued(context, () {
-          widget.jobs.refresh(widget.jobs.storage);
-        });
+        showSnack(context, 'Queued again');
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not retry: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'start it again',
+          error,
+          stack: stack,
+        );
+      }
     } finally {
       if (mounted) setState(() => _retrying.remove(job.path));
     }
@@ -208,18 +213,22 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
               if (job.failureReason case final error?)
                 Text(error, style: TextStyle(color: scheme.error)),
             if (job.failed)
-              if (job.data['http_status'] case final int status)
-                Text('HTTP $status', style: TextStyle(color: scheme.error)),
-            if (job.failed)
-              if (job.text('message') case final message?)
-                Text(message, style: TextStyle(color: scheme.error)),
-            if (job.failed)
-              TextButton.icon(
-                onPressed: _retrying.contains(job.path)
-                    ? null
-                    : () => _retry(job),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+              Wrap(
+                children: [
+                  TextButton.icon(
+                    onPressed: _retrying.contains(job.path)
+                        ? null
+                        : () => _retry(job),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                  if (job.failureDetails case final details?)
+                    TextButton(
+                      onPressed: () =>
+                          showErrorDetails(context, title, details),
+                      child: const Text('Details'),
+                    ),
+                ],
               ),
           ],
         ),

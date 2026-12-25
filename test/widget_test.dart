@@ -2281,7 +2281,7 @@ void main() {
       'Problems',
       'Rebuild index',
       'Relink vault',
-      'Migrate entity types',
+      'Update old kinds',
       'Clean up imported notes',
       'Import vault',
       'Modules',
@@ -3597,7 +3597,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pump();
-    expect(find.textContaining('Could not create page'), findsOneWidget);
+    expect(find.textContaining('Could not make the page'), findsOneWidget);
     storage.failWrites = false;
     page = tester.widget<LibraryView>(find.byType(LibraryView));
     page.onCreateNote('note');

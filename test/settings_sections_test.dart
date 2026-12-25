@@ -13,8 +13,6 @@ void main() {
     calendarSettings: calendars,
     onConfigureCalendars: onConfigure,
     vaultPath: '/vault',
-    cloud: null,
-    syncing: false,
     syncStatusSubtitle: 'Offline',
     onNextcloud: () {},
     vaultCount: 1,
@@ -173,8 +171,6 @@ void main() {
         child: MaterialApp(
           home: SettingsSheet(
             vaultPath: '/vault',
-            cloud: null,
-            syncing: false,
             syncStatusSubtitle: 'Offline',
             onNextcloud: () {},
             vaultCount: 1,

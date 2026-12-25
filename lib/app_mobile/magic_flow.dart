@@ -125,9 +125,6 @@ extension _MagicFlow on _HomeScreenState {
         : null;
   }
 
-  /// Reads picker candidates in bounded pages when the SQLite projection is
-  /// complete. An incomplete projection falls back to the live index so a
-  /// background scan never makes a picker appear empty.
   /// The move-to-app-storage backup, or null once the user deleted it (the
   /// sync screen kept showing a folder that no longer existed).
   Future<String?> _existingBackup(String? location) async {
@@ -145,6 +142,9 @@ extension _MagicFlow on _HomeScreenState {
     }
   }
 
+  /// Reads picker candidates in bounded pages when the SQLite projection is
+  /// complete. An incomplete projection falls back to the live index so a
+  /// background scan never makes a picker appear empty.
   Future<List<NoteRef>?> _pagedPickerNotes({String? kind}) async {
     final activeEntry = workspace.entry;
     if (activeEntry == null) return null;
@@ -304,12 +304,12 @@ extension _MagicFlow on _HomeScreenState {
                   .firstOrNull
                   ?.key ??
               'category',
-          label: labelForKind(entityKind) == 'Entity'
+          label: labelForKind(entityKind) == kUnnamedKind
               ? entityKind
               : labelForKind(entityKind),
         );
-      } catch (error) {
-        if (mounted) showSnack(context, 'Could not save kind: $error');
+      } catch (error, stack) {
+        _failed('save the icon', error, stack);
         return null;
       }
       if (!identical(vault, v)) return null;
@@ -858,8 +858,8 @@ extension _MagicFlow on _HomeScreenState {
     final String path;
     try {
       path = await createDataTable(storage, name, columns);
-    } catch (e) {
-      _magicFeedback('Could not create table: $e');
+    } catch (error, stack) {
+      _failed('make the table', error, stack);
       return;
     }
     _applyMagic(
@@ -878,7 +878,7 @@ extension _MagicFlow on _HomeScreenState {
       onClosed: closed.complete,
     );
     await closed.future;
-    _refreshCsvRowCount(path);
+    _csvRowCounts.refresh(path);
   }
 
   /// (rows, columns, name): a non-null name means a data table in assets/.
