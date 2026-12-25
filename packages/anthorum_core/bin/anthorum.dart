@@ -10,6 +10,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/command_docs.dart';
 import 'package:anthorum_core/src/learn_report.dart';
+import 'package:anthorum_core/src/native_edges.dart';
 
 import 'mcp.dart';
 
@@ -426,6 +427,14 @@ Future<int> _deadCode(List<String> args) async {
         ? jsonEncode(report.toJson(limit: limit))
         : report.toText(lines: limit ?? 60),
   );
+  if (!json) {
+    final channels = unsentChannelText({
+      for (final f in map.files)
+        if (files[f.path] case final bytes? when f.lang != 'binary')
+          f.path: utf8.decode(bytes, allowMalformed: true),
+    }, under: under);
+    if (channels.isNotEmpty) stdout.writeln('\n$channels');
+  }
   return 0;
 }
 

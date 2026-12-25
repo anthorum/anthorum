@@ -12,6 +12,7 @@ import 'package:crypto/crypto.dart';
 
 import 'call_sites.dart';
 import 'dead_code.dart';
+import 'native_edges.dart';
 
 const repoMapExtractor = 'repo-map';
 const repoMapVersion = 1;
@@ -26,7 +27,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
 /// 6: unused code ([RepoMap.dead]). 7: call sites in Python and Rust, and
 /// unused code with scripts nobody calls, without data tables and fixtures.
-const repoMapRules = 7;
+/// 8: Kotlin, Java and Swift type uses, and platform channel calls.
+const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -159,6 +161,7 @@ class RepoFile {
     this.external = const [],
     this.calls = const [],
     this.uses = const [],
+    this.channels = const [],
     this.exports = const [],
     this.parts = const [],
     this.importedBy = 0,
@@ -184,6 +187,9 @@ class RepoFile {
   /// call (parameter, field, return, generic, `extends`/`implements`/`with`,
   /// `is`/`as`), one per (declaration, type) at its first line (rules 5).
   List<RepoCall> uses;
+
+  /// Platform channel sends (rules 8): `from` is the handling file, `name` why.
+  List<RepoCall> channels;
   final List<String> exports, parts;
   int importedBy;
 
@@ -207,6 +213,7 @@ class RepoFile {
     if (external.isNotEmpty) 'external': external,
     if (calls.isNotEmpty) 'calls': [for (final c in calls) c.toJson()],
     if (uses.isNotEmpty) 'uses': [for (final c in uses) c.toJson()],
+    if (channels.isNotEmpty) 'channels': [for (final c in channels) c.toJson()],
     if (exports.isNotEmpty) 'exports': exports,
     if (parts.isNotEmpty) 'parts': parts,
     if (importedBy > 0) 'importedBy': importedBy,
@@ -230,6 +237,10 @@ class RepoFile {
     ],
     uses: [
       for (final c in (json['uses'] as List? ?? const []))
+        RepoCall.fromJson(c as List),
+    ],
+    channels: [
+      for (final c in (json['channels'] as List? ?? const []))
         RepoCall.fromJson(c as List),
     ],
     exports: [...(json['exports'] as List? ?? const []).cast<String>()],
@@ -793,6 +804,30 @@ Future<(Map<String, List<int>>, int)> readRepoDirectory(Directory root) async {
 const _maxParseBytes = 512 * 1024;
 const _maxDefsPerFile = 200;
 
+/// Fills in what [nativeTypeUses] and [channelEdges] find.
+void _nativeLinks(Map<String, RepoFile> files, Map<String, String?> texts) {
+  final parsed = {
+    for (final path in files.keys)
+      if (texts[path] case final text? when text.length <= _maxParseBytes)
+        path: text,
+  };
+  List<RepoCall> stored(List<CallSite> calls) => [
+    for (final c in calls) RepoCall(c.from, c.name, c.line),
+  ];
+  final starts = {
+    for (final path in parsed.keys)
+      path: {for (final d in files[path]!.defs) d.line: d.name},
+  };
+  for (final e in nativeTypeUses(parsed, starts).entries) {
+    files[e.key]!
+      ..calls = stored(e.value.calls)
+      ..uses = stored(e.value.uses);
+  }
+  for (final e in channelLinks(channelEdges(parsed)).entries) {
+    files[e.key]!.channels = stored(e.value);
+  }
+}
+
 /// Builds the map from `path → bytes` of one repository snapshot. Pure and
 /// deterministic: the same files give a byte-identical [RepoMap.encode].
 RepoMap buildRepoMap(
@@ -913,6 +948,7 @@ RepoMap buildRepoMap(
     }
   }
   final byPath = {for (final f in files) f.path: f};
+  _nativeLinks(byPath, texts);
   final edgeCounts = <String, int>{};
   for (final file in files) {
     final targets = <String>{};
