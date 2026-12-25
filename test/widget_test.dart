@@ -510,7 +510,7 @@ void main() {
       const path = 'notes/Audio 20261101-143844.typ';
       final source =
           '#show: tylog.note.with(id: "song", '
-          'title: "Flor Damico — delincuente", kind: "$kind")\n';
+          'title: "Luna Prado — delincuente", kind: "$kind")\n';
       await storage.writeText(path, source);
       final index = VaultIndex(
         notesByPath: {path: scanNote(path, source)},
@@ -528,7 +528,7 @@ void main() {
       );
       await tester.pump();
       final row = find.ancestor(
-        of: find.text('Flor Damico — delincuente'),
+        of: find.text('Luna Prado — delincuente'),
         matching: find.byType(ListTile),
       );
       expect(
@@ -545,7 +545,7 @@ void main() {
     ) async {
       final storage = _AudioNavigationStorage();
       const path = 'notes/Audio 20261101-143844.typ';
-      const title = 'Flor Damico — delincuente';
+      const title = 'Luna Prado — delincuente';
       const source =
           '#show: tylog.note.with(id: "song", title: "$title", kind: "audio")\n'
           '#tylog.attachment("/assets/song.m4a", kind: "audio")[Song]\n'

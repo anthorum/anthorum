@@ -26,7 +26,7 @@ void main() {
     final entry = await createGroupVault(
       mine,
       name: 'UX group project',
-      you: 'Andre',
+      you: 'Teo',
       supportDirectory: mySupport,
     );
     final space = (await groupSpaces(mine.entries))[entry.id]!;
@@ -34,7 +34,7 @@ void main() {
     await entry.storage.writeText('notes/plan.typ', '= Plan\n');
     final invite = await buildGroupInvite(
       entry.storage,
-      memberId: 'andre',
+      memberId: 'teo',
       now: DateTime.utc(2026, 12, 15),
     );
 

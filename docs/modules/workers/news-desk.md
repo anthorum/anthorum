@@ -1,6 +1,6 @@
 # News desk contract, schema 1 (Anthorum ⇄ news bot)
 
-The News desk extension (built-in `news`, off by default) shows a bot's records and sends the user's decisions back. The bot owns its records; Anthorum never edits a record file. Every user decision is a new file in the outbox, which the bot reads and applies, then writes the record again. This replaces the advisory `outbox/decisions.jsonl` of [bot vault contract v1](../../plans/2026-11-05-bot-vaults/contract-v1.md) for records in the main vault.
+The News desk extension (built-in `news`, off by default) shows a bot's records and sends the user's decisions back. The bot owns its records; Anthorum never edits a record file. Every user decision is a new file in the outbox, which the bot reads and applies, then writes the record again. This replaces the advisory `outbox/decisions.jsonl` of [bot vault contract v1](bot-vault.md) for records in the main vault.
 
 ## Records (bot → vault)
 

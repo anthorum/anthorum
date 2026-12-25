@@ -1,6 +1,6 @@
 # TyLog CLI vs Tinymist (2026-12-15)
 
-Andre: "there's only one option, Tinymist, to use Typst with console and IDE;
+The owner: "there's only one option, Tinymist, to use Typst with console and IDE;
 maybe we could become a good alternative? Compare what we have and what
 Tinymist has. Let's build a strong competitor."
 
@@ -44,7 +44,7 @@ understands the language itself.
 
 ## Position
 
-Andre (13:07): "we should not embed tinymist inside, we should have our own
+The owner (13:07): "we should not embed tinymist inside, we should have our own
 and better". So TyLog builds its own Typst language support. It does not
 wrap, proxy or ship Tinymist.
 
@@ -59,7 +59,7 @@ wrap, proxy or ship Tinymist.
   Dart (done), Typst questions go to the engine. `tylog export` then needs
   no separate `typst` install.
 - Where we are better: the vault (links, backlinks, people, tasks, daily
-  pages), AI agents (`tylog mcp`, agent memory: Andre 12:47 "we have agent
+  pages), AI agents (`tylog mcp`, agent memory: The owner 12:47 "we have agent
   memory and mcp, so it could be better options to become prime typst
   cli"), and the terminal (`tylog show`, preview images in the terminal).
   Tinymist has none of these.
@@ -105,7 +105,7 @@ Phase 5, editors, agents, release
   hover and code lens, `recall` as a command
 - [ ] LSP.14 Typst Forum post and awesome-typst entry once phases 2 and 3 land
 
-Practices worth copying, also for the app's self-healing: [2026-12-15-tinymist-practices.md](2026-12-15-tinymist-practices.md) (LSP.15 to LSP.20, HEAL.1 to HEAL.3).
+Practices worth copying, also for the app's self-healing: `2026-12-15-tinymist-practices.md` (LSP.15 to LSP.20, HEAL.1 to HEAL.3).
 
 Sources: [Tinymist README](https://github.com/Myriad-Dreamin/tinymist),
 [docs](https://myriad-dreamin.github.io/tinymist/),

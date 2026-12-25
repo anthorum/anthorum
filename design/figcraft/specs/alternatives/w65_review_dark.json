@@ -112,7 +112,7 @@
         },
         {
           "t": "card",
-          "name": "New page · Andrey",
+          "name": "New page · Stepan",
           "gap": "s8",
           "c": [
             {
@@ -121,7 +121,7 @@
               "c": [
                 {
                   "t": "text",
-                  "v": "Andrey",
+                  "v": "Stepan",
                   "style": "titleMedium",
                   "color": "onSurface",
                   "w": "fill"
@@ -129,7 +129,7 @@
                 {
                   "t": "iconbtn",
                   "v": "more_vert",
-                  "name": "Andrey overflow · Not an entity, Change type, Open in graph"
+                  "name": "Stepan overflow · Not an entity, Change type, Open in graph"
                 }
               ]
             },
@@ -142,7 +142,7 @@
             },
             {
               "t": "text",
-              "v": "Example: Andrey",
+              "v": "Example: Stepan",
               "style": "bodyMedium",
               "color": "onSurfaceVariant",
               "w": "fill"

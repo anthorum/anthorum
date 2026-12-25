@@ -1,6 +1,6 @@
 # Graph format (draft spec, GF.0)
 
-Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. GF.3a built: a note's own links read as claims (`graph_note_claims.dart`, `anthorum graph claims`). GF.4a built: `explore` (`graph_explore.dart`, CLI and MCP) and the server cache (MCP.7). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
+Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. GF.3a built: a note's own links read as claims (`graph_note_claims.dart`, `anthorum graph claims`). GF.4a built: `explore` (`graph_explore.dart`, CLI and MCP) and the server cache (MCP.7). Spec review: `research/2026-12-21-graph-format-spec-review.md`. Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: `plans/2026-12-21-graph-format-plan.md`. Research: `research/2026-12-21-graph-memory-tools-comparison.md`.
 
 One format for the three graphs Anthorum has today (repo map, vault graph, agent memory), kept in plain files that a person and an agent both read.
 
@@ -115,7 +115,7 @@ Area files of the repository that no longer have claims are deleted.
 
 **Calls in Python and Rust (FAST.42, rules 7).** `call_sites.dart` reads them the same way; a name is looked up among the files of its own language. Python: `name(`, `module.name(` of an imported module, `Class.name(` and `self.name(` (to `Class.name`); a call from a script's top level has the file as its subject. The target is in the same file or one the file imports (through an `__init__.py` one step further). Rust: `name(`, `module::name(`, `Type::name(` (a call to `Type`) and `name!(`; the target is in the same file, a file it uses, or, `inferred`, the same crate. A method of any other object is not recorded: its type is not known.
 
-Not recorded: calls to names outside the repository's top-level declarations (SDK and package functions, instance, extension and local methods), calls through an import prefix (`p.f()`), calls in a top-level variable's initializer, and names reached only through a second re-export. Self-calls (recursion) are kept. Measured against the Dart analyzer on TypstSeq: `extracted` precision 100%, `extracted`+`inferred` precision 99.9% and recall 96.0% ([research/2026-12-21-call-edges-parity.md](research/2026-12-21-call-edges-parity.md)). Call extraction supports Dart, Python and Rust; calls in other languages are not extracted.
+Not recorded: calls to names outside the repository's top-level declarations (SDK and package functions, instance, extension and local methods), calls through an import prefix (`p.f()`), calls in a top-level variable's initializer, and names reached only through a second re-export. Self-calls (recursion) are kept. Measured against the Dart analyzer on TypstSeq: `extracted` precision 100%, `extracted`+`inferred` precision 99.9% and recall 96.0% (`research/2026-12-21-call-edges-parity.md`). Call extraction supports Dart, Python and Rust; calls in other languages are not extracted.
 
 ## 4. Ids
 
@@ -211,7 +211,7 @@ People do not read claim lines. They read: the entity page (links grouped by rel
 
 ## 9. Decided after the spec review (2026-12-21)
 
-Review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Choices of the plan's author; the owner can overrule any of them before the step that builds it.
+Review: `research/2026-12-21-graph-format-spec-review.md`. Choices of the plan's author; the owner can overrule any of them before the step that builds it.
 
 | Review item | Choice | Built in |
 |---|---|---|
