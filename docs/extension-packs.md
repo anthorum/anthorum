@@ -26,7 +26,7 @@ index ignore these switches.
 ## Manifest
 
 A `.anthorumpack` is a ZIP containing `manifest.json` and the files it lists.
-Schema version 1 requires `schema`, `id`, `name`, `version`, and `files`.
+The app opens packs of up to 200 MB. Schema version 1 requires `schema`, `id`, `name`, `version`, and `files`.
 `id` matches `[a-z0-9][a-z0-9-]{0,63}` and remains stable across releases.
 Each file entry has a pack-relative safe `path` under `notes/` or `assets/`, or
 is `ontology.json` or `settings/ai.json` (AI setups, below),
