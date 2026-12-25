@@ -127,6 +127,12 @@ final List<Feature> features = [
     noMcp: 'no agent needs it: tools read the vault themselves',
   ),
   _feature(
+    'learning report',
+    files: ['learn_report.dart'],
+    cli: 'learn-report',
+    mcp: 'learn_report',
+  ),
+  _feature(
     'vault health',
     files: [
       'duplicate_ids.dart',

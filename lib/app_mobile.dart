@@ -112,6 +112,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         allClaims,
         exportClaims,
         healPreview,
+        healRunLine,
         healSha,
         pickTargetRecords;
 

@@ -136,6 +136,27 @@ extension _WorkspaceHeal on WorkspaceController {
     }
     if (await readHealer(opened.storage) != (host ?? healHost())) return 0;
     _lastHealRunAt = clock;
+    Future<void> logRun({
+      int found = 0,
+      int applied = 0,
+      int undone = 0,
+      String? refused,
+    }) async {
+      try {
+        await writeHealRun(
+          opened.storage,
+          host: host ?? healHost(),
+          now: clock,
+          found: found,
+          applied: applied,
+          undone: undone,
+          refused: refused,
+        );
+      } catch (_) {
+        // Like the ledger: best effort.
+      }
+    }
+
     final List<HealRecord> records;
     try {
       records = await detectHeal(
@@ -146,7 +167,8 @@ extension _WorkspaceHeal on WorkspaceController {
         device: deviceId ?? 'unknown',
         redirects: await loadRedirects(opened.storage),
       );
-    } on HealRefused {
+    } on HealRefused catch (error) {
+      await logRun(refused: error.reason);
       return 0;
     }
     Future<String?> read(String path) async =>
@@ -170,7 +192,10 @@ extension _WorkspaceHeal on WorkspaceController {
       );
       if (outcome == HealOutcome.done && row != null) applied.add(row!);
     }
-    if (applied.isEmpty) return 0;
+    if (applied.isEmpty) {
+      await logRun(found: records.length);
+      return 0;
+    }
     // The CLI's safety net, in the app: a run that leaves more broken links,
     // or more problems on a page it touched, is undone as a whole.
     final touched = {for (final r in applied) ...r.edits.map((e) => e.path)};
@@ -198,8 +223,10 @@ extension _WorkspaceHeal on WorkspaceController {
         );
       }
       await refreshIndex(always: true);
+      await logRun(found: records.length, undone: applied.length);
       return 0;
     }
+    await logRun(found: records.length, applied: applied.length);
     return applied.length;
   }
 }

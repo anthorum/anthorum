@@ -605,39 +605,28 @@ extension _EnrichFlow on _HomeScreenState {
   Future<void> _recordEnrichShown(
     Vault v,
     String path,
-    _EnrichView view,
-    EnrichMemory memory,
+    String surface,
+    String entity,
   ) async {
     final device = vaultRegistry?.deviceId;
-    if (device == null) return;
-    final ref = index?.notesByPath[path];
-    final offers = [
-      for (final d in view.decisions)
-        if (d.status == EnrichStatus.review || d.status == EnrichStatus.propose)
-          (d.mention.surface, d.target?.id ?? ''),
-      for (final m in view.markers) (m.text, enrichMarkerEntity(m.marker.id)),
-      for (final offer in view.loans) (offer.ledgerSurface, enrichLoanEntity),
-    ];
-    final events = <EnrichFeedback>[];
-    for (final (surface, entity) in offers) {
-      if (!_enrichShown.add((v, path, surface, entity))) continue;
-      events.add(
-        EnrichFeedback(
-          surface: surface,
-          entity: entity,
-          accepted: false,
-          shown: true,
-          note: path,
-          at: DateTime.now().toUtc().toIso8601String(),
-          context: ref == null
-              ? const []
-              : enrichFeatures(ref, memory.entityIdByTarget).toList(),
-        ),
-      );
-    }
-    if (events.isNotEmpty) {
-      await _appendEnrichLedger(v, enrichShownDir, device, events);
-    }
+    final currentIndex = index;
+    if (device == null || currentIndex == null) return;
+    final memory = await _enrichMemory(v, currentIndex);
+    final ref = currentIndex.notesByPath[path];
+    if (!_enrichShown.add((v, path, surface, entity))) return;
+    await _appendEnrichLedger(v, enrichShownDir, device, [
+      EnrichFeedback(
+        surface: surface,
+        entity: entity,
+        accepted: false,
+        shown: true,
+        note: path,
+        at: DateTime.now().toUtc().toIso8601String(),
+        context: ref == null
+            ? const []
+            : enrichFeatures(ref, memory.entityIdByTarget).toList(),
+      ),
+    ]);
   }
 
   Future<void> _appendEnrichLedger(
@@ -1376,7 +1365,6 @@ extension _EnrichIncoming on _HomeScreenState {
           continue;
         }
         views[path] = view;
-        await _recordEnrichShown(v, path, view, memory);
       }
       final ordered = views.keys.toList()..sort((a, b) => b.compareTo(a));
       return {for (final path in ordered) path: views[path]!};
@@ -2058,6 +2046,14 @@ extension _EnrichIncoming on _HomeScreenState {
                               const ListTile(title: Text('Review')),
                               for (final entry in views.entries)
                                 EnrichReview(
+                                  onShown: (surface, entity) => unawaited(
+                                    _recordEnrichShown(
+                                      v,
+                                      entry.key,
+                                      surface,
+                                      entity,
+                                    ),
+                                  ),
                                   dayLabel: _enrichDayLabel(entry.key),
                                   decisions: entry.value.decisions,
                                   source: entry.value.source,

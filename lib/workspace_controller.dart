@@ -39,6 +39,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         loadHealLedger,
         loadRedirects,
         undoHealRecord,
+        writeHealRun,
         appendDecisions,
         loadOntology,
         loadShortCommands,
