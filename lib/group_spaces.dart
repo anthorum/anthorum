@@ -57,7 +57,7 @@ Future<VaultEntry> createGroupVault(
       ),
     );
     await writeGroupMe(entry.storage, me.id);
-  } catch (_) {
+  } catch (error) {
     await registry.delete(entry);
     rethrow;
   }

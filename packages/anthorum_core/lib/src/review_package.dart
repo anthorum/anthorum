@@ -298,7 +298,7 @@ Future<ReviewInstallResult> installReview(
         }),
       ),
     );
-  } catch (_) {
+  } catch (error) {
     for (final path in touched) {
       try {
         final bytes = before[path];
@@ -307,7 +307,7 @@ Future<ReviewInstallResult> installReview(
         } else if (await vault.exists(path)) {
           await vault.delete(path);
         }
-      } catch (_) {
+      } on Exception catch (_) {
         // The others can still go back; the first error is the one to tell.
       }
     }
