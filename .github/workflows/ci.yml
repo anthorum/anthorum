@@ -9,6 +9,9 @@ on:
   workflow_dispatch:
   workflow_call:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -67,7 +70,10 @@ jobs:
           uv run --no-project --with imageio-ffmpeg==0.6.0 python -c 'import imageio_ffmpeg, shutil, sys; shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), sys.argv[1])' "$RUNNER_TEMP/ffmpeg/ffmpeg"
           "$RUNNER_TEMP/ffmpeg/ffmpeg" -version
           echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
-      - run: uv run --with pytest pytest tool -q
+      # python -m: test/tool imports from the repository root.
+      - run: uv run --with pytest python -m pytest tool test/tool -q
+      - name: Diagram pictures
+        run: tool/diagram_goldens.sh
 
   # Analysis, the Rust crates, the Typst package and the small packages.
   static:
@@ -86,7 +92,9 @@ jobs:
             packages/anthorum_import_core/target
             packages/typst_flutter/rust/target
             packages/anthorum_engine/target
-          key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock') }}
+            tool/windows_launcher/target
+            tool/windows_shell/target
+          key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock', 'tool/windows_*/Cargo.lock') }}
           restore-keys: cargo-ci-${{ runner.os }}-
       # Analysis reads the small package's tests, so its packages come first.
       - run: dart pub get
@@ -94,6 +102,9 @@ jobs:
       - run: flutter pub get
         working-directory: packages/button_walk
       - run: flutter analyze
+      # The root analysis leaves the core tests out (analysis_options.yaml).
+      - run: dart pub get && dart analyze
+        working-directory: packages/anthorum_core
       - run: make test-typst
       - run: make test-rust
 

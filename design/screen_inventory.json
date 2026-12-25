@@ -447,7 +447,7 @@
       "_longPressProtected: Rename note": "lib/app_mobile/navigation_flow.dart",
       "_migrateNamespaces: Migrate namespace titles": "lib/app_mobile.dart",
       "_moduleRepoDialog": "lib/app_mobile/module_flow.dart",
-      "_moveVaultToAppStorage: Move failed; original kept": "lib/app_mobile/vault_lifecycle.dart",
+      "_moveVaultToAppStorage: The vault was not moved": "lib/app_mobile/vault_lifecycle.dart",
       "_open: ………": "lib/widgets/screenshot_strip.dart",
       "_openAttachment: Choose a paper page": "lib/app_mobile/settings_flow.dart",
       "_openAttachment: Create a paper page for this PDF?": "lib/app_mobile/settings_flow.dart",

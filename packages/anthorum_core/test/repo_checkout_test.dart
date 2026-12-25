@@ -67,4 +67,20 @@ void main() {
       'freshness not checked: no checkout of me/other on this disk',
     );
   });
+
+  test('a named checkout, with edits that the map already has', () async {
+    await File('${dir.path}/a.dart').writeAsString('void b() {}\n');
+    final map = buildRepoMap(
+      {'a.dart': utf8.encode('void b() {}\n')},
+      repo: 'old/name',
+      commit: await git(['rev-parse', 'HEAD']),
+    );
+    Future<String> said(String dir) async {
+      final found = await findRepoCheckouts({'old/name': map}, [dir]);
+      return repoCheckoutNote(map, found['old/name']);
+    }
+
+    expect(await said(dir.path), startsWith('freshness not checked'));
+    expect(await said('old/name=${dir.path}'), startsWith('fresh:'));
+  });
 }

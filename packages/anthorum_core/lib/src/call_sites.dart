@@ -143,7 +143,7 @@ String maskCode(String lang, String text, StringSink strings) {
 }
 
 /// A call from the declaration [from] (empty: the file's top level) to [name].
-typedef CallSite = ({String from, String name, int line});
+typedef CallSite = ({String from, String name, int line, List<String> path});
 
 final _call = RegExp(r'(?<!\w)([A-Za-z_]\w*)(!?)\s*\(');
 final _pathBefore = RegExp(r'(?<!\w)(?:[A-Za-z_]\w*\s*(?:\.|::)\s*)+$');
@@ -224,6 +224,7 @@ List<CallSite> codeCallSites(
           .toList();
       final last = m[1]!;
       String? name;
+      var module = const <String>[]; // Rust: the path before the name
       if (python) {
         if (path.isEmpty) {
           name = imported[last] ?? last;
@@ -245,10 +246,11 @@ List<CallSite> codeCallSites(
         // `Type::new(`, against `module::f(`.
         final type = path.isNotEmpty && RegExp('^[A-Z]').hasMatch(path.last);
         name = type ? path.last : last;
+        module = type ? path.sublist(0, path.length - 1) : path;
       }
       if (name == null || !names.contains(name)) continue;
-      if (seen.add('$from\u0000$name')) {
-        out.add((from: from, name: name, line: i + 1));
+      if (seen.add('$from\u0000$name\u0000${module.join('::')}')) {
+        out.add((from: from, name: name, line: i + 1, path: module));
       }
     }
   }
