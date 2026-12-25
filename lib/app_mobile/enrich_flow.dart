@@ -290,9 +290,8 @@ extension _EnrichFlow on _HomeScreenState {
   /// barely move between saves.
   // ponytail: time-based staleness; key on entity/link changes if new pages
   // must resolve within the 10 minutes.
-  /// App-storage vaults are unreadable off a release build; logcat is the
-  /// only way to see what enrichment decided on a phone. Counts, times and
-  /// error types only: a path or an error's text can name a page or a person.
+  /// Logcat is the only way to see on a phone what enrichment did. Counts,
+  /// times and error types only: paths and error texts name pages and people.
   void _enrichTrace(String message) {
     // ignore: avoid_print
     print('ANTHORUM_ENRICH $message');
