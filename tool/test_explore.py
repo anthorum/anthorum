@@ -68,3 +68,14 @@ def test_the_exit_code_of_the_command_comes_through(checkout):
     next((checkout / ".anthorum-explore/vault/_system").rglob("*.json")).write_text("cut off")
     run = explore(checkout, "a.dart")
     assert run.returncode == 1 and "broken map" in run.stderr
+
+
+def test_dead_takes_several_paths_and_then_options(checkout, monkeypatch, tmp_path):
+    cli = tmp_path / "says"
+    cli.write_text('#!/bin/bash\nshift 2\necho "$@"\n')
+    cli.chmod(0o755)
+    monkeypatch.setenv("ANTHORUM_CLI", str(cli))
+    assert explore(checkout, "--dead").stdout == "\n"
+    assert explore(checkout, "--dead", "--limit", "5").stdout == "--limit 5\n"
+    assert explore(checkout, "--dead", "lib", "a.dart", "--limit", "5").stdout == \
+        "--under lib --under a.dart --limit 5\n"

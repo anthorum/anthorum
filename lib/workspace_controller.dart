@@ -58,6 +58,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         loadShortCommands,
         readExtensionChoices,
         extensionsInferred,
+        flashcardTag,
         inferExtensions,
         applyInferredExtensions,
         mountsSettingsPath,
@@ -228,6 +229,7 @@ class WorkspaceController extends ChangeNotifier {
               properties: note.properties.keys,
             ),
         ],
+        hasFlashcards: next.notes.any((n) => n.tags.contains(flashcardTag)),
         hasAiSettings: await storage.exists('_system/settings/ai.json'),
         hasMounts: await storage.exists(mountsSettingsPath),
       );
