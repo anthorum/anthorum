@@ -40,6 +40,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Before you change things
 
+- A script in `tool/` needs a caller (code, CI, a guide in `docs/`) or goes; a one-off is deleted once it has run.
 - New feature or tool: first compare GitHub tools that do it, check licences before copying, record what we took and left (`docs/research/`, vault note). Not for bug fixes.
 - Screen, sheet or dialog: the same change updates its frame (light and dark, `design/figcraft/specs/`), `design/screens.json`, its test and `design/screen_inventory.json`. Never save the `.figcraft` file from a worktree; commit `build.py audit --queue` output.
 - Any UI: read `docs/design-system.md` first; new persona findings fail CI (`tool/persona_audit/README.md`).
