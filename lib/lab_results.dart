@@ -4,6 +4,11 @@ import 'package:anthorum_core/anthorum_core.dart';
 // shortcut: one notifier for all vaults; move into WorkspaceController for multi-vault use.
 final labResultsNotifier = ValueNotifier<Map<String, LabResult>>(const {});
 
+/// Whether the open vault has the OpenLabTwin extension on. The home screen
+/// keeps it in step with the vault. While it is off, nothing of OpenLabTwin
+/// shows and nothing asks its server (FZ.10).
+final openLabTwinOn = ValueNotifier<bool>(false);
+
 Future<void> refreshLabResults(VaultStorage storage) async =>
     labResultsNotifier.value = await loadLabResults(storage);
 

@@ -198,10 +198,13 @@ About 120.
         reason: tool,
       );
       expect(await waitingAgentProposals(storage), isEmpty);
-      final row = (await loadDecisions(storage)).last;
+      // The files of the log come in any order.
+      final row = (await loadDecisions(storage))
+          .where((row) => row.source == agentEditSource)
+          .last;
       expect(
-        (row.source, row.action, row.item),
-        (agentEditSource, 'accepted', proposal.id),
+        (row.action, row.item),
+        ('accepted', proposal.id),
       );
       await writeAgentWrites(storage, const AgentWrites());
     }

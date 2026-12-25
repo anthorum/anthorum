@@ -18,7 +18,11 @@ void main() {
     '{"at":"2026-01-01T00:00:00Z","task":"t","tag":"a","step":"out","status":"refused","reason":"unavailable"}',
   ]);
 
-  tearDown(() => labResultsNotifier.value = const {});
+  setUp(() => openLabTwinOn.value = true);
+  tearDown(() {
+    labResultsNotifier.value = const {};
+    openLabTwinOn.value = false;
+  });
 
   testWidgets('loan chip follows lab results', (tester) async {
     labResultsNotifier.value = results;
@@ -33,6 +37,19 @@ void main() {
     labResultsNotifier.value = const {};
     await tester.pump();
     expect(find.textContaining('OLT:'), findsNothing);
+  });
+
+  testWidgets('no lab chip while OpenLabTwin is off', (tester) async {
+    openLabTwinOn.value = false;
+    labResultsNotifier.value = results;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskChipStrip(task: task, onCommand: (_) {}),
+        ),
+      ),
+    );
+    expect(find.textContaining('OLT'), findsNothing);
   });
 
   test('refusals become incoming items until decided', () {
