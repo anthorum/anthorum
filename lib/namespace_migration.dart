@@ -68,16 +68,13 @@ String namespaceHeader(
     updated = replaceNotePartOf(
       updated,
       NoteMetadataDraft.fromNote(note),
-      partOfValue(
-        [...partOfTargets(raw), parent],
-        (target) {
-          if (target == parent && parentTitle != null) {
-            return (id: parent, title: parentTitle);
-          }
-          final label = labelled[target];
-          return label != null ? (id: target, title: label) : resolve(target);
-        },
-      ),
+      partOfValue([...partOfTargets(raw), parent], (target) {
+        if (target == parent && parentTitle != null) {
+          return (id: parent, title: parentTitle);
+        }
+        final label = labelled[target];
+        return label != null ? (id: target, title: label) : resolve(target);
+      }),
     );
   }
   return updated;

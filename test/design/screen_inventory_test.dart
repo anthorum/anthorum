@@ -19,20 +19,29 @@ const _screenMarkers = [
 /// Widget classes in lib/ whose code puts up a screen, sheet or dialog,
 /// mapped to their file.
 Map<String, String> screenClasses(Directory lib) {
-  final widget = RegExp(r'class (\w+) extends (?:StatelessWidget|StatefulWidget)');
-  final anyClass = RegExp(r'^(?:abstract |final |base |sealed )*class ', multiLine: true);
+  final widget = RegExp(
+    r'class (\w+) extends (?:StatelessWidget|StatefulWidget)',
+  );
+  final anyClass = RegExp(
+    r'^(?:abstract |final |base |sealed )*class ',
+    multiLine: true,
+  );
   final found = <String, String>{};
   for (final entity in lib.listSync(recursive: true)) {
     if (entity is! File || !entity.path.endsWith('.dart')) continue;
     if (entity.path.endsWith('.g.dart')) continue;
     final source = entity.readAsStringSync();
-    final starts = anyClass.allMatches(source).map((m) => m.start).toList()..add(source.length);
-    String bodyAt(int start) => source.substring(start, starts.firstWhere((s) => s > start));
+    final starts = anyClass.allMatches(source).map((m) => m.start).toList()
+      ..add(source.length);
+    String bodyAt(int start) =>
+        source.substring(start, starts.firstWhere((s) => s > start));
     for (final match in widget.allMatches(source)) {
       final name = match.group(1)!;
       var body = bodyAt(match.start);
       final bare = name.startsWith('_') ? name.substring(1) : name;
-      final state = RegExp('class _?${bare}State extends State<$name>').firstMatch(source);
+      final state = RegExp(
+        'class _?${bare}State extends State<$name>',
+      ).firstMatch(source);
       if (state != null) body += bodyAt(state.start);
       if (_screenMarkers.any(body.contains)) {
         found[name] = entity.path.replaceAll(r'\', '/');
@@ -44,14 +53,20 @@ Map<String, String> screenClasses(Directory lib) {
 
 void main() {
   test('every screen, sheet and dialog in lib/ has a FigCraft frame or is listed', () {
-    final inventory = (jsonDecode(File('design/screen_inventory.json').readAsStringSync()) as Map)
-        .cast<String, Object?>();
-    final frames = ((jsonDecode(File('design/screens.json').readAsStringSync()) as Map)['frames'] as Map)
-        .cast<String, Object?>();
+    final inventory =
+        (jsonDecode(File('design/screen_inventory.json').readAsStringSync())
+                as Map)
+            .cast<String, Object?>();
+    final frames =
+        ((jsonDecode(File('design/screens.json').readAsStringSync())
+                    as Map)['frames']
+                as Map)
+            .cast<String, Object?>();
     final framed = (inventory['framed'] as Map).cast<String, Object?>();
     final parts = (inventory['parts'] as Map).cast<String, Object?>();
     final unframed = (inventory['unframed'] as Map).cast<String, Object?>();
-    final baseline = ((inventory['baseline'] as Map)['unframed'] as num).toInt();
+    final baseline = ((inventory['baseline'] as Map)['unframed'] as num)
+        .toInt();
 
     final problems = <String>[];
     final found = screenClasses(Directory('lib'));
@@ -74,12 +89,17 @@ void main() {
     }
     for (final name in {...framed.keys, ...parts.keys, ...unframed.keys}) {
       if (!found.containsKey(name)) {
-        problems.add('$name is listed in design/screen_inventory.json but is no longer a screen class in lib/: remove it');
+        problems.add(
+          '$name is listed in design/screen_inventory.json but is no longer a screen class in lib/: remove it',
+        );
       }
     }
     for (final e in framed.entries) {
       for (final frame in (e.value as List).cast<String>()) {
-        if (!frames.containsKey(frame)) problems.add('${e.key} names frame $frame, which design/screens.json does not have');
+        if (!frames.containsKey(frame))
+          problems.add(
+            '${e.key} names frame $frame, which design/screens.json does not have',
+          );
       }
     }
     if (unframed.length > baseline) {
@@ -89,7 +109,12 @@ void main() {
       );
     }
     expect(problems, isEmpty, reason: problems.join('\n'));
-    expect(baseline, unframed.length, reason: 'lower baseline.unframed to ${unframed.length} now that a screen got its frame');
+    expect(
+      baseline,
+      unframed.length,
+      reason:
+          'lower baseline.unframed to ${unframed.length} now that a screen got its frame',
+    );
   });
 
   test('every dialog and sheet built in a function is listed (FAST.46)', () {

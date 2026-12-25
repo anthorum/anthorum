@@ -26,10 +26,7 @@ const _footer = '''#table(
 )''';
 
 void main() {
-  Future<void> pumpTable(
-    WidgetTester tester,
-    String source,
-  ) async {
+  Future<void> pumpTable(WidgetTester tester, String source) async {
     final editing = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},

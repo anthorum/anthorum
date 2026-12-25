@@ -36,7 +36,8 @@ const _role = TableColumn(
 );
 
 final _now = DateTime(2026, 3, 30);
-int _ago(int days) => _now.subtract(Duration(days: days)).millisecondsSinceEpoch;
+int _ago(int days) =>
+    _now.subtract(Duration(days: days)).millisecondsSinceEpoch;
 
 class _Source implements TableSource {
   _Source(this.data);

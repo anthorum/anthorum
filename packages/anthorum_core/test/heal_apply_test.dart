@@ -2,26 +2,44 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/src/heal_apply.dart';
 import 'package:anthorum_core/src/heal_record.dart';
 
-HealRecord record(List<HealEdit> edits, {Map<String, String> shaAfter = const {}}) =>
-    HealRecord.proposed(
-      detector: 'fake',
-      tier: 1,
-      at: '2026-01-01T00:00:00Z',
-      device: 'fake',
-      subject: 'fake',
-      edits: edits,
-    ).copyWith(shaAfter: shaAfter);
+HealRecord record(
+  List<HealEdit> edits, {
+  Map<String, String> shaAfter = const {},
+}) => HealRecord.proposed(
+  detector: 'fake',
+  tier: 1,
+  at: '2026-01-01T00:00:00Z',
+  device: 'fake',
+  subject: 'fake',
+  edits: edits,
+).copyWith(shaAfter: shaAfter);
 
-HealEdit edit(int start, String before, String after, {String path = 'notes/a.typ'}) =>
-    HealEdit(path: path, start: start, before: before, after: after);
+HealEdit edit(
+  int start,
+  String before,
+  String after, {
+  String path = 'notes/a.typ',
+}) => HealEdit(path: path, start: start, before: before, after: after);
 
 void main() {
   group('applyEdits', () {
     test('applies exact offsets', () {
-      expect(applyEdits('a X b X c', record([edit(2, 'X', 'YY'), edit(6, 'X', 'YY')])), 'a YY b YY c');
+      expect(
+        applyEdits(
+          'a X b X c',
+          record([edit(2, 'X', 'YY'), edit(6, 'X', 'YY')]),
+        ),
+        'a YY b YY c',
+      );
     });
     test('uses the occurrence count when offsets shifted', () {
-      expect(applyEdits('>>> a X b X c', record([edit(2, 'X', 'YY'), edit(6, 'X', 'YY')])), '>>> a YY b YY c');
+      expect(
+        applyEdits(
+          '>>> a X b X c',
+          record([edit(2, 'X', 'YY'), edit(6, 'X', 'YY')]),
+        ),
+        '>>> a YY b YY c',
+      );
     });
     test('uses a unique occurrence when one offset is wrong', () {
       expect(applyEdits('abc X xyz', record([edit(0, 'X', 'Y')])), 'abc Y xyz');
@@ -43,7 +61,13 @@ void main() {
     });
     test('rejects empty records and mixed paths', () {
       expect(applyEdits('text', record([])), isNull);
-      expect(() => applyEdits('x', record([edit(0, 'x', 'y'), edit(0, 'x', 'z', path: 'other.typ')])), throwsArgumentError);
+      expect(
+        () => applyEdits(
+          'x',
+          record([edit(0, 'x', 'y'), edit(0, 'x', 'z', path: 'other.typ')]),
+        ),
+        throwsArgumentError,
+      );
     });
     test('protects the thesis project path', () {
       final r = record([edit(0, 'x', 'y', path: 'projects/thesis/t.typ')]);
@@ -64,11 +88,20 @@ void main() {
       expect(revertEdits(result, r), original);
     });
     test('without matching sha, replaces each unique after occurrence', () {
-      final r = record([edit(0, 'old', 'new')], shaAfter: {'notes/a.typ': 'wrong'});
-      expect(revertEdits('new with other changes', r), 'old with other changes');
+      final r = record(
+        [edit(0, 'old', 'new')],
+        shaAfter: {'notes/a.typ': 'wrong'},
+      );
+      expect(
+        revertEdits('new with other changes', r),
+        'old with other changes',
+      );
     });
     test('without matching sha, rejects mismatched occurrence counts', () {
-      final r = record([edit(0, 'x', 'new'), edit(1, 'y', 'new')], shaAfter: {'notes/a.typ': 'wrong'});
+      final r = record(
+        [edit(0, 'x', 'new'), edit(1, 'y', 'new')],
+        shaAfter: {'notes/a.typ': 'wrong'},
+      );
       expect(revertEdits('new only', r), isNull);
       expect(revertEdits('new new new', r), isNull);
     });
@@ -87,19 +120,25 @@ void main() {
     test('computes sha1 of UTF-8 text', () {
       expect(healSha('abc'), 'a9993e364706816aba3e25717850c26c9cd0d89d');
     });
-    test('shows context, cuts, replaces newlines with spaces, and previews creates', () {
-      final line = '${'a' * 80}OLD${'b' * 80}';
-      final preview = healPreview(line, record([edit(80, 'OLD', 'NEW')]));
-      expect(preview.before, '…${'a' * 40}OLD${'b' * 40}…');
-      expect(preview.after, '…${'a' * 40}NEW${'b' * 40}…');
+    test(
+      'shows context, cuts, replaces newlines with spaces, and previews creates',
+      () {
+        final line = '${'a' * 80}OLD${'b' * 80}';
+        final preview = healPreview(line, record([edit(80, 'OLD', 'NEW')]));
+        expect(preview.before, '…${'a' * 40}OLD${'b' * 40}…');
+        expect(preview.after, '…${'a' * 40}NEW${'b' * 40}…');
 
-      final nearStart = healPreview('OLD\nright', record([edit(0, 'OLD', 'NEW')]));
-      expect(nearStart.before, 'OLD right');
-      expect(nearStart.after, 'NEW right');
+        final nearStart = healPreview(
+          'OLD\nright',
+          record([edit(0, 'OLD', 'NEW')]),
+        );
+        expect(nearStart.before, 'OLD right');
+        expect(nearStart.after, 'NEW right');
 
-      final created = healPreview('', record([edit(0, '', 'x' * 81)]));
-      expect(created.before, '');
-      expect(created.after, '${'x' * 80}…');
-    });
+        final created = healPreview('', record([edit(0, '', 'x' * 81)]));
+        expect(created.before, '');
+        expect(created.after, '${'x' * 80}…');
+      },
+    );
   });
 }

@@ -378,23 +378,26 @@ void main() {
       fixedRows: const {3: 'Footer'},
     );
 
-    test('keeps fixed rows visible and in position during sort and filtering', () {
-      expect(queryRows(dataA, sort: const [SortKey('Qty')]), [1, 2, 0, 3]);
-      expect(
-        queryRows(dataA, sort: const [SortKey('Qty', ascending: false)]),
-        [0, 2, 1, 3],
-      );
-      expect(
-        queryRows(
-          dataA,
-          filter: const FilterGroup([
-            FilterCondition('Name', FilterOp.anyOf, ['a']),
-          ]),
-        ),
-        [0, 3],
-      );
-      expect(queryRows(dataA, search: 'zzz'), [3]);
-    });
+    test(
+      'keeps fixed rows visible and in position during sort and filtering',
+      () {
+        expect(queryRows(dataA, sort: const [SortKey('Qty')]), [1, 2, 0, 3]);
+        expect(
+          queryRows(dataA, sort: const [SortKey('Qty', ascending: false)]),
+          [0, 2, 1, 3],
+        );
+        expect(
+          queryRows(
+            dataA,
+            filter: const FilterGroup([
+              FilterCondition('Name', FilterOp.anyOf, ['a']),
+            ]),
+          ),
+          [0, 3],
+        );
+        expect(queryRows(dataA, search: 'zzz'), [3]);
+      },
+    );
 
     test('keeps fixed header rows before movable rows', () {
       final dataB = TableData(
@@ -432,10 +435,12 @@ void main() {
         fixedRows: const {3: 'Footer'},
         merges: const [TableMerge(row: 4, column: 0, rowSpan: 2, colSpan: 1)],
       );
-      expect(
-        queryRows(fixedRowspan, sort: const [SortKey('Qty')]),
-        [1, 2, 0, 3],
-      );
+      expect(queryRows(fixedRowspan, sort: const [SortKey('Qty')]), [
+        1,
+        2,
+        0,
+        3,
+      ]);
 
       final colspan = TableData(
         title: 'Body colspan',
@@ -452,10 +457,12 @@ void main() {
         merges: const [TableMerge(row: 0, column: 0, rowSpan: 2, colSpan: 1)],
         namesRow: 0,
       );
-      expect(
-        queryRows(namesRowMerge, sort: const [SortKey('Qty')]),
-        [1, 2, 0, 3],
-      );
+      expect(queryRows(namesRowMerge, sort: const [SortKey('Qty')]), [
+        1,
+        2,
+        0,
+        3,
+      ]);
     });
 
     test('keeps ordinary unmerged tables unchanged', () {
@@ -536,11 +543,7 @@ void main() {
 
     test('round trips JSON and rejects unknown operator names', () {
       const condition = FilterCondition('Org', FilterOp.linksTo, 'id-b');
-      final json = {
-        'field': 'Org',
-        'op': 'linksTo',
-        'value': 'id-b',
-      };
+      final json = {'field': 'Org', 'op': 'linksTo', 'value': 'id-b'};
       expect(condition.toJson(), json);
       expect(RowFilter.fromJson(json)!.toJson(), condition.toJson());
       expect(RowFilter.fromJson({'field': 'Org', 'op': 'zz'}), isNull);
@@ -620,11 +623,7 @@ void main() {
           ColumnType.select,
           options: ['Engineer', 'Designer', 'Advisor'],
         ),
-        TableColumn(
-          'Tags',
-          ColumnType.multiSelect,
-          options: ['a', 'b'],
-        ),
+        TableColumn('Tags', ColumnType.multiSelect, options: ['a', 'b']),
         TableColumn('Org', ColumnType.entity),
       ],
       rows: const [
@@ -744,7 +743,10 @@ void main() {
 
     test('keeps name as the key for non-entity columns', () {
       final groups = groupRows(linkData, [0, 1, 2, 3], 'Name');
-      expect(groups.map((group) => group.key), groups.map((group) => group.name));
+      expect(
+        groups.map((group) => group.key),
+        groups.map((group) => group.name),
+      );
     });
   });
 
@@ -874,19 +876,19 @@ void main() {
       );
     });
 
-    test('replaces multi-select values and handles empty or existing targets', () {
-      expect(
-        movedCell('a, b', multiSelect, fromKey: 'a', toKey: 'c'),
-        'c, b',
-      );
-      expect(
-        movedCell('a, b', multiSelect, fromKey: 'a', toKey: 'b'),
-        'b',
-      );
-      expect(movedCell('a, b', multiSelect, fromKey: 'a', toKey: ''), 'b');
-      expect(movedCell('', multiSelect, fromKey: '', toKey: 'a'), 'a');
-      expect(movedCell('b', multiSelect, fromKey: '', toKey: 'a'), 'b, a');
-    });
+    test(
+      'replaces multi-select values and handles empty or existing targets',
+      () {
+        expect(
+          movedCell('a, b', multiSelect, fromKey: 'a', toKey: 'c'),
+          'c, b',
+        );
+        expect(movedCell('a, b', multiSelect, fromKey: 'a', toKey: 'b'), 'b');
+        expect(movedCell('a, b', multiSelect, fromKey: 'a', toKey: ''), 'b');
+        expect(movedCell('', multiSelect, fromKey: '', toKey: 'a'), 'a');
+        expect(movedCell('b', multiSelect, fromKey: '', toKey: 'a'), 'b, a');
+      },
+    );
 
     test('updates a single entity link and its shown label', () {
       expect(
@@ -910,10 +912,10 @@ void main() {
         toKey: 'o2',
         toName: 'Beta',
       );
-      expect(
-        entityLinks(moved).map((link) => link.target).toSet(),
-        {'o2', 'o3'},
-      );
+      expect(entityLinks(moved).map((link) => link.target).toSet(), {
+        'o2',
+        'o3',
+      });
       expect(entityLinks(moved), hasLength(2));
       expect(
         entityLinks(

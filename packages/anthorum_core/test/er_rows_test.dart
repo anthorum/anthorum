@@ -72,7 +72,9 @@ void main() {
     final ontology = Ontology([
       {
         'classes': {
-          'kind': {'fields': ['x']},
+          'kind': {
+            'fields': ['x'],
+          },
         },
         'slots': {
           'x': {'type': 'entity'},

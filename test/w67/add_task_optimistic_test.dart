@@ -94,7 +94,9 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a refused write takes the card back and says so', (tester) async {
+  testWidgets('a refused write takes the card back and says so', (
+    tester,
+  ) async {
     final (write, _) = await _mount(tester);
     write.complete(false);
     for (

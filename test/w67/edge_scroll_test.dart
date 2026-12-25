@@ -65,7 +65,9 @@ void main() {
     );
     double offset() => tester
         .state<ScrollableState>(
-          find.descendant(of: horizontal, matching: find.byType(Scrollable)).first,
+          find
+              .descendant(of: horizontal, matching: find.byType(Scrollable))
+              .first,
         )
         .position
         .pixels;

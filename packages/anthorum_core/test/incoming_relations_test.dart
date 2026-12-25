@@ -26,8 +26,12 @@ void main() {
         'reviewer': {'type': 'entity'},
       },
       'classes': {
-        'person': {'fields': ['organization', 'employer']},
-        'paper': {'fields': ['reviewer', 'organization']},
+        'person': {
+          'fields': ['organization', 'employer'],
+        },
+        'paper': {
+          'fields': ['reviewer', 'organization'],
+        },
       },
     },
   ]);
@@ -66,11 +70,22 @@ void main() {
     final relations = incomingRelations(index, note('org1'), ontology);
     expect(
       [for (final relation in relations) (relation.kind, relation.field)],
-      [('paper', 'organization'), ('person', 'employer'), ('person', 'organization')],
+      [
+        ('paper', 'organization'),
+        ('person', 'employer'),
+        ('person', 'organization'),
+      ],
     );
     expect(
-      [for (final relation in relations) relation.notes.map((n) => n.title).toList()],
-      [['P1'], ['Bo'], ['Ana', 'Bo', 'Cy']],
+      [
+        for (final relation in relations)
+          relation.notes.map((n) => n.title).toList(),
+      ],
+      [
+        ['P1'],
+        ['Bo'],
+        ['Ana', 'Bo', 'Cy'],
+      ],
     );
     expect(
       relations.expand((relation) => relation.notes).map((n) => n.id),
@@ -85,7 +100,10 @@ void main() {
   test('matches title links and groups links to Beta', () {
     final relations = incomingRelations(index, note('org2'), ontology);
     expect(relations, hasLength(1));
-    expect((relations.single.kind, relations.single.field), ('person', 'organization'));
+    expect(
+      (relations.single.kind, relations.single.field),
+      ('person', 'organization'),
+    );
     expect(relations.single.notes.map((n) => n.title), ['Bo']);
   });
 
@@ -98,6 +116,9 @@ void main() {
       notesByPath: index.notesByPath,
       backlinksByTarget: {...index.backlinksByTarget, note('org1').path: []},
     );
-    expect(incomingRelations(withoutBacklinks, note('org1'), ontology), isEmpty);
+    expect(
+      incomingRelations(withoutBacklinks, note('org1'), ontology),
+      isEmpty,
+    );
   });
 }

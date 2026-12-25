@@ -40,10 +40,7 @@ void main() {
       );
       expect(
         hiddenQuickFilters(
-          const DatabaseViews(
-            [],
-            extra: {'hiddenQuickFilters': 5},
-          ),
+          const DatabaseViews([], extra: {'hiddenQuickFilters': 5}),
         ),
         isEmpty,
       );
@@ -52,11 +49,7 @@ void main() {
     test('updates only the hidden ids setting and sorts it', () {
       const views = DatabaseViews(
         [
-          DatabaseView(
-            id: 'all',
-            name: 'All',
-            sort: [SortKey('email')],
-          ),
+          DatabaseView(id: 'all', name: 'All', sort: [SortKey('email')]),
         ],
         extra: {'x': 1},
       );
@@ -88,23 +81,24 @@ void main() {
       final visible = visibleQuickFilters(all, {'recent', 'email'});
       expect(visible, hasLength(1));
       expect(visible.single, same(noOrg));
-      expect(
-        visibleQuickFilters(all, {}).map((filter) => filter.id),
-        ['recent', 'organization', 'email'],
-      );
-      expect(
-        visibleQuickFilters(all, {'missing'}).map((filter) => filter.id),
-        ['recent', 'organization', 'email'],
-      );
+      expect(visibleQuickFilters(all, {}).map((filter) => filter.id), [
+        'recent',
+        'organization',
+        'email',
+      ]);
+      expect(visibleQuickFilters(all, {'missing'}).map((filter) => filter.id), [
+        'recent',
+        'organization',
+        'email',
+      ]);
     });
 
     test('hidden ids survive the canonical JSON round trip', () {
       final views = DatabaseViews.defaults();
       final changed = withHiddenQuickFilters(views, {'recent'});
-      expect(
-        hiddenQuickFilters(DatabaseViews.parse(changed.canonicalJson)),
-        {'recent'},
-      );
+      expect(hiddenQuickFilters(DatabaseViews.parse(changed.canonicalJson)), {
+        'recent',
+      });
     });
   });
 }

@@ -128,10 +128,7 @@ void main() {
       );
       expect(projectFileTitle('= #text[**A** _title_]', 'x'), 'A title');
       expect(
-        projectFileTitle(
-          r'#set document(title: "A \"quote\"\\ path")',
-          'x',
-        ),
+        projectFileTitle(r'#set document(title: "A \"quote\"\\ path")', 'x'),
         'A "quote"\\ path',
       );
     });

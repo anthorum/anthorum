@@ -60,7 +60,9 @@ void main() {
               id: 'plain-child',
               title: 'Plain Child',
               kind: 'note',
-              properties: {'part_of': ['Old Name']},
+              properties: {
+                'part_of': ['Old Name'],
+              },
             ),
           );
           final idLink = replaceNoteHeader(
@@ -69,7 +71,9 @@ void main() {
               id: 'id-link-child',
               title: 'ID Link Child',
               kind: 'note',
-              properties: {'part_of': ['[[ren-1|Old Name]]']},
+              properties: {
+                'part_of': ['[[ren-1|Old Name]]'],
+              },
             ),
           );
           final titleLink = replaceNoteHeader(
@@ -78,7 +82,9 @@ void main() {
               id: 'title-link-child',
               title: 'Title Link Child',
               kind: 'note',
-              properties: {'part_of': ['[[Old Name]]']},
+              properties: {
+                'part_of': ['[[Old Name]]'],
+              },
             ),
           );
           final alias = replaceNoteHeader(
@@ -87,7 +93,9 @@ void main() {
               id: 'alias-child',
               title: 'Alias Child',
               kind: 'note',
-              properties: {'part_of': ['ON']},
+              properties: {
+                'part_of': ['ON'],
+              },
             ),
           );
           const paths = {
@@ -103,12 +111,17 @@ void main() {
           await storage.writeText(paths['alias-child']!, alias);
           workspace.index = await scanVaultStorage(storage);
 
-          final result = await workspace.renameNote('notes/old.typ', 'New Name');
+          final result = await workspace.renameNote(
+            'notes/old.typ',
+            'New Name',
+          );
           expect(result.succeeded, isTrue, reason: result.message);
 
           final afterPlain = await storage.readText(paths['plain-child']!);
           final afterIdLink = await storage.readText(paths['id-link-child']!);
-          final afterTitleLink = await storage.readText(paths['title-link-child']!);
+          final afterTitleLink = await storage.readText(
+            paths['title-link-child']!,
+          );
           final afterAlias = await storage.readText(paths['alias-child']!);
           expect(afterPlain, contains('"part_of": ("ren-1",)'));
           expect(afterIdLink, idLink);

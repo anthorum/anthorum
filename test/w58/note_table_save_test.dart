@@ -23,7 +23,9 @@ AnthorumEditingController _controller(String text) => AnthorumEditingController(
   onProtectedTap: (_) {},
 );
 
-String _tableId(AnthorumEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller
+    .document
+    .blocks
     .firstWhere(
       (block) => block.isProtected && block.originalSource.contains('#table('),
     )

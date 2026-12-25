@@ -25,50 +25,51 @@ Future<Uint8List> _widePng() async {
 void main() {
   tearDown(() => FoldStore.instance = null);
 
-  testWidgets('folded = whole 64 px thumbnail at the picture position (W67.C-9)', (
-    tester,
-  ) async {
-    final dir = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('w67-fold-'),
-    ))!;
-    addTearDown(() => deleteTempDir(dir));
-    FoldStore.instance = (await tester.runAsync(
-      () => FoldStore.open(File('${dir.path}/fold_state.json')),
-    ))!;
-    final png = (await tester.runAsync(_widePng))!;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: AnthorumReadView(
-            source: '#image("/assets/x.png")\n\nПробежка',
-            imageResolver: (_) async => png,
+  testWidgets(
+    'folded = whole 64 px thumbnail at the picture position (W67.C-9)',
+    (tester) async {
+      final dir = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('w67-fold-'),
+      ))!;
+      addTearDown(() => deleteTempDir(dir));
+      FoldStore.instance = (await tester.runAsync(
+        () => FoldStore.open(File('${dir.path}/fold_state.json')),
+      ))!;
+      final png = (await tester.runAsync(_widePng))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AnthorumReadView(
+              source: '#image("/assets/x.png")\n\nПробежка',
+              imageResolver: (_) async => png,
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => precacheImage(
-        tester.widget<Image>(find.byType(Image)).image,
-        tester.element(find.byType(Image)),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => precacheImage(
+          tester.widget<Image>(find.byType(Image)).image,
+          tester.element(find.byType(Image)),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    final picture = tester.getRect(find.byType(Image));
-    final aspect = picture.width / picture.height;
-    final gapOpen =
-        picture.right - tester.getRect(find.byType(IconButton)).right;
+      final picture = tester.getRect(find.byType(Image));
+      final aspect = picture.width / picture.height;
+      final gapOpen =
+          picture.right - tester.getRect(find.byType(IconButton)).right;
 
-    await tester.tap(find.byTooltip('Collapse image'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Collapse image'));
+      await tester.pumpAndSettle();
 
-    final strip = tester.getRect(find.byKey(const ValueKey('image-folded')));
-    expect(strip.height, kImageFoldHeight);
-    expect(strip.width, closeTo(kImageFoldHeight * aspect, 2));
-    expect(strip.left, closeTo(picture.left, 1));
-    final gapFolded =
-        strip.right - tester.getRect(find.byType(IconButton)).right;
-    expect(gapFolded, closeTo(gapOpen, 1));
-  });
+      final strip = tester.getRect(find.byKey(const ValueKey('image-folded')));
+      expect(strip.height, kImageFoldHeight);
+      expect(strip.width, closeTo(kImageFoldHeight * aspect, 2));
+      expect(strip.left, closeTo(picture.left, 1));
+      final gapFolded =
+          strip.right - tester.getRect(find.byType(IconButton)).right;
+      expect(gapFolded, closeTo(gapOpen, 1));
+    },
+  );
 }

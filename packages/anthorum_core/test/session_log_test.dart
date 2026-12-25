@@ -212,7 +212,9 @@ void main() {
         '#import "/_system/tylog.typ" as tylog\n'
         '#show: tylog.note.with(id: "proj-tylog", title: "TyLog", kind: "project")\n',
       );
-      final base = await Directory.systemTemp.createTemp('anthorum_session_repo_');
+      final base = await Directory.systemTemp.createTemp(
+        'anthorum_session_repo_',
+      );
       repo = await Directory('${base.path}/MyRepo').create();
       await git(['init', '-q']);
       await git(['config', 'user.email', 'a@example.com']);

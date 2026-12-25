@@ -18,7 +18,10 @@ void main() {
   test('horizontal layout swaps the axes', () {
     final positions = layoutLayers(ids, edges, sizes, horizontal: true);
 
-    expect((positions['a']!.x, positions['a']!.y), (32.0, 82.0)); // centered on b and c
+    expect(
+      (positions['a']!.x, positions['a']!.y),
+      (32.0, 82.0),
+    ); // centered on b and c
     expect((positions['b']!.x, positions['b']!.y), (212.0, 32.0));
     expect((positions['c']!.x, positions['c']!.y), (212.0, 132.0));
   });
@@ -39,8 +42,11 @@ void main() {
       final a = positions[ids[i]]!;
       for (var j = i + 1; j < ids.length; j++) {
         final b = positions[ids[j]]!;
-        final intersects = a.x < b.x + 120 && b.x < a.x + 120 &&
-            a.y < b.y + 50 && b.y < a.y + 50;
+        final intersects =
+            a.x < b.x + 120 &&
+            b.x < a.x + 120 &&
+            a.y < b.y + 50 &&
+            b.y < a.y + 50;
         expect(intersects, isFalse, reason: '${ids[i]} overlaps ${ids[j]}');
       }
     }

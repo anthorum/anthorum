@@ -28,37 +28,40 @@ void main() {
     expect(v1.tags, legacy.tags);
   });
 
-  test('records of the published anthorum package read like the vault ones', () {
-    final decoded = decodeAnthorumMetadataRecords(const [
-      TypstMetadataRecord(
-        label: '<anthorum-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': 'n1',
-          'title': 'Note',
-          'kind': 'note',
-        },
-      ),
-      TypstMetadataRecord(
-        label: '<anthorum-link>',
-        value: {'schema': 1, 'entity': 'link', 'target': 'n2'},
-      ),
-      TypstMetadataRecord(
-        label: '<anthorum-task>',
-        value: {'schema': 1, 'entity': 'task', 'id': 't1', 'text': ''},
-      ),
-    ]);
+  test(
+    'records of the published anthorum package read like the vault ones',
+    () {
+      final decoded = decodeAnthorumMetadataRecords(const [
+        TypstMetadataRecord(
+          label: '<anthorum-note>',
+          value: {
+            'schema': 1,
+            'entity': 'note',
+            'id': 'n1',
+            'title': 'Note',
+            'kind': 'note',
+          },
+        ),
+        TypstMetadataRecord(
+          label: '<anthorum-link>',
+          value: {'schema': 1, 'entity': 'link', 'target': 'n2'},
+        ),
+        TypstMetadataRecord(
+          label: '<anthorum-task>',
+          value: {'schema': 1, 'entity': 'task', 'id': 't1', 'text': ''},
+        ),
+      ]);
 
-    expect(decoded.note?['id'], 'n1');
-    expect(decoded.links, ['n2']);
-    expect(decoded.tasks.single['id'], 't1');
-    // Checked like any other record: a task without text is a problem.
-    expect(
-      decoded.problems.map((problem) => problem.code),
-      contains('invalid-metadata-required-field'),
-    );
-  });
+      expect(decoded.note?['id'], 'n1');
+      expect(decoded.links, ['n2']);
+      expect(decoded.tasks.single['id'], 't1');
+      // Checked like any other record: a task without text is a problem.
+      expect(
+        decoded.problems.map((problem) => problem.code),
+        contains('invalid-metadata-required-field'),
+      );
+    },
+  );
 
   test(
     'scanVaultStorage queries once and matches fallback index content',
@@ -262,7 +265,9 @@ void main() {
   test(
     'a wedged recoverable worker is rebuilt so the rest of the pass is queried',
     () async {
-      final root = await Directory.systemTemp.createTemp('anthorum_core_recov_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_core_recov_',
+      );
       final previousTimeout = typstInspectTimeout;
       final previousMaxConsecutive = maxConsecutiveInspectTimeouts;
       typstInspectTimeout = const Duration(milliseconds: 100);
@@ -443,28 +448,39 @@ void main() {
     expect(index.problems, isEmpty);
   });
 
-  test('a peer\'s failed inspection is not adopted as this device\'s', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_core_donor_fail_');
-    addTearDown(() => root.delete(recursive: true));
-    final storage = LocalVaultStorage(root);
-    await storage.writeText(
-      'notes/a.typ',
-      '#show: tylog.note.with(id: "a", title: "A")',
-    );
-    final peer = await scanVaultStorage(storage, inspector: _FailingInspector());
-    expect(peer.notes.single.metadataSource, 'fallback-inspected');
+  test(
+    'a peer\'s failed inspection is not adopted as this device\'s',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_core_donor_fail_',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final storage = LocalVaultStorage(root);
+      await storage.writeText(
+        'notes/a.typ',
+        '#show: tylog.note.with(id: "a", title: "A")',
+      );
+      final peer = await scanVaultStorage(
+        storage,
+        inspector: _FailingInspector(),
+      );
+      expect(peer.notes.single.metadataSource, 'fallback-inspected');
 
-    final healthy = _SourceInspector();
-    final index = await scanVaultStorage(
-      storage,
-      inspector: healthy,
-      donor: peer,
-    );
+      final healthy = _SourceInspector();
+      final index = await scanVaultStorage(
+        storage,
+        inspector: healthy,
+        donor: peer,
+      );
 
-    expect(healthy.calls, 1);
-    expect(index.notes.single.metadataSource, 'typst-query');
-    expect(index.problems.where((p) => p.code == 'metadata-fallback'), isEmpty);
-  });
+      expect(healthy.calls, 1);
+      expect(index.notes.single.metadataSource, 'typst-query');
+      expect(
+        index.problems.where((p) => p.code == 'metadata-fallback'),
+        isEmpty,
+      );
+    },
+  );
 
   test('a link to a calendar event note resolves', () async {
     final root = await Directory.systemTemp.createTemp('anthorum_core_events_');
@@ -479,7 +495,10 @@ void main() {
       '#show: tylog.note.with(id: "2026-11-30", title: "Day")\n'
           '#tylog.ref-note("e1")[Class]',
     );
-    final index = await scanVaultStorage(storage, inspector: _SourceInspector());
+    final index = await scanVaultStorage(
+      storage,
+      inspector: _SourceInspector(),
+    );
     expect(index.problems.where((p) => p.code == 'broken-link'), isEmpty);
   });
 

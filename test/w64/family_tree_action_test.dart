@@ -44,11 +44,16 @@ void main() {
     properties: {'parents': '[[dad|Lord Byron]], [[mom|Annabella Milbanke]]'},
   );
   final index = VaultIndex(
-    notesByPath: {for (final n in [dad, mom, kid]) n.path: n},
+    notesByPath: {
+      for (final n in [dad, mom, kid]) n.path: n,
+    },
     backlinksByTarget: const {},
   );
 
-  Future<List<Board>> tapFamilyTree(WidgetTester tester, {NoteRef person = kid}) async {
+  Future<List<Board>> tapFamilyTree(
+    WidgetTester tester, {
+    NoteRef person = kid,
+  }) async {
     final opened = <Board>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -69,19 +74,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('entity-family-tree')));
     for (var i = 0; i < 100 && opened.isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pump();
     }
     return opened;
   }
 
-  Future<List<Board>> boards(WidgetTester tester) async => (await tester.runAsync(() async {
-    final d = Directory('${dir.path}/boards');
-    if (!d.existsSync()) return <Board>[];
-    return [for (final f in d.listSync().whereType<File>()) parseBoard(f.readAsStringSync())];
-  }))!;
+  Future<List<Board>> boards(WidgetTester tester) async =>
+      (await tester.runAsync(() async {
+        final d = Directory('${dir.path}/boards');
+        if (!d.existsSync()) return <Board>[];
+        return [
+          for (final f in d.listSync().whereType<File>())
+            parseBoard(f.readAsStringSync()),
+        ];
+      }))!;
 
-  testWidgets('Family tree installs the pack and saves a pinned board', (tester) async {
+  testWidgets('Family tree installs the pack and saves a pinned board', (
+    tester,
+  ) async {
     final opened = await tapFamilyTree(tester);
     final pack = File('${dir.path}/$ontologyDir/family.json');
     expect(pack.existsSync(), isTrue);
@@ -98,10 +111,15 @@ void main() {
   testWidgets('an installed family.json is kept as it is', (tester) async {
     await tester.runAsync(() async {
       Directory('${dir.path}/$ontologyDir').createSync(recursive: true);
-      File('${dir.path}/$ontologyDir/family.json').writeAsStringSync('{"mine": true}');
+      File(
+        '${dir.path}/$ontologyDir/family.json',
+      ).writeAsStringSync('{"mine": true}');
     });
     await tapFamilyTree(tester);
-    expect(File('${dir.path}/$ontologyDir/family.json').readAsStringSync(), '{"mine": true}');
+    expect(
+      File('${dir.path}/$ontologyDir/family.json').readAsStringSync(),
+      '{"mine": true}',
+    );
     await tapFamilyTree(tester);
     expect(await boards(tester), hasLength(1));
   });
@@ -109,11 +127,15 @@ void main() {
   testWidgets('the untouched first family.json gains partners', (tester) async {
     await tester.runAsync(() async {
       Directory('${dir.path}/$ontologyDir').createSync(recursive: true);
-      File('${dir.path}/$ontologyDir/family.json')
-          .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(kFamilyOntologyV1));
+      File('${dir.path}/$ontologyDir/family.json').writeAsStringSync(
+        const JsonEncoder.withIndent('  ').convert(kFamilyOntologyV1),
+      );
     });
     await tapFamilyTree(tester);
-    expect(File('${dir.path}/$ontologyDir/family.json').readAsStringSync(), familyPackJson());
+    expect(
+      File('${dir.path}/$ontologyDir/family.json').readAsStringSync(),
+      familyPackJson(),
+    );
   });
 
   testWidgets('a person in the tree opens their page', (tester) async {
@@ -125,7 +147,11 @@ void main() {
             note: kid,
             onOpenUrl: (_) {},
             imageResolver: (_) async => null,
-            familyTree: FamilyTreeHost(storage: storage, index: index, onOpenPath: (_, path) => opened.add(path)),
+            familyTree: FamilyTreeHost(
+              storage: storage,
+              index: index,
+              onOpenPath: (_, path) => opened.add(path),
+            ),
           ),
         ),
       ),
@@ -133,12 +159,21 @@ void main() {
     await tester.tap(find.byKey(const Key('entity-more')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('entity-family-tree')));
-    for (var i = 0; i < 100 && find.text('Lord Byron').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    for (
+      var i = 0;
+      i < 100 && find.text('Lord Byron').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    expect(tester.widget<Whiteboard>(find.byType(Whiteboard)).imageResolver, isNotNull);
+    expect(
+      tester.widget<Whiteboard>(find.byType(Whiteboard)).imageResolver,
+      isNotNull,
+    );
     await tester.tap(find.text('Lord Byron'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Open selected card'));
@@ -147,57 +182,65 @@ void main() {
     expect(find.byType(Whiteboard), findsNothing);
   });
 
-  testWidgets('a person gets a picture from the menu, and it opens full screen', (tester) async {
-    var asked = 0;
-    final set = <List<String>>[];
-    Future<void> show(Map<String, Object?> properties, {bool locked = false}) => tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: EntityHeader(
-            note: NoteRef(
-              id: 'kid',
-              path: 'people/kid.typ',
-              title: 'Ada Lovelace',
-              kind: 'person',
-              outgoingLinks: const [],
-              properties: properties,
+  testWidgets(
+    'a person gets a picture from the menu, and it opens full screen',
+    (tester) async {
+      var asked = 0;
+      final set = <List<String>>[];
+      Future<void> show(
+        Map<String, Object?> properties, {
+        bool locked = false,
+      }) => tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EntityHeader(
+              note: NoteRef(
+                id: 'kid',
+                path: 'people/kid.typ',
+                title: 'Ada Lovelace',
+                kind: 'person',
+                outgoingLinks: const [],
+                properties: properties,
+              ),
+              onOpenUrl: (_) {},
+              imageResolver: (_) async => null,
+              familyTree: FamilyTreeHost(storage: storage, index: index),
+              onAddPicture: locked ? null : () => asked++,
+              onSetPictures: locked ? null : set.add,
             ),
-            onOpenUrl: (_) {},
-            imageResolver: (_) async => null,
-            familyTree: FamilyTreeHost(storage: storage, index: index),
-            onAddPicture: locked ? null : () => asked++,
-            onSetPictures: locked ? null : set.add,
           ),
         ),
-      ),
-    );
-    await show(const {});
-    expect(find.byKey(const Key('entity-picture')), findsNothing);
-    await tester.tap(find.byKey(const Key('entity-more')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add picture'));
-    await tester.pumpAndSettle();
-    expect(asked, 1);
+      );
+      await show(const {});
+      expect(find.byKey(const Key('entity-picture')), findsNothing);
+      await tester.tap(find.byKey(const Key('entity-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add picture'));
+      await tester.pumpAndSettle();
+      expect(asked, 1);
 
-    await show(const {'pictures': 'assets/people/a.png, assets/people/b.png'});
-    // The pictures are not listed as text among the details.
-    expect(find.textContaining('assets/'), findsNothing);
-    await tester.tap(find.byKey(const Key('entity-more')));
-    await tester.pumpAndSettle();
-    expect(find.text('Change picture'), findsOneWidget);
-    await tester.tapAt(const Offset(1, 1));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('entity-picture')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Remove picture'));
-    await tester.pumpAndSettle();
-    expect(set.single, ['assets/people/b.png']);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+      await show(const {
+        'pictures': 'assets/people/a.png, assets/people/b.png',
+      });
+      // The pictures are not listed as text among the details.
+      expect(find.textContaining('assets/'), findsNothing);
+      await tester.tap(find.byKey(const Key('entity-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Change picture'), findsOneWidget);
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('entity-picture')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove picture'));
+      await tester.pumpAndSettle();
+      expect(set.single, ['assets/people/b.png']);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
-    await show(const {}, locked: true);
-    await tester.tap(find.byKey(const Key('entity-more')));
-    await tester.pumpAndSettle();
-    expect(find.text('Add picture'), findsNothing);
-  });
+      await show(const {}, locked: true);
+      await tester.tap(find.byKey(const Key('entity-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Add picture'), findsNothing);
+    },
+  );
 }

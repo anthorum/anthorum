@@ -14,7 +14,10 @@ void main() {
     final entries = {
       for (final e in await storage.list(recursive: true)) e.path: e,
     };
-    expect(entries.keys, containsAll(['notes', 'notes/a b.typ', 'assets/empty']));
+    expect(
+      entries.keys,
+      containsAll(['notes', 'notes/a b.typ', 'assets/empty']),
+    );
     final note = entries['notes/a b.typ']!;
     expect(note.isDirectory, isFalse);
     expect(note.size, 5);

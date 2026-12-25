@@ -637,11 +637,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         showSnack(context, 'A chart is drawn in Preview, not on a board');
         return;
       }
-      final board = mermaidTextBoard(
-        body,
-        id: id,
-        title: title,
-      );
+      final board = mermaidTextBoard(body, id: id, title: title);
       final next = linkBoardUnderFence(
         source,
         number,

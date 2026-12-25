@@ -122,48 +122,53 @@ void main() {
     ]);
   });
 
-  test('the parent filter lists children given by id, title or alias', () async {
-    files = {
-      'notes/proj.typ': replaceNoteHeader(
-        '',
-        const NoteMetadataDraft(
-          id: 'proj-1',
-          title: 'Thesis project',
-          kind: 'project',
-          aliases: ['TP'],
-        ),
-      ),
-      for (final (id, title, partOf) in [
-        ('p1', 'P1', 'proj-1'),
-        ('p2', 'P2', 'Thesis project'),
-        ('p3', 'P3', 'tp'),
-        ('p4', 'P4', 'other'),
-      ])
-        'notes/$id.typ': replaceNoteHeader(
+  test(
+    'the parent filter lists children given by id, title or alias',
+    () async {
+      files = {
+        'notes/proj.typ': replaceNoteHeader(
           '',
-          NoteMetadataDraft(
-            id: id,
-            title: title,
-            kind: 'person',
-            properties: {'part_of': [partOf]},
+          const NoteMetadataDraft(
+            id: 'proj-1',
+            title: 'Thesis project',
+            kind: 'project',
+            aliases: ['TP'],
           ),
         ),
-    };
+        for (final (id, title, partOf) in [
+          ('p1', 'P1', 'proj-1'),
+          ('p2', 'P2', 'Thesis project'),
+          ('p3', 'P3', 'tp'),
+          ('p4', 'P4', 'other'),
+        ])
+          'notes/$id.typ': replaceNoteHeader(
+            '',
+            NoteMetadataDraft(
+              id: id,
+              title: title,
+              kind: 'person',
+              properties: {
+                'part_of': [partOf],
+              },
+            ),
+          ),
+      };
 
-    source = makeSource(partOfId: 'proj-1');
-    final table = await source.load();
-    final allNotes = [
-      for (final entry in files.entries) scanNote(entry.key, entry.value),
-    ];
+      source = makeSource(partOfId: 'proj-1');
+      final table = await source.load();
+      final allNotes = [
+        for (final entry in files.entries) scanNote(entry.key, entry.value),
+      ];
 
-    expect(table.rows.map((row) => row.first), ['P1', 'P2', 'P3']);
-    expect(
-      table.rows.length,
-      childrenByParent(allNotes)['proj-1']!
-          .where((note) => note.kind == 'person')
-          .length,
-    );
-  });
+      expect(table.rows.map((row) => row.first), ['P1', 'P2', 'P3']);
+      expect(
+        table.rows.length,
+        childrenByParent(
+          allNotes,
+        )['proj-1']!.where((note) => note.kind == 'person').length,
+      );
+    },
+  );
 
   test(
     'the Part of cell shows parent titles, an unknown value as it is',
@@ -1246,9 +1251,7 @@ void main() {
       },
     );
 
-    testWidgets('writes a new parent as a link and compiles', (
-      tester,
-    ) async {
+    testWidgets('writes a new parent as a link and compiles', (tester) async {
       final s = makePartOfSource();
       final data = await s.load();
       final before = files['notes/di.typ']!;
@@ -1316,10 +1319,7 @@ void main() {
         SaveResult.saved,
       );
       final after = files['notes/ana.typ']!;
-      expect(scanNote('notes/ana.typ', after).partOf, [
-        'proj-1',
-        'lab-1',
-      ]);
+      expect(scanNote('notes/ana.typ', after).partOf, ['proj-1', 'lab-1']);
       expect(replaceNoteProperty(after, 'part_of', ['proj-1']), before);
       await expectTypstCompiles(tester, after);
     });

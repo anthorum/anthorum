@@ -89,34 +89,40 @@ void main() {
     expect(settings.slm['person']?.checked, '2026-12-03');
   });
 
-  test('write/read round-trip and preserve enrich and class-entry extras', () async {
-    final storage = _MemStorage();
-    storage.files[aiSettingsPath] = jsonEncode({
-      'schema': 1,
-      'tasks': {
-        'enrich': {
-          'connection': 'old-connection',
-          'model': 'old-model',
-          'fallback_connection': 'fallback',
-          'priority': ['priority-id'],
-          'slm': {
-            'person': {'connection': 'studio-ner', 'note': 'x'},
+  test(
+    'write/read round-trip and preserve enrich and class-entry extras',
+    () async {
+      final storage = _MemStorage();
+      storage.files[aiSettingsPath] = jsonEncode({
+        'schema': 1,
+        'tasks': {
+          'enrich': {
+            'connection': 'old-connection',
+            'model': 'old-model',
+            'fallback_connection': 'fallback',
+            'priority': ['priority-id'],
+            'slm': {
+              'person': {'connection': 'studio-ner', 'note': 'x'},
+            },
           },
         },
-      },
-    });
+      });
 
-    await writeAiSettings(storage, const AiSettings(slm: {}));
-    final stored = jsonDecode(storage.files[aiSettingsPath]!) as Map;
-    final enrich = (stored['tasks'] as Map)['enrich'] as Map;
-    // A task with no connection in the settings clears connection, model and
-    // fallback (that is how Auto is saved); priority and slm are kept.
-    expect(enrich.containsKey('connection'), isFalse);
-    expect(enrich.containsKey('fallback_connection'), isFalse);
-    expect(enrich['priority'], ['priority-id']);
-    expect((enrich['slm'] as Map)['person']['note'], 'x');
-    expect((await readAiSettings(storage)).slm['person']?.connection, 'studio-ner');
-  });
+      await writeAiSettings(storage, const AiSettings(slm: {}));
+      final stored = jsonDecode(storage.files[aiSettingsPath]!) as Map;
+      final enrich = (stored['tasks'] as Map)['enrich'] as Map;
+      // A task with no connection in the settings clears connection, model and
+      // fallback (that is how Auto is saved); priority and slm are kept.
+      expect(enrich.containsKey('connection'), isFalse);
+      expect(enrich.containsKey('fallback_connection'), isFalse);
+      expect(enrich['priority'], ['priority-id']);
+      expect((enrich['slm'] as Map)['person']['note'], 'x');
+      expect(
+        (await readAiSettings(storage)).slm['person']?.connection,
+        'studio-ner',
+      );
+    },
+  );
 
   test('removeConnection drops every binding using that connection', () {
     const settings = AiSettings(
@@ -129,21 +135,30 @@ void main() {
     expect(settings.removeConnection('studio-ner').slm.keys, ['place']);
   });
 
-  test('empty settings keep existing file bindings until explicitly removed', () async {
-    final storage = _MemStorage();
-    storage.files[aiSettingsPath] = jsonEncode({
-      'tasks': {
-        'enrich': {
-          'slm': {'person': {'connection': 'studio-ner'}},
+  test(
+    'empty settings keep existing file bindings until explicitly removed',
+    () async {
+      final storage = _MemStorage();
+      storage.files[aiSettingsPath] = jsonEncode({
+        'tasks': {
+          'enrich': {
+            'slm': {
+              'person': {'connection': 'studio-ner'},
+            },
+          },
         },
-      },
-    });
-    await writeAiSettings(storage, const AiSettings());
-    var enrich = enrichJson(jsonDecode(storage.files[aiSettingsPath]!) as Map<String, Object?>);
-    expect(enrich['slm']['person']['connection'], 'studio-ner');
+      });
+      await writeAiSettings(storage, const AiSettings());
+      var enrich = enrichJson(
+        jsonDecode(storage.files[aiSettingsPath]!) as Map<String, Object?>,
+      );
+      expect(enrich['slm']['person']['connection'], 'studio-ner');
 
-    await writeAiSettings(storage, const AiSettings().withoutSlm('person'));
-    enrich = enrichJson(jsonDecode(storage.files[aiSettingsPath]!) as Map<String, Object?>);
-    expect(enrich.containsKey('slm'), isFalse);
-  });
+      await writeAiSettings(storage, const AiSettings().withoutSlm('person'));
+      enrich = enrichJson(
+        jsonDecode(storage.files[aiSettingsPath]!) as Map<String, Object?>,
+      );
+      expect(enrich.containsKey('slm'), isFalse);
+    },
+  );
 }

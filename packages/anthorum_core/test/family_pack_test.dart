@@ -36,26 +36,30 @@ void main() {
 
   test('spouse is a single-valued person relation', () {
     expect(
-      Ontology([kCoreOntology, kFamilyOntology])
-          .slotFor('person', 'spouse')?['max'],
+      Ontology([
+        kCoreOntology,
+        kFamilyOntology,
+      ]).slotFor('person', 'spouse')?['max'],
       1,
     );
   });
 
   test('born is a date slot', () {
     expect(
-      Ontology([kCoreOntology, kFamilyOntology])
-          .slotFor('person', 'born')?['type'],
+      Ontology([
+        kCoreOntology,
+        kFamilyOntology,
+      ]).slotFor('person', 'born')?['type'],
       'date',
     );
   });
 
   test('parents is limited to the person domain', () {
     expect(
-      Ontology([kCoreOntology, kFamilyOntology]).slotFor(
-        'organization',
-        'parents',
-      ),
+      Ontology([
+        kCoreOntology,
+        kFamilyOntology,
+      ]).slotFor('organization', 'parents'),
       isNull,
     );
   });
@@ -68,10 +72,7 @@ void main() {
   });
 
   test('family pack survives JSON decoding in the ontology merge', () {
-    final ontology = Ontology([
-      kCoreOntology,
-      jsonDecode(familyPackJson()),
-    ]);
+    final ontology = Ontology([kCoreOntology, jsonDecode(familyPackJson())]);
 
     expect(ontology.fieldsFor('person'), [
       'email',
@@ -88,7 +89,12 @@ void main() {
   });
 
   test('the first pack is recognised only when untouched', () {
-    expect(isFamilyPackV1(const JsonEncoder.withIndent('  ').convert(kFamilyOntologyV1)), isTrue);
+    expect(
+      isFamilyPackV1(
+        const JsonEncoder.withIndent('  ').convert(kFamilyOntologyV1),
+      ),
+      isTrue,
+    );
     expect(isFamilyPackV1(familyPackJson()), isFalse);
     expect(isFamilyPackV1('{"mine": true}'), isFalse);
     expect(isFamilyPackV1('not json'), isFalse);

@@ -13,13 +13,9 @@ void main() {
   });
 
   test('returns unchanged when the next line already has the link', () {
-    const text =
-        'a\n```mermaid\nA-->B\n```\nBoard: [[board-1|Flow]]\nb\n';
+    const text = 'a\n```mermaid\nA-->B\n```\nBoard: [[board-1|Flow]]\nb\n';
 
-    expect(
-      linkBoardUnderFence(text, 0, 'Board: [[board-1|Flow]]'),
-      text,
-    );
+    expect(linkBoardUnderFence(text, 0, 'Board: [[board-1|Flow]]'), text);
   });
 
   test('the second fence index only touches the second fence', () {
@@ -31,14 +27,17 @@ void main() {
     );
   });
 
-  test('adds a newline before the link when the closing fence ends the file', () {
-    const text = '```mermaid\nA-->B\n```';
+  test(
+    'adds a newline before the link when the closing fence ends the file',
+    () {
+      const text = '```mermaid\nA-->B\n```';
 
-    expect(
-      linkBoardUnderFence(text, 0, 'Board: [[board-1|Flow]]'),
-      '```mermaid\nA-->B\n```\nBoard: [[board-1|Flow]]\n',
-    );
-  });
+      expect(
+        linkBoardUnderFence(text, 0, 'Board: [[board-1|Flow]]'),
+        '```mermaid\nA-->B\n```\nBoard: [[board-1|Flow]]\n',
+      );
+    },
+  );
 
   test('throws RangeError when the fence index is out of range', () {
     expect(

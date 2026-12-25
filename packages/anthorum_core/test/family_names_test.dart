@@ -5,7 +5,11 @@ import 'package:archive/archive.dart';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-NoteRef _person(String id, String title, [Map<String, Object?> properties = const {}]) => NoteRef(
+NoteRef _person(
+  String id,
+  String title, [
+  Map<String, Object?> properties = const {},
+]) => NoteRef(
   id: id,
   path: 'people/$id.typ',
   title: title,
@@ -38,8 +42,17 @@ void main() {
       {'name': 'Tom Reed', 'kind': 'adopted', 'from': 1993},
       'Lind, Nora',
     ]);
-    expect(names.map((n) => n.name), ['Tom Reed', 'Nora Vale', 'Nora Hill', 'Lind, Nora']);
-    expect(names.first, (name: 'Tom Reed', kind: FamilyNameKind.adopted, from: '1993'));
+    expect(names.map((n) => n.name), [
+      'Tom Reed',
+      'Nora Vale',
+      'Nora Hill',
+      'Lind, Nora',
+    ]);
+    expect(names.first, (
+      name: 'Tom Reed',
+      kind: FamilyNameKind.adopted,
+      from: '1993',
+    ));
     expect(familyNames(null), isEmpty);
     expect(familyNames('Nonna').single.kind, FamilyNameKind.aka);
   });
@@ -56,15 +69,32 @@ void main() {
   });
 
   test('birth line', () {
-    expect(familyBirthLine('Nora Reed', familyNames(_nora)), 'born Lind, then Moss');
-    expect(familyBirthLine('Tom Reed', familyNames(['Tomas Vale, born', 'Tom Reed, adopted 1993'])), 'born Tomas Vale');
+    expect(
+      familyBirthLine('Nora Reed', familyNames(_nora)),
+      'born Lind, then Moss',
+    );
+    expect(
+      familyBirthLine(
+        'Tom Reed',
+        familyNames(['Tomas Vale, born', 'Tom Reed, adopted 1993']),
+      ),
+      'born Tomas Vale',
+    );
     expect(familyBirthLine('Nora Lind', familyNames(['Nora Lind, born'])), '');
-    expect(familyBirthLine('Nora Reed', familyNames(['Nonna, also known as'])), '');
+    expect(
+      familyBirthLine('Nora Reed', familyNames(['Nonna, also known as'])),
+      '',
+    );
     expect(familyBirthLine('Nora Reed', const []), '');
   });
 
   final data = familyOf('nora', [
-    _person('nora', 'Nora Reed', {'names': _nora, 'sex': 'f', 'born': '1931', 'died': '2009'}),
+    _person('nora', 'Nora Reed', {
+      'names': _nora,
+      'sex': 'f',
+      'born': '1931',
+      'died': '2009',
+    }),
     _person('ada', 'Ada Reed'),
     _person('tom', 'Tom Reed', {
       'parents': '[[nora]]',
@@ -104,7 +134,11 @@ void main() {
   });
 
   test('the surname filter matches other names', () {
-    final faded = familyFaded(data, 'nora', FamilyFilter(surname: familySurnameKey('Moss')));
+    final faded = familyFaded(
+      data,
+      'nora',
+      FamilyFilter(surname: familySurnameKey('Moss')),
+    );
     expect(faded, {'ada', 'tom'});
   });
 
@@ -112,7 +146,10 @@ void main() {
     expect(isFamilyPackOld(jsonEncode(kFamilyOntologyV2)), isTrue);
     expect(isFamilyPackOld(jsonEncode(kFamilyOntologyV1)), isTrue);
     expect(isFamilyPackOld(familyPackJson()), isFalse);
-    expect(isFamilyPackOld(jsonEncode({...kFamilyOntologyV2, 'mine': true})), isFalse);
+    expect(
+      isFamilyPackOld(jsonEncode({...kFamilyOntologyV2, 'mine': true})),
+      isFalse,
+    );
   });
 
   test('a shared tree drops names and sex of a living person', () async {
@@ -145,7 +182,10 @@ void main() {
       builtAt: DateTime.utc(2026, 12, 24),
     );
     final text = utf8.decode(
-      ZipDecoder().decodeBytes(package.zip).findFile('notes/records/person/family-kid.typ')!.content,
+      ZipDecoder()
+          .decodeBytes(package.zip)
+          .findFile('notes/records/person/family-kid.typ')!
+          .content,
     );
     expect(text, contains('"born": "1990"'));
     expect(text, isNot(contains('Kid Sample')));
@@ -167,30 +207,59 @@ void main() {
       expect(familySurnameKey('Belov'), isNot(key));
     });
     test('a spelling is no new name; the chip counts everyone once', () {
-      final names = familyNames(['Dina Beliak, spelled 2014', 'Dina Belyak, spelled 2003', 'Dina Holm, born']);
-      expect(names.map((n) => n.kind), [FamilyNameKind.birth, FamilyNameKind.spelling, FamilyNameKind.spelling]);
+      final names = familyNames([
+        'Dina Beliak, spelled 2014',
+        'Dina Belyak, spelled 2003',
+        'Dina Holm, born',
+      ]);
+      expect(names.map((n) => n.kind), [
+        FamilyNameKind.birth,
+        FamilyNameKind.spelling,
+        FamilyNameKind.spelling,
+      ]);
       expect(familyBirthLine('Dina Beliak', names), 'born Holm');
       final data = familyOf('kid', [
         _person('gran', 'Olga Holm'),
-        _person('mum', 'Dina Beliak', {'parents': '[[gran]]', 'names': ['Dina Belyak, spelled 2003', 'Dina Holm, born']}),
+        _person('mum', 'Dina Beliak', {
+          'parents': '[[gran]]',
+          'names': ['Dina Belyak, spelled 2003', 'Dina Holm, born'],
+        }),
         _person('kid', 'Max Belyak', {'parents': '[[mum]]'}),
       ]);
-      expect({for (final c in familySurnames(data)) c.key: c.count}, {
-        familySurnameKey('Belyak'): 2,
-        familySurnameKey('Holm'): 2, // her birth name joins her to her mother
-      });
-      expect(familyFaded(data, 'kid', FamilyFilter(surname: familySurnameKey('Holm'))), {'kid'});
+      expect(
+        {for (final c in familySurnames(data)) c.key: c.count},
+        {
+          familySurnameKey('Belyak'): 2,
+          familySurnameKey('Holm'): 2, // her birth name joins her to her mother
+        },
+      );
+      expect(
+        familyFaded(
+          data,
+          'kid',
+          FamilyFilter(surname: familySurnameKey('Holm')),
+        ),
+        {'kid'},
+      );
     });
   });
 
   test('half, step, adoptive and full siblings', () {
     final data = familyOf('dad', [
-      _person('gran', 'Gran', {'partners': ['[[first]] divorced 1955', '[[second]] married 1957']}),
+      _person('gran', 'Gran', {
+        'partners': ['[[first]] divorced 1955', '[[second]] married 1957'],
+      }),
       _person('first', 'First'),
       _person('second', 'Second'),
-      _person('half', 'Half', {'parents': '[[gran]], [[first]]', 'sex': 'male'}),
+      _person('half', 'Half', {
+        'parents': '[[gran]], [[first]]',
+        'sex': 'male',
+      }),
       _person('dad', 'Dad', {'parents': '[[gran]], [[second]]'}),
-      _person('aunt', 'Aunt', {'parents': '[[gran]], [[second]]', 'sex': 'female'}),
+      _person('aunt', 'Aunt', {
+        'parents': '[[gran]], [[second]]',
+        'sex': 'female',
+      }),
       _person('open', 'Open', {'parents': '[[gran]]'}),
       _person('step', 'Step', {'parents': '[[second]], [[other]]'}),
       _person('other', 'Other'),
@@ -203,13 +272,19 @@ void main() {
     expect(familySibling(data, 'half', 'step'), FamilySibling.step);
     expect(familySibling(data, 'dad', 'taken'), FamilySibling.adoptive);
     expect(familySibling(data, 'dad', 'gran'), isNull);
-    expect(familySiblingName(FamilySibling.half, data.sexes['half']), 'Half-brother');
+    expect(
+      familySiblingName(FamilySibling.half, data.sexes['half']),
+      'Half-brother',
+    );
     expect(familySiblingName(FamilySibling.full, data.sexes['aunt']), 'Sister');
     expect(familySiblingName(FamilySibling.step, null), 'Step-sibling');
     // One generation, the mother between her two partners.
     final at = layoutFamily(data.people, extras: data.extras);
     expect(at['half']!.y, at['dad']!.y);
     expect({at['gran']!.y, at['first']!.y}, {at['second']!.y});
-    expect((at['gran']!.x - at['first']!.x) * (at['gran']!.x - at['second']!.x), lessThan(0));
+    expect(
+      (at['gran']!.x - at['first']!.x) * (at['gran']!.x - at['second']!.x),
+      lessThan(0),
+    );
   });
 }

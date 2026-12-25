@@ -47,8 +47,11 @@ void main() {
         ),
       );
       expect(records, hasLength(1), reason: target);
-      expect(records.single.edits.single.after,
-          '#tylog.ref-note("$id")[label]', reason: target);
+      expect(
+        records.single.edits.single.after,
+        '#tylog.ref-note("$id")[label]',
+        reason: target,
+      );
     }
   });
 
@@ -107,7 +110,6 @@ void main() {
       ),
     );
     expect(records, hasLength(1));
-    expect(records.single.edits.single.after,
-        r'#tylog.ref-note("q\"id")[x]');
+    expect(records.single.edits.single.after, r'#tylog.ref-note("q\"id")[x]');
   });
 }

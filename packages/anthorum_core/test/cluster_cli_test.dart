@@ -6,7 +6,9 @@ import 'package:test/test.dart';
 void main() {
   test('cluster keeps labels stable and respects rejected proposals', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_cluster_');
-    final home = await Directory.systemTemp.createTemp('anthorum_cluster_home_');
+    final home = await Directory.systemTemp.createTemp(
+      'anthorum_cluster_home_',
+    );
     addTearDown(() => vault.delete(recursive: true));
     addTearDown(() => home.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');

@@ -29,8 +29,10 @@ void main() {
     for (final (label, body, bold, plain) in cases) {
       test(label, () {
         final result = typstCellText(body);
-        expect((result.text, result.bold, result.plain),
-            (switch (label) {
+        expect(
+          (result.text, result.bold, result.plain),
+          (
+            switch (label) {
               'escaped asterisk' => 'costs 5 * 2',
               'whole-cell bold' || 'whole-cell bold with spaces' => 'Item',
               'emphasis in a sentence' => 'Promised back by Friday',
@@ -48,7 +50,11 @@ void main() {
               'citation source' => 'a #cite(<k>) b',
               'empty body' || 'whitespace body' => '',
               _ => body,
-            }, bold, plain));
+            },
+            bold,
+            plain,
+          ),
+        );
       });
     }
   });

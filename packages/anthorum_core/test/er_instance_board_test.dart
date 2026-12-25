@@ -1,22 +1,29 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-NoteRef _row(String id, String kind, String title,
-        {Map<String, Object?> properties = const {}}) =>
-    NoteRef(
-      id: id,
-      path: 'notes/$id.typ',
-      title: title,
-      kind: kind,
-      outgoingLinks: const [],
-      properties: properties,
-    );
+NoteRef _row(
+  String id,
+  String kind,
+  String title, {
+  Map<String, Object?> properties = const {},
+}) => NoteRef(
+  id: id,
+  path: 'notes/$id.typ',
+  title: title,
+  kind: kind,
+  outgoingLinks: const [],
+  properties: properties,
+);
 
 final _ontology = Ontology([
   {
     'classes': {
-      'lab': {'fields': ['capacity', 'location', 'label']},
-      'place': {'fields': ['name']},
+      'lab': {
+        'fields': ['capacity', 'location', 'label'],
+      },
+      'place': {
+        'fields': ['name'],
+      },
     },
     'slots': {
       'capacity': {'type': 'number'},
@@ -30,10 +37,12 @@ final _ontology = Ontology([
 void main() {
   test('builds a record card per row with values and relation edges', () {
     final board = erInstanceBoard([
-      _row('r1', 'lab', 'Optics', properties: {
-        'capacity': '12',
-        'location': '[[p1|Hall]]',
-      }),
+      _row(
+        'r1',
+        'lab',
+        'Optics',
+        properties: {'capacity': '12', 'location': '[[p1|Hall]]'},
+      ),
       _row('p1', 'place', 'Hall'),
     ], _ontology);
 

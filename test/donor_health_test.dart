@@ -24,7 +24,9 @@ class _RefusingDonorStorage extends LocalVaultStorage {
 
 void main() {
   test('a donor publish failure reaches the vault', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_donor_health_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_donor_health_',
+    );
     addTearDown(() => deleteTempDir(root));
     final vault = Vault.withStorage(_RefusingDonorStorage(root));
     await vault.ensureCreated();

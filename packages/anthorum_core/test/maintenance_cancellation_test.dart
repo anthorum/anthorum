@@ -40,7 +40,9 @@ void main() {
   test(
     'cancelling after index stops later stages and next run succeeds',
     () async {
-      final root = await Directory.systemTemp.createTemp('anthorum_cancel_stage_');
+      final root = await Directory.systemTemp.createTemp(
+        'anthorum_cancel_stage_',
+      );
       addTearDown(() => root.delete(recursive: true));
       final storage = LocalVaultStorage(root);
       await storage.writeText('notes/a.typ', '= A\n\nBody\n');
@@ -101,7 +103,9 @@ void main() {
   });
 
   test('cancels after the final search read batch', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_cancel_search_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_cancel_search_',
+    );
     addTearDown(() => root.delete(recursive: true));
     var armed = false;
     var cancelled = false;
@@ -127,7 +131,9 @@ void main() {
   });
 
   test('cancels after search write before publication or sweep', () async {
-    final root = await Directory.systemTemp.createTemp('anthorum_cancel_write_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_cancel_write_',
+    );
     addTearDown(() => root.delete(recursive: true));
     var cancelled = false;
     final storage = CancellingStorage(

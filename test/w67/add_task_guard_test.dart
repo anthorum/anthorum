@@ -24,7 +24,11 @@ Future<void> _io(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<void> _mount(WidgetTester tester, NoteRef entity, VaultIndex index) async {
+Future<void> _mount(
+  WidgetTester tester,
+  NoteRef entity,
+  VaultIndex index,
+) async {
   final dir = await _tmp(tester);
   await tester.pumpWidget(
     MaterialApp(
@@ -40,7 +44,8 @@ Future<void> _mount(WidgetTester tester, NoteRef entity, VaultIndex index) async
     ),
   );
   for (
-    var i = 0; i < 100 && find.byKey(const Key('board-add-task')).evaluate().isEmpty;
+    var i = 0;
+    i < 100 && find.byKey(const Key('board-add-task')).evaluate().isEmpty;
     i++
   ) {
     await _io(tester);
@@ -61,11 +66,17 @@ void main() {
   ) async {
     const entity = NoteRef(id: 'p', path: '', title: 'Trip', outgoingLinks: []);
     final index = VaultIndex(
-      notesByPath: {'': entity, 'notes/a.typ': _child('a'), 'notes/b.typ': _child('b')},
+      notesByPath: {
+        '': entity,
+        'notes/a.typ': _child('a'),
+        'notes/b.typ': _child('b'),
+      },
       backlinksByTarget: const {},
     );
     await _mount(tester, entity, index);
-    final add = tester.widget<IconButton>(find.byKey(const Key('board-add-task')));
+    final add = tester.widget<IconButton>(
+      find.byKey(const Key('board-add-task')),
+    );
     expect(add.onPressed, isNull);
     expect(add.tooltip, 'Open or create the page first');
     expect(find.textContaining('2 child pages'), findsOneWidget);
@@ -83,7 +94,9 @@ void main() {
       backlinksByTarget: {},
     );
     await _mount(tester, entity, index);
-    final add = tester.widget<IconButton>(find.byKey(const Key('board-add-task')));
+    final add = tester.widget<IconButton>(
+      find.byKey(const Key('board-add-task')),
+    );
     expect(add.onPressed, isNotNull);
   });
 }

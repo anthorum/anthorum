@@ -61,18 +61,24 @@ void main() {
       expect(layout.positions['r']!.y, 32);
     });
 
-    test('keeps every diamond relationship while first parent places shared child', () {
-      final layout = layoutTreeIds('r', {
-        'r': ['a', 'b'],
-        'a': ['c'],
-        'b': ['c'],
-      });
+    test(
+      'keeps every diamond relationship while first parent places shared child',
+      () {
+        final layout = layoutTreeIds('r', {
+          'r': ['a', 'b'],
+          'a': ['c'],
+          'b': ['c'],
+        });
 
-      expect(layout.positions, hasLength(4));
-      expect(layout.positions['c']!.x, 32);
-      expect(layout.positions['c']!.y, 392);
-      expect(layout.edges.map((edge) => (edge.from, edge.to)), contains(('b', 'c')));
-    });
+        expect(layout.positions, hasLength(4));
+        expect(layout.positions['c']!.x, 32);
+        expect(layout.positions['c']!.y, 392);
+        expect(
+          layout.edges.map((edge) => (edge.from, edge.to)),
+          contains(('b', 'c')),
+        );
+      },
+    );
 
     test('stops at a cycle and retains the cycle edge', () {
       final layout = layoutTreeIds('r', {

@@ -19,7 +19,9 @@ final _skip = Platform.environment['GOLDENS'] == '1'
 Widget _frame(Brightness brightness, Widget child) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: anthorumTheme(brightness),
-  home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: child)),
+  home: Scaffold(
+    body: Align(alignment: Alignment.bottomCenter, child: child),
+  ),
 );
 
 void main() {
@@ -35,7 +37,11 @@ void main() {
           brightness,
           VaultsSheet(
             vaults: const [
-              VaultEntry(id: 'a', name: 'TyLogVault', path: '/Users/me/TyLogVault'),
+              VaultEntry(
+                id: 'a',
+                name: 'TyLogVault',
+                path: '/Users/me/TyLogVault',
+              ),
               VaultEntry(
                 id: 'b',
                 name: 'Phone',

@@ -4,7 +4,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 
-const runScaleBenchmarks = bool.fromEnvironment('ANTHORUM_RUN_SCALE_BENCHMARKS');
+const runScaleBenchmarks = bool.fromEnvironment(
+  'ANTHORUM_RUN_SCALE_BENCHMARKS',
+);
 
 void main() {
   test('measures bounded traversal at a synthetic high-degree hub', () async {

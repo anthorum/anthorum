@@ -70,7 +70,7 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
   @override
   void initState() {
     super.initState();
-    if (_waveformAvailable && _peaks.isEmpty) unawaited(_decodePeaks());
+    if (_waveformAvailable && _peaks.isEmpty) unawaited(_readPeaks());
     unawaited(_loadStatus());
   }
 
@@ -100,24 +100,25 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
     }
   }
 
-  /// A file without stored peaks (older recording, lesson mp3) gets its wave
-  /// decoded once and handed back to be saved in a sidecar.
-  Future<void> _decodePeaks() async {
+  /// The wave another device or an earlier play left beside the file.
+  Future<void> _readPeaks() async {
     try {
-      final sidecar = await widget.readPeaks?.call() ?? const <int>[];
-      if (!mounted) return;
-      if (sidecar.isNotEmpty) {
-        setState(() => _peaks = sidecar);
-        return;
-      }
-      await _ensure();
-      final file = _temp;
-      if (file == null || !mounted) return;
-      final peaks = await peaksFromAudioFile(file);
-      if (peaks.isEmpty || !mounted) return;
-      setState(() => _peaks = peaks);
-      widget.onPeaks?.call(peaks, _duration.inMilliseconds);
-    } catch (_) {}
+      final kept = await widget.readPeaks?.call() ?? const <int>[];
+      if (mounted && kept.isNotEmpty) setState(() => _peaks = kept);
+    } on Exception catch (_) {
+      // Drawn flat; the first play measures it.
+    }
+  }
+
+  /// A file without stored peaks (older recording, lesson mp3) gets its wave
+  /// decoded at the first play and handed back to be saved in a sidecar.
+  Future<void> _decodePeaks() async {
+    final file = _temp;
+    if (!_waveformAvailable || _peaks.isNotEmpty || file == null) return;
+    final peaks = await peaksFromAudioFile(file);
+    if (peaks.isEmpty || !mounted) return;
+    setState(() => _peaks = peaks);
+    widget.onPeaks?.call(peaks, _duration.inMilliseconds);
   }
 
   Future<void> _ensure() => _loading ??= () async {
@@ -161,6 +162,7 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
           }),
         );
       await player.setFilePath(file.path);
+      unawaited(_decodePeaks());
     } catch (error) {
       if (mounted) setState(() => _error = 'Could not load audio');
       _loading = null;
@@ -203,13 +205,13 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
 
   Widget _statusIcon(IconData icon, String name, bool done, AudioTab tab) {
     final scheme = Theme.of(context).colorScheme;
-    return InkResponse(
-      onTap: () => unawaited(_expand(tab)),
-      radius: 18,
-      child: Padding(
-        padding: const EdgeInsets.only(left: kSpace8),
-        child: Tooltip(
-          message: done ? '$name ready' : 'No ${name.toLowerCase()} yet',
+    return Tooltip(
+      message: done ? '$name ready' : 'No ${name.toLowerCase()} yet',
+      child: InkResponse(
+        onTap: () => unawaited(_expand(tab)),
+        radius: 18,
+        child: SizedBox.square(
+          dimension: kMinTapTarget - kSpace12,
           child: Icon(
             icon,
             size: kIconDense,

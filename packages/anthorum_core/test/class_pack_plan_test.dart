@@ -41,11 +41,8 @@ final _index = VaultIndex(
   backlinksByTarget: const {},
 );
 
-ClassPackSpec _spec(List<String> markers) => ClassPackSpec(
-  id: 'class-a',
-  name: 'Class A',
-  sourceMarkers: markers,
-);
+ClassPackSpec _spec(List<String> markers) =>
+    ClassPackSpec(id: 'class-a', name: 'Class A', sourceMarkers: markers);
 
 void main() {
   test('matches source markers, normalizes separators and gathers assets', () {
@@ -58,25 +55,24 @@ void main() {
     ]);
   });
 
-  test('lists sorted outgoing links to notes outside the pack or missing notes', () {
-    final plan = planClassPack(_index, _spec(['vault-A']));
+  test(
+    'lists sorted outgoing links to notes outside the pack or missing notes',
+    () {
+      final plan = planClassPack(_index, _spec(['vault-A']));
 
-    expect(
-      plan.externalLinks.map((ref) => [ref.fromPath, ref.target]).toList(),
-      [
-        ['a3.typ', 'b1.typ'],
-        ['a3.typ', 'gone.typ'],
-        ['a3.typ', 'n1.typ'],
-      ],
-    );
-  });
+      expect(
+        plan.externalLinks.map((ref) => [ref.fromPath, ref.target]).toList(),
+        [
+          ['a3.typ', 'b1.typ'],
+          ['a3.typ', 'gone.typ'],
+          ['a3.typ', 'n1.typ'],
+        ],
+      );
+    },
+  );
 
   test('excludes notes claimed elsewhere and reports them', () {
-    final plan = planClassPack(
-      _index,
-      _spec(['vault-A']),
-      claimed: {'a2.typ'},
-    );
+    final plan = planClassPack(_index, _spec(['vault-A']), claimed: {'a2.typ'});
 
     expect(plan.notePaths, ['a1.typ', 'a3.typ']);
     expect(plan.claimedElsewhere, ['a2.typ']);

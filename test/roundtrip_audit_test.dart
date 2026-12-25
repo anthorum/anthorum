@@ -25,7 +25,9 @@ String _firstDiff(String a, String b) {
 
 /// Block start offsets in visibleText, mirroring AnthorumDocument._ranges
 /// (blocks spaced by exactly two newlines).
-List<({int start, int end, AnthorumBlockStyle style})> _ranges(AnthorumDocument d) {
+List<({int start, int end, AnthorumBlockStyle style})> _ranges(
+  AnthorumDocument d,
+) {
   final out = <({int start, int end, AnthorumBlockStyle style})>[];
   var cursor = 0;
   for (final b in d.blocks) {

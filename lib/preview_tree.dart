@@ -12,10 +12,12 @@ String withTreeBlocks(String source) {
     String quote(String value) =>
         '"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
 
-    final items = rows.map((row) {
-      final comment = row.comment == null ? 'none' : quote(row.comment!);
-      return '(${row.depth}, ${quote(row.name)}, $comment, ${row.isDir})';
-    }).join(', ');
+    final items = rows
+        .map((row) {
+          final comment = row.comment == null ? 'none' : quote(row.comment!);
+          return '(${row.depth}, ${quote(row.name)}, $comment, ${row.isDir})';
+        })
+        .join(', ');
     return '#tylog-tree(($items))';
   });
   if (!replaced) return source;

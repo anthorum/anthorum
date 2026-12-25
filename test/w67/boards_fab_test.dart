@@ -16,22 +16,23 @@ void main() {
   });
   tearDown(() => deleteTempDir(dir));
 
-  testWidgets('the Boards tab has no New whiteboard / GitHub project board rows (W67.A2-4)', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: BoardsTab(
-            storage: storage,
-            index: null,
-            githubClient: () async => throw StateError('unused'),
+  testWidgets(
+    'the Boards tab has no New whiteboard / GitHub project board rows (W67.A2-4)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BoardsTab(
+              storage: storage,
+              index: null,
+              githubClient: () async => throw StateError('unused'),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(find.text('New whiteboard'), findsNothing);
-    expect(find.text('New GitHub project board'), findsNothing);
-  });
+      );
+      await tester.pump();
+      expect(find.text('New whiteboard'), findsNothing);
+      expect(find.text('New GitHub project board'), findsNothing);
+    },
+  );
 }

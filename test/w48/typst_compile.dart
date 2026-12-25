@@ -13,9 +13,9 @@ Future<void> expectTypstCompiles(WidgetTester tester, String source) async {
     for (final name in helperNames) {
       await File('typst/tylog/lib.typ').copy('${dir.path}/_system/$name.typ');
     }
-    await File('${dir.path}/a.typ').writeAsString(
-      '#import "/_system/tylog.typ" as tylog\n$source',
-    );
+    await File(
+      '${dir.path}/a.typ',
+    ).writeAsString('#import "/_system/tylog.typ" as tylog\n$source');
     final result = await Process.run('typst', [
       'compile',
       '--root',

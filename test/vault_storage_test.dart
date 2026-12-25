@@ -168,7 +168,9 @@ void main() {
   });
 
   test('revision records missing an id cannot replace notes', () async {
-    final dir = await Directory.systemTemp.createTemp('anthorum_revision_no_id_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_revision_no_id_',
+    );
     addTearDown(() => deleteTempDir(dir));
     final local = LocalVaultStorage(dir);
     const path = 'notes/a.typ';
@@ -304,7 +306,9 @@ void main() {
   test(
     'note writes and appends reject invalid UTF-8 and preserve legacy text',
     () async {
-      final dir = await Directory.systemTemp.createTemp('anthorum_guard_extra_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_guard_extra_',
+      );
       addTearDown(() => deleteTempDir(dir));
       final storage = LocalVaultStorage(dir);
       const path = 'notes/legacy.typ';
@@ -332,7 +336,9 @@ void main() {
   test(
     'JSON-shaped legacy notes are writable through local and SAF storage',
     () async {
-      final dir = await Directory.systemTemp.createTemp('anthorum_legacy_json_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_legacy_json_',
+      );
       addTearDown(() => deleteTempDir(dir));
       const text = '{"revision":{},"node":{}}';
       final local = LocalVaultStorage(dir);
@@ -869,7 +875,9 @@ void main() {
   test(
     'vault migration copies durable state, verifies hashes, and keeps source',
     () async {
-      final sourceDir = await Directory.systemTemp.createTemp('anthorum_source_');
+      final sourceDir = await Directory.systemTemp.createTemp(
+        'anthorum_source_',
+      );
       final destinationDir = await Directory.systemTemp.createTemp(
         'anthorum_destination_',
       );
@@ -912,7 +920,9 @@ void main() {
   });
 
   test('simulated SAF storage surfaces permission loss', () async {
-    final directory = await Directory.systemTemp.createTemp('anthorum_revoked_');
+    final directory = await Directory.systemTemp.createTemp(
+      'anthorum_revoked_',
+    );
     addTearDown(() => deleteTempDir(directory));
     final storage = _RevocableSafStorage(directory);
     await storage.writeText('notes/a.typ', 'available');

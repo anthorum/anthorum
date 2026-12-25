@@ -21,11 +21,13 @@ Future<Directory> _project() async {
 Future<String> _numbering(Directory dir, List<String> inputs) async {
   final result = await Process.run('typst', [
     'query',
-    '--root', dir.path,
+    '--root',
+    dir.path,
     for (final i in inputs) ...['--input', i],
     '${dir.path}/a.typ',
     'heading',
-    '--field', 'numbering',
+    '--field',
+    'numbering',
     '--one',
   ]);
   expect(result.exitCode, 0, reason: result.stderr.toString());
@@ -35,7 +37,8 @@ Future<String> _numbering(Directory dir, List<String> inputs) async {
 Future<String> _svg(Directory dir, List<String> inputs) async {
   final result = await Process.run('typst', [
     'compile',
-    '--root', dir.path,
+    '--root',
+    dir.path,
     for (final i in inputs) ...['--input', i],
     '${dir.path}/a.typ',
     '${dir.path}/out-{p}.svg',
@@ -48,11 +51,14 @@ Future<String> _svg(Directory dir, List<String> inputs) async {
 }
 
 void main() {
-  test('preview branch has no heading numbers, PDF branch keeps them', () async {
-    final dir = await _project();
-    expect(await _numbering(dir, ['tylog-page-width=360']), 'null');
-    expect(await _numbering(dir, []), '"1.1"');
-  });
+  test(
+    'preview branch has no heading numbers, PDF branch keeps them',
+    () async {
+      final dir = await _project();
+      expect(await _numbering(dir, ['tylog-page-width=360']), 'null');
+      expect(await _numbering(dir, []), '"1.1"');
+    },
+  );
 
   test('links are drawn in the link colour in both branches', () async {
     final dir = await _project();

@@ -18,6 +18,10 @@ const kLanguageNames = {
   'it': 'Italiano',
 };
 
+/// Every recording is translated into these, whatever the settings add to them
+/// (docs/audio-transcription.md): the one list of them.
+const kTranslatedLanguages = ['ru', 'en', 'pt'];
+
 /// When the worker transcribes and translates audio on its own. Stored in the
 /// synced vault (`_system/settings/processing.json`) because the worker runs
 /// on another machine; contract: docs/audio-transcription.md.
@@ -28,7 +32,7 @@ class AudioPolicy {
     this.onTheFly = false,
     this.scheduled = false,
     this.time = '03:00',
-    this.translateTo = const ['ru', 'en', 'pt'],
+    this.translateTo = kTranslatedLanguages,
   });
 
   final bool transcribe;
@@ -78,7 +82,7 @@ class AudioPolicy {
             for (final l in to)
               if (l is String) l,
           ]
-        : const ['ru', 'en', 'pt'];
+        : kTranslatedLanguages;
     return AudioPolicy(
       transcribe: json['transcribe'] == true,
       translate: json.containsKey('translate')

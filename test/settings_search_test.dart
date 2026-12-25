@@ -59,10 +59,7 @@ void main() {
     expect(find.byType(ExtensionsPage), findsOneWidget);
     // OpenLabTwin's own page: its switch, and its sign-in section only once
     // it is on.
-    expect(
-      find.byKey(const ValueKey('extensions-olt-switch')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('extensions-olt-switch')), findsOneWidget);
     expect(find.byType(ExpansionTile), findsNothing);
   });
 

@@ -16,7 +16,10 @@ void main() {
     expect(shareSourceApp('org.telegram.messenger.beta'), 'Telegram');
     // Huawei chooser: no referrer, the file provider authority is used.
     expect(shareSourceApp('org.telegram.messenger.beta.provider'), 'Telegram');
-    expect(shareSourceApp('com.example.notes.fileprovider'), 'com.example.notes');
+    expect(
+      shareSourceApp('com.example.notes.fileprovider'),
+      'com.example.notes',
+    );
     expect(shareSourceApp('media'), isNull);
     expect(shareSourceApp('com.android.providers.downloads.documents'), isNull);
   });

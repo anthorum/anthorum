@@ -66,20 +66,25 @@ final _deletedNote = throwsA(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('mutating an externally deleted note removes it from the index', () async {
-    final storage = _MemoryStorage();
-    final controller = await _openFixture(storage);
-    await storage.delete(_closedPath);
+  test(
+    'mutating an externally deleted note removes it from the index',
+    () async {
+      final storage = _MemoryStorage();
+      final controller = await _openFixture(storage);
+      await storage.delete(_closedPath);
 
-    await expectLater(
-      controller.mutateNote(_closedPath, (source) => '$source x'),
-      _deletedNote,
-    );
-    expect(await storage.exists(_closedPath), isFalse);
-    expect(storage.writes, isNot(contains(_closedPath)));
-    await _waitUntil(() => !controller.index!.notesByPath.containsKey(_closedPath));
-    expect(controller.index!.notesByPath, contains(_openPath));
-  });
+      await expectLater(
+        controller.mutateNote(_closedPath, (source) => '$source x'),
+        _deletedNote,
+      );
+      expect(await storage.exists(_closedPath), isFalse);
+      expect(storage.writes, isNot(contains(_closedPath)));
+      await _waitUntil(
+        () => !controller.index!.notesByPath.containsKey(_closedPath),
+      );
+      expect(controller.index!.notesByPath, contains(_openPath));
+    },
+  );
 
   test('a first line on a day without a page starts its page', () async {
     final storage = _MemoryStorage();
@@ -114,7 +119,10 @@ void main() {
     final controller = await _openFixture(storage);
 
     final deletion = controller.deleteNote(_closedPath);
-    final mutation = controller.mutateNote(_closedPath, (source) => '$source x');
+    final mutation = controller.mutateNote(
+      _closedPath,
+      (source) => '$source x',
+    );
     final exception = expectLater(mutation, _deletedNote);
     expect(await deletion, isTrue);
     await exception;
@@ -232,4 +240,3 @@ class _MemoryStorage extends VaultStorage {
     _files[path] = Uint8List.fromList(bytes);
   }
 }
-

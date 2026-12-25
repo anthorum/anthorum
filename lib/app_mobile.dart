@@ -66,8 +66,7 @@ import 'diagnostics/app_log.dart';
 import 'diagnostics/redact.dart';
 
 import 'package:typst_flutter/typst_flutter.dart';
-import 'package:anthorum_audio/anthorum_audio.dart'
-    show audioDurationMs, peaksFromWav;
+import 'package:anthorum_audio/anthorum_audio.dart' show audioDurationMs;
 import 'package:anthorum_core/enrich.dart';
 import 'package:anthorum_core/table.dart'
     show
@@ -327,6 +326,8 @@ import 'audio/audio_note_doc.dart';
 import 'audio/audio_note_actions.dart';
 import 'audio/processing_policy.dart';
 import 'audio/take_spool.dart';
+import 'audio/audio_notes.dart';
+import 'error_text.dart';
 import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 import 'github/module_updates.dart';

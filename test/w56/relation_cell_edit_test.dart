@@ -136,9 +136,11 @@ void main() {
   });
 
   test('relation is in-place editable, entity is not', () {
-    final data = TableData(title: 'People', columns: _columns, rows: [
-      List.of(_row),
-    ]);
+    final data = TableData(
+      title: 'People',
+      columns: _columns,
+      rows: [List.of(_row)],
+    );
     expect(cellEditableInPlace(data, 0, 1), isTrue);
     // W56.27: a link cell is editable in place (its click opens the picker).
     expect(cellEditableInPlace(data, 0, 2), isTrue);
@@ -166,7 +168,12 @@ void main() {
   ) async {
     await _pumpPropertyField(tester, value: '', onChanged: (_) {});
     expect(find.byKey(const Key('property-add')), findsOneWidget);
-    await _pumpPropertyField(tester, value: '', onChanged: (_) {}, readOnly: true);
+    await _pumpPropertyField(
+      tester,
+      value: '',
+      onChanged: (_) {},
+      readOnly: true,
+    );
     expect(find.byKey(const Key('property-add')), findsNothing);
   });
 

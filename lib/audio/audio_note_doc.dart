@@ -101,11 +101,7 @@ List<AudioComment> _parseSection(
   for (var i = range.$1; i < range.$2; i++) {
     final m = _commentLine.firstMatch(lines[i]);
     if (m == null) continue;
-    out.add((
-      ms: (int.parse(m[1]!) * 60 + int.parse(m[2]!)) * 1000,
-      line: i,
-      text: _unescape(m[3]!),
-    ));
+    out.add((ms: _lineMs(m), line: i, text: _unescape(m[3]!)));
   }
   // List.sort is not stable: same-second lines tie-break on file order.
   out.sort(
@@ -113,6 +109,9 @@ List<AudioComment> _parseSection(
   );
   return [for (final c in out) (ms: c.ms, text: c.text)];
 }
+
+int _lineMs(RegExpMatch line) =>
+    (int.parse(line[1]!) * 60 + int.parse(line[2]!)) * 1000;
 
 List<AudioComment> parseComments(String source) =>
     _parseSection(source, 'Comments');
@@ -182,15 +181,19 @@ String appendComment(String source, int ms, String text) {
   return lines.join('\n');
 }
 
-/// Removes the first comment line equal to this one; other lines are untouched.
+/// Removes the first comment line that reads as this one, also when it was
+/// written by hand with other spacing or escapes; other lines are untouched.
 String removeComment(String source, int ms, String text) {
-  final target = _commentSource(ms, text);
   final lines = source.split('\n');
   final range = _section(lines, 'Comments');
   if (range == null) return source;
-  final i = lines.indexWhere((l) => l.trim() == target, range.$1);
-  if (i < 0 || i >= range.$2) return source;
-  return (lines..removeAt(i)).join('\n');
+  for (var i = range.$1; i < range.$2; i++) {
+    final m = _commentLine.firstMatch(lines[i]);
+    if (m != null && _lineMs(m) == ms && _unescape(m[3]!) == text) {
+      return (lines..removeAt(i)).join('\n');
+    }
+  }
+  return source;
 }
 
 /// Vault path of the first audio attachment in [source], or null.

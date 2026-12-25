@@ -7,31 +7,31 @@ import 'typst_compile.dart';
 void main() {
   for (final scenario
       in <({String name, String initial, String typed, String expected})>[
-    (
-      name: 'dash shortcut creates a bullet item',
-      initial: '',
-      typed: '- a',
-      expected: '- a',
-    ),
-    (
-      name: 'star shortcut creates a bullet item',
-      initial: '',
-      typed: '* a',
-      expected: '- a',
-    ),
-    (
-      name: 'numbered shortcut creates a numbered item',
-      initial: '',
-      typed: '1. a',
-      expected: '+ a',
-    ),
-    (
-      name: 'shortcut marker after text stays plain text',
-      initial: 'hello',
-      typed: ' - x',
-      expected: 'hello - x',
-    ),
-  ]) {
+        (
+          name: 'dash shortcut creates a bullet item',
+          initial: '',
+          typed: '- a',
+          expected: '- a',
+        ),
+        (
+          name: 'star shortcut creates a bullet item',
+          initial: '',
+          typed: '* a',
+          expected: '- a',
+        ),
+        (
+          name: 'numbered shortcut creates a numbered item',
+          initial: '',
+          typed: '1. a',
+          expected: '+ a',
+        ),
+        (
+          name: 'shortcut marker after text stays plain text',
+          initial: 'hello',
+          typed: ' - x',
+          expected: 'hello - x',
+        ),
+      ]) {
     testWidgets(scenario.name, (tester) async {
       final saved = <String>[];
       final controller = AnthorumEditingController(
@@ -41,8 +41,9 @@ void main() {
         onProtectedTap: (_) {},
       );
       addTearDown(controller.dispose);
-      controller.selection =
-          TextSelection.collapsed(offset: controller.text.length);
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
 
       await tester.pumpWidget(
         MaterialApp(

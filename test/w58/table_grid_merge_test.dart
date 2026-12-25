@@ -29,8 +29,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder cell(int row, int column) =>
-      find.byKey(Key('grid-cell-$row-$column'));
+  Finder cell(int row, int column) => find.byKey(Key('grid-cell-$row-$column'));
 
   const data = TableData(
     title: 'Merges',
@@ -57,12 +56,12 @@ void main() {
     tester,
   ) async {
     (int, int)? tapped;
-    await showGrid(
-      tester,
-      data,
-      const [0, 1, 2, 3],
-      onCellTap: (row, column) => tapped = (row, column),
-    );
+    await showGrid(tester, data, const [
+      0,
+      1,
+      2,
+      3,
+    ], onCellTap: (row, column) => tapped = (row, column));
 
     expect(cell(0, 0), findsOneWidget);
     expect(cell(0, 1), findsNothing);

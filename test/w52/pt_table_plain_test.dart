@@ -11,14 +11,17 @@ const _ptSource = '''#table(columns: 2,
 const _plainSource =
     'intro\n\n#table(columns: 2, [*Name*], [*Qty*], [apples], [3], [pears], [5])\n\nend';
 
-AnthorumEditingController _controller(String source) => AnthorumEditingController(
-  source: source,
-  onSourceChanged: (_) {},
-  onError: (_) {},
-  onProtectedTap: (_) {},
-);
+AnthorumEditingController _controller(String source) =>
+    AnthorumEditingController(
+      source: source,
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
 
-String _tableId(AnthorumEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller
+    .document
+    .blocks
     .firstWhere(
       (block) =>
           block.isProtected &&

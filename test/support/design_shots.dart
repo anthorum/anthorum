@@ -170,10 +170,10 @@ _Target? _target() {
       ? 'menu'
       : popup != null
       ? (popup!.widget is BottomSheet
-                ? 'sheet'
-                : popup!.widget is PopoverScope
-                ? 'popover'
-                : 'dialog')
+            ? 'sheet'
+            : popup!.widget is PopoverScope
+            ? 'popover'
+            : 'dialog')
       : 'page';
   return (
     kind: kind,

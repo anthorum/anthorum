@@ -31,19 +31,22 @@ void main() {
     expect(atlasDepths, [1, 2, 3]);
   });
 
-  test('copyWith changes each value independently and keeps both by default', () {
-    const state = AtlasState(windowDays: 30, depth: 1);
-    final dynamic dynamicState = state;
-    final windowChanged = dynamicState.copyWith(windowDays: 7) as AtlasState;
-    expect(windowChanged.windowDays, 7);
-    expect(windowChanged.depth, 1);
-    final depthChanged = dynamicState.copyWith(depth: 3) as AtlasState;
-    expect(depthChanged.windowDays, 30);
-    expect(depthChanged.depth, 3);
-    final unchanged = dynamicState.copyWith() as AtlasState;
-    expect(unchanged.windowDays, 30);
-    expect(unchanged.depth, 1);
-  });
+  test(
+    'copyWith changes each value independently and keeps both by default',
+    () {
+      const state = AtlasState(windowDays: 30, depth: 1);
+      final dynamic dynamicState = state;
+      final windowChanged = dynamicState.copyWith(windowDays: 7) as AtlasState;
+      expect(windowChanged.windowDays, 7);
+      expect(windowChanged.depth, 1);
+      final depthChanged = dynamicState.copyWith(depth: 3) as AtlasState;
+      expect(depthChanged.windowDays, 30);
+      expect(depthChanged.depth, 3);
+      final unchanged = dynamicState.copyWith() as AtlasState;
+      expect(unchanged.windowDays, 30);
+      expect(unchanged.depth, 1);
+    },
+  );
 
   test('graphKey includes window and depth and is stable for equal states', () {
     const baseline = AtlasState();
@@ -59,10 +62,7 @@ void main() {
   test('saved views round-trip the window and depth JSON values', () async {
     final storage = _MemStorage();
     await writeAtlasViews(storage, const [
-      AtlasView(
-        name: 'Timeline',
-        state: AtlasState(windowDays: 7, depth: 3),
-      ),
+      AtlasView(name: 'Timeline', state: AtlasState(windowDays: 7, depth: 3)),
     ]);
     final json = jsonDecode(storage.files[atlasViewsPath]!) as Map;
     final row = (json['views'] as List).single as Map;
@@ -73,22 +73,25 @@ void main() {
     expect(view.state.depth, 3);
   });
 
-  test('old and invalid saved values use defaults and preserve unknown keys', () async {
-    final storage = _MemStorage();
-    storage.files[atlasViewsPath] = jsonEncode({
-      'schema': 1,
-      'views': [
-        {'name': 'Old', 'note': 'keep me'},
-        {'name': 'Bad', 'window_days': 0, 'depth': 9},
-        {'name': 'Wrong types', 'window_days': 'x', 'depth': 'x'},
-      ],
-    });
-    final views = await readAtlasViews(storage);
-    expect(views.map((view) => view.name), ['Old', 'Bad', 'Wrong types']);
-    for (final view in views) {
-      expect(view.state.windowDays, 45);
-      expect(view.state.depth, 2);
-    }
-    expect(views.first.extra, {'note': 'keep me'});
-  });
+  test(
+    'old and invalid saved values use defaults and preserve unknown keys',
+    () async {
+      final storage = _MemStorage();
+      storage.files[atlasViewsPath] = jsonEncode({
+        'schema': 1,
+        'views': [
+          {'name': 'Old', 'note': 'keep me'},
+          {'name': 'Bad', 'window_days': 0, 'depth': 9},
+          {'name': 'Wrong types', 'window_days': 'x', 'depth': 'x'},
+        ],
+      });
+      final views = await readAtlasViews(storage);
+      expect(views.map((view) => view.name), ['Old', 'Bad', 'Wrong types']);
+      for (final view in views) {
+        expect(view.state.windowDays, 45);
+        expect(view.state.depth, 2);
+      }
+      expect(views.first.extra, {'note': 'keep me'});
+    },
+  );
 }

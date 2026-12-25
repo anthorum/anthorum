@@ -35,7 +35,10 @@ void main() {
     final index = VaultIndex(
       notesByPath: {for (final n in notes) n.path: n},
       backlinksByTarget: const {},
-      issues: [_issue('a', 1), _issue('a', 1, path: 'daily/e.typ')],
+      issues: [
+        _issue('a', 1),
+        _issue('a', 1, path: 'daily/e.typ'),
+      ],
     );
     expect(boardCounts(index)['p']!.issues, 2);
     expect(issuesForEntity('p', index), hasLength(2));

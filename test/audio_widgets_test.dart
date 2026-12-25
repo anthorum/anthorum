@@ -9,7 +9,7 @@ import 'support/library_fixture.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/audio_inline_card.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
-import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/widgets/ai_processing_settings.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
 import 'package:anthorum/widgets/ai_connections_settings.dart';
 import 'package:anthorum/widgets/constants.dart';
@@ -35,7 +35,7 @@ Future<void> pumpAudioSettings(
     MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: AudioProcessingSettings(
+          child: AiProcessingSettings(
             section: section,
             read: () async => const AudioPolicy(),
             write: (_) async {},
@@ -59,7 +59,7 @@ void _openServersTest() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AudioProcessingSettings(
+          body: AiProcessingSettings(
             section: AiSettingsSection.articles,
             read: () async => const AudioPolicy(),
             write: (_) async {},
@@ -283,7 +283,7 @@ void main() {
 
     expect(find.text('Transcription quality'), findsOneWidget);
     expect(find.text('Transcribe automatically'), findsOneWidget);
-    expect(find.text('Translations: ru, en, pt (always)'), findsOneWidget);
+    expect(find.textContaining('Always translated into'), findsOneWidget);
     expect(find.text('Translate automatically'), findsNothing);
     expect(find.text('Full text in each of these languages'), findsOneWidget);
     expect(find.text('Articles'), findsNothing);
@@ -608,7 +608,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: AudioProcessingSettings(
+              child: AiProcessingSettings(
                 read: () async => const AudioPolicy(translateTo: ['pt', 'ru']),
                 write: (p) async => saved = p,
                 processNow: () async {},
@@ -618,7 +618,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Translations: ru, en, pt (always)'), findsOneWidget);
+      expect(find.textContaining('Always translated into'), findsOneWidget);
       expect(find.text('Translate automatically'), findsNothing);
       expect(find.byType(CheckboxListTile), findsOneWidget);
       expect(find.byType(FilterChip), findsNothing);
@@ -642,7 +642,7 @@ void main() {
       chip.onDeleted!();
       await tester.pumpAndSettle();
       expect(saved!.translateTo, ['pt', 'en']);
-      expect(find.text('Translations: ru, en, pt (always)'), findsOneWidget);
+      expect(find.textContaining('Always translated into'), findsOneWidget);
       expect(saved!.translate, isFalse);
       expect(saved!.transcribe, isFalse);
     },

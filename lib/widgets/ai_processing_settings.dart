@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_settings.dart';
 import '../audio/processing_policy.dart';
+import '../error_text.dart';
 import 'ai_connections_settings.dart';
 import 'ai_priority_settings.dart';
+import 'ai_task_fields.dart';
 import 'processing_policy_editor.dart';
 import 'processing_screen.dart';
 import 'snack.dart';
@@ -14,11 +16,11 @@ import 'constants.dart';
 
 enum AiSettingsSection { all, servers, audio, articles, screenshots, enrich }
 
-/// Settings section: when audio is transcribed and which languages it is
-/// translated into. Works on any platform because the policy file syncs; the
+/// Settings of the work a computer does with AI: the servers, audio, articles,
+/// screenshots and links, one [section] or all. Works on any platform because the policy file syncs; the
 /// worker that obeys it runs on the computer.
-class AudioProcessingSettings extends StatefulWidget {
-  const AudioProcessingSettings({
+class AiProcessingSettings extends StatefulWidget {
+  const AiProcessingSettings({
     super.key,
     required this.read,
     required this.write,
@@ -44,11 +46,10 @@ class AudioProcessingSettings extends StatefulWidget {
   final void Function(BuildContext context)? onOpenServers;
 
   @override
-  State<AudioProcessingSettings> createState() =>
-      _AudioProcessingSettingsState();
+  State<AiProcessingSettings> createState() => _AiProcessingSettingsState();
 }
 
-class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
+class _AiProcessingSettingsState extends State<AiProcessingSettings> {
   AudioPolicy? _policy;
   Object? _policyError;
   bool _busy = false;
@@ -132,10 +133,10 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
     });
     try {
       await widget.writeAi!(next);
-    } catch (error) {
+    } catch (error, stack) {
       if (mounted) {
         setState(() => _ai = previous);
-        showSnack(context, 'Could not save: $error');
+        _failed('save the AI settings', error, stack);
       }
     } finally {
       if (mounted) setState(() => _aiBusy = false);
@@ -191,7 +192,7 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
         probes.firstOrNull;
     if (worker == null) return null;
     final probe = worker.connections[connection.id]!;
-    final label = connection.label.isEmpty ? connection.id : connection.label;
+    final label = aiServerName(connection);
     return probe.reachable
         ? 'Server $label: reachable, models: ${probe.loaded.map((id) => id.split('/').last).join(', ')}'
         : 'Server $label: not reachable';
@@ -216,64 +217,20 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
         horizontal: kSpace16,
         vertical: kSpace8,
       ),
-      child: Column(
-        children: [
-          DropdownButtonFormField<String>(
-            key: ValueKey(
-              'server:${task.connection}:${ai.connections.map((c) => c.id).join('|')}',
-            ),
-            initialValue: ai.connections.any((c) => c.id == task.connection)
-                ? task.connection
-                : null,
-            decoration: const InputDecoration(labelText: 'Server'),
-            isExpanded: true,
-            items: [
-              const DropdownMenuItem(
-                value: null,
-                child: Text('Default (set on your computer)'),
-              ),
-              for (final connection in ai.connections)
-                DropdownMenuItem(
-                  value: connection.id,
-                  child: Text(
-                    connection.label.isEmpty ? connection.id : connection.label,
-                  ),
-                ),
-            ],
-            onChanged: _aiBusy
-                ? null
-                : (value) => unawaited(
-                    _saveAi(
-                      ai.copyWith(translate: task.copyWith(connection: value)),
-                    ),
-                  ),
-          ),
-          DropdownButtonFormField<String>(
-            key: ValueKey(
-              'model:${task.connection}:${task.model}:${task.quality}:${models.join('|')}',
-            ),
-            initialValue: task.model,
-            decoration: const InputDecoration(labelText: 'Model'),
-            isExpanded: true,
-            items: [
-              DropdownMenuItem(
-                value: null,
-                child: Text(
-                  'Auto (${translateModelFor(task.copyWith(model: null))})',
-                ),
-              ),
-              for (final model in models)
-                DropdownMenuItem(value: model, child: Text(model)),
-            ],
-            onChanged: _aiBusy
-                ? null
-                : (value) => unawaited(
-                    _saveAi(
-                      ai.copyWith(translate: task.copyWith(model: value)),
-                    ),
-                  ),
-          ),
-        ],
+      child: AiServerModelFields(
+        connections: ai.connections,
+        connection: task.connection,
+        model: task.model,
+        models: models,
+        defaultServer: 'Default (set on your computer)',
+        autoModel: 'Auto (${translateModelFor(task.copyWith(model: null))})',
+        enabled: !_aiBusy,
+        onServer: (value) => unawaited(
+          _saveAi(ai.copyWith(translate: task.copyWith(connection: value))),
+        ),
+        onModel: (value) => unawaited(
+          _saveAi(ai.copyWith(translate: task.copyWith(model: value))),
+        ),
       ),
     );
   }
@@ -303,50 +260,17 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
           const Divider(),
           Text(title, style: Theme.of(context).textTheme.titleSmall),
           Text(description, style: Theme.of(context).textTheme.bodySmall),
-          DropdownButtonFormField<String>(
-            key: ValueKey(
-              '$title:server:${task.connection}:${ai.connections.map((c) => c.id).join('|')}',
-            ),
-            initialValue: ai.connections.any((c) => c.id == task.connection)
-                ? task.connection
-                : null,
-            decoration: const InputDecoration(labelText: 'Server'),
-            isExpanded: true,
-            items: [
-              const DropdownMenuItem(
-                value: null,
-                child: Text('Default server'),
-              ),
-              for (final connection in ai.connections)
-                DropdownMenuItem(
-                  value: connection.id,
-                  child: Text(
-                    connection.label.isEmpty ? connection.id : connection.label,
-                  ),
-                ),
-            ],
-            onChanged: _aiBusy
-                ? null
-                : (value) => onChanged(task.copyWith(connection: value)),
-          ),
-          DropdownButtonFormField<String>(
-            key: ValueKey(
-              '$title:model:$connection:${task.model}:${models.join('|')}',
-            ),
-            initialValue: task.model,
-            decoration: const InputDecoration(labelText: 'Model'),
-            isExpanded: true,
-            items: [
-              const DropdownMenuItem(
-                value: null,
-                child: Text('Auto (default)'),
-              ),
-              for (final model in models)
-                DropdownMenuItem(value: model, child: Text(model)),
-            ],
-            onChanged: _aiBusy
-                ? null
-                : (value) => onChanged(task.copyWith(model: value)),
+          AiServerModelFields(
+            keyPrefix: '$title:',
+            connections: ai.connections,
+            connection: task.connection,
+            model: task.model,
+            models: models,
+            defaultServer: 'Default server',
+            autoModel: 'Auto (default)',
+            enabled: !_aiBusy,
+            onServer: (value) => onChanged(task.copyWith(connection: value)),
+            onModel: (value) => onChanged(task.copyWith(model: value)),
           ),
         ],
       ),
@@ -397,10 +321,10 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
     });
     try {
       await widget.write(next);
-    } catch (error) {
+    } catch (error, stack) {
       if (mounted) {
         setState(() => _policy = previous);
-        showSettingsError(context, 'Could not save', error);
+        _failed('save the audio settings', error, stack);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -415,7 +339,7 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
   ) => ListTile(
     leading: const Icon(Icons.error_outline),
     title: Text(title),
-    subtitle: Text('Could not read them: $error'),
+    subtitle: Text(errorText(error, doing: 'read them')),
     trailing: switch (error) {
       // A damaged file stays damaged however often it is read.
       final UnreadableSettings damaged when !damaged.newer => TextButton(
@@ -436,10 +360,13 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
     try {
       await widget.processNow();
       if (mounted) showProcessingQueued(context, widget.onOpenProcessing);
-    } catch (error) {
-      if (mounted) showSnack(context, '$error');
+    } catch (error, stack) {
+      if (mounted) _failed('ask your computer to start', error, stack);
     }
   }
+
+  void _failed(String doing, Object error, StackTrace stack) =>
+      showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
 
   @override
   Widget build(BuildContext context) {
@@ -600,46 +527,23 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
             ),
           );
           aiWidgets.add(
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-              child: DropdownButtonFormField<String>(
-                key: ValueKey('articles:mode:${ai.articles.mode}'),
-                initialValue: switch (ai.articles.mode) {
-                  'watch' || 'schedule' => ai.articles.mode,
-                  _ => 'off',
-                },
-                decoration: const InputDecoration(
-                  labelText: 'Links in your day log',
-                  helperText:
-                      'Saved as articles; each link then points to its article. '
-                      'Magic > Save links as articles does it right now.',
-                  helperMaxLines: 3,
-                ),
-                isExpanded: true,
-                items: const [
-                  DropdownMenuItem(
-                    value: 'off',
-                    child: Text('Off (only when I ask)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'watch',
-                    child: Text('A few minutes after you stop writing'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'schedule',
-                    child: Text('Every night at 03:00'),
-                  ),
-                ],
-                onChanged: _aiBusy
-                    ? null
-                    : (value) => unawaited(
-                        _saveAi(
-                          ai.copyWith(
-                            articles: ai.articles.copyWith(mode: value),
-                          ),
+            AiRunField(
+              key: const ValueKey('articles:mode'),
+              mode: ai.articles.mode,
+              label: 'Links in your day log',
+              help:
+                  'Saved as articles; each link then points to its article. '
+                  'Add to note > Save links as articles does it right now.',
+              off: 'Off (only when I ask)',
+              onChanged: _aiBusy
+                  ? null
+                  : (value) => unawaited(
+                      _saveAi(
+                        ai.copyWith(
+                          articles: ai.articles.copyWith(mode: value),
                         ),
                       ),
-              ),
+                    ),
             ),
           );
         }
@@ -670,28 +574,12 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
             ),
           );
           aiWidgets.add(
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-              child: DropdownButtonFormField<String>(
-                key: ValueKey('enrich:mode:${ai.enrich.mode}'),
-                initialValue: ai.enrich.mode ?? 'off',
-                decoration: const InputDecoration(labelText: 'Run'),
-                isExpanded: true,
-                items: const [
-                  DropdownMenuItem(value: 'off', child: Text('Off')),
-                  DropdownMenuItem(
-                    value: 'watch',
-                    child: Text('A few minutes after you stop writing'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'schedule',
-                    child: Text('Every night at 03:00'),
-                  ),
-                ],
-                onChanged: _aiBusy
-                    ? null
-                    : (value) => save(ai.enrich.copyWith(mode: value)),
-              ),
+            AiRunField(
+              key: const ValueKey('enrich:mode'),
+              mode: ai.enrich.mode,
+              onChanged: _aiBusy
+                  ? null
+                  : (value) => save(ai.enrich.copyWith(mode: value)),
             ),
           );
           aiWidgets.add(
@@ -716,9 +604,7 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
                         (ai.enrich.connection ?? ai.defaultConnection?.id))
                       DropdownMenuItem(
                         value: connection.id,
-                        child: Text(
-                          'Use ${connection.label.isEmpty ? connection.id : connection.label}',
-                        ),
+                        child: Text('Use ${aiServerName(connection)}'),
                       ),
                 ],
                 onChanged: _aiBusy
@@ -761,7 +647,11 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
             title: const Text('Transcribe automatically'),
             onChanged: _busy ? null : (v) => _save(p.copyWith(transcribe: v)),
           ),
-          const ListTile(title: Text('Translations: ru, en, pt (always)')),
+          ListTile(
+            title: Text(
+              'Always translated into ${kTranslatedLanguages.map((l) => kLanguageNames[l]).join(', ')}',
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: kSpace16),
             child: Column(

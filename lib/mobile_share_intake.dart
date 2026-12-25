@@ -14,7 +14,8 @@ String? shareSourceApp(String? referrer) {
   if (referrer.startsWith('com.whatsapp')) return 'WhatsApp';
   // A file-provider authority stands in when the chooser hides the sender:
   // `media`/`downloads` name no app, `x.y.provider` names x.y.
-  if (!referrer.contains('.') || referrer.startsWith('com.android.')) return null;
+  if (!referrer.contains('.') || referrer.startsWith('com.android.'))
+    return null;
   return referrer.replaceFirst(RegExp(r'\.(file)?provider$'), '');
 }
 

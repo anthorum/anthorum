@@ -761,9 +761,7 @@ void main() {
   });
 
   test('a bare email parses as a mailto link atom and round-trips', () {
-    final document = AnthorumDocument.parse(
-      'Email: ana.lopes@example.org now',
-    );
+    final document = AnthorumDocument.parse('Email: ana.lopes@example.org now');
     final atoms = document.blocks
         .expand((block) => block.parts)
         .where((part) => part.isAtom)

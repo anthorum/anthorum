@@ -52,16 +52,22 @@ void main() {
     return (controller: controller, saved: saved);
   }
 
-  Future<List<Board>> boards(WidgetTester tester) async => (await tester.runAsync(() async {
-    final d = Directory('${dir.path}/boards');
-    if (!d.existsSync()) return <Board>[];
-    return [for (final f in d.listSync().whereType<File>()) parseBoard(f.readAsStringSync())];
-  }))!;
+  Future<List<Board>> boards(WidgetTester tester) async =>
+      (await tester.runAsync(() async {
+        final d = Directory('${dir.path}/boards');
+        if (!d.existsSync()) return <Board>[];
+        return [
+          for (final f in d.listSync().whereType<File>())
+            parseBoard(f.readAsStringSync()),
+        ];
+      }))!;
 
   Future<void> convert(WidgetTester tester, bool Function() done) async {
     await tester.tap(find.text('Convert to board'));
     for (var i = 0; i < 100 && !done(); i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
       await tester.pump();
     }
   }
@@ -69,7 +75,9 @@ void main() {
   const fence = '```mermaid\ngraph TD\nA[Ada] --> B[Byron]\n```\n';
   const source = '= Family notes\n\n$fence\nNext.\n';
 
-  testWidgets('Convert to board saves a board and links it under the fence', (tester) async {
+  testWidgets('Convert to board saves a board and links it under the fence', (
+    tester,
+  ) async {
     final e = await pump(tester, source);
     await convert(tester, () => e.saved.isNotEmpty);
     final saved = await boards(tester);
@@ -79,36 +87,61 @@ void main() {
     // Every other byte stays: the link line is the only addition.
     expect(
       e.saved.single,
-      source.replaceFirst('```\n\nNext', '```\n#link("board:${saved.single.id}")[Board: ${saved.single.title}]\n\nNext'),
+      source.replaceFirst(
+        '```\n\nNext',
+        '```\n#link("board:${saved.single.id}")[Board: ${saved.single.title}]\n\nNext',
+      ),
     );
     expect(e.saved.single, contains(fence));
   });
 
-  testWidgets('the board link line survives an edit elsewhere byte-identical', (tester) async {
-    final linked = source.replaceFirst('```\n\nNext', '```\n#link("board:mermaid-1")[Board: Flow]\n\nNext');
+  testWidgets('the board link line survives an edit elsewhere byte-identical', (
+    tester,
+  ) async {
+    final linked = source.replaceFirst(
+      '```\n\nNext',
+      '```\n#link("board:mermaid-1")[Board: Flow]\n\nNext',
+    );
     final e = await pump(tester, linked);
     expect(e.controller.document.toSource(), linked);
     e.controller.loadSource(linked.replaceFirst('Next.', 'Next one.'));
-    expect(e.controller.document.toSource(), linked.replaceFirst('Next.', 'Next one.'));
+    expect(
+      e.controller.document.toSource(),
+      linked.replaceFirst('Next.', 'Next one.'),
+    );
   });
 
-  testWidgets('a fence the parser refuses names its line and writes nothing', (tester) async {
+  testWidgets('a fence the parser refuses names its line and writes nothing', (
+    tester,
+  ) async {
     const bad = '= Notes\n\n```mermaid\ngraph TD\nA --> B\nend\n```\n\nNext.\n';
     final e = await pump(tester, bad);
-    await convert(tester, () => find.textContaining('Mermaid line').evaluate().isNotEmpty);
-    expect(find.text('Not drawn: Mermaid line 3 is not clear: end'), findsOneWidget);
+    await convert(
+      tester,
+      () => find.textContaining('Mermaid line').evaluate().isNotEmpty,
+    );
+    expect(
+      find.text('Not drawn: Mermaid line 3 is not clear: end'),
+      findsOneWidget,
+    );
     expect(await boards(tester), isEmpty);
     expect(e.saved, isEmpty);
     expect(e.controller.document.toSource(), bad);
   });
 
   // W64.38j (P30): Logseq imports put the fence inside a list item; 2024-03-19 in the real vault.
-  testWidgets('a fence inside a list item offers Convert to board', (tester) async {
-    const listed = '- \\#mermaid\n  - ```mermaid\n    graph LR\n    A --> B\n    ```\n- after\n';
+  testWidgets('a fence inside a list item offers Convert to board', (
+    tester,
+  ) async {
+    const listed =
+        '- \\#mermaid\n  - ```mermaid\n    graph LR\n    A --> B\n    ```\n- after\n';
     final e = await pump(tester, listed);
     expect(find.text('Convert to board'), findsOneWidget);
     await convert(tester, () => e.saved.isNotEmpty);
     expect((await boards(tester)).single.cards, hasLength(2));
-    expect(e.saved.single, startsWith(listed.substring(0, listed.indexOf('- after'))));
+    expect(
+      e.saved.single,
+      startsWith(listed.substring(0, listed.indexOf('- after'))),
+    );
   });
 }

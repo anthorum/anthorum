@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/scan/scan_camera.dart';
+import 'package:anthorum/scan/scan_capture.dart';
+import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/picture_split.dart';

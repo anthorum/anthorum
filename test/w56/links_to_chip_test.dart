@@ -30,7 +30,10 @@ class _Source implements TableSource {
   Future<void> saveSettings(TableSettings settings) async {}
 }
 
-Future<DatabaseController> _controller({bool preset = false, String? title = 'Acme'}) async {
+Future<DatabaseController> _controller({
+  bool preset = false,
+  String? title = 'Acme',
+}) async {
   final controller = DatabaseController(_Source());
   await controller.load();
   if (preset) {
@@ -43,29 +46,42 @@ Future<void> _pump(WidgetTester tester, DatabaseController controller) async {
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
-    home: Scaffold(
-      body: DatabaseScreen(
-        controller: controller,
-        title: 'Organizations',
-        icon: Icons.people,
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: DatabaseScreen(
+          controller: controller,
+          title: 'Organizations',
+          icon: Icons.people,
+        ),
       ),
     ),
-  ));
+  );
 }
 
 void main() {
-  testWidgets('shows a removable links-to chip and reveals all records', (tester) async {
+  testWidgets('shows a removable links-to chip and reveals all records', (
+    tester,
+  ) async {
     final controller = await _controller(preset: true);
     await _pump(tester, controller);
 
     final chip = find.byKey(const Key('links-to-chip'));
     expect(chip, findsOneWidget);
-    expect(find.descendant(of: chip, matching: find.text('Organization: Acme')), findsOneWidget);
-    expect(find.descendant(of: chip, matching: find.byTooltip('Remove filter')), findsOneWidget);
+    expect(
+      find.descendant(of: chip, matching: find.text('Organization: Acme')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: chip, matching: find.byTooltip('Remove filter')),
+      findsOneWidget,
+    );
     // No saved view exists here, and the row is shown for the preset alone.
     expect(
-      find.ancestor(of: chip, matching: find.byKey(const Key('database-view-chips'))),
+      find.ancestor(
+        of: chip,
+        matching: find.byKey(const Key('database-view-chips')),
+      ),
       findsOneWidget,
     );
     expect(find.byKey(const Key('database-chip-all')), findsOneWidget);
@@ -82,22 +98,31 @@ void main() {
     expect(find.text('Organization: o1'), findsOneWidget);
   });
 
-  testWidgets('has no links-to chip without a preset; the gap gives an automatic chip row', (tester) async {
-    final controller = await _controller();
-    await _pump(tester, controller);
-    expect(find.byKey(const Key('links-to-chip')), findsNothing);
-    expect(find.byKey(const Key('database-view-chips')), findsOneWidget);
-    expect(find.byKey(const Key('quick-chip-organization')), findsOneWidget);
-  });
+  testWidgets(
+    'has no links-to chip without a preset; the gap gives an automatic chip row',
+    (tester) async {
+      final controller = await _controller();
+      await _pump(tester, controller);
+      expect(find.byKey(const Key('links-to-chip')), findsNothing);
+      expect(find.byKey(const Key('database-view-chips')), findsOneWidget);
+      expect(find.byKey(const Key('quick-chip-organization')), findsOneWidget);
+    },
+  );
 
-  testWidgets('keeps the chip when the screen gets a new controller', (tester) async {
+  testWidgets('keeps the chip when the screen gets a new controller', (
+    tester,
+  ) async {
     // Add field reloads the kind and hands the screen a fresh controller.
     await _pump(tester, await _controller(preset: true));
     final next = await _controller();
     await _pump(tester, next);
     await tester.pumpAndSettle();
 
-    expect(next.linksToPreset, (field: 'organization', id: 'o1', title: 'Acme'));
+    expect(next.linksToPreset, (
+      field: 'organization',
+      id: 'o1',
+      title: 'Acme',
+    ));
     expect(find.text('Organization: Acme'), findsOneWidget);
     expect(find.byType(RecordRow), findsOneWidget);
   });

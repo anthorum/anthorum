@@ -22,7 +22,9 @@ void main() {
       if (entity is! File || !entity.path.endsWith('.typ')) continue;
       final rel = entity.path.substring(dir.path.length + 1);
       if (rel.startsWith('projects/thesis/') ||
-          rel.split('/').any((part) => part.startsWith('_') || part == 'assets')) {
+          rel
+              .split('/')
+              .any((part) => part.startsWith('_') || part == 'assets')) {
         continue;
       }
       sources[rel] = entity.readAsStringSync();
@@ -37,13 +39,15 @@ void main() {
         byName.putIfAbsent(name.toLowerCase(), () => n);
       }
     }
-    NoteRef? find(String target) => byId[target] ?? byName[target.toLowerCase()];
+    NoteRef? find(String target) =>
+        byId[target] ?? byName[target.toLowerCase()];
     List<String> items(Object? raw) => [
       if (raw is String) raw,
       if (raw is List) ...raw.whereType<String>(),
     ];
-    Set<String> parents(Iterable<String> targets) =>
-        {for (final t in targets) ?find(t)?.id};
+    Set<String> parents(Iterable<String> targets) => {
+      for (final t in targets) ?find(t)?.id,
+    };
 
     final withHeader = notes.entries
         .where((e) => items(e.value.properties['part_of']).isNotEmpty)

@@ -316,9 +316,7 @@ void main() {
     );
 
     final remove = find.byKey(const Key('link-remove-o1'));
-    await tester.tapAt(
-      tester.getCenter(remove) + const Offset(0, -20),
-    );
+    await tester.tapAt(tester.getCenter(remove) + const Offset(0, -20));
     expect(linkValue, '[[o2|Beta, Inc.]]');
   });
 
@@ -335,9 +333,7 @@ void main() {
     );
 
     final remove = find.byKey(const Key('link-remove-o1'));
-    await tester.tapAt(
-      tester.getCenter(remove) + const Offset(0, 20),
-    );
+    await tester.tapAt(tester.getCenter(remove) + const Offset(0, 20));
     expect(linkValue, '[[o2|Beta, Inc.]]');
   });
 
@@ -354,9 +350,7 @@ void main() {
     );
 
     final remove = find.byKey(const Key('link-remove-o1'));
-    await tester.tapAt(
-      tester.getCenter(remove) + const Offset(18, 0),
-    );
+    await tester.tapAt(tester.getCenter(remove) + const Offset(18, 0));
     expect(linkValue, '[[o2|Beta, Inc.]]');
   });
 

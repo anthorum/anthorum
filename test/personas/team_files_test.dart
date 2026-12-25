@@ -11,10 +11,9 @@ import 'persona.dart';
 void main() {
   final files = [
     for (final folder in ['packages/button_walk/roles', 'test/personas/team'])
-      ...Directory(folder)
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.yaml')),
+      ...Directory(
+        folder,
+      ).listSync().whereType<File>().where((f) => f.path.endsWith('.yaml')),
   ]..sort((a, b) => a.path.compareTo(b.path));
   final roles = [
     for (final f in files) (f.path, loadYaml(f.readAsStringSync()) as YamlMap),

@@ -11,27 +11,45 @@ void main() {
   });
 
   test('parses a round node', () {
-    expect(parseFlowNode('B(Round)'), const MermaidNode('B', 'Round', shape: 'round'));
+    expect(
+      parseFlowNode('B(Round)'),
+      const MermaidNode('B', 'Round', shape: 'round'),
+    );
   });
 
   test('parses a diamond node', () {
-    expect(parseFlowNode('C{Choice}'), const MermaidNode('C', 'Choice', shape: 'diamond'));
+    expect(
+      parseFlowNode('C{Choice}'),
+      const MermaidNode('C', 'Choice', shape: 'diamond'),
+    );
   });
 
   test('parses a circle node', () {
-    expect(parseFlowNode('D((Circle))'), const MermaidNode('D', 'Circle', shape: 'circle'));
+    expect(
+      parseFlowNode('D((Circle))'),
+      const MermaidNode('D', 'Circle', shape: 'circle'),
+    );
   });
 
   test('parses a stadium node', () {
-    expect(parseFlowNode('E([Stadium])'), const MermaidNode('E', 'Stadium', shape: 'stadium'));
+    expect(
+      parseFlowNode('E([Stadium])'),
+      const MermaidNode('E', 'Stadium', shape: 'stadium'),
+    );
   });
 
   test('parses a flag node', () {
-    expect(parseFlowNode('F>Flag]'), const MermaidNode('F', 'Flag', shape: 'flag'));
+    expect(
+      parseFlowNode('F>Flag]'),
+      const MermaidNode('F', 'Flag', shape: 'flag'),
+    );
   });
 
   test('removes one pair of surrounding quotes from a label', () {
-    expect(parseFlowNode('G["Quoted [x]"]'), const MermaidNode('G', 'Quoted [x]'));
+    expect(
+      parseFlowNode('G["Quoted [x]"]'),
+      const MermaidNode('G', 'Quoted [x]'),
+    );
   });
 
   test('trims token and label whitespace', () {

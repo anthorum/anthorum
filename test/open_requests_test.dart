@@ -32,10 +32,7 @@ void main() {
     final reg = windowsShareTypeRegistry(r'C:\Tools\Anthorum-windows.exe');
     expect(reg, startsWith('Windows Registry Editor Version 5.00\r\n'));
     for (final type in ['anthorumshare', 'tylogshare']) {
-      expect(
-        reg,
-        contains('[HKEY_CURRENT_USER\\Software\\Classes\\.$type]'),
-      );
+      expect(reg, contains('[HKEY_CURRENT_USER\\Software\\Classes\\.$type]'));
     }
     expect(reg, contains('@="Anthorum"'));
     expect(reg, contains(r'@="\"C:\\Tools\\Anthorum-windows.exe\" \"%1\""'));

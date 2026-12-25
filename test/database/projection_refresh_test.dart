@@ -38,8 +38,9 @@ void main() {
         updatedAtMs: 1,
       ),
     ]);
-    final node = await (db.select(db.nodes)..where((t) => t.id.equals('n1')))
-        .getSingle();
+    final node = await (db.select(
+      db.nodes,
+    )..where((t) => t.id.equals('n1'))).getSingle();
     expect(node.type, 'person');
   });
 

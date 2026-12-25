@@ -32,7 +32,10 @@ void main() {
       (id: 'kid', parents: ['mum', 'ex'], spouse: null),
     ]);
     expect(p['ex']!.y, p['mum']!.y);
-    expect((p['ex']!.x - p['mum']!.x).abs(), familyCardWidth + familyPartnerGap);
+    expect(
+      (p['ex']!.x - p['mum']!.x).abs(),
+      familyCardWidth + familyPartnerGap,
+    );
   });
 
   test('people without a union keep id order', () {

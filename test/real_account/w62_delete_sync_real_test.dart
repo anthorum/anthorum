@@ -25,7 +25,8 @@ void main() {
   late NextcloudConfig config;
 
   setUp(() {
-    final folder = 'AnthorumW62Scratch-${DateTime.now().millisecondsSinceEpoch}';
+    final folder =
+        'AnthorumW62Scratch-${DateTime.now().millisecondsSinceEpoch}';
     config = NextcloudConfig(
       serverUrl: _env['NC_URL'] ?? '',
       username: _env['NC_USER'] ?? '',

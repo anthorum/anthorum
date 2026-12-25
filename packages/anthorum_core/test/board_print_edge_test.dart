@@ -48,6 +48,13 @@ void main() {
   test('contains exactly the six print edge keys', () {
     final result = diagramEdge(BoardEdge(id: 'e1', from: 'a', to: 'b'));
 
-    expect(result.keys.toSet(), {'from', 'to', 'label', 'head', 'tail', 'style'});
+    expect(result.keys.toSet(), {
+      'from',
+      'to',
+      'label',
+      'head',
+      'tail',
+      'style',
+    });
   });
 }

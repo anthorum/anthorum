@@ -28,7 +28,10 @@ void main() {
     });
 
     test('is idempotent when called twice', () {
-      final actual = withAnthorumImport('a.typ', withAnthorumImport('a.typ', note));
+      final actual = withAnthorumImport(
+        'a.typ',
+        withAnthorumImport('a.typ', note),
+      );
       expect(actual, equals(imp + note));
     });
   });

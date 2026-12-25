@@ -31,10 +31,7 @@ void main() {
     final context = healCtx(
       notes: notes,
       files: const {},
-      broken: const [
-        ('notes/a.typ', 'Foo-Bar'),
-        ('notes/a.typ', 'mari a'),
-      ],
+      broken: const [('notes/a.typ', 'Foo-Bar'), ('notes/a.typ', 'mari a')],
     );
     expect(sameNameMap(context), {'Foo-Bar': 'fb-id', 'mari a': 'ma-id'});
   });
@@ -79,9 +76,7 @@ void main() {
   test('builds a tier 2 record for a labeled same-name reference', () async {
     final context = healCtx(
       notes: notes,
-      files: const {
-        'notes/a.typ': 'see #tylog.ref-note("Foo-Bar")[fb]',
-      },
+      files: const {'notes/a.typ': 'see #tylog.ref-note("Foo-Bar")[fb]'},
       broken: const [('notes/a.typ', 'Foo-Bar')],
     );
     final records = await detectSameName(context);
@@ -99,8 +94,7 @@ void main() {
       notes: notes,
       files: const {
         'projects/thesis/chapter.typ': 'see #tylog.ref-note("Foo-Bar")[fb]',
-        'notes/a.typ':
-            'see #tylog.ref-note("Foo-Bar", heading: "Heading")[fb]',
+        'notes/a.typ': 'see #tylog.ref-note("Foo-Bar", heading: "Heading")[fb]',
       },
       broken: const [
         ('projects/thesis/chapter.typ', 'Foo-Bar'),

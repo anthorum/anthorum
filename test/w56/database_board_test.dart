@@ -191,10 +191,9 @@ void main() {
     expect(button, findsOneWidget);
     expect(find.text('Group by'), findsNothing);
     final theme = Theme.of(tester.element(button));
-    final material = find.descendant(
-      of: button,
-      matching: find.byType(Material),
-    ).first;
+    final material = find
+        .descendant(of: button, matching: find.byType(Material))
+        .first;
     final color = tester.widget<Material>(material).color;
     expect(color, theme.colorScheme.secondaryContainer);
     expect(color, isNot(theme.colorScheme.primary));

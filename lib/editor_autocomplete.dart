@@ -401,8 +401,11 @@ AutocompleteTrigger? detectTrigger(String text, int caret) {
     return null;
   }
   final precedingIndex = index - 1;
-  final precedingCode = precedingIndex < 0 ? -1 : text.codeUnitAt(precedingIndex);
-  final precededByBoundary = precedingIndex < 0 ||
+  final precedingCode = precedingIndex < 0
+      ? -1
+      : text.codeUnitAt(precedingIndex);
+  final precededByBoundary =
+      precedingIndex < 0 ||
       _isWhitespace(precedingCode) ||
       (triggerChar == '#' && (precedingCode == 0x28 || precedingCode == 0x5b));
   if (!precededByBoundary) return null;

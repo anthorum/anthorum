@@ -33,8 +33,7 @@ void main() {
           title: 'Project',
           outgoingLinks: [],
         );
-        var source =
-            '#tylog.task(id: "task", text: "A task", status: "todo")';
+        var source = '#tylog.task(id: "task", text: "A task", status: "todo")';
         VaultIndex makeIndex() => VaultIndex(
           notesByPath: const {'notes/project.typ': entity},
           backlinksByTarget: const {},
@@ -44,7 +43,10 @@ void main() {
               notePath: 'notes/project.typ',
               text: 'A task',
               status: taskField(
-                locateTypstCalls(source, names: const {'tylog.task'}).first.source,
+                locateTypstCalls(
+                  source,
+                  names: const {'tylog.task'},
+                ).first.source,
                 'status',
               )!,
             ),

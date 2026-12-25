@@ -16,10 +16,11 @@ void main() {
       extra: {'head': 'crow-many', 'tail': 'inherit', 'style': 'dashed'},
     );
 
-    expect(
-      edgeStyleOf(edge),
-      (head: 'crow-many', tail: 'inherit', style: 'dashed'),
-    );
+    expect(edgeStyleOf(edge), (
+      head: 'crow-many',
+      tail: 'inherit',
+      style: 'dashed',
+    ));
   });
 
   test('uses defaults for unknown and non-string values', () {

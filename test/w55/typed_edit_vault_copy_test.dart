@@ -211,6 +211,7 @@ void main() {
                 .add(relative);
           }
         }
+
         edits['link'] = (edits['link'] ?? 0) + 1;
         final linked = applyTypedProperty(
           source,
@@ -270,7 +271,9 @@ void main() {
         edits['link'] = edits['link']! + 1;
         if (emptiedProperties.containsKey(linkKey)) {
           failures.add('$where: empty link property was not removed');
-          failedNotes.putIfAbsent('empty property removal', () => {}).add(relative);
+          failedNotes
+              .putIfAbsent('empty property removal', () => {})
+              .add(relative);
         }
         for (final other in before.keys) {
           if (!_same(before[other], emptiedProperties[other])) {
@@ -364,8 +367,11 @@ void main() {
       final existingRuleFailures = <String>{};
       for (final failure in failures) {
         final propertyStart = failure.indexOf(' [');
-        final separator = propertyStart >= 0 ? propertyStart : failure.indexOf(':');
-        if (separator > 0) existingRuleFailures.add(failure.substring(0, separator));
+        final separator = propertyStart >= 0
+            ? propertyStart
+            : failure.indexOf(':');
+        if (separator > 0)
+          existingRuleFailures.add(failure.substring(0, separator));
       }
       final report = [
         'notes: $notes',

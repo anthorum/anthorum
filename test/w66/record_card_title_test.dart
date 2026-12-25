@@ -8,7 +8,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: RecordCard(title: '', fields: [])),
+        home: Scaffold(
+          body: RecordCard(title: '', fields: []),
+        ),
       ),
     );
     expect(find.text('Untitled row'), findsOneWidget);
@@ -17,7 +19,9 @@ void main() {
   testWidgets('a filled title is shown as is', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: RecordCard(title: 'alpha', fields: [])),
+        home: Scaffold(
+          body: RecordCard(title: 'alpha', fields: []),
+        ),
       ),
     );
     expect(find.text('alpha'), findsOneWidget);

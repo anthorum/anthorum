@@ -101,7 +101,10 @@ void main() {
       MaterialApp(
         theme: ThemeData(platform: TargetPlatform.android),
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );

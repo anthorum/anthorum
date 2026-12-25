@@ -21,7 +21,8 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason: 'Old table reader/writer names remain in: ${offenders.join(', ')}',
+      reason:
+          'Old table reader/writer names remain in: ${offenders.join(', ')}',
     );
 
     final controlledEditor = File(

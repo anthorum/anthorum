@@ -44,7 +44,8 @@ class _MemStorage extends Fake implements VaultStorage {
   @override
   Future<void> createDirectory(String path) async {}
   @override
-  Future<void> writeText(String path, String value) async => files[path] = value;
+  Future<void> writeText(String path, String value) async =>
+      files[path] = value;
 }
 
 Future<DatabaseController> _controller() async {

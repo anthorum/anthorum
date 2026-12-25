@@ -367,15 +367,28 @@ class ScanReading {
   }
 }
 
-/// The loan-form fields compared for the reader's accuracy figure.
-const scanCheckedFields = [
-  'out_on',
-  'back_on',
-  'name',
-  'student_number',
-  'course',
-  'lines',
+/// The fields of a loan form, the one list of them.
+const loanFormFields = [
+  ScanFormField(key: 'out_on', label: 'Taken on', kind: 'date'),
+  ScanFormField(key: 'back_on', label: 'Returned on', kind: 'date'),
+  ScanFormField(key: 'name', label: 'Name'),
+  ScanFormField(key: 'student_number', label: 'Student number'),
+  ScanFormField(key: 'course', label: 'Course or project'),
+  ScanFormField(key: 'lines', label: 'Items', kind: 'list'),
 ];
+
+/// The loan-form fields compared for the reader's accuracy figure.
+final scanCheckedFields = [for (final field in loanFormFields) field.key];
+
+/// How many of [records] stand where: by status, or `skip`.
+Map<String, int> scanCounts(Iterable<ScanRecord> records) {
+  final out = <String, int>{};
+  for (final record in records) {
+    final key = record.skip != null ? 'skip' : record.status.label;
+    out[key] = (out[key] ?? 0) + 1;
+  }
+  return out;
+}
 
 /// Which of the reader's fields a person changed when reviewing a scan.
 class ScanCorrections {
@@ -418,11 +431,11 @@ String scanFieldText(Object? value) {
 ScanCorrections scanCorrections(
   Map<String, Object?> read,
   Map<String, Object?> reviewed, {
-  List<String> keys = scanCheckedFields,
+  List<String>? keys,
 }) {
   var checked = 0;
   final changed = <String>[];
-  for (final key in keys) {
+  for (final key in keys ?? scanCheckedFields) {
     final a = scanFieldText(read[key]), b = scanFieldText(reviewed[key]);
     if (a.isEmpty && b.isEmpty) continue;
     checked++;
@@ -796,14 +809,8 @@ class ScanArchive {
   );
 
   /// Counts by status label (and `skip`) for a collection list.
-  Future<Map<String, int>> counts(String collection) async {
-    final out = <String, int>{};
-    for (final record in await scans(collection)) {
-      final key = record.skip != null ? 'skip' : record.status.label;
-      out[key] = (out[key] ?? 0) + 1;
-    }
-    return out;
-  }
+  Future<Map<String, int>> counts(String collection) async =>
+      scanCounts(await scans(collection));
 
   /// A person checked the fields: they become the record's fields. With
   /// the reader's fields ([read]), which ones the person changed is kept
@@ -813,7 +820,7 @@ class ScanArchive {
     required Map<String, Object?> fields,
     String? text,
     Map<String, Object?>? read,
-    List<String> checked = scanCheckedFields,
+    List<String>? checked,
   }) async {
     if (record.status == ScanStatus.sent) {
       throw StateError('a sent scan is changed in openlabtwin, not here');

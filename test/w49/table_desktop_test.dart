@@ -58,7 +58,8 @@ void main() {
         tester
             .widget<DatabaseScreen>(find.byType(DatabaseScreen))
             .initialLayout,
-        ViewLayout.table, // W66.B3: phones open note tables and CSV as a table too
+        ViewLayout
+            .table, // W66.B3: phones open note tables and CSV as a table too
       );
     });
 
@@ -83,7 +84,8 @@ void main() {
         tester
             .widget<DatabaseScreen>(find.byType(DatabaseScreen))
             .initialLayout,
-        ViewLayout.table, // W66.B3: phones open note tables and CSV as a table too
+        ViewLayout
+            .table, // W66.B3: phones open note tables and CSV as a table too
       );
     });
   }

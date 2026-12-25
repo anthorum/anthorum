@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/widgets/ai_processing_settings.dart';
 import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum/widgets/settings_sheet.dart';
@@ -108,7 +108,7 @@ void main() {
       if (page == 'Screenshots') {
         // The OCR server and model live here too, not only the schedule.
         expect(
-          find.byType(AudioProcessingSettings),
+          find.byType(AiProcessingSettings),
           findsOneWidget,
           reason: 'Missing AI > Screenshots > server and model',
         );

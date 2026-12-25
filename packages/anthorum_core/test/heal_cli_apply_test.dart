@@ -47,9 +47,13 @@ void main() {
     final claim = await _cli(['heal', root.path, '--claim'], environment);
     expect(claim.exitCode, 0, reason: claim.stderr.toString());
     expect(claim.stdout.toString().trim(), 'claimed');
-    final healer = jsonDecode(
-      await File('${root.path}/_system/heal/healer.json').readAsString(),
-    ) as Map;
+    final healer =
+        jsonDecode(
+              await File(
+                '${root.path}/_system/heal/healer.json',
+              ).readAsString(),
+            )
+            as Map;
     expect(healer['host'], healHost());
 
     final applied = await _cli(['heal', root.path, '--apply'], environment);
@@ -75,7 +79,10 @@ void main() {
     expect(ledger.single['status'], 'applied');
     final id = ledger.single['id'] as String;
     expect('${applied.stdout}${applied.stderr}', isNot(contains('kept')));
-    expect('${applied.stdout}${applied.stderr}', isNot(contains('notes/a.typ')));
+    expect(
+      '${applied.stdout}${applied.stderr}',
+      isNot(contains('notes/a.typ')),
+    );
 
     final undone = await _cli(['heal', root.path, '--undo', id], environment);
     expect(undone.exitCode, 0, reason: undone.stderr.toString());
@@ -85,14 +92,20 @@ void main() {
         .map((line) => jsonDecode(line) as Map)
         .toList();
     expect(afterUndo.last['status'], 'reverted');
-    final unknown = await _cli(
-      ['heal', root.path, '--undo', 'unknown-id'],
-      environment,
-    );
+    final unknown = await _cli([
+      'heal',
+      root.path,
+      '--undo',
+      'unknown-id',
+    ], environment);
     expect(unknown.exitCode, 4);
     expect(unknown.stdout, contains('unknown id'));
 
-    final appliedAgain = await _cli(['heal', root.path, '--apply'], environment);
+    final appliedAgain = await _cli([
+      'heal',
+      root.path,
+      '--apply',
+    ], environment);
     expect(appliedAgain.exitCode, 0, reason: appliedAgain.stderr.toString());
     expect(appliedAgain.stdout.toString().trim(), 'applied none');
     expect(await note.readAsString(), original);
@@ -104,17 +117,20 @@ void main() {
       ...environment,
       'PATH': '${fakeBin.path}:${Platform.environment['PATH'] ?? ''}',
     }..remove('ANTHORUM_HEAL_SKIP_APP_CHECK');
-    final running = await _cli(
-      ['heal', root.path, '--apply'],
-      runningEnvironment,
-    );
+    final running = await _cli([
+      'heal',
+      root.path,
+      '--apply',
+    ], runningEnvironment);
     expect(running.exitCode, 2);
     expect(running.stdout, startsWith('refused: Anthorum is running'));
 
-    final invalid = await _cli(
-      ['heal', root.path, '--claim', '--apply'],
-      environment,
-    );
+    final invalid = await _cli([
+      'heal',
+      root.path,
+      '--claim',
+      '--apply',
+    ], environment);
     expect(invalid.exitCode, 64);
     // Six `dart run` starts plus typst compiles: over 30 s on the Linux CI runner.
   }, timeout: const Timeout(Duration(minutes: 3)));

@@ -23,7 +23,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -59,7 +62,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -391,7 +397,9 @@ void main() {
   testWidgets('selecting a future class twice creates one note and links it', (
     tester,
   ) async {
-    final root = Directory.systemTemp.createTempSync('anthorum_future_mention_');
+    final root = Directory.systemTemp.createTempSync(
+      'anthorum_future_mention_',
+    );
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     final workspace = WorkspaceController(taskScheduler: TaskScheduler());

@@ -8,9 +8,9 @@ import 'package:anthorum/widgets/constants.dart';
 import '../../tool/design_tokens_gen.dart';
 
 void main() {
-  final tokens = (jsonDecode(
-    File('design/tokens/tokens.json').readAsStringSync(),
-  ) as Map).cast<String, Object?>();
+  final tokens =
+      (jsonDecode(File('design/tokens/tokens.json').readAsStringSync()) as Map)
+          .cast<String, Object?>();
   final palette = (tokens['palette'] as Map).cast<String, Object?>();
   final spacing = (tokens['spacing'] as Map).cast<String, Object?>();
   final radius = (tokens['radius'] as Map).cast<String, Object?>();
@@ -108,7 +108,9 @@ void main() {
   test('constants imports generated tokens and defines no spacing tokens', () {
     final source = File('lib/widgets/constants.dart').readAsStringSync();
     expect(source.split('\n'), contains("part 'tokens.g.dart';"));
-    expect(RegExp(r'^const kSpace\d+ =', multiLine: true).hasMatch(source),
-        isFalse);
+    expect(
+      RegExp(r'^const kSpace\d+ =', multiLine: true).hasMatch(source),
+      isFalse,
+    );
   });
 }

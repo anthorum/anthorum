@@ -8,33 +8,35 @@ void main() {
     );
 
     expect(diagram.kind, 'er');
+    expect(diagram.nodes.map((node) => node.id), [
+      'CUSTOMER',
+      'ORDER',
+      'LINE-ITEM',
+    ]);
+    expect(diagram.nodes.map((node) => [node.label, node.shape]), [
+      ['CUSTOMER', 'rect'],
+      ['ORDER', 'rect'],
+      ['LINE-ITEM', 'rect'],
+    ]);
     expect(
-      diagram.nodes.map((node) => node.id),
-      ['CUSTOMER', 'ORDER', 'LINE-ITEM'],
-    );
-    expect(
-      diagram.nodes.map((node) => [node.label, node.shape]),
-      [
-        ['CUSTOMER', 'rect'],
-        ['ORDER', 'rect'],
-        ['LINE-ITEM', 'rect'],
-      ],
-    );
-    expect(
-      diagram.edges.map((edge) => [
-        edge.from,
-        edge.to,
-        edge.label,
-        edge.tail,
-        edge.head,
-        edge.style,
-      ]),
+      diagram.edges.map(
+        (edge) => [
+          edge.from,
+          edge.to,
+          edge.label,
+          edge.tail,
+          edge.head,
+          edge.style,
+        ],
+      ),
       [
         ['CUSTOMER', 'ORDER', 'places', 'crow-one', 'zero-many', 'solid'],
         ['ORDER', 'LINE-ITEM', 'contains', 'crow-one', 'crow-many', 'dashed'],
       ],
     );
-    expect(diagram.members, {'CUSTOMER': ['name: string', 'id: int PK']});
+    expect(diagram.members, {
+      'CUSTOMER': ['name: string', 'id: int PK'],
+    });
   });
 
   test('parses zero-many tail and crow-one head', () {
@@ -70,7 +72,9 @@ void main() {
   test('rejects unsupported title statement with its line number', () {
     expect(
       () => parseMermaidEr('erDiagram\n  title X'),
-      throwsA(isA<MermaidParseError>().having((error) => error.line, 'line', 2)),
+      throwsA(
+        isA<MermaidParseError>().having((error) => error.line, 'line', 2),
+      ),
     );
   });
 
@@ -84,7 +88,9 @@ void main() {
   test('rejects a non-ER header with its line number', () {
     expect(
       () => parseMermaidEr('classDiagram'),
-      throwsA(isA<MermaidParseError>().having((error) => error.line, 'line', 1)),
+      throwsA(
+        isA<MermaidParseError>().having((error) => error.line, 'line', 1),
+      ),
     );
   });
 }

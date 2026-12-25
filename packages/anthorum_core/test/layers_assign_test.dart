@@ -49,10 +49,7 @@ void main() {
 
   test('finishes a 2,000-node chain in under one second', () {
     final ids = List.generate(2000, (index) => 'n$index');
-    final edges = List.generate(
-      1999,
-      (index) => ('n$index', 'n${index + 1}'),
-    );
+    final edges = List.generate(1999, (index) => ('n$index', 'n${index + 1}'));
     final stopwatch = Stopwatch()..start();
     final layers = assignLayers(ids, edges);
     stopwatch.stop();

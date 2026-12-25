@@ -43,9 +43,7 @@ Future<({Directory vault, File spec, File output})> _fixture() async {
 = Second
 A second imported note.
 ''');
-  final attachment = File(
-    '${vault.path}/assets/obsidian/vault-A/handout.pdf',
-  );
+  final attachment = File('${vault.path}/assets/obsidian/vault-A/handout.pdf');
   await attachment.parent.create(recursive: true);
   await attachment.writeAsBytes([1, 2, 3]);
 
@@ -63,11 +61,7 @@ A second imported note.
   addTearDown(() async {
     if (await spec.exists()) await spec.delete();
   });
-  return (
-    vault: vault,
-    spec: spec,
-    output: output,
-  );
+  return (vault: vault, spec: spec, output: output);
 }
 
 Future<ProcessResult> _build(

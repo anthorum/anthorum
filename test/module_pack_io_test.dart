@@ -11,25 +11,27 @@ import 'support/temp_dir.dart';
 // Set ANTHORUM_PORTUGUESE_PACK=/path/to/pt-pt-a2b1.anthorumpack to run.
 void main() {
   test('a number for a name or a note that is not text is refused', () {
-    Map<String, Uint8List> archive(Map<String, Object?> extra, List<int> note) =>
-        {
-          'notes/a.typ': Uint8List.fromList(note),
-          'manifest.json': Uint8List.fromList(
-            utf8.encode(
-              jsonEncode({
-                'schema': 1,
-                'id': 'demo',
-                ...extra,
-                'files': [
-                  {
-                    'path': 'notes/a.typ',
-                    'sha256': sha256.convert(note).toString(),
-                  },
-                ],
-              }),
-            ),
-          ),
-        };
+    Map<String, Uint8List> archive(
+      Map<String, Object?> extra,
+      List<int> note,
+    ) => {
+      'notes/a.typ': Uint8List.fromList(note),
+      'manifest.json': Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'schema': 1,
+            'id': 'demo',
+            ...extra,
+            'files': [
+              {
+                'path': 'notes/a.typ',
+                'sha256': sha256.convert(note).toString(),
+              },
+            ],
+          }),
+        ),
+      ),
+    };
     for (final bad in [
       archive(const {'name': 5}, const [65]),
       archive(const {'version': 2}, const [65]),

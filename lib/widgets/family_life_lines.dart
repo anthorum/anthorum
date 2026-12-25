@@ -58,7 +58,8 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
   }
 
   void _follow() {
-    if (_head.hasClients && _head.offset != _body.offset) _head.jumpTo(_body.offset);
+    if (_head.hasClients && _head.offset != _body.offset)
+      _head.jumpTo(_body.offset);
   }
 
   @override
@@ -82,7 +83,10 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final first = lines.rows.map((r) => r.start).reduce(math.min) ~/ 10 * 10;
-    final last = (math.max(today, lines.rows.map((r) => r.end).reduce(math.max)) ~/ 10 + 1) * 10;
+    final last =
+        (math.max(today, lines.rows.map((r) => r.end).reduce(math.max)) ~/ 10 +
+            1) *
+        10;
     // Surnames take the container colours in the order they appear.
     final colours = [
       (scheme.primaryContainer, scheme.onPrimaryContainer),
@@ -102,10 +106,19 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final nameWidth = constraints.maxWidth >= 720 ? 240.0 : 128.0;
-          final yearWidth = math.max(1.0, constraints.maxWidth - nameWidth) / (last - first) * _zoom;
+          final yearWidth =
+              math.max(1.0, constraints.maxWidth - nameWidth) /
+              (last - first) *
+              _zoom;
           final width = (last - first) * yearWidth;
-          final step = const [10, 20, 50].firstWhere((s) => s * yearWidth >= _labelGap, orElse: () => 100);
-          final ticks = [for (var y = (first / step).ceil() * step; y < last; y += step) y];
+          final step = const [
+            10,
+            20,
+            50,
+          ].firstWhere((s) => s * yearWidth >= _labelGap, orElse: () => 100);
+          final ticks = [
+            for (var y = (first / step).ceil() * step; y < last; y += step) y,
+          ];
           double x(int year) => (year - first) * yearWidth;
 
           return Column(
@@ -140,7 +153,9 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                       physics: const NeverScrollableScrollPhysics(),
                       child: SizedBox(
                         width: width,
-                        height: MediaQuery.textScalerOf(context).scale(_barHeight),
+                        height: MediaQuery.textScalerOf(
+                          context,
+                        ).scale(_barHeight),
                         child: Stack(
                           children: [
                             for (final y in ticks)
@@ -152,7 +167,9 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                                   alignment: Alignment.centerLeft,
                                   child: Text(
                                     '$y',
-                                    style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                                    style: text.labelSmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -186,10 +203,10 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                               children: [
                                 Positioned.fill(
                                   child: CustomPaint(
-                                    painter: _YearLines(
-                                      [for (final y in ticks) (x(y), y % 50 == 0)],
-                                      scheme.outlineVariant,
-                                    ),
+                                    painter: _YearLines([
+                                      for (final y in ticks)
+                                        (x(y), y % 50 == 0),
+                                    ], scheme.outlineVariant),
                                   ),
                                 ),
                                 // The lines pass behind the bars, so no name
@@ -197,21 +214,38 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                                 Positioned.fill(
                                   child: CustomPaint(
                                     key: const ValueKey('life-links'),
-                                    painter: _Links(lines, widget.faded, x, scheme, marks: false),
+                                    painter: _Links(
+                                      lines,
+                                      widget.faded,
+                                      x,
+                                      scheme,
+                                      marks: false,
+                                    ),
                                   ),
                                 ),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     for (final row in lines.rows)
-                                      _lane(row, x, width, (s) => colours[surnames[s]!]),
+                                      _lane(
+                                        row,
+                                        x,
+                                        width,
+                                        (s) => colours[surnames[s]!],
+                                      ),
                                   ],
                                 ),
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: CustomPaint(
                                       key: const ValueKey('life-marks'),
-                                      painter: _Links(lines, widget.faded, x, scheme, marks: true),
+                                      painter: _Links(
+                                        lines,
+                                        widget.faded,
+                                        x,
+                                        scheme,
+                                        marks: true,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -244,7 +278,8 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
   }
 
   /// [child] faded as a card of the tree is.
-  Widget _fade(String id, Widget child) => Opacity(opacity: widget.faded.contains(id) ? 0.3 : 1, child: child);
+  Widget _fade(String id, Widget child) =>
+      Opacity(opacity: widget.faded.contains(id) ? 0.3 : 1, child: child);
 
   Widget _name(FamilyLifeRow row) => _fade(
     row.id,
@@ -302,14 +337,18 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
                   child: x(s.to) - x(s.from) < kMinTapTarget
                       ? null
                       : Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: kSpace8,
+                          ),
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
                               s.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: style?.copyWith(color: colourOf(s.surname).$2),
+                              style: style?.copyWith(
+                                color: colourOf(s.surname).$2,
+                              ),
                             ),
                           ),
                         ),
@@ -328,7 +367,12 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
         blendMode: BlendMode.dstIn,
         // Only the alpha of these counts.
         shaderCallback: (bounds) => LinearGradient(
-          colors: [row.startGuess ? clear : solid, solid, solid, row.endGuess ? clear : solid],
+          colors: [
+            row.startGuess ? clear : solid,
+            solid,
+            solid,
+            row.endGuess ? clear : solid,
+          ],
           stops: [0, edge, 1 - edge, 1],
         ).createShader(bounds),
         child: bar,
@@ -388,7 +432,15 @@ class _YearLines extends CustomPainter {
 }
 
 /// A vertical line at [x], in dashes of [dash] with [gap] between them.
-void _dashed(Canvas canvas, double x, double from, double to, Paint paint, double dash, double gap) {
+void _dashed(
+  Canvas canvas,
+  double x,
+  double from,
+  double to,
+  Paint paint,
+  double dash,
+  double gap,
+) {
   for (var y = from; y < to; y += dash + gap) {
     canvas.drawLine(Offset(x, y), Offset(x, math.min(to, y + dash)), paint);
   }
@@ -397,7 +449,13 @@ void _dashed(Canvas canvas, double x, double from, double to, Paint paint, doubl
 /// A vertical line at the link's year: solid for a marriage or birth, dashed
 /// for a divorce or adoption; couples carry their sign.
 class _Links extends CustomPainter {
-  const _Links(this.lines, this.faded, this.x, this.scheme, {required this.marks});
+  const _Links(
+    this.lines,
+    this.faded,
+    this.x,
+    this.scheme, {
+    required this.marks,
+  });
   final FamilyLifeLines lines;
   final Set<String> faded;
   final double Function(int) x;
@@ -408,12 +466,18 @@ class _Links extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rows = {for (final (i, row) in lines.rows.indexed) row.id: (i + 0.5) * kMinTapTarget};
+    final rows = {
+      for (final (i, row) in lines.rows.indexed)
+        row.id: (i + 0.5) * kMinTapTarget,
+    };
     for (final link in lines.links) {
       final from = rows[link.from]!, to = rows[link.to]!;
-      final couple = link.kind == FamilyLifeLinkKind.marriage || link.kind == FamilyLifeLinkKind.divorce;
+      final couple =
+          link.kind == FamilyLifeLinkKind.marriage ||
+          link.kind == FamilyLifeLinkKind.divorce;
       final color = switch (link.kind) {
-        FamilyLifeLinkKind.marriage || FamilyLifeLinkKind.divorce => scheme.onSurfaceVariant,
+        FamilyLifeLinkKind.marriage ||
+        FamilyLifeLinkKind.divorce => scheme.onSurfaceVariant,
         FamilyLifeLinkKind.birth => scheme.outline,
         FamilyLifeLinkKind.adoption => scheme.tertiary,
       };
@@ -422,18 +486,34 @@ class _Links extends CustomPainter {
         ..color = color.withValues(alpha: dim ? 0.3 : 1)
         ..strokeWidth = 1.5;
       final at = x(link.year);
-      final dashed = link.kind == FamilyLifeLinkKind.divorce || link.kind == FamilyLifeLinkKind.adoption;
+      final dashed =
+          link.kind == FamilyLifeLinkKind.divorce ||
+          link.kind == FamilyLifeLinkKind.adoption;
       if (!marks) {
-        _dashed(canvas, at, math.min(from, to), math.max(from, to), paint, 4, dashed ? 4 : 0);
+        _dashed(
+          canvas,
+          at,
+          math.min(from, to),
+          math.max(from, to),
+          paint,
+          4,
+          dashed ? 4 : 0,
+        );
         continue;
       }
       if (couple) {
         // The couple's sign stands between two rows, not on a bar.
         final gap = ((from + to) / 2 / kMinTapTarget).round() * kMinTapTarget;
-        final sign = link.kind == FamilyLifeLinkKind.marriage ? 'married' : 'divorced';
+        final sign = link.kind == FamilyLifeLinkKind.marriage
+            ? 'married'
+            : 'divorced';
         final spot = Offset(at, gap);
         canvas.drawRect(
-          Rect.fromCenter(center: spot, width: familySignSize(sign).width + 4, height: familySignSize(sign).height),
+          Rect.fromCenter(
+            center: spot,
+            width: familySignSize(sign).width + 4,
+            height: familySignSize(sign).height,
+          ),
           Paint()..color = scheme.surface,
         );
         paintFamilySign(canvas, spot, sign, paint.color);
@@ -442,7 +522,11 @@ class _Links extends CustomPainter {
         canvas.drawCircle(Offset(at, to), 3, paint);
       } else if (link.kind == FamilyLifeLinkKind.adoption) {
         // On the bar's edge: its name may run past the year.
-        canvas.drawCircle(Offset(at, to + (from < to ? -1 : 1) * _barHeight / 2), 3, paint);
+        canvas.drawCircle(
+          Offset(at, to + (from < to ? -1 : 1) * _barHeight / 2),
+          3,
+          paint,
+        );
       }
     }
   }

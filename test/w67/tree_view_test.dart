@@ -19,7 +19,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: AnthorumReadView(source: _source))),
+      MaterialApp(
+        home: Scaffold(body: AnthorumReadView(source: _source)),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tree-view')), findsOneWidget);
@@ -49,7 +51,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );

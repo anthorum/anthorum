@@ -5,7 +5,7 @@ import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/audio_inline_card.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
-import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/widgets/ai_processing_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,7 +113,10 @@ void main() {
     await tester.tap(find.byTooltip('Retry EN'));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('Could not request the translation'), findsOneWidget);
+    expect(
+      find.textContaining('Could not request the translation'),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -127,7 +130,10 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('Could not read how far the text is'), findsOneWidget);
+    expect(
+      find.textContaining('Could not read how far the text is'),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -140,7 +146,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: AudioProcessingSettings(
+            child: AiProcessingSettings(
               read: read,
               write: write ?? (_) async {},
               processNow: () async {},

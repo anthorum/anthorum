@@ -98,9 +98,7 @@ void main() {
     // keeps its `tylog` names until its notes are rewritten.
     final functions = RegExp(r'^#let ([a-z][a-z-]*)\(', multiLine: true);
     final vault = packagePath.readAsStringSync();
-    final published = File(
-      '../../typst/anthorum/lib.typ',
-    ).readAsStringSync();
+    final published = File('../../typst/anthorum/lib.typ').readAsStringSync();
     List<String> names(String source) => [
       for (final match in functions.allMatches(source)) match.group(1)!,
     ];

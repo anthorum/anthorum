@@ -15,15 +15,18 @@ const _mixedBoldSource = '''#table(
   [Bob], [2],
 )''';
 
-AnthorumEditingController _controller(String source) => AnthorumEditingController(
-  source: source,
-  onSourceChanged: (_) {},
-  onError: (_) {},
-  onProtectedTap: (_) {},
-);
+AnthorumEditingController _controller(String source) =>
+    AnthorumEditingController(
+      source: source,
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
 
 // A `#table(...)` is a whole protected block (see editing_controller.dart:1931).
-String _tableId(AnthorumEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller
+    .document
+    .blocks
     .firstWhere(
       (block) =>
           block.isProtected &&

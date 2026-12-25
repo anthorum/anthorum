@@ -30,10 +30,11 @@ void main() {
   });
 
   test('a board file with no columns key keeps the three legacy columns', () {
-    expect(
-      Board.fromJson({'id': 'x', 'title': 'X'}).columns.values,
-      ['todo', 'doing', 'done'],
-    );
+    expect(Board.fromJson({'id': 'x', 'title': 'X'}).columns.values, [
+      'todo',
+      'doing',
+      'done',
+    ]);
     expect(
       Board.fromJson({
         'id': 'x',
@@ -50,13 +51,16 @@ void main() {
   });
 
   test('column labels are human', () {
-    expect({for (final id in five) id: boardColumnLabel(id)}, {
-      'backlog': 'Backlog',
-      'todo': 'Todo',
-      'doing': 'In progress',
-      'review': 'Review',
-      'done': 'Done',
-    });
+    expect(
+      {for (final id in five) id: boardColumnLabel(id)},
+      {
+        'backlog': 'Backlog',
+        'todo': 'Todo',
+        'doing': 'In progress',
+        'review': 'Review',
+        'done': 'Done',
+      },
+    );
     expect(boardColumnLabel('blocked'), 'Blocked');
   });
 }

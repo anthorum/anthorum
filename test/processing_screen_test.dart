@@ -9,7 +9,7 @@ import 'package:anthorum/models.dart';
 import 'package:anthorum/processing_jobs.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/processing_screen.dart';
-import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/widgets/ai_processing_settings.dart';
 import 'package:anthorum_core/storage.dart';
 
 Future<void> _emptyStartup() async {}
@@ -450,7 +450,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: AudioProcessingSettings(
+            child: AiProcessingSettings(
               section: AiSettingsSection.audio,
               read: () async => const AudioPolicy(),
               write: (_) async {},

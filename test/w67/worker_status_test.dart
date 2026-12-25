@@ -37,9 +37,7 @@ String _worker(String host, DateTime seen, {List<String>? available}) {
     'host': host,
     'last_seen': seen.toUtc().toIso8601String(),
     'whisper_models': <String>[],
-    'connections': {
-      'studio': studio,
-    },
+    'connections': {'studio': studio},
   });
 }
 

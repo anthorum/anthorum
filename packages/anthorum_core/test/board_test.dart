@@ -62,26 +62,29 @@ void main() {
       expect(storage.writeBytesCalls, 1);
     });
 
-    test('rejects invalid extensions and board ids without creating assets', () async {
-      final dir = await Directory.systemTemp.createTemp('board-asset-test');
-      addTearDown(() => dir.delete(recursive: true));
-      final storage = LocalVaultStorage(dir);
+    test(
+      'rejects invalid extensions and board ids without creating assets',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('board-asset-test');
+        addTearDown(() => dir.delete(recursive: true));
+        final storage = LocalVaultStorage(dir);
 
-      for (final extension in ['', 'p/g', 'p.g', 'p g']) {
-        await expectLater(
-          storeBoardAsset(storage, 'b1', [1, 2, 3], extension),
-          throwsArgumentError,
-        );
-        expect(await storage.exists('assets/boards'), isFalse);
-      }
-      for (final boardId in ['', '../x', 'a/b']) {
-        await expectLater(
-          storeBoardAsset(storage, boardId, [1, 2, 3], 'png'),
-          throwsArgumentError,
-        );
-        expect(await storage.exists('assets/boards'), isFalse);
-      }
-    });
+        for (final extension in ['', 'p/g', 'p.g', 'p g']) {
+          await expectLater(
+            storeBoardAsset(storage, 'b1', [1, 2, 3], extension),
+            throwsArgumentError,
+          );
+          expect(await storage.exists('assets/boards'), isFalse);
+        }
+        for (final boardId in ['', '../x', 'a/b']) {
+          await expectLater(
+            storeBoardAsset(storage, boardId, [1, 2, 3], 'png'),
+            throwsArgumentError,
+          );
+          expect(await storage.exists('assets/boards'), isFalse);
+        }
+      },
+    );
   });
 
   test(
@@ -209,10 +212,13 @@ void main() {
     });
 
     test('new boards default to five columns', () {
-      expect(
-        const Board(id: 'n', title: 'N').columns.values,
-        ['backlog', 'todo', 'doing', 'review', 'done'],
-      );
+      expect(const Board(id: 'n', title: 'N').columns.values, [
+        'backlog',
+        'todo',
+        'doing',
+        'review',
+        'done',
+      ]);
     });
 
     test('defaults empty JSON and retains required identity fields', () {
@@ -398,23 +404,26 @@ void main() {
     });
   });
 
-  test('a value of the wrong type reads as the default, not as a lost board', () {
-    final board = parseBoard(
-      '{"id": "b", "title": "B", "layout": "free", "cards": [{"id": 7, '
-      '"type": 1, "ref": 2, "text": ["a"], "x": "left", "y": true, "w": "9", '
-      '"h": {}, "color": ["red"], "frame": 3}], "frames": [{"id": 4, '
-      '"title": 5, "x": "0", "y": null, "w": [], "h": "1"}]}',
-    );
-    final c = board.cards.single;
-    expect(
-      (c.id, c.type, c.ref, c.text, c.x, c.y, c.w, c.h, c.color, c.frame),
-      ('', 'text', null, null, 0, 0, 240, 120, null, null),
-    );
-    final f = board.frames.single;
-    expect((f.id, f.title, f.x, f.y, f.w, f.h), ('', '', 0, 0, 0, 0));
-    // What could not be read is written back where nothing replaces it.
-    final written = c.toJson();
-    expect(written['ref'], 2);
-    expect(written['color'], ['red']);
-  });
+  test(
+    'a value of the wrong type reads as the default, not as a lost board',
+    () {
+      final board = parseBoard(
+        '{"id": "b", "title": "B", "layout": "free", "cards": [{"id": 7, '
+        '"type": 1, "ref": 2, "text": ["a"], "x": "left", "y": true, "w": "9", '
+        '"h": {}, "color": ["red"], "frame": 3}], "frames": [{"id": 4, '
+        '"title": 5, "x": "0", "y": null, "w": [], "h": "1"}]}',
+      );
+      final c = board.cards.single;
+      expect(
+        (c.id, c.type, c.ref, c.text, c.x, c.y, c.w, c.h, c.color, c.frame),
+        ('', 'text', null, null, 0, 0, 240, 120, null, null),
+      );
+      final f = board.frames.single;
+      expect((f.id, f.title, f.x, f.y, f.w, f.h), ('', '', 0, 0, 0, 0));
+      // What could not be read is written back where nothing replaces it.
+      final written = c.toJson();
+      expect(written['ref'], 2);
+      expect(written['color'], ['red']);
+    },
+  );
 }

@@ -12,7 +12,9 @@ class _HeaderInspector implements TypstInspector {
     final m = RegExp(r'"part_of": \(([^)]*)\)').firstMatch(input.source);
     final ids = m == null
         ? <String>[]
-        : RegExp(r'"([^"]+)"').allMatches(m.group(1)!).map((x) => x.group(1)!).toList();
+        : RegExp(
+            r'"([^"]+)"',
+          ).allMatches(m.group(1)!).map((x) => x.group(1)!).toList();
     return [
       TypstMetadataRecord(
         label: '<tylog-note>',
@@ -47,8 +49,9 @@ void main() {
 
         Future<List<String>> write(String partOf, int seconds) async {
           await storage.writeText(path, _note(partOf));
-          await File('${root.path}/$path')
-              .setLastModified(t0.add(Duration(seconds: sameClock ? 0 : seconds)));
+          await File(
+            '${root.path}/$path',
+          ).setLastModified(t0.add(Duration(seconds: sameClock ? 0 : seconds)));
           // markLocallyWritten: the app always lists the path as stale.
           final index = await maintenance.buildIndex(
             inspector: inspector,

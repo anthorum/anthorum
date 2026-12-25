@@ -3,11 +3,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 List<Map<String, Object>> _values(List<FamilyUnion> unions) => [
   for (final union in unions)
-    {
-      'id': union.id,
-      'partners': union.partners,
-      'children': union.children,
-    },
+    {'id': union.id, 'partners': union.partners, 'children': union.children},
 ];
 
 void main() {
@@ -19,7 +15,11 @@ void main() {
     ];
 
     expect(_values(familyUnions(people)), [
-      {'id': 'u:a+b', 'partners': ['a', 'b'], 'children': ['c']},
+      {
+        'id': 'u:a+b',
+        'partners': ['a', 'b'],
+        'children': ['c'],
+      },
     ]);
   });
 
@@ -31,7 +31,11 @@ void main() {
     ];
 
     expect(_values(familyUnions(people)), [
-      {'id': 'u:a+b', 'partners': ['a', 'b'], 'children': ['c']},
+      {
+        'id': 'u:a+b',
+        'partners': ['a', 'b'],
+        'children': ['c'],
+      },
     ]);
   });
 
@@ -42,7 +46,11 @@ void main() {
     ];
 
     expect(_values(familyUnions(people)), [
-      {'id': 'u:a+b', 'partners': ['a', 'b'], 'children': <String>[]},
+      {
+        'id': 'u:a+b',
+        'partners': ['a', 'b'],
+        'children': <String>[],
+      },
     ]);
   });
 
@@ -53,7 +61,11 @@ void main() {
     ];
 
     expect(_values(familyUnions(people)), [
-      {'id': 'u:a', 'partners': ['a'], 'children': ['d']},
+      {
+        'id': 'u:a',
+        'partners': ['a'],
+        'children': ['d'],
+      },
     ]);
   });
 
@@ -66,8 +78,16 @@ void main() {
     ];
 
     expect(_values(familyUnions(people)), [
-      {'id': 'u:a', 'partners': ['a'], 'children': ['e']},
-      {'id': 'u:a+b', 'partners': ['a', 'b'], 'children': ['c']},
+      {
+        'id': 'u:a',
+        'partners': ['a'],
+        'children': ['e'],
+      },
+      {
+        'id': 'u:a+b',
+        'partners': ['a', 'b'],
+        'children': ['c'],
+      },
     ]);
   });
 

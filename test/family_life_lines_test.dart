@@ -4,15 +4,16 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum/widgets/family_life_lines.dart';
 
 // A made-up family (no real people).
-NoteRef _person(String id, String title, Map<String, Object?> properties) => NoteRef(
-  id: id,
-  path: 'people/$id.typ',
-  title: title,
-  kind: 'person',
-  outgoingLinks: const [],
-  tags: const [],
-  properties: properties,
-);
+NoteRef _person(String id, String title, Map<String, Object?> properties) =>
+    NoteRef(
+      id: id,
+      path: 'people/$id.typ',
+      title: title,
+      kind: 'person',
+      outgoingLinks: const [],
+      tags: const [],
+      properties: properties,
+    );
 
 final _data = familyOf('nora', [
   _person('nora', 'Nora Reed', {
@@ -38,7 +39,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: FamilyLifeLinesView(data: _data, faded: faded, onTap: (id, _) => tapped.add(id), today: DateTime(2026, 12, 24)),
+          body: FamilyLifeLinesView(
+            data: _data,
+            faded: faded,
+            onTap: (id, _) => tapped.add(id),
+            today: DateTime(2026, 12, 24),
+          ),
         ),
       ),
     );
@@ -46,10 +52,19 @@ void main() {
   }
 
   double opacity(WidgetTester tester, String key) => tester
-      .widget<Opacity>(find.ancestor(of: find.byKey(ValueKey(key)), matching: find.byType(Opacity)).first)
+      .widget<Opacity>(
+        find
+            .ancestor(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      )
       .opacity;
 
-  testWidgets('a bar per person, split at the name change, with a ruler', (tester) async {
+  testWidgets('a bar per person, split at the name change, with a ruler', (
+    tester,
+  ) async {
     await pump(tester);
     for (final id in ['nora', 'paul', 'ada']) {
       expect(find.byKey(ValueKey('life-bar-$id')), findsOneWidget);
