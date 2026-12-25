@@ -301,6 +301,55 @@ extension _SyncConflicts on NextcloudSync {
   bool _conflictFromElsewhere(SyncConflict conflict) =>
       conflict.peerId != null && conflict.peerId != config.pendingKey;
 
+  /// Keeps the paired device's text of [conflict] in Older versions before a sync
+  /// with this remote ends the question. The device asks again when it is back,
+  /// but until then this is the only copy here.
+  Future<void> _keepDeviceText(
+    Vault vault,
+    SyncConflict conflict,
+    File captured,
+  ) async {
+    if (!_conflictFromElsewhere(conflict) ||
+        conflict.path.startsWith('_system/') ||
+        isMachineRevisionPath(conflict.path)) {
+      return;
+    }
+    final bytes = await _conflictRemoteBytes(vault, conflict);
+    // The device's text reached this remote: it is not lost with the question.
+    if (bytes != null && !listEquals(bytes, await captured.readAsBytes())) {
+      await keepSyncVersion(vault.storage, conflict.path, bytes);
+    }
+  }
+
+  /// Whether this remote's copy of a paired device's conflict is a text that was
+  /// not among the two sides shown: neither the device's nor this one's, as it
+  /// is now or as it was when the conflict was recorded.
+  Future<bool> _isThirdText(
+    Vault vault,
+    SyncConflict conflict,
+    _RemoteFile remoteFile,
+    List<int>? shownRemote,
+  ) async {
+    final captured = await _captureRemote(
+      conflict.path,
+      remoteFile: remoteFile,
+    );
+    final List<int> bytes;
+    try {
+      bytes = await captured.file.readAsBytes();
+    } finally {
+      if (await captured.file.exists()) await captured.file.delete();
+    }
+    if (listEquals(bytes, shownRemote)) return false;
+    for (final side in [conflict.path, ?conflict.localSnapshot]) {
+      if (await vault.storage.exists(side) &&
+          listEquals(bytes, await vault.storage.readBytes(side))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// Whether the live remote disagrees with what the record was written from.
   /// A record from another remote does whenever this one has the file: its etag
   /// says nothing here. Without the file there is no third text to show.

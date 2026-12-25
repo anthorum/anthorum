@@ -131,13 +131,19 @@ void main() {
     testWidgets('note_habits ${brightness.name}', (tester) async {
       await pump(tester, brightness: brightness);
       await render(tester, 'note_habits_${brightness.name}');
+      // The year starts on a Monday, so its count depends on the day of the
+      // week; the frame was drawn on a Thursday.
+      final summary = habitSummary(
+        habitsIn(_source).first,
+        habitDay(DateTime.now()),
+      );
+      final frame = File(
+        'design/figcraft/specs/note_habits_${brightness.name}.json',
+      ).readAsStringSync();
+      const drawn = '12 days in a row · 327 in the last year';
+      expect(frame, contains(drawn));
       final spec =
-          jsonDecode(
-                File(
-                  'design/figcraft/specs/note_habits_${brightness.name}.json',
-                ).readAsStringSync(),
-              )
-              as Map<String, Object?>;
+          jsonDecode(frame.replaceAll(drawn, summary)) as Map<String, Object?>;
       final page = (spec['body']! as List).single as Map;
       // The note's own text is one editing field and the year is painted, so
       // the frame's habit rows are what can be compared text by text.

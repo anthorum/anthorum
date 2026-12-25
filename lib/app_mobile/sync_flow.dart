@@ -148,6 +148,7 @@ extension _SyncFlow on _HomeScreenState {
           onConfigure: _showSyncSettings,
           onResolve: _resolveSyncConflict,
           onResolveAll: _resolveAllSyncConflicts,
+          remoteNameOf: _conflictOtherSide,
           onCopyDiagnostics: _copySyncDiagnostics,
           onDevices: _showSyncOverview,
           onLive: _setLiveOn,
@@ -245,13 +246,21 @@ extension _SyncFlow on _HomeScreenState {
     },
   );
 
+  String _conflictOtherSide(SyncConflict conflict) => conflict.local
+      ? 'another app or device'
+      : _conflictRemoteName(conflict.peerId);
+
   Future<void> _resolveAllSyncConflicts(
     SyncConflictResolution resolution,
   ) async {
     final pending = workspace.syncConflicts.length;
     if (pending == 0) return;
     final keepingLocal = resolution == SyncConflictResolution.keepLocal;
-    final remote = _conflictRemoteName(null);
+    final names = {
+      for (final conflict in workspace.syncConflicts)
+        _conflictOtherSide(conflict),
+    };
+    final remote = names.length == 1 ? names.single : 'the other side';
     final confirmed = await showConfirmDialog(
       context,
       title: 'Resolve $pending conflicts?',
@@ -306,9 +315,7 @@ extension _SyncFlow on _HomeScreenState {
         readsAsPage: (text) => typstReadsPage(v.storage, conflict.path, text),
         localTime: conflict.localModified,
         remoteTime: conflict.remoteModified,
-        remoteName: conflict.local
-            ? 'another app or device'
-            : _conflictRemoteName(conflict.peerId),
+        remoteName: _conflictOtherSide(conflict),
       ),
     );
     if (decision != null) {

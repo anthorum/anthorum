@@ -30,4 +30,12 @@ void main() {
     }
     expect(trimBlank(line, 200, 100), isNull);
   });
+
+  test('a file that only has the name of a PDF does not open', () async {
+    expect(await isReadablePdf(Uint8List(0)), isFalse);
+    expect(
+      await isReadablePdf(Uint8List.fromList('<html>'.codeUnits)),
+      isFalse,
+    );
+  });
 }

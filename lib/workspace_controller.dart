@@ -1815,11 +1815,12 @@ class WorkspaceController extends ChangeNotifier {
   /// Applies one choice to every pending conflict, reindexing once at the end
   /// rather than once per record.
   ///
-  /// Returns how many resolved. Stops at the first failure and leaves the rest
-  /// pending: a batch that half-worked must not report success, and whatever
-  /// stopped it will stop the next one too.
+  /// Returns how many resolved. A conflict that can't be settled stays pending
+  /// and the batch goes on, unless what stopped it will stop the next one too
+  /// ([_resolveBlocked]). [syncError] then says why the first one failed.
   Future<int> resolveAllConflicts(SyncConflictResolution resolution) async {
     var resolved = 0;
+    String? firstError;
     for (final conflict in [...syncConflicts]) {
       // Re-check against the live list before acting. Every iteration reloads
       // syncConflicts from disk, and that reload self-heals — so a record
@@ -1833,12 +1834,26 @@ class WorkspaceController extends ChangeNotifier {
       // here attributed unrelated failures to the batch — and a resolve that
       // returned early without setting it let the batch report "Resolved N"
       // with nothing resolved at all.
-      if (!await resolveConflict(conflict, resolution, reindex: false)) break;
-      resolved++;
+      _resolveBlocked = false;
+      if (await resolveConflict(conflict, resolution, reindex: false)) {
+        resolved++;
+        continue;
+      }
+      firstError ??= syncError;
+      if (_resolveBlocked) break;
+    }
+    if (firstError != null) {
+      // A later one that worked cleared it.
+      syncError = firstError;
+      notifyListeners();
     }
     unawaited(refreshIndex(updateStatus: false, always: true));
     return resolved;
   }
+
+  /// Whether the last resolve failed for a reason that holds for every conflict
+  /// (no server, a rejected login, a running sync), not for that one file.
+  bool _resolveBlocked = false;
 
   /// Returns whether the conflict was resolved. Callers that batch must use
   /// this rather than inspecting [syncError], which is shared with sync.

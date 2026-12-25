@@ -1309,6 +1309,14 @@ List<({String title, BookChapter? chapter})> _chapters(
     final name = title.isNotEmpty
         ? title
         : heading?.title ?? 'Before the first chapter';
+    // A printed list of contents whose lines were left out: only its heading
+    // stays.
+    if (_contentsName.hasMatch(name.trim()) &&
+        blocks
+            .sublist(start, end)
+            .every((block) => block.title.isNotEmpty || block.typst.isEmpty)) {
+      continue;
+    }
     entries.add((title: name, part: kept.length));
     kept.add((
       start: from,

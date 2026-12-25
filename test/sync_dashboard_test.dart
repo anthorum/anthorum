@@ -20,7 +20,9 @@ SyncDashboardData _data({
   required bool syncing,
   List<SyncConflict>? conflicts,
   String? error,
+  String? stage,
 }) => SyncDashboardData(
+  stage: stage,
   storageName: 'TyLog',
   storageLocation: 'TyLog',
   cloud: const NextcloudConfig(
@@ -50,6 +52,77 @@ SyncConflict _conflict(String path) => SyncConflict(
 );
 
 void main() {
+  testWidgets('the conflicts stay where they are while a sync runs', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var syncing = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => _data(
+            syncing: syncing,
+            stage: syncing ? 'Checking file 3 of 9 · notes/a long name' : null,
+            conflicts: [_conflict('notes/A.typ')],
+          ),
+          onSync: () async {},
+          onConfigure: () async => true,
+          onResolve: (_) async {},
+          onResolveAll: (_) async {},
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    final row = find.text('notes/A.typ');
+    final before = tester.getTopLeft(row);
+    syncing = true;
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(find.textContaining('Checking file 3 of 9'), findsOneWidget);
+    expect(tester.getTopLeft(row), before);
+    syncing = false;
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(find.textContaining('Checking file 3 of 9'), findsNothing);
+    expect(tester.getTopLeft(row), before);
+  });
+
+  testWidgets('a page deleted on a paired device names that device', (
+    tester,
+  ) async {
+    final conflict = SyncConflict(
+      id: 'c',
+      path: 'notes/A.typ',
+      recordPath: '.anthorum/conflicts/c.json',
+      createdAt: DateTime.utc(2026, 8, 7),
+      localExists: true,
+      remoteExists: false,
+      peerId: 'peer',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => _data(syncing: false, conflicts: [conflict]),
+          remoteNameOf: (conflict) =>
+              conflict.peerId == 'peer' ? 'Old tablet' : 'Nextcloud',
+          onSync: () async {},
+          onConfigure: () async => true,
+          onResolve: (_) async {},
+          onResolveAll: (_) async {},
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      find.text('Deleted on Old tablet; changed on this device'),
+      findsOneWidget,
+    );
+  });
+
   // The reported symptom: resolve one conflict, then every later tap does
   // nothing until the app is force-quit. Cause is `_run`'s `running` flag, held
   // for the whole of `resolveConflict` — which awaits `refreshIndex(always:

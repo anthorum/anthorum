@@ -33,6 +33,7 @@ Safety rules that look like "nothing happens" but are on purpose:
   Nextcloud when that device can't be reached. If Nextcloud has another text, Anthorum
   shows it first and asks again. If Nextcloud doesn't have the page, your choice is
   uploaded. Without Nextcloud, turn the other device on.
+  After "keep this device's version" the other device may ask once more when it is back.
 - **Deletions need proof.** A file missing on one side is deleted on the other only
   when the sync history proves it existed and was removed there. Otherwise it is
   restored.

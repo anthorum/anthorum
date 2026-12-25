@@ -62,6 +62,27 @@ Future<BookPages> convertPdf(
   );
 }
 
+/// Whether [bytes] open as a PDF with at least one page. One with a password
+/// does: the reader asks for it.
+Future<bool> isReadablePdf(Uint8List bytes) async {
+  // Readers allow some bytes before the mark, so this does too.
+  final start = String.fromCharCodes(bytes.take(1024));
+  if (!start.contains('%PDF-')) return false;
+  await pdfrxFlutterInitialize();
+  try {
+    final document = await PdfDocument.openData(bytes);
+    try {
+      return document.pages.isNotEmpty;
+    } finally {
+      await document.dispose();
+    }
+  } on PdfPasswordException {
+    return true;
+  } on PdfException {
+    return false;
+  }
+}
+
 // On their own, so that an isolate gets only what they name.
 
 Future<PdfReflow> _reflow(

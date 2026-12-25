@@ -236,6 +236,71 @@ void main() {
     expect(body, isNot(matches(RegExp(r'^\d$', multiLine: true))));
   });
 
+  test('a printed list of contents is no empty page', () {
+    PdfPageLetters text(String heading) => _pdfPage([
+      (text: heading, x: 50, y: 540, size: 20),
+      for (var i = 0; i < 30; i++)
+        (
+          text: 'the fog stayed over the water and the boats came in late.',
+          x: 50,
+          y: 500 - i * 14,
+          size: 10,
+        ),
+    ]);
+    final contents = _pdfPage([
+      (text: 'Contents', x: 50, y: 540, size: 20),
+      for (final (i, name) in ['Morning', 'Harbour', 'Lamps'].indexed)
+        (
+          text: '$name ........................ ${i + 2}',
+          x: 50,
+          y: 500 - i * 14,
+          size: 10,
+        ),
+    ]);
+    for (final outline in [
+      const <PdfOutlineEntry>[],
+      const [
+        (title: 'Contents', page: 0, depth: 0),
+        (title: 'Morning', page: 1, depth: 0),
+        (title: 'Harbour', page: 2, depth: 0),
+        (title: 'Lamps', page: 3, depth: 0),
+      ],
+      const [
+        (title: 'Morning', page: 1, depth: 0),
+        (title: 'Harbour', page: 2, depth: 0),
+        (title: 'Lamps', page: 3, depth: 0),
+      ],
+    ]) {
+      final read = reflowPdf(
+        [
+          contents,
+          for (final name in ['Morning', 'Harbour', 'Lamps']) ...[
+            text(name),
+            for (var i = 0; i < 4; i++) text('More of $name'),
+          ],
+        ],
+        outline: outline.isEmpty
+            ? outline
+            : [
+                for (final it in outline)
+                  (
+                    title: it.title,
+                    page: it.page == 0 ? 0 : (it.page - 1) * 5 + 1,
+                    depth: 0,
+                  ),
+              ],
+      );
+      final pages = bookPages(
+        BookSource(title: 'Tides', docs: read.docs, toc: read.toc),
+        id: 'paper-1',
+      );
+      final titles = [for (final it in pages.chapters) it.title];
+      expect(titles, isNot(contains('Contents')), reason: '${outline.length}');
+      expect(titles.join(' '), contains('Harbour'));
+      expect([for (final it in pages.contents) it.title], titles);
+    }
+  });
+
   test('a PDF of pictures only says so', () {
     expect(
       () => reflowPdf([

@@ -76,6 +76,7 @@ class SyncDashboardScreen extends StatefulWidget {
     required this.onConfigure,
     required this.onResolve,
     required this.onResolveAll,
+    this.remoteNameOf,
     required this.onCopyDiagnostics,
     this.onDevices,
     this.onLive,
@@ -95,6 +96,9 @@ class SyncDashboardScreen extends StatefulWidget {
   /// Applies one choice across every listed conflict. The caller owns the
   /// confirmation and the batching; this screen only asks which side.
   final Future<void> Function(SyncConflictResolution) onResolveAll;
+
+  /// What the other side of a conflict is called.
+  final String Function(SyncConflict)? remoteNameOf;
   final Future<void> Function() onCopyDiagnostics;
 
   @override
@@ -206,6 +210,15 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
       : cloud!.isWebDav
       ? 'the server'
       : 'Nextcloud';
+
+  /// What the other side of [conflict] is called: a paired device by its name.
+  String _otherSide(SyncConflict conflict) =>
+      widget.remoteNameOf?.call(conflict) ?? _remoteName(data?.cloud);
+
+  String _otherSideOfAll(List<SyncConflict> conflicts) {
+    final names = {for (final conflict in conflicts) _otherSide(conflict)};
+    return names.length == 1 ? names.single : 'the other side';
+  }
 
   /// Asks which side wins, then hands the whole batch to the caller.
   ///
@@ -321,12 +334,6 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                 padding: const EdgeInsets.all(kSpace16),
                 children: [
                   if (value.cloud != null) const BackgroundSyncNotice(),
-                  if ((running || value.syncing) && value.stage != null) ...[
-                    LinearProgressIndicator(semanticsLabel: 'Sync progress'),
-                    const SizedBox(height: kSpace8),
-                    Text(value.stage!),
-                    const SizedBox(height: kSpace12),
-                  ],
                   // Its own element, above everything. The error used to reach
                   // the screen only through the status card's subtitle, one
                   // contested line that "Syncing…" and "N conflicts need
@@ -362,6 +369,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                   ],
                   _SyncStatusCard(
                     syncing: running || value.syncing,
+                    stage: value.stage,
                     vaultOpen: value.vaultOpen,
                     storageHealthy: value.storageHealthy,
                     cloudConfigured: value.cloud?.isReady ?? false,
@@ -494,7 +502,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                                 ? () => unawaited(
                                     _resolveAll(
                                       value.conflicts,
-                                      remote: _remoteName(value.cloud),
+                                      remote: _otherSideOfAll(value.conflicts),
                                     ),
                                   )
                                 : null,
@@ -521,8 +529,8 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                                 : conflict.localExists && conflict.remoteExists
                                 ? 'Both copies changed'
                                 : conflict.localExists
-                                ? 'Deleted on ${_remoteName(value.cloud)}; changed on this device'
-                                : 'Deleted on this device; changed on ${_remoteName(value.cloud)}',
+                                ? 'Deleted on ${_otherSide(conflict)}; changed on this device'
+                                : 'Deleted on this device; changed on ${_otherSide(conflict)}',
                           ),
                           trailing: _resolving.contains(conflict.id)
                               ? const LoadingIndicator(
@@ -866,7 +874,11 @@ class _SyncStatusCard extends StatelessWidget {
     this.pairedDevices = 0,
     this.onDevices,
     this.cloudElsewhere,
+    this.stage,
   });
+
+  /// What a running sync is doing.
+  final String? stage;
 
   final int pairedDevices;
 
@@ -886,8 +898,25 @@ class _SyncStatusCard extends StatelessWidget {
   final VoidCallback? onSync;
   final VoidCallback onReview;
 
+  /// While a sync runs the card keeps the height it has without one, so what
+  /// stands below doesn't move under the finger.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => syncing
+      ? Stack(
+          children: [
+            Visibility(
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: _card(context, syncing: false),
+            ),
+            Positioned.fill(child: _card(context, syncing: true)),
+          ],
+        )
+      : _card(context, syncing: false);
+
+  Widget _card(BuildContext context, {required bool syncing}) {
     final colors = Theme.of(context).colorScheme;
     final kind = syncStatusKind(
       vaultOpen: vaultOpen,
@@ -989,10 +1018,21 @@ class _SyncStatusCard extends StatelessWidget {
                           title,
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
-                        Text(
-                          subtitle,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                        // The stage changes twice a second: seen, not read out.
+                        if (syncing && stage != null)
+                          ExcludeSemantics(
+                            child: Text(
+                              stage!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          )
+                        else
+                          Text(
+                            subtitle,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                       ],
                     ),
                   ),

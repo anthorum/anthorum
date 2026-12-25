@@ -42,6 +42,16 @@ extension _BookImportFlow on _HomeScreenState {
   Future<void> _importPdf(Vault opened, PlatformFile file) async {
     try {
       final bytes = await file.readAsBytes();
+      if (!await isReadablePdf(bytes)) {
+        if (mounted) {
+          showSnack(
+            context,
+            '${file.name} can\'t be opened as a PDF. The file may be damaged.',
+          );
+        }
+        return;
+      }
+      if (!mounted || vault != opened) return;
       final stem = exportFileStem(
         file.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''),
         fallback: 'document',

@@ -9,7 +9,14 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- A sync conflict with a paired device that is switched off can be settled: through Nextcloud, when this device uses it. This also works for a page that Nextcloud doesn't have. Before, "Keep both" did nothing until the other device was on, and the reason stood at the top of the page, out of sight. When a conflict can't be settled, the reason now shows right away.
+- A sync conflict with a paired device that is switched off can be settled: through Nextcloud, when this device uses it. This also works for a page that Nextcloud doesn't have, or has with this device's own text. Before, "Keep both" did nothing until the other device was on, and the reason stood at the top of the page, out of sight. When a conflict can't be settled, the reason now shows right away.
+- When a sync with Nextcloud ends such a conflict, the other device's text is kept in Older versions until that device is back.
+- "Resolve all" goes on when one conflict needs a look, and says why that one stays.
+- When Nextcloud can't be reached, settling a conflict says so within seconds.
+- The conflicts on the Sync page keep their place while a sync runs.
+- A page deleted on a paired device is shown as deleted on that device, not on the server.
+- A PDF's printed list of contents no longer becomes an empty "Contents" page.
+- A damaged PDF is refused with a message, and no page is made for it.
 
 ## 0.50.0+236
 
