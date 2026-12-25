@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "35"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "33"),
 )
 
 #tylog.task(
@@ -669,7 +669,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.5",
   text: "Privacy or security fix number 5 of the private audit list, before any outside tester",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -788,7 +788,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.22",
   text: "Privacy or security fix number 22 of the private audit list, before any outside tester",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 

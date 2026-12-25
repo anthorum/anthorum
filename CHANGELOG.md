@@ -23,6 +23,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A computer sends its own screenshots to Nextcloud only after you said yes on that computer. It asks once, also where it sent them before; Settings > AI > Screenshots changes the answer. When reading screenshots is off, nothing is sent.
+- The PC that reads screenshots downloads pictures only. It asks before it runs the scripts in its folder, and again when one of them changed.
 - An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
 - A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
 - Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.

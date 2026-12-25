@@ -1,0 +1,56 @@
+{
+ "name": "Run screenshot scripts \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/screenshot_asks.dart",
+ "slot": 934,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Run the screenshot scripts?",
+      "action": "Run",
+      "c": [
+       {
+        "t": "text",
+        "v": "The scripts in /home/ana/Screenshots are new or were changed. They can read and change all your files. Run them only if you put them there.",
+        "style": "bodyMedium",
+        "w": "fill"
+       }
+      ],
+      "cancel": "Don't run"
+     }
+    ]
+   }
+  }
+ ]
+}

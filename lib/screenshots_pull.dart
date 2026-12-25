@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
+
 import 'nextcloud_sync.dart' show NextcloudConfig;
 
 /// The phone's instant-upload folder, relative to the user's Nextcloud files.
@@ -27,23 +29,15 @@ class _Entry {
   final DateTime? modified;
 }
 
-/// Files the pull mirrors: the uploads themselves, and the processing
-/// scripts that live beside them (`ollama_ocr.py`, `backfill.py`, their
-/// `pyproject.toml`/`uv.lock`), so a PC can run the same job as the Mac.
+/// Files the pull mirrors: the pictures, at any depth. Never the scripts and
+/// settings that may lie beside them: what a synced folder holds is not run
+/// ([screenshotScriptsHash]).
 bool screenshotsPullWants(String path) {
-  final name = path.split('/').last.toLowerCase();
-  if (name.startsWith('.')) return false;
-  // The processor's own outputs and state stay per machine.
-  if (name.endsWith('.log') || name.endsWith('.plist')) return false;
-  const exts = [
-    '.png', '.jpg', '.jpeg', '.webp', '.heic', //
-    '.py', '.toml', '.lock', '.json', '.txt', '.md', '.yaml', '.yml',
-  ];
-  // Uploads at any depth, scripts and config only at the top: the Mac's run
-  // outputs, benchmarks and backups beside them are not needed to process.
-  return exts.any(name.endsWith) &&
-      (!path.contains('/') || _isImage(path)) &&
-      !path.contains('__pycache__');
+  final parts = path.split('/');
+  return !path.contains(r'\') &&
+      !parts.contains('..') &&
+      !parts.last.startsWith('.') &&
+      _isImage(path);
 }
 
 bool _isImage(String path) => const [
@@ -466,17 +460,57 @@ Future<List<String>> sendOwnScreenshots({
   }
 }
 
+/// Files that can run, or decide what runs, when the scripts start.
+bool _isCode(String name) => const [
+  '.py', '.pyw', '.pyc', '.pyd', '.pth', '.so', '.dll', '.dylib', '.exe', //
+  '.toml', '.lock', '.sh', '.bat', '.cmd', '.ps1', '.env', '.python-version',
+].any(name.toLowerCase().endsWith);
+
+/// One hash over every script and its settings in [folder], or null without
+/// `backfill.py`. A device runs the scripts only while this is the value its
+/// owner said yes to, so a file that sync or another program changed waits.
+/// The environment `uv` makes (`.venv`) and Python's caches are not read.
+Future<String?> screenshotScriptsHash(String folder) async {
+  if (!File('$folder/backfill.py').existsSync()) return null;
+  final lines = <String>[];
+  Future<void> visit(Directory dir, String rel) async {
+    await for (final entry in dir.list(followLinks: false)) {
+      final name = entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+      final path = '$rel$name';
+      if (await FileSystemEntity.isDirectory(entry.path)) {
+        // Dated upload folders hold pictures only.
+        if (name == '.venv' ||
+            name == '__pycache__' ||
+            RegExp(r'^\d+$').hasMatch(name)) {
+          continue;
+        }
+        await visit(Directory(entry.path), '$path/');
+      } else if (_isCode(name)) {
+        final bytes = await File(entry.path).readAsBytes();
+        lines.add('$path ${sha256.convert(bytes)}');
+      }
+    }
+  }
+
+  await visit(Directory(folder), '');
+  lines.sort();
+  return sha256.convert(utf8.encode(lines.join('\n'))).toString();
+}
+
 /// One pull-and-process pass for a non-Mac host: mirror new uploads into
 /// [folder], then, when images arrived and the scripts are there, start the
-/// same `backfill.py` the Mac's schedule runs. Returns the pull result, or
-/// null when the scripts are missing (nothing to run yet).
+/// same `backfill.py` the Mac's schedule runs. [allowed] is asked with the
+/// scripts' hash before every start. Returns the pull result, or null when
+/// nothing may run: the scripts are missing or not allowed.
 Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
   required NextcloudConfig config,
   required String vault,
   required String folder,
+  required Future<bool> Function(String scripts) allowed,
   DateTime? imagesSince,
   Future<String?> Function()? uv,
-  Future<void> Function(String uv, String folder, String vault)? start,
+  Future<void> Function(String uv, String folder, String vault, String scripts)?
+  start,
   bool runAnyway = false,
 }) async {
   final result = await pullScreenshotUploads(
@@ -484,15 +518,17 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
     Directory(folder),
     imagesSince: imagesSince,
   );
-  final images = result.downloaded.where(_isImage).toList();
   // runAnyway: the first pass of a session also catches uploads mirrored
   // earlier but never processed (backfill skips what it already did).
-  if (images.isEmpty && !runAnyway) return result;
-  if (!File('$folder/backfill.py').existsSync()) return null;
+  if (!result.changed && !runAnyway) return result;
+  final scripts = await screenshotScriptsHash(folder);
+  if (scripts == null || !await allowed(scripts)) return null;
   final uvPath = await (uv ?? findUvAnywhere)();
   if (uvPath == null) throw StateError('uv not found');
   // Not awaited: a run takes minutes; the next pass must not wait for it.
-  unawaited((start ?? startScreenshotsBackfill)(uvPath, folder, vault));
+  unawaited(
+    (start ?? startScreenshotsBackfill)(uvPath, folder, vault, scripts),
+  );
   return result;
 }
 
@@ -519,11 +555,13 @@ bool _backfillAgain = false;
 
 /// Starts `backfill.py` without waiting for it, so a slow model run never
 /// blocks the app. One run at a time: images that arrive during a run get a
-/// second run when it ends, since the pull will not report them again.
+/// second run when it ends, since the pull will not report them again. Runs
+/// only while the scripts are still the allowed ones ([scripts]).
 Future<void> startScreenshotsBackfill(
   String uv,
   String folder,
   String vault,
+  String scripts,
 ) async {
   if (_backfillRunning) {
     _backfillAgain = true;
@@ -533,6 +571,7 @@ Future<void> startScreenshotsBackfill(
   try {
     do {
       _backfillAgain = false;
+      if (await screenshotScriptsHash(folder) != scripts) return;
       await _runBackfill(uv, folder, vault);
     } while (_backfillAgain);
   } finally {

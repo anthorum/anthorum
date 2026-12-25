@@ -84,7 +84,7 @@ void main() {
   tearDown(() => local.delete(recursive: true));
 
   test(
-    'mirrors new uploads and scripts, skips the rest, never deletes',
+    'mirrors new pictures, never a script beside them, never deletes',
     () async {
       final old = DateTime.utc(2026, 1, 1);
       final fresh = DateTime.utc(2026, 12, 11, 21);
@@ -108,7 +108,6 @@ void main() {
       expect(result.downloaded..sort(), [
         '2026/12/Screenshot_2.png',
         'Screenshot_1.png',
-        'ollama_ocr.py',
       ]);
       expect(File('${local.path}/Screenshot_1.png').readAsBytesSync(), [
         1,
@@ -154,20 +153,59 @@ void main() {
     });
     addTearDown(server.close);
     final starts = <String>[];
+    var allowed = false;
     Future<ScreenshotsPullResult?> run() => pullAndProcessScreenshots(
       config: _config(server),
       vault: 'V',
       folder: local.path,
+      allowed: (_) async => allowed,
       uv: () async => 'uv',
-      start: (uv, folder, vault) async => starts.add(vault),
+      start: (uv, folder, vault, _) async => starts.add(vault),
     );
     expect(await run(), isNull);
     expect(starts, isEmpty);
     File('${local.path}/backfill.py').writeAsStringSync('');
     File('${local.path}/Screenshot_1.png').deleteSync();
+    // The scripts are there, but nobody on this device said yes.
+    expect(await run(), isNull);
+    expect(starts, isEmpty);
+    allowed = true;
+    File('${local.path}/Screenshot_1.png').deleteSync();
     expect((await run())!.downloaded, ['Screenshot_1.png']);
     expect(starts, ['V']);
   });
+
+  test(
+    'the hash of the scripts changes with every file that can run',
+    () async {
+      Future<String?> hash() => screenshotScriptsHash(local.path);
+      File file(String path) =>
+          File('${local.path}/$path')..parent.createSync(recursive: true);
+      file('helper.py').writeAsStringSync('1');
+      expect(await hash(), isNull);
+      file('backfill.py').writeAsStringSync('1');
+      final seen = <String?>{await hash()};
+      for (final path in [
+        'helper.py',
+        'pyproject.toml',
+        'lib/json.py',
+        'x.so',
+      ]) {
+        file(path).writeAsStringSync('2');
+        expect(seen.add(await hash()), isTrue, reason: path);
+      }
+      // Pictures, logs, results and what uv makes are not part of it.
+      for (final path in [
+        '2026/12/a.png',
+        'run.log',
+        'state.json',
+        '.venv/a.py',
+      ]) {
+        file(path).writeAsStringSync('2');
+        expect(seen.add(await hash()), isFalse, reason: path);
+      }
+    },
+  );
 
   test('a device sends its own new screenshots to the inbox once', () async {
     final files = <String, (List<int>, DateTime)>{};

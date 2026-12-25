@@ -391,7 +391,7 @@
     },
     "parts": {
       "showAppSheet": "the design system's way to open any sheet",
-      "showConfirmDialog: dialog()": "the shared question before a removal; its frames are the *_delete_dialog and *_remove_dialog ones",
+      "askYesOrNo: dialog()": "the shared question before a removal; its frames are the *_delete_dialog and *_remove_dialog ones",
       "_secondary": "the Details button of AppEmptyState, shows the error text",
       "_ask": "shows AnthorumPasswordDialog, which is under \"framed\"",
       "_unlockFolderSecrets: unlockAnthorumDialog()": "shows AnthorumPasswordDialog, which is under \"framed\"",

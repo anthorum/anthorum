@@ -226,6 +226,14 @@ extension _SettingsFlow on _HomeScreenState {
                     final mode = task.mode;
                     return mode == null ? null : (mode, task.time ?? '03:00');
                   },
+                  sendScreenshots: registry?.sendScreenshots,
+                  onSendScreenshotsChanged:
+                      registry == null || Platform.isAndroid || Platform.isIOS
+                      ? null
+                      : (on) => registry.setSendScreenshots(
+                          on,
+                          from: DateTime.now(),
+                        ),
                   screenshotsFolder: Platform.isMacOS
                       ? registry?.screenshotsFolder
                       : null,
@@ -394,7 +402,9 @@ extension _SettingsFlow on _HomeScreenState {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(error == null ? 'Insert formatting' : 'Explain Typst error'),
+        title: Text(
+          error == null ? 'Insert formatting' : 'Explain Typst error',
+        ),
         content: SizedBox(
           width: 620,
           child: SingleChildScrollView(

@@ -20,6 +20,10 @@ nextcloud_connect_dark.json	stale
 nextcloud_connect_light.json	stale
 note_habits_dark.json	missing
 note_habits_light.json	missing
+screenshots_scripts_dialog_dark.json	missing
+screenshots_scripts_dialog_light.json	missing
+screenshots_send_dialog_dark.json	missing
+screenshots_send_dialog_light.json	missing
 settings_about_dark.json	stale
 settings_about_light.json	stale
 settings_ai_dark.json	stale

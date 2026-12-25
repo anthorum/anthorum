@@ -72,6 +72,8 @@ class SettingsSheet extends StatefulWidget {
     this.screenshotsFolder,
     this.onScreenshotsFolderChanged,
     this.readScreenshotsWanted,
+    this.sendScreenshots,
+    this.onSendScreenshotsChanged,
     this.onProcessScreenshots,
     this.readScreenshotsStatus,
     this.pdfPaper = 'a4',
@@ -101,6 +103,8 @@ class SettingsSheet extends StatefulWidget {
   final String? screenshotsFolder;
   final Future<void> Function(String)? onScreenshotsFolderChanged;
   final Future<(String, String)?> Function()? readScreenshotsWanted;
+  final bool? sendScreenshots;
+  final Future<void> Function(bool)? onSendScreenshotsChanged;
   final Future<void> Function()? onProcessScreenshots;
   final Future<String> Function()? readScreenshotsStatus;
   final String pdfPaper;
