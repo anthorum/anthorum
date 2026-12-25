@@ -385,6 +385,9 @@ void main() {
     expect(found(poems('notes/p.typ', 'Ona Velmar')), isNull);
     expect(found(poems('ext/shared/p.typ', 'Tomas Reel')), isNull);
     expect(found(poems('notes/p.typ', 'T. Reel')), isNotNull);
+    expect(found(poems('notes/p.typ', 'Reel, Tomas; Quist, Ida')), isNotNull);
+    expect(found(poems('notes/p.typ', 'Tomas Quist')), isNull);
+    expect(found(poems('notes/p.typ', 'O. Reel')), isNull);
     expect(found(poems('notes/p.typ', null)), isNotNull);
   });
 

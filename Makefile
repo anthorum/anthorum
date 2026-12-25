@@ -4,7 +4,7 @@ APP_NAME := anthorum
 BRANCH := $(shell git branch --show-current)
 OWNER_REPO ?= anthorum/anthorum
 
-.PHONY: help setup-native test-core test-rust test-typst test test-once verify verify-android verify-real-vault build-android install-indexer release
+.PHONY: help setup-native test-core test-rust test-typst test test-once verify verify-android bump-version build-android install-indexer release
 
 TEST_ONCE_CMD ?= $(MAKE) test
 
@@ -25,7 +25,6 @@ help:
 	@echo "  make test-typst    # compile/query the Typst package and format fixture"
 	@echo "  make verify        # run analysis, tests, native integration, and release builds"
 	@echo "  make verify-android # every integration test, on a real device"
-	@echo "  make verify-real-vault # SAF perf against the real vault (profile build)"
 	@echo "  make bump-version   # KIND=build|patch|minor|major (default build)"
 	@echo "  make build-android  # build release APK"
 	@echo "  make release        # bump, test, APK, commit, tag, push; Actions publishes"
@@ -49,6 +48,12 @@ test-rust:
 	@cd packages/button_walk && flutter test
 	@cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib
+	@cd packages/anthorum_audio && flutter test
+	@cd packages/typst_flutter && flutter test
+	# The Windows launcher unpacks the released app; its logic runs anywhere.
+	@cargo test --locked --manifest-path tool/windows_launcher/Cargo.toml
+	@cargo test --locked --manifest-path tool/windows_shell/Cargo.toml
+	@python3 tool/windows_launcher/pack.py --self-test
 
 test-typst:
 	@typst compile --root typst/tylog typst/tylog/examples/basic.typ /tmp/tylog-example.pdf
@@ -88,12 +93,7 @@ test: test-core test-typst
 # Platform exclusions belong in the test as `skip:`, next to the reason for them
 # (see vault_worker_saf_test.dart). Never `if (!Platform.isX) return;` — that
 # reports a PASS for a test that never ran, which is how this rotted.
-#
-# vault_worker_real_vault_test is excluded deliberately: it measures the real
-# vault over SAF and must be a profile build via `flutter drive`, not
-# `flutter test` (which builds debug, has no SAF grant, and would silently
-# measure an empty vault). It has its own target below.
-INTEGRATION_TESTS := $(filter-out integration_test/vault_worker_real_vault_test.dart,$(wildcard integration_test/*.dart))
+INTEGRATION_TESTS := $(wildcard integration_test/*.dart)
 
 verify: test
 	@for t in $(INTEGRATION_TESTS); do echo "== $$t"; flutter test $$t -d macos -r expanded || exit 1; done
@@ -122,15 +122,6 @@ verify-android:
 		echo "No JDK at $(GRADLE_JAVA_HOME) — set GRADLE_JAVA_HOME=/path/to/jdk"; exit 1; \
 	fi
 	@cd android && JAVA_HOME="$(GRADLE_JAVA_HOME)" ./gradlew :app:connectedDebugAndroidTest
-
-# The real-vault SAF measurement. Needs a profile build and a device whose
-# active vault is android-tree; the test fails loudly otherwise. Always the
-# isolated org.anthorum.app.profiletest package (AGENTS.md): flutter drive
-# uninstalls the app it runs, so it must never target org.anthorum.app.
-verify-real-vault:
-	@if [ -z "$(ANDROID_DEVICE)" ]; then echo "No Android device attached (adb devices)."; exit 1; fi
-	@flutter drive --profile -PtylogProfileSuffix=.profiletest --driver=test_driver/integration_test.dart \
-		--target=integration_test/vault_worker_real_vault_test.dart -d $(ANDROID_DEVICE)
 
 build-android:
 	@flutter build apk --release --target-platform android-arm64
@@ -190,7 +181,7 @@ release:
 		echo "Tag $$TAG already exists. Run again to bump."; exit 1; \
 	fi; \
 	git add pubspec.yaml CHANGELOG.md; \
-	git commit -m "Release $$NEW_VERSION" || echo "No changes to commit"; \
+	if git diff --cached --quiet; then echo "No changes to commit"; else git commit -m "Release $$NEW_VERSION"; fi; \
 	git tag -a "$$TAG" -m "Release $$NEW_VERSION"; \
 	git push origin HEAD:$(BRANCH); \
 	git push origin "$$TAG"

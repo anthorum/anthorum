@@ -1,4 +1,4 @@
-use comrak::nodes::{AstNode, ListType, NodeValue};
+use comrak::nodes::{AstNode, ListType, NodeList, NodeValue};
 use comrak::{Arena, Options, parse_document};
 use url::Url;
 
@@ -83,7 +83,7 @@ impl TypstRenderer {
                 }
                 out.push_str("]\n\n");
             }
-            NodeValue::List(list) => self.render_list(node, list.list_type, indent, out),
+            NodeValue::List(list) => self.render_list(node, list, indent, out),
             NodeValue::CodeBlock(code) => {
                 write_raw_block(out, &code.literal, &code.info);
                 out.push_str("\n\n");
@@ -136,14 +136,26 @@ impl TypstRenderer {
     fn render_list<'a>(
         &mut self,
         node: &'a AstNode<'a>,
-        kind: ListType,
+        list: NodeList,
         indent: usize,
         out: &mut String,
     ) {
-        for item in node.children() {
-            let marker = if kind == ListType::Ordered { '+' } else { '-' };
+        let nested = node.parent().is_some_and(|parent| {
+            matches!(
+                parent.data().value,
+                NodeValue::Item(_) | NodeValue::TaskItem(_)
+            )
+        });
+        for (position, item) in node.children().enumerate() {
             out.push_str(&"  ".repeat(indent));
-            out.push(marker);
+            if list.list_type != ListType::Ordered {
+                out.push('-');
+            } else if position == 0 && !nested && list.start != 1 {
+                // Typst numbers the following `+` items from here.
+                out.push_str(&format!("{}.", list.start));
+            } else {
+                out.push('+');
+            }
             out.push(' ');
             if let NodeValue::TaskItem(task) = item.data().value {
                 out.push_str(if task.symbol.is_some() {
@@ -171,7 +183,7 @@ impl TypstRenderer {
                             out.push('\n');
                             wrote = true;
                         }
-                        self.render_list(child, nested.list_type, indent + 1, out);
+                        self.render_list(child, nested, indent + 1, out);
                     }
                     // Code, quotes, tables and other blocks inside a Logseq bullet
                     // render as blocks continued at the item's indent; inline
@@ -238,6 +250,7 @@ impl TypstRenderer {
                 && let Some(end) = matching_html_close(nodes, index, &tag.name)
             {
                 if matches!(tag.name.as_str(), "script" | "style") {
+                    self.warn_dropped_html(nodes[index]);
                     index = end + 1;
                     continue;
                 }
@@ -318,7 +331,12 @@ impl TypstRenderer {
                     out.push_str(&escape_markup(label));
                 }
             }
-            NodeValue::HtmlInline(_) => {}
+            NodeValue::HtmlInline(html) => match html_tag(&html) {
+                // `\ ` and not a newline, which would end a heading or list item.
+                Some(tag) if tag.name == "br" && !tag.closing => out.push_str("\\ "),
+                Some(_) => self.warn_dropped_html(node),
+                None => {}
+            },
             NodeValue::TaskItem(task) => {
                 out.push_str(if task.symbol.is_some() {
                     "☒ "
@@ -375,6 +393,13 @@ impl TypstRenderer {
                 "Unsupported link scheme was kept as plain text",
             );
             None
+        }
+    }
+
+    /// One diagnostic per note, however many tags go.
+    fn warn_dropped_html<'a>(&mut self, node: &'a AstNode<'a>) {
+        if !self.diagnostics.iter().any(|item| item.code == "html-inline") {
+            self.warn(node, "html-inline", "Unsupported inline HTML was dropped");
         }
     }
 
@@ -695,5 +720,33 @@ mod tests {
         assert!(converted.typst.contains(" x"));
         assert!(!converted.typst.contains("blink"));
         assert!(!converted.typst.contains("bad"));
+    }
+
+    #[test]
+    fn inline_breaks_survive_and_dropped_html_is_reported_once() {
+        let converted = convert_markdown("a<br>b<BR/>c<br />d", "T", None);
+        assert_eq!(converted.typst, "= T\n\na\\ b\\ c\\ d\n");
+        assert!(converted.diagnostics.is_empty());
+
+        let converted = convert_markdown(
+            "<span>a</span> <blink>b</blink> <script>x</script> <!-- c -->",
+            "T",
+            None,
+        );
+        let codes: Vec<_> = converted.diagnostics.iter().map(|d| &d.code).collect();
+        assert_eq!(codes, ["html-inline"]);
+    }
+
+    #[test]
+    fn ordered_lists_keep_their_start() {
+        let typst = convert_markdown(
+            "5. a\n6. b\n\n   3. n\n\ntext\n\n1. c\n\n> 7. q",
+            "T",
+            None,
+        )
+        .typst;
+        assert!(typst.contains("5. a\n+ b\n  + n\n"), "{typst}");
+        assert!(typst.contains("\n+ c\n"), "{typst}");
+        assert!(typst.contains("7. q"), "{typst}");
     }
 }
