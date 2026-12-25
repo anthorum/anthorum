@@ -24,8 +24,10 @@ Then it works while its window is open. **Remove** puts the settings back and of
 |---|---|---|---|
 | under 7.5 GB | refused | | |
 | to 14 GB | `gemma4:e2b` | `gemma4:e2b` | 8 GB |
-| 14 to 22 GB | `gemma4:e4b` | `gemma4:e4b` | 10 GB |
-| from 22 GB | `gemma4:12b` | `gemma4:e4b` | 18 GB |
+| 14 to 22 GB | `gemma4:e4b` | `gemma4:e2b` | 17 GB |
+| from 22 GB | `gemma4:12b` | `gemma4:e2b` | 16 GB |
+
+Measured on a Mac (M4 Pro, 24 GB) with clear computer voices: `gemma4:e2b` had 0 to 2% wrong words in English, Portuguese and Russian and 0 to 2% wrong letters in screenshots, at 2 to 3 seconds each. It translates well into English, fairly into Portuguese and poorly into Russian; `gemma4:12b` does all three well but drops facts when it listens, so it isn't used for recordings.
 
 ## What it reads and writes
 

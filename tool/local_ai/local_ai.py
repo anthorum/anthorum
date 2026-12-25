@@ -41,7 +41,8 @@ OLDEST_OLLAMA = (0, 33, 3)  # the first version whose gemma4 hears
 CONNECTION = "ollama-here"
 GB = 1024 ** 3
 # (memory of the computer in GB, model for pictures and text, model for speech, download in GB)
-MODELS = ((22, "gemma4:12b", "gemma4:e4b", 18), (14, "gemma4:e4b", "gemma4:e4b", 10), (0, "gemma4:e2b", "gemma4:e2b", 8))
+# Speech is e2b everywhere: measured on 25 Dec 2026 it heard better than 12b, which drops and invents facts.
+MODELS = ((22, "gemma4:12b", "gemma4:e2b", 16), (14, "gemma4:e4b", "gemma4:e2b", 17), (0, "gemma4:e2b", "gemma4:e2b", 8))
 LANGUAGES = {"en": "English", "pt": "Portuguese", "ru": "Russian", "uk": "Ukrainian", "es": "Spanish",
              "fr": "French", "de": "German", "it": "Italian"}
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
