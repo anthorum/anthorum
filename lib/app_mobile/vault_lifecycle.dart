@@ -412,10 +412,8 @@ extension _VaultLifecycle on _HomeScreenState {
     if (path == null) return false;
     final bool isNew;
     try {
-      final found = await inspectVaultStorage(
-        LocalVaultStorage(Directory(path)),
-      );
-      isNew = found.kind == VaultStorageKind.empty;
+      final found = LocalVaultStorage(Directory(path));
+      isNew = (await inspectVaultStorage(found)).kind == VaultStorageKind.empty;
       final probe = File('$path/.tylog-access-test.tmp');
       await (await probe.writeAsString('ok', flush: true)).delete();
     } catch (e) {
