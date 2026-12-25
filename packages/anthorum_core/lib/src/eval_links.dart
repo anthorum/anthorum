@@ -218,13 +218,9 @@ linkQuestions(
   final leftOut = <String, int>{};
   void leave(String reason) => leftOut[reason] = (leftOut[reason] ?? 0) + 1;
 
-  Future<List<String>> linesOf(String path) async {
-    try {
-      return const LineSplitter().convert(await storage.readText(path));
-    } catch (_) {
-      return [];
-    }
-  }
+  Future<List<String>> linesOf(String path) async => await storage.exists(path)
+      ? const LineSplitter().convert(await storage.readText(path))
+      : [];
 
   for (final text in const LineSplitter().convert(goldJsonl)) {
     if (text.trim().isEmpty) continue;
@@ -239,7 +235,7 @@ linkQuestions(
     if (index.notesByPath.containsKey(note)) {
       try {
         extracted = await _readMentions(storage, note);
-      } catch (_) {
+      } on FormatException {
         // The mentions went with the note, or were read again since.
       }
     }

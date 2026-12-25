@@ -1579,9 +1579,11 @@ Future<int> _evalLinks(List<String> args) async {
       await File(options['--gold']!).readAsString(),
       ledgerBefore: options['--ledger-before'],
     );
-    await File(
-      options['--out']!,
-    ).writeAsString(rows.map((row) => '${jsonEncode(row)}\n').join());
+    await writeFileAtomic(
+      File(options['--out']!),
+      utf8.encode(rows.map((row) => '${jsonEncode(row)}
+').join()),
+    );
     stdout.writeln('To ask: ${rows.length} mentions, in ${options['--out']}');
     for (final MapEntry(key: reason, value: count) in leftOut.entries) {
       stdout.writeln('Left out, $reason: $count');
