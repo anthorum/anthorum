@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
@@ -14,6 +15,7 @@ import 'package:anthorum_core/daily_note.dart';
 import 'flutter_typst_inspector.dart';
 import 'widgets/date_format.dart';
 import 'anthorum_assets.dart';
+import 'diagnostics/app_log.dart';
 import 'marking_storage.dart';
 
 export 'package:anthorum_core/daily_note.dart';
@@ -193,7 +195,12 @@ class Vault {
   ///
   /// `_index/` is derived data — the note index, the search index, the tag
   /// embeddings — and Anthorum never syncs it: it is not in `isSyncableVaultPath`.
-  Future<void> _writeSyncExcludes() => writeSyncExcludes(storage);
+  Future<void> _writeSyncExcludes() async {
+    final error = await writeSyncExcludes(storage);
+    if (error != null) {
+      unawaited(AppLog.instance?.record('sync-exclude list', error, null));
+    }
+  }
 
   Future<String> todayNote([DateTime? now]) async {
     final instant = now ?? DateTime.now();

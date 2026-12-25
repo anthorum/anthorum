@@ -9,7 +9,7 @@ library;
 /// Coerces a decoded-JSON value into a list of strings, treating a missing or
 /// non-list value as empty.
 List<String> stringList(Object? value) =>
-    (value as List? ?? const []).map((item) => item.toString()).toList();
+    value is List ? [for (final item in value) '$item'] : [];
 
 /// Renders [value] as a Typst string literal.
 String typstString(String value) =>

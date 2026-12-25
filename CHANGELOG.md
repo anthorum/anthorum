@@ -32,6 +32,8 @@ their history is in the commit log and the GitHub release notes.
 - A link shown as an example in code is not repaired. Agents replace the right section of a page that has code blocks of one line or with longer fences.
 - An editor preview shows a message when Typst stops or gives no answer for two minutes, instead of waiting for ever.
 - A coding session is written to the work log when the agent's own entry failed.
+- The word count of a Document leaves out tag names, picture paths and sizes. `anthorum show` prints when a task is due.
+- Importing many pages with names such as `A/B/C` no longer stops the app for seconds. An update of the `anthorum` command that fails keeps the old one.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.

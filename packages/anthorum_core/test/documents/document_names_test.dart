@@ -17,6 +17,20 @@ void main() {
     expect(citedKeys(['`a // b` then @jones // @gone']), {'jones'});
   });
 
+  test('words count what is read, not the arguments of calls (21.23)', () {
+    int words(String source) => typstWordCount(source);
+    expect(words('#tylog.tag("lab work") One'), 1);
+    expect(
+      words(
+        '#figure(image("a b.png", width: 50%), caption: [The #emph[hall]])',
+      ),
+      2,
+    );
+    expect(words('#tylog.task(id: "t 1", text: "Buy putty", done: true)'), 2);
+    expect(words('#link("https://example.org/a")[The site] two'), 3);
+    expect(words('#f(not closed'), 2);
+  });
+
   test('a one-line template call ends on its line (25.9)', () {
     const outline = '\n#outline(title: "Contents")\n= Heading\n';
     expect(

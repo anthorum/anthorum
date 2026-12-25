@@ -48,7 +48,13 @@ CliSync syncBundledCli({required String bundled, required String bin}) {
     if (old.existsSync()) old.deleteSync(recursive: true);
     final current = Directory(bin);
     if (current.existsSync()) current.renameSync(old.path);
-    fresh.renameSync(bin);
+    try {
+      fresh.renameSync(bin);
+    } on FileSystemException {
+      // The old tool is better than none until the next start tries again.
+      if (old.existsSync()) old.renameSync(bin);
+      rethrow;
+    }
     if (!Platform.isWindows) {
       for (final name in const ['anthorum', 'anthorum-engine']) {
         final file = File('$bin/$name');

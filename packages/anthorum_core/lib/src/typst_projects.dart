@@ -123,7 +123,7 @@ String projectFileKind(String path, TypstProject project) {
 /// Where the arguments of a call end whose `(` stands just before [start]:
 /// the offset of its `)`, or [start] when the call is not closed. A bracket in
 /// a string, a comment or `[content]` closes nothing.
-int _argumentsEnd(String source, int start) {
+int callArgumentsEnd(String source, int start) {
   final open = ['('];
   for (var i = start; i < source.length; i++) {
     final c = source[i];
@@ -178,7 +178,7 @@ String projectFileTitle(String source, String stem) {
     // Only this call's arguments: a later `#outline(title: …)` is not the title.
     final args = source.substring(
       showCall.end,
-      _argumentsEnd(source, showCall.end),
+      callArgumentsEnd(source, showCall.end),
     );
     final title = RegExp(r'\btitle\s*:\s*"((?:\\.|[^"\\])*)"')
         .firstMatch(args)

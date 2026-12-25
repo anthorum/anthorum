@@ -161,7 +161,7 @@ memory); `lib/folder_secrets.dart` ties the lock to the app's secure storage.
 | `~/.tylog-enrich-state.json`, `~/.tylog-transcribe-state.json` | machine folder `workers/` |
 | `~/.tylog-enrich.lock` | deleted |
 | `~/.tylog-screenshots-pull.log` | `System/logs/screenshots-pull.log` |
-| `~/Library/Logs/tylog-*.log` | `~/Library/Logs/Anthorum/*.log` (launchd job logs) |
+| `~/Library/Logs/tylog-*.log` | stay; the reinstalled launchd jobs write to `~/Library/Logs/Anthorum/` |
 | `~/.local/bin/tylog`, `~/.local/share/tylog` | removed by `make install-indexer` (it re-renders the cluster and indexer jobs first) |
 | `<vault>/.tylog/` | `<vault>/.anthorum/` (on vault open) |
 | scheduled task "TyLog persona night" | "Anthorum persona night" (`night_task.ps1 -Install` removes the old one) |

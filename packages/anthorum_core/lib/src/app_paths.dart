@@ -178,6 +178,9 @@ class AppPaths {
 typedef RunProcess = ProcessResult Function(String, List<String>);
 
 /// The non-default Anthorum folder this computer remembers, or null.
+///
+/// Waits for a small system tool on Windows and macOS, so call it once at the
+/// start: nothing can be read before the folder is known.
 String? readHomePointer({
   String? os,
   Map<String, String>? environment,
@@ -331,12 +334,6 @@ List<LegacyMove> legacyMoves(AppPaths paths) {
       paths.join(paths.workers, 'transcribe-state.json'),
     ),
     LegacyMove('$home$s.tylog-enrich.lock', null),
-    if (paths.logs.endsWith('/Library/Logs/Anthorum'))
-      for (final name in const ['cluster', 'enrich', 'indexer', 'lab'])
-        LegacyMove(
-          '$home/Library/Logs/tylog-$name.log',
-          '${paths.logs}/$name.log',
-        ),
   ];
   return [
     for (final move in moves)
