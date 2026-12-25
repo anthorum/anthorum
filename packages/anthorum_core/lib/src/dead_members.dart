@@ -4,7 +4,7 @@
 // listed is rarely wrong and never complete.
 
 import 'dart_members.dart';
-import 'repo_map.dart';
+import 'repo_file.dart';
 
 /// `unused` or `testOnly`, where, and what makes it less than sure.
 typedef DeadMember = ({
@@ -26,18 +26,18 @@ class _Counts {
   final written = <String>{};
 }
 
-/// [code] is the source of each Dart file of [map] without comments and
+/// [code] is the source of each Dart file of [files] without comments and
 /// strings; [isTest] and [skip] (generated files) take a path. [dead] are the
 /// ids `path#Type` already reported as a whole.
 List<DeadMember> deadDartMembers(
-  RepoMap map,
+  List<RepoFile> files,
   Map<String, String> code, {
   required bool Function(String path) isTest,
   required bool Function(String path) skip,
   required Set<String> dead,
 }) {
   final library = {
-    for (final f in map.files)
+    for (final f in files)
       for (final part in f.parts) part: f.path,
   };
   // A `_name` lives in its own library.
@@ -48,7 +48,7 @@ List<DeadMember> deadDartMembers(
   // Names written without a call: such a function is handed on, and whoever
   // takes it decides on its parameters.
   final handed = <String>{}, overridden = <String>{};
-  for (final f in map.files) {
+  for (final f in files) {
     final text = code[f.path];
     if (text == null) continue;
     final counts = isTest(f.path) ? tests : product;
@@ -133,7 +133,7 @@ List<DeadMember> deadDartMembers(
     }
     final text = code[path]!;
     for (final d in [
-      for (final d in map.files.firstWhere((f) => f.path == path).defs)
+      for (final d in files.firstWhere((f) => f.path == path).defs)
         if (d.kind == 'function' && !dead.contains('$path#${d.name}')) d,
       for (final m in own)
         if (m.def.kind == 'method' && !m.isOverride) m.def,

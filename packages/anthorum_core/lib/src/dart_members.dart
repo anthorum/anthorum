@@ -3,7 +3,7 @@
 // `x.save()` can mean every `save` in reach. Reads code as dart format writes
 // it: members start two spaces in.
 
-import 'repo_map.dart';
+import 'repo_file.dart';
 
 /// A member of a top-level declaration. [def] is named `Type.member`, of kind
 /// `method`, `getter`, `setter`, `field` or `constructor`.

@@ -1208,7 +1208,7 @@ DeadCodeReport findDeadCode(
   };
   final members = [
     for (final m in deadDartMembers(
-      map,
+      map.files,
       dart,
       isTest: isTestPath,
       skip: generated.contains,
