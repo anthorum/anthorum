@@ -649,7 +649,9 @@ Future<VaultIndex> scanVaultStorage(
         (donated || !stale.contains(relative)) &&
         !await _projectChanged(storage, cached, projects);
     // Tags folded with other synonyms: derived again, not compiled again.
-    final refold = current && cachedIndex!.synonymsStamp != synonymsStamp;
+    // A donor with other synonyms was left out where the donors are read.
+    final refold =
+        current && !donated && previous!.synonymsStamp != synonymsStamp;
     final reusable = current && !refold;
     // An entry from an older index version whose *query* half is current: the
     // derivation moved, not the expensive part. Re-derived below against the
