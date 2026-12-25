@@ -14,6 +14,7 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 CI runs `python3 tool/pr_notes.py --base <ref>` on each pull request; run it before a push.
 - An app change needs a line in `CHANGELOG.md`, or `No user change: <reason>`.
 - A changed file that a guide describes needs that guide, or `Guide unchanged: <reason>`.
+- A new code file needs its line in `design/features.json` (`files` of one feature).
 - Either reason line goes in the pull request's description or a commit message.
 
 ## Workers: save this session's tokens
@@ -64,4 +65,5 @@ Code questions (callers, impact, declarations, type uses, imports): `tool/explor
 - Decisions about the files you change, and the map's answer to a name you search, show up by themselves (`tool/nearby.py`: hooks on the Mac, `tool/quiet.sh` everywhere). Follow the decisions; they are private.
 - `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
 - Text, literals, design JSON and widget internals: use grep.
+- `tool/explore.sh --audit` keeps the list of a total audit: every file, what is read, what is not (`docs/dev/audit.md`).
 - `tool/explore.sh --cycles` lists import cycles, imports against the layers and the biggest libraries. CI fails when a pull request raises one of these numbers: put new code in a library of its own, in the right layer (`LAYERS` in `tool/cycles.py`), not into `lib/app_mobile.dart`.

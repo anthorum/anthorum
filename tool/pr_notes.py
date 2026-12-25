@@ -10,6 +10,9 @@ of its commit messages is the way out, with a reason:
     No user change: <reason>
     Guide unchanged: <reason>
 
+A new code file needs its place in design/features.json: there is no way out,
+it is one line.
+
 Only committed changes count.
 """
 import argparse
@@ -126,7 +129,19 @@ def said(label, texts):
     return False
 
 
-def problems(changed, changelog_added, texts):
+CODE = re.compile(r"\.(dart|py|sh|ps1|kt|java|swift|rs|c|cc|cpp|h|m|mm|js|mjs|ts)$")
+
+
+def without_feature(new, features):
+    """The code files in `new` that no entry of the feature list covers."""
+    entries = [entry for f in features.values() for entry in f["files"]]
+    return [p for p in new if CODE.search(p) and not p.startswith(("docs/", "design/"))
+            and not TEST_FOLDERS.intersection(p.split("/")[:-1]) and not p.split("/")[-1].startswith("test_")
+            and not re.search(r"_test\.\w+$|\.(g|freezed)\.dart$|frb_generated|GeneratedPluginRegistrant", p)
+            and not any(p == e or e.endswith("/") and p.startswith(e) for e in entries)]
+
+
+def problems(changed, changelog_added, texts, homeless=()):
     """What is missing, as messages; empty when the pull request is fine."""
     found = []
     app = [path for path in changed if is_app(path)]
@@ -148,6 +163,9 @@ def problems(changed, changelog_added, texts):
             "  Either update the guide,\n"
             "  or write `Guide unchanged: <reason>` in the pull request's description or a commit message."
         )
+    if homeless:
+        found.append("New code files without a feature:\n" + "".join(f"  {p}\n" for p in homeless)
+                     + '  Add each to "files" of one feature in design/features.json.')
     return found
 
 
@@ -203,7 +221,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="the branch or commit the change goes into")
     changed, added, messages = read_git(parser.parse_args(argv).base)
-    found = problems(changed, added, [description(os.environ), *messages])
+    base = parser.parse_args(argv).base
+    new = [p for p in git("diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", f"{base}...HEAD").split("\0") if p]
+    top = git("rev-parse", "--show-toplevel").strip()
+    try:
+        with open(os.path.join(top, "design/features.json"), encoding="utf-8") as file:
+            homeless = without_feature(new, json.load(file)["features"])
+    except FileNotFoundError:
+        homeless = []
+    found = problems(changed, added, [description(os.environ), *messages], homeless)
     for message in found:
         print(message)
     if not found:

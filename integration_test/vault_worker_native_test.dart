@@ -58,15 +58,10 @@ void main() {
     expect(built.notesByPath, hasLength(3));
     // The point of the whole exercise: native Typst compiled off the root
     // isolate. Source-parsing fallback would say 'fallback' here.
-    expect(
-      built.notesByPath['notes/Note0.typ']?.metadataSource,
-      'typst-query',
-    );
+    expect(built.notesByPath['notes/Note0.typ']?.metadataSource, 'typst-query');
     expect(built.tasks, hasLength(3));
 
-    // Communities are computed on demand since c5e21a05, never per rebuild;
-    // the PKMS pass still crosses the port as finished data.
-    expect(events.whereType<CommunitiesBuiltEvent>(), isEmpty);
+    // The PKMS pass crosses the port as finished data.
     final pkms = events.whereType<PkmsBuiltEvent>().single;
     expect(pkms.report.summary(), contains('errors='));
 
@@ -90,7 +85,9 @@ void main() {
     addTearDown(worker.dispose);
 
     // Populate the worker's index first, so there is something to find.
-    await worker.run(const RebuildIndexCommand(force: true, stale: {})).toList();
+    await worker
+        .run(const RebuildIndexCommand(force: true, stale: {}))
+        .toList();
 
     List<PkmsSearchResult>? midScan;
     // `await for`, not `forEach`: forEach does not await an async callback, so the

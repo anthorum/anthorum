@@ -23,11 +23,25 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Calendars you follow refresh every hour again; the first typed letter used to stop it.
+- When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
+- A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
+- A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
+- After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
+- Sync messages about a paired device no longer speak of Nextcloud.
+- A news bot's decision list that was cut off by a crash takes new decisions again.
 - Windows: starting a new version no longer takes files from an older one that still runs, and two starts at once don't get in each other's way. The preview pane in Explorer says in plain words when it can't show a note.
 - Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
 - The browser button says so when the app does not answer within a minute.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
+- When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
+- Search says that it failed instead of "nothing found" when indexing has stopped. After an edit only the changed pages are compared with search, so a large vault stays quick; so does the page picker, the tree in Library and the jump from a search result into a long page.
+- Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
+- On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.
+- A page you deleted is named to your other devices also when the first try to write that down fails. "Fill info" for two pages with names in another script keeps both requests.
+- A new vault after the last one was deleted goes into the Anthorum folder you chose.
+- Audio notes and screenshots offer the languages you chose, and Translate and Retry are full buttons that a screen reader names.
 - Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
 - Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
 - Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
