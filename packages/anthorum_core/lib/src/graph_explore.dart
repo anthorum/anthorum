@@ -164,6 +164,7 @@ const _headings = {
   'uses_type': ('uses type', 'type used by'),
   'reads': ('reads', 'read by'),
   'imports': ('imports', 'imported by'),
+  'runs': ('runs', 'run by'),
   'declares': ('declares', 'declared in'),
   'part_of': ('part of', 'has parts'),
   'about': ('about', 'subject of'),

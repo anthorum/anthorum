@@ -1060,9 +1060,11 @@
         "packages/anthorum_core/lib/src/feature_list.dart",
         "packages/anthorum_core/lib/src/file_users.dart",
         "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "packages/anthorum_core/lib/src/native_edges.dart",
         "packages/anthorum_core/lib/src/repo_checkout.dart",
         "packages/anthorum_core/lib/src/repo_file.dart",
-        "packages/anthorum_core/lib/src/repo_map.dart"
+        "packages/anthorum_core/lib/src/repo_map.dart",
+        "packages/anthorum_core/lib/src/script_edges.dart"
       ]
     },
     "disk_space": {

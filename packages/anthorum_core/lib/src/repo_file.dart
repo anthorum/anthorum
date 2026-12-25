@@ -12,12 +12,19 @@ class RepoDef {
 /// A call from top-level declaration [from] to the name [name], first seen at
 /// [line]. An empty [from] is a file's top level (Python scripts).
 class RepoCall {
-  const RepoCall(this.from, this.name, this.line);
+  const RepoCall(this.from, this.name, this.line, [this.to]);
   final String from, name;
   final int line;
-  List<Object> toJson() => [from, name, line];
-  factory RepoCall.fromJson(List<dynamic> json) =>
-      RepoCall(json[0] as String, json[1] as String, json[2] as int);
+
+  /// The file a written path names (`super::f`), when it says which.
+  final String? to;
+  List<Object> toJson() => [from, name, line, ?to];
+  factory RepoCall.fromJson(List<dynamic> json) => RepoCall(
+    json[0] as String,
+    json[1] as String,
+    json[2] as int,
+    json.length > 3 ? json[3] as String : null,
+  );
 }
 
 class RepoFile {
@@ -28,9 +35,11 @@ class RepoFile {
     required this.area,
     this.defs = const [],
     this.imports = const [],
+    this.runs = const [],
     this.external = const [],
     this.calls = const [],
     this.uses = const [],
+    this.channels = const [],
     this.exports = const [],
     this.parts = const [],
     this.members = const [],
@@ -50,6 +59,9 @@ class RepoFile {
   /// (a Go package).
   final List<String> imports;
 
+  /// Repository paths this file runs or names (rules 8).
+  List<String> runs;
+
   /// Packages from outside the repository.
   final List<String> external;
   List<RepoCall> calls;
@@ -58,6 +70,9 @@ class RepoFile {
   /// call (parameter, field, return, generic, `extends`/`implements`/`with`,
   /// `is`/`as`), one per (declaration, type) at its first line (rules 5).
   List<RepoCall> uses;
+
+  /// Platform channel sends (rules 8): `from` is the handling file, `name` why.
+  List<RepoCall> channels;
   final List<String> exports, parts;
 
   /// Members of the Dart types in [defs], named `Type.member` (rules 8).
@@ -85,9 +100,11 @@ class RepoFile {
     'area': area,
     if (defs.isNotEmpty) 'defs': [for (final d in defs) d.toJson()],
     if (imports.isNotEmpty) 'imports': imports,
+    if (runs.isNotEmpty) 'runs': runs,
     if (external.isNotEmpty) 'external': external,
     if (calls.isNotEmpty) 'calls': [for (final c in calls) c.toJson()],
     if (uses.isNotEmpty) 'uses': [for (final c in uses) c.toJson()],
+    if (channels.isNotEmpty) 'channels': [for (final c in channels) c.toJson()],
     if (exports.isNotEmpty) 'exports': exports,
     if (parts.isNotEmpty) 'parts': parts,
     if (members.isNotEmpty) 'members': [for (final d in members) d.toJson()],
@@ -106,6 +123,7 @@ class RepoFile {
         RepoDef.fromJson(d as List),
     ],
     imports: [...(json['imports'] as List? ?? const []).cast<String>()],
+    runs: [...(json['runs'] as List? ?? const []).cast<String>()],
     external: [...(json['external'] as List? ?? const []).cast<String>()],
     calls: [
       for (final c in (json['calls'] as List? ?? const []))
@@ -113,6 +131,10 @@ class RepoFile {
     ],
     uses: [
       for (final c in (json['uses'] as List? ?? const []))
+        RepoCall.fromJson(c as List),
+    ],
+    channels: [
+      for (final c in (json['channels'] as List? ?? const []))
         RepoCall.fromJson(c as List),
     ],
     exports: [...(json['exports'] as List? ?? const []).cast<String>()],

@@ -13,7 +13,9 @@ import 'package:crypto/crypto.dart';
 import 'call_sites.dart';
 import 'dart_members.dart';
 import 'dead_code.dart';
+import 'native_edges.dart';
 import 'repo_file.dart';
+import 'script_edges.dart';
 
 export 'repo_file.dart';
 
@@ -31,6 +33,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// 6: unused code ([RepoMap.dead]). 7: call sites in Python and Rust, and
 /// unused code with scripts nobody calls, without data tables and fixtures.
 /// 8: members of Dart types, and uses that are not plain calls (reads).
+/// Kotlin, Java and Swift type uses, platform channel calls, [RepoFile.runs],
+/// Python modules by name and Rust paths ([RepoCall.to]).
 const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
@@ -687,6 +691,30 @@ Future<(Map<String, List<int>>, int)> readRepoDirectory(Directory root) async {
 const _maxParseBytes = 512 * 1024;
 const _maxDefsPerFile = 200;
 
+/// Fills in what [nativeTypeUses] and [channelEdges] find.
+void _nativeLinks(Map<String, RepoFile> files, Map<String, String?> texts) {
+  final parsed = {
+    for (final path in files.keys)
+      if (texts[path] case final text? when text.length <= _maxParseBytes)
+        path: text,
+  };
+  List<RepoCall> stored(List<CallSite> calls) => [
+    for (final c in calls) RepoCall(c.from, c.name, c.line),
+  ];
+  final starts = {
+    for (final path in parsed.keys)
+      path: {for (final d in files[path]!.defs) d.line: d.name},
+  };
+  for (final e in nativeTypeUses(parsed, starts).entries) {
+    files[e.key]!
+      ..calls = stored(e.value.calls)
+      ..uses = stored(e.value.uses);
+  }
+  for (final e in channelLinks(channelEdges(parsed)).entries) {
+    files[e.key]!.channels = stored(e.value);
+  }
+}
+
 /// Builds the map from `path → bytes` of one repository snapshot. Pure and
 /// deterministic: the same files give a byte-identical [RepoMap.encode].
 RepoMap buildRepoMap(
@@ -836,6 +864,30 @@ RepoMap buildRepoMap(
         if (known.add((c.from, c.name))) c,
     ];
   }
+  final scripts = ScriptPaths([
+    for (final f in files)
+      if (isCodeLang(f.lang) || f.lang == 'generated') f.path,
+  ]);
+  for (final f in files) {
+    final text = texts[f.path];
+    if (text == null || text.length > _maxParseBytes) continue;
+    f.runs = scriptRuns(
+      scripts,
+      f.path,
+      f.lang,
+      text,
+      dartCode: dartCodeAndStrings,
+    );
+  }
+  final rust = RustPaths(
+    files: pathSet,
+    crates: ctx.rustCrates,
+    crateNames: ctx.rustCrateNames,
+    texts: texts,
+    declares: (path, name) =>
+        files.any((f) => f.path == path && f.defs.any((d) => d.name == name)),
+    usePaths: _rustUsePaths,
+  );
   for (final lang in const ['python', 'rust']) {
     final own = files.where((f) => f.lang == lang).toList();
     final names = {
@@ -848,11 +900,17 @@ RepoMap buildRepoMap(
       final starts = {for (final d in f.defs) d.line: d.name};
       f.calls = [
         for (final c in codeCallSites(lang, text, starts, names: names))
-          RepoCall(c.from, c.name, c.line),
+          RepoCall(
+            c.from,
+            c.name,
+            c.line,
+            rust.target(f.path, c.line, c.path, c.name),
+          ),
       ];
     }
   }
   final byPath = {for (final f in files) f.path: f};
+  _nativeLinks(byPath, texts);
   final edgeCounts = <String, int>{};
   for (final file in files) {
     final targets = <String>{};
@@ -1665,7 +1723,9 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
           final hit = r.firstExisting(moduleFiles(root, dotted));
           if (hit != null) return hit;
         }
-        return null;
+        return _pythonStdlib.contains(dotted.split('.').first)
+            ? null
+            : pythonModuleByName(r.byName, path, text, dotted);
       }
       for (final m in _pyImport.allMatches(text)) {
         for (final name in m.group(1)!.split(',')) {
@@ -1791,8 +1851,14 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
       final modDir = {'mod', 'lib', 'main'}.contains(stem)
           ? dir
           : _join(dir, stem);
+      final elsewhere = rustPathModules(text);
+      for (final rel in elsewhere.values) {
+        final target = _normalize(_join(dir, rel));
+        if (target != null) internal(r.firstExisting([target]));
+      }
       for (final m in _rustMod.allMatches(text)) {
         final name = m.group(1)!;
+        if (elsewhere.containsKey(name)) continue;
         internal(
           r.firstExisting([
             _join(modDir, '$name.rs'),

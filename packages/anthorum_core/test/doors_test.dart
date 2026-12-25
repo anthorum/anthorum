@@ -243,9 +243,11 @@ final List<Feature> features = [
     'code map',
     files: [
       'graph_repo_claims.dart',
+      'native_edges.dart',
       'repo_checkout.dart',
       'repo_map.dart',
       'repo_file.dart',
+      'script_edges.dart',
     ],
     cli: 'repo-map',
     mcp: 'repo_map',

@@ -4,6 +4,7 @@
 import 'dart:convert';
 
 import 'graph_claims.dart';
+import 'native_edges.dart';
 import 'repo_map.dart';
 import 'storage.dart';
 
@@ -27,20 +28,24 @@ List<Claim> repoMapUseClaims(RepoMap map, {required String at}) =>
 List<Claim> _claims(RepoMap map, {required String at, required bool uses}) {
   if (!map.repo.contains('/')) return [];
   final claims = <String, Claim>{};
-  const linked = {'dart', 'python', 'rust'};
+  const linked = {'dart', 'python', 'rust', 'kotlin', 'java', 'swift'};
   final byPath = {
     for (final f in map.files)
       if (linked.contains(f.lang)) f.path: f,
   };
-  // A name is looked up among the files of its own language.
-  String named(RepoFile f, String name) => '${f.lang}\u0000$name';
+  // A name is looked up among the files of its own language; native ones in
+  // their platform folder.
+  String named(RepoFile f, String name) =>
+      '${nativeScope(f.path) ?? f.lang}\u0000$name';
   final partOf = <String, String>{};
   final declared = <String, List<String>>{};
   for (final f in byPath.values) {
     for (final p in f.parts) {
       partOf[p] = f.path;
     }
+    final native = nativeScope(f.path) != null;
     for (final d in f.defs.where((d) => d.kind != 'heading')) {
+      if (native && !isNativeType(d.kind)) continue;
       final paths = declared.putIfAbsent(named(f, d.name), () => []);
       if (!paths.contains(f.path)) paths.add(f.path);
     }
@@ -139,11 +144,17 @@ List<Claim> _claims(RepoMap map, {required String at, required bool uses}) {
           for (final c in f.reads)
             if (!c.name.contains('.')) ('reads', c),
       ]) {
-        final paths = declared[named(f, c.name)] ?? const <String>[];
+        final native = nativeScope(f.path) != null;
+        // A nested native type `Outer.Inner` is in the file that has `Outer`.
+        final name = native ? c.name.split('.').first : c.name;
+        final paths = declared[named(f, name)] ?? const <String>[];
         String? target;
         String? certainty, why;
         List<String>? maybe;
-        if (paths.contains(f.path)) {
+        if (c.to case final to?) {
+          target = to;
+          if (to != f.path) why = 'by its path';
+        } else if (paths.contains(f.path)) {
           target = f.path;
         } else {
           final same = paths.where(local.contains).toList();
@@ -152,7 +163,9 @@ List<Claim> _claims(RepoMap map, {required String at, required bool uses}) {
           } else {
             // A `_name` is private to its library.
             if (f.lang == 'dart' && c.name.startsWith('_')) continue;
-            var candidates = paths.where(scope.contains).toList();
+            var candidates = native
+                ? paths
+                : paths.where(scope.contains).toList();
             // `super::f` and `crate::f` need no import.
             final near = candidates.isEmpty && f.lang == 'rust';
             if (near) {
@@ -165,12 +178,16 @@ List<Claim> _claims(RepoMap map, {required String at, required bool uses}) {
             target = candidates.first;
             if (candidates.length == 1) {
               certainty = 'inferred';
-              why = near
+              why = native
+                  ? 'by name in the same platform folder'
+                  : near
                   ? 'by name in the same crate'
                   : 'by name through an import';
             } else {
               certainty = 'ambiguous';
-              why = near
+              why = native
+                  ? 'several files of the platform folder declare this name'
+                  : near
                   ? 'several files of the crate declare this name'
                   : 'several imported files declare this name';
               maybe = [for (final p in candidates) '${map.repo}:$p#${c.name}'];
@@ -233,6 +250,12 @@ List<Claim> _claims(RepoMap map, {required String at, required bool uses}) {
           maybe: hits.length > 1 ? maybe : null,
         );
       }
+    }
+    for (final c in uses ? const <RepoCall>[] : f.channels) {
+      add('calls', '${map.repo}:${c.from}', line: c.line, why: c.name);
+    }
+    for (final target in uses ? const <String>[] : f.runs) {
+      add('runs', '${map.repo}:$target', why: 'named in the text');
     }
   }
   return claims.values.toList();
