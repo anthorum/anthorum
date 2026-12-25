@@ -8,7 +8,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "TyLog app icon: Three muses",
+   "v": "Anthorum app icon: Three muses",
    "sub": "Source of the shipped icons; run design/figcraft/app_icon.py after a change"
   }
  ],

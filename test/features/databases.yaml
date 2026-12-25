@@ -39,7 +39,7 @@ flows:
     verb: scope
     why: "the screen must say which database you are in and how many rows it holds"
     expect: "People · 89"
-    on: [db_add_field, db_peek_sheet, db_display_sheet, db_board, db_bulk_bar]
+    on: [db_add_field, db_peek_sheet, db_display_sheet, db_board]
   - id: DB-VIEW-LAYOUT
     verb: view
     why: "the same rows can be read as cards, a table or a board"
@@ -49,7 +49,7 @@ flows:
     verb: view
     why: "each row is a card you can scan and tap"
     expect: "Mara Voss"
-    on: [db_add_field, db_peek_sheet, db_display_sheet, db_bulk_bar]
+    on: [db_add_field, db_peek_sheet, db_display_sheet]
   - id: DB-VIEW-BOARD-COLUMN
     verb: view
     why: "the board groups rows by a field value and shows how many are in each column"
@@ -115,41 +115,11 @@ flows:
     why: "renaming or retyping a field after it exists must not mean starting over"
     expect: "Edit field"
     on: [db_display_sheet]
-  - id: DB-ACT-SELECT
-    verb: act
-    why: "bulk actions need a selection first and the bar must say how many"
-    expect: "3 selected"
-    on: [db_bulk_bar]
-  - id: DB-BULK-CLEAR
-    verb: act
-    why: "you must be able to leave selection mode without acting"
-    expect: "Close"
-    on: [db_bulk_bar]
-  - id: DB-EDIT-SET-FIELD
-    verb: edit
-    why: "fixing the same field on many rows at once is the point of bulk editing"
-    expect: "Set field"
-    on: [db_bulk_bar]
-  - id: DB-ADD-TAG
-    verb: add
-    why: "tags are how you group records across databases"
-    expect: "Add tag"
-    on: [db_bulk_bar]
-  - id: DB-SCOPE-MOVE
-    verb: scope
-    why: "moving rows changes which database they live in, so it must be explicit"
-    expect: "Move under"
-    on: [db_bulk_bar]
-  - id: DB-ACT-MERGE
-    verb: act
-    why: "merging duplicates is destructive and needs a clear confirmation"
-    expect: "Merge"
-    on: [db_bulk_bar]
   - id: DB-REMOVE-ROW
     verb: remove
-    why: "deleting a row should be possible from the row and in bulk"
+    why: "deleting a row should be possible from the row"
     expect: "Delete"
-    on: [db_peek_sheet, db_bulk_bar]
+    on: [db_peek_sheet]
   - id: DB-REMOVE-FIELD
     verb: remove
     why: "a field you no longer need should be removable without deleting the database"
@@ -162,9 +132,9 @@ flows:
     on: [main_library_databases]
   - id: DB-UNDO-REMOVE
     verb: undo
-    why: "removing rows or merging duplicates is destructive; it asks first or offers Undo"
+    why: "removing a row is destructive; it asks first or offers Undo"
     expect: "Undo"
-    on: [db_bulk_bar]
+    on: [db_peek_sheet]
   - id: DB-EMPTY
     verb: empty
     why: "an empty database must say so instead of showing a blank screen"
@@ -172,9 +142,9 @@ flows:
     on: [db_board]
   - id: DB-ERROR-SAVE
     verb: error
-    why: "saving a field or a bulk change can fail and the screen must say so"
+    why: "saving a field can fail and the screen must say so"
     expect: "Could not save the field."
-    on: [db_add_field, db_bulk_bar]
+    on: [db_add_field]
   - id: DB-ERROR-LOAD
     verb: error
     why: "the library can fail to load and you should not be left guessing"
@@ -186,7 +156,6 @@ known_gaps:
   DB-VIEW-APPLY: missing
   DB-EDIT-ROW: missing
   DB-EDIT-FIELD: unframed
-  DB-BULK-CLEAR: missing
   DB-REMOVE-ROW: unframed
   DB-REMOVE-FIELD: unframed
   DB-REMOVE-DB: unframed

@@ -4,11 +4,12 @@
 
 The node is drawn with the same geometry as FigCraft (logo_preview.logo_svg), rasterised at 1024 px
 (rsvg-convert if installed, else Chromium through Node's playwright) and resized with Pillow into:
-  docs/brand/                tylog-app-icon.png (rounded), -square.png (full bleed, opaque: iOS and legacy
+  docs/brand/                anthorum-app-icon.png (rounded), -square.png (full bleed, opaque: iOS and legacy
                              Android mask it themselves), -macos.png (824 px tile on a 1024 canvas, Apple's
-                             margin), tylog-symbol-foreground.png (glyph only at FG_SCALE, inside the
+                             margin), anthorum-symbol-foreground.png (glyph only at FG_SCALE, inside the
                              adaptive Android safe zone)
   ios/, macos/, android/ (mipmaps, foregrounds, themed monochrome), windows/runner/resources/app_icon.ico,
+  browser/ (add-on icons 16, 32, 128, with the macOS margin),
   site/static/ (favicon 64, apple-touch-icon 180 opaque, images/icon.png 256)
   macos/Runner/Assets.xcassets/MenuBarIcon.imageset/ (glyph only, black on transparent, cropped to its
                              outline: macOS draws it as a template image, white or black like the other
@@ -126,8 +127,8 @@ def main():
     fg_tile = round(FULL * FG_SCALE)
     fg = raster(svg(node, tile=fg_tile, bg=False))
     mono = raster(svg(node, tile=fg_tile, bg=False, mono=True))
-    out = [save(rounded, "docs/brand/tylog-app-icon.png"), save(square, "docs/brand/tylog-app-icon-square.png", opaque=True),
-           save(macos, "docs/brand/tylog-app-icon-macos.png"), save(fg, "docs/brand/tylog-symbol-foreground.png")]
+    out = [save(rounded, "docs/brand/anthorum-app-icon.png"), save(square, "docs/brand/anthorum-app-icon-square.png", opaque=True),
+           save(macos, "docs/brand/anthorum-app-icon-macos.png"), save(fg, "docs/brand/anthorum-symbol-foreground.png")]
     ios = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
     with open(os.path.join(ROOT, ios, "Contents.json")) as f:
         for im in json.load(f)["images"]:
@@ -149,6 +150,8 @@ def main():
     for rel, px in (("site/static/favicon.png", 64), ("site/static/apple-touch-icon.png", 180),
                     ("site/static/images/icon.png", 256)):
         out.append(save(rounded if px != 180 else square, rel, px, opaque=px == 180))
+    for px in (16, 32, 128):
+        out.append(save(macos, f"browser/icon{px}.png", px))
     ico = os.path.join(ROOT, "windows/runner/resources/app_icon.ico")
     rounded.save(ico, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
     out += menu_bar_icon(node) + status_bar_icon(node)

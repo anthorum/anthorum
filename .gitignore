@@ -85,11 +85,11 @@ audit/
 # Brand source assets live on the design drive, not in git.
 # Exceptions: the icons app_icon.py renders and the brand note (name and logo story).
 docs/brand/*
-!docs/brand/tylog-app-icon.png
-!docs/brand/tylog-symbol-foreground.png
-!docs/brand/tylog-app-icon-square.png
+!docs/brand/anthorum-app-icon.png
+!docs/brand/anthorum-symbol-foreground.png
+!docs/brand/anthorum-app-icon-square.png
+!docs/brand/anthorum-app-icon-macos.png
 !docs/brand/name-and-logo.md
-!docs/brand/tylog-app-icon-macos.png
 
 # Android release signing secrets
 android/key.properties
