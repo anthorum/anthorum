@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/web_article.dart' show WebPage;
+import 'package:anthorum/web_article.dart' show WebPage, WebPageUnreadable;
 import 'package:anthorum/web_clip_server.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,7 +13,9 @@ void main() {
   setUp(() async {
     pages.clear();
     server = await WebClipServer.start((page, title) async {
-      if (page.html.isEmpty) throw StateError('no article text was found');
+      if (page.html.isEmpty) {
+        throw const WebPageUnreadable('no article text was found');
+      }
       pages.add((page, title));
       return (status: 'saved', title: title);
     }, port: 0);
@@ -108,5 +111,40 @@ void main() {
     );
     expect(manifest['permissions'], ['activeTab', 'scripting']);
     expect(manifest['host_permissions'], ['http://127.0.0.1/*']);
+  });
+
+  test('a save that hangs holds the next one only for a while', () async {
+    var calls = 0;
+    final stuck = await WebClipServer.start(
+      (page, title) async {
+        if (++calls == 1) await Completer<void>().future;
+        return (status: 'saved', title: title);
+      },
+      port: 0,
+      limit: const Duration(milliseconds: 200),
+    );
+    addTearDown(stuck.close);
+    unawaited(send(page, to: stuck).then((_) {}, onError: (_) {}));
+    while (calls == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect((await send(page, to: stuck)).$1, 200);
+  });
+
+  test('a page that never arrives whole is given up', () async {
+    final slow = await WebClipServer.start(
+      (page, title) async => (status: 'saved', title: title),
+      port: 0,
+      limit: const Duration(milliseconds: 200),
+    );
+    addTearDown(slow.close);
+    final socket = await Socket.connect('127.0.0.1', slow.port);
+    addTearDown(socket.destroy);
+    socket.write(
+      'POST /page HTTP/1.1\r\nHost: 127.0.0.1:${slow.port}\r\n'
+      'Origin: $addOn\r\nContent-Length: 500\r\n\r\n{"url"',
+    );
+    // The connection ends, with or without words.
+    await socket.drain<void>().timeout(const Duration(seconds: 5));
   });
 }
