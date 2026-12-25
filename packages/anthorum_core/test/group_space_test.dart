@@ -11,7 +11,7 @@ void main() {
     id: 'iade-ux-group',
     name: 'UX group project',
     members: [
-      GroupMember(id: 'andre', name: 'Andre', transports: ['p2p', 'github']),
+      GroupMember(id: 'teo', name: 'Teo', transports: ['p2p', 'github']),
       GroupMember(id: 'ana', name: 'Ana', transports: ['file']),
       GroupMember(id: 'rui', name: 'Rui', transports: ['nextcloud']),
     ],
@@ -52,18 +52,18 @@ void main() {
   test(
     'an edit travels by file and the same change twice applies once',
     () async {
-      final andre = await member(), ana = await member();
-      await andre.writeText('notes/plan.typ', '= Plan\n\nInterviews first.\n');
-      await andre.writeText('notes/new.typ', '= New\n');
-      final bundle = await buildGroupBundle(andre, memberId: 'andre', now: now);
+      final teo = await member(), ana = await member();
+      await teo.writeText('notes/plan.typ', '= Plan\n\nInterviews first.\n');
+      await teo.writeText('notes/new.typ', '= New\n');
+      final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
       expect(bundle.changes.map((c) => c.path), [
         'notes/new.typ',
         'notes/plan.typ',
       ]);
-      await markGroupBundleSent(andre, bundle);
+      await markGroupBundleSent(teo, bundle);
       // Nothing left to send.
       expect(
-        await pendingGroupChanges(andre, memberId: 'andre', now: now),
+        await pendingGroupChanges(teo, memberId: 'teo', now: now),
         isEmpty,
       );
 
@@ -88,26 +88,23 @@ void main() {
   test(
     'both edited the same file: keep both, and the copy stays home',
     () async {
-      final andre = await member(), ana = await member();
-      await andre.writeText('notes/plan.typ', '= Plan\n\nAndre.\n');
+      final teo = await member(), ana = await member();
+      await teo.writeText('notes/plan.typ', '= Plan\n\nTeo.\n');
       await ana.writeText('notes/plan.typ', '= Plan\n\nAna.\n');
-      final bundle = await buildGroupBundle(andre, memberId: 'andre', now: now);
+      final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
       final result = await applyGroupBundle(ana, bundle.zip, now: now);
-      expect(result.kept, ['notes/plan (from Andre).typ']);
+      expect(result.kept, ['notes/plan (from Teo).typ']);
       expect(await ana.readText('notes/plan.typ'), contains('Ana.'));
-      expect(
-        await ana.readText('notes/plan (from Andre).typ'),
-        contains('Andre.'),
-      );
+      expect(await ana.readText('notes/plan (from Teo).typ'), contains('Teo.'));
       final pending = await pendingGroupChanges(ana, memberId: 'ana', now: now);
       expect(pending.map((c) => c.path), ['notes/plan.typ']);
     },
   );
 
   test('a bundle made before 0.49.1 (kind tylogsync) still opens', () async {
-    final andre = await member(), ana = await member();
-    await andre.writeText('notes/plan.typ', '= Plan\n\nOld app.\n');
-    final bundle = await buildGroupBundle(andre, memberId: 'andre', now: now);
+    final teo = await member(), ana = await member();
+    await teo.writeText('notes/plan.typ', '= Plan\n\nOld app.\n');
+    final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
     final old = Archive();
     for (final file in ZipDecoder().decodeBytes(bundle.zip)) {
       var bytes = file.content;
@@ -119,15 +116,15 @@ void main() {
       old.addFile(ArchiveFile(file.name, bytes.length, bytes));
     }
     final zip = ZipEncoder().encodeBytes(old);
-    expect(peekGroupBundle(zip)?.from, 'andre');
+    expect(peekGroupBundle(zip)?.from, 'teo');
     await applyGroupBundle(ana, zip, now: now);
     expect(await ana.readText('notes/plan.typ'), contains('Old app.'));
   });
 
   test('deletes travel; a bundle of another space is refused', () async {
-    final andre = await member(), ana = await member();
-    await andre.delete('notes/plan.typ');
-    final bundle = await buildGroupBundle(andre, memberId: 'andre', now: now);
+    final teo = await member(), ana = await member();
+    await teo.delete('notes/plan.typ');
+    final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
     await applyGroupBundle(ana, bundle.zip, now: now);
     expect(await ana.exists('notes/plan.typ'), isFalse);
 
@@ -143,15 +140,15 @@ void main() {
       throwsStateError,
     );
     expect(
-      () => buildGroupBundle(andre, memberId: 'stranger', now: now),
+      () => buildGroupBundle(teo, memberId: 'stranger', now: now),
       throwsStateError,
     );
   });
 
   test('an invite starts a new member from the whole space', () async {
-    final andre = await member();
-    await andre.writeText('notes/plan.typ', '= Plan\n\nDraft.\n');
-    final invite = await buildGroupInvite(andre, memberId: 'andre', now: now);
+    final teo = await member();
+    await teo.writeText('notes/plan.typ', '= Plan\n\nDraft.\n');
+    final invite = await buildGroupInvite(teo, memberId: 'teo', now: now);
     final peek = peekGroupBundle(invite.zip)!;
     expect(peek.invite, isTrue);
     expect(peek.name, 'UX group project');
@@ -171,24 +168,24 @@ void main() {
     // Only the new member entry is pending.
     final pending = await pendingGroupChanges(joao, memberId: 'joao', now: now);
     expect(pending.map((c) => c.path), [groupSpacePath]);
-    // Andre takes the new member in.
+    // Teo takes the new member in.
     final hello = await buildGroupBundle(joao, memberId: 'joao', now: now);
-    final result = await applyGroupBundle(andre, hello.zip, now: now);
+    final result = await applyGroupBundle(teo, hello.zip, now: now);
     expect(result.applied, [groupSpacePath]);
-    expect((await readGroupSpace(andre))!.member('joao'), isNotNull);
+    expect((await readGroupSpace(teo))!.member('joao'), isNotNull);
   });
 
   test('a kept copy is settled either way', () async {
-    final andre = await member(), ana = await member();
-    await andre.writeText('notes/plan.typ', '= Plan\n\nAndre.\n');
+    final teo = await member(), ana = await member();
+    await teo.writeText('notes/plan.typ', '= Plan\n\nTeo.\n');
     await ana.writeText('notes/plan.typ', '= Plan\n\nAna.\n');
-    final bundle = await buildGroupBundle(andre, memberId: 'andre', now: now);
+    final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
     await applyGroupBundle(ana, bundle.zip, now: now);
     final copies = await groupCopies(ana);
     expect(copies.single.of, 'notes/plan.typ');
-    expect(copies.single.from, 'andre');
+    expect(copies.single.from, 'teo');
     await resolveGroupCopy(ana, copies.single.copy, takeTheirs: true);
-    expect(await ana.readText('notes/plan.typ'), contains('Andre.'));
+    expect(await ana.readText('notes/plan.typ'), contains('Teo.'));
     expect(await ana.exists(copies.single.copy), isFalse);
     expect(await groupCopies(ana), isEmpty);
     expect(groupMemberId('João Silva'), 'joao-silva');

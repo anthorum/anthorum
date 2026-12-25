@@ -582,7 +582,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         : KnowledgeScreen.withNavigation(context, screen, onNavigate);
   }
 
-  // Derived from the whole vault index (13k notes in Andre's vault), so they
+  // Derived from the whole vault index (13k notes in the owner's vault), so they
   // are kept until the index or the results change instead of being rebuilt
   // on every keystroke and every workspace notification.
   (VaultIndex, int)? _tagCountsFor;
