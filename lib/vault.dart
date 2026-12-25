@@ -14,6 +14,7 @@ import 'package:anthorum_core/daily_note.dart';
 import 'flutter_typst_inspector.dart';
 import 'widgets/date_format.dart';
 import 'anthorum_assets.dart';
+import 'marking_storage.dart';
 
 export 'package:anthorum_core/daily_note.dart';
 
@@ -27,6 +28,13 @@ class Vault {
   Vault.withStorage(this.storage, {this.deferIndexSaves = false});
 
   final VaultStorage storage;
+
+  /// [storage] for a screen that writes files itself: every write waits for
+  /// sync, as one made with [saveNote] does.
+  late final VaultStorage markedStorage = MarkingVaultStorage(
+    storage,
+    _notePendingWrite,
+  );
 
   /// Set by the long-running app, whose passes follow each other: the index
   /// files are then saved every few minutes and on

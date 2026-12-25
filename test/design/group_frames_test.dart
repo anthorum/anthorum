@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/group_spaces.dart' show GroupFile;
 import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupCopy, GroupMember, GroupSpace;
@@ -48,7 +49,7 @@ void main() {
           ),
         ),
       );
-      var sent = 0;
+      final sent = <GroupFile>[];
       GroupCopy? opened;
       unawaited(
         showAppSheet<void>(
@@ -58,8 +59,8 @@ void main() {
             me: 'andre',
             pending: 3,
             copies: const [copy],
-            onSend: () => sent++,
-            onInvite: () {},
+            sentBefore: true,
+            onSend: sent.add,
             onCopy: (c) => opened = c,
           ),
         ),
@@ -80,10 +81,11 @@ void main() {
       );
       expect(result.ok, isTrue, reason: result.toString());
       await tester.tap(find.text('Send changes'));
+      await tester.tap(find.text('Send last changes again'));
       await tester.ensureVisible(find.text('02-research.typ'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('02-research.typ'));
-      expect(sent, 1);
+      expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
       expect(opened?.of, 'notes/02-research.typ');
     });
   }
@@ -100,8 +102,7 @@ void main() {
               me: 'ana',
               pending: 0,
               copies: const [],
-              onSend: () => fail('sent with nothing to send'),
-              onInvite: () {},
+              onSend: (_) => fail('sent with nothing to send'),
               onCopy: (_) {},
             ),
           ),

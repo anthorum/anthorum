@@ -23,6 +23,7 @@ import '../github/github_projects.dart';
 import '../lab_results.dart';
 import '../table/database_controller.dart';
 import '../table/database_view_store.dart';
+import 'board_removal.dart';
 import 'constants.dart';
 import 'dialogs.dart';
 import 'edge_bar.dart';
@@ -168,7 +169,7 @@ class _BoardsTabState extends State<BoardsTab> {
   Map<String, ({int tasks, int issues, int children})> counts = {};
   final hashes = <String, String>{};
   // Row id -> board files behind that row (empty for an entity-only row).
-  final files = <String, List<String>>{};
+  final files = <String, List<Board>>{};
   Future<List<Board>> load() async {
     files.clear();
     final entries = await widget.storage.list(path: 'boards');
@@ -185,11 +186,14 @@ class _BoardsTabState extends State<BoardsTab> {
         }
       }
     }
+    // Its row opens only the board itself, so a copy gets a row of its own.
+    final copies = result.where(isBoardCopy).toList();
+    result.removeWhere(isBoardCopy);
     // A family tree lives behind its person's Family tree action; listed
     // here it read as an empty board named after the person (J-007).
     result.removeWhere(isFamilyBoard);
-    for (final board in result) {
-      files[board.id] = [board.id];
+    for (final board in [...result, ...copies]) {
+      files[board.id] = [board];
     }
     final index = widget.index;
     counts = index == null ? {} : boardCounts(index);
@@ -218,13 +222,14 @@ class _BoardsTabState extends State<BoardsTab> {
             scoped.where((b) => b.id == entity.id).firstOrNull?.id ??
             scoped.where((b) => b.id != '${entity.id}-wb').firstOrNull?.id ??
             entity.id;
-        files[rowId] = [for (final b in scoped) b.id];
+        files[rowId] = scoped;
         result.add(
           Board(id: rowId, title: entity.title, scopeEntity: entity.id),
         );
       }
     }
-    return result..sort((a, b) => a.title.compareTo(b.title));
+    return [...result, ...copies]
+      ..sort((a, b) => boardRowTitle(a).compareTo(boardRowTitle(b)));
   }
 
   String _countSubtitle(({int tasks, int issues, int children})? count) {
@@ -279,19 +284,30 @@ class _BoardsTabState extends State<BoardsTab> {
 
   /// Deletes only the board file(s) behind the row, never the entity or tasks.
   Future<void> _delete(Board board) async {
+    final storage = widget.storage;
+    final behind = files[board.id] ?? const <Board>[];
+    final title = boardRowTitle(board);
+    final own = boardOwnContent(behind);
     final ok = await showConfirmDialog(
       context,
       title: 'Delete board?',
       message:
-          'Deletes the board layout of "${board.title}". '
-          'Notes and tasks stay.',
+          'Deletes the board layout of "$title"'
+          '${own.isEmpty ? '' : ', with $own'}. '
+          'Notes and tasks stay, and Older versions keeps a copy.',
       confirmLabel: 'Delete board',
       destructive: true,
     );
     if (!ok || !mounted) return;
     try {
-      for (final id in files[board.id] ?? const <String>[]) {
-        await widget.storage.delete(boardPath(id));
+      final gone = await deleteBoardFiles(storage, behind.map((b) => b.id));
+      if (mounted) {
+        showUndoSnack(
+          context,
+          'Deleted board $title',
+          () => _putBack(storage, gone),
+          duration: const Duration(seconds: 10),
+        );
       }
     } catch (e) {
       if (mounted) showSnack(context, 'Could not delete board: $e');
@@ -303,8 +319,25 @@ class _BoardsTabState extends State<BoardsTab> {
     }
   }
 
+  Future<void> _putBack(
+    VaultStorage storage,
+    Map<String, Uint8List> gone,
+  ) async {
+    try {
+      await restoreBoardFiles(storage, gone);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not put the board back: $e');
+    }
+    if (mounted) {
+      setState(() {
+        boards = load();
+      });
+    }
+  }
+
   Widget _menu(Board board) {
-    final hasFile = (files[board.id] ?? const <String>[]).isNotEmpty;
+    final hasFile = (files[board.id] ?? const <Board>[]).isNotEmpty;
+    final canRename = board.scopeEntity == null || isBoardCopy(board);
     return PopupMenuButton<String>(
       key: ValueKey('board-menu-${board.id}'),
       tooltip: 'Board actions',
@@ -313,11 +346,9 @@ class _BoardsTabState extends State<BoardsTab> {
       itemBuilder: (_) => [
         PopupMenuItem(
           value: 'rename',
-          enabled: board.scopeEntity == null,
+          enabled: canRename,
           child: Text(
-            board.scopeEntity == null
-                ? 'Rename'
-                : 'Rename (rename the entity instead)',
+            canRename ? 'Rename' : 'Rename (rename the entity instead)',
           ),
         ),
         PopupMenuItem(
@@ -338,9 +369,11 @@ class _BoardsTabState extends State<BoardsTab> {
       await writeBoard(widget.storage, board);
       hashes[board.id] = await widget.storage.hash(boardPath(board.id));
     }
-    if (board.scopeEntity != null ||
-        board.scopeExtra['github_project'] is Map ||
-        const {'columns', 'gantt', 'table'}.contains(board.layout)) {
+    // The board screens go by the page and would open the board itself.
+    if (!isBoardCopy(board) &&
+        (board.scopeEntity != null ||
+            board.scopeExtra['github_project'] is Map ||
+            const {'columns', 'gantt', 'table'}.contains(board.layout))) {
       if (mounted) widget.onOpenColumns?.call(context, board);
       return;
     }
@@ -460,9 +493,11 @@ class _BoardsTabState extends State<BoardsTab> {
                                   byId[board.scopeEntity]?.kind ?? 'note',
                                 ),
                               ),
-                        title: Text(board.title),
+                        title: Text(boardRowTitle(board)),
                         subtitle: Text(
-                          board.scopeEntity != null && widget.index != null
+                          board.scopeEntity != null &&
+                                  !isBoardCopy(board) &&
+                                  widget.index != null
                               ? _countSubtitle(counts[board.scopeEntity!])
                               : '${board.layout} · ${board.cards.length} cards',
                         ),
