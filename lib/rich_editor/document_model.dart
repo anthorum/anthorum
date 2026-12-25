@@ -437,11 +437,29 @@ class AnthorumDocument {
     throw StateError('Protected Typst node no longer exists.');
   }
 
+  /// What stands for each chip and special block, by its offset.
+  Map<int, String> _labels() {
+    final labels = <int, String>{};
+    for (final range in _ranges) {
+      final block = blocks[range.index];
+      if (block.isProtected) {
+        labels[range.start] = block.protectedLabel ?? 'Special block (code)';
+        continue;
+      }
+      var cursor = range.start;
+      for (final part in block.parts) {
+        if (part.isAtom) labels[cursor] = part.label!;
+        cursor += part.text.length;
+      }
+    }
+    return labels;
+  }
+
   String labelForOffset(int offset) {
     for (final range in _ranges) {
       final block = blocks[range.index];
       if (block.isProtected && offset == range.start) {
-        return block.protectedLabel ?? 'Custom Typst';
+        return block.protectedLabel ?? 'Special block (code)';
       }
       if (offset < range.start || offset >= range.end) continue;
       var cursor = range.start;
@@ -454,17 +472,16 @@ class AnthorumDocument {
   }
 
   String plainText(TextRange range) {
-    final start = math.max(0, math.min(range.start, visibleText.length));
-    final end = math.max(start, math.min(range.end, visibleText.length));
-    final buffer = StringBuffer();
-    for (var i = start; i < end; i++) {
-      if (visibleText.codeUnitAt(i) == 0xFFFC) {
-        buffer.write(labelForOffset(i));
-      } else {
-        buffer.writeCharCode(visibleText.codeUnitAt(i));
-      }
-    }
-    return buffer.toString();
+    final text = visibleText;
+    final start = math.max(0, math.min(range.start, text.length));
+    final end = math.max(start, math.min(range.end, text.length));
+    final plain = text.substring(start, end);
+    if (!plain.contains(_object)) return plain;
+    final labels = _labels();
+    return plain.replaceAllMapped(
+      _object,
+      (match) => labels[start + match.start] ?? '',
+    );
   }
 
   void replace(
@@ -904,7 +921,7 @@ class AnthorumDocument {
               originalSource: source,
               separator: blocks[index].separator,
               dirty: false,
-              protectedLabel: 'Custom Typst',
+              protectedLabel: 'Special block (code)',
             );
       blocks[index] = replacement;
       _uniqueIds();

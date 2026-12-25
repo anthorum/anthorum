@@ -17,11 +17,7 @@ Future<PdfExtraction> persistPdfReaderExtraction({
 }) async {
   validateVaultPath(path);
   final sourceId = 'pdf-source-${sha256.convert(utf8.encode(path))}';
-  final extracted = versionPdfText(
-    sourceVersionId: '',
-    bytes: bytes,
-    pageTexts: pageTexts,
-  );
+  final extracted = await readPdfText(bytes: bytes, pageTexts: pageTexts);
   return database.transaction(() async {
     final source =
         await (database.select(database.sources)

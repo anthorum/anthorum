@@ -24,19 +24,22 @@ class WorkProgress extends ChangeNotifier {
 ///     guarded(context, 'import the vault', () => withProgress(
 ///       context, 'Importing vault', (progress) => importVault(progress.say)));
 ///
+/// [onCancel] adds a Cancel button; the work looks for it and ends by itself.
 /// It takes away its own dialog only, whatever was opened or closed meanwhile.
 Future<T> withProgress<T>(
   BuildContext context,
   String title,
-  Future<T> Function(WorkProgress progress) work,
-) async {
+  Future<T> Function(WorkProgress progress) work, {
+  VoidCallback? onCancel,
+}) async {
   final progress = WorkProgress();
   final navigator = Navigator.of(context, rootNavigator: true);
   final route = DialogRoute<void>(
     context: context,
     themes: InheritedTheme.capture(from: context, to: navigator.context),
     barrierDismissible: false,
-    builder: (_) => _ProgressDialog(title: title, progress: progress),
+    builder: (_) =>
+        _ProgressDialog(title: title, progress: progress, onCancel: onCancel),
   );
   unawaited(navigator.push(route));
   try {
@@ -49,10 +52,15 @@ Future<T> withProgress<T>(
 }
 
 class _ProgressDialog extends StatelessWidget {
-  const _ProgressDialog({required this.title, required this.progress});
+  const _ProgressDialog({
+    required this.title,
+    required this.progress,
+    this.onCancel,
+  });
 
   final String title;
   final WorkProgress progress;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -72,6 +80,16 @@ class _ProgressDialog extends StatelessWidget {
           ],
         ),
       ),
+      actions: [
+        if (onCancel case final cancel?)
+          TextButton(
+            onPressed: () {
+              progress.say('Cancelling…');
+              cancel();
+            },
+            child: const Text('Cancel'),
+          ),
+      ],
     ),
   );
 }

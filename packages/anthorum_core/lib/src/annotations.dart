@@ -17,6 +17,7 @@ import 'package:crypto/crypto.dart';
 
 import 'helper_name.dart';
 import 'validation.dart' show isSafeVaultPath;
+import 'values.dart' show escapeProse, typstString;
 
 /// Folder of the owner's review notes (a note root, so search finds them).
 const reviewsDir = 'notes/reviews';
@@ -331,7 +332,7 @@ String renderReviewNote({
     ..writeln(')')
     ..writeln()
     ..writeln(
-      '#$helperName.ref-note(${_typstString(target)})[${_typstText(targetTitle)}]',
+      '#$helperName.ref-note(${_typstString(target)})[${escapeProse(targetTitle)}]',
     );
   for (final a in annotations) {
     buffer
@@ -381,11 +382,9 @@ bool isReviewNotePath(String path) =>
     path.endsWith('.typ') &&
     !path.substring('$shareReviewsDir/'.length).contains('/');
 
+/// On one line, so that an annotation stays one line of its note.
 String _typstString(String value) =>
-    '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll('\n', r'\n').replaceAll('\t', r'\t')}"';
-
-String _typstText(String value) =>
-    value.replaceAllMapped(RegExp(r'[\\#\[\]*_`$<>@=/~-]'), (m) => '\\${m[0]}');
+    typstString(value).replaceAll('\n', r'\n').replaceAll('\t', r'\t');
 
 String? _decodeTypstString(String raw) {
   if (raw.length < 2 || !raw.startsWith('"') || !raw.endsWith('"')) {

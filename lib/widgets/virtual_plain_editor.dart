@@ -43,6 +43,7 @@ class VirtualPlainEditor extends StatefulWidget {
 
 class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   final _scrollController = ScrollController();
+  static const _undoSize = 10 * 1000 * 1000;
   Timer? _emitTimer;
   bool _emitPending = false;
   final _undo = <String>[];
@@ -142,7 +143,11 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     final redoWasNotEmpty = _redo.isNotEmpty;
     if (!_emitPending) {
       _undo.add(_source);
-      if (_undo.length > 100) _undo.removeAt(0);
+      // Each step is a whole copy: fewer steps for a very long page.
+      var size = _undo.fold(0, (sum, step) => sum + step.length);
+      while (_undo.length > 100 || size > _undoSize && _undo.length > 1) {
+        size -= _undo.removeAt(0).length;
+      }
     }
     _redo.clear();
     _emitPending = true;

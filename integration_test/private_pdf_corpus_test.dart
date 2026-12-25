@@ -169,7 +169,6 @@ void main() {
               saved++;
               final attached = reattachAnnotation(
                 quote: before.quote,
-                oldStartOffset: before.startOffset,
                 pages: extracted,
               );
               switch (attached.status) {

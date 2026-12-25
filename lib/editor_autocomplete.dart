@@ -304,57 +304,6 @@ class MentionQueryCache {
     }
     return isCancelled() ? [] : best.map((match) => match.note).toList();
   }
-
-  List<NoteRef> query(
-    VaultIndex? index,
-    String query,
-    Map<String, int> recencyByPath, {
-    Set<String> excludedIds = const {},
-    int revision = 0,
-  }) {
-    // WorkspaceController can refresh the same index object in place.
-    if (!identical(index, _index) || revision != _revision) {
-      _index = index;
-      _revision = revision;
-      _fields = [
-        for (final note in index?.notes ?? const <NoteRef>[])
-          (
-            note: note,
-            title: foldAccents(note.title),
-            id: foldAccents(note.id),
-            aliases: note.aliases.map(foldAccents).toList(),
-          ),
-      ];
-    }
-    final q = foldAccents(query.trim());
-    if (q.isEmpty) return [];
-    final matches = <({int score, NoteRef note})>[];
-    for (final fields in _fields) {
-      if (excludedIds.contains(fields.note.id)) continue;
-      // ID substrings matched before even when their ranking score was zero.
-      if (!fields.title.contains(q) &&
-          !fields.id.contains(q) &&
-          !fields.aliases.any((alias) => alias.contains(q))) {
-        continue;
-      }
-      matches.add((
-        score: _mentionScore(
-          fields.note,
-          q,
-          fields.title,
-          fields.id,
-          fields.aliases,
-          recencyByPath,
-        ),
-        note: fields.note,
-      ));
-    }
-    matches.sort((a, b) {
-      final byScore = b.score.compareTo(a.score);
-      return byScore != 0 ? byScore : a.note.title.compareTo(b.note.title);
-    });
-    return matches.take(8).map((match) => match.note).toList();
-  }
 }
 
 /// The line under a mention row. A raw note id (`md-3b7a2305beedce32`) tells
@@ -401,8 +350,11 @@ AutocompleteTrigger? detectTrigger(String text, int caret) {
     return null;
   }
   final precedingIndex = index - 1;
-  final precedingCode = precedingIndex < 0 ? -1 : text.codeUnitAt(precedingIndex);
-  final precededByBoundary = precedingIndex < 0 ||
+  final precedingCode = precedingIndex < 0
+      ? -1
+      : text.codeUnitAt(precedingIndex);
+  final precededByBoundary =
+      precedingIndex < 0 ||
       _isWhitespace(precedingCode) ||
       (triggerChar == '#' && (precedingCode == 0x28 || precedingCode == 0x5b));
   if (!precededByBoundary) return null;

@@ -18,6 +18,15 @@ void main() {
       0,
     ),
     ('nested unordered list', '- a\n  - b', '- a\n  - b', 0),
+    ('star and plus lists', '* a\n  * b\n+ c', '- a\n  - b\n- c', 0),
+    ('tilde fence', '~~~py x\n#a \$b\n~~~', '```py\n#a \$b\n```', 0),
+    (
+      'tilde fence around backticks',
+      '~~~\n```js\nx\n```\n~~~\nafter #1',
+      '````\n```js\nx\n```\n````\nafter \\#1',
+      0,
+    ),
+    ('unclosed tilde fence', '~~~\n#a\n', '```\n#a\n```', 0),
     ('ordered list', '1. x\n2. y', '+ x\n+ y', 0),
     (
       'link',

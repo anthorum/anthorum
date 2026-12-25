@@ -65,7 +65,6 @@
       "Blocks": "editor",
       "Bold": "editor",
       "Citation": "editor",
-      "Custom Typst": "editor",
       "Date": "editor",
       "Draft note": "editor",
       "Equation": "editor",
@@ -78,6 +77,7 @@
       "Part of…": "editor",
       "Report": "editor",
       "Save links as articles": "editor",
+      "Special block (code)": "editor",
       "Strikethrough": "editor",
       "Table": "editor",
       "Tag": "editor",
@@ -88,9 +88,9 @@
     "lib/rich_editor/editor_embeds.dart": "editor",
     "lib/rich_editor/editor_parse.dart": {
       "Code": "editor",
-      "Custom Typst": "editor",
       "Equation": "editor",
       "Habits": "Habits",
+      "Special block (code)": "editor",
       "Table": "editor",
       "Task: …": "editor"
     },

@@ -33,6 +33,22 @@ their history is in the commit log and the GitHub release notes.
 - Backspace at the start of a line and Delete at its end join two lines on very long pages.
 - Highlights and comments on pages whose names are in other letters, such as Cyrillic, no longer end up in one review note. Marks saved before are still found.
 - A PDF gets highlights again after an update that reads its text differently, and its text no longer takes places in the search by meaning, where it was never shown.
+- Enter makes a new line while the names after `@` are still looked up. When a name can't be added or a page can't be made, the app says so.
+- Undo in the date field of a task takes back what you typed there, not the note.
+- Formulas are drawn again after the drawing engine failed or hung once, without a restart.
+- A PDF with some bytes before its mark can be highlighted, and its passages no longer say "quote not found" while the text is still being read. Opening a big PDF no longer stops the screen.
+- The preview of a big project opens faster: only files its sources use are read. Very long pages use less memory for Undo, and long pages with many formulas or footnotes are quicker to type in.
+- A block the editor can't show is called "Special block (code)", and the picture size buttons say what they do.
+- Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
+- Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
+- Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
+- The reports after an import say in plain words what was not imported and why. A shared link loses the bracket or full stop of the sentence around it, and Retry on a link that could not be saved says when it fails.
+- A picture whose page could not be written can be imported again. A web page that never finishes loading no longer holds back the next one.
+- A web link inside code is no longer turned into a link to an article.
+- Highlights go to the page of a book with the same title only when the author fits, not when one name is the same.
+- Imported books: a damaged photo is left out, and one endless paragraph is cut into pages.
+- Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
+- A contact whose page could not be written is made by the next import.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
@@ -62,6 +78,10 @@ their history is in the commit log and the GitHub release notes.
 - When a board changed on another device while you drew on it, your version stands in Library > Boards as "(conflict copy)", also for the board of a page and for a family tree. Before, such a copy could not be found, and Delete board took it along.
 - Every change to a board is marked for sync, so a card moved in the same second as a sync is not missed.
 - When a paired device replaces a file on this one, the file it replaces (up to 10 MB) stays in Older versions. A paired device can no longer delete a note by moving it onto itself.
+- A review someone sends back installs whole or not at all: when a file can't be saved, the earlier review stays. The same reader's reviews of two shares no longer get the same note id.
+- A link to a page that is not in a share or a class pack becomes its title as plain text, also when the title has signs like # or [.
+- A new password that the computer's password store refused is used at once, not the old one it still held. Setting the Anthorum password says when that store did not answer, and changing it shows progress and says when it failed.
+- Group space: starting a space, opening a file or settling a copy says what went wrong, and a space that could not be made leaves no half-made vault behind.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.

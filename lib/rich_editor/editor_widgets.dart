@@ -68,9 +68,6 @@ class AnthorumRichEditor extends StatefulWidget {
   )?
   onMentionQuery;
 
-  /// Actions offered by the inline "/" command palette. Defaults to the
-  /// same action set as the Magic bottom-sheet menu, in the same order.
-
   /// Invoked when a "/" palette entry is selected — the parent should run
   /// the exact same handler the Magic menu uses for that action.
   final Future<void> Function(MagicAction action)? onCommandSelected;
@@ -306,6 +303,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _autocomplete.addListener(_schedulePopupLayout);
+    _autocomplete.addListener(_offerEnter);
     _taskScroll.addListener(_schedulePopupLayout);
     _windowScroll.addListener(_schedulePopupLayout);
     if (debugEnableEditorWindow) _attachWindow();
@@ -508,6 +506,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       }
       if (key == LogicalKeyboardKey.enter ||
           key == LogicalKeyboardKey.numpadEnter) {
+        if (!_canPick) return KeyEventResult.ignored;
         _activateHighlighted();
         return KeyEventResult.handled;
       }
@@ -534,7 +533,10 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         return KeyEventResult.handled;
       }
     }
-    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.keyZ) {
+    // The date field of a task undoes its own words.
+    if (node != focusNode ||
+        event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyZ) {
       return KeyEventResult.ignored;
     }
     if (!keyboard.isControlPressed && !keyboard.isMetaPressed) {
@@ -618,6 +620,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   Future<void> _convertMermaid(int number) async {
     final storage = widget.boardStorage;
     if (storage == null) return;
+    final messenger = ScaffoldMessenger.of(context);
     final c = widget.controller;
     final source = c.document.toSource();
     final fences = mermaidFences(source);
@@ -654,8 +657,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       c.replaceSource(next);
     } on MermaidParseError catch (e) {
       if (mounted) showSnack(context, mermaidProblem(e));
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not convert the diagram: $e');
+    } catch (error, stack) {
+      showError(messenger, 'convert the diagram', error, stack: stack);
     }
   }
 

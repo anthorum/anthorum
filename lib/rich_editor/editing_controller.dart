@@ -13,7 +13,8 @@ int? _richSyntaxErrorLine(String source) {
   final pattern = RegExp(
     r'text\s*:\s*"(?:\\.|[^"\\])*#(?:tylog|anthorum)\.ref-note\s*\(\s*"',
   );
-  for (final block in parseControlledTypst(source).blocks) {
+  final blocks = parseControlledTypst(source).blocks;
+  for (final block in blocks) {
     if (block.kind == ControlledBlockKind.table) {
       final start = block.source.indexOf('#table(');
       if (start >= 0 && inlineCallEnd(block.source, start) == null) {
@@ -39,7 +40,6 @@ int? _richSyntaxErrorLine(String source) {
         indexOfHelperCall(match.group(0)!, 'ref-note');
     return '\n'.allMatches(source.substring(0, offset)).length + 1;
   }
-  final blocks = parseControlledTypst(source).blocks;
   if (blocks.isEmpty) return null;
   for (var i = blocks.first.start; i < source.length; i++) {
     if (source[i] == r'\') {
@@ -151,7 +151,7 @@ class AnthorumEditingController extends TextEditingController {
       final block = document.blocks[i];
       if (caret.baseOffset < ranges[i].start) return false;
       if (caret.baseOffset > ranges[i].end || !block.isProtected) continue;
-      if (_inlineTableCells(block.originalSource) != null) return true;
+      if (_cellsOf(block.originalSource) != null) return true;
     }
     return false;
   }
@@ -218,20 +218,21 @@ class AnthorumEditingController extends TextEditingController {
   _Snapshot? _compositionStart;
   bool _updating = false;
 
-  /// Chip text of an atom; [attachmentLabel] may override attachment chips.
-  /// The `#let` lines of this note whose name the formula [source] uses.
-  String mathRules(String source) => [
+  static final _letName = RegExp(
+    r'^#let ([\p{L}_][\p{L}\p{N}_-]*)',
+    unicode: true,
+  );
+
+  /// The `#let` lines of this note, each with the name it gives.
+  List<({String name, String line})> _letLines() => [
     for (final block in document.blocks)
       if (block.isProtected && block.originalSource.startsWith('#let '))
         for (final line in block.originalSource.split('\n'))
-          if (RegExp(
-                r'^#let ([\p{L}_][\p{L}\p{N}_-]*)',
-                unicode: true,
-              ).firstMatch(line)?[1]
-              case final name? when source.contains(name))
-            line,
-  ].join('\n');
+          if (_letName.firstMatch(line)?[1] case final name?)
+            (name: name, line: line),
+  ];
 
+  /// Chip text of an atom; [attachmentLabel] may override attachment chips.
   String _chipLabel(AnthorumInline part) {
     final source = part.source!;
     if (attachmentLabel != null && startsWithHelperCall(source, 'attachment')) {
@@ -251,15 +252,23 @@ class AnthorumEditingController extends TextEditingController {
   bool _isFootnote(AnthorumInline part) =>
       part.source?.startsWith('#footnote[') ?? false;
 
-  int _footnoteNumber(AnthorumInline mark) {
-    var number = 0;
+  /// The number of every footnote mark, in one pass over the note.
+  Map<AnthorumInline, int> _footnoteNumbers() {
+    final numbers = Map<AnthorumInline, int>.identity();
     for (final block in document.blocks) {
       for (final part in block.parts) {
-        if (_isFootnote(part)) number++;
-        if (identical(part, mark)) return number;
+        if (_isFootnote(part)) numbers[part] = numbers.length + 1;
       }
     }
-    return number;
+    return numbers;
+  }
+
+  final Map<String, List<List<_InlineCell>>?> _tableCells = {};
+
+  /// [_inlineTableCells], read once for as long as the block stays the same.
+  List<List<_InlineCell>>? _cellsOf(String source) {
+    if (_tableCells.length > 200) _tableCells.clear();
+    return _tableCells.putIfAbsent(source, () => _inlineTableCells(source));
   }
 
   int? _syntaxErrorLine;
@@ -483,18 +492,7 @@ class AnthorumEditingController extends TextEditingController {
             document.blocks[taskHit.index].visibleText.substring(2).isNotEmpty;
         final offset = document.insertNewline(enterOffset);
         final delinked = _autolinkEmailAt(enterOffset);
-        _updating = true;
-        value = TextEditingValue(
-          text: document.visibleText,
-          selection: TextSelection.collapsed(offset: offset - delinked),
-        );
-        _lastValue = value;
-        _updating = false;
-        final source = document.toSource();
-        _addUndo(_compositionStart ?? before!);
-        _compositionStart = null;
-        _redo.clear();
-        onSourceChanged(source);
+        _commitEdit(before!, caret: offset - delinked);
         if (continueTask) unawaited(createTaskLine(imeValue: next));
         return;
       }
@@ -513,18 +511,7 @@ class AnthorumEditingController extends TextEditingController {
             hit.start + 2,
             AnthorumBlockStyle.paragraph,
           );
-          _updating = true;
-          value = TextEditingValue(
-            text: document.visibleText,
-            selection: TextSelection.collapsed(offset: offset),
-          );
-          _lastValue = value;
-          _updating = false;
-          final source = document.toSource();
-          _addUndo(_compositionStart ?? before!);
-          _compositionStart = null;
-          _redo.clear();
-          onSourceChanged(source);
+          _commitEdit(before!, caret: offset);
           return;
         }
       }
@@ -557,16 +544,7 @@ class AnthorumEditingController extends TextEditingController {
               document.blocks[i].visibleText.isEmpty) {
             snapshotBefore();
             prev.separator = document.blocks.removeAt(i).separator;
-            _updating = true;
-            value = TextEditingValue(
-              text: document.visibleText,
-              selection: TextSelection.collapsed(offset: gapStart),
-            );
-            _lastValue = value;
-            _updating = false;
-            _addUndo(before!);
-            _redo.clear();
-            onSourceChanged(document.toSource());
+            _commitEdit(before!, caret: gapStart);
             return;
           }
           if (prev.isProtected ||
@@ -588,18 +566,7 @@ class AnthorumEditingController extends TextEditingController {
           }
           snapshotBefore();
           final offset = document.mergeBackward(i);
-          _updating = true;
-          value = TextEditingValue(
-            text: document.visibleText,
-            selection: TextSelection.collapsed(offset: offset),
-          );
-          _lastValue = value;
-          _updating = false;
-          final source = document.toSource();
-          _addUndo(_compositionStart ?? before!);
-          _compositionStart = null;
-          _redo.clear();
-          onSourceChanged(source);
+          _commitEdit(before!, caret: offset);
           return;
         }
       }
@@ -624,20 +591,7 @@ class AnthorumEditingController extends TextEditingController {
             change.replacement,
             insertionStyle: _typingStyle,
           );
-          _updating = true;
-          value = TextEditingValue(
-            text: document.visibleText,
-            selection: TextSelection.collapsed(
-              offset: start + change.replacement.length,
-            ),
-          );
-          _lastValue = value;
-          _updating = false;
-          final source = document.toSource();
-          _addUndo(_compositionStart ?? before!);
-          _compositionStart = null;
-          _redo.clear();
-          onSourceChanged(source);
+          _commitEdit(before!, caret: start + change.replacement.length);
           return;
         }
       }
@@ -667,20 +621,7 @@ class AnthorumEditingController extends TextEditingController {
               change.replacement,
               insertionStyle: _typingStyle,
             );
-            _updating = true;
-            value = TextEditingValue(
-              text: document.visibleText,
-              selection: TextSelection.collapsed(
-                offset: start + change.replacement.length,
-              ),
-            );
-            _lastValue = value;
-            _updating = false;
-            final source = document.toSource();
-            _addUndo(_compositionStart ?? before!);
-            _compositionStart = null;
-            _redo.clear();
-            onSourceChanged(source);
+            _commitEdit(before!, caret: start + change.replacement.length);
             return;
           }
         }
@@ -706,19 +647,10 @@ class AnthorumEditingController extends TextEditingController {
           indentEdit.replacement,
           insertionStyle: _typingStyle,
         );
-        _updating = true;
-        value = TextEditingValue(
-          text: document.visibleText,
-          selection: TextSelection.collapsed(
-            offset: change.start + indentEdit.replacement.length,
-          ),
+        _commitEdit(
+          before!,
+          caret: change.start + indentEdit.replacement.length,
         );
-        _lastValue = value;
-        _updating = false;
-        final source = document.toSource();
-        _addUndo(before!);
-        _redo.clear();
-        onSourceChanged(source);
         return;
       }
       snapshotBefore();
@@ -805,22 +737,14 @@ class AnthorumEditingController extends TextEditingController {
         )) {
           document.blocks = reparsed.blocks;
           document.prefix = reparsed.prefix;
-          _updating = true;
-          value = TextEditingValue(
-            text: document.visibleText,
-            selection: TextSelection.collapsed(
-              offset: math.min(
-                next.selection.baseOffset,
-                document.visibleText.length,
-              ),
+          _commitEdit(
+            before!,
+            caret: math.min(
+              next.selection.baseOffset,
+              document.visibleText.length,
             ),
+            source: raw,
           );
-          _lastValue = value;
-          _updating = false;
-          _addUndo(_compositionStart ?? before!);
-          _compositionStart = null;
-          _redo.clear();
-          onSourceChanged(raw);
           resynced = true;
         }
       }
@@ -835,6 +759,23 @@ class AnthorumEditingController extends TextEditingController {
       _compositionStart = null;
       onError(error);
     }
+  }
+
+  /// Shows the document after an edit with the caret at [caret], as one step
+  /// of Undo, and hands its source over.
+  void _commitEdit(_Snapshot before, {required int caret, String? source}) {
+    _updating = true;
+    value = TextEditingValue(
+      text: document.visibleText,
+      selection: TextSelection.collapsed(offset: caret),
+    );
+    _lastValue = value;
+    _updating = false;
+    final written = source ?? document.toSource();
+    _addUndo(_compositionStart ?? before);
+    _compositionStart = null;
+    _redo.clear();
+    onSourceChanged(written);
   }
 
   void _commitComposition(TextEditingValue next) {
@@ -2209,6 +2150,12 @@ class AnthorumEditingController extends TextEditingController {
     bool trailingGap = false,
     TextRange? revealRange,
   }) {
+    late final lets = _letLines();
+    String rulesFor(String formula) => [
+      for (final rule in lets)
+        if (formula.contains(rule.name)) rule.line,
+    ].join('\n');
+    late final footnotes = _footnoteNumbers();
     final children = <InlineSpan>[];
     // Folding off (no note scope or store): no outline work per keystroke.
     final foldOn = foldScope != null && FoldStore.instance != null;
@@ -2353,9 +2300,7 @@ class AnthorumEditingController extends TextEditingController {
           ),
         );
         global += block.visibleText.length;
-      } else if ((block.isProtected
-              ? _inlineTableCells(block.originalSource)
-              : null)
+      } else if ((block.isProtected ? _cellsOf(block.originalSource) : null)
           case final rows?) {
         children.add(
           widgetSpan(
@@ -2445,7 +2390,7 @@ class AnthorumEditingController extends TextEditingController {
               child: MathView(
                 key: ValueKey('math-${block.id}'),
                 source: block.originalSource.trim(),
-                rules: mathRules(block.originalSource),
+                rules: rulesFor(block.originalSource),
                 style: _styleFor(
                   context,
                   style,
@@ -2471,7 +2416,7 @@ class AnthorumEditingController extends TextEditingController {
             child: Padding(
               padding: EdgeInsets.only(top: stripHeight),
               child: _ProtectedChip(
-                label: block.protectedLabel ?? 'Custom Typst',
+                label: block.protectedLabel ?? 'Special block (code)',
                 block: true,
                 onTap: interactive || tappable
                     ? () => onProtectedTap(block.id)
@@ -2514,7 +2459,7 @@ class AnthorumEditingController extends TextEditingController {
                   child: MathView(
                     key: ValueKey('math-${part.id}'),
                     source: part.source!,
-                    rules: mathRules(part.source!),
+                    rules: rulesFor(part.source!),
                     style: _styleFor(
                       context,
                       style,
@@ -2567,7 +2512,7 @@ class AnthorumEditingController extends TextEditingController {
                   offset: global,
                   alignment: PlaceholderAlignment.top,
                   child: _FootnoteMark(
-                    number: _footnoteNumber(part),
+                    number: footnotes[part] ?? 0,
                     text: part.label!,
                     style: _styleFor(
                       context,

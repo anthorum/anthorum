@@ -109,14 +109,14 @@ void main() {
       const ReportFilter(kinds: {'project'}),
     );
     final report = File('${root.path}/$reportPath');
-    final pdf = await exportReportPdf(root, report);
+    final pdf = (await exportReportPdfStorage(vault.storage, reportPath)).bytes;
 
     expect(
       await report.readAsString(),
       contains('#include "/projects/Root.typ"'),
     );
-    expect(await pdf.length(), greaterThan(100));
-    expect(String.fromCharCodes((await pdf.readAsBytes()).take(4)), '%PDF');
+    expect(pdf.length, greaterThan(100));
+    expect(String.fromCharCodes(pdf.take(4)), '%PDF');
     // Desktop only, by construction: this asserts parity between the embedded
     // engine and `CliTypstInspector`, which shells out to a `typst` binary.
     // There is none on a phone, so running it there fails with "Typst

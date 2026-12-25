@@ -27,8 +27,9 @@ extension _ReviewFlow on _HomeScreenState {
           _readReview = review;
           _readAnnotations = review.all;
         });
-      } catch (_) {
+      } catch (error, stack) {
         // An unreadable review note only costs the highlights.
+        unawaited(AppLog.instance?.record('review-notes', error, stack));
       }
     }());
   }
@@ -62,6 +63,7 @@ extension _ReviewFlow on _HomeScreenState {
   ) async {
     final opened = vault;
     if (opened == null) return;
+    final messenger = ScaffoldMessenger.of(context);
     String? comment, tag, entity;
     switch (kind) {
       case AnnotationKind.highlight:
@@ -110,8 +112,8 @@ extension _ReviewFlow on _HomeScreenState {
         _readAnnotations = _readReview.all;
       });
       unawaited(workspace.refreshIndex(always: true));
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not save that: $error');
+    } catch (error, stack) {
+      showError(messenger, 'save that', error, stack: stack);
     }
   }
 
@@ -120,6 +122,7 @@ extension _ReviewFlow on _HomeScreenState {
     final opened = vault;
     if (opened == null) return;
     final target = _reviewTarget(path);
+    final messenger = ScaffoldMessenger.of(context);
     await showAppSheet<void>(
       context,
       builder: (_) => ReviewSheet(
@@ -141,8 +144,8 @@ extension _ReviewFlow on _HomeScreenState {
               resolved: resolved,
               from: from,
             );
-          } catch (error) {
-            if (mounted) showSnack(context, 'Could not save that: $error');
+          } catch (error, stack) {
+            showError(messenger, 'save that', error, stack: stack);
             return;
           }
           if (!mounted || _readAnnotationsPath != path) return;
@@ -168,6 +171,7 @@ extension _ReviewFlow on _HomeScreenState {
   Future<void> _reviewTask(String text) async {
     final opened = vault;
     if (opened == null) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final today = await workspace.ensureTodayNote();
       final id = await opened.nextTaskId(
@@ -181,8 +185,8 @@ extension _ReviewFlow on _HomeScreenState {
       if (!saved) throw StateError('today\'s page could not be saved');
       unawaited(workspace.refreshIndex(always: true));
       if (mounted) showSnack(context, 'Task added to today');
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not add the task: $error');
+    } catch (error, stack) {
+      showError(messenger, 'add the task', error, stack: stack);
     }
   }
 }

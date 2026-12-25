@@ -43,7 +43,7 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
       protectedLabel: switch (block.kind) {
         ControlledBlockKind.table => 'Table',
         ControlledBlockKind.equation => 'Equation',
-        _ => 'Custom Typst',
+        _ => 'Special block (code)',
       },
     );
   }
@@ -106,7 +106,7 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
       parts: const [],
       originalSource: source,
       separator: separator,
-      protectedLabel: 'Custom Typst',
+      protectedLabel: 'Special block (code)',
     );
   }
   // A paragraph that is one code fence is drawn as a scrolling code block, so
@@ -351,7 +351,7 @@ List<AnthorumInline>? _parseInline(
     for (final entry in styled) {
       if (!source.startsWith(entry.$1, i)) continue;
       final open = i + entry.$1.length - 1;
-      final close = _squareEnd(source, open);
+      final close = squareEnd(source, open);
       if (close == null) return null;
       final nested = _parseInline(
         source.substring(open + 1, close - 1),
@@ -513,7 +513,6 @@ bool _isReferenceAtom(String source) =>
   return match == null ? null : (int.parse(match.group(2)!), match.group(1)!);
 }
 
-/// Asset path for a bare image or an image attachment; null for other atoms.
 /// Thumbnail of a collapsed picture; the text after it moves up.
 Widget _foldedStrip(Widget picture) => Align(
   alignment: Alignment.centerLeft,
@@ -528,6 +527,7 @@ Widget _foldedStrip(Widget picture) => Align(
   ),
 );
 
+/// Asset path for a bare image or an image attachment; null for other atoms.
 String? _imageAtomPath(String source) {
   final image = RegExp(r'^#[iI]mage\("((?:\\.|[^"])*)"').firstMatch(source);
   if (image != null) return unescapeTypstString(image.group(1)!);
@@ -561,13 +561,13 @@ String _atomBody(String source) {
   if (start == null && source.startsWith('#figure(')) return _atomLabel(source);
   final open = start ?? source.indexOf('[');
   if (open < 0) return source;
-  final close = _squareEnd(source, open);
+  final close = squareEnd(source, open);
   if (close == null) return source;
   final body = source.substring(open + 1, close - 1);
   if (!source.startsWith('#quote(')) return body;
   final by = RegExp(r'\battribution:\s*\[').firstMatch(source);
   if (by == null || by.end > open) return body;
-  final byEnd = _squareEnd(source, by.end - 1);
+  final byEnd = squareEnd(source, by.end - 1);
   return byEnd == null
       ? body
       : '$body — ${source.substring(by.end, byEnd - 1)}';
@@ -694,24 +694,6 @@ String? _refNoteKind(String source, String? Function(String id)? resolveKind) {
   return id == null ? null : resolveKind?.call(unescapeTypstString(id));
 }
 
-int? _squareEnd(String source, int open) {
-  var depth = 0;
-  for (var i = open; i < source.length; i++) {
-    if (source.codeUnitAt(i) == 92) {
-      i++;
-      continue;
-    }
-    if (source.codeUnitAt(i) == 36) {
-      final end = mathEnd(source, i);
-      if (end != null) i = end - 1;
-      continue;
-    }
-    if (source.codeUnitAt(i) == 91) depth++;
-    if (source.codeUnitAt(i) == 93 && --depth == 0) return i + 1;
-  }
-  return null;
-}
-
 int _unescapedIndexOf(String source, String value, int start) {
   for (var i = start; i < source.length; i++) {
     if (_urlEnd(source, i) case final end?) {
@@ -734,28 +716,6 @@ int _unescapedIndexOf(String source, String value, int start) {
   return -1;
 }
 
-/// Exclusive end of a balanced, string-aware `(...)` group starting at
-/// [open] (which must be `(`), or null if unbalanced.
-int? _parenEnd(String source, int open) {
-  var depth = 0;
-  var inString = false;
-  for (var i = open; i < source.length; i++) {
-    final code = source.codeUnitAt(i);
-    if (code == 92) {
-      i++;
-      continue;
-    }
-    if (code == 34) {
-      inString = !inString;
-      continue;
-    }
-    if (inString) continue;
-    if (code == 40) depth++;
-    if (code == 41 && --depth == 0) return i + 1;
-  }
-  return null;
-}
-
 /// Tries to parse `#highlight[...]` (default fill, stored as `''`) or
 /// `#highlight(fill: <expr>)[...]` (verbatim fill expression) starting at
 /// [i]. Returns the exclusive end index and the parsed nested parts, or
@@ -773,7 +733,7 @@ int? _parenEnd(String source, int open) {
   final nameEnd = i + name.length;
   if (nameEnd >= source.length) return null;
   if (source.codeUnitAt(nameEnd) == 91) {
-    final close = _squareEnd(source, nameEnd);
+    final close = squareEnd(source, nameEnd);
     if (close == null) return null;
     final nested = _parseInline(
       source.substring(nameEnd + 1, close - 1),
@@ -782,7 +742,7 @@ int? _parenEnd(String source, int open) {
     return nested == null ? null : (close, nested);
   }
   if (source.codeUnitAt(nameEnd) != 40) return null;
-  final parenClose = _parenEnd(source, nameEnd);
+  final parenClose = parenEnd(source, nameEnd);
   if (parenClose == null ||
       parenClose >= source.length ||
       source.codeUnitAt(parenClose) != 91) {
@@ -792,7 +752,7 @@ int? _parenEnd(String source, int open) {
   final fillMatch = RegExp(r'^fill:\s*(.*)$').firstMatch(inner);
   if (fillMatch == null) return null;
   final fill = fillMatch.group(1)!.trim();
-  final squareClose = _squareEnd(source, parenClose);
+  final squareClose = squareEnd(source, parenClose);
   if (squareClose == null) return null;
   final nested = _parseInline(
     source.substring(parenClose + 1, squareClose - 1),

@@ -36,28 +36,48 @@ String projectPreviewSource(String mainSource, String rel) {
   return source;
 }
 
-/// Every file under [project]'s main directory, keyed by its path relative
-/// to that directory (bare and with a leading `/`), for a synchronous
-/// preview compile, with Mermaid diagrams drawn. Skips `build/`, `.git/` and files over 4 MB.
+/// Every file under [project]'s main directory that its sources can use,
+/// keyed by its path relative to that directory (bare and with a leading `/`),
+/// for a synchronous preview compile, with Mermaid diagrams drawn. Skips
+/// `build/`, `.git/` and files over 4 MB.
 Future<Map<String, Uint8List>> loadProjectFiles(
   VaultStorage storage,
   TypstProject project,
 ) async {
   final dir = projectDir(project);
   final files = <String, Uint8List>{};
-  for (final entry in await storage.list(path: dir, recursive: true)) {
-    if (entry.isDirectory || (entry.size ?? 0) > 4 * 1024 * 1024) continue;
-    final rel = entry.path.substring(dir.length + 1);
-    if (rel.split('/').any((s) => s == 'build' || s == '.git')) continue;
+  final sources = StringBuffer();
+  Future<void> read(String rel) async {
     try {
-      final read = await storage.readBytes(entry.path);
-      final bytes = rel.endsWith('.typ')
-          ? utf8.encode(withMermaidDrawings(utf8.decode(read)))
-          : read;
+      var bytes = await storage.readBytes('$dir/$rel');
+      if (rel.endsWith('.typ')) {
+        final source = utf8.decode(bytes);
+        sources.write(source);
+        bytes = utf8.encode(withMermaidDrawings(source));
+      }
       files[rel] = bytes;
       files['/$rel'] = bytes;
     } catch (_) {
       // An unreadable file only costs what the preview needed from it.
+    }
+  }
+
+  final others = <String>[];
+  for (final entry in await storage.list(path: dir, recursive: true)) {
+    if (entry.isDirectory || (entry.size ?? 0) > 4 * 1024 * 1024) continue;
+    final rel = entry.path.substring(dir.length + 1);
+    if (rel.split('/').any((s) => s == 'build' || s == '.git')) continue;
+    rel.endsWith('.typ') ? await read(rel) : others.add(rel);
+  }
+  // Of the rest only what a source can mean: by its name, or by its folder
+  // when the name is put together in the source.
+  final text = '$sources';
+  for (final rel in others) {
+    final parts = rel.split('/');
+    if (parts.length < 2 ||
+        text.contains(parts.last) ||
+        text.contains(parts[parts.length - 2])) {
+      await read(rel);
     }
   }
   return files;

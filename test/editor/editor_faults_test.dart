@@ -1,7 +1,10 @@
+import 'dart:async';
+
+import 'package:anthorum/rich_editor/math_view.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 AnthorumEditingController _editor(String source, {List<String>? out}) {
   final editor = AnthorumEditingController(
@@ -28,6 +31,21 @@ List<String> _ids(AnthorumEditingController editor) => [
       if (part.isAtom) part.id!,
   ],
 ];
+
+class _HangingPainter extends MathPainter {
+  int asked = 0;
+
+  @override
+  Future<MathPicture?> compile(
+    String source,
+    String rules,
+    double size,
+    Color color,
+  ) {
+    asked++;
+    return Completer<MathPicture?>().future;
+  }
+}
 
 void main() {
   test('a new table never takes the place of the table above it', () {
@@ -167,5 +185,71 @@ void main() {
         '#table(columns: 2, [5" pipe], [smile :)], [#link("a)b")[x]])';
     expect(inlineCallEnd('$table after', 0), table.length);
     expect(parseControlledTypst('$table\n\nNext').blocks, hasLength(2));
+  });
+
+  test('copied text has the label of every chip', () {
+    final editor = _editor(
+      '#tylog.tag("a") one #tylog.tag("b")\n\n#table(columns: 1, [x])\n\nend',
+    );
+    final document = editor.document;
+    final all = document.plainText(
+      TextRange(start: 0, end: document.visibleText.length),
+    );
+    expect(all, isNot(contains('\uFFFC')));
+    for (var i = 0; i < document.visibleText.length; i++) {
+      if (document.visibleText[i] == '\uFFFC') {
+        expect(
+          document.plainText(TextRange(start: i, end: i + 1)),
+          document.labelForOffset(i),
+        );
+      }
+    }
+  });
+
+  test('two notes with the same words keep outlines of their own', () {
+    final list = AnthorumDocument.parse('- a\n  - b');
+    final plain = AnthorumDocument.parse(list.visibleText);
+    final lines = outlineOf(list);
+    expect(outlineOf(plain), isNot(same(lines)));
+    expect(outlineOf(list), same(lines));
+  });
+
+  testWidgets('Enter makes a new line while names are looked up', (
+    tester,
+  ) async {
+    final editor = _editor('');
+    final names = Completer<List<MentionSuggestion>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnthorumRichEditor(
+            controller: editor,
+            onInsert: () async {},
+            onMentionQuery: (_, _) => names.future,
+          ),
+        ),
+      ),
+    );
+    final field = find.byKey(const Key('rich-journal-editor'));
+    await tester.tap(field);
+    await tester.enterText(field, '@mar');
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(editor.onAutocompleteEnter, isNull);
+    names.complete(const [MentionSuggestion(id: 'm', title: 'Mar')]);
+    await tester.pump();
+    await tester.pump();
+    expect(editor.onAutocompleteEnter, isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a formula that hangs is tried again later', (tester) async {
+    final painter = _HangingPainter();
+    const black = Color(0xFF000000);
+    final first = painter.draw(r'$x$', '', 12, black);
+    await tester.pump(const Duration(seconds: 21));
+    expect(await first, isNull);
+    expect(painter.isDone(r'$x$', '', 12, black), isFalse);
+    expect(await painter.draw(r'$y$', '', 12, black), isNull);
+    expect(painter.asked, 1);
   });
 }
