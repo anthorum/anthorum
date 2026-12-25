@@ -53,5 +53,22 @@
       "Find the place of a PDF highlight again": ["lib/pdf/*"],
       "Go through duplicates": ["lib/widgets/settings/maintenance_page.dart"]
     }
+  },
+  "repair": {
+    "match": "repair(?:s|ed|ing)?",
+    "ignore": ["lib/widgets/settings/settings_catalog.dart"],
+    "meanings": {
+      "Mend a broken link or formatting in a note, logged and with undo": [
+        "lib/review_queue.dart",
+        "lib/widgets/heal_cards.dart",
+        "lib/widgets/settings/maintenance_page.dart",
+        "lib/widgets/settings/repairs_page.dart"
+      ],
+      "Make a note readable for the index again": [
+        "lib/app_mobile/knowledge_flow.dart",
+        "lib/knowledge_screen.dart"
+      ],
+      "Files that sync put right": ["lib/widgets/sync_dashboard.dart"]
+    }
   }
 }

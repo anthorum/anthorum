@@ -84,6 +84,15 @@ One model, five readings. They are not five stores. Archive, anthology and memor
 
 A Decision is the only step that moves a fact from the archive into the anthology (rule 2).
 
+## Learning and correction are one step
+
+The app says: it learns from your decisions. The thesis asks: does a correction reach every agent? Both are the same step in this model. A Decision is an entry in the log, and everything that reads the log follows it:
+
+- a yes or no on a suggested Link reaches the resolver, which ranks the next suggestion with it;
+- a correction of a source paragraph reaches every reader of a fact that cites it, and the fact is held back until the user decides again.
+
+Learning is a decision that travels forward, to what is suggested next. Correction is a decision that travels to what was already accepted. How each part works: [How Anthorum learns and repairs](../learning-and-repair.md). The research question is not changed by this.
+
 ## What the thesis measures
 
 - Accept rate of suggested Links over time (`anthorum learn-report <vault>`).

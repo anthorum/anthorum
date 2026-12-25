@@ -100,6 +100,7 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [User handbook](USER_MANUAL.md)
 - [Using the Amadora news bot from Anthorum](docs/news-bot-guide.md)
 - [Anthorum ecosystem and CLI](docs/tylog-ecosystem.md)
+- [How Anthorum learns and repairs](docs/learning-and-repair.md)
 - [Anthorum Format v1](spec/tylog-format-v1.md)
 - [Typst package](typst/anthorum/README.md)
 - [Anthorum in your editor (`anthorum lsp`)](docs/editors.md)
