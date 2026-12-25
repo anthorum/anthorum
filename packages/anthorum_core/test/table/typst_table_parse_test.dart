@@ -16,15 +16,8 @@ void main() {
       expect(table.args.map((a) => a.name), ['columns']);
       expect(at(source, table.args.single.range), 'columns: 3');
       expect(at(source, table.range), source);
-      expect(
-        table.children.map((c) => c.kind),
-        everyElement(TypstChildKind.cell),
-      );
-      expect(table.children.map((c) => at(source, c.range)), [
-        '[a]',
-        '[b]',
-        '[c]',
-      ]);
+      expect(table.children.map((c) => c.kind), everyElement(TypstChildKind.cell));
+      expect(table.children.map((c) => at(source, c.range)), ['[a]', '[b]', '[c]']);
       expect(table.children.map((c) => at(source, c.body!)), ['a', 'b', 'c']);
     });
 
@@ -48,45 +41,25 @@ void main() {
       }
     });
 
-    test(
-      'accepts surrounding whitespace and a list marker, rejects trailing text and non-tables',
-      () {
-        for (final source in [
-          '- #table(columns: 1, [a])',
-          '\n  #table(columns: 1, [a])\n',
-        ]) {
-          final result = parseTypstTable(source);
-          expect(result.reason, isNull);
-          expect(at(source, result.table!.range), '#table(columns: 1, [a])');
-        }
-        for (final source in [
-          '#table(columns: 1, [a])x',
-          '#grid(columns: 1, [a])',
-          'plain text',
-        ]) {
-          final result = parseTypstTable(source);
-          expect(result.table, isNull);
-          expect(result.reason, 'This is not a #table(...).');
-        }
-      },
-    );
+    test('accepts surrounding whitespace and a list marker, rejects trailing text and non-tables', () {
+      for (final source in ['- #table(columns: 1, [a])', '\n  #table(columns: 1, [a])\n']) {
+        final result = parseTypstTable(source);
+        expect(result.reason, isNull);
+        expect(at(source, result.table!.range), '#table(columns: 1, [a])');
+      }
+      for (final source in ['#table(columns: 1, [a])x', '#grid(columns: 1, [a])', 'plain text']) {
+        final result = parseTypstTable(source);
+        expect(result.table, isNull);
+        expect(result.reason, 'This is not a #table(...).');
+      }
+    });
 
     test('parses table child calls and their arguments', () {
-      const source =
-          '#table(columns: 2, table.header(repeat: false, [h1], [h2]), table.cell(colspan: 2)[b], table.cell(rowspan: 2, [c]), table.hline(stroke: 1pt), table.footer([f1], [f2]))';
+      const source = '#table(columns: 2, table.header(repeat: false, [h1], [h2]), table.cell(colspan: 2)[b], table.cell(rowspan: 2, [c]), table.hline(stroke: 1pt), table.footer([f1], [f2]))';
       final table = parseTypstTable(source).table!;
-      expect(table.children.map((c) => c.kind), [
-        TypstChildKind.header,
-        TypstChildKind.cell,
-        TypstChildKind.cell,
-        TypstChildKind.hline,
-        TypstChildKind.footer,
-      ]);
+      expect(table.children.map((c) => c.kind), [TypstChildKind.header, TypstChildKind.cell, TypstChildKind.cell, TypstChildKind.hline, TypstChildKind.footer]);
       final header = table.children[0];
-      expect(
-        at(source, header.range),
-        'table.header(repeat: false, [h1], [h2])',
-      );
+      expect(at(source, header.range), 'table.header(repeat: false, [h1], [h2])');
       expect(header.args.map((a) => a.name), ['repeat']);
       expect(at(source, header.args.single.value), 'false');
       expect(header.body, isNull);
@@ -106,8 +79,7 @@ void main() {
     });
 
     test('leaves comments and trivia outside child ranges', () {
-      const source =
-          '#table(columns: 2, // two ]) cols\n  [a], /* x, ] */ [b], // end\n)';
+      const source = '#table(columns: 2, // two ]) cols\n  [a], /* x, ] */ [b], // end\n)';
       final table = parseTypstTable(source).table!;
       expect(table.columns, 2);
       expect(table.children.map((c) => at(source, c.range)), ['[a]', '[b]']);
@@ -132,65 +104,36 @@ void main() {
     });
 
     test('refuses spreads and code children', () {
-      const spread =
-          'This table builds cells with a spread (..): edit its source.';
-      const code =
-          'This table has a cell that is code, not [content]: edit its source.';
-      for (final source in [
-        '#table(columns: 2, ..rows)',
-        '#table(columns: 2, table.header([h], ..rows))',
-      ]) {
+      const spread = 'This table builds cells with a spread (..): edit its source.';
+      const code = 'This table has a cell that is code, not [content]: edit its source.';
+      for (final source in ['#table(columns: 2, ..rows)', '#table(columns: 2, table.header([h], ..rows))']) {
         expect(parseTypstTable(source), (table: null, reason: spread));
       }
-      for (final source in [
-        '#table(columns: 2, [a], cellb)',
-        '#table(columns: 2, [a] + [b])',
-        '#table(columns: 1, "text")',
-        '#table(columns: 1, table.foo([a]))',
-      ]) {
+      for (final source in ['#table(columns: 2, [a], cellb)', '#table(columns: 2, [a] + [b])', '#table(columns: 1, "text")', '#table(columns: 1, table.foo([a]))']) {
         expect(parseTypstTable(source), (table: null, reason: code));
       }
     });
 
     test('refuses dynamic or invalid columns', () {
-      const reason =
-          'This table has columns: that is not a number or a list of sizes: edit its source.';
-      for (final source in [
-        '#table(columns: (1fr,) * 3, [a])',
-        '#table(columns: n, [a])',
-        '#table(columns: 0, [a])',
-        '#table(columns: auto, [a])',
-      ]) {
+      const reason = 'This table has columns: that is not a number or a list of sizes: edit its source.';
+      for (final source in ['#table(columns: (1fr,) * 3, [a])', '#table(columns: n, [a])', '#table(columns: 0, [a])', '#table(columns: auto, [a])']) {
         expect(parseTypstTable(source), (table: null, reason: reason));
       }
     });
 
     test('refuses malformed cell bodies and nonliteral spans or positions', () {
-      const bodyReason =
-          'This table has a cell whose body is not [content]: edit its source.';
-      const numberReason =
-          'This table has a cell span or position that is not a number: edit its source.';
-      for (final source in [
-        '#table(table.cell(colspan: 2))',
-        '#table(table.cell(x: 1, "text"))',
-      ]) {
+      const bodyReason = 'This table has a cell whose body is not [content]: edit its source.';
+      const numberReason = 'This table has a cell span or position that is not a number: edit its source.';
+      for (final source in ['#table(table.cell(colspan: 2))', '#table(table.cell(x: 1, "text"))']) {
         expect(parseTypstTable(source), (table: null, reason: bodyReason));
       }
-      for (final source in [
-        '#table(table.cell(colspan: n)[b])',
-        '#table(table.cell(rowspan: n)[b])',
-        '#table(table.cell(x: n)[b])',
-        '#table(table.cell(y: n)[b])',
-      ]) {
+      for (final source in ['#table(table.cell(colspan: n)[b])', '#table(table.cell(rowspan: n)[b])', '#table(table.cell(x: n)[b])', '#table(table.cell(y: n)[b])']) {
         expect(parseTypstTable(source), (table: null, reason: numberReason));
       }
     });
 
     test('refuses an unclosed table', () {
-      expect(parseTypstTable('#table(columns: 2, [a]'), (
-        table: null,
-        reason: 'This table is not closed: edit its source.',
-      ));
+      expect(parseTypstTable('#table(columns: 2, [a]'), (table: null, reason: 'This table is not closed: edit its source.'));
     });
   });
 }

@@ -43,10 +43,8 @@ void main() {
         ),
       );
 
-      expect(
-        records.single.edits.single.after,
-        '#tylog.ref-note("real-id")[Title]',
-      );
+      expect(records.single.edits.single.after,
+          '#tylog.ref-note("real-id")[Title]');
     });
 
     test('follows bounded chains and rejects cycles or long chains', () async {
@@ -59,7 +57,8 @@ void main() {
           redirects: const {'a': 'b-id', 'b-id': 'c-id'},
         ),
       );
-      expect(chained.single.edits.single.after, '#tylog.ref-note("c-id")[A]');
+      expect(chained.single.edits.single.after,
+          '#tylog.ref-note("c-id")[A]');
 
       final cycle = await run(
         detectRedirect,
@@ -120,52 +119,54 @@ void main() {
       expect(records, isEmpty);
     });
 
-    test(
-      'skips missing redirects, extra arguments, and thesis paths',
-      () async {
-        final records = await run(
-          detectRedirect,
-          healCtx(
-            notes: notes,
-            files: {
-              'notes/a.typ': '#tylog.ref-note("unknown")[Unknown]',
-              'notes/b.typ': '#tylog.ref-note("x", heading: "H")[Heading]',
-              'projects/thesis/chapter.typ': '#tylog.ref-note("x")[Thesis]',
-            },
-            broken: const [
-              ('notes/a.typ', 'unknown'),
-              ('notes/b.typ', 'x'),
-              ('projects/thesis/chapter.typ', 'x'),
-            ],
-            redirects: const {'x': 'real-id'},
-          ),
-        );
+    test('skips missing redirects, extra arguments, and thesis paths', () async {
+      final records = await run(
+        detectRedirect,
+        healCtx(
+          notes: notes,
+          files: {
+            'notes/a.typ': '#tylog.ref-note("unknown")[Unknown]',
+            'notes/b.typ': '#tylog.ref-note("x", heading: "H")[Heading]',
+            'projects/thesis/chapter.typ':
+                '#tylog.ref-note("x")[Thesis]',
+          },
+          broken: const [
+            ('notes/a.typ', 'unknown'),
+            ('notes/b.typ', 'x'),
+            ('projects/thesis/chapter.typ', 'x'),
+          ],
+          redirects: const {'x': 'real-id'},
+        ),
+      );
 
-        expect(records, isEmpty);
-      },
-    );
+      expect(records, isEmpty);
+    });
 
-    test(
-      'makes one record per file and groups repeated identical calls',
-      () async {
-        const call = '#tylog.ref-note("old")[Same]';
-        final records = await run(
-          detectRedirect,
-          healCtx(
-            notes: notes,
-            files: {'notes/a.typ': '$call + $call', 'notes/b.typ': call},
-            broken: const [('notes/a.typ', 'old'), ('notes/b.typ', 'old')],
-            redirects: const {'old': 'real-id'},
-          ),
-        );
+    test('makes one record per file and groups repeated identical calls',
+        () async {
+      const call = '#tylog.ref-note("old")[Same]';
+      final records = await run(
+        detectRedirect,
+        healCtx(
+          notes: notes,
+          files: {
+            'notes/a.typ': '$call + $call',
+            'notes/b.typ': call,
+          },
+          broken: const [
+            ('notes/a.typ', 'old'),
+            ('notes/b.typ', 'old'),
+          ],
+          redirects: const {'old': 'real-id'},
+        ),
+      );
 
-        expect(records, hasLength(2));
-        final byPath = {for (final record in records) record.subject: record};
-        expect(byPath.keys, containsAll(['notes/a.typ', 'notes/b.typ']));
-        expect(byPath['notes/a.typ']!.edits, hasLength(2));
-        expect(byPath['notes/b.typ']!.edits, hasLength(1));
-      },
-    );
+      expect(records, hasLength(2));
+      final byPath = {for (final record in records) record.subject: record};
+      expect(byPath.keys, containsAll(['notes/a.typ', 'notes/b.typ']));
+      expect(byPath['notes/a.typ']!.edits, hasLength(2));
+      expect(byPath['notes/b.typ']!.edits, hasLength(1));
+    });
   });
 }
 

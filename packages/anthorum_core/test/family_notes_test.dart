@@ -16,46 +16,16 @@ void main() {
       expect(familyPartnerItem('[[x|X]]'), ('x', '', null, null));
     });
     test('words after the link give status and years', () {
-      expect(familyPartnerItem('[[x|X]] divorced 2015'), (
-        'x',
-        'divorced',
-        null,
-        '2015',
-      ));
-      expect(familyPartnerItem('[[x|X]] married 1998'), (
-        'x',
-        'married',
-        '1998',
-        null,
-      ));
-      expect(familyPartnerItem('[[x|X]] married 1998, divorced 2015'), (
-        'x',
-        'divorced',
-        '1998',
-        '2015',
-      ));
-      expect(familyPartnerItem('[[x|X]] widowed 2020'), (
-        'x',
-        'widowed',
-        null,
-        '2020',
-      ));
-      expect(familyPartnerItem('[[x|X]] partner since 2019'), (
-        'x',
-        'partner',
-        '2019',
-        null,
-      ));
+      expect(familyPartnerItem('[[x|X]] divorced 2015'), ('x', 'divorced', null, '2015'));
+      expect(familyPartnerItem('[[x|X]] married 1998'), ('x', 'married', '1998', null));
+      expect(familyPartnerItem('[[x|X]] married 1998, divorced 2015'), ('x', 'divorced', '1998', '2015'));
+      expect(familyPartnerItem('[[x|X]] widowed 2020'), ('x', 'widowed', null, '2020'));
+      expect(familyPartnerItem('[[x|X]] partner since 2019'), ('x', 'partner', '2019', null));
       expect(familyPartnerItem('[[x|X]] (ex)'), ('x', 'divorced', null, null));
     });
     test('a dictionary item', () {
       expect(
-        familyPartnerItem({
-          'person': '[[x|X]]',
-          'status': 'Divorced',
-          'from': '1998-06-01',
-          'to': 2015,
-        }),
+        familyPartnerItem({'person': '[[x|X]]', 'status': 'Divorced', 'from': '1998-06-01', 'to': 2015}),
         ('x', 'divorced', '1998-06-01', '2015'),
       );
     });
@@ -67,10 +37,7 @@ void main() {
   test('second marriage, a child from each, and an adopted child', () {
     final notes = [
       _person('dad', {
-        'partners': [
-          '[[mum1|M1]] married 1990, divorced 2000',
-          '[[mum2|M2]] married 2003',
-        ],
+        'partners': ['[[mum1|M1]] married 1990, divorced 2000', '[[mum2|M2]] married 2003'],
       }),
       _person('mum1', {}),
       _person('mum2', {'spouse': '[[dad|D]]'}),
@@ -80,33 +47,18 @@ void main() {
       _person('stranger', {}),
     ];
     final data = familyOf('a', notes);
-    expect(data.people.map((p) => p.id), [
-      'a',
-      'b',
-      'c',
-      'dad',
-      'mum1',
-      'mum2',
-    ]);
+    expect(data.people.map((p) => p.id), ['a', 'b', 'c', 'dad', 'mum1', 'mum2']);
     expect(data.titles['dad'], 'Name dad');
-    expect(data.extras.adoptiveParents, {
-      'c': ['dad', 'mum2'],
-    });
+    expect(data.extras.adoptiveParents, {'c': ['dad', 'mum2']});
 
-    final unions = {
-      for (final u in familyUnions(data.people, extras: data.extras)) u.id: u,
-    };
+    final unions = {for (final u in familyUnions(data.people, extras: data.extras)) u.id: u};
     expect(unions['u:dad+mum1']!.status, 'divorced');
     expect(unions['u:dad+mum1']!.children, ['a']);
     expect(unions['u:dad+mum2']!.status, 'married');
     expect(unions['u:dad+mum2']!.children, ['b']);
     expect(unions['u:dad+mum2']!.adopted, ['c']);
 
-    final board = familyBoard(
-      data.people,
-      titleOf: (id) => id,
-      extras: data.extras,
-    );
+    final board = familyBoard(data.people, titleOf: (id) => id, extras: data.extras);
     final cards = {for (final c in board.cards) c.id: c};
     // Dad between his two wives; each wife's children under her couple.
     final xs = [cards['mum1']!.x, cards['dad']!.x, cards['mum2']!.x];
@@ -125,9 +77,7 @@ void main() {
     final data = familyOf('k', [
       _person('p', {'spouse': '[[q|Q]]'}),
       _person('q', {}),
-      _person('k', {
-        'parents': ['[[p|P]]', '[[q|Q]]'],
-      }),
+      _person('k', {'parents': ['[[p|P]]', '[[q|Q]]']}),
     ]);
     expect(data.people.map((p) => p.id), ['k', 'p', 'q']);
     expect(data.extras.partnerships, isEmpty);
@@ -142,30 +92,26 @@ void main() {
       _person('a', {}),
       _person('b', {}),
     ]);
-    expect(data.extras.partnerships.map((x) => (x.b, x.status, x.from, x.to)), [
-      ('p', 'divorced', null, '2001'),
-      ('p', 'married', '2004', null),
-    ]);
+    expect(
+      data.extras.partnerships.map((x) => (x.b, x.status, x.from, x.to)),
+      [('p', 'divorced', null, '2001'), ('p', 'married', '2004', null)],
+    );
   });
 
   // Regression: 0.38.3 read `spouse` with slotValues (bare ids and names
   // too); 0.38.4 read only `[[id…]]` links, so a spouse written as a bare
   // value or as `[[Title]]` showed in the People chip but not in the tree.
   group('spouse written on the other page, any link form', () {
-    NoteRef named(
-      String id,
-      String title,
-      Map<String, Object?> properties, {
-      List<String> aliases = const [],
-    }) => NoteRef(
-      id: id,
-      path: 'people/$id.typ',
-      title: title,
-      kind: 'person',
-      outgoingLinks: const [],
-      properties: properties,
-      aliases: aliases,
-    );
+    NoteRef named(String id, String title, Map<String, Object?> properties, {List<String> aliases = const []}) =>
+        NoteRef(
+          id: id,
+          path: 'people/$id.typ',
+          title: title,
+          kind: 'person',
+          outgoingLinks: const [],
+          properties: properties,
+          aliases: aliases,
+        );
     for (final (label, value) in [
       ('a bare id', 'john-roe'),
       ('a link to the id', '[[john-roe|John Roe]]'),
@@ -181,14 +127,8 @@ void main() {
           named('jane-roe', 'Jane Roe', {'spouse': value}),
         ]);
         expect(data.people.map((p) => p.id), ['jane-roe', 'john-roe']);
-        expect(
-          data.people.firstWhere((p) => p.id == 'jane-roe').spouse,
-          'john-roe',
-        );
-        expect(
-          familyUnions(data.people, extras: data.extras).single.status,
-          'married',
-        );
+        expect(data.people.firstWhere((p) => p.id == 'jane-roe').spouse, 'john-roe');
+        expect(familyUnions(data.people, extras: data.extras).single.status, 'married');
       });
     }
 
@@ -211,9 +151,7 @@ void main() {
         named('family-olga-mother', 'Maria Smirnova', {}),
       ]);
       expect(data.people, hasLength(6));
-      final ivan = data.people.firstWhere(
-        (p) => p.id == 'lsq-00000000000000aa',
-      );
+      final ivan = data.people.firstWhere((p) => p.id == 'lsq-00000000000000aa');
       expect(ivan.spouse, 'lsq-00000000000000bb');
       expect(ivan.parents, ['family-ivan-father', 'family-ivan-mother']);
     });
@@ -225,15 +163,11 @@ void main() {
         named('jane-roe', 'Jane Roe', {}),
         named('ann-poe', 'Ann Poe', {}),
       ]);
-      expect(data.people.map((p) => p.id), [
-        'ann-poe',
-        'jane-roe',
-        'john-roe',
-        'kid',
-      ]);
-      expect(data.extras.partnerships.map((x) => (x.a, x.b, x.status, x.to)), [
-        ('ann-poe', 'john-roe', 'divorced', '2010'),
-      ]);
+      expect(data.people.map((p) => p.id), ['ann-poe', 'jane-roe', 'john-roe', 'kid']);
+      expect(
+        data.extras.partnerships.map((x) => (x.a, x.b, x.status, x.to)),
+        [('ann-poe', 'john-roe', 'divorced', '2010')],
+      );
     });
 
     test('a name two people share links neither', () {
@@ -254,9 +188,10 @@ void main() {
         named('jane-roe', 'Jane Roe', {}),
       ]);
       expect(data.people.map((p) => p.id), ['jane-roe', 'john-roe']);
-      expect(data.extras.partnerships.map((x) => (x.a, x.b, x.status)), [
-        ('jane-roe', 'john-roe', 'married'),
-      ]);
+      expect(
+        data.extras.partnerships.map((x) => (x.a, x.b, x.status)),
+        [('jane-roe', 'john-roe', 'married')],
+      );
     });
   });
 

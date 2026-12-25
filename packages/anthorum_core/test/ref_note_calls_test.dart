@@ -11,10 +11,8 @@ void main() {
       expect(calls, hasLength(1));
       final call = calls.single;
       expect(call.start, 4);
-      expect(
-        source.substring(call.start, call.end),
-        '#tylog.ref-note("a-id")[Alpha]',
-      );
+      expect(source.substring(call.start, call.end),
+          '#tylog.ref-note("a-id")[Alpha]');
       expect(call.target, 'a-id');
       expect(call.args, '');
       expect(source.substring(call.labelStart!, call.labelEnd!), 'Alpha');
@@ -27,14 +25,10 @@ void main() {
       final calls = refNoteCalls(source);
 
       expect(calls, hasLength(2));
-      expect(
-        source.substring(calls[0].labelStart!, calls[0].labelEnd!),
-        'a [b] c',
-      );
-      expect(
-        source.substring(calls[1].labelStart!, calls[1].labelEnd!),
-        r'a \] b',
-      );
+      expect(source.substring(calls[0].labelStart!, calls[0].labelEnd!),
+          'a [b] c');
+      expect(source.substring(calls[1].labelStart!, calls[1].labelEnd!),
+          r'a \] b');
     });
 
     test('decodes quote and backslash escapes in target', () {
@@ -47,7 +41,8 @@ void main() {
     });
 
     test('preserves additional argument source', () {
-      const source = '#tylog.ref-note("p", heading: "Intro")[Guide]';
+      const source =
+          '#tylog.ref-note("p", heading: "Intro")[Guide]';
 
       final call = refNoteCalls(source).single;
 
@@ -63,20 +58,20 @@ void main() {
 
       expect(call.labelStart, isNull);
       expect(call.labelEnd, isNull);
-      expect(source.substring(call.start, call.end), '#tylog.ref-note("only")');
+      expect(source.substring(call.start, call.end),
+          '#tylog.ref-note("only")');
     });
 
     test('allows an empty target and skips a non-string first argument', () {
-      const source = '#tylog.ref-note("")[kept] #tylog.ref-note(id)[x]';
+      const source =
+          '#tylog.ref-note("")[kept] #tylog.ref-note(id)[x]';
 
       final calls = refNoteCalls(source);
 
       expect(calls, hasLength(1));
       expect(calls.single.target, '');
-      expect(
-        source.substring(calls.single.labelStart!, calls.single.labelEnd!),
-        'kept',
-      );
+      expect(source.substring(calls.single.labelStart!, calls.single.labelEnd!),
+          'kept');
     });
 
     test('skips raw spans, fenced blocks, comments, and other call names', () {
@@ -108,24 +103,18 @@ https://x.org/a
       final calls = rawRefNoteCalls(source);
 
       expect(calls, hasLength(4));
-      expect(calls.map((call) => call.target), [
-        'raw',
-        'fenced',
-        'line',
-        'block',
-      ]);
+      expect(calls.map((call) => call.target), ['raw', 'fenced', 'line', 'block']);
       for (final call in calls) {
-        expect(
-          source.substring(call.start, call.end),
-          startsWith('#tylog.ref-note('),
-        );
+        expect(source.substring(call.start, call.end),
+            startsWith('#tylog.ref-note('));
       }
       expect(calls.first.start, source.indexOf('#tylog.ref-note("raw")'));
       expect(calls.last.start, source.indexOf('#tylog.ref-note("block")'));
     });
 
     test('ignores an unbalanced call without throwing', () {
-      expect(() => refNoteCalls('#tylog.ref-note("a"'), returnsNormally);
+      expect(() => refNoteCalls('#tylog.ref-note("a"'),
+          returnsNormally);
       expect(refNoteCalls('#tylog.ref-note("a"'), isEmpty);
     });
   });

@@ -30,10 +30,7 @@ String _insert() {
 
 void main() {
   test('divider snippet is the plain 1pt rule (W67.C-38)', () {
-    expect(
-      kBlockSnippets['divider'],
-      dividerSource((thickness: 1.0, dash: 'solid')),
-    );
+    expect(kBlockSnippets['divider'], dividerSource((thickness: 1.0, dash: 'solid')));
     expect(kBlockSnippets['divider'], _line);
   });
 

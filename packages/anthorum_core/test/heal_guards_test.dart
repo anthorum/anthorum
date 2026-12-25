@@ -21,33 +21,40 @@ void main() {
   test(
     'healHost uses the local hostname off macOS',
     () => expect(healHost(), Platform.localHostname),
-    skip: Platform.isMacOS
-        ? 'macOS uses the Bonjour name (heal_host_test)'
-        : false,
+    skip: Platform.isMacOS ? 'macOS uses the Bonjour name (heal_host_test)' : false,
   );
 
-  test(
-    'readHealer handles missing and malformed claims; claim writes ISO time',
-    () async {
-      expect(await readHealer(storage), isNull);
+  test('readHealer handles missing and malformed claims; claim writes ISO time', () async {
+    expect(await readHealer(storage), isNull);
 
-      await storage.writeText(healerPath, 'not json');
-      expect(await readHealer(storage), isNull);
+    await storage.writeText(healerPath, 'not json');
+    expect(await readHealer(storage), isNull);
 
-      await storage.writeText(healerPath, '{"host": 3}');
-      expect(await readHealer(storage), isNull);
+    await storage.writeText(healerPath, '{"host": 3}');
+    expect(await readHealer(storage), isNull);
 
-      await claimHealer(storage, host: 'mac-1', now: DateTime.utc(2026, 12, 3));
-      expect(await readHealer(storage), 'mac-1');
-      final decoded = jsonDecode(await storage.readText(healerPath)) as Map;
-      expect(decoded['host'], 'mac-1');
-      expect(decoded['claimed_at'], '2026-12-03T00:00:00.000Z');
-    },
-  );
+    await claimHealer(
+      storage,
+      host: 'mac-1',
+      now: DateTime.utc(2026, 12, 3),
+    );
+    expect(await readHealer(storage), 'mac-1');
+    final decoded = jsonDecode(await storage.readText(healerPath)) as Map;
+    expect(decoded['host'], 'mac-1');
+    expect(decoded['claimed_at'], '2026-12-03T00:00:00.000Z');
+  });
 
   test('claimHealer replaces the host when the role moves', () async {
-    await claimHealer(storage, host: 'mac-1', now: DateTime.utc(2026, 12, 3));
-    await claimHealer(storage, host: 'mac-2', now: DateTime.utc(2026, 12, 4));
+    await claimHealer(
+      storage,
+      host: 'mac-1',
+      now: DateTime.utc(2026, 12, 3),
+    );
+    await claimHealer(
+      storage,
+      host: 'mac-2',
+      now: DateTime.utc(2026, 12, 4),
+    );
     expect(await readHealer(storage), 'mac-2');
   });
 
@@ -57,7 +64,11 @@ void main() {
       'no healer host claimed',
     );
 
-    await claimHealer(storage, host: 'mac-1', now: DateTime.utc(2026, 12, 3));
+    await claimHealer(
+      storage,
+      host: 'mac-1',
+      now: DateTime.utc(2026, 12, 3),
+    );
     expect(
       await healApplyBlocker(storage, host: 'mac-2', appRunning: () => false),
       'this host is not the healer host',
@@ -92,11 +103,7 @@ void main() {
     await may('p1', start);
     expect(await may('p1', start.add(const Duration(minutes: 9))), isFalse);
     expect(await may('p1', start.add(const Duration(minutes: 10))), isTrue);
-    await writeHealRun(
-      storage,
-      host: 'p1',
-      now: start.add(const Duration(days: 3)),
-    );
+    await writeHealRun(storage, host: 'p1', now: start.add(const Duration(days: 3)));
     expect(await may('p2', start.add(const Duration(days: 9))), isFalse);
     expect((await readHealerClaim(storage))!.host, 'p1');
     await may('p2', start.add(const Duration(days: 11)));

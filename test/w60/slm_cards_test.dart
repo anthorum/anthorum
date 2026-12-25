@@ -62,11 +62,7 @@ class _MemoryStorage extends VaultStorage {
   Future<VaultStorageEntry?> stat(String path) async {
     final bytes = _files[path];
     if (bytes != null) {
-      return VaultStorageEntry(
-        path: path,
-        isDirectory: false,
-        size: bytes.length,
-      );
+      return VaultStorageEntry(path: path, isDirectory: false, size: bytes.length);
     }
     return _directories.contains(path)
         ? VaultStorageEntry(path: path, isDirectory: true)
@@ -117,7 +113,9 @@ Future<_MemoryStorage> _readyStorage() async {
 }
 
 VaultIndex _index({int people = 22}) => VaultIndex(
-  notesByPath: {for (var i = 0; i < people; i++) _person(i).path: _person(i)},
+  notesByPath: {
+    for (var i = 0; i < people; i++) _person(i).path: _person(i),
+  },
   backlinksByTarget: const {},
 );
 

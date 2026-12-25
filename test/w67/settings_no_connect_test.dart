@@ -8,15 +8,12 @@ void main() {
 
   test('_syncNow takes a prompt flag and only prompts when it is set', () {
     expect(
-      RegExp(
-        r'Future<void> _syncNow\(\{[^}]*bool prompt = true',
-      ).hasMatch(sync),
+      RegExp(r'Future<void> _syncNow\(\{[^}]*bool prompt = true').hasMatch(sync),
       isTrue,
     );
     expect(
-      RegExp(
-        r'on WorkspaceSyncNotConfigured\s*\{\s*if \(prompt\)',
-      ).hasMatch(sync),
+      RegExp(r'on WorkspaceSyncNotConfigured\s*\{\s*if \(prompt\)')
+          .hasMatch(sync),
       isTrue,
     );
   });

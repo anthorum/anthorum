@@ -57,9 +57,7 @@ void main() {
       title: 'A/B',
       partOf: ['existing'],
       outgoingLinks: [],
-      properties: {
-        'part_of': ['existing'],
-      },
+      properties: {'part_of': ['existing']},
     );
     final updated = namespaceHeader(_source, note, _change, 'a-1');
     expect(updated, contains('"part_of": ("existing", "a-1",)'));
@@ -67,32 +65,26 @@ void main() {
     await expectTypstCompiles(tester, updated);
   });
 
-  testWidgets(
-    'link writes preserve existing labels and resolve new parent title',
-    (tester) async {
-      partOfWritesLinks = true;
-      addTearDown(() => partOfWritesLinks = true);
-      const note = NoteRef(
-        id: 'child-1',
-        path: 'notes/child.typ',
-        title: 'A/B',
-        partOf: ['[[ex-1|Existing]]'],
-        outgoingLinks: [],
-        properties: {
-          'part_of': ['[[ex-1|Existing]]'],
-        },
-      );
-      const source =
-          '#show: tylog.note.with(id: "child-1", title: "A/B", aliases: ("old",), properties: ("part_of": ("[[ex-1|Existing]]",),))\n\nBody with #emph[markup].\n';
-      final updated = namespaceHeader(source, note, _change, 'a-1');
-      expect(
-        updated,
-        contains('"part_of": ("[[ex-1|Existing]]", "[[a-1|A]]",)'),
-      );
-      expect(_withoutMutableFields(updated), _withoutMutableFields(source));
-      await expectTypstCompiles(tester, updated);
-    },
-  );
+  testWidgets('link writes preserve existing labels and resolve new parent title', (
+    tester,
+  ) async {
+    partOfWritesLinks = true;
+    addTearDown(() => partOfWritesLinks = true);
+    const note = NoteRef(
+      id: 'child-1',
+      path: 'notes/child.typ',
+      title: 'A/B',
+      partOf: ['[[ex-1|Existing]]'],
+      outgoingLinks: [],
+      properties: {'part_of': ['[[ex-1|Existing]]']},
+    );
+    const source =
+        '#show: tylog.note.with(id: "child-1", title: "A/B", aliases: ("old",), properties: ("part_of": ("[[ex-1|Existing]]",),))\n\nBody with #emph[markup].\n';
+    final updated = namespaceHeader(source, note, _change, 'a-1');
+    expect(updated, contains('"part_of": ("[[ex-1|Existing]]", "[[a-1|A]]",)'));
+    expect(_withoutMutableFields(updated), _withoutMutableFields(source));
+    await expectTypstCompiles(tester, updated);
+  });
 
   testWidgets('legacy project parent remains derived and is not serialized', (
     tester,
@@ -111,50 +103,53 @@ void main() {
   });
 
   for (final links in [false, true]) {
-    testWidgets(
-      'new namespace parent stores the selected form (links: $links)',
-      (tester) async {
-        if (links) {
-          partOfWritesLinks = true;
-          addTearDown(() => partOfWritesLinks = true);
-        }
-        const child = NoteRef(
-          id: 'child-1',
-          path: 'notes/child.typ',
-          title: 'A/B',
-          outgoingLinks: [],
+    testWidgets('new namespace parent stores the selected form (links: $links)', (
+      tester,
+    ) async {
+      if (links) {
+        partOfWritesLinks = true;
+        addTearDown(() => partOfWritesLinks = true);
+      }
+      const child = NoteRef(
+        id: 'child-1',
+        path: 'notes/child.typ',
+        title: 'A/B',
+        outgoingLinks: [],
+      );
+      final result = await tester.runAsync(() async {
+        final (directory, vault) = await _vault();
+        addTearDown(() => deleteTempDir(directory));
+        await vault.storage.writeText(child.path, _source);
+        await applyNamespacePlan(
+          vault,
+          [child],
+          const NamespacePlan([
+            NamespaceChange(
+              fullPath: 'A',
+              newTitle: 'A',
+              parentPath: null,
+            ),
+            _change,
+          ], []),
+          mutate: (path, transform) async {
+            await vault.storage.writeText(
+              path,
+              transform(await vault.storage.readText(path)),
+            );
+            return true;
+          },
         );
-        final result = await tester.runAsync(() async {
-          final (directory, vault) = await _vault();
-          addTearDown(() => deleteTempDir(directory));
-          await vault.storage.writeText(child.path, _source);
-          await applyNamespacePlan(
-            vault,
-            [child],
-            const NamespacePlan([
-              NamespaceChange(fullPath: 'A', newTitle: 'A', parentPath: null),
-              _change,
-            ], []),
-            mutate: (path, transform) async {
-              await vault.storage.writeText(
-                path,
-                transform(await vault.storage.readText(path)),
-              );
-              return true;
-            },
-          );
-          return (
-            await vault.storage.readText('notes/A.typ'),
-            await vault.storage.readText(child.path),
-          );
-        });
-        final (created, updatedChild) = result!;
-        final id = scanNote('notes/A.typ', created).id;
-        final expected = links ? '"[[$id|A]]"' : '"$id"';
-        expect(updatedChild, contains(expected));
-        await expectTypstCompiles(tester, created);
-        await expectTypstCompiles(tester, updatedChild);
-      },
-    );
+        return (
+          await vault.storage.readText('notes/A.typ'),
+          await vault.storage.readText(child.path),
+        );
+      });
+      final (created, updatedChild) = result!;
+      final id = scanNote('notes/A.typ', created).id;
+      final expected = links ? '"[[$id|A]]"' : '"$id"';
+      expect(updatedChild, contains(expected));
+      await expectTypstCompiles(tester, created);
+      await expectTypstCompiles(tester, updatedChild);
+    });
   }
 }

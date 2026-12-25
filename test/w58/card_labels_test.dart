@@ -43,7 +43,11 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: RecordCard(label: 'Footer', title: 'Total', fields: []),
+          body: RecordCard(
+            label: 'Footer',
+            title: 'Total',
+            fields: [],
+          ),
         ),
       ),
     );
@@ -52,10 +56,7 @@ void main() {
     final labelWidget = tester.widget<Text>(label);
     final theme = Theme.of(tester.element(label));
     expect(find.text('Footer'), findsOneWidget);
-    expect(
-      tester.getTopLeft(label).dy,
-      lessThan(tester.getTopLeft(find.text('Total')).dy),
-    );
+    expect(tester.getTopLeft(label).dy, lessThan(tester.getTopLeft(find.text('Total')).dy));
     expect(labelWidget.style?.fontSize, theme.textTheme.labelSmall?.fontSize);
     expect(labelWidget.style?.color, theme.colorScheme.onSurfaceVariant);
   });
@@ -113,26 +114,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('record-card-0')),
-        matching: find.text('Header'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('record-card-2')),
-        matching: find.text('Footer'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('record-card-1')),
-        matching: find.byKey(const Key('record-card-label')),
-      ),
-      findsNothing,
-    );
+    expect(find.descendant(of: find.byKey(const Key('record-card-0')), matching: find.text('Header')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('record-card-2')), matching: find.text('Footer')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('record-card-1')), matching: find.byKey(const Key('record-card-label'))), findsNothing);
   });
 }

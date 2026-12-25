@@ -49,22 +49,10 @@ void main() {
     expect(isSyncableVaultPath('notes/builder.typ'), isTrue);
   });
 
-  test(
-    'the bundled diagram package is not synced; other _system files are',
-    () {
-      expect(
-        isSyncableVaultPath('_system/packages/tylog-diagram/0.1.0/lib.typ'),
-        isFalse,
-      );
-      expect(
-        isSyncableVaultPath('_system/packages/anthorum-diagram/0.1.0/lib.typ'),
-        isFalse,
-      );
-      expect(
-        isSyncableVaultPath('_system/packages/tylog/0.1.0/lib.typ'),
-        isTrue,
-      );
-      expect(isSyncableVaultPath('_system/tylog.typ'), isTrue);
-    },
-  );
+  test('the bundled diagram package is not synced; other _system files are', () {
+    expect(isSyncableVaultPath('_system/packages/tylog-diagram/0.1.0/lib.typ'), isFalse);
+    expect(isSyncableVaultPath('_system/packages/anthorum-diagram/0.1.0/lib.typ'), isFalse);
+    expect(isSyncableVaultPath('_system/packages/tylog/0.1.0/lib.typ'), isTrue);
+    expect(isSyncableVaultPath('_system/tylog.typ'), isTrue);
+  });
 }

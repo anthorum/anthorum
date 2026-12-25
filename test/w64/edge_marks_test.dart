@@ -17,24 +17,14 @@ void main() {
   group('headPolygon', () {
     test('points an arrow along the edge direction', () {
       expectPointsNear(
-        headPolygon(
-          'arrow',
-          const Offset(100, 0),
-          const Offset(0, 0),
-          size: 12,
-        ),
+        headPolygon('arrow', const Offset(100, 0), const Offset(0, 0), size: 12),
         [const Offset(100, 0), const Offset(88, -6), const Offset(88, 6)],
       );
     });
 
     test('points an arrow back toward from', () {
       expectPointsNear(
-        headPolygon(
-          'arrow',
-          const Offset(0, 0),
-          const Offset(100, 0),
-          size: 12,
-        ),
+        headPolygon('arrow', const Offset(0, 0), const Offset(100, 0), size: 12),
         [const Offset(0, 0), const Offset(12, -6), const Offset(12, 6)],
       );
     });

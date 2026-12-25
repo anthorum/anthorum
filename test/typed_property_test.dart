@@ -25,43 +25,29 @@ void main() {
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/_system').create();
     await File('typst/tylog/lib.typ').copy('${dir.path}/_system/tylog.typ');
-    await File(
-      '${dir.path}/a.typ',
-    ).writeAsString('#import "/_system/tylog.typ" as tylog\n$source');
+    await File('${dir.path}/a.typ').writeAsString(
+      '#import "/_system/tylog.typ" as tylog\n$source',
+    );
     final result = await Process.run('typst', [
-      'compile',
-      '--root',
-      dir.path,
-      '${dir.path}/a.typ',
-      '${dir.path}/a.pdf',
+      'compile', '--root', dir.path, '${dir.path}/a.typ', '${dir.path}/a.pdf',
     ]);
     expect(result.exitCode, 0, reason: result.stderr.toString());
   }
 
-  test(
-    'writes a number and leaves every other source character unchanged',
-    () async {
-      final source = note({'year': 2024, 'title_extra': 'kept'});
-      final changed = applyTypedProperty(
-        source,
-        path,
-        const TableColumn('year', ColumnType.number),
-        '2025',
-      );
-      expect(changed, source.replaceFirst('"year": 2024', '"year": 2025'));
-      expect(scanNote(path, changed).properties['year'], 2025);
-      await expectValidTypst(changed);
-    },
-  );
+  test('writes a number and leaves every other source character unchanged', () async {
+    final source = note({'year': 2024, 'title_extra': 'kept'});
+    final changed = applyTypedProperty(
+      source, path, const TableColumn('year', ColumnType.number), '2025',
+    );
+    expect(changed, source.replaceFirst('"year": 2024', '"year": 2025'));
+    expect(scanNote(path, changed).properties['year'], 2025);
+    await expectValidTypst(changed);
+  });
 
   test('writes a multi-select value as a list', () async {
     final changed = applyTypedProperty(
-      note({
-        'tags': ['a', 'b'],
-      }),
-      path,
-      const TableColumn('tags', ColumnType.multiSelect, multiple: true),
-      'a, c',
+      note({'tags': ['a', 'b']}), path,
+      const TableColumn('tags', ColumnType.multiSelect, multiple: true), 'a, c',
     );
     expect(scanNote(path, changed).properties['tags'], ['a', 'c']);
     await expectValidTypst(changed);
@@ -69,10 +55,8 @@ void main() {
 
   test('writes checkbox as boolean false', () async {
     final changed = applyTypedProperty(
-      note({'enabled': true}),
-      path,
-      const TableColumn('enabled', ColumnType.checkbox),
-      'false',
+      note({'enabled': true}), path,
+      const TableColumn('enabled', ColumnType.checkbox), 'false',
     );
     expect(scanNote(path, changed).properties['enabled'], false);
     await expectValidTypst(changed);
@@ -80,10 +64,8 @@ void main() {
 
   test('empty text removes the property and keeps others', () async {
     final changed = applyTypedProperty(
-      note({'remove_me': 'old', 'keep': 'yes'}),
-      path,
-      const TableColumn('remove_me', ColumnType.text),
-      '',
+      note({'remove_me': 'old', 'keep': 'yes'}), path,
+      const TableColumn('remove_me', ColumnType.text), '',
     );
     expect(scanNote(path, changed).properties, {'keep': 'yes'});
     await expectValidTypst(changed);
@@ -91,10 +73,8 @@ void main() {
 
   test('adds a missing text property as a string', () async {
     final changed = applyTypedProperty(
-      note({'keep': 'yes'}),
-      path,
-      const TableColumn('new_value', ColumnType.text),
-      'hello',
+      note({'keep': 'yes'}), path,
+      const TableColumn('new_value', ColumnType.text), 'hello',
     );
     expect(scanNote(path, changed).properties['new_value'], 'hello');
     await expectValidTypst(changed);
@@ -104,10 +84,8 @@ void main() {
     final source = note({'year': 2024});
     expect(
       applyTypedProperty(
-        source,
-        path,
-        const TableColumn('year', ColumnType.number, readOnly: true),
-        '2025',
+        source, path,
+        const TableColumn('year', ColumnType.number, readOnly: true), '2025',
       ),
       source,
     );

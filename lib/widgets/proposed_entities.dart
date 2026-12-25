@@ -4,9 +4,10 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 
-String proposalPlainLine(String source) => enrichPlainLine(
-  source,
-).replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!);
+String proposalPlainLine(String source) => enrichPlainLine(source).replaceAllMapped(
+  RegExp(r'\\(.)'),
+  (match) => match[1]!,
+);
 
 TextRange? proposalBoldRange(String line, String name) {
   if (name.isEmpty) return null;

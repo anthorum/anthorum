@@ -46,9 +46,7 @@ void main() {
     title: 'Ana',
     kind: 'person',
     outgoingLinks: [],
-    properties: {
-      'organization': ['[[acme|Acme]]'],
-    },
+    properties: {'organization': ['[[acme|Acme]]']},
   );
   const bo = NoteRef(
     id: 'bo',
@@ -67,9 +65,7 @@ void main() {
     title: 'Cy',
     kind: 'person',
     outgoingLinks: [],
-    properties: {
-      'organization': ['[[Acme]]'],
-    },
+    properties: {'organization': ['[[Acme]]']},
   );
   const di = NoteRef(
     id: 'di',
@@ -85,9 +81,7 @@ void main() {
     title: 'Paper',
     kind: 'paper',
     outgoingLinks: [],
-    properties: {
-      'organization': ['[[acme|Acme]]'],
-    },
+    properties: {'organization': ['[[acme|Acme]]']},
   );
   const launch = NoteRef(
     id: 'launch',
@@ -95,9 +89,7 @@ void main() {
     title: 'Launch',
     kind: 'event',
     outgoingLinks: [],
-    properties: {
-      'organization': ['[[acme|Acme]]'],
-    },
+    properties: {'organization': ['[[acme|Acme]]']},
   );
   const noLinks = NoteRef(
     id: 'unlinked',
@@ -122,14 +114,7 @@ void main() {
         note.path: note,
     },
     backlinksByTarget: {
-      acme.path: [
-        ana.path,
-        bo.path,
-        cy.path,
-        di.path,
-        paperNote.path,
-        launch.path,
-      ],
+      acme.path: [ana.path, bo.path, cy.path, di.path, paperNote.path, launch.path],
       beta.path: [bo.path],
     },
   );

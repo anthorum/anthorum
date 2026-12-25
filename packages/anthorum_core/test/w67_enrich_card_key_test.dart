@@ -28,10 +28,7 @@ void main() {
 
   test('the same line moved down two rows keeps its key', () {
     final before = keys(['= Day', '- Angela called'], [2]);
-    final after = keys(
-      ['= Day', '- Added: a', '- Added: b', '- Angela called'],
-      [4],
-    );
+    final after = keys(['= Day', '- Added: a', '- Added: b', '- Angela called'], [4]);
     expect(after, before);
   });
 

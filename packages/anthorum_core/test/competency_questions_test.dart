@@ -131,11 +131,11 @@ void main() {
 
   test('CQ4: which people are linked to project P?', () {
     final atlas = index.notes.singleWhere((n) => n.id == 'Atlas');
-    final backlinkPaths =
-        index.backlinksByTarget[atlas.path] ?? const <String>[];
+    final backlinkPaths = index.backlinksByTarget[atlas.path] ?? const <String>[];
     final linkedPeople = index.notes
         .where(
-          (note) => backlinkPaths.contains(note.path) && note.kind == 'person',
+          (note) =>
+              backlinkPaths.contains(note.path) && note.kind == 'person',
         )
         .map((note) => note.id)
         .toSet();
@@ -170,14 +170,14 @@ void main() {
     await storage.writeText(
       '$enrichShownDir/dev.jsonl',
       '{"note":"daily/2026/11/d.typ","surface":"Ada","entity":"Ada",'
-          '"decision":"shown","at":"t0"}\n',
+      '"decision":"shown","at":"t0"}\n',
     );
 
     final evidence = await linkEvidence(storage, notePath, 'Ada');
-    expect(
-      evidence.mentions.map((mention) => (mention.surface, mention.line)),
-      [('Ada', 3), ('Adinha', 5)],
-    );
+    expect(evidence.mentions.map((mention) => (mention.surface, mention.line)), [
+      ('Ada', 3),
+      ('Adinha', 5),
+    ]);
     expect(
       evidence.decisions.map((decision) => (decision.at, decision.accepted)),
       [('t1', true), ('t2', false)],
@@ -190,10 +190,7 @@ void main() {
     await storage.delete(mentionsPath);
     final withoutMentions = await linkEvidence(storage, notePath, 'Ada');
     expect(withoutMentions.mentions, isEmpty);
-    expect(withoutMentions.decisions.map((decision) => decision.at), [
-      't1',
-      't2',
-    ]);
+    expect(withoutMentions.decisions.map((decision) => decision.at), ['t1', 't2']);
 
     await storage.writeText(mentionsPath, '{malformed');
     final malformed = await linkEvidence(storage, notePath, 'Ada');

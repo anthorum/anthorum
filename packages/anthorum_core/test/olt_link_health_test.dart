@@ -50,7 +50,8 @@ class _MemoryStorage extends VaultStorage {
   }
 
   @override
-  Future<String> hash(String path) async => base64Encode(files[path]!);
+  Future<String> hash(String path) async =>
+      base64Encode(files[path]!);
 }
 
 String _note(String id, String body) =>
@@ -61,46 +62,37 @@ void main() {
 
   setUp(() => storage = _MemoryStorage());
 
-  test(
-    'OpenLabTwin links stay outgoing but are not vault health problems',
-    () async {
-      await storage.writeText(
-        'notes/source.typ',
-        _note(
-          'source',
-          'See [[olt-place-7|Main lab]] and [[olt-activity-3|Workshop]]. '
-              'Also [[Missing Page]].',
-        ),
-      );
+  test('OpenLabTwin links stay outgoing but are not vault health problems', () async {
+    await storage.writeText(
+      'notes/source.typ',
+      _note(
+        'source',
+        'See [[olt-place-7|Main lab]] and [[olt-activity-3|Workshop]]. '
+            'Also [[Missing Page]].',
+      ),
+    );
 
-      final index = await scanVaultStorage(storage);
-      final source = index.notes.singleWhere((note) => note.id == 'source');
+    final index = await scanVaultStorage(storage);
+    final source = index.notes.singleWhere((note) => note.id == 'source');
 
-      expect(
-        index.problems.where(
-          (problem) =>
-              problem.message.contains('olt-place-7') ||
-              problem.message.contains('olt-activity-3'),
-        ),
-        isEmpty,
-      );
-      expect(
-        source.outgoingLinks,
-        containsAll(['olt-place-7', 'olt-activity-3']),
-      );
+    expect(
+      index.problems.where(
+        (problem) =>
+            problem.message.contains('olt-place-7') ||
+            problem.message.contains('olt-activity-3'),
+      ),
+      isEmpty,
+    );
+    expect(source.outgoingLinks, containsAll(['olt-place-7', 'olt-activity-3']));
 
-      final missing = index.problems
-          .where((problem) => problem.code == 'broken-link')
-          .where((problem) => problem.message.endsWith('Missing Page'));
-      expect(missing, hasLength(1));
-    },
-  );
+    final missing = index.problems
+        .where((problem) => problem.code == 'broken-link')
+        .where((problem) => problem.message.endsWith('Missing Page'));
+    expect(missing, hasLength(1));
+  });
 
   test('a real olt note still resolves and receives a backlink', () async {
-    await storage.writeText(
-      'notes/olt-notes.typ',
-      _note('olt-notes', 'Target.'),
-    );
+    await storage.writeText('notes/olt-notes.typ', _note('olt-notes', 'Target.'));
     await storage.writeText(
       'notes/source.typ',
       _note('source', 'See [[olt-notes]].'),
@@ -108,10 +100,7 @@ void main() {
 
     final index = await scanVaultStorage(storage);
 
-    expect(
-      index.backlinksByTarget['notes/olt-notes.typ'],
-      contains('notes/source.typ'),
-    );
+    expect(index.backlinksByTarget['notes/olt-notes.typ'], contains('notes/source.typ'));
     expect(
       index.problems.where((problem) => problem.message.contains('olt-notes')),
       isEmpty,
@@ -119,10 +108,7 @@ void main() {
   });
 
   test('olt without a dash remains a broken link', () async {
-    await storage.writeText(
-      'notes/source.typ',
-      _note('source', 'See [[olt]].'),
-    );
+    await storage.writeText('notes/source.typ', _note('source', 'See [[olt]].'));
 
     final index = await scanVaultStorage(storage);
     final broken = index.problems.where(

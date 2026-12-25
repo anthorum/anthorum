@@ -39,8 +39,7 @@ void main() {
 
   bool isFile(String path, String name) => path.endsWith(name);
   bool isConstants(String path) =>
-      path.endsWith('widgets/constants.dart') ||
-      path.endsWith('widgets/tokens.g.dart');
+      path.endsWith('widgets/constants.dart') || path.endsWith('widgets/tokens.g.dart');
 
   Iterable<String> offenders(
     RegExp pattern, {
@@ -235,7 +234,10 @@ void main() {
 
   test('the brand seed lives only in the token file', () {
     expect(
-      offenders(RegExp('0xFF0B2F44'), where: (path) => !isConstants(path)),
+      offenders(
+        RegExp('0xFF0B2F44'),
+        where: (path) => !isConstants(path),
+      ),
       isEmpty,
       reason:
           'use anthorumColorScheme(brightness) instead of re-seeding a scheme; '
@@ -513,7 +515,10 @@ void main() {
 
   test('a note kind becomes an icon in exactly one place', () {
     expect(
-      offenders(RegExp(r'Icons\.notes\b'), where: (path) => !isConstants(path)),
+      offenders(
+        RegExp(r'Icons\.notes\b'),
+        where: (path) => !isConstants(path),
+      ),
       isEmpty,
       reason:
           'route note kinds through iconForKind() — Icons.notes here and '

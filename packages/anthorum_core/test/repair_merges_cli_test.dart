@@ -40,9 +40,7 @@ void main() {
       }
       final repository = Directory.current.parent.parent.absolute;
       final root = await Directory.systemTemp.createTemp('anthorum_repair_');
-      final home = await Directory.systemTemp.createTemp(
-        'anthorum_repair_home_',
-      );
+      final home = await Directory.systemTemp.createTemp('anthorum_repair_home_');
       addTearDown(() async {
         await root.delete(recursive: true);
         await home.delete(recursive: true);

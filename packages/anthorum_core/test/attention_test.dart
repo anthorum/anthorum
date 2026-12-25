@@ -219,10 +219,8 @@ void main() {
 
       expect(await storage.exists('$decisionsDir/dev-1.jsonl'), isTrue);
       expect(
-        (await loadDecisions(
-          storage,
-          includeEnrichment: false,
-        )).map((row) => row.toJson()),
+        (await loadDecisions(storage, includeEnrichment: false))
+            .map((row) => row.toJson()),
         unorderedEquals([github.toJson(), device.toJson()]),
       );
     },

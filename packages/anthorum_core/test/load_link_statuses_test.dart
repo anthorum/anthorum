@@ -71,13 +71,7 @@ void main() {
 
   test('feedback distinguishes automatic and human accepts', () async {
     await writeFeedback([
-      feedback(
-        'Berta',
-        'b1',
-        'accept',
-        '2026-01-01T10:00:00Z',
-        proposedBy: 'auto',
-      ),
+      feedback('Berta', 'b1', 'accept', '2026-01-01T10:00:00Z', proposedBy: 'auto'),
       feedback('Carl', 'c1', 'accept', '2026-01-01T10:00:00Z'),
     ]);
 
@@ -89,13 +83,7 @@ void main() {
 
   test('a later rejection makes the link outdated', () async {
     await writeFeedback([
-      feedback(
-        'Berta',
-        'b1',
-        'accept',
-        '2026-01-01T10:00:00Z',
-        proposedBy: 'auto',
-      ),
+      feedback('Berta', 'b1', 'accept', '2026-01-01T10:00:00Z', proposedBy: 'auto'),
       feedback('Berta', 'b1', 'reject', '2026-01-02T10:00:00Z'),
     ]);
 
@@ -105,36 +93,37 @@ void main() {
     );
   });
 
-  test(
-    'links match ids and titles ignoring case, retaining link text',
-    () async {
-      final source = index.notesByPath['daily/a.typ']!;
-      final idAndCaseVariant = source.copyWith(
-        outgoingLinks: const ['b1', 'berta'],
-      );
-      final idIndex = VaultIndex(
-        notesByPath: {...index.notesByPath, 'daily/a.typ': idAndCaseVariant},
-        backlinksByTarget: const {},
-      );
+  test('links match ids and titles ignoring case, retaining link text', () async {
+    final source = index.notesByPath['daily/a.typ']!;
+    final idAndCaseVariant = source.copyWith(
+      outgoingLinks: const ['b1', 'berta'],
+    );
+    final idIndex = VaultIndex(
+      notesByPath: {...index.notesByPath, 'daily/a.typ': idAndCaseVariant},
+      backlinksByTarget: const {},
+    );
 
-      expect(await loadLinkStatuses(storage, idIndex, 'daily/a.typ'), {
-        'b1': LinkStatus.source,
-        'berta': LinkStatus.source,
-      });
-    },
-  );
+    expect(await loadLinkStatuses(storage, idIndex, 'daily/a.typ'), {
+      'b1': LinkStatus.source,
+      'berta': LinkStatus.source,
+    });
+  });
 
   test('a note path absent from the index gives an empty map', () async {
-    expect(
-      await loadLinkStatuses(storage, index, 'daily/missing.typ'),
-      isEmpty,
-    );
+    expect(await loadLinkStatuses(storage, index, 'daily/missing.typ'), isEmpty);
   });
 
   test('an accepted decision ledger row marks its link as user', () async {
     await storage.writeText(
       '$decisionsDir/dev.jsonl',
-      '${jsonEncode({'at': '2026-01-01T10:00:00Z', 'device': 'dev', 'source': 'incoming', 'action': 'accepted', 'item': 'daily/a.typ', 'target': 'c1'})}\n',
+      '${jsonEncode({
+        'at': '2026-01-01T10:00:00Z',
+        'device': 'dev',
+        'source': 'incoming',
+        'action': 'accepted',
+        'item': 'daily/a.typ',
+        'target': 'c1',
+      })}\n',
     );
 
     expect(

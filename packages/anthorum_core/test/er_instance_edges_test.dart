@@ -1,18 +1,15 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-NoteRef _row(
-  String id,
-  String kind, {
-  Map<String, Object?> properties = const {},
-}) => NoteRef(
-  id: id,
-  path: 'notes/$id.typ',
-  title: id,
-  kind: kind,
-  outgoingLinks: const [],
-  properties: properties,
-);
+NoteRef _row(String id, String kind, {Map<String, Object?> properties = const {}}) =>
+    NoteRef(
+      id: id,
+      path: 'notes/$id.typ',
+      title: id,
+      kind: kind,
+      outgoingLinks: const [],
+      properties: properties,
+    );
 
 List<Map<String, Object?>> _json(List<BoardEdge> edges) => [
   for (final edge in edges) edge.toJson(),
@@ -22,9 +19,7 @@ void main() {
   final ontology = Ontology([
     {
       'classes': {
-        'lab': {
-          'fields': ['location', 'members', 'label'],
-        },
+        'lab': {'fields': ['location', 'members', 'label']},
         'person': {},
         'place': {},
       },
@@ -38,12 +33,10 @@ void main() {
 
   test('creates an edge for an entity link to another row', () {
     expect(
-      _json(
-        erInstanceEdges([
-          _row('r1', 'lab', properties: {'location': '[[p1|Hall]]'}),
-          _row('p1', 'place'),
-        ], ontology),
-      ),
+      _json(erInstanceEdges([
+        _row('r1', 'lab', properties: {'location': '[[p1|Hall]]'}),
+        _row('p1', 'place'),
+      ], ontology)),
       _json(const [
         BoardEdge(
           id: 'r1.location.p1',
@@ -58,13 +51,11 @@ void main() {
 
   test('creates one crow-many edge for each linked member', () {
     expect(
-      _json(
-        erInstanceEdges([
-          _row('r1', 'lab', properties: {'members': '[[a1]] [[a2]]'}),
-          _row('a1', 'person'),
-          _row('a2', 'person'),
-        ], ontology),
-      ),
+      _json(erInstanceEdges([
+        _row('r1', 'lab', properties: {'members': '[[a1]] [[a2]]'}),
+        _row('a1', 'person'),
+        _row('a2', 'person'),
+      ], ontology)),
       _json(const [
         BoardEdge(
           id: 'r1.members.a1',

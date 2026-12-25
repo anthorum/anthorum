@@ -15,41 +15,38 @@ void main() {
   String bodyOf(String ref) => 'Body for $ref';
   final pdfBytes = Uint8List.fromList([37, 80, 68, 70]);
 
-  test(
-    'builds the board source and passes it and files to the compiler',
-    () async {
-      final files = <String, Uint8List>{
-        'assets/image.png': Uint8List.fromList([1, 2, 3]),
-      };
-      String? recordedSource;
-      Map<String, Uint8List>? recordedFiles;
-      String? recordedPaper;
+  test('builds the board source and passes it and files to the compiler', () async {
+    final files = <String, Uint8List>{
+      'assets/image.png': Uint8List.fromList([1, 2, 3]),
+    };
+    String? recordedSource;
+    Map<String, Uint8List>? recordedFiles;
+    String? recordedPaper;
 
-      final result = await boardPdfBytes(
-        board,
-        files: files,
-        titleOf: titleOf,
-        bodyOf: bodyOf,
-        compile: ({required source, required files, paper = 'a4'}) async {
-          recordedSource = source;
-          recordedFiles = files;
-          recordedPaper = paper;
-          return pdfBytes;
-        },
-      );
+    final result = await boardPdfBytes(
+      board,
+      files: files,
+      titleOf: titleOf,
+      bodyOf: bodyOf,
+      compile: ({required source, required files, paper = 'a4'}) async {
+        recordedSource = source;
+        recordedFiles = files;
+        recordedPaper = paper;
+        return pdfBytes;
+      },
+    );
 
-      expect(
-        recordedSource,
-        boardTypstSource(
-          boardDiagramData(board, titleOf: titleOf, bodyOf: bodyOf),
-        ),
-      );
-      expect(recordedPaper, 'a4');
-      expect(identical(recordedFiles, files), isTrue);
-      expect(recordedFiles, files);
-      expect(identical(result, pdfBytes), isTrue);
-    },
-  );
+    expect(
+      recordedSource,
+      boardTypstSource(
+        boardDiagramData(board, titleOf: titleOf, bodyOf: bodyOf),
+      ),
+    );
+    expect(recordedPaper, 'a4');
+    expect(identical(recordedFiles, files), isTrue);
+    expect(recordedFiles, files);
+    expect(identical(result, pdfBytes), isTrue);
+  });
 
   test('works when bodyOf is omitted', () async {
     String? recordedSource;
@@ -80,13 +77,7 @@ void main() {
           throw StateError('compile failed');
         },
       ),
-      throwsA(
-        isA<StateError>().having(
-          (error) => error.message,
-          'message',
-          'compile failed',
-        ),
-      ),
+      throwsA(isA<StateError>().having((error) => error.message, 'message', 'compile failed')),
     );
   });
 }

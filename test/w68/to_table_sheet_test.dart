@@ -16,8 +16,7 @@ Future<void> openSheet(
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () async =>
-                onResult(await showToTableSheet(context, text)),
+            onPressed: () async => onResult(await showToTableSheet(context, text)),
             child: const Text('Open'),
           ),
         ),
@@ -28,13 +27,13 @@ Future<void> openSheet(
   await tester.pumpAndSettle();
 }
 
-Finder get headerSwitch =>
-    find.widgetWithText(SwitchListTile, 'First line is header');
+Finder get headerSwitch => find.widgetWithText(
+  SwitchListTile,
+  'First line is header',
+);
 
 void main() {
-  testWidgets('previews detected separator and inserts a table', (
-    tester,
-  ) async {
+  testWidgets('previews detected separator and inserts a table', (tester) async {
     String? result;
     await openSheet(tester, lab, (value) => result = value);
 
@@ -68,14 +67,8 @@ void main() {
     await expectTypstCompiles(tester, result!);
   });
 
-  testWidgets('markdown separator row enables header by default', (
-    tester,
-  ) async {
-    await openSheet(
-      tester,
-      '| Name | Room |\n| --- | --- |\n| Ada | 1 |',
-      (_) {},
-    );
+  testWidgets('markdown separator row enables header by default', (tester) async {
+    await openSheet(tester, '| Name | Room |\n| --- | --- |\n| Ada | 1 |', (_) {});
 
     expect(tester.widget<SwitchListTile>(headerSwitch).value, isTrue);
   });

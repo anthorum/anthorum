@@ -46,35 +46,33 @@ void main() {
     expect(json['note'], 'x');
   });
 
-  test(
-    'notes, other folders and unreadable copies are left to the conflict',
-    () {
-      expect(
-        mergeSettingsJson(
-          local: _file({'scan': true}),
-          remote: _file({'scan': false}),
-          path: 'notes/settings.json',
-        ),
-        isNull,
-      );
-      expect(
-        mergeSettingsJson(
-          local: utf8.encode('{broken'),
-          remote: _file({'scan': false}),
-          path: _path,
-        ),
-        isNull,
-      );
-      expect(
-        mergeSettingsJson(
-          local: utf8.encode('[1]'),
-          remote: utf8.encode('{"a": 1}'),
-          path: '_system/settings/ai.json',
-        ),
-        isNull,
-      );
-    },
-  );
+  test('notes, other folders and unreadable copies are left to the conflict',
+      () {
+    expect(
+      mergeSettingsJson(
+        local: _file({'scan': true}),
+        remote: _file({'scan': false}),
+        path: 'notes/settings.json',
+      ),
+      isNull,
+    );
+    expect(
+      mergeSettingsJson(
+        local: utf8.encode('{broken'),
+        remote: _file({'scan': false}),
+        path: _path,
+      ),
+      isNull,
+    );
+    expect(
+      mergeSettingsJson(
+        local: utf8.encode('[1]'),
+        remote: utf8.encode('{"a": 1}'),
+        path: '_system/settings/ai.json',
+      ),
+      isNull,
+    );
+  });
 
   group('any settings file', () {
     const ai = '_system/settings/ai.json';
@@ -83,18 +81,8 @@ void main() {
 
     test('different keys changed on each device both stay', () {
       final merged = mergeSettingsJson(
-        local: json({
-          'model': 'qwen',
-          'tasks': {
-            'ocr': {'host': 'pc'},
-          },
-        }),
-        remote: json({
-          'model': 'gemma',
-          'tasks': {
-            'mentions': {'on': true},
-          },
-        }),
+        local: json({'model': 'qwen', 'tasks': {'ocr': {'host': 'pc'}}}),
+        remote: json({'model': 'gemma', 'tasks': {'mentions': {'on': true}}}),
         base: json({'model': 'gemma', 'tasks': {}}),
         path: ai,
       );
@@ -119,15 +107,9 @@ void main() {
 
     test('lists keep additions from both and drop removals', () {
       final merged = mergeSettingsJson(
-        local: json({
-          'calendars': ['home', 'work', 'lab'],
-        }),
-        remote: json({
-          'calendars': ['work', 'family'],
-        }),
-        base: json({
-          'calendars': ['home', 'work'],
-        }),
+        local: json({'calendars': ['home', 'work', 'lab']}),
+        remote: json({'calendars': ['work', 'family']}),
+        base: json({'calendars': ['home', 'work']}),
         path: '_system/settings/calendars.json',
       );
       expect(read(merged), {
@@ -149,41 +131,20 @@ void main() {
   test('derived app state merges instead of conflicting', () {
     List<int> json(Object value) => utf8.encode(jsonEncode(value));
     final merged = mergeSettingsJson(
-      local: json({
-        'clusters': {
-          'a': ['n1'],
-        },
-        'at': '11:32',
-      }),
-      remote: json({
-        'clusters': {
-          'b': ['n2'],
-        },
-        'at': '11:40',
-      }),
+      local: json({'clusters': {'a': ['n1']}, 'at': '11:32'}),
+      remote: json({'clusters': {'b': ['n2']}, 'at': '11:40'}),
       path: '_system/clusters/snapshot.json',
     );
     expect(jsonDecode(utf8.decode(merged!)), {
-      'clusters': {
-        'a': ['n1'],
-        'b': ['n2'],
-      },
+      'clusters': {'a': ['n1'], 'b': ['n2']},
       'at': '11:32',
     });
     final history = mergeSettingsJson(
-      local: json([
-        {'id': 1},
-      ]),
-      remote: json([
-        {'id': 1},
-        {'id': 2},
-      ]),
+      local: json([{'id': 1}]),
+      remote: json([{'id': 1}, {'id': 2}]),
       path: '_system/clusters/history/2026-12-18.json',
     );
-    expect(jsonDecode(utf8.decode(history!)), [
-      {'id': 1},
-      {'id': 2},
-    ]);
+    expect(jsonDecode(utf8.decode(history!)), [{'id': 1}, {'id': 2}]);
     expect(
       mergeSettingsJson(
         local: json({'a': 1}),

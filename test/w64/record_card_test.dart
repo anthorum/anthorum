@@ -54,35 +54,24 @@ void main() {
     expect(find.text('missing'), findsNothing);
   });
 
-  testWidgets(
-    'every row of a 12-row record fits the ER card height (W64.38f)',
-    (tester) async {
-      final rows = [for (var i = 0; i < 12; i++) 'field$i: text'];
-      await pump(tester, [
-        BoardCard(
-          id: 'r12',
-          type: 'record',
-          text: 'Article',
-          w: 200,
-          h: 28 + 20.0 * rows.length,
-          extra: {'rows': rows, 'sections': const []},
-        ),
-      ]);
-      expect(find.text('field11: text'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('every row of a 12-row record fits the ER card height (W64.38f)', (tester) async {
+    final rows = [for (var i = 0; i < 12; i++) 'field$i: text'];
+    await pump(tester, [
+      BoardCard(
+        id: 'r12',
+        type: 'record',
+        text: 'Article',
+        w: 200,
+        h: 28 + 20.0 * rows.length,
+        extra: {'rows': rows, 'sections': const []},
+      ),
+    ]);
+    expect(find.text('field11: text'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets('a person card shows its entity, not "missing" (W64.38d)', (
-    tester,
-  ) async {
-    const person = NoteRef(
-      id: 'p1',
-      path: 'p1.typ',
-      title: 'Ada Lovelace',
-      kind: 'person',
-      outgoingLinks: [],
-    );
+  testWidgets('a person card shows its entity, not "missing" (W64.38d)', (tester) async {
+    const person = NoteRef(id: 'p1', path: 'p1.typ', title: 'Ada Lovelace', kind: 'person', outgoingLinks: []);
     await tester.pumpWidget(
       MaterialApp(
         home: Whiteboard(
@@ -90,15 +79,10 @@ void main() {
             id: 'fam',
             title: 'Family',
             layout: 'free',
-            cards: [
-              BoardCard(id: 'p1', type: 'person', ref: 'p1', w: 200, h: 80),
-            ],
+            cards: [BoardCard(id: 'p1', type: 'person', ref: 'p1', w: 200, h: 80)],
           ),
           storage: LocalVaultStorage(dir),
-          index: const VaultIndex(
-            notesByPath: {'p1.typ': person},
-            backlinksByTarget: {},
-          ),
+          index: const VaultIndex(notesByPath: {'p1.typ': person}, backlinksByTarget: {}),
         ),
       ),
     );

@@ -29,11 +29,7 @@ void main() {
     );
 
     expect(copy.extra, {'head': 'arrow', 'tail': 'inherit', 'style': 'dashed'});
-    expect(edgeStyleOf(copy), (
-      head: 'arrow',
-      tail: 'inherit',
-      style: 'dashed',
-    ));
+    expect(edgeStyleOf(copy), (head: 'arrow', tail: 'inherit', style: 'dashed'));
   });
 
   test('null arguments leave the edge JSON unchanged', () {
@@ -61,7 +57,12 @@ void main() {
   });
 
   test('round trips head, tail, style and unrelated extra fields', () {
-    final edge = BoardEdge(id: 'e1', from: 'a', to: 'b', extra: {'keep': 1});
+    final edge = BoardEdge(
+      id: 'e1',
+      from: 'a',
+      to: 'b',
+      extra: {'keep': 1},
+    );
     final copy = edgeWithStyle(
       edge,
       head: 'arrow',

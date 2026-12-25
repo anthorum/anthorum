@@ -67,9 +67,7 @@ void main() {
     expect(find.text('Not a loan'), findsNothing);
   });
 
-  testWidgets('loan overflow offers actions and skip hides card', (
-    tester,
-  ) async {
+  testWidgets('loan overflow offers actions and skip hides card', (tester) async {
     await showReview(tester, withLoan: true);
 
     expect(find.byKey(more), findsOneWidget);

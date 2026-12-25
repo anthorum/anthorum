@@ -159,10 +159,10 @@ void main() {
     });
 
     test('writes resolved and unresolved links', () {
-      expect(partOfValue(['a', 'Zed'], resolvePartOf), [
-        '[[a|Alpha]]',
-        '[[Zed]]',
-      ]);
+      expect(
+        partOfValue(['a', 'Zed'], resolvePartOf),
+        ['[[a|Alpha]]', '[[Zed]]'],
+      );
     });
 
     test('deduplicates a parent supplied by id and title', () {
@@ -171,9 +171,10 @@ void main() {
 
     test('cleans brackets from a resolved title', () {
       expect(
-        partOfValue([
-          'a',
-        ], (target) => target == 'a' ? (id: 'a', title: 'Plan [v2]') : null),
+        partOfValue(
+          ['a'],
+          (target) => target == 'a' ? (id: 'a', title: 'Plan [v2]') : null,
+        ),
         ['[[a|Plan (v2)]]'],
       );
     });
@@ -183,9 +184,10 @@ void main() {
     });
 
     test('refreshes labels on round trip', () {
-      expect(partOfValue(partOfTargets(['[[a|Old label]]']), resolvePartOf), [
-        '[[a|Alpha]]',
-      ]);
+      expect(
+        partOfValue(partOfTargets(['[[a|Old label]]']), resolvePartOf),
+        ['[[a|Alpha]]'],
+      );
     });
   });
 }

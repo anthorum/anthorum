@@ -7,13 +7,8 @@ import 'package:anthorum_core/table.dart';
 
 const _data = TableData(
   title: 'T',
-  columns: [
-    TableColumn('name', ColumnType.text),
-    TableColumn('role', ColumnType.text),
-  ],
-  rows: [
-    ['a', 'b'],
-  ],
+  columns: [TableColumn('name', ColumnType.text), TableColumn('role', ColumnType.text)],
+  rows: [['a', 'b']],
 );
 
 Future<void> _grid(WidgetTester tester) async {
@@ -38,27 +33,16 @@ void main() {
   });
 
   test('a stored pin option wins over the width', () {
-    final on = viewWith(
-      const DatabaseView(id: 'all', name: 'All'),
-      pinned: true,
-    );
-    final off = viewWith(
-      const DatabaseView(id: 'all', name: 'All'),
-      pinned: false,
-    );
+    final on = viewWith(const DatabaseView(id: 'all', name: 'All'), pinned: true);
+    final off = viewWith(const DatabaseView(id: 'all', name: 'All'), pinned: false);
     expect(effectivePin(on, 360), isTrue);
     expect(effectivePin(off, 1200), isFalse);
   });
 
-  testWidgets('a pinned grid still shows the first column name', (
-    tester,
-  ) async {
+  testWidgets('a pinned grid still shows the first column name', (tester) async {
     await _grid(tester);
     final corner = find.byKey(const Key('grid-header-name'));
-    expect(
-      find.descendant(of: corner, matching: find.text('name')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: corner, matching: find.text('name')), findsOneWidget);
     expect(find.text('role'), findsOneWidget);
   });
 }

@@ -24,18 +24,14 @@ void main() {
 
   test('ignores unknown parent ids', () {
     expect(
-      familyGenerations([
-        (id: 'a', parents: ['zz'], spouse: null),
-      ]),
+      familyGenerations([(id: 'a', parents: ['zz'], spouse: null)]),
       {'a': 0},
     );
   });
 
   test('ignores a self-parent link', () {
     expect(
-      familyGenerations([
-        (id: 'a', parents: ['a'], spouse: null),
-      ]),
+      familyGenerations([(id: 'a', parents: ['a'], spouse: null)]),
       {'a': 0},
     );
   });
@@ -67,9 +63,7 @@ void main() {
       1000,
       (i) => (
         id: 'p${i.toString().padLeft(4, '0')}',
-        parents: i == 0
-            ? <String>[]
-            : ['p${(i - 1).toString().padLeft(4, '0')}'],
+        parents: i == 0 ? <String>[] : ['p${(i - 1).toString().padLeft(4, '0')}'],
         spouse: null,
       ),
     );

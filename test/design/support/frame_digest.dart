@@ -20,17 +20,11 @@ class FrameText {
 }
 
 class FrameDigest {
-  const FrameDigest({
-    required this.texts,
-    required this.icons,
-    required this.repeats,
-    this.overlayTexts = const [],
-  });
-  final List<FrameText> texts; // document order: top, body, bottom
+  const FrameDigest({required this.texts, required this.icons, required this.repeats, this.overlayTexts = const []});
+  final List<FrameText> texts;   // document order: top, body, bottom
   final List<FrameText> overlayTexts;
-  final List<String> icons; // icon names, document order
-  final Map<String, int>
-  repeats; // value of a node's `name` -> how many nodes carry it
+  final List<String> icons;      // icon names, document order
+  final Map<String, int> repeats; // value of a node's `name` -> how many nodes carry it
 }
 
 // Node type -> keys read as text, in reading order. A new node type is one line.
@@ -81,9 +75,7 @@ FrameDigest frameDigest(Map<String, Object?> spec) {
 
   void walk(Object? node, [bool overlay = false]) {
     if (node is String) {
-      (overlay ? overlayTexts : texts).add(
-        FrameText(node, style: 'bodyMedium'),
-      );
+      (overlay ? overlayTexts : texts).add(FrameText(node, style: 'bodyMedium'));
       return;
     }
     if (node is List) {
@@ -103,9 +95,8 @@ FrameDigest frameDigest(Map<String, Object?> spec) {
           add(item, style: style, color: color);
         }
       } else if (v is String || v is num) {
-        (overlay ? overlayTexts : texts).add(
-          FrameText('$v', style: style, color: color, prefix: prefix),
-        );
+        (overlay ? overlayTexts : texts)
+            .add(FrameText('$v', style: style, color: color, prefix: prefix));
       }
     }
 
@@ -114,22 +105,17 @@ FrameDigest frameDigest(Map<String, Object?> spec) {
         final v = node['v'];
         add(v is List && v.isEmpty || v == null ? '+ add' : v);
       } else if (type == 'text') {
-        add(
-          node['v'],
-          style: node['style'] as String?,
-          color: node['color'] as String?,
-        );
+        add(node['v'],
+            style: node['style'] as String?, color: node['color'] as String?);
       } else if (type == 'segmented' && node['labels'] == false) {
         // Icon-only: the items name the tooltips, not visible text.
       } else {
-        add(
-          node[key],
-          // build.py draws the app bar title in `titleStyle` (default titleLarge).
-          style: type == 'appbar' && key == 'v'
-              ? (node['titleStyle'] as String? ?? 'titleLarge')
-              : null,
-          prefix: type == 'chip',
-        );
+        add(node[key],
+            // build.py draws the app bar title in `titleStyle` (default titleLarge).
+            style: type == 'appbar' && key == 'v'
+                ? (node['titleStyle'] as String? ?? 'titleLarge')
+                : null,
+            prefix: type == 'chip');
       }
     }
     if (type == 'tile') {
@@ -172,10 +158,5 @@ FrameDigest frameDigest(Map<String, Object?> spec) {
   for (final o in spec['overlay'] as List? ?? const []) {
     if (o is Map) walk(o['node'], true);
   }
-  return FrameDigest(
-    texts: texts,
-    overlayTexts: overlayTexts,
-    icons: icons,
-    repeats: repeats,
-  );
+  return FrameDigest(texts: texts, overlayTexts: overlayTexts, icons: icons, repeats: repeats);
 }

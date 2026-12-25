@@ -3,17 +3,14 @@ import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/table/note_table_source.dart';
 import 'package:anthorum_core/table.dart';
 
-AnthorumEditingController _controller(String source) =>
-    AnthorumEditingController(
-      source: source,
-      onSourceChanged: (_) {},
-      onError: (_) {},
-      onProtectedTap: (_) {},
-    );
+AnthorumEditingController _controller(String source) => AnthorumEditingController(
+  source: source,
+  onSourceChanged: (_) {},
+  onError: (_) {},
+  onProtectedTap: (_) {},
+);
 
-String _tableId(AnthorumEditingController controller) => controller
-    .document
-    .blocks
+String _tableId(AnthorumEditingController controller) => controller.document.blocks
     .firstWhere(
       (block) => block.isProtected && block.originalSource.contains('#table('),
     )
@@ -70,10 +67,7 @@ void main() {
     ]);
     expect(_merges(d), [(1, 0, 2, 1)]);
     expect(d.readOnly, isFalse);
-    expect(
-      d.notice,
-      'Sort and filter are off: a cell in this table spans rows.',
-    );
+    expect(d.notice, 'Sort and filter are off: a cell in this table spans rows.');
   });
 
   test(

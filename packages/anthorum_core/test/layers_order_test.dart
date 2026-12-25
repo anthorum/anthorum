@@ -4,7 +4,10 @@ import 'package:anthorum_core/anthorum_core.dart';
 void main() {
   test('orders nodes by barycenter within later layers', () {
     expect(
-      orderLayers({'a': 0, 'b': 0, 'c': 1, 'd': 1}, [('b', 'c'), ('a', 'd')]),
+      orderLayers(
+        {'a': 0, 'b': 0, 'c': 1, 'd': 1},
+        [('b', 'c'), ('a', 'd')],
+      ),
       [
         ['a', 'b'],
         ['d', 'c'],

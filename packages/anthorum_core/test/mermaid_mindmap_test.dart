@@ -17,26 +17,32 @@ void main() {
   test('parses depth, shapes and ignores icons and classes', () {
     final d = parseMermaid(_fixture);
     expect(d.kind, 'mindmap');
-    expect(d.nodes.map((n) => [n.label, n.shape]).toList(), [
-      ['Garden', 'circle'],
-      ['Plants', 'rect'],
-      ['Herbs', 'rect'],
-      ['Trees', 'round'],
-      ['Oak', 'rect'],
-      ['Tools', 'rect'],
-      ['Spade', 'rect'],
-      ['Soil', 'rect'],
-    ]);
+    expect(
+      d.nodes.map((n) => [n.label, n.shape]).toList(),
+      [
+        ['Garden', 'circle'],
+        ['Plants', 'rect'],
+        ['Herbs', 'rect'],
+        ['Trees', 'round'],
+        ['Oak', 'rect'],
+        ['Tools', 'rect'],
+        ['Spade', 'rect'],
+        ['Soil', 'rect'],
+      ],
+    );
     String label(String id) => d.nodes.firstWhere((n) => n.id == id).label;
-    expect(d.edges.map((e) => [label(e.from), label(e.to), e.head]).toList(), [
-      ['Garden', 'Plants', 'none'],
-      ['Plants', 'Herbs', 'none'],
-      ['Plants', 'Trees', 'none'],
-      ['Trees', 'Oak', 'none'],
-      ['Garden', 'Tools', 'none'],
-      ['Tools', 'Spade', 'none'],
-      ['Garden', 'Soil', 'none'],
-    ]);
+    expect(
+      d.edges.map((e) => [label(e.from), label(e.to), e.head]).toList(),
+      [
+        ['Garden', 'Plants', 'none'],
+        ['Plants', 'Herbs', 'none'],
+        ['Plants', 'Trees', 'none'],
+        ['Trees', 'Oak', 'none'],
+        ['Garden', 'Tools', 'none'],
+        ['Tools', 'Spade', 'none'],
+        ['Garden', 'Soil', 'none'],
+      ],
+    );
   });
 
   test('duplicate labels stay separate nodes', () {
@@ -57,11 +63,7 @@ void main() {
     for (var i = 0; i < board.cards.length; i++) {
       for (var j = i + 1; j < board.cards.length; j++) {
         final a = board.cards[i], b = board.cards[j];
-        final apart =
-            a.x + a.w <= b.x ||
-            b.x + b.w <= a.x ||
-            a.y + a.h <= b.y ||
-            b.y + b.h <= a.y;
+        final apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
         expect(apart, isTrue, reason: '${a.id} overlaps ${b.id}');
       }
     }

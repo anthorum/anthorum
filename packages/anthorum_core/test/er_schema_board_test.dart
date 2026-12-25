@@ -63,11 +63,8 @@ void main() {
       for (var j = i + 1; j < cards.length; j++) {
         final a = cards[i];
         final b = cards[j];
-        final overlaps =
-            a.x < b.x + b.w &&
-            b.x < a.x + a.w &&
-            a.y < b.y + b.h &&
-            b.y < a.y + a.h;
+        final overlaps = a.x < b.x + b.w && b.x < a.x + a.w &&
+            a.y < b.y + b.h && b.y < a.y + a.h;
         expect(overlaps, isFalse, reason: '${a.id} overlaps ${b.id}');
       }
     }

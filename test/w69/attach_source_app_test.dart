@@ -9,9 +9,7 @@ void main() {
     final attach = home.substring(home.indexOf("choice == 'attach'"));
     final call = attach.substring(0, attach.indexOf('} else if'));
     expect(call, contains("sourceApp: shareSourceApp(data['referrer'])"));
-    final open = audio.substring(
-      audio.indexOf('Future<void> _openAudioAsset('),
-    );
+    final open = audio.substring(audio.indexOf('Future<void> _openAudioAsset('));
     expect(open, contains("properties: {'source_app': ?sourceApp}"));
     expect(open, contains('_askShareSender(n.path, v, app: sourceApp)'));
   });

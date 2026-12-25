@@ -7,10 +7,10 @@ import '../w48/typst_compile.dart';
 void main() {
   test('plain, stroke and dashed forms parse (W67.C-3)', () {
     expect(dividerSpec('#line(length: 100%)'), (thickness: 1.0, dash: 'solid'));
-    expect(dividerSpec('#line(length: 100%, stroke: 2pt)'), (
-      thickness: 2.0,
-      dash: 'solid',
-    ));
+    expect(
+      dividerSpec('#line(length: 100%, stroke: 2pt)'),
+      (thickness: 2.0, dash: 'solid'),
+    );
     expect(
       dividerSpec(
         '#line(length: 100%, stroke: (thickness: 4pt, dash: "dotted"))',
@@ -30,10 +30,7 @@ void main() {
   });
 
   test('writer output is canonical and round-trips through the parser', () {
-    expect(
-      dividerSource((thickness: 1.0, dash: 'solid')),
-      '#line(length: 100%)',
-    );
+    expect(dividerSource((thickness: 1.0, dash: 'solid')), '#line(length: 100%)');
     expect(
       dividerSource((thickness: 2.0, dash: 'solid')),
       '#line(length: 100%, stroke: 2pt)',

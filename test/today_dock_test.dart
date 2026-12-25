@@ -19,42 +19,37 @@ void main() {
     Map<TodaySection, int> counts = const {},
     String? agendaNext,
     ValueChanged<TodaySection>? onOpen,
-  }) => tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: Column(
-          children: [
-            const Expanded(child: SizedBox()),
-            TodayDock(
-              counts: counts,
-              onOpen: onOpen ?? (_) {},
-              agendaNext: agendaNext,
+  }) =>
+      tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                const Expanded(child: SizedBox()),
+                TodayDock(
+                  counts: counts,
+                  onOpen: onOpen ?? (_) {},
+                  agendaNext: agendaNext,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   testWidgets('shows all section chips and their separate counts', (
     tester,
   ) async {
-    await pumpDock(
-      tester,
-      counts: const {
-        TodaySection.agenda: 5,
-        TodaySection.reading: 2,
-        TodaySection.incoming: 4,
-        TodaySection.refs: 3,
-      },
-    );
+    await pumpDock(tester, counts: const {
+      TodaySection.agenda: 5,
+      TodaySection.reading: 2,
+      TodaySection.incoming: 4,
+      TodaySection.refs: 3,
+    });
 
     for (final entry in sections.entries) {
       expect(chip(entry.key), findsOneWidget);
-      expect(
-        find.descendant(of: chip(entry.key), matching: find.text(entry.value)),
-        findsOneWidget,
-      );
+      expect(find.descendant(of: chip(entry.key), matching: find.text(entry.value)), findsOneWidget);
     }
     for (final entry in const <TodaySection, String>{
       TodaySection.agenda: '5',
@@ -62,18 +57,15 @@ void main() {
       TodaySection.incoming: '4',
       TodaySection.refs: '3',
     }.entries) {
-      expect(
-        find.descendant(of: chip(entry.key), matching: find.text(entry.value)),
-        findsOneWidget,
-      );
+      expect(find.descendant(of: chip(entry.key), matching: find.text(entry.value)), findsOneWidget);
     }
   });
 
   testWidgets('hides zero and missing section counts', (tester) async {
-    await pumpDock(
-      tester,
-      counts: const {TodaySection.agenda: 0, TodaySection.reading: 2},
-    );
+    await pumpDock(tester, counts: const {
+      TodaySection.agenda: 0,
+      TodaySection.reading: 2,
+    });
 
     expect(chip(TodaySection.reading), findsOneWidget);
     expect(chip(TodaySection.agenda), findsNothing);
@@ -115,10 +107,7 @@ void main() {
     ]) {
       await pumpDock(tester, counts: counts);
       await tester.pumpAndSettle();
-      expect(
-        tester.getSize(find.byKey(const ValueKey('today-dock'))).height,
-        48,
-      );
+      expect(tester.getSize(find.byKey(const ValueKey('today-dock'))).height, 48);
     }
   });
 
@@ -127,10 +116,7 @@ void main() {
   ) async {
     await pumpDock(tester);
     expect(find.byType(AnimatedSize), findsOneWidget);
-    expect(
-      tester.widget<AnimatedSize>(find.byType(AnimatedSize)).duration,
-      kMotionDock,
-    );
+    expect(tester.widget<AnimatedSize>(find.byType(AnimatedSize)).duration, kMotionDock);
     expect(find.byKey(const ValueKey('today-dock')), findsOneWidget);
     expect(tester.getSize(find.byKey(const ValueKey('today-dock'))).height, 0);
     for (final section in sections.keys) {
@@ -151,34 +137,16 @@ void main() {
   testWidgets('agendaNext replaces the zero agenda count only', (tester) async {
     await pumpDock(tester, agendaNext: 'Next: Wed');
     expect(chip(TodaySection.agenda), findsOneWidget);
-    expect(
-      find.descendant(
-        of: chip(TodaySection.agenda),
-        matching: find.text('Next: Wed'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: chip(TodaySection.agenda), matching: find.text('0')),
-      findsNothing,
-    );
+    expect(find.descendant(of: chip(TodaySection.agenda), matching: find.text('Next: Wed')), findsOneWidget);
+    expect(find.descendant(of: chip(TodaySection.agenda), matching: find.text('0')), findsNothing);
 
     await pumpDock(
       tester,
       counts: const {TodaySection.agenda: 2},
       agendaNext: 'Next: Wed',
     );
-    expect(
-      find.descendant(
-        of: chip(TodaySection.agenda),
-        matching: find.text('Agenda'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: chip(TodaySection.agenda), matching: find.text('2')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: chip(TodaySection.agenda), matching: find.text('Agenda')), findsOneWidget);
+    expect(find.descendant(of: chip(TodaySection.agenda), matching: find.text('2')), findsOneWidget);
     expect(find.text('Next: Wed'), findsNothing);
 
     await pumpDock(tester, counts: const {TodaySection.agenda: 0});

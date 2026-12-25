@@ -35,9 +35,9 @@ void main() {
       BoardEdge(id: 'e1', from: 'c1', to: 'c2'),
       BoardEdge(id: 'e2', from: 'c1', to: 'zz'),
     ],
-    frames: const [
-      BoardFrame(id: 'f1', title: 'Group', x: 0, y: 0, w: 20, h: 30),
-    ],
+    frames: const [BoardFrame(
+      id: 'f1', title: 'Group', x: 0, y: 0, w: 20, h: 30,
+    )],
   );
 
   test('prints cards, valid edges, and frames in board order', () {
@@ -46,42 +46,20 @@ void main() {
       'title': 'Print board',
       'nodes': [
         {
-          'id': 'c1',
-          'x': 1,
-          'y': 2,
-          'w': 240,
-          'h': 120,
-          'shape': 'card',
-          'title': 'Alpha',
-          'body': '',
-          'rows': <String>[],
-          'sections': <int>[],
-          'color': null,
-          'frame': null,
+          'id': 'c1', 'x': 1, 'y': 2, 'w': 240, 'h': 120,
+          'shape': 'card', 'title': 'Alpha', 'body': '', 'rows': <String>[],
+          'sections': <int>[], 'color': null, 'frame': null,
         },
         {
-          'id': 'c2',
-          'x': 3,
-          'y': 4,
-          'w': 240,
-          'h': 120,
-          'shape': 'card',
-          'title': 'Beta',
-          'body': '',
-          'rows': <String>[],
-          'sections': <int>[],
-          'color': null,
-          'frame': null,
+          'id': 'c2', 'x': 3, 'y': 4, 'w': 240, 'h': 120,
+          'shape': 'card', 'title': 'Beta', 'body': '', 'rows': <String>[],
+          'sections': <int>[], 'color': null, 'frame': null,
         },
       ],
       'edges': [
         {
-          'from': 'c1',
-          'to': 'c2',
-          'label': '',
-          'head': 'arrow',
-          'tail': 'none',
-          'style': 'solid',
+          'from': 'c1', 'to': 'c2', 'label': '', 'head': 'arrow',
+          'tail': 'none', 'style': 'solid',
         },
       ],
       'frames': [
@@ -117,9 +95,7 @@ void main() {
       cards: board.cards,
       edges: board.edges,
       frames: board.frames,
-      extra: const {
-        'futureOption': {'enabled': true},
-      },
+      extra: const {'futureOption': {'enabled': true}},
     );
     final data = boardDiagramData(withExtra, titleOf: titleOf);
     expect(data, isNot(contains('futureOption')));

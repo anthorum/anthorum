@@ -68,46 +68,44 @@ Future<void> _board(
 }
 
 void main() {
-  testWidgets(
-    'issue card shows a title, the note title and opens the note (W67.A1-8)',
-    (tester) async {
-      String? opened;
-      await _board(tester, const [
-        IssueRef(
-          notePath: 'notes/log.typ',
-          line: 3,
-          text:
-              '- #tylog.ref-note("p")[P] #tylog.ref-note("20261102-fixit")[Fixit] '
-              '#metadata(("tylog-issue-status": "doing"))',
-          projectId: 'p',
-          marker: '20261102-fixit',
-          status: 'doing',
-        ),
-      ], (path) => opened = path);
-      expect(find.text('Issue'), findsOneWidget);
-      expect(find.text('Log'), findsOneWidget);
-      expect(find.text('Fixit'), findsOneWidget);
-      expect(find.text('20261102-fixit'), findsNothing);
-      await tester.tap(find.text('Issue'));
-      await tester.pump();
-      expect(opened, 'notes/log.typ');
-    },
-  );
+  testWidgets('issue card shows a title, the note title and opens the note (W67.A1-8)', (
+    tester,
+  ) async {
+    String? opened;
+    await _board(tester, const [
+      IssueRef(
+        notePath: 'notes/log.typ',
+        line: 3,
+        text:
+            '- #tylog.ref-note("p")[P] #tylog.ref-note("20261102-fixit")[Fixit] '
+            '#metadata(("tylog-issue-status": "doing"))',
+        projectId: 'p',
+        marker: '20261102-fixit',
+        status: 'doing',
+      ),
+    ], (path) => opened = path);
+    expect(find.text('Issue'), findsOneWidget);
+    expect(find.text('Log'), findsOneWidget);
+    expect(find.text('Fixit'), findsOneWidget);
+    expect(find.text('20261102-fixit'), findsNothing);
+    await tester.tap(find.text('Issue'));
+    await tester.pump();
+    expect(opened, 'notes/log.typ');
+  });
 
-  testWidgets(
-    'an issue with a status the board has no column for is still shown',
-    (tester) async {
-      await _board(tester, const [
-        IssueRef(
-          notePath: 'notes/log.typ',
-          line: 5,
-          text: '- plain review text',
-          projectId: 'p',
-          marker: '20261102-fixit',
-          status: 'review',
-        ),
-      ], (_) {});
-      expect(find.text('plain review text'), findsOneWidget);
-    },
-  );
+  testWidgets('an issue with a status the board has no column for is still shown', (
+    tester,
+  ) async {
+    await _board(tester, const [
+      IssueRef(
+        notePath: 'notes/log.typ',
+        line: 5,
+        text: '- plain review text',
+        projectId: 'p',
+        marker: '20261102-fixit',
+        status: 'review',
+      ),
+    ], (_) {});
+    expect(find.text('plain review text'), findsOneWidget);
+  });
 }

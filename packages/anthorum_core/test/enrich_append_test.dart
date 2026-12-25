@@ -16,7 +16,10 @@ void main() {
 
     test('keeps trailing spaces before the auto block', () {
       expect(
-        appendAboveAutoBlock('- a  \n\n// tylog:auto-entities\n#x\n', '- b'),
+        appendAboveAutoBlock(
+          '- a  \n\n// tylog:auto-entities\n#x\n',
+          '- b',
+        ),
         '- a  \n- b\n\n// tylog:auto-entities\n#x\n',
       );
     });

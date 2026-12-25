@@ -34,9 +34,7 @@ void main() {
   });
 
   test('ignores unknown parents', () {
-    final p = layoutFamily([
-      (id: 'a', parents: ['missing'], spouse: null),
-    ]);
+    final p = layoutFamily([(id: 'a', parents: ['missing'], spouse: null)]);
     expect(p.keys, ['a']);
     expect(p['a']!.y, 32);
   });
@@ -83,9 +81,7 @@ void main() {
     expect(adjacent('sam', 'gus', familySiblingGap), isTrue);
     // Tom next to his sister, Rose next to her brother Paul.
     expect(adjacent('tom', 'kate', familySiblingGap), isTrue);
-    final rose = _left(p, 'rose'),
-        paul = _left(p, 'paul'),
-        bob = _left(p, 'bob');
+    final rose = _left(p, 'rose'), paul = _left(p, 'paul'), bob = _left(p, 'bob');
     expect((rose - paul).abs(), lessThan((bob - paul).abs()));
   });
 
@@ -96,19 +92,15 @@ void main() {
       for (var j = i + 1; j < ids.length; j++) {
         final a = p[ids[i]]!, b = p[ids[j]]!;
         if (a.y != b.y) continue;
-        expect(
-          (a.x - b.x).abs(),
-          greaterThanOrEqualTo(familyCardWidth + familySiblingGap),
-          reason: '${ids[i]} ${ids[j]}',
-        );
+        expect((a.x - b.x).abs(), greaterThanOrEqualTo(familyCardWidth + familySiblingGap),
+            reason: '${ids[i]} ${ids[j]}');
       }
     }
   });
 
   test('same people in a different order produce equal positions', () {
     Map<String, (double, double)> xy(List<FamilyPerson> people) => {
-      for (final e in layoutFamily(people).entries)
-        e.key: (e.value.x, e.value.y),
+      for (final e in layoutFamily(people).entries) e.key: (e.value.x, e.value.y),
     };
     expect(xy(_tree.reversed.toList()), xy(_tree));
   });

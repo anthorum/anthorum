@@ -66,9 +66,7 @@ void main() {
   test('real copied vault does not return unrelated note for Пробежка', () async {
     final sample = Platform.environment['ANTHORUM_SEARCH_SAMPLE'];
     if (sample == null) return;
-    final root = await Directory.systemTemp.createTemp(
-      'anthorum_search_repro_',
-    );
+    final root = await Directory.systemTemp.createTemp('anthorum_search_repro_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     for (final file

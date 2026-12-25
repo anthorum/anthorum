@@ -11,9 +11,7 @@ void main() {
   test(
     'buildStorage parallelizes cold reads instead of awaiting them serially',
     () async {
-      final dir = await Directory.systemTemp.createTemp(
-        'anthorum_saf_latency_',
-      );
+      final dir = await Directory.systemTemp.createTemp('anthorum_saf_latency_');
       addTearDown(() => deleteTempDir(dir));
       final notesDir = await Directory('${dir.path}/notes').create();
       const noteCount = 1500;

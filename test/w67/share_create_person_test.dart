@@ -11,10 +11,7 @@ const _flor = NoteRef(
   outgoingLinks: [],
 );
 
-Future<NoteRef?> _open(
-  WidgetTester tester,
-  void Function(NoteRef?) done,
-) async {
+Future<NoteRef?> _open(WidgetTester tester, void Function(NoteRef?) done) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Builder(

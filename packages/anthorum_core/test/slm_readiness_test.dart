@@ -79,9 +79,6 @@ void main() {
     );
     expect(slmSuggestions(rows, [answer('seen')]), hasLength(1));
     expect(slmSuggestions(rows, [answer('rejected')]), isEmpty);
-    expect(
-      slmReadinessReport(rows),
-      contains('| person | 20 | ${kSlmMinDecisions - 1} | 1 |'),
-    );
+    expect(slmReadinessReport(rows), contains('| person | 20 | ${kSlmMinDecisions - 1} | 1 |'));
   });
 }

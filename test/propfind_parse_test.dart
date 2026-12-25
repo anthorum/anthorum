@@ -54,7 +54,10 @@ void main() {
     'other prefix': _body(_entry('${_root}a.typ', p: 'ns0:')),
     'attributes': _body(_entry('${_root}a.typ', attrs: ' x="1"')),
     'self-closing tags': _body(
-      _entry('${_root}a.typ', extra: '<d:resourcetype/><d:getcontentlength />'),
+      _entry(
+        '${_root}a.typ',
+        extra: '<d:resourcetype/><d:getcontentlength />',
+      ),
     ),
     'self-closing response': _body('<d:response/>'),
     'self-closing response first': _body('<d:response/>$file'),

@@ -38,8 +38,9 @@ class FamilyYearAxis {
     );
   }
 
-  double get _spacing =>
-      familyYearSpacing(alongX ? FamilyDirection.right : FamilyDirection.down);
+  double get _spacing => familyYearSpacing(
+    alongX ? FamilyDirection.right : FamilyDirection.down,
+  );
 
   /// The board position of [year] along the time axis.
   double at(int year) => _at + (year - _year) * _spacing;
@@ -126,7 +127,9 @@ class FamilyYearRuler extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
-              border: axis.alongX ? Border(bottom: line) : Border(right: line),
+              border: axis.alongX
+                  ? Border(bottom: line)
+                  : Border(right: line),
             ),
             child: LayoutBuilder(
               builder: (context, box) => AnimatedBuilder(
@@ -139,8 +142,8 @@ class FamilyYearRuler extends StatelessWidget {
                   return Stack(
                     children: [
                       for (final year in axis.ticks(zoom))
-                        if ((axis.at(year) + origin) * zoom + shift case final p
-                            when p >= 0 && p <= room)
+                        if ((axis.at(year) + origin) * zoom + shift
+                            case final p when p >= 0 && p <= room)
                           Positioned(
                             left: axis.alongX ? p + kSpace4 : kSpace4,
                             top: axis.alongX ? kSpace4 : p - height / 2,

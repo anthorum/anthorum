@@ -45,12 +45,7 @@ void main() {
   });
 
   test('a pack may pin a release, but not with garbled values', () {
-    final plain = {
-      'kind': 'pack',
-      'tag': null,
-      'version': null,
-      'sha256': null,
-    };
+    final plain = {'kind': 'pack', 'tag': null, 'version': null, 'sha256': null};
     expect(read(vault(plain)).single.tag, isNull);
     expect(read(vault({'kind': 'pack'})).single.sha256, 'a' * 64);
     expect(read(vault({'kind': 'pack', 'sha256': 'x'})), isEmpty);

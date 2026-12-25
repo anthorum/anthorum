@@ -74,26 +74,23 @@ void main() {
 
   // W58.18: a cell that holds markup is a rich cell; its edit is Typst text
   // written as typed (user: "Edit as Typst text").
-  test(
-    'a rich cell is written as typed, its row neighbours are kept',
-    () async {
-      final (controller, source, id) = await _load(_plain);
-      addTearDown(controller.dispose);
+  test('a rich cell is written as typed, its row neighbours are kept', () async {
+    final (controller, source, id) = await _load(_plain);
+    addTearDown(controller.dispose);
 
-      await source.save(
-        const TableChanges(
-          edited: {
-            2: ['Paper', 'Ines', 'Three boxes, *urgent*'],
-          },
-        ),
-      );
+    await source.save(
+      const TableChanges(
+        edited: {
+          2: ['Paper', 'Ines', 'Three boxes, *urgent*'],
+        },
+      ),
+    );
 
-      final saved = controller.protectedSource(id);
-      expect(saved, contains('[Three boxes, *urgent*]'));
-      expect(saved, contains('[Promised _back_ by Friday]'));
-      expect(saved, contains('[*Item*], [*Owner*], [*Notes*]'));
-    },
-  );
+    final saved = controller.protectedSource(id);
+    expect(saved, contains('[Three boxes, *urgent*]'));
+    expect(saved, contains('[Promised _back_ by Friday]'));
+    expect(saved, contains('[*Item*], [*Owner*], [*Notes*]'));
+  });
 
   test('a second save still keeps the untouched markup', () async {
     final (controller, source, id) = await _load(_plain);

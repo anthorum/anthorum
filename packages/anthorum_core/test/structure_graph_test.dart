@@ -38,24 +38,18 @@ void main() {
       'bench.typ',
       'scope.typ',
     ]);
-    expect(
-      graph.nodes.map((node) => node.kind),
-      everyElement(GraphNodeKind.note),
-    );
+    expect(graph.nodes.map((node) => node.kind), everyElement(GraphNodeKind.note));
     expect(graph.nodes.first.noteKind, 'place');
-    expect(graph.edges.map((edge) => [edge.from, edge.to]), [
-      ['bench.typ', 'lab.typ'],
-      ['scope.typ', 'bench.typ'],
-    ]);
     expect(
-      graph.edges.map((edge) => edge.kind),
-      everyElement(GraphEdgeKind.partOf),
+      graph.edges.map((edge) => [edge.from, edge.to]),
+      [
+        ['bench.typ', 'lab.typ'],
+        ['scope.typ', 'bench.typ'],
+      ],
     );
+    expect(graph.edges.map((edge) => edge.kind), everyElement(GraphEdgeKind.partOf));
     expect(graph.edges.map((edge) => edge.weight), everyElement(1));
-    expect(
-      graph.edges.map((edge) => edge.status),
-      everyElement(KnowledgeStatus.accepted),
-    );
+    expect(graph.edges.map((edge) => edge.status), everyElement(KnowledgeStatus.accepted));
     expect(graph.edges.map((edge) => edge.mutual), everyElement(false));
   });
 

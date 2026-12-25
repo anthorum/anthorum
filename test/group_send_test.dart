@@ -26,7 +26,12 @@ void main() {
       now: DateTime.now(),
     )).length;
     Future<void> send(GroupFile file, Future<bool> Function() share) =>
-        sendGroupFile(storage, file, memberId: 'ines', share: (_) => share());
+        sendGroupFile(
+          storage,
+          file,
+          memberId: 'ines',
+          share: (_) => share(),
+        );
 
     await send(GroupFile.changes, () async => false);
     expect(await pending(), 1);

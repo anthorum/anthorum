@@ -34,7 +34,8 @@ class LoginStart {
   /// would replace the real app's).
   static LoginStart? forPlatform([Map<String, String>? environment]) =>
       (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
-          ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']?.trim() ??
+          ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']
+                      ?.trim() ??
                   '')
               .isEmpty
       ? LoginStart()

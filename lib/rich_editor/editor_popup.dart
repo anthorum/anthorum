@@ -54,8 +54,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
             (item) =>
                 item.key == selected?.key &&
                 item.create == selected?.create &&
-                (selected?.create != true ||
-                    item.noteKind == selected?.noteKind),
+                (selected?.create != true || item.noteKind == selected?.noteKind),
           );
     _autocomplete.value = _AutocompleteState(
       trigger: current.trigger,

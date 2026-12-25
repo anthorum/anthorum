@@ -27,9 +27,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: anthorumTheme(Brightness.light),
-        home: Scaffold(
-          body: TableGrid(data: data, order: const [0, 1]),
-        ),
+        home: Scaffold(body: TableGrid(data: data, order: const [0, 1])),
       ),
     );
     await tester.pumpAndSettle();
@@ -58,10 +56,7 @@ void main() {
 
   testWidgets('header title uses a small regular grey label', (tester) async {
     await showGrid(tester);
-    final title = find.descendant(
-      of: header('Role'),
-      matching: find.text('Role'),
-    );
+    final title = find.descendant(of: header('Role'), matching: find.text('Role'));
     final theme = Theme.of(tester.element(title));
     final style = tester.widget<Text>(title).style!;
     expect(style.fontSize, theme.textTheme.labelMedium!.fontSize);

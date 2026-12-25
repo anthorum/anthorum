@@ -14,7 +14,15 @@ extension _GroupFlow on _HomeScreenState {
     if (name == null || name.isEmpty || !mounted) return;
     final you = (await _askText('Your name, shown to the group'))?.trim();
     if (you == null || you.isEmpty || !mounted) return;
-    final entry = await createGroupVault(registry, name: name, you: you);
+    final VaultEntry entry;
+    try {
+      entry = await createGroupVault(registry, name: name, you: you);
+    } catch (error) {
+      if (mounted) {
+        showSnack(context, groupProblem('start the group space', error));
+      }
+      return;
+    }
     if (!mounted) return;
     await registry.select(entry);
     await _openVault(entry);
@@ -74,7 +82,7 @@ extension _GroupFlow on _HomeScreenState {
     try {
       await sendGroupFile(v.storage, file, memberId: me, share: share);
     } catch (error) {
-      if (mounted) showSnack(context, groupSendProblem(error));
+      if (mounted) showSnack(context, groupProblem('send', error));
     }
   }
 
@@ -83,7 +91,11 @@ extension _GroupFlow on _HomeScreenState {
     if (v == null) return;
     final takeTheirs = await askGroupCopy(context, copy);
     if (takeTheirs == null || !mounted || vault != v) return;
-    await resolveGroupCopy(v.storage, copy.copy, takeTheirs: takeTheirs);
+    try {
+      await resolveGroupCopy(v.storage, copy.copy, takeTheirs: takeTheirs);
+    } catch (error) {
+      if (mounted) showSnack(context, groupProblem('settle the copy', error));
+    }
     if (!mounted) return;
     unawaited(workspace.refreshIndex(always: true));
   }
@@ -110,24 +122,9 @@ extension _GroupFlow on _HomeScreenState {
         await workspace.refreshIndex(always: true);
       }
       if (!mounted) return;
-      final result = opened.result;
-      showSnack(
-        context,
-        opened.joined
-            ? 'Joined ${peek.name}. Send changes to say hello'
-            : result == null
-            ? 'Opened ${peek.name}'
-            : [
-                '${result.applied.length} '
-                    '${result.applied.length == 1 ? 'change' : 'changes'} '
-                    'from ${peek.from}',
-                if (result.kept.isNotEmpty) '${result.kept.length} kept both',
-              ].join(' · '),
-      );
-    } on StateError catch (error) {
-      if (mounted) showSnack(context, error.message);
-    } on FormatException catch (error) {
-      if (mounted) showSnack(context, 'Not a group file: ${error.message}');
+      showSnack(context, opened.summary(space: peek.name, from: peek.from));
+    } catch (error) {
+      if (mounted) showSnack(context, groupProblem('open the file', error));
     }
   }
 }

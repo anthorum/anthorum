@@ -27,10 +27,8 @@ void main() {
 
     expect(record.detector, 'md-path');
     expect(record.tier, 1);
-    expect(
-      record.edits.single.before,
-      '#tylog.ref-note("pages/Trip Plan.md")[plan]',
-    );
+    expect(record.edits.single.before,
+        '#tylog.ref-note("pages/Trip Plan.md")[plan]');
     expect(record.edits.single.after, '#tylog.ref-note("trip-id")[plan]');
     expect(record.evidence, {
       'problem': 'broken-link',
@@ -39,26 +37,20 @@ void main() {
     });
   });
 
-  test(
-    'strips repeated md suffixes case-insensitively from basename',
-    () async {
-      for (final target in ['Notes.md.md', 'x/Notes.MD']) {
-        final records = await run(
-          detectMdPath,
-          healCtx(
-            notes: notes,
-            files: {'source.typ': '#tylog.ref-note("$target")[n]'},
-            broken: [('source.typ', target)],
-          ),
-        );
-        expect(
-          records.single.edits.single.after,
-          '#tylog.ref-note("n-id")[n]',
-          reason: target,
-        );
-      }
-    },
-  );
+  test('strips repeated md suffixes case-insensitively from basename', () async {
+    for (final target in ['Notes.md.md', 'x/Notes.MD']) {
+      final records = await run(
+        detectMdPath,
+        healCtx(
+          notes: notes,
+          files: {'source.typ': '#tylog.ref-note("$target")[n]'},
+          broken: [('source.typ', target)],
+        ),
+      );
+      expect(records.single.edits.single.after,
+          '#tylog.ref-note("n-id")[n]', reason: target);
+    }
+  });
 
   test('matches aliases and file stems', () async {
     final alias = await run(
@@ -69,7 +61,8 @@ void main() {
         broken: const [('source.typ', 'Side.md')],
       ),
     );
-    expect(alias.single.edits.single.after, '#tylog.ref-note("al-id")[side]');
+    expect(alias.single.edits.single.after,
+        '#tylog.ref-note("al-id")[side]');
 
     final stemNotes = [
       ...notes,
@@ -83,7 +76,8 @@ void main() {
         broken: const [('source.typ', 'Stem Name.md')],
       ),
     );
-    expect(stem.single.edits.single.after, '#tylog.ref-note("stem-id")[stem]');
+    expect(stem.single.edits.single.after,
+        '#tylog.ref-note("stem-id")[stem]');
   });
 
   test('matches names exactly and never by id', () async {
@@ -118,10 +112,8 @@ void main() {
       '#tylog.ref-note("d1")[dup]',
       '#tylog.ref-note("d2")[dup]',
     });
-    expect(
-      records.map((record) => record.evidence['candidates']),
-      everyElement(2),
-    );
+    expect(records.map((record) => record.evidence['candidates']),
+        everyElement(2));
   });
 
   test('ignores unmatched, non-md, and thesis targets', () async {

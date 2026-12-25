@@ -82,11 +82,7 @@ void main() {
       status(
         feedbackRows: [
           feedback(at: '2026-01-01T10:00:00Z'),
-          feedback(
-            accepted: false,
-            proposedBy: null,
-            at: '2026-01-01T11:00:00Z',
-          ),
+          feedback(accepted: false, proposedBy: null, at: '2026-01-01T11:00:00Z'),
         ],
       ),
       LinkStatus.outdated,
@@ -146,11 +142,17 @@ void main() {
 
   test('accepted ledger row is user and rejected row is outdated', () {
     expect(status(ledger: [decision()]), LinkStatus.user);
-    expect(status(ledger: [decision(action: 'rejected')]), LinkStatus.outdated);
+    expect(
+      status(ledger: [decision(action: 'rejected')]),
+      LinkStatus.outdated,
+    );
   });
 
   test('enrichment ledger row and other item are ignored', () {
-    expect(status(ledger: [decision(source: 'enrich')]), LinkStatus.source);
+    expect(
+      status(ledger: [decision(source: 'enrich')]),
+      LinkStatus.source,
+    );
     expect(
       status(ledger: [decision(item: 'daily/other.typ')]),
       LinkStatus.source,

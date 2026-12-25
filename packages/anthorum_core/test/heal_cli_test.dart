@@ -36,64 +36,47 @@ void main() {
   Future<void> writeIndex() async {
     final storage = LocalVaultStorage(vault);
     final index = await scanVaultStorage(storage);
-    await storage.writeBytes(
-      AnthorumVaultPaths.index,
-      encodeVaultIndexBytes(index),
-    );
+    await storage.writeBytes(AnthorumVaultPaths.index, encodeVaultIndexBytes(index));
   }
 
   Future<ProcessResult> runHeal(List<String> args) => Process.run(
-    Platform.resolvedExecutable,
-    ['run', 'bin/anthorum.dart', 'heal', vault.path, ...args],
-    environment: {'HOME': home.path},
-  );
+        Platform.resolvedExecutable,
+        ['run', 'bin/anthorum.dart', 'heal', vault.path, ...args],
+        environment: {'HOME': home.path},
+      );
 
   Future<Map<String, List<int>>> snapshot() async {
     final result = <String, List<int>>{};
-    await for (final entity in vault.list(
-      recursive: true,
-      followLinks: false,
-    )) {
+    await for (final entity in vault.list(recursive: true, followLinks: false)) {
       if (entity is File) {
-        result[entity.path.substring(vault.path.length + 1)] = await entity
-            .readAsBytes();
+        result[entity.path.substring(vault.path.length + 1)] = await entity.readAsBytes();
       }
     }
     return result;
   }
 
-  test(
-    'dry run reports counts and leaves every vault byte unchanged',
-    () async {
-      await note('notes/a.typ', 'a', 'See #tylog.ref-note("")[kept] now');
-      await note('notes/b.typ', 'b', 'See #tylog.ref-note("Ghost#Missing")[x]');
-      await note(
-        'projects/thesis/t.typ',
-        't',
-        'See #tylog.ref-note("")[thesis]',
-      );
-      await writeIndex();
-      final before = await snapshot();
+  test('dry run reports counts and leaves every vault byte unchanged', () async {
+    await note('notes/a.typ', 'a', 'See #tylog.ref-note("")[kept] now');
+    await note('notes/b.typ', 'b', 'See #tylog.ref-note("Ghost#Missing")[x]');
+    await note('projects/thesis/t.typ', 't', 'See #tylog.ref-note("")[thesis]');
+    await writeIndex();
+    final before = await snapshot();
 
-      final result = await runHeal([]);
+    final result = await runHeal([]);
 
-      expect(result.exitCode, 0, reason: 'heal should complete');
-      expect((result.stdout as String).trim().split('\n'), [
-        'heal dry-run',
-        'empty-target 1',
-        'tier1 1',
-        'tier2 0',
-        'broken 2',
-      ]);
-      expect('${result.stdout}\n${result.stderr}', isNot(contains('kept')));
-      expect(
-        '${result.stdout}\n${result.stderr}',
-        isNot(contains('notes/a.typ')),
-      );
-      expect('${result.stdout}\n${result.stderr}', isNot(contains('Ghost')));
-      expect(await snapshot(), before);
-    },
-  );
+    expect(result.exitCode, 0, reason: 'heal should complete');
+    expect((result.stdout as String).trim().split('\n'), [
+      'heal dry-run',
+      'empty-target 1',
+      'tier1 1',
+      'tier2 0',
+      'broken 2',
+    ]);
+    expect('${result.stdout}\n${result.stderr}', isNot(contains('kept')));
+    expect('${result.stdout}\n${result.stderr}', isNot(contains('notes/a.typ')));
+    expect('${result.stdout}\n${result.stderr}', isNot(contains('Ghost')));
+    expect(await snapshot(), before);
+  });
 
   test('--json writes private records to a mode-600 file', () async {
     await note('notes/a.typ', 'a', 'See #tylog.ref-note("")[kept] now');
@@ -148,10 +131,7 @@ void main() {
 
     final refused = await runHeal([]);
     expect(refused.exitCode, 2);
-    expect(
-      (refused.stdout as String).trim(),
-      'refused: 101 metadata-fallback problems',
-    );
+    expect((refused.stdout as String).trim(), 'refused: 101 metadata-fallback problems');
 
     final out = File('${home.path}/out.json');
     final withJson = await runHeal(['--json', out.path]);

@@ -13,40 +13,37 @@ import 'package:anthorum_core/src/vault.dart'
 import 'support/temp_dir.dart';
 
 void main() {
-  test(
-    'managed theme upgrades v1 and v2 but preserves edited themes',
-    () async {
-      final root = await Directory.systemTemp.createTemp('tylog-theme-');
-      addTearDown(() => deleteTempDir(root));
-      final vault = Vault(root);
+  test('managed theme upgrades v1 and v2 but preserves edited themes', () async {
+    final root = await Directory.systemTemp.createTemp('tylog-theme-');
+    addTearDown(() => deleteTempDir(root));
+    final vault = Vault(root);
+    await vault.ensureCreated();
+    final theme = File('${root.path}/_system/theme.typ');
+    final current = await theme.readAsString();
+    expect(current, startsWith('// tylog-theme-version: 3'));
+    // Real vault copies carry one trailing newline less than the bundle.
+    for (final legacy in [
+      legacyManagedTheme,
+      legacyManagedTheme.trimRight(),
+      legacyManagedThemeV2,
+      legacyManagedThemeV2.trimRight(),
+      legacyManagedThemeV2a,
+      legacyManagedThemeV2a.trimRight(),
+    ]) {
+      await theme.writeAsString(legacy);
       await vault.ensureCreated();
-      final theme = File('${root.path}/_system/theme.typ');
-      final current = await theme.readAsString();
-      expect(current, startsWith('// tylog-theme-version: 3'));
-      // Real vault copies carry one trailing newline less than the bundle.
-      for (final legacy in [
-        legacyManagedTheme,
-        legacyManagedTheme.trimRight(),
-        legacyManagedThemeV2,
-        legacyManagedThemeV2.trimRight(),
-        legacyManagedThemeV2a,
-        legacyManagedThemeV2a.trimRight(),
-      ]) {
-        await theme.writeAsString(legacy);
-        await vault.ensureCreated();
-        expect(await theme.readAsString(), current);
-      }
-      for (final edited in [
-        '$legacyManagedTheme// custom\n',
-        '$legacyManagedThemeV2// custom\n',
-        '$current// custom\n',
-      ]) {
-        await theme.writeAsString(edited);
-        await vault.ensureCreated();
-        expect(await theme.readAsString(), edited);
-      }
-    },
-  );
+      expect(await theme.readAsString(), current);
+    }
+    for (final edited in [
+      '$legacyManagedTheme// custom\n',
+      '$legacyManagedThemeV2// custom\n',
+      '$current// custom\n',
+    ]) {
+      await theme.writeAsString(edited);
+      await vault.ensureCreated();
+      expect(await theme.readAsString(), edited);
+    }
+  });
 
   test('PDF paper defaults to A4 and saves in the existing registry', () async {
     final root = await Directory.systemTemp.createTemp('tylog-paper-');

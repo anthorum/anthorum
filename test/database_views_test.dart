@@ -252,13 +252,10 @@ void main() {
       find.byKey(const Key('record-card-0')),
     );
     final data = controller.data!;
-    expect(
-      row.line,
-      [
-        for (final name in ['Role', 'Age'])
-          data.rows[0][data.columns.indexWhere((c) => c.name == name)],
-      ].where((v) => v.isNotEmpty).join(' · '),
-    );
+    expect(row.line, [
+      for (final name in ['Role', 'Age'])
+        data.rows[0][data.columns.indexWhere((c) => c.name == name)],
+    ].where((v) => v.isNotEmpty).join(' · '));
   });
 
   testWidgets('save button is absent without callback', (tester) async {

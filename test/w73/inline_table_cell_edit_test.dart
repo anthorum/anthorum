@@ -8,10 +8,7 @@ Future<void> _pump(WidgetTester tester, AnthorumEditingController controller) =>
     tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(
-            controller: controller,
-            onInsert: () async {},
-          ),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );

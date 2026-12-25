@@ -26,8 +26,7 @@ void main() {
   test(
     'annotation revisions converge through the real account',
     () async {
-      final folder =
-          'AnthorumP19Scratch-${DateTime.now().millisecondsSinceEpoch}';
+      final folder = 'AnthorumP19Scratch-${DateTime.now().millisecondsSinceEpoch}';
       final config = NextcloudConfig(
         serverUrl: _env['NC_URL']!,
         username: _env['NC_USER']!,

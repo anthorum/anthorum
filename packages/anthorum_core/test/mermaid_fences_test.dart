@@ -54,15 +54,11 @@ void main() {
     expect(mermaidFences('```mermaidx\nA\n```'), isEmpty);
   });
 
-  test(
-    'finds fences inside list items, as Logseq imports write them (W64.38e)',
-    () {
-      const text =
-          '- \\#mermaid\n- ```mermaid\n  flowchart LR\n  A --> B\n  ```\n  - ```mermaid\n    graph TD\n    C --> D\n    ```\n';
-      final fences = mermaidFences(text);
-      expect(fences, hasLength(2));
-      expect(parseMermaid(fences[0].body).edges, hasLength(1));
-      expect(parseMermaid(fences[1].body).edges.single.from, 'C');
-    },
-  );
+  test('finds fences inside list items, as Logseq imports write them (W64.38e)', () {
+    const text = '- \\#mermaid\n- ```mermaid\n  flowchart LR\n  A --> B\n  ```\n  - ```mermaid\n    graph TD\n    C --> D\n    ```\n';
+    final fences = mermaidFences(text);
+    expect(fences, hasLength(2));
+    expect(parseMermaid(fences[0].body).edges, hasLength(1));
+    expect(parseMermaid(fences[1].body).edges.single.from, 'C');
+  });
 }

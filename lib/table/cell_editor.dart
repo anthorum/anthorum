@@ -65,7 +65,9 @@ class _RichCellDialogState extends State<_RichCellDialog> {
       autofocus: true,
       minLines: 3,
       maxLines: null,
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium?.copyWith(
         fontFamily: kMonoFontFamily,
         fontFamilyFallback: kMonoFontFallback,
       ),

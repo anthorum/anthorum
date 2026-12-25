@@ -74,10 +74,10 @@ void main() {
       note: 'daily/x.typ',
       at: 't',
     );
-    expect(tagsOf(['= Day', added], [article, holder], feedback: [rejected]), [
-      '2:a1:esp32',
-      '2:a1:raspberry-pi',
-    ]);
+    expect(
+      tagsOf(['= Day', added], [article, holder], feedback: [rejected]),
+      ['2:a1:esp32', '2:a1:raspberry-pi'],
+    );
   });
 
   test('Read lines work, other lines and non-articles give nothing', () {

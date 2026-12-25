@@ -92,3 +92,4 @@ void main() {
     expect(flowed, contains('wrap onto the next line'));
   });
 }
+

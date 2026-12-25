@@ -3,8 +3,7 @@ import 'package:anthorum_core/src/table/typst_table.dart';
 
 import 'typst_cli.dart';
 
-const c =
-    '#table(\n'
+const c = '#table(\n'
     '  columns: 2,\n'
     '  [*A*], [*B*],\n'
     '  [1], [2],\n'
@@ -67,10 +66,17 @@ void main() {
   test('appends a column and fills each row', () async {
     await expectAccepted(
       add(c, 'C'),
-      replaceOnce(c, 'columns: 2,', 'columns: 3,')
-          .replaceFirst('[*B*],\n', '[*B*], [*C*],\n')
-          .replaceFirst('[2],\n', '[2], [],\n')
-          .replaceFirst('[4],\n', '[4], [],\n'),
+      replaceOnce(
+        c,
+        'columns: 2,',
+        'columns: 3,',
+      ).replaceFirst(
+        '[*B*],\n',
+        '[*B*], [*C*],\n',
+      ).replaceFirst('[2],\n', '[2], [],\n').replaceFirst(
+        '[4],\n',
+        '[4], [],\n',
+      ),
       before: c,
     );
     expect(
@@ -80,8 +86,7 @@ void main() {
   });
 
   test('the new names cell is bold only when every names cell is bold', () async {
-    const mixed =
-        '#table(columns: 3, [Name], [*Qty*], [*Note*], [a], [1], [x])';
+    const mixed = '#table(columns: 3, [Name], [*Qty*], [*Note*], [a], [1], [x])';
     await expectAccepted(
       add(mixed, 'Due'),
       '#table(columns: 4, [Name], [*Qty*], [*Note*], [Due], [a], [1], [x], [])',
@@ -118,36 +123,35 @@ void main() {
     );
   });
 
-  test(
-    'adds inside headers and handles short, spanning, and placed rows',
-    () async {
-      const header = '#table(columns: 2, table.header([h1], [h2]), [a], [b])';
-      await expectAccepted(
-        add(header, 'H3'),
-        '#table(columns: 3, table.header([h1], [h2], [H3]), [a], [b], [])',
-        before: header,
-      );
-      const short = '#table(columns: 2, [a], [b], [c])';
-      await expectAccepted(
-        add(short, 'N'),
-        '#table(columns: 3, [a], [b], [N], [c], [], [])',
-        before: short,
-      );
-      const colspan =
-          '#table(columns: 2, [a], [b], table.cell(colspan: 2)[wide])';
-      await expectAccepted(
-        add(colspan, 'N'),
-        '#table(columns: 3, [a], [b], [N], table.cell(colspan: 2)[wide], [])',
-        before: colspan,
-      );
-      const rowspan = '#table(columns: 2, table.cell(rowspan: 2)[a], [b], [c])';
-      await expectAccepted(
-        add(rowspan, 'N'),
-        '#table(columns: 3, table.cell(rowspan: 2)[a], [b], [N], [c], [])',
-        before: rowspan,
-      );
-    },
-  );
+  test('adds inside headers and handles short, spanning, and placed rows', () async {
+    const header =
+        '#table(columns: 2, table.header([h1], [h2]), [a], [b])';
+    await expectAccepted(
+      add(header, 'H3'),
+      '#table(columns: 3, table.header([h1], [h2], [H3]), [a], [b], [])',
+      before: header,
+    );
+    const short = '#table(columns: 2, [a], [b], [c])';
+    await expectAccepted(
+      add(short, 'N'),
+      '#table(columns: 3, [a], [b], [N], [c], [], [])',
+      before: short,
+    );
+    const colspan =
+        '#table(columns: 2, [a], [b], table.cell(colspan: 2)[wide])';
+    await expectAccepted(
+      add(colspan, 'N'),
+      '#table(columns: 3, [a], [b], [N], table.cell(colspan: 2)[wide], [])',
+      before: colspan,
+    );
+    const rowspan =
+        '#table(columns: 2, table.cell(rowspan: 2)[a], [b], [c])';
+    await expectAccepted(
+      add(rowspan, 'N'),
+      '#table(columns: 3, table.cell(rowspan: 2)[a], [b], [N], [c], [])',
+      before: rowspan,
+    );
+  });
 
   test('refuses adding where a row cannot be extended', () {
     expectRefused(
@@ -163,14 +167,17 @@ void main() {
   test('deletes columns and keeps exact survivors', () async {
     await expectAccepted(
       delete(c, 1),
-      replaceOnce(c, 'columns: 2,\n', 'columns: 1,\n')
-          .replaceFirst('  [*A*], [*B*],\n', '  [*A*],\n')
-          .replaceFirst('  [1], [2],\n', '  [1],\n')
-          .replaceFirst('  [3], [4],\n', '  [3],\n'),
+      replaceOnce(
+        c,
+        'columns: 2,\n',
+        'columns: 1,\n',
+      ).replaceFirst('  [*A*], [*B*],\n', '  [*A*],\n').replaceFirst(
+        '  [1], [2],\n',
+        '  [1],\n',
+      ).replaceFirst('  [3], [4],\n', '  [3],\n'),
       before: c,
     );
-    final three =
-        '#table(\n'
+    final three = '#table(\n'
         '  columns: 3,\n'
         '  [*A*], [*B*], [*C*],\n'
         '  [1], [2], [3],\n'
@@ -222,14 +229,16 @@ void main() {
       before: colspan,
       columnAfter: (column) => column < 1 ? column : column - 1,
     );
-    const rowspan = '#table(columns: 2, table.cell(rowspan: 2)[a], [b], [c])';
+    const rowspan =
+        '#table(columns: 2, table.cell(rowspan: 2)[a], [b], [c])';
     await expectAccepted(
       delete(rowspan, 0),
       '#table(columns: 1, [b], [c])',
       before: rowspan,
       columnAfter: (column) => column < 0 ? column : column - 1,
     );
-    const header = '#table(columns: 2, table.header([h1], [h2]), [a], [b])';
+    const header =
+        '#table(columns: 2, table.header([h1], [h2]), [a], [b])';
     await expectAccepted(
       delete(header, 1),
       '#table(columns: 1, table.header([h1]), [a])',
@@ -238,82 +247,67 @@ void main() {
     );
   });
 
-  test(
-    'refuses deleting the last, missing, or structurally uneditable column',
-    () {
-      expectRefused(
-        delete('#table(columns: 1, [a], [b])', 0),
-        'A table needs at least one column.',
-      );
-      expectRefused(
-        delete('#table(columns: 2, [a], [b])', 2),
-        'There is no such column.',
-      );
-      expectRefused(
-        delete('#table(columns: 3, [a], table.cell(x: 2, y: 1)[z])', 0),
-        "This column could not be deleted: edit the table's source.",
-      );
-    },
-  );
+  test('refuses deleting the last, missing, or structurally uneditable column', () {
+    expectRefused(
+      delete('#table(columns: 1, [a], [b])', 0),
+      'A table needs at least one column.',
+    );
+    expectRefused(
+      delete('#table(columns: 2, [a], [b])', 2),
+      'There is no such column.',
+    );
+    expectRefused(
+      delete('#table(columns: 3, [a], table.cell(x: 2, y: 1)[z])', 0),
+      "This column could not be deleted: edit the table's source.",
+    );
+  });
 
   // W58.14: found on a vault copy (21 tables): a per-column align function
   // indexes a tuple by column, so the added column breaks the compile.
-  test(
-    'a column-indexed align function grows and shrinks with the columns',
-    () async {
-      const source =
-          '#table(columns: 2, align: (x, y) => (left, right).at(x), [a], [b])';
-      final added = addTypstColumn(loadTypstTable(source).model!, 'zz');
-      expect(added.source, contains('(left, right, right).at(x)'));
-      await expectCompiles(added.source!);
-      final deleted = deleteTypstColumn(loadTypstTable(source).model!, 0);
-      expect(deleted.source, contains('(right,).at(x)'));
-      await expectCompiles(deleted.source!);
-    },
-  );
+  test('a column-indexed align function grows and shrinks with the columns', () async {
+    const source =
+        '#table(columns: 2, align: (x, y) => (left, right).at(x), [a], [b])';
+    final added = addTypstColumn(loadTypstTable(source).model!, 'zz');
+    expect(added.source, contains('(left, right, right).at(x)'));
+    await expectCompiles(added.source!);
+    final deleted = deleteTypstColumn(loadTypstTable(source).model!, 0);
+    expect(deleted.source, contains('(right,).at(x)'));
+    await expectCompiles(deleted.source!);
+  });
 
-  test(
-    'add column on a table with a column-indexed align function refuses or compiles',
-    () async {
-      const source =
-          '#table(columns: 2, align: (x, y) => (left, right).at(x), [a], [b])';
-      final result = addTypstColumn(loadTypstTable(source).model!, 'zz');
-      if (result.source != null) await expectCompiles(result.source!);
-    },
-  );
+  test('add column on a table with a column-indexed align function refuses or compiles', () async {
+    const source =
+        '#table(columns: 2, align: (x, y) => (left, right).at(x), [a], [b])';
+    final result = addTypstColumn(loadTypstTable(source).model!, 'zz');
+    if (result.source != null) await expectCompiles(result.source!);
+  });
 
   // W58.14: the align function's column parameter is not always called `x`.
-  test(
-    'add column with a differently named align parameter refuses or compiles',
-    () async {
-      const source =
-          '#table(columns: 3, align: (col, row) => (left, left, right,).at(col), [a], [b], [c])';
-      final result = addTypstColumn(loadTypstTable(source).model!, 'zz');
-      expect(result.source, contains('(left, left, right, right,).at(col)'));
-      await expectCompiles(result.source!);
-      // A row-indexed function is not a column tuple: left as written.
-      const byRow =
-          '#table(columns: 2, align: (col, row) => (left, right).at(row), [a], [b], [c], [d])';
-      expect(
-        addTypstColumn(loadTypstTable(byRow).model!, 'zz').source,
-        anyOf(isNull, contains('(left, right).at(row)')),
-      );
-    },
-  );
+  test('add column with a differently named align parameter refuses or compiles', () async {
+    const source =
+        '#table(columns: 3, align: (col, row) => (left, left, right,).at(col), [a], [b], [c])';
+    final result = addTypstColumn(loadTypstTable(source).model!, 'zz');
+    expect(result.source, contains('(left, left, right, right,).at(col)'));
+    await expectCompiles(result.source!);
+    // A row-indexed function is not a column tuple: left as written.
+    const byRow =
+        '#table(columns: 2, align: (col, row) => (left, right).at(row), [a], [b], [c], [d])';
+    expect(
+      addTypstColumn(loadTypstTable(byRow).model!, 'zz').source,
+      anyOf(isNull, contains('(left, right).at(row)')),
+    );
+  });
 
   // W58.14: found on a vault copy: deleting the last column left `(left,,)`.
-  test(
-    'delete last column of a two-entry align tuple with a trailing comma compiles',
-    () async {
-      const source =
-          '#table(columns: 2, align: (x, y) => (left, right,).at(x), [a], [b])';
-      final model = loadTypstTable(source).model!;
-      final result = deleteTypstColumn(model, model.grid.columns - 1);
-      expect(result.source, contains('(left,).at(x)'));
-      await expectCompiles(result.source!);
-      final first = deleteTypstColumn(model, 0);
-      expect(first.source, contains('(right,).at(x)'));
-      await expectCompiles(first.source!);
-    },
-  );
+  test('delete last column of a two-entry align tuple with a trailing comma compiles', () async {
+    const source =
+        '#table(columns: 2, align: (x, y) => (left, right,).at(x), [a], [b])';
+    final model = loadTypstTable(source).model!;
+    final result = deleteTypstColumn(model, model.grid.columns - 1);
+    expect(result.source, contains('(left,).at(x)'));
+    await expectCompiles(result.source!);
+    final first = deleteTypstColumn(model, 0);
+    expect(first.source, contains('(right,).at(x)'));
+    await expectCompiles(first.source!);
+  });
 }

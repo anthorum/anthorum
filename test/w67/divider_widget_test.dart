@@ -7,9 +7,7 @@ const _dashed =
     'Above\n\n#line(length: 100%, stroke: (thickness: 2pt, dash: "dashed"))\n\nBelow\n';
 
 void main() {
-  testWidgets('editor draws divider-line, not a chip (W67.C-5)', (
-    tester,
-  ) async {
+  testWidgets('editor draws divider-line, not a chip (W67.C-5)', (tester) async {
     for (final source in [_plain, _dashed]) {
       String? opened;
       final controller = AnthorumEditingController(
@@ -22,10 +20,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AnthorumRichEditor(
-              controller: controller,
-              onInsert: () async {},
-            ),
+            body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
           ),
         ),
       );
@@ -45,9 +40,7 @@ void main() {
   ) async {
     for (final source in [_plain, _dashed]) {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: AnthorumReadView(source: source)),
-        ),
+        MaterialApp(home: Scaffold(body: AnthorumReadView(source: source))),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('divider-line')), findsOneWidget);

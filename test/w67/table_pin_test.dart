@@ -37,15 +37,9 @@ Offset? _at(WidgetTester tester, String key) {
 }
 
 Future<(Offset?, Offset?)> _scrolled(WidgetTester tester) async {
-  await tester.drag(
-    find.byKey(const Key('grid-cell-6-2')),
-    const Offset(-250, 0),
-  );
+  await tester.drag(find.byKey(const Key('grid-cell-6-2')), const Offset(-250, 0));
   await tester.pumpAndSettle();
-  await tester.drag(
-    find.byKey(const Key('grid-cell-6-3')),
-    const Offset(0, -150),
-  );
+  await tester.drag(find.byKey(const Key('grid-cell-6-3')), const Offset(0, -150));
   await tester.pumpAndSettle();
   return (_at(tester, 'grid-header-c3'), _at(tester, 'grid-cell-6-0'));
 }

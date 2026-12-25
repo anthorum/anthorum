@@ -9,9 +9,7 @@ void main() {
   test(
     '10k mixed corpus reports compact index load and query measurements',
     () async {
-      final root = await Directory.systemTemp.createTemp(
-        'anthorum_search_10k_',
-      );
+      final root = await Directory.systemTemp.createTemp('anthorum_search_10k_');
       addTearDown(() => root.delete(recursive: true));
       final notes = await Directory('${root.path}/notes').create();
       for (var i = 0; i < 10000; i++) {

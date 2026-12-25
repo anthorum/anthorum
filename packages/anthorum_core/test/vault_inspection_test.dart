@@ -33,9 +33,7 @@ void main() {
       ).writeAsString(jsonEncode({'name': 'TyLogVault', 'version': 5}));
       await File('${other.path}/photo.jpg').writeAsBytes([1, 2, 3]);
       await Directory('${broken.path}/.anthorum').create();
-      await File(
-        '${broken.path}/.anthorum/settings.json',
-      ).writeAsString('{bad');
+      await File('${broken.path}/.anthorum/settings.json').writeAsString('{bad');
 
       expect(
         (await inspectVaultStorage(LocalVaultStorage(empty))).kind,

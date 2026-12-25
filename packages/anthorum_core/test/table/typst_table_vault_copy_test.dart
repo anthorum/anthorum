@@ -55,9 +55,7 @@ int? _tableEnd(String s, int start) {
         if (e == null) return null;
         i = e;
       } else if (open == '[' && c == '#') {
-        final m = RegExp(
-          r'^#[a-zA-Z_][\w.-]*\(',
-        ).firstMatch(s.substring(i, i + 80 > n ? n : i + 80));
+        final m = RegExp(r'^#[a-zA-Z_][\w.-]*\(').firstMatch(s.substring(i, i + 80 > n ? n : i + 80));
         if (m == null) {
           i++;
         } else {
@@ -164,17 +162,16 @@ void main() {
       var roundTripCells = 0, roundTripTables = 0;
       var baselineBad = 0, tableIndex = 0;
 
-      final files =
-          vault
-              .listSync(recursive: true)
-              .whereType<File>()
-              .where((f) => f.path.endsWith('.typ'))
-              .where((f) {
-                final rel = f.path.substring(vault.path.length + 1);
-                return !_skipDirs.contains(rel.split('/').first);
-              })
-              .toList()
-            ..sort((a, b) => a.path.compareTo(b.path));
+      final files = vault
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.typ'))
+          .where((f) {
+            final rel = f.path.substring(vault.path.length + 1);
+            return !_skipDirs.contains(rel.split('/').first);
+          })
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
       for (final file in files) {
         final note = file.readAsStringSync();
@@ -211,13 +208,10 @@ void main() {
             queried++;
             // A header that repeats on every page is queried once per page.
             final a = actual.map((e) => e.toString()).toSet().toList()..sort();
-            final p =
-                model.grid.cells
-                    .map(
-                      (c) => [c.column, c.row, c.colSpan, c.rowSpan].toString(),
-                    )
-                    .toList()
-                  ..sort();
+            final p = model.grid.cells
+                .map((c) => [c.column, c.row, c.colSpan, c.rowSpan].toString())
+                .toList()
+              ..sort();
             if (a.length != p.length) {
               mismatches.add(
                 'table $index: placement differs, ${a.length} cells in Typst, ${p.length} in the model',
@@ -268,11 +262,7 @@ void main() {
           baseline ??= await compiles(note);
           if (!baseline) baselineBad++;
 
-          Future<void> check(
-            String kind,
-            TypstPatch? patch, {
-            TypstRange? within,
-          }) async {
+          Future<void> check(String kind, TypstPatch? patch, {TypstRange? within}) async {
             if (patch == null) return;
             final after = patch.source;
             if (after == null) {
@@ -284,18 +274,14 @@ void main() {
             if (within != null &&
                 !(after.startsWith(source.substring(0, within.start)) &&
                     after.endsWith(source.substring(within.end)))) {
-              mismatches.add(
-                'table $index: $kind changed bytes outside the cell',
-              );
+              mismatches.add('table $index: $kind changed bytes outside the cell');
               return;
             }
             final edited =
                 note.substring(0, start) + after + note.substring(end);
             if (!edited.startsWith(note.substring(0, start)) ||
                 !edited.endsWith(note.substring(end))) {
-              mismatches.add(
-                'table $index: $kind changed bytes outside the table',
-              );
+              mismatches.add('table $index: $kind changed bytes outside the table');
               return;
             }
             if (loadTypstTable(after).model == null) {
@@ -328,12 +314,7 @@ void main() {
             final old = typstCellText(source.substring(body.start, body.end));
             await check(
               'plain edit',
-              patchTypstCellText(
-                model,
-                plainCell.row,
-                plainCell.column,
-                '${old.text}x',
-              ),
+              patchTypstCellText(model, plainCell.row, plainCell.column, '${old.text}x'),
               within: body,
             );
           }
@@ -358,7 +339,10 @@ void main() {
           if (bodyRows.isNotEmpty) {
             await check(
               'delete last body row',
-              deleteTypstRow(model, bodyRows.reduce((a, b) => a > b ? a : b)),
+              deleteTypstRow(
+                model,
+                bodyRows.reduce((a, b) => a > b ? a : b),
+              ),
             );
           }
           await check('add column', addTypstColumn(model, 'zz'));
@@ -394,10 +378,7 @@ void main() {
             .replaceFirst(RegExp(r'^table \d+: '), '')
             .replaceAll(RegExp(r'\(\d+,\d+\)'), '(r,c)')
             .replaceAll(RegExp(r'sorted cell \d+'), 'a cell')
-            .replaceAll(
-              RegExp(r'\d+ cells in Typst, \d+ in the model'),
-              'cell counts',
-            );
+            .replaceAll(RegExp(r'\d+ cells in Typst, \d+ in the model'), 'cell counts');
         kinds[k] = (kinds[k] ?? 0) + 1;
       }
       // ignore: avoid_print
@@ -410,9 +391,7 @@ void main() {
       expect(after, before, reason: 'the vault copy changed');
       expect(mismatches, isEmpty);
     },
-    skip: dir == null
-        ? 'set ANTHORUM_TABLES_VAULT to a vault copy to run'
-        : null,
+    skip: dir == null ? 'set ANTHORUM_TABLES_VAULT to a vault copy to run' : null,
     timeout: const Timeout(Duration(minutes: 45)),
   );
 }

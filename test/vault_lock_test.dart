@@ -9,9 +9,7 @@ import 'support/temp_dir.dart';
 
 void main() {
   test('an absolute deadline is not extended by delayed acquisition', () async {
-    final root = await Directory.systemTemp.createTemp(
-      'anthorum_lock_absolute_',
-    );
+    final root = await Directory.systemTemp.createTemp('anthorum_lock_absolute_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     final deadline = DateTime.now().subtract(const Duration(seconds: 1));
@@ -53,9 +51,7 @@ void main() {
   });
 
   test('a declared deadline expires without waiting for staleAfter', () async {
-    final root = await Directory.systemTemp.createTemp(
-      'anthorum_lock_deadline_',
-    );
+    final root = await Directory.systemTemp.createTemp('anthorum_lock_deadline_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     await storage.createDirectory('.anthorum');

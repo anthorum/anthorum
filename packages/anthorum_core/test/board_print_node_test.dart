@@ -19,58 +19,30 @@ void main() {
       bodyOf: (r) => 'Body $r',
     );
     expect(node.keys.toList(), [
-      'id',
-      'x',
-      'y',
-      'w',
-      'h',
-      'shape',
-      'title',
-      'body',
-      'rows',
-      'sections',
-      'color',
-      'frame',
+      'id', 'x', 'y', 'w', 'h', 'shape', 'title', 'body', 'rows', 'sections', 'color', 'frame',
     ]);
     expect(node, {
-      'id': 'c1',
-      'x': 10,
-      'y': 20,
-      'w': 240,
-      'h': 120,
-      'shape': 'card',
-      'title': 'Title n1',
-      'body': 'Body n1',
-      'rows': [],
-      'sections': [],
-      'color': '#ff0000',
-      'frame': 'f1',
+      'id': 'c1', 'x': 10, 'y': 20, 'w': 240, 'h': 120,
+      'shape': 'card', 'title': 'Title n1', 'body': 'Body n1',
+      'rows': [], 'sections': [], 'color': '#ff0000', 'frame': 'f1',
     });
   });
 
-  test(
-    'prints text cards from their text, boxed like the canvas (W64.40b)',
-    () {
-      final node = diagramNode(
-        const BoardCard(id: 't', type: 'text', text: 'Hello'),
-        titleOf: (_) => 'unused',
-      );
-      expect(node['shape'], 'card');
-      expect(node['title'], 'Hello');
-      expect(node['body'], '');
-    },
-  );
+  test('prints text cards from their text, boxed like the canvas (W64.40b)', () {
+    final node = diagramNode(
+      const BoardCard(id: 't', type: 'text', text: 'Hello'),
+      titleOf: (_) => 'unused',
+    );
+    expect(node['shape'], 'card');
+    expect(node['title'], 'Hello');
+    expect(node['body'], '');
+  });
 
   test('prints record rows and integer sections, dropping other values', () {
     final node = diagramNode(
       const BoardCard(
-        id: 'r',
-        type: 'record',
-        text: 'User',
-        extra: {
-          'rows': ['id: int', 5, 'name: text'],
-          'sections': [1, 'x'],
-        },
+        id: 'r', type: 'record', text: 'User',
+        extra: {'rows': ['id: int', 5, 'name: text'], 'sections': [1, 'x']},
       ),
       titleOf: (_) => 'unused',
     );

@@ -20,12 +20,10 @@ Future<void> typstCompiles(String source) async {
   final dir = await Directory.systemTemp.createTemp('w61_typst_');
   try {
     await Directory('${dir.path}/_system').create();
-    await File(
-      '../../typst/tylog/lib.typ',
-    ).copy('${dir.path}/_system/tylog.typ');
-    await File(
-      '${dir.path}/a.typ',
-    ).writeAsString('#import "/_system/tylog.typ" as tylog\n$source');
+    await File('../../typst/tylog/lib.typ').copy('${dir.path}/_system/tylog.typ');
+    await File('${dir.path}/a.typ').writeAsString(
+      '#import "/_system/tylog.typ" as tylog\n$source',
+    );
     final result = await Process.run('typst', [
       'compile',
       '--root',
@@ -43,9 +41,7 @@ Future<List<List<int>>> typstCells(String table) async {
   final root = await Directory.systemTemp.createTemp('typst_table_query_');
   try {
     final file = File('${root.path}/table.typ')
-      ..writeAsStringSync(
-        '#show table.cell: it => { [#metadata((it.x, it.y, it.colspan, it.rowspan)) <c>]; it }\n$table\n',
-      );
+      ..writeAsStringSync('#show table.cell: it => { [#metadata((it.x, it.y, it.colspan, it.rowspan)) <c>]; it }\n$table\n');
     final result = await Process.run('typst', [
       'query',
       file.path,
@@ -54,18 +50,13 @@ Future<List<List<int>>> typstCells(String table) async {
       'value',
     ]);
     if (result.exitCode != 0) {
-      final firstLine = result.stderr
-          .toString()
-          .split('\n')
-          .firstWhere(
-            (line) => line.startsWith('error: '),
-            orElse: () => result.stderr.toString().trim(),
-          );
-      throw TypstError(
-        firstLine.startsWith('error: ')
-            ? firstLine.substring('error: '.length)
-            : firstLine,
+      final firstLine = result.stderr.toString().split('\n').firstWhere(
+        (line) => line.startsWith('error: '),
+        orElse: () => result.stderr.toString().trim(),
       );
+      throw TypstError(firstLine.startsWith('error: ')
+          ? firstLine.substring('error: '.length)
+          : firstLine);
     }
     final decoded = jsonDecode(result.stdout.toString()) as List<dynamic>;
     return decoded.map((item) {

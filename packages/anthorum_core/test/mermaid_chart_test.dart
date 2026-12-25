@@ -43,7 +43,9 @@ void main() {
     expect(
       out,
       contains(
-        typstStringLiteral('Ação Русский # \$ * "ok"\na\nb\nc <x> & ;: 33.3%'),
+        typstStringLiteral(
+          'Ação Русский # \$ * "ok"\na\nb\nc <x> & ;: 33.3%',
+        ),
       ),
     );
   });

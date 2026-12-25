@@ -14,10 +14,10 @@ void main() {
     await storage.writeText(
       '_system/enrich/audio/a.json',
       '{"note":"notes/a.typ","items":['
-          '{"id":"audio:t1","text":"Ligar ao Teo","kind":"task"},'
-          '{"id":"audio-alias:a1","kind":"alias","text":"Milo about FlowGroove"},'
-          '{"id":"audio-tags:g1","kind":"tags","text":"flowgroove, pt"}'
-          ']}',
+      '{"id":"audio:t1","text":"Ligar ao Teo","kind":"task"},'
+      '{"id":"audio-alias:a1","kind":"alias","text":"Milo about FlowGroove"},'
+      '{"id":"audio-tags:g1","kind":"tags","text":"flowgroove, pt"}'
+      ']}',
     );
     final rows = await loadAudioProposals(storage, []);
     expect(rows.map((r) => r.kind).toList(), ['task', 'alias', 'tags']);

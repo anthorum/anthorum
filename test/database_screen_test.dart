@@ -60,11 +60,7 @@ TableData _people({Map<int, String> lockedRows = const {}, String? notice}) =>
       columns: const [
         TableColumn('Name', ColumnType.text),
         TableColumn('Email', ColumnType.email),
-        TableColumn(
-          'Role',
-          ColumnType.select,
-          options: ['Engineer', 'Designer'],
-        ),
+        TableColumn('Role', ColumnType.select, options: ['Engineer', 'Designer']),
         TableColumn('Organization', ColumnType.entity),
         TableColumn('Part of', ColumnType.entity, readOnly: true),
         TableColumn('Tags', ColumnType.text, readOnly: true),
@@ -92,9 +88,7 @@ Future<({DatabaseController controller, _Source source})> _loaded({
   return (controller: controller, source: source);
 }
 
-Future<void> _pump(
-  WidgetTester tester,
-  DatabaseController controller, {
+Future<void> _pump(WidgetTester tester, DatabaseController controller, {
   DatabaseViewStore? store,
   VoidCallback? onNew,
 }) async {
@@ -102,19 +96,17 @@ Future<void> _pump(
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: DatabaseScreen(
-          controller: controller,
-          title: 'People',
-          icon: Icons.people,
-          store: store,
-          onNew: onNew,
-        ),
+  await tester.pumpWidget(MaterialApp(
+    home: Scaffold(
+      body: DatabaseScreen(
+        controller: controller,
+        title: 'People',
+        icon: Icons.people,
+        store: store,
+        onNew: onNew,
       ),
     ),
-  );
+  ));
 }
 
 void main() {
@@ -131,18 +123,13 @@ void main() {
     expect(find.byTooltip('More'), findsOneWidget);
     // The header's icon; every row's avatar shows the kind's icon too.
     final kindIcon = find.byWidgetPredicate(
-      (w) => w is Icon && w.icon == Icons.people && w.size == null,
-    );
+        (w) => w is Icon && w.icon == Icons.people && w.size == null);
     expect(kindIcon, findsOneWidget);
-    expect(
-      tester.widget<Icon>(kindIcon).color,
-      Theme.of(tester.element(kindIcon)).colorScheme.primary,
-    );
+    expect(tester.widget<Icon>(kindIcon).color,
+        Theme.of(tester.element(kindIcon)).colorScheme.primary);
   });
 
-  testWidgets('a row shows two filled fields; the record has all and + add', (
-    tester,
-  ) async {
+  testWidgets('a row shows two filled fields; the record has all and + add', (tester) async {
     final state = await _loaded();
     await _pump(tester, state.controller);
     expect(find.byType(RecordRow), findsNWidgets(6));
@@ -154,54 +141,35 @@ void main() {
     expect(find.text('dee@example.org · Lab'), findsOneWidget);
     await tester.tap(find.byKey(const Key('record-card-3')));
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: find.byType(AppSheet), matching: find.text('+ add')),
-      findsWidgets,
-    );
+    expect(find.descendant(of: find.byType(AppSheet), matching: find.text('+ add')),
+        findsWidgets);
   });
 
   testWidgets('a view with fields uses exactly those fields', (tester) async {
     final state = await _loaded();
-    state.controller.setView(
-      const DatabaseView(
-        id: 'compact',
-        name: 'Compact',
-        fields: ['Email', 'Part of'],
-      ),
-    );
+    state.controller.setView(const DatabaseView(
+      id: 'compact', name: 'Compact', fields: ['Email', 'Part of'],
+    ));
     await _pump(tester, state.controller);
-    final row = tester.widget<RecordRow>(
-      find.byKey(const Key('record-card-0')),
-    );
+    final row = tester.widget<RecordRow>(find.byKey(const Key('record-card-0')));
     expect(row.line, 'ana@example.org · Group A');
   });
 
   testWidgets('screen has one vertical scrollable', (tester) async {
     final state = await _loaded();
     await _pump(tester, state.controller);
-    expect(
-      find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical),
-      findsOneWidget,
-    );
+    expect(find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical),
+        findsOneWidget);
   });
 
-  testWidgets('the Display sheet toggles Cards and Table without persisting', (
-    tester,
-  ) async {
+  testWidgets('the Display sheet toggles Cards and Table without persisting', (tester) async {
     final state = await _loaded();
     await _pump(tester, state.controller);
     expect(find.byType(SegmentedButton<ViewLayout>), findsNothing);
     await openDisplayByIcon(tester);
-    final segmented = tester.widget<SegmentedButton<ViewLayout>>(
-      find.byType(SegmentedButton<ViewLayout>),
-    );
-    expect(
-      segmented.segments
-          .map((s) => s.label)
-          .whereType<Text>()
-          .map((t) => t.data),
-      ['Cards', 'Table', 'Board'],
-    );
+    final segmented = tester.widget<SegmentedButton<ViewLayout>>(find.byType(SegmentedButton<ViewLayout>));
+    expect(segmented.segments.map((s) => s.label).whereType<Text>().map((t) => t.data),
+        ['Cards', 'Table', 'Board']);
     expect(segmented.selected, {ViewLayout.cards});
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
@@ -212,9 +180,7 @@ void main() {
     expect(find.byType(RecordRow), findsNWidgets(6));
   });
 
-  testWidgets('view chips filter records without writing the view store', (
-    tester,
-  ) async {
+  testWidgets('view chips filter records without writing the view store', (tester) async {
     final state = await _loaded();
     final storage = _Storage();
     final store = DatabaseViewStore(storage, 'people');
@@ -222,8 +188,7 @@ void main() {
     final views = DatabaseViews([
       const DatabaseView(id: 'all', name: 'All'),
       const DatabaseView(
-        id: 'engineers',
-        name: 'Engineers',
+        id: 'engineers', name: 'Engineers',
         filter: FilterCondition('Role', FilterOp.equals, 'Engineer'),
       ),
     ]);
@@ -247,12 +212,8 @@ void main() {
     await tester.tap(find.byKey(const Key('database-search')));
     await tester.pumpAndSettle();
     expect(find.byType(AppSearchField), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.hintText == 'Search records',
-      ),
-      findsOneWidget,
-    );
+    expect(find.byWidgetPredicate((w) =>
+        w is TextField && w.decoration?.hintText == 'Search records'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'ana');
     await tester.pumpAndSettle();
     expect(find.byType(RecordRow), findsOneWidget);
@@ -266,18 +227,14 @@ void main() {
     expect(state.controller.search, '');
   });
 
-  testWidgets('card tap opens the record peek; long press is inert', (
-    tester,
-  ) async {
+  testWidgets('card tap opens the record peek; long press is inert', (tester) async {
     final state = await _loaded();
     await _pump(tester, state.controller);
     await tester.tap(find.byKey(const Key('record-card-0')));
     await tester.pumpAndSettle();
     expect(find.byType(AppSheet), findsOneWidget);
-    expect(
-      find.descendant(of: find.byType(AppSheet), matching: find.text('Ana')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: find.byType(AppSheet), matching: find.text('Ana')),
+        findsOneWidget);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     await tester.longPress(find.byKey(const Key('record-card-0')));
@@ -287,9 +244,7 @@ void main() {
 
   testWidgets('group headers follow controller group order', (tester) async {
     final state = await _loaded();
-    state.controller.setView(
-      const DatabaseView(id: 'role', name: 'Role', group: 'Role'),
-    );
+    state.controller.setView(const DatabaseView(id: 'role', name: 'Role', group: 'Role'));
     await _pump(tester, state.controller);
     expect(find.text('Engineer · 2'), findsOneWidget);
     expect(find.text('Designer · 1'), findsOneWidget);
@@ -297,28 +252,16 @@ void main() {
   });
 
   testWidgets('locked rows show lock and notice banner', (tester) async {
-    const notice =
-        'Installed pack: Lab storage. These rows are read-only; the pack updates them.';
-    final state = await _loaded(
-      data: _people(lockedRows: const {2: 'pack'}, notice: notice),
-    );
+    const notice = 'Installed pack: Lab storage. These rows are read-only; the pack updates them.';
+    final state = await _loaded(data: _people(lockedRows: const {2: 'pack'}, notice: notice));
     await _pump(tester, state.controller);
     expect(find.text(notice), findsOneWidget);
     // Read-only columns draw their own lock, so check the flag per card.
-    expect(
-      [
-        for (var i = 0; i < 6; i++)
-          tester.widget<RecordRow>(find.byKey(Key('record-card-$i'))).locked,
-      ],
-      [false, false, true, false, false, false],
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('record-card-2')),
-        matching: find.byIcon(Icons.lock),
-      ),
-      findsWidgets,
-    );
+    expect([for (var i = 0; i < 6; i++)
+      tester.widget<RecordRow>(find.byKey(Key('record-card-$i'))).locked],
+        [false, false, true, false, false, false]);
+    expect(find.descendant(of: find.byKey(const Key('record-card-2')),
+        matching: find.byIcon(Icons.lock)), findsWidgets);
   });
 
   testWidgets('only the locked row has a lock, one of it', (tester) async {
@@ -327,30 +270,18 @@ void main() {
 
     for (var i = 0; i < 6; i++) {
       expect(
-        find.descendant(
-          of: find.byKey(Key('record-card-$i')),
-          matching: find.byIcon(Icons.lock),
-        ),
+        find.descendant(of: find.byKey(Key('record-card-$i')), matching: find.byIcon(Icons.lock)),
         i == 2 ? findsOneWidget : findsNothing,
       );
     }
   });
 
-  testWidgets('loading, empty and failed states have the required content', (
-    tester,
-  ) async {
+  testWidgets('loading, empty and failed states have the required content', (tester) async {
     final loading = DatabaseController(_Source());
     await _pump(tester, loading);
     expect(find.byType(LoadingIndicator), findsOneWidget);
 
-    final empty = await _loaded(
-      data: TableData(
-        title: 'People',
-        columns: _people().columns,
-        rows: const [],
-        fixedColumns: true,
-      ),
-    );
+    final empty = await _loaded(data: TableData(title: 'People', columns: _people().columns, rows: const [], fixedColumns: true));
     await _pump(tester, empty.controller);
     expect(find.byType(AppEmptyState), findsOneWidget);
     expect(find.text('No records'), findsOneWidget);
@@ -358,50 +289,35 @@ void main() {
     final failed = await _loaded(failLoad: true);
     await _pump(tester, failed.controller);
     expect(find.byType(AppEmptyState), findsOneWidget);
-    expect(
-      tester.widget<AppEmptyState>(find.byType(AppEmptyState)).error,
-      isTrue,
-    );
+    expect(tester.widget<AppEmptyState>(find.byType(AppEmptyState)).error, isTrue);
     expect(find.text('Retry'), findsOneWidget);
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(failed.source.loadCalls, 2);
   });
 
-  testWidgets('New floats over the list and is absent without callback', (
-    tester,
-  ) async {
+  testWidgets('New floats over the list and is absent without callback', (tester) async {
     final state = await _loaded();
     var calls = 0;
     await _pump(tester, state.controller, onNew: () => calls++);
     expect(find.byKey(const Key('database-new')), findsOneWidget);
     expect(find.text('New'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.byKey(const Key('database-new')),
-        matching: find.byType(Stack),
-      ),
-      findsWidgets,
-    );
+    expect(find.ancestor(of: find.byKey(const Key('database-new')), matching: find.byType(Stack)), findsWidgets);
     await tester.tap(find.byKey(const Key('database-new')));
     expect(calls, 1);
     await _pump(tester, state.controller);
     expect(find.byKey(const Key('database-new')), findsNothing);
   });
 
-  testWidgets('no saved views and no gaps: the chip row is not shown (T89)', (
-    tester,
-  ) async {
+  testWidgets('no saved views and no gaps: the chip row is not shown (T89)', (tester) async {
     // Every Role is filled, so no automatic "No role" chip turns up.
     final full = _people();
     final state = await _loaded(
       data: TableData(
         title: 'People',
         columns: full.columns,
-        rows: [
-          for (final r in full.rows) [r[0], r[1], 'Engineer', ...r.skip(3)],
-        ],
+        rows: [for (final r in full.rows) [r[0], r[1], 'Engineer', ...r.skip(3)]],
         fixedColumns: true,
       ),
     );
@@ -414,9 +330,7 @@ void main() {
     expect(find.byKey(const Key('database-chip-all')), findsNothing);
   });
 
-  testWidgets('a save snack floats above New and both can be tapped (T84)', (
-    tester,
-  ) async {
+  testWidgets('a save snack floats above New and both can be tapped (T84)', (tester) async {
     final state = await _loaded();
     var news = 0;
     await _pump(tester, state.controller, onNew: () => news++);
@@ -431,21 +345,12 @@ void main() {
     await tester.pumpAndSettle();
     final snack = find.byType(SnackBar);
     expect(snack, findsOneWidget);
-    final listTop = tester
-        .getTopLeft(find.byKey(const Key('record-card-0')))
-        .dy;
-    expect(
-      tester.getRect(find.text('Saved 1 change')).bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('database-new'))).top,
-      ),
-    );
+    final listTop = tester.getTopLeft(find.byKey(const Key('record-card-0'))).dy;
+    expect(tester.getRect(find.text('Saved 1 change')).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byKey(const Key('database-new'))).top));
     await tester.tap(find.byKey(const Key('database-new')));
     expect(news, 1);
-    expect(
-      tester.getTopLeft(find.byKey(const Key('record-card-0'))).dy,
-      listTop,
-    );
+    expect(tester.getTopLeft(find.byKey(const Key('record-card-0'))).dy, listTop);
     await tester.tap(find.text('Undo'));
   });
 }

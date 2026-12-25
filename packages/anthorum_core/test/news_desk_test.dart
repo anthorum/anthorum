@@ -264,8 +264,8 @@ The copied article.
             'amadora-1': {'status': status, 'decision_id': ?id},
           });
       expect(waiting('skipped'), hasLength(1));
-      expect(waiting('queued'), hasLength(1));
-      expect(waiting('queued', edit.id), isEmpty);
+    expect(waiting('queued'), hasLength(1));
+    expect(waiting('queued', edit.id), isEmpty);
       expect(waiting('pending'), hasLength(1));
       expect(waiting('pending', edit.id), isEmpty);
       expect(waiting('published'), isEmpty);

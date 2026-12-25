@@ -37,9 +37,7 @@ class _Source implements TableSource {
       columns: _columns,
       rows: [for (final row in _rows) List.of(row)],
       rowPaths: const ['a.typ', 'b.typ'],
-      richSources: const {
-        0: {1: _rich},
-      },
+      richSources: const {0: {1: _rich}},
       readOnly: readOnly,
       fixedColumns: true,
     );

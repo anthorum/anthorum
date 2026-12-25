@@ -7,8 +7,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/values.dart';
-import 'package:anthorum_core/vault.dart'
-    show decodeVaultIndexBytes, writeNoMedia;
+import 'package:anthorum_core/vault.dart' show decodeVaultIndexBytes, writeNoMedia;
 import 'support/temp_dir.dart';
 
 void main() {
@@ -54,9 +53,7 @@ void main() {
   );
 
   test('legacy receipts use write order and never expire by age', () async {
-    final dir = await Directory.systemTemp.createTemp(
-      'anthorum_legacy_receipts_',
-    );
+    final dir = await Directory.systemTemp.createTemp('anthorum_legacy_receipts_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     const path = 'notes/receipt.typ';
@@ -85,9 +82,7 @@ void main() {
   });
 
   test('receipt order survives a clock moving backwards', () async {
-    final dir = await Directory.systemTemp.createTemp(
-      'anthorum_receipt_clock_',
-    );
+    final dir = await Directory.systemTemp.createTemp('anthorum_receipt_clock_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     const path = 'notes/receipt.typ';
@@ -115,9 +110,7 @@ void main() {
   test(
     'user index files retain pending-write protection and dirtiness',
     () async {
-      final dir = await Directory.systemTemp.createTemp(
-        'anthorum_pending_index_',
-      );
+      final dir = await Directory.systemTemp.createTemp('anthorum_pending_index_');
       addTearDown(() => deleteTempDir(dir));
       final vault = Vault(dir);
       for (final path in [
@@ -236,9 +229,7 @@ void main() {
   });
 
   test('custom helper and theme are preserved; package is repaired', () async {
-    final dir = await Directory.systemTemp.createTemp(
-      'anthorum_custom_package_',
-    );
+    final dir = await Directory.systemTemp.createTemp('anthorum_custom_package_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -260,9 +251,7 @@ void main() {
   });
 
   test('missing vault marker is rejected without mutation', () async {
-    final dir = await Directory.systemTemp.createTemp(
-      'anthorum_missing_marker_',
-    );
+    final dir = await Directory.systemTemp.createTemp('anthorum_missing_marker_');
     addTearDown(() => deleteTempDir(dir));
 
     await expectLater(
@@ -465,9 +454,7 @@ void main() {
   );
 
   test('snapshotNotes throws rather than half-copying', () async {
-    final dir = await Directory.systemTemp.createTemp(
-      'anthorum_snapshot_fail_',
-    );
+    final dir = await Directory.systemTemp.createTemp('anthorum_snapshot_fail_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();

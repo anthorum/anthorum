@@ -14,7 +14,10 @@ import 'support/screen_compare.dart';
 
 /// Settings > AI > Share as setup against its FigCraft frame (decision 0059).
 void main() {
-  Future<void> open(WidgetTester tester, Brightness brightness) async {
+  Future<void> open(
+    WidgetTester tester,
+    Brightness brightness,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
