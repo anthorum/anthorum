@@ -4033,7 +4033,7 @@ Plan: `docs/plans/2026-12-21-local-ai-benchmark-plan.md` (vault note `20261221-l
 - [x] LB.0 plan (questions B1-B4, tiers T1-T3, eight tasks L1-L8, arms A0/A1/C1-C5, metrics, protocol, competition)
 - [ ] `G10` LB.1 re-check model and competitor lists on the start day; pre-register the protocol (tagged commit)
 - [ ] `G10` LB.2 public bench vault (ru/en/pt-PT, about 2 000 notes, screenshots, audio, fake forms) + gold labels; 20% held out
-- [ ] `G10` LB.3 harness `tool/bench/` from `tool/championship/`: one runner per arm, shared scorer, energy and egress checks
+- [ ] `G10` LB.3 harness `tool/bench/` from `tool/championship/` (in the private archive since 25 Dec 2026, `docs/dev/facts.md`): one runner per arm, shared scorer, energy and egress checks
 - [ ] `G10` LB.4 Mac runs (A0, A1, model picks per job)
 - [ ] `G10` LB.5 generic Windows laptop runs (needs the laptop)
 - [ ] `G10` LB.6 competitor runs (Obsidian, Logseq, Reor, Khoj, AnythingLLM) on both tiers

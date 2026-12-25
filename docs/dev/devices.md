@@ -14,6 +14,14 @@ Use this APK with DevTools or `integration_test/support/editor_frame_metrics.dar
 
 Cold-start measurements: after `adb install -r` Android relaunches the isolated `.profiletest` app if it was in the foreground, so a following `am start` only reaches the running instance ("intent delivered to currently running top-most instance") and its `ANTHORUM_STARTUP` marks are not a cold start. Always `adb shell am force-stop org.anthorum.app.profiletest` and wait a few seconds before `adb shell monkey -p org.anthorum.app.profiletest 1`; enlarge the log buffer first on noisy phones (`adb logcat -G 16M`).
 
+## Copy a phone's vault first
+
+Before a step that could harm the vault on a phone, copy it to the computer. `tool/backup_android_vault.py` pulls the folder, compares the checksums before, after and on the computer, and fails if a file changed in between:
+```bash
+python3 tool/backup_android_vault.py --serial <device-id> --source /sdcard/<vault folder> --destination ~/<new folder>
+```
+It stops the real app (`org.anthorum.app`) for the copy, so run it only when the owner asks for it. It never writes to the phone. CI runs its tests (`test/tool/`) with a stand-in for `adb`.
+
 ## On the Mac
 
 Machines, releases and the work log: [facts.md](facts.md).
