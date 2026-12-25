@@ -1,0 +1,91 @@
+# How Anthorum learns and repairs
+
+Anthorum does two things with your notes over time. It **learns**: your yes and no change what it suggests next. It **repairs**: it finds what broke in the notes and mends it, or asks you first. Both follow the same four rules.
+
+1. **You decide.** A suggestion is only a suggestion until you accept it. Without asking, Anthorum does only what is exact and can be undone.
+2. **Everything is written down first.** Each decision and each repair is a line in a log inside the vault (`_system/`), one file per device, and lines are only added. Sync carries the logs, so all your devices learn the same.
+3. **It counts, it does not train.** What was learned is worked out from the logs again each time. No model is trained on your notes, and nothing learned leaves your vault.
+4. **A no counts too.** What you reject, ignore or take out again is kept, and a correction reaches every reader of the note.
+
+## The parts
+
+| Part | What it does | Where you see it | Code |
+|---|---|---|---|
+| Link learning | Suggests which page a name means | Incoming, and under a note | `enrich.dart`, `enrich_signals.dart` |
+| Repair engine | Mends broken links and formatting leftovers | Settings > Maintenance > Repairs; cards in Incoming | `heal_*.dart`, `lib/workspace_heal.dart` |
+| Nightly health report | Lists what is wrong and changes nothing | Incoming; Settings > Maintenance | `page_format.dart`, `anthorum vault-health` |
+| Agent memory | Keeps facts an AI proposed and you accepted | Incoming | `fact_store.dart`, `agent_facts.dart` |
+| Agents only suggest | Turns an agent's edit into a suggestion | Settings > AI | `agent_edits.dart`, `anthorum proposals` |
+| Corrections | Holds back a fact when its source changed | Incoming | `corrections.dart`, `anthorum corrections` |
+| Other repairs | Small fixes at fixed moments, listed below | Mostly silent | listed below |
+| Numbers | Counts how often the suggestions were right | Command line, MCP | `learn_report.dart`, `anthorum learn-report` |
+
+Code without a folder is in `packages/anthorum_core/lib/src/`.
+
+## Learning
+
+**What it learns.** Which page you mean by a name. "Ana" can be two people; after a few answers Anthorum knows which one goes with which other names, and puts that page first. The names themselves are found by a worker on the Mac with an AI model (`tool/enrich_worker.py`); the learning needs no AI. Of tags it only remembers which ones you took off, so they do not come back.
+
+**What counts as an answer.**
+
+| You do | Anthorum takes it as |
+|---|---|
+| Accept a link | Yes |
+| Reject a link | No: this pair is not offered again |
+| Leave a suggestion that was on your screen for 7 days | A weak no |
+| Take an accepted link out of the text again, a day or more later | A weak no |
+
+A weak no forbids nothing. An ignored page only moves down the list; a link you took out is not made automatically again until you accept it once more. Only suggestions that were really on the screen count as ignored.
+
+**Whose text it is.** Links, tags and calendar events are accepted automatically only in text from your own devices. Text from a share, an extension pack, a feed or an agent always waits for you (`proposal_origin.dart`).
+
+**Checking itself.** If you accept more than 90% of at least 20 suggestions in four weeks, the report picks 10 of those links for a second look, because saying yes to everything teaches nothing.
+
+## Repair
+
+**One device repairs, all devices ask.** Settings > Maintenance > Repairs says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job. The page also shows the last run, even when nothing needed fixing.
+
+**What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. In text from someone else every repair is a card.
+
+**Safety.** The repair is logged before the file changes. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming.
+
+**It learns to stop.** If you decline the same check three times in a row, that check is switched off until you turn it on again on the Repairs page.
+
+**Other repairs**, each at its own moment:
+
+- a damaged note header is mended when the note is saved;
+- two notes with the same id are told apart when the vault is read;
+- sync merges changes line by line, and keeps the other version as a conflict for you to settle when it cannot;
+- `anthorum repair-merges` cleans up notes that an old merge damaged;
+- formatting fixes are offered as suggestions;
+- on the Mac, scripts in `tool/` find duplicates and dead links.
+
+## Corrections
+
+An accepted fact points at a paragraph. When that paragraph changes or is deleted, the fact is held back from every reader: the app, the command line and each AI agent. Incoming then asks "Still holds" or "Drop". After a deletion only a receipt without the words is kept. `anthorum corrections check <vault>` lists what is left over. Facts accepted before this was built are not checked until you decide on them again. See [ADR 0013](adr/0013-corrections-reach-every-reader.md).
+
+Agents can be limited to suggestions with the switch in Settings > AI; then you decide on each edit in Incoming. This is a rule for Anthorum's own tools, not a lock on the files. See [ADR 0012](adr/0012-agents-only-suggest.md), and [ADR 0009](adr/0009-agent-memory-verify-first.md) for facts.
+
+## What Anthorum learned
+
+A screen that lists learned names, declined pairs, accepted decisions and recent repairs, each with Forget or Undo, is being built (task SL.10). This section will describe it.
+
+## The four steps
+
+Research on systems that look after themselves describes a loop called MAPE-K: monitor, analyse, plan and execute, over shared knowledge. Anthorum has the same loop, with you in it:
+
+| Step | Learning | Repair | Corrections |
+|---|---|---|---|
+| Monitor | What was shown, accepted, ignored | Links and formatting | Paragraphs that facts point at |
+| Analyse | Count over the logs | Is there exactly one repair? | Did the paragraph change? |
+| Plan | A suggestion | A repair or a card | Hold back, ask |
+| Execute | You accept | Automatic, or you accept | You keep or drop |
+| Knowledge | `_system/enrich/` | `_system/heal/` | `_system/decisions/`, `_system/corrections/` |
+
+## What is not proven yet
+
+- **That learning makes the suggestions better.** The test needs a set of links answered by hand; it is being made (task SL.5). `anthorum learn-report <vault>` counts answers, which is not the same as being right.
+- **That agent memory helps an agent.** Three test stages showed no effect.
+- **That a correction changes what an AI answers.** [The measurement](research/2026-12-25-corrections-measure.md) used made-up notes and shows what an agent is given, not what it then says.
+
+Where this came from: [the audit of 25 December 2026](audits/2026-12-25/E-learning-and-healing.md).
