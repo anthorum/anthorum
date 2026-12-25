@@ -732,6 +732,7 @@ extension _HomePanes on _HomeScreenState {
             ? !workspace.dirtyNotifier.value
             : null,
         syncing: syncing,
+        waitingForServer: syncStageWaitsForServer(syncStage),
         vaultOpen: v != null,
         storageHealthy: storageHealthy ?? true,
         configured: cloud?.isReady ?? false,
