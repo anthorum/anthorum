@@ -100,15 +100,12 @@
     "lib/table/add_field_dialog.dart": "Tables",
     "lib/table/database_screen.dart": {
       "Add field…": "Tables",
-      "Board": "entityBoard",
-      "Cards": "Tables",
       "Columns…": "Tables",
       "Delete": "Tables",
       "Diagram": "Diagrams",
       "Display…": "Tables",
       "Refresh": "Tables",
       "Rename": "Tables",
-      "Table": "Tables",
       "Tree": "Tables"
     },
     "lib/table/display_sheet.dart": "Tables",
