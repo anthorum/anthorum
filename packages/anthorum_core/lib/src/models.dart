@@ -660,6 +660,7 @@ class VaultIndex {
     this.tasksByEntityPath,
     this.issues = const [],
     this.issueLines = const {},
+    this.synonymsStamp = '',
   });
 
   final int version;
@@ -678,6 +679,10 @@ class VaultIndex {
   final Map<String, List<TaskRef>>? tasksByEntityPath;
   final List<IssueRef> issues;
   final Map<String, List<String>> issueLines;
+
+  /// Which tag synonyms the notes' tags were folded with, '' for none. Notes
+  /// from an index with another stamp are derived again.
+  final String synonymsStamp;
 
   List<NoteRef> get notes =>
       notesByPath.values.toList()..sort((a, b) => a.path.compareTo(b.path));
@@ -738,6 +743,7 @@ class VaultIndex {
     'tasks': tasks.map((task) => task.toJson()).toList(),
     'issues': issues.map((issue) => issue.toJson()).toList(),
     'issueLines': issueLines,
+    if (synonymsStamp.isNotEmpty) 'synonymsStamp': synonymsStamp,
   };
 
   factory VaultIndex.fromJson(Map<String, Object?> json) {
@@ -760,6 +766,7 @@ class VaultIndex {
           .map((item) => PkmsProblem.fromJson(item.cast<String, Object?>()))
           .toList(),
       issueLines: _stringLists(json['issueLines']),
+      synonymsStamp: json['synonymsStamp'] as String? ?? '',
       issues: (json['issues'] as List? ?? const [])
           .cast<Map>()
           .map((item) => IssueRef.fromJson(item.cast<String, Object?>()))

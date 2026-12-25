@@ -105,7 +105,9 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
       } catch (_) {}
       if (mounted) {
         setState(() {
-          health = line;
+          health = installed == 'other'
+              ? 'A job set up by hand reads them on this Mac'
+              : line;
           if (installed != null) mode = installed;
         });
       }

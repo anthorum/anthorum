@@ -50,6 +50,7 @@ class AudioProcessingSettings extends StatefulWidget {
 
 class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
   AudioPolicy? _policy;
+  Object? _policyError;
   bool _busy = false;
   AiSettings? _ai;
   Object? _aiError;
@@ -74,11 +75,21 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
         (_) => unawaited(_refreshWorkers()),
       );
     }
-    unawaited(
-      widget.read().then((p) {
-        if (mounted) setState(() => _policy = p);
-      }),
-    );
+    unawaited(_loadPolicy());
+  }
+
+  Future<void> _loadPolicy() async {
+    try {
+      final policy = await widget.read();
+      if (mounted) {
+        setState(() {
+          _policy = policy;
+          _policyError = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _policyError = error);
+    }
   }
 
   @override
@@ -379,6 +390,7 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
   );
 
   Future<void> _save(AudioPolicy next) async {
+    final previous = _policy;
     setState(() {
       _policy = next;
       _busy = true;
@@ -386,11 +398,39 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
     try {
       await widget.write(next);
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not save: $error');
+      if (mounted) {
+        setState(() => _policy = previous);
+        showSettingsError(context, 'Could not save', error);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// A settings file that could not be read, and the way on.
+  Widget _unreadable(
+    String title,
+    Object error,
+    Future<void> Function() again,
+  ) => ListTile(
+    leading: const Icon(Icons.error_outline),
+    title: Text(title),
+    subtitle: Text('Could not read them: $error'),
+    trailing: switch (error) {
+      // A damaged file stays damaged however often it is read.
+      final UnreadableSettings damaged when !damaged.newer => TextButton(
+        onPressed: () async {
+          await startSettingsAgain(context, damaged);
+          if (mounted) await again();
+        },
+        child: const Text('Start again'),
+      ),
+      _ => TextButton(
+        onPressed: () => unawaited(again()),
+        child: const Text('Retry'),
+      ),
+    },
+  );
 
   Future<void> _processNow() async {
     try {
@@ -405,28 +445,16 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
   Widget build(BuildContext context) {
     final p = _policy;
     if (_aiEnabled && _ai == null && _aiError != null) {
-      return ListTile(
-        leading: const Icon(Icons.error_outline),
-        title: const Text('AI settings unavailable'),
-        subtitle: Text('Could not read them: $_aiError'),
-        trailing: switch (_aiError) {
-          // A damaged file stays damaged however often it is read.
-          final UnreadableSettings damaged when !damaged.newer => TextButton(
-            onPressed: () async {
-              await startSettingsAgain(context, damaged);
-              await _loadAi();
-            },
-            child: const Text('Start again'),
-          ),
-          _ => TextButton(
-            onPressed: () {
-              setState(() => _aiError = null);
-              unawaited(_loadAi());
-            },
-            child: const Text('Retry'),
-          ),
-        },
-      );
+      return _unreadable('AI settings unavailable', _aiError!, () {
+        setState(() => _aiError = null);
+        return _loadAi();
+      });
+    }
+    if (p == null && _policyError != null) {
+      return _unreadable('Audio settings unavailable', _policyError!, () {
+        setState(() => _policyError = null);
+        return _loadPolicy();
+      });
     }
     if (p == null || (_aiEnabled && _ai == null)) {
       return const ListTile(

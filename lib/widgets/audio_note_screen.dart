@@ -395,8 +395,9 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     if (mounted &&
         _watching &&
         (_jobsPending || (_transcriptState == 'done' && _transcript.isEmpty))) {
-      unawaited(_reloadComments());
-      unawaited(_refreshTranscriptState());
+      // One that fails is tried again at the next tick.
+      unawaited(_reloadComments(quiet: true));
+      unawaited(_refreshTranscriptState(quiet: true));
     }
   }
 
@@ -429,6 +430,10 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       }
       final bytes = await widget.readBytes(path);
       final file = await writeTempAudio(bytes, path.split('.').last);
+      if (!mounted) {
+        unawaited(file.delete().then((_) {}, onError: (_) {}));
+        return;
+      }
       _info = audioInfo(
         bytes,
         path.split('.').last,
@@ -501,10 +506,13 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     if (saved && mounted && _tagInput.text == text) _tagInput.clear();
   }
 
-  Future<void> _reloadComments() async {
-    final source = await widget.readSource(widget.note.path);
-    if (!mounted) return;
-    setState(() => _applySource(source));
+  Future<void> _reloadComments({bool quiet = false}) async {
+    try {
+      final source = await widget.readSource(widget.note.path);
+      if (mounted) setState(() => _applySource(source));
+    } catch (_) {
+      if (mounted && !quiet) showSnack(context, 'Could not read this note');
+    }
   }
 
   void _applySource(String source) {
@@ -529,7 +537,17 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     _references = parseReferences(_source, selected);
   }
 
-  Future<void> _refreshTranscriptState() async {
+  Future<void> _refreshTranscriptState({bool quiet = false}) async {
+    try {
+      await _readTranscriptState();
+    } catch (_) {
+      if (mounted && !quiet) {
+        showSnack(context, 'Could not read how far the text is');
+      }
+    }
+  }
+
+  Future<void> _readTranscriptState() async {
     final path = _audioPath;
     if (path == null) return;
     final state = await widget.transcriptStatus(path);
@@ -572,13 +590,18 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     final path = _audioPath;
     final lang = _lang;
     if (path == null || lang == null) return;
-    await widget.requestTranslation?.call(
-      path,
-      widget.note.path,
-      target,
-      lang,
-      _langs,
-    );
+    try {
+      await widget.requestTranslation?.call(
+        path,
+        widget.note.path,
+        target,
+        lang,
+        _langs,
+      );
+    } catch (_) {
+      if (mounted) showSnack(context, 'Could not request the translation');
+      return;
+    }
     if (!mounted) return;
     setState(() => _translating[target] = 'queued');
     await _refreshTranscriptState();

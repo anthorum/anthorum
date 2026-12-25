@@ -126,6 +126,11 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
         await widget.readBytes(),
         widget.extension,
       );
+      if (!mounted) {
+        // Gone while the file was read: nothing may start to play now.
+        unawaited(file.delete().then((_) {}, onError: (_) {}));
+        return;
+      }
       _temp = file;
       final player = AudioPlayer();
       _player = player;
@@ -165,7 +170,8 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
   Future<void> _toggle() async {
     setState(() => _busy = true);
     await _ensure();
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    setState(() => _busy = false);
     final player = _player;
     if (player == null) return;
     if (_playing) {
@@ -173,6 +179,7 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
     } else {
       if (player.processingState == ProcessingState.completed) {
         await player.seek(Duration.zero);
+        if (!mounted) return;
       }
       unawaited(player.play());
     }

@@ -1526,10 +1526,13 @@ String linesToText(Object? lines) => [
         '${line['qty'] is num ? line['qty'] : 1} × ${line['text']}',
 ].join('\n');
 
+/// A number counts only with its sign: "9 V battery" is one battery.
+final _quantity = RegExp(r'^\s*(\d{1,3})\s*(?:×\s*|[xX]\s+)(\S.*)$');
+
 List<Map<String, Object?>> linesFromText(String text) => [
   for (final raw in text.split('\n'))
     if (raw.trim().isNotEmpty)
-      switch (RegExp(r'^\s*(\d{1,3})\s*[x×]?\s+(.+)$').firstMatch(raw)) {
+      switch (_quantity.firstMatch(raw)) {
         final m? when int.parse(m[1]!) > 0 => {
           'text': m[2]!.trim(),
           'qty': int.parse(m[1]!),

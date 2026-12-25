@@ -2995,59 +2995,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _applyWantedScreenshots() async {
-    final opened = vault;
     final registry = vaultRegistry;
     final path = _localVaultDirectory?.path;
-    if (opened == null || registry == null || path == null) return;
+    if (vault == null || registry == null || path == null) return;
     try {
-      final ai = await readAiSettings(opened.storage);
-      var task = ai.screenshots;
-      if (task.host != null &&
-          task.host!.trim().toLowerCase() != aiDeviceName().toLowerCase()) {
-        // Another device processes screenshots: stop this Mac's agents.
-        if (registry.screenshotsMode != 'off') {
-          await configureScreenshotsOcr(
-            path,
-            'off',
-            registry.screenshotsTime,
-            scriptsDir: registry.screenshotsFolder,
-          );
-          await registry.setScreenshotsOcr('off', registry.screenshotsTime);
-        }
-        return;
-      }
-      final publish = screenshotsToPublish(
-        task.mode,
-        await installedScreenshotMode(),
-        registry.screenshotsTime,
-      );
-      if (publish != null) {
-        await writeAiSettings(
-          opened.storage,
-          ai.copyWith(
-            screenshots: task.copyWith(mode: publish.$1, time: publish.$2),
-          ),
-          device: registry.deviceId,
-          deviceName: aiDeviceName(),
-        );
-        return;
-      }
-      if (!screenshotsNeedApply(
-        task.mode,
-        task.time,
-        registry.screenshotsMode,
-        registry.screenshotsTime,
-      )) {
-        return;
-      }
-      final time = task.time ?? registry.screenshotsTime;
-      await configureScreenshotsOcr(
-        path,
-        task.mode!,
-        time,
-        scriptsDir: registry.screenshotsFolder,
-      );
-      await registry.setScreenshotsOcr(task.mode!, time);
+      await applyWantedScreenshots(vault!.storage, registry, path);
     } catch (_) {
       // Retried next minute; the Settings status shows agent problems.
     }

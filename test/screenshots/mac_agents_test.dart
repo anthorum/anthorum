@@ -1,0 +1,135 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum/screenshots_host.dart';
+import 'package:anthorum/screenshots_ocr.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/temp_dir.dart';
+
+const _byHand =
+    '<key>ProgramArguments</key><array><string>/bin/bash</string>'
+    '<string>/Users/me/workers/screenshots_run_once.sh</string></array>';
+
+void main() {
+  late Directory home;
+  late File agent;
+
+  setUp(() async {
+    home = await Directory.systemTemp.createTemp('mac-agents');
+    addTearDown(() => deleteTempDir(home));
+    agent = File(
+      '${home.path}/Library/LaunchAgents/org.anthorum.screenshots.plist',
+    );
+    await agent.create(recursive: true);
+    await File('${home.path}/.local/bin/uv').create(recursive: true);
+  });
+
+  test('every agent names the open vault', () {
+    for (final mode in ['watch', 'schedule']) {
+      expect(
+        screenshotLaunchAgentPlist(
+          home: home.path,
+          vault: '/My & vault',
+          mode: mode,
+        ),
+        contains(
+          '<key>EnvironmentVariables</key><dict><key>VAULT_ROOT</key>'
+          '<string>/My &amp; vault</string></dict>',
+        ),
+      );
+    }
+  });
+
+  test(
+    'a job set up by hand is not taken for the app\'s, nor removed',
+    () async {
+      await agent.writeAsString(_byHand);
+      expect(await installedScreenshotMode(home: home.path), 'other');
+      expect(screenshotsToPublish(null, 'other', '03:00'), isNull);
+      final calls = <String>[];
+      for (final mode in ['off', 'both']) {
+        await expectLater(
+          configureScreenshotsOcr(
+            '/vault',
+            mode,
+            '03:00',
+            home: home.path,
+            isMac: true,
+            run: (exe, args) async {
+              calls.add(args.first);
+              return ProcessResult(0, 0, '501', '');
+            },
+          ),
+          throwsStateError,
+        );
+      }
+      expect(await agent.readAsString(), _byHand);
+      expect(calls, isEmpty);
+    },
+  );
+
+  test('an agent that does not name the vault is installed again', () async {
+    final storage = LocalVaultStorage(Directory('${home.path}/vault'));
+    await storage.createDirectory('_system/settings');
+    await storage.writeText(
+      '_system/settings/ai.json',
+      jsonEncode({
+        'schema': 1,
+        'tasks': {
+          'screenshots': {'mode': 'watch', 'time': '03:00'},
+        },
+      }),
+    );
+    final registry = VaultRegistry(
+      File('${home.path}/vaults.json'),
+      [],
+      '',
+      deviceId: 'd',
+    );
+    await registry.setScreenshotsOcr('watch', '03:00');
+    await agent.writeAsString('python ollama_ocr.py --watch');
+    final applied = <String>[];
+    Future<void> apply() => applyWantedScreenshots(
+      storage,
+      registry,
+      '/vault',
+      home: home.path,
+      configure: (vault, mode, time, {scriptsDir}) async {
+        applied.add(mode);
+        await agent.writeAsString(
+          screenshotLaunchAgentPlist(home: home.path, vault: vault, mode: mode),
+        );
+      },
+    );
+    await apply();
+    await apply();
+    expect(applied, ['watch']);
+  });
+
+  test('Process now writes what the scripts say to the log', () async {
+    final uv = File('${home.path}/uv');
+    await uv.writeAsString(
+      '#!/bin/sh\necho "vault \$VAULT_ROOT"\necho bad >&2\n',
+    );
+    await Process.run('chmod', ['+x', uv.path]);
+    final result = await Process.run('/bin/sh', [
+      '-c',
+      screenshotsBackfillCommand,
+      'anthorum-screenshots',
+      uv.path,
+      home.path,
+      '/my vault',
+    ]);
+    expect(result.exitCode, 0);
+    final log = File('${home.path}/org.anthorum.screenshots.log');
+    for (var i = 0; i < 100; i++) {
+      if (log.existsSync() && log.readAsStringSync().contains('bad')) break;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(log.readAsStringSync(), contains('vault /my vault'));
+    expect(log.readAsStringSync(), contains('bad'));
+  }, skip: Platform.isWindows);
+}

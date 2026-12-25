@@ -80,13 +80,17 @@ void main() {
 
   test('item lines round trip', () {
     final lines = linesFromText(
-      '2 × Arduino Uno\n3x jumpers\n\nUSB cable\n0 broken',
+      '2 × Arduino Uno\n3x jumpers\n\nUSB cable\n0 broken\n'
+      '9 V battery\n2×LED\n2 xylophones',
     );
     expect(lines, [
       {'text': 'Arduino Uno', 'qty': 2},
       {'text': 'jumpers', 'qty': 3},
       {'text': 'USB cable', 'qty': 1},
       {'text': '0 broken', 'qty': 1},
+      {'text': '9 V battery', 'qty': 1},
+      {'text': 'LED', 'qty': 2},
+      {'text': '2 xylophones', 'qty': 1},
     ]);
     expect(linesToText(lines.take(2).toList()), '2 × Arduino Uno\n3 × jumpers');
     expect(scanCountsLine({}), 'No scans yet');

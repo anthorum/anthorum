@@ -34,6 +34,17 @@ their history is in the commit log and the GitHub release notes.
 - An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
 - A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
 - Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.
+- Open as page on a recording leaves a page of yours with the same name alone and makes its own.
+- A recording card you left while its sound was loading no longer starts to play.
+- The audio settings say when their file can't be read, with Retry or Start again, and a choice that could not be saved goes back.
+- "9 V battery" in the items of a scanned form is one battery: a number is a quantity only with × or x after it.
+- Removing a scan always offers Undo, also when its empty folder could not be tidied up.
+- Reading and sending screenshots goes on by itself after a server stopped answering, and a picture replaced on the server is fetched again.
+- The Mac's screenshot jobs use the settings of the open vault. A job you set up by hand is left alone, and Process now writes what goes wrong to the log.
+- New tag synonyms, and a folder that becomes a document or stops being one, reach pages that did not change.
+- Link to a part of a page: marks stand in the right place in the list, and headings in comments or raw text are not offered.
+- Text in square brackets that holds an escaped bracket or code is read to its end.
+- A page whose helper import stands in a comment gets a real one when it needs it.
 - A damaged settings file no longer costs you what is in it. AI servers, saved views, saved searches, the list of documents and the extension choices are not saved over any more when their file can't be read. The app says so and offers Start again, which keeps the damaged file as a copy.
 - One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
 - Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.

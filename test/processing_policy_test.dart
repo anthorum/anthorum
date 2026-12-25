@@ -26,7 +26,7 @@ void main() {
     expect(p.translateTo, ['ru', 'en', 'pt']);
   });
 
-  test('policy uses priority reads and still tolerates corrupt data', () async {
+  test('policy uses priority reads; damaged data is not the default', () async {
     final priority = _PriorityOnlyStorage(dir);
     expect((await readAudioPolicy(priority)).transcribe, isFalse);
     await storage.writeText(
@@ -44,7 +44,15 @@ void main() {
     expect(policy.time, '04:15');
     expect(policy.translateTo, ['українська']);
     await storage.writeText(processingSettingsPath, '{bad');
-    expect((await readAudioPolicy(priority)).transcribe, isFalse);
+    await expectLater(
+      readAudioPolicy(priority),
+      throwsA(isA<UnreadableSettings>()),
+    );
+    await expectLater(
+      writeAudioPolicy(storage, const AudioPolicy()),
+      throwsA(isA<UnreadableSettings>()),
+    );
+    expect(await storage.readText(processingSettingsPath), '{bad');
   });
 
   test('round trip keeps other keys and the worker contract names', () async {

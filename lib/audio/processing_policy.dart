@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show UnreadableSettings, readSettingsMap;
 import 'package:anthorum_core/storage.dart';
 
 import '../settings_path.dart';
@@ -93,32 +95,21 @@ class AudioPolicy {
 const processingSettingsPath = '_system/settings/processing.json';
 const processNowPath = '_system/jobs/process-now.json';
 
+/// The default when there is no file. A file that can't be read throws: shown
+/// as the default, the next change would replace the real choices.
 Future<AudioPolicy> readAudioPolicy(VaultStorage storage) async {
-  try {
-    final path = await settingsPathFor(storage, processingSettingsPath);
-    if (!await storage.existsNow(path)) {
-      return const AudioPolicy();
-    }
-    final data = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
-    return AudioPolicy.fromJson(data is Map ? data['audio'] : null);
-  } catch (_) {
-    return const AudioPolicy();
-  }
+  final path = await settingsPathFor(storage, processingSettingsPath);
+  final data = await readSettingsMap(storage, path, now: true);
+  return data == null
+      ? const AudioPolicy()
+      : AudioPolicy.fromJson(data['audio']);
 }
 
-/// Replaces only the `audio` key so other pipelines' settings survive.
+/// Replaces only the `audio` key so other pipelines' settings survive. Throws
+/// [UnreadableSettings] and writes nothing when the file is damaged.
 Future<void> writeAudioPolicy(VaultStorage storage, AudioPolicy policy) async {
   final path = await settingsPathFor(storage, processingSettingsPath);
-  Map<String, Object?> all = {};
-  try {
-    if (await storage.exists(path)) {
-      final data = jsonDecode(await storage.readText(path));
-      if (data is Map) all = data.cast<String, Object?>();
-    }
-  } on FormatException {
-    // Corrupt JSON is replaced; an IO error must propagate, or a transient
-    // read failure would rewrite the file from {} and drop the other keys.
-  }
+  final all = await readSettingsMap(storage, path) ?? {};
   all['schema'] = 1;
   all['audio'] = policy.toJson();
   await storage.createDirectory('_system/settings');

@@ -4,6 +4,7 @@ import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/values.dart' show escapeMarkup;
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/scanner.dart' show scanNote;
 
 import '../models.dart';
 import '../workspace_controller.dart';
@@ -86,10 +87,15 @@ Future<String> createAudioTextPage(
   if (knownPath != null && await vault.storage.exists(knownPath)) {
     return knownPath;
   }
-  final title = '${audio.title} (${language.toUpperCase()})';
-  final safe = safeNoteFileName(title.trim());
-  final path = 'notes/$safe.typ';
-  if (await vault.storage.exists(path)) return path;
+  final wanted = '${audio.title} (${language.toUpperCase()})';
+  var title = wanted;
+  for (var n = 2; ; n++) {
+    final path = 'notes/${safeNoteFileName(title.trim())}.typ';
+    if (!await vault.storage.exists(path)) break;
+    final there = scanNote(path, await vault.storage.readText(path));
+    if (there.id == id) return path;
+    title = '$wanted $n'; // a page of the person's own has this name
+  }
   if (workspace.vault != vault) throw StateError('Vault changed');
   final created = await workspace.createPage(title, kind: 'text', id: id);
   final saved = await workspace.mutateNote(

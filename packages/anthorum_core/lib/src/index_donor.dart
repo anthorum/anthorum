@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import '../sync_paths.dart';
 
 import 'models.dart';
+import 'scanner.dart' show loadTagSynonyms, tagSynonymsStamp;
 import 'storage.dart';
 import 'vault.dart';
 
@@ -377,6 +378,8 @@ class IndexDonorStore {
       backlinksByTarget: const {},
       tasks: tasks,
       issueLines: issueLines,
+      // The gate on synonymsHash above let in only what was folded with ours.
+      synonymsStamp: tagSynonymsStamp(await loadTagSynonyms(storage)),
     );
   }
 

@@ -890,7 +890,11 @@ class ScanArchive {
       await restoreScan(gone);
       rethrow;
     }
-    await storage.deleteEmptyDirectory(scanFolder(c, id));
+    try {
+      await storage.deleteEmptyDirectory(scanFolder(c, id));
+    } catch (_) {
+      // An empty folder does no harm; Undo needs the files' bytes.
+    }
     return kept;
   }
 
