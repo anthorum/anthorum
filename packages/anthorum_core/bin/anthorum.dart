@@ -553,11 +553,14 @@ Future<int> _heal(List<String> args) async {
   var records = <HealRecord>[];
   try {
     broken = healContextFor(index, storage.readText).problems.length;
-    records = await detectHeal(
-      index,
-      storage.readText,
-      await loadHealLedger(storage),
-      only: only == null ? null : {only},
+    records = await askForOutsideText(
+      storage,
+      await detectHeal(
+        index,
+        storage.readText,
+        await loadHealLedger(storage),
+        only: only == null ? null : {only},
+      ),
     );
   } on HealRefused catch (error) {
     refused = error.reason;
@@ -1111,40 +1114,14 @@ final _plaintextCredential = RegExp(
 );
 
 /// Link lookups for format fixes, from the cached index; null without one.
-Future<({bool Function(String) resolves, String? Function(String) suggest})?>
-_healthLinkResolver(Directory root) async {
+Future<FormatLinks?> _healthLinkResolver(Directory root) async {
   final VaultIndex? index;
   try {
     index = await loadVaultIndex(LocalVaultStorage(root));
   } on Object {
     return null;
   }
-  if (index == null) return null;
-  final targets = <String>{};
-  final byName = <String, Set<String>>{};
-  for (final note in index.notesByPath.values) {
-    targets
-      ..add(note.id)
-      ..add(note.path)
-      ..add(note.path.replaceFirst(RegExp(r'\.typ$'), ''));
-    for (final name in [note.title, ...note.aliases]) {
-      targets.add(name);
-      byName.putIfAbsent(name.toLowerCase(), () => {}).add(note.id);
-    }
-  }
-  String? suggest(String name) {
-    final named = byName[name.toLowerCase()];
-    if (named != null) return named.length == 1 ? named.single : null;
-    // The duplicate-id repair renamed ids to `<id>-2` while links kept `<id>`.
-    final renamed = RegExp('^${RegExp.escape(name)}-\\d+\$');
-    final ids = [
-      for (final note in index!.notesByPath.values)
-        if (renamed.hasMatch(note.id)) note.id,
-    ];
-    return ids.length == 1 ? ids.single : null;
-  }
-
-  return (resolves: targets.contains, suggest: suggest);
+  return index == null ? null : formatLinks(index.notesByPath.values);
 }
 
 bool _isAutoEntitiesMarkerLine(String line) {
@@ -3855,10 +3832,17 @@ Future<int> _learnReport(List<String> args) async {
   final storage = LocalVaultStorage(Directory(vault));
   final report = await learnReport(storage, weeks: weeks);
   final recheck = await learnRecheck(storage);
+  final checks = await learnCheckWeeks(storage, weeks: weeks);
   stdout.writeln(
     json
-        ? jsonEncode(learnReportJson(report, recheck: recheck))
-        : learnReportText(report, recheck: recheck),
+        ? jsonEncode({
+            ...learnReportJson(report, recheck: recheck),
+            'checks': checks,
+          })
+        : [
+            learnReportText(report, recheck: recheck),
+            if (checks.isNotEmpty) learnCheckText(checks),
+          ].join('\n\n'),
   );
   return 0;
 }

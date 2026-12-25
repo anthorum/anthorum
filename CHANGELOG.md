@@ -7,6 +7,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Settings > Maintenance > Repairs: choose the device that repairs notes by itself, or turn automatic repairs off. No command line is needed any more. When nobody was chosen, a phone takes the job and does the checks that read one note at a time.
+- Formatting mistakes on daily pages are now repairs like broken links. Sure ones (Markdown headings, bold, links, * bullets) are fixed by the repair device and can be undone in Incoming; tables, tasks and guessed links ask first, one card per page.
+- A repair check that you reject three times in a row stops asking. Settings > Maintenance > Repairs shows it and turns it on again.
+- The weekly report counts accepted and rejected repairs per check, and what was dismissed in Incoming per source.
 - When you change or delete text that a decision rests on, agents no longer get that decision, on any of your devices. It waits in Incoming, with what your page says now: keep it ("Still holds") or drop it.
 - `anthorum corrections check` lists what still uses a page you deleted. Problems shows it too.
 - Settings > AI > "Agents only suggest changes": what a connected agent wants to add or change waits in Incoming until you accept it. Also in the terminal: `anthorum proposals`.

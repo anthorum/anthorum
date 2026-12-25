@@ -20,6 +20,7 @@ import '../app_icons.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart';
+import 'repairs_page.dart';
 import 'settings_page.dart';
 import '../constants.dart';
 import '../date_format.dart';
@@ -56,6 +57,21 @@ class MaintenancePage extends StatelessWidget {
             storage: settings.storage!,
             onOpenPath: settings.onOpenPath,
           ),
+        AppTile(
+          icon: Icons.healing,
+          title: 'Repairs',
+          subtitle: 'Which device fixes notes, and which checks run',
+          onTap: settings.workspace?.vault == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(
+                      name: '$kSettingsRoute/repairs',
+                    ),
+                    builder: (_) => RepairsPage(workspace: settings.workspace!),
+                  ),
+                ),
+        ),
         AppTile(
           icon: Icons.content_copy,
           title: 'Duplicates',

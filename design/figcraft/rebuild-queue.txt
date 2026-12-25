@@ -32,6 +32,8 @@ settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
 settings_maintenance_dark.json	stale
 settings_maintenance_light.json	stale
+settings_repairs_dark.json	missing
+settings_repairs_light.json	missing
 sync_changes_page_dark.json	missing
 sync_changes_page_light.json	missing
 sync_dashboard_page_dark.json	stale

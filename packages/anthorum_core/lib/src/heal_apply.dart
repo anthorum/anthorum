@@ -83,10 +83,18 @@ String? revertEdits(String current, HealRecord r) {
     return current;
   }
   final first = edits.first;
-  if (first.after.isEmpty ||
-      edits.any((e) => e.before != first.before || e.after != first.after)) {
-    return null;
+  if (edits.any((e) => e.before != first.before || e.after != first.after)) {
+    // The page changed elsewhere: undo each edit where its text is still
+    // there exactly once, all or none.
+    for (final edit in edits) {
+      if (edit.after.isEmpty || edit.after.allMatches(current).length != 1) {
+        return null;
+      }
+      current = current.replaceFirst(edit.after, edit.before);
+    }
+    return current;
   }
+  if (first.after.isEmpty) return null;
   return first.after.allMatches(current).length == edits.length
       ? current.replaceAll(first.after, first.before)
       : null;
@@ -115,8 +123,11 @@ String? revertEdits(String current, HealRecord r) {
   final prefix = '${left > 0 ? '…' : ''}${source.substring(left, start)}';
   final suffix =
       '${source.substring(end, right)}${right < source.length ? '…' : ''}';
+  // A table can be long: a card shows its start.
+  String cut(String text) =>
+      text.length > 240 ? '${text.substring(0, 240)}…' : '$text$suffix';
   return (
-    before: '$prefix${edit.before}$suffix'.replaceAll('\n', ' '),
-    after: '$prefix${edit.after}$suffix'.replaceAll('\n', ' '),
+    before: '$prefix${cut(edit.before)}'.replaceAll('\n', ' '),
+    after: '$prefix${cut(edit.after)}'.replaceAll('\n', ' '),
   );
 }

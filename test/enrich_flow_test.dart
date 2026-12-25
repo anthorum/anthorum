@@ -611,7 +611,7 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    final fix = find.text('Fix 2 lines');
+    final fix = find.text('Fix 1 line');
     await _reveal(tester, fix);
     await tester.ensureVisible(fix);
     await tester.pump();
@@ -625,13 +625,20 @@ void main() {
     );
     expect(
       await storage.readText(path),
-      '$header== Plan\n- #tylog.task(id: "x-l3", text: "call", status: "done")\n',
+      // The task is a repair card's question, not part of this button.
+      '$header== Plan\n- DONE call\n',
     );
+    final log = [
+      for (final file in await storage.list(path: '_system/heal'))
+        if (file.path.endsWith('.jsonl')) await storage.readText(file.path),
+    ].join();
+    expect(log, contains('"detector":"markdown-heading"'));
+    expect(log, contains('"status":"accepted"'));
     // ignore: avoid_print
     print(
       'DEBUG snack=${find.textContaining('Fixed').evaluate().length} could=${find.textContaining('Could not').evaluate().length}',
     );
-    expect(find.text('Fix 2 lines'), findsNothing);
+    expect(find.text('Fix 1 line'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

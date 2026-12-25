@@ -271,16 +271,11 @@ extension _EnrichFlow on _HomeScreenState {
     List<PageFormatFinding> findings,
   ) async {
     if (!await confirmFormatFixes(context, path, findings) || !mounted) return;
-    var applied = 0;
-    final saved = await workspace.mutateNote(path, (source) {
-      final (fixed, count) = applyPageFixes(source, findings);
-      applied = count;
-      return fixed;
-    });
+    final applied = await workspace.applyFormatFixes(path, findings);
     if (!mounted) return;
     showSnack(
       context,
-      !saved
+      applied == null
           ? 'Could not fix $path'
           : applied == findings.length
           ? 'Fixed $applied'
@@ -1456,7 +1451,9 @@ extension _EnrichIncoming on _HomeScreenState {
             offset: audioOffset,
             summary: _actionableSidecars,
           ),
-          loadHealthFindings(v.storage),
+          loadHealthFindings(
+            v.storage,
+          ).then((all) => withoutRepairCards(all, healCards.refused)),
           loadFillDrafts(v.storage, decisions),
         ]);
         return (
@@ -1835,25 +1832,16 @@ extension _EnrichIncoming on _HomeScreenState {
                                                       !identical(vault, v)) {
                                                     return;
                                                   }
-                                                  var applied = 0;
-                                                  final saved = await workspace
-                                                      .mutateNote(path, (
-                                                        source,
-                                                      ) {
-                                                        final (
-                                                          fixed,
-                                                          count,
-                                                        ) = applyPageFixes(
-                                                          source,
-                                                          formats,
-                                                        );
-                                                        applied = count;
-                                                        return fixed;
-                                                      });
+                                                  final applied =
+                                                      await workspace
+                                                          .applyFormatFixes(
+                                                            path,
+                                                            formats,
+                                                          );
                                                   if (!context.mounted) return;
                                                   showSnack(
                                                     context,
-                                                    !saved
+                                                    applied == null
                                                         ? 'Could not fix $path'
                                                         : applied ==
                                                               formats.length
@@ -1861,7 +1849,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                                         : 'Fixed $applied; the rest changed since the check',
                                                   );
                                                   setSheetState(() {
-                                                    if (saved) {
+                                                    if (applied != null) {
                                                       fixedHealth.add(path);
                                                     }
                                                     future = loadQueue();

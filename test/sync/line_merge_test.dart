@@ -204,4 +204,19 @@ void main() {
       expect(merge(converted, old), converted);
     });
   });
+
+  test('two choices of the repair device: the newer one holds', () {
+    List<int> claim(String host, String at) =>
+        utf8.encode('{"host":"$host","claimed_at":"$at"}');
+    final old = claim('mac-1', '2026-12-01T10:00:00.000Z');
+    final recent = claim('phone-1', '2026-12-20T10:00:00.000Z');
+    for (final path in [
+      '_system/heal/healer.json',
+      '_system/heal/auto-healer.json',
+    ]) {
+      expect(isAppStatePath(path), isTrue);
+      expect(newerReport(local: old, remote: recent, path: path), recent);
+      expect(newerReport(local: recent, remote: old, path: path), recent);
+    }
+  });
 }

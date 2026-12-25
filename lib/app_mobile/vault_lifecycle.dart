@@ -29,6 +29,7 @@ extension _VaultLifecycle on _HomeScreenState {
       vaultRegistry = registry;
       if (mounted) showLoadWarning(context, registry.loadWarning);
       workspace.deviceId = registry.deviceId;
+      workspace.deviceName = P2pNode.instance.deviceName;
       widget.onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
       _batteryMode?.setting = BatteryModeSetting.parse(registry.batteryMode);
       if (Platform.isAndroid) {

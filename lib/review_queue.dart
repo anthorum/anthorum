@@ -50,6 +50,24 @@ const kProtectedHealthReason = 'Protected folder (thesis): fix in Hermes';
   return (open: open, protected: protected);
 }
 
+/// [findings] without the ones Repairs asks about on a card, so nothing is
+/// listed twice. All of them when the cards were [refused].
+List<HealthFinding> withoutRepairCards(
+  List<HealthFinding> findings,
+  String? refused,
+) => refused != null
+    ? findings
+    : [
+        for (final finding in findings)
+          if (finding.format case final format?
+              when format.fix != null &&
+                  !isHealProtectedPath(finding.path) &&
+                  formatDetectorTier[formatDetectorOf(format)] == 2)
+            ...const <HealthFinding>[]
+          else
+            finding,
+      ];
+
 const _articlesOffMarker = '_system/enrich/articles-off.json';
 
 Future<List<HealthFinding>> loadHealthFindings(VaultStorage storage) async {

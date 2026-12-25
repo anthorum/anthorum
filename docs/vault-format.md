@@ -315,8 +315,9 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. A computer with the Developer extension on and GitHub signed in updates an existing map when the default branch moves, checking at most every 6 hours; it never makes the first one. |
 | `_system/health/YYYY-MM-DD.json` | Dated vault-health report. |
 | `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
-| `_system/heal/healer.json` | The one computer that repairs by itself: `host`, `claimed_at`. |
-| `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. |
+| `_system/heal/healer.json` | The device the owner chose to repair by itself: `host` (a computer's host name, a phone's device id), `name`, `claimed_at`, and `off: true` when automatic repairs are off. Sync keeps the newer choice. |
+| `_system/heal/auto-healer.json` | A phone's own claim, same fields, used only without a `healer.json`. The phone waits 10 minutes before it repairs; another phone takes over after 7 days without a finished run. |
+| `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. Formatting fixes are in it too. Three `rejected` rows of one `detector` in a row stop its cards; a row in `_system/decisions/` with `source: heal-check` and the detector as `item` turns it on again. |
 | `_system/heal/last-run.json` | The latest healer run, replaced each time: `at`, `host`, `found`, `applied`, `undone`, `refused` (reason or null), `completed_at` (last run that was not refused). Sync keeps the newer copy. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |
 
@@ -362,7 +363,7 @@ every 5 minutes; an app-storage vault changes only through the app's own sync.
 
 ## Maintenance actions rewrite many notes
 
-Settings → Maintenance has these tiles: Problems, Duplicates, Rebuild index,
+Settings → Maintenance has these tiles: Problems, Repairs, Duplicates, Rebuild index,
 Relink vault, Migrate entity types, Migrate namespace titles, Clean up imported
 notes, Import vault, Modules, Semantic search (plus a Latest health report tile
 when a report exists). Some of them can rewrite many notes in one pass.

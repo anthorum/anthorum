@@ -10,7 +10,17 @@ import 'package:anthorum/nextcloud_sync.dart' show NextcloudConfig;
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show NoteRef, VaultIndex, VaultStorage;
+    show
+        HealEdit,
+        HealRecord,
+        LocalVaultStorage,
+        NoteRef,
+        VaultIndex,
+        VaultStorage,
+        appendHealRecords,
+        claimHealer,
+        readHealer;
+import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
@@ -20,10 +30,12 @@ import 'package:anthorum/widgets/settings/calendars_page.dart';
 import 'package:anthorum/widgets/settings/commands_page.dart';
 import 'package:anthorum/widgets/settings/general_page.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
+import 'package:anthorum/widgets/settings/repairs_page.dart';
 import 'package:anthorum/widgets/settings/sync_storage_page.dart';
 import 'package:anthorum/widgets/settings_sheet.dart';
 import 'package:anthorum/widgets/vaults_sheet.dart';
 
+import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
@@ -148,6 +160,65 @@ WorkspaceController _linkedCalendar() {
     );
 }
 
+/// Lets the page's file reads, one after the other, reach the screen.
+Future<void> _settleFiles(WidgetTester tester) async {
+  for (var i = 0; i < 120; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 4)),
+    );
+    await tester.pump();
+  }
+}
+
+/// A vault repaired by a computer, with one check stopped by three rejections.
+Future<WorkspaceController> _repairs() async {
+  final root = await Directory.systemTemp.createTemp('repairs-frame');
+  addTearDown(() => deleteTempDir(root));
+  final storage = LocalVaultStorage(root);
+  await claimHealer(
+    storage,
+    host: 'mac-1',
+    name: "Ana's MacBook",
+    // The line warns after two days, so the claim is of today.
+    now: DateTime.now(),
+  );
+  await storage.writeText(
+    '_system/heal/last-run.json',
+    jsonEncode({
+      'at': '2026-12-24T08:30:00',
+      'found': 3,
+      'applied': 2,
+      'undone': 0,
+      'refused': null,
+      'completed_at': DateTime.now().toIso8601String(),
+    }),
+  );
+  HealRecord row(int n, String detector, String status) => HealRecord.proposed(
+    detector: detector,
+    tier: 2,
+    at: DateTime.utc(2026, 12, 20, 0, n).toIso8601String(),
+    device: 'mac-1',
+    subject: 'daily/$n.typ',
+    edits: [HealEdit(path: 'daily/$n.typ', start: 1, before: 'a', after: 'b')],
+  ).copyWith(status: status);
+  await appendHealRecords(storage, 'mac-1', [
+    for (var n = 1; n <= 3; n++) row(n, 'markdown-table', 'rejected'),
+    row(4, 'case-only', 'applied'),
+    row(5, 'case-only', 'applied'),
+    row(6, 'same-name', 'accepted'),
+    row(7, 'same-name', 'rejected'),
+  ]);
+  final workspace = WorkspaceController(
+    taskScheduler: TaskScheduler(),
+    reconcileTasks: (_) async {},
+  );
+  addTearDown(workspace.dispose);
+  return workspace
+    ..vault = Vault.withStorage(storage)
+    ..deviceId = 'phone-1'
+    ..deviceName = "Ana's phone";
+}
+
 Future<void> _pump(
   WidgetTester tester,
   Brightness brightness,
@@ -189,6 +260,36 @@ void _expectFrame(
 }
 
 void main() {
+  testWidgets('Repairs: take the job, turn a check on, turn repairs off', (
+    tester,
+  ) async {
+    final workspace = (await tester.runAsync(_repairs))!;
+    final storage = workspace.vault!.storage;
+    Future<void> settle() => _settleFiles(tester);
+
+    await _pump(
+      tester,
+      Brightness.light,
+      RepairsPage(workspace: workspace, phone: true, host: 'phone-1'),
+    );
+    await settle();
+    await tester.tap(find.byKey(const Key('repairs-claim')));
+    await settle();
+    expect(find.text("Ana's phone (this phone)"), findsOneWidget);
+    expect(find.byKey(const Key('repairs-claim')), findsNothing);
+    expect(await tester.runAsync(() => readHealer(storage)), 'phone-1');
+
+    await tester.tap(find.text('Turn on'));
+    await settle();
+    expect(find.text('Turn on'), findsNothing);
+    expect(find.text('3 rejected'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('repairs-auto')));
+    await settle();
+    expect(find.text('Repairs run on'), findsNothing);
+    expect(await tester.runAsync(() => readHealer(storage)), isNull);
+  });
+
   testWidgets("another account's calendar link can be forgotten", (
     tester,
   ) async {
@@ -332,6 +433,17 @@ void main() {
     ) async {
       await _pump(tester, brightness, MaintenancePage(settings: _settings()));
       _expectFrame(tester, 'settings_maintenance', brightness);
+    });
+
+    testWidgets('settings_repairs ${brightness.name} frame', (tester) async {
+      final workspace = await tester.runAsync(_repairs);
+      await _pump(
+        tester,
+        brightness,
+        RepairsPage(workspace: workspace!, phone: true, host: 'phone-1'),
+      );
+      await _settleFiles(tester);
+      _expectFrame(tester, 'settings_repairs', brightness);
     });
 
     testWidgets('settings_about ${brightness.name} frame', (tester) async {

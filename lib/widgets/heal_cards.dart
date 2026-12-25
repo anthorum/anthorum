@@ -25,6 +25,17 @@ String healDetectorLabel(String detector) => switch (detector) {
   'needs-import' => 'Needs import',
   'drop-link' => 'Dead link',
   'deleted-target' => 'Deleted page',
+  'markdown-heading' => 'Markdown heading',
+  'star-bullet' => 'Star bullet',
+  'markdown-inline' => 'Markdown text',
+  'glued-link' => 'Link without a space',
+  'escaped-bullet' => 'Escaped bullet',
+  'plus-bullet' => 'Numbered bullets',
+  'markdown-task' => 'Markdown task',
+  'markdown-table' => 'Markdown table',
+  'wiki-link' => 'Double brackets',
+  'dangling-link' => 'Link to a missing page',
+  'model-fix' => 'Typst error',
   _ => detector,
 };
 
@@ -34,6 +45,9 @@ String healDetectorLabel(String detector) => switch (detector) {
   String noteTitle,
 ) {
   final target = record.evidence['target'] as String? ?? '';
+  final where = record.edits.length > 1
+      ? 'in $noteTitle, ${record.edits.length} places'
+      : 'in $noteTitle';
   return switch (record.detector) {
     'create-page' => (
       what: "Create page '$target'",
@@ -95,6 +109,61 @@ String healDetectorLabel(String detector) => switch (detector) {
       where: 'in $noteTitle',
       why: 'the page lacks the Anthorum import line',
     ),
+    'markdown-heading' => (
+      what: 'Fix heading',
+      where: where,
+      why: 'a Markdown heading shows as text',
+    ),
+    'star-bullet' => (
+      what: 'Fix bullet',
+      where: where,
+      why: 'a * at the start of a line opens bold text',
+    ),
+    'markdown-inline' => (
+      what: 'Fix Markdown text',
+      where: where,
+      why: 'bold, a link or a line break shows as raw text',
+    ),
+    'glued-link' => (
+      what: 'Add a missing space',
+      where: where,
+      why: 'a web address runs into the next item',
+    ),
+    'escaped-bullet' => (
+      what: 'Make it a bullet',
+      where: where,
+      why: 'an escaped dash shows as text',
+    ),
+    'plus-bullet' => (
+      what: 'Make them bullets',
+      where: where,
+      why: 'imported + bullets show as numbers',
+    ),
+    'markdown-task' => (
+      what: 'Make it a task',
+      where: where,
+      why: 'an imported task shows as text',
+    ),
+    'markdown-table' => (
+      what: 'Make it a table',
+      where: where,
+      why: 'a Markdown table shows as text',
+    ),
+    'wiki-link' => (
+      what: 'Link the page',
+      where: where,
+      why: '[[name]] shows as raw text and a page has this name',
+    ),
+    'dangling-link' => (
+      what: 'Link to the page that exists',
+      where: where,
+      why: 'the link points to a missing page',
+    ),
+    'model-fix' => (
+      what: 'Fix a Typst error',
+      where: where,
+      why: 'the page did not compile',
+    ),
     _ => (
       what: record.detector,
       where: 'in $noteTitle',
@@ -136,6 +205,7 @@ class HealCardsPanel extends StatefulWidget {
 
 class _HealCardsPanelState extends State<HealCardsPanel> {
   var _shown = kHealCardsPage;
+  var _shownRecent = kHealCardsPage;
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +336,7 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
             ),
             child: Text('Recently auto-fixed', style: text.titleSmall),
           ),
-        for (final record in recent)
+        for (final record in recent.take(_shownRecent))
           Builder(
             builder: (context) {
               final title = titleOf?.call(record.subject) ?? record.subject;
@@ -302,6 +372,15 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
                 ),
               );
             },
+          ),
+        if (recent.length > _shownRecent)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+            child: TextButton(
+              key: const Key('heal-more-recent'),
+              onPressed: () => setState(() => _shownRecent += kHealCardsPage),
+              child: Text('Show more (${recent.length - _shownRecent} left)'),
+            ),
           ),
       ],
     );

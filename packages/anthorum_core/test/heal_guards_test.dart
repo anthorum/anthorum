@@ -95,4 +95,20 @@ void main() {
     expect(() => anthorumAppRunning(environment: const {}), returnsNormally);
     expect(anthorumAppRunning(environment: const {}), isA<bool>());
   });
+
+  test('a phone takes over a job another phone left a week ago', () async {
+    final start = DateTime.utc(2026, 12, 1);
+    Future<bool> may(String device, DateTime at) =>
+        phoneMayHeal(storage, device: device, name: device, now: at);
+    await may('p1', start);
+    expect(await may('p1', start.add(const Duration(minutes: 9))), isFalse);
+    expect(await may('p1', start.add(const Duration(minutes: 10))), isTrue);
+    await writeHealRun(storage, host: 'p1', now: start.add(const Duration(days: 3)));
+    expect(await may('p2', start.add(const Duration(days: 9))), isFalse);
+    expect((await readHealerClaim(storage))!.host, 'p1');
+    await may('p2', start.add(const Duration(days: 11)));
+    expect((await readHealerClaim(storage))!.host, 'p2');
+    // The command line heals only where the owner said so.
+    expect(await readHealer(storage), isNull);
+  });
 }

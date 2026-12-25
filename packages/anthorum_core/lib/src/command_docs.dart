@@ -369,7 +369,9 @@ const cliCommandGroups = <String, List<CliCommand>>{
       'learn-report',
       ['anthorum learn-report <vault> [--json] [--weeks N]'],
       [
-        'Reads weekly learning and repair counts. Asks to check a sample again when nearly every answer was a yes.',
+        'Reads weekly learning and repair counts, answers per repair check and '
+            'dismissals in Incoming per source. Asks to check a sample again '
+            'when nearly every answer was a yes.',
       ],
     ),
     CliCommand(
@@ -388,10 +390,10 @@ const cliCommandGroups = <String, List<CliCommand>>{
         'anthorum heal <vault> [--only D] [--json OUT | --apply] | --claim | --undo ID',
       ],
       [
-        'Finds problems it can fix, such as broken links, and only counts them '
-            'unless `--apply` is given.',
-        '`--claim` makes this computer the one that heals; `--undo` takes one '
-            'fix back.',
+        'Finds problems it can fix, such as broken links and Markdown on daily '
+            'pages, and only counts them unless `--apply` is given.',
+        '`--claim` makes this computer the one that heals, like Settings > '
+            'Maintenance > Repairs; `--undo` takes one fix back.',
       ],
     ),
     CliCommand(

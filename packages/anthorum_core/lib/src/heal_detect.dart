@@ -4,9 +4,11 @@ import '../safe_file_name.dart';
 import 'attention.dart';
 import 'heal_record.dart';
 import 'heal_apply.dart';
+import 'heal_format.dart';
 import 'helper_name.dart';
 import 'scanner.dart';
 import 'models.dart';
+import 'page_format.dart';
 import 'storage.dart';
 import 'values.dart';
 
@@ -32,6 +34,7 @@ const detectorTier = <String, int>{
   'needs-import': 2,
   'drop-link': 2,
   'deleted-target': 2,
+  ...formatDetectorTier,
 };
 
 /// How much a detector needs before it can run, cheapest first (Tinymist's
@@ -58,6 +61,16 @@ const detectorLevel = <String, HealLevel>{
   'needs-import': HealLevel.vault,
   'drop-link': HealLevel.vault,
   'deleted-target': HealLevel.vault,
+  'markdown-heading': HealLevel.source,
+  'star-bullet': HealLevel.source,
+  'markdown-inline': HealLevel.source,
+  'glued-link': HealLevel.source,
+  'escaped-bullet': HealLevel.source,
+  'plus-bullet': HealLevel.source,
+  'markdown-task': HealLevel.source,
+  'markdown-table': HealLevel.source,
+  'wiki-link': HealLevel.vault,
+  'dangling-link': HealLevel.vault,
 };
 
 class HealProblem {
@@ -98,6 +111,23 @@ class HealContext {
   final Map<String, List<RefNoteCall>> _calls = {};
   List<RefNoteCall> calls(String source) =>
       _calls.putIfAbsent(source, () => refNoteCalls(source));
+  late final FormatLinks _formatLinks = formatLinks(notes);
+  final Map<(String, bool), Future<List<PageFormatFinding>>> _formats = {};
+
+  /// Formatting mistakes of [path]; [linked] also looks pages up.
+  Future<List<PageFormatFinding>> format(String path, {bool linked = false}) =>
+      _formats.putIfAbsent((path, linked), () async {
+        final source = await text(path);
+        final stem = path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
+        if (!linked) return cachedFormatFindings(path, source, stem);
+        if (!mayNeedLinks(source, _formatLinks)) return format(path);
+        return pageFormatFindings(
+          source,
+          stem: stem,
+          linkResolves: _formatLinks.resolves,
+          suggestTarget: _formatLinks.suggest,
+        );
+      });
 }
 
 /// The note names [healGroup] looks up, indexed once.
@@ -164,6 +194,7 @@ HealContext healContextFor(
   DateTime? now,
   String device = '',
   Map<String, String> redirects = const {},
+  bool ownTextOnly = false,
 }) {
   if (index.problems.any((p) => p.code == 'index-publish-held')) {
     throw const HealRefused('index publish held');
@@ -171,7 +202,9 @@ HealContext healContextFor(
   final fallbacks = index.problems
       .where((p) => p.code == 'metadata-fallback')
       .length;
-  if (fallbacks > 100) {
+  // A phone's index has more of these; checks that read only the note itself
+  // do not depend on them.
+  if (fallbacks > 100 && !ownTextOnly) {
     throw HealRefused('$fallbacks metadata-fallback problems');
   }
   final problems = <HealProblem>[];
@@ -240,6 +273,17 @@ const healDetectors = <String, HealDetector>{
   'needs-import': detectNeedsImport,
   'drop-link': detectDropLink,
   'deleted-target': detectDeletedTarget,
+  // Formatting last: a line a link check also repairs waits for the next run.
+  'markdown-heading': _detectMarkdownHeading,
+  'star-bullet': _detectStarBullet,
+  'markdown-inline': _detectMarkdownInline,
+  'glued-link': _detectGluedLink,
+  'escaped-bullet': _detectEscapedBullet,
+  'plus-bullet': _detectPlusBullet,
+  'markdown-task': _detectMarkdownTask,
+  'markdown-table': _detectMarkdownTable,
+  'wiki-link': _detectWikiLink,
+  'dangling-link': _detectDanglingLink,
 };
 
 Future<List<HealRecord>> detectHeal(
@@ -260,9 +304,23 @@ Future<List<HealRecord>> detectHeal(
     now: now,
     device: device,
     redirects: redirects,
+    ownTextOnly: levels != null && levels.every((l) => l == HealLevel.source),
   );
   final result = <HealRecord>[];
-  final occupied = <(String, int)>{};
+  final occupied = <String, List<HealEdit>>{};
+  // By range: a formatting fix covers whole lines, a link repair a few words.
+  bool taken(HealEdit e) => (occupied[e.path] ?? const []).any(
+    (o) =>
+        o.start == e.start ||
+        o.start < e.start + e.before.length &&
+            e.start < o.start + o.before.length,
+  );
+  void occupy(Iterable<HealEdit> edits) {
+    for (final e in edits) {
+      occupied.putIfAbsent(e.path, () => []).add(e);
+    }
+  }
+
   for (final entry in (detectors ?? healDetectors).entries) {
     if (only != null && !only.contains(entry.key)) continue;
     if (levels != null &&
@@ -271,23 +329,84 @@ Future<List<HealRecord>> detectHeal(
     }
     final records = [...await entry.value(context)];
     records.sort((a, b) => a.subject.compareTo(b.subject));
-    final alternatives = <(String, int)>{};
+    final alternatives = <HealEdit>[];
     for (final record in records) {
-      if (ledger.blocks(record.id) ||
-          record.edits.any((e) => occupied.contains((e.path, e.start)))) {
+      if (ledger.blocks(record.id) || record.edits.any(taken)) {
         continue;
       }
       result.add(record);
       if (entry.key == 'md-path' && record.tier == 2) {
-        alternatives.addAll(record.edits.map((e) => (e.path, e.start)));
+        alternatives.addAll(record.edits);
       } else {
-        occupied.addAll(record.edits.map((e) => (e.path, e.start)));
+        occupy(record.edits);
       }
     }
-    occupied.addAll(alternatives);
+    occupy(alternatives);
   }
   return result;
 }
+
+/// Daily pages only, like the health report: imported and typed Markdown
+/// collects there, other notes may show it on purpose.
+Future<List<HealRecord>> _detectFormat(
+  HealContext context,
+  String detector,
+) async {
+  final records = <HealRecord>[];
+  for (final note in context.notes) {
+    if (!note.path.startsWith('daily/') || isHealProtectedPath(note.path)) {
+      continue;
+    }
+    final String source;
+    final List<PageFormatFinding> findings;
+    try {
+      source = await context.text(note.path);
+      findings = [
+        for (final finding in await context.format(
+          note.path,
+          linked: linkedFormatDetectors.contains(detector),
+        ))
+          if (formatDetectorOf(finding) == detector) finding,
+      ];
+    } on Object {
+      continue; // The page went away since the index was made.
+    }
+    if (findings.isEmpty) continue;
+    records.addAll(
+      formatRecords(
+        detector: detector,
+        tier: detectorTier[detector]!,
+        path: note.path,
+        source: source,
+        findings: findings,
+        at: context.now.toIso8601String(),
+        device: context.device,
+      ),
+    );
+  }
+  return records;
+}
+
+Future<List<HealRecord>> _detectMarkdownHeading(HealContext c) =>
+    _detectFormat(c, 'markdown-heading');
+Future<List<HealRecord>> _detectStarBullet(HealContext c) =>
+    _detectFormat(c, 'star-bullet');
+Future<List<HealRecord>> _detectMarkdownInline(HealContext c) =>
+    _detectFormat(c, 'markdown-inline');
+Future<List<HealRecord>> _detectGluedLink(HealContext c) =>
+    _detectFormat(c, 'glued-link');
+Future<List<HealRecord>> _detectEscapedBullet(HealContext c) =>
+    _detectFormat(c, 'escaped-bullet');
+Future<List<HealRecord>> _detectPlusBullet(HealContext c) =>
+    _detectFormat(c, 'plus-bullet');
+Future<List<HealRecord>> _detectMarkdownTask(HealContext c) =>
+    _detectFormat(c, 'markdown-task');
+Future<List<HealRecord>> _detectMarkdownTable(HealContext c) =>
+    _detectFormat(c, 'markdown-table');
+Future<List<HealRecord>> _detectWikiLink(HealContext c) =>
+    _detectFormat(c, 'wiki-link');
+Future<List<HealRecord>> _detectDanglingLink(HealContext c) =>
+    _detectFormat(c, 'dangling-link');
 
 Future<List<HealRecord>> detectEmptyTarget(HealContext context) async {
   final records = <HealRecord>[];
