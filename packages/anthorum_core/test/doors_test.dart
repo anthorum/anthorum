@@ -260,7 +260,7 @@ final List<Feature> features = [
   ),
   _feature(
     'dead code',
-    files: ['dead_code.dart'],
+    files: ['dead_code.dart', 'call_sites.dart'],
     cli: 'dead-code',
     noMcp: 'no agent needs it: it reads a checkout',
   ),

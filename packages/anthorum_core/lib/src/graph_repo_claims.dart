@@ -15,9 +15,13 @@ String repoAreaClaimPath(String repo, String area) =>
 List<Claim> repoMapClaims(RepoMap map, {required String at}) {
   if (!map.repo.contains('/')) return [];
   final claims = <String, Claim>{};
+  const linked = {'dart', 'python', 'rust'};
   final byPath = {
-    for (final f in map.files.where((f) => f.lang == 'dart')) f.path: f,
+    for (final f in map.files)
+      if (linked.contains(f.lang)) f.path: f,
   };
+  // A name is looked up among the files of its own language.
+  String named(RepoFile f, String name) => '${f.lang}\u0000$name';
   final partOf = <String, String>{};
   final declared = <String, List<String>>{};
   for (final f in byPath.values) {
@@ -25,7 +29,7 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
       partOf[p] = f.path;
     }
     for (final d in f.defs.where((d) => d.kind != 'heading')) {
-      final paths = declared.putIfAbsent(d.name, () => []);
+      final paths = declared.putIfAbsent(named(f, d.name), () => []);
       if (!paths.contains(f.path)) paths.add(f.path);
     }
   }
@@ -33,6 +37,8 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
     paths.sort();
   }
   String lib(String path) => partOf[path] ?? path;
+  // The folder that holds a crate's sources.
+  String crate(String path) => path.substring(0, path.lastIndexOf('src/') + 1);
   Set<String> libFiles(String path) => {path, ...?byPath[path]?.parts};
   for (final f in map.files) {
     if (f.sha == null) continue;
@@ -74,7 +80,7 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
     for (final name in f.external) {
       add('imports', '?$name', why: 'outside the repository');
     }
-    if (f.lang == 'dart') {
+    if (linked.contains(f.lang)) {
       final library = lib(f.path);
       final local = libFiles(library);
       final root = byPath[library];
@@ -85,7 +91,10 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
           // also imported, and a file rarely exports what it does not use.
           if (root.parts.contains(g)) continue;
           scope.addAll(libFiles(lib(g)));
-          for (final e in byPath[g]?.exports ?? <String>[]) {
+          final hands = g.endsWith('/__init__.py')
+              ? byPath[g]?.imports
+              : byPath[g]?.exports;
+          for (final e in hands ?? <String>[]) {
             scope.addAll(libFiles(lib(e)));
           }
         }
@@ -94,7 +103,7 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
         for (final c in f.calls) ('calls', c),
         for (final c in f.uses) ('uses_type', c),
       ]) {
-        final paths = declared[c.name] ?? const <String>[];
+        final paths = declared[named(f, c.name)] ?? const <String>[];
         String? target;
         String? certainty, why;
         List<String>? maybe;
@@ -106,16 +115,28 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
             target = same.first;
           } else {
             // A `_name` is private to its library.
-            if (c.name.startsWith('_')) continue;
-            final candidates = paths.where(scope.contains).toList();
+            if (f.lang == 'dart' && c.name.startsWith('_')) continue;
+            var candidates = paths.where(scope.contains).toList();
+            // `super::f` and `crate::f` need no import.
+            final near = candidates.isEmpty && f.lang == 'rust';
+            if (near) {
+              candidates = [
+                for (final p in paths)
+                  if (crate(p) == crate(f.path)) p,
+              ];
+            }
             if (candidates.isEmpty) continue;
             target = candidates.first;
             if (candidates.length == 1) {
               certainty = 'inferred';
-              why = 'by name through an import';
+              why = near
+                  ? 'by name in the same crate'
+                  : 'by name through an import';
             } else {
               certainty = 'ambiguous';
-              why = 'several imported files declare this name';
+              why = near
+                  ? 'several files of the crate declare this name'
+                  : 'several imported files declare this name';
               maybe = [for (final p in candidates) '${map.repo}:$p#${c.name}'];
             }
           }
@@ -123,7 +144,7 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
         add(
           relation,
           '${map.repo}:$target#${c.name}',
-          subject: '$id#${c.from}',
+          subject: c.from.isEmpty ? id : '$id#${c.from}',
           line: c.line,
           certainty: certainty,
           why: why,

@@ -100,7 +100,7 @@ Each area file also names the map it was made from (GF.3c): one `mapped_at` line
 | `imports` | file, imported file | resolved imports; Go folder imports are skipped until GF.2b | none | `extracted` |
 | `imports` | file, `?<package>` | imports from outside the repository, `why: outside the repository` | none | `inferred` |
 | `part_of` | file, `owner/name` | every file | none | `extracted` |
-| `calls` | `owner/name:path#from`, `owner/name:path2#name` | Dart only (GF.2b, rules 4): `name(`, `name<T>(`, `Type(`, `Type.named(` and `Type.static(` inside the top-level declaration `from` (a method's call counts for its class) | first line of that call in `from` | see below |
+| `calls` | `owner/name:path#from`, `owner/name:path2#name` | Python and Rust: see below. Dart (GF.2b, rules 4): `name(`, `name<T>(`, `Type(`, `Type.named(` and `Type.static(` inside the top-level declaration `from` (a method's call counts for its class) | first line of that call in `from` | see below |
 | `uses_type` | `owner/name:path#from`, `owner/name:path2#Type` | Dart only (rules 5, GF.7b): a class, mixin, enum, typedef or extension type of the repository written inside `from` outside a call: parameter, field, return, generic argument, `extends` / `with` / `implements`, `is` / `as` (`X(`, `X<T>(`, `X.y` and `@X` are left out; a declaration naming itself too) | first line of that use in `from` | as `calls` |
 
 Area files of the repository that no longer have claims are deleted.
@@ -112,6 +112,8 @@ Area files of the repository that no longer have claims are deleted.
 | the calling file, or another file of its library (`part` / `part of`) | `extracted` | |
 | exactly one file the library imports or exports (or a file that one of those exports, one level only; `show`/`hide` are not read); a `_name` never through an import | `inferred` | `by name through an import` |
 | several such files | `ambiguous`, `maybe` lists them all, `o` is the first in path order | `several imported files declare this name` |
+
+**Calls in Python and Rust (FAST.42, rules 7).** `call_sites.dart` reads them the same way; a name is looked up among the files of its own language. Python: `name(`, `module.name(` of an imported module, `Class.name(` and `self.name(` (to `Class.name`); a call from a script's top level has the file as its subject. The target is in the same file or one the file imports (through an `__init__.py` one step further). Rust: `name(`, `module::name(`, `Type::name(` (a call to `Type`) and `name!(`; the target is in the same file, a file it uses, or, `inferred`, the same crate. A method of any other object is not recorded: its type is not known.
 
 Not recorded: calls to names outside the repository's top-level declarations (SDK and package functions, instance, extension and local methods), calls through an import prefix (`p.f()`), calls in a top-level variable's initializer, and names reached only through a second re-export. Self-calls (recursion) are kept. Measured against the Dart analyzer on TypstSeq: `extracted` precision 100%, `extracted`+`inferred` precision 99.9% and recall 96.0% ([research/2026-12-21-call-edges-parity.md](research/2026-12-21-call-edges-parity.md)). Other languages come later.
 

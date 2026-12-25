@@ -5,7 +5,9 @@
 #   tool/explore.sh <name | path | path#decl | words> [--depth 2] [--relation calls] [--budget 1500]
 #   tool/explore.sh --tests [FILE...]   the tests a change reaches, or `all`
 #   tool/explore.sh --recall [words]    the accepted decisions that match
-#   tool/explore.sh --dead [PATH]       code that nothing, or only tests, use
+#   tool/explore.sh --dead [PATH] [--limit N]
+#                                       code and scripts that nothing, or only
+#                                       tests, use
 #   tool/explore.sh --remember "what" --reason "why" --cite PATH --source "PR 1"
 #                                       proposes a decision; the owner decides
 #
@@ -26,7 +28,7 @@ memory="${ANTHORUM_MEMORY:-/mnt/project-files/app-memory}"
 [ -d "$memory/$records" ] || [ -n "${ANTHORUM_MEMORY:-}" ] || memory="$HOME/Documents/Anthorum/Vault"
 bin="$cache/anthorum"
 
-[ $# -ge 1 ] || { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 # The Dart SDK and core's packages: the offline cache first, then the network.
 need_dart() {
@@ -54,8 +56,12 @@ else
 fi
 
 if [ "$1" = --dead ]; then
-  [ $# -le 1 ] || exec "${cli[@]}" dead-code "$root" --under "$2"
-  exec "${cli[@]}" dead-code "$root"
+  shift
+  case "${1:-}" in
+    '' | --*) ;;
+    *) set -- --under "$@" ;;
+  esac
+  exec "${cli[@]}" dead-code "$root" "$@"
 fi
 
 origin=$(git -C "$root" remote get-url origin 2>/dev/null || true)
