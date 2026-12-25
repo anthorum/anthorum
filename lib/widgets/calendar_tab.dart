@@ -47,6 +47,21 @@ class CalendarTab extends StatefulWidget {
 
 class _CalendarTabState extends State<CalendarTab> {
   DateTime selected = DateTime.now();
+  List<CalendarItem>? _countedFor;
+  Set<String> _screenshotDays = const {};
+
+  /// Counted once for each calendar: the workspace makes a new list whenever
+  /// its index changes, while the index itself is changed in place.
+  Set<String> get _shotDays {
+    if (!identical(_countedFor, widget.calendar)) {
+      _countedFor = widget.calendar;
+      _screenshotDays = {
+        for (final n in widget.index?.notes ?? const <NoteRef>[])
+          if (n.kind == 'screenshot' && n.date != null) n.date!,
+      };
+    }
+    return _screenshotDays;
+  }
 
   @override
   void initState() {
@@ -71,8 +86,8 @@ class _CalendarTabState extends State<CalendarTab> {
         widget.index?.tasks
             .where(
               (t) =>
-                  t.due?.split('T').first == iso ||
-                  t.scheduled?.split('T').first == iso,
+                  (t.due?.startsWith(iso) ?? false) ||
+                  (t.scheduled?.startsWith(iso) ?? false),
             )
             .toList() ??
         <TaskRef>[];
@@ -95,10 +110,7 @@ class _CalendarTabState extends State<CalendarTab> {
           case 0:
             return MonthCalendar(
               dayMarks: widget.dayMarks,
-              screenshotDays: {
-                for (final n in widget.index?.notes ?? const <NoteRef>[])
-                  if (n.kind == 'screenshot' && n.date != null) n.date!,
-              },
+              screenshotDays: _shotDays,
               initialMonth: selected,
               onDaySelected: _select,
               onOpenDay: widget.onOpenDay,

@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'app_icons.dart';
 import '../models.dart';
-import 'package:anthorum_core/anthorum_core.dart' show parseDateWords;
+import 'package:anthorum_core/anthorum_core.dart'
+    show boardColumnLabel, parseDateWords;
 import '../controlled_editor.dart' show localTime;
 import 'date_format.dart';
 import 'constants.dart';
@@ -23,6 +24,9 @@ TaskRef taskFromSource(String source, {String notePath = ''}) {
     properties: taskProperties(source),
   );
 }
+
+/// A priority or a repeat as a person reads it: 'Urgent', 'Daily'.
+String taskWord(String key) => '${key[0].toUpperCase()}${key.substring(1)}';
 
 const taskPriorities = ['urgent', 'high', 'normal', 'low'];
 const taskPriorityCommands = ['urgent', 'a', 'b', 'c'];
@@ -102,7 +106,7 @@ class TaskFieldList extends StatelessWidget {
                 ListTile(
                   minTileHeight: 48,
                   dense: true,
-                  title: Text(status),
+                  title: Text(boardColumnLabel(status)),
                   onTap: () => onPriority(status),
                 )
             else if (field == 'priority')
@@ -111,7 +115,7 @@ class TaskFieldList extends StatelessWidget {
                   key: Key('autocomplete-task-${taskPriorityCommands[i]}'),
                   minTileHeight: 48,
                   dense: true,
-                  title: Text(priority),
+                  title: Text(taskWord(priority)),
                   selected: highlighted == i,
                   onTap: () => onPriority(priority),
                 )
@@ -120,7 +124,7 @@ class TaskFieldList extends StatelessWidget {
                 ListTile(
                   minTileHeight: 48,
                   dense: true,
-                  title: Text(repeat),
+                  title: Text(taskWord(repeat)),
                   selected: highlighted == i,
                   onTap: () => onRepeat(repeat),
                 )
@@ -138,7 +142,7 @@ class TaskFieldList extends StatelessWidget {
                 ),
             if (field == 'due' || field == 'scheduled')
               ListTile(
-                title: const Text('none'),
+                title: const Text('None'),
                 selected: highlighted == dates.length,
                 onTap: onClear,
               ),

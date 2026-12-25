@@ -170,6 +170,12 @@ class SyncNotices {
   static bool get platformSupported =>
       !kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows);
 
+  static const _firstId = 7300;
+  static const _idMask = 0x3ff;
+
+  /// Whether a notification with [id] is one of these notices.
+  static bool owns(int id) => id >= _firstId && id <= _firstId + _idMask;
+
   /// The notice for one finished sync of [vault], or null when there is
   /// nothing worth interrupting for. Pure, for tests.
   ({int id, String title, String body})? noticeFor({
@@ -180,7 +186,7 @@ class SyncNotices {
     int conflicts = 0,
     String? error,
   }) {
-    final id = 7300 + (vaultId.hashCode & 0x3ff);
+    final id = _firstId + (vaultId.hashCode & _idMask);
     if (error != null) {
       if (_lastError[vaultId] == error) return null;
       _lastError[vaultId] = error;

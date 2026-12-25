@@ -15,6 +15,7 @@ import 'package:anthorum/kind_registry.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
+import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
@@ -195,7 +196,7 @@ Future<void> _tapTaskTimer(
       find.descendant(of: row, matching: find.byTooltip('Task status')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('doing'));
+    await tester.tap(find.text(boardColumnLabel('doing')));
   }
   await tester.pumpAndSettle();
 }

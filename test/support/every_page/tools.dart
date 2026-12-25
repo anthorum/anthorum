@@ -108,7 +108,7 @@ final Map<String, OpenPage> toolPages = {
       year: 2026,
       today: DateTime(2026, 12, 24),
       count: (_) async => demoYear(),
-      share: (_, _) async => true,
+      share: (_, _, _) async => true,
     ),
   ),
   'ImageCropPage': (context) => openPage(

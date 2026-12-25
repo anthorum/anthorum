@@ -33,7 +33,9 @@ typedef YearCounter =
 
 /// Gives the finished picture to the person: a save dialog on a computer, the
 /// share sheet on a phone. False when they changed their mind.
-typedef PictureSharer = Future<bool> Function(Uint8List png, String name);
+/// [origin] is where the share sheet points to; an iPad needs it.
+typedef PictureSharer =
+    Future<bool> Function(Uint8List png, String name, Rect? origin);
 
 final _number = NumberFormat.decimalPattern('en');
 
@@ -55,7 +57,11 @@ class YearRecapPage extends StatefulWidget {
   /// Fixes "today" in tests.
   final DateTime? today;
 
-  static Future<bool> sharePicture(Uint8List png, String name) async {
+  static Future<bool> sharePicture(
+    Uint8List png,
+    String name,
+    Rect? origin,
+  ) async {
     if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
       return await FilePicker.saveFile(
             fileName: name,
@@ -69,6 +75,7 @@ class YearRecapPage extends StatefulWidget {
       ShareParams(
         files: [XFile.fromData(png, mimeType: 'image/png', name: name)],
         fileNameOverrides: [name],
+        sharePositionOrigin: origin,
       ),
     );
     return result.status != ShareResultStatus.dismissed;
@@ -80,6 +87,7 @@ class YearRecapPage extends StatefulWidget {
 
 class _YearRecapPageState extends State<YearRecapPage> {
   final _picture = GlobalKey();
+  final _shareButton = GlobalKey();
   ({YearRecap recap, UsageCount usage})? _counted;
   Object? _error;
   int _done = 0, _total = 0;
@@ -109,6 +117,10 @@ class _YearRecapPageState extends State<YearRecapPage> {
 
   Future<void> _share() async {
     setState(() => _sharing = true);
+    final button = _shareButton.currentContext?.findRenderObject();
+    final origin = button is RenderBox
+        ? button.localToGlobal(Offset.zero) & button.size
+        : null;
     try {
       final boundary =
           _picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -118,9 +130,13 @@ class _YearRecapPageState extends State<YearRecapPage> {
       await widget.share(
         data!.buffer.asUint8List(),
         'my-${widget.year}-in-anthorum.png',
+        origin,
       );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not share the picture: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        showError(messenger, 'share the picture', error, stack: stack);
+      }
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -184,6 +200,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
               if (usage.since case final since?) _device(usage, since),
               _RecapPicture(boundary: _picture, recap: recap, last: last),
               FilledButton.icon(
+                key: _shareButton,
                 onPressed: _sharing ? null : () => unawaited(_share()),
                 icon: const Icon(Icons.ios_share),
                 label: const Text('Share this picture'),
