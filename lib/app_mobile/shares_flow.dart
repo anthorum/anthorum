@@ -133,7 +133,8 @@ extension _SharesFlow on _HomeScreenState {
           for (final r in vaultRegistry?.active.shareRecipients ?? const [])
             if (r.shares.contains(initial.id)) (id: r.nodeId, name: r.name),
         ],
-        onRemoveDevice: (id) => _removeShareDevices(initial, [id]),
+        onRemoveDevice: (id) =>
+            removeShareDevices(vaultRegistry!, _p2p, initial.id, [id]),
         canRemove: !isNew,
       ),
     );
@@ -191,27 +192,6 @@ extension _SharesFlow on _HomeScreenState {
     }
   }
 
-  /// Stops sending [share] to the devices [ids], and stops taking files from
-  /// them.
-  Future<void> _removeShareDevices(ShareRecord share, List<String> ids) async {
-    final registry = vaultRegistry;
-    if (registry == null) return;
-    final service = _p2p;
-    if (service != null) {
-      for (final id in ids) {
-        await service.removeRecipient(id, shareId: share.id);
-      }
-    } else if (ids.isNotEmpty) {
-      await registry.setShareRecipients(registry.active.id, [
-        for (final r in registry.active.shareRecipients)
-          if (!ids.contains(r.nodeId) || !r.shares.contains(share.id))
-            r
-          else if (r.shares.length > 1)
-            r.copyWith(shares: [...r.shares]..remove(share.id)),
-      ]);
-    }
-  }
-
   /// Asks first (live devices lose it, sent files stay out), then stops
   /// sending it to every live device and deletes the share.
   Future<void> _removeShare(ShareRecord share) async {
@@ -232,7 +212,9 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     try {
-      await _removeShareDevices(share, [for (final r in recipients) r.nodeId]);
+      await removeShareDevices(registry, _p2p, share.id, [
+        for (final r in recipients) r.nodeId,
+      ]);
       await v.storage.delete(shareRecordPath(share.id));
       if (mounted) showSnack(context, 'Removed ${share.name}');
     } catch (error) {
