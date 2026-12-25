@@ -5,12 +5,19 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- A read-only weekly learning and repair report is available through the command line and MCP.
+
+- Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
+
 ### Fixed
 
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
 ### Changed
 
+- A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237

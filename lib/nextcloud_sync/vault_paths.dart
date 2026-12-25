@@ -77,6 +77,8 @@ bool isRegenerableCachePath(String path) =>
 bool isDeviceScopedVaultPath(String path) =>
     path.startsWith('_system/reading/') ||
     path.startsWith('_system/workers/') ||
+    // Rewritten by every healer run.
+    path == '_system/heal/last-run.json' ||
     path.startsWith('${Vault.indexDonorsPath}/');
 
 bool isSyncableVaultPath(String path) => sync_paths.isSyncableVaultPath(path);
