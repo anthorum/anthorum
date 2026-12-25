@@ -60,6 +60,7 @@ void main() {
         'notes/new.typ',
         'notes/plan.typ',
       ]);
+      await markGroupBundleSent(andre, bundle);
       // Nothing left to send.
       expect(
         await pendingGroupChanges(andre, memberId: 'andre', now: now),

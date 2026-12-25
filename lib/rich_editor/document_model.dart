@@ -136,6 +136,7 @@ class AnthorumInlineStyle {
     this.mono = false,
     this.fence = 1,
     this.highlight,
+    this.written,
   });
 
   final bool bold;
@@ -151,6 +152,24 @@ class AnthorumInlineStyle {
   /// the verbatim Typst fill expression passed to `#highlight(fill: ...)`.
   final String? highlight;
 
+  /// How the page writes this character when the editor would write it another
+  /// way: `\~`, `\u{2014}`, a `\` before the line end, the `<` of a label. It
+  /// says nothing about a character it does not stand for.
+  final String? written;
+
+  /// The style without [written]: what the reader sees.
+  AnthorumInlineStyle get seen => written == null
+      ? this
+      : AnthorumInlineStyle(
+          bold: bold,
+          italic: italic,
+          strike: strike,
+          underline: underline,
+          mono: mono,
+          fence: fence,
+          highlight: highlight,
+        );
+
   AnthorumInlineStyle copyWith({
     bool? bold,
     bool? italic,
@@ -159,6 +178,7 @@ class AnthorumInlineStyle {
     bool? mono,
     int? fence,
     Object? highlight = _unsetHighlight,
+    String? written,
   }) => AnthorumInlineStyle(
     bold: bold ?? this.bold,
     italic: italic ?? this.italic,
@@ -169,6 +189,7 @@ class AnthorumInlineStyle {
     highlight: identical(highlight, _unsetHighlight)
         ? this.highlight
         : highlight as String?,
+    written: written ?? this.written,
   );
 
   @override
@@ -180,11 +201,20 @@ class AnthorumInlineStyle {
       underline == other.underline &&
       mono == other.mono &&
       fence == other.fence &&
-      highlight == other.highlight;
+      highlight == other.highlight &&
+      written == other.written;
 
   @override
-  int get hashCode =>
-      Object.hash(bold, italic, strike, underline, mono, fence, highlight);
+  int get hashCode => Object.hash(
+    bold,
+    italic,
+    strike,
+    underline,
+    mono,
+    fence,
+    highlight,
+    written,
+  );
 }
 
 class AnthorumInline {

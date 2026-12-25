@@ -937,6 +937,8 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> save({bool syncAfter = true}) => _save(syncAfter: syncAfter);
 
   UnsavedTextStore? _unsaved;
+  @visibleForTesting
+  set unsavedStore(UnsavedTextStore value) => _unsaved = value;
   int? _unsavedRevision;
 
   /// Call this when the app goes out of view, before the save: it may be
@@ -1567,6 +1569,9 @@ class WorkspaceController extends ChangeNotifier {
           disk == source ||
           (open == _lastSavedPath && disk == _lastSavedSource) ||
           _liveOwns(open, disk);
+      // What the editor still holds back makes the page dirty: it is not
+      // replaced then, and its save keeps both texts.
+      if (!own) flushEditor?.call();
       if (own) {
         foreign = {...paths}..remove(open);
       } else if (disk != null && note == open && !dirty) {

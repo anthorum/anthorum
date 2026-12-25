@@ -539,6 +539,7 @@ extension _WorkspaceSync on WorkspaceController {
             ? await opened.storage.readText(syncedNote)
             : null;
         if (!_owns(opened, generation)) return false;
+        flushEditor?.call();
         final editorChanged = revisionBeforeSync != editRevision || dirty;
         // A missing never-saved daily is not a deletion unless sync changed it.
         if (editorChanged &&
@@ -815,6 +816,7 @@ extension _WorkspaceSync on WorkspaceController {
     bool openAndSame(int revision) =>
         note == path && !dirty && editRevision == revision;
     try {
+      flushEditor?.call();
       if (dirty && note == path && !await save(syncAfter: false)) {
         throw StateError('Save the open note before resolving this conflict.');
       }
@@ -840,7 +842,9 @@ extension _WorkspaceSync on WorkspaceController {
       if (text != null) {
         await _persistNote(opened, path, text);
         if (!_owns(opened, generation)) return false;
-        if (openAndSame(revision)) source = await opened.readText(path);
+        final written = await opened.readText(path);
+        flushEditor?.call();
+        if (openAndSame(revision)) source = written;
       }
       await endSyncConflict(opened, path);
       final conflicts = await loadSyncConflicts(opened);
@@ -922,6 +926,7 @@ extension _WorkspaceSync on WorkspaceController {
       return false;
     }
     if (!_owns(opened, generation)) return false;
+    if (note == conflict.path) flushEditor?.call();
     if (dirty && note == conflict.path) {
       final saved = await save(syncAfter: false);
       if (!_owns(opened, generation)) return false;
@@ -1002,6 +1007,7 @@ extension _WorkspaceSync on WorkspaceController {
             ? await opened.readText(conflict.path)
             : emptyDailyTemplate(conflict.path) ?? '';
         if (!_owns(opened, generation)) return false;
+        flushEditor?.call();
         if (revisionBeforeResolve == editRevision &&
             !dirty &&
             note == resolvingNote) {

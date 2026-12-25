@@ -35,6 +35,7 @@ extension _GroupFlow on _HomeScreenState {
             now: DateTime.now(),
           );
     final copies = await groupCopies(v.storage);
+    final sentBefore = await v.storage.exists(groupLastSentPath);
     if (!mounted) return;
     await showAppSheet<void>(
       context,
@@ -44,13 +45,10 @@ extension _GroupFlow on _HomeScreenState {
         me: me,
         pending: pending.length,
         copies: copies,
-        onSend: () {
+        sentBefore: sentBefore,
+        onSend: (file) {
           Navigator.pop(context);
-          unawaited(_sendGroupFile(space, invite: false));
-        },
-        onInvite: () {
-          Navigator.pop(context);
-          unawaited(_sendGroupFile(space, invite: true));
+          unawaited(_sendGroupFile(space, file));
         },
         onCopy: (copy) {
           Navigator.pop(context);
@@ -60,53 +58,30 @@ extension _GroupFlow on _HomeScreenState {
     );
   }
 
-  Future<void> _sendGroupFile(GroupSpace space, {required bool invite}) async {
+  Future<void> _sendGroupFile(GroupSpace space, GroupFile file) async {
     final v = vault;
     if (v == null) return;
     final me = await readGroupMe(v.storage);
-    if (me == null) return;
+    if (me == null || !mounted) return;
+    Future<bool> share(Uint8List bytes) async =>
+        mounted &&
+        await _shareFileBytes(
+          '${space.name} ${file == GroupFile.invite ? 'invite' : 'changes'}',
+          bytes,
+          extension: 'anthorumsync',
+          mimeType: 'application/octet-stream',
+        );
     try {
-      final bundle = invite
-          ? await buildGroupInvite(v.storage, memberId: me, now: DateTime.now())
-          : await buildGroupBundle(
-              v.storage,
-              memberId: me,
-              now: DateTime.now(),
-            );
-      if (!mounted) return;
-      await _shareFileBytes(
-        invite ? '${space.name} invite' : '${space.name} changes',
-        bundle.zip,
-        extension: 'anthorumsync',
-        mimeType: 'application/octet-stream',
-      );
-    } on StateError catch (error) {
-      if (mounted) showSnack(context, error.message);
+      await sendGroupFile(v.storage, file, memberId: me, share: share);
+    } catch (error) {
+      if (mounted) showSnack(context, groupSendProblem(error));
     }
   }
 
   Future<void> _settleGroupCopy(GroupCopy copy) async {
     final v = vault;
     if (v == null) return;
-    final takeTheirs = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(copy.of.split('/').last),
-        content: const Text(
-          'Both of you changed this file. Keep your version, or take theirs?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep mine'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Take theirs'),
-          ),
-        ],
-      ),
-    );
+    final takeTheirs = await askGroupCopy(context, copy);
     if (takeTheirs == null || !mounted || vault != v) return;
     await resolveGroupCopy(v.storage, copy.copy, takeTheirs: takeTheirs);
     if (!mounted) return;

@@ -213,6 +213,46 @@ void main() {
       expect(controller.source, 'typing\n');
     });
 
+    test('what the editor still holds back is kept too', () async {
+      await open();
+      final path = controller.note!;
+      controller.edit(_note('today', 'mine'));
+      await controller.save(syncAfter: false);
+      controller.flushEditor = () {
+        controller.flushEditor = null;
+        controller.edit(_note('today', 'mine, just typed'));
+      };
+      await File('${root.path}/$path').writeAsString(_note('today', 'theirs'));
+      await controller.applyExternalChanges({path});
+      expect(controller.source, contains('mine, just typed'));
+      await controller.save(syncAfter: false);
+      expect(
+        await File('${root.path}/$path').readAsString(),
+        contains('mine, just typed'),
+      );
+      expect(
+        await File(
+          '${root.path}/${controller.syncConflicts.single.remoteSnapshot}',
+        ).readAsString(),
+        contains('theirs'),
+      );
+    });
+
+    test('a change by the app itself keeps what is held back', () async {
+      await open();
+      final path = controller.note!;
+      controller.edit(_note('today', 'mine'));
+      controller.flushEditor = () {
+        controller.flushEditor = null;
+        controller.edit(_note('today', 'mine, just typed'));
+      };
+      await controller.mutateNote(path, (source) => '$source// added\n');
+      expect(
+        await File('${root.path}/$path').readAsString(),
+        allOf(contains('mine, just typed'), contains('// added')),
+      );
+    });
+
     test('typing over a page another tool just changed keeps both', () async {
       await open();
       final path = controller.note!;

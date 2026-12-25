@@ -10,6 +10,8 @@ flashcards_empty_dark.json	missing
 flashcards_empty_light.json	missing
 flashcards_question_dark.json	missing
 flashcards_question_light.json	missing
+group_sheet_dark.json	stale
+group_sheet_light.json	stale
 incoming_agent_changes_dark.json	missing
 incoming_agent_changes_light.json	missing
 incoming_held_decisions_dark.json	missing

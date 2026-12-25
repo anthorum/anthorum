@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -52,6 +53,46 @@ Future<VaultEntry> createGroupVault(
   await writeGroupMe(entry.storage, me.id);
   return entry;
 }
+
+/// The files a member sends to the group: the pending changes, the last ones
+/// again, or the whole space for a new member.
+enum GroupFile { changes, lastChanges, invite }
+
+/// Hands [file] to [share], which says whether it left the app (saved, or
+/// given to another app). Only then do pending changes count as sent. Throws
+/// [StateError] when there is nothing to send.
+Future<void> sendGroupFile(
+  VaultStorage storage,
+  GroupFile file, {
+  required String memberId,
+  required Future<bool> Function(Uint8List bytes) share,
+}) async {
+  final now = DateTime.now();
+  switch (file) {
+    case GroupFile.changes:
+      final bundle = await buildGroupBundle(
+        storage,
+        memberId: memberId,
+        now: now,
+      );
+      if (await share(bundle.zip)) await markGroupBundleSent(storage, bundle);
+    case GroupFile.lastChanges:
+      final last = await lastSentGroupBundle(storage);
+      if (last == null) throw StateError('No changes were sent yet');
+      await share(last);
+    case GroupFile.invite:
+      final invite = await buildGroupInvite(
+        storage,
+        memberId: memberId,
+        now: now,
+      );
+      await share(invite.zip);
+  }
+}
+
+/// What to say when [sendGroupFile] throws [error].
+String groupSendProblem(Object error) =>
+    error is StateError ? error.message : 'Could not send: $error';
 
 /// What opening a `.anthorumsync` did.
 class OpenedGroupBundle {

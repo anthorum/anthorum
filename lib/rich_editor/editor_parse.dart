@@ -173,6 +173,72 @@ bool _citationBreakBefore(int c) =>
 String mailtoLinkSource(String address) =>
     '#link("mailto:$address")[${address.replaceAll('@', r'\@')}]';
 
+/// The character at [i] that must be written back as it is, and where its
+/// writing ends: an escape, the `\` that ends a line or the page, or the `<` of
+/// a label. Null when it is an ordinary character.
+(String, int)? _keptWriting(String source, int i) {
+  final code = source.codeUnitAt(i);
+  if (code == 60) {
+    return _labelPattern.matchAsPrefix(source, i) == null ? null : ('<', i + 1);
+  }
+  if (code != 92) return null;
+  if (i + 1 == source.length) return (r'\', i + 1);
+  final point = _codePointEscape.matchAsPrefix(source, i);
+  if (point != null) {
+    final value = int.tryParse(point[1]!, radix: 16) ?? 0;
+    // Not a control character, half a pair, or the editor's own object mark.
+    if (value >= 0x20 &&
+        value <= 0x10FFFF &&
+        value != 0xFFFC &&
+        !(value >= 0xD800 && value <= 0xDFFF)) {
+      return (String.fromCharCode(value), point.end);
+    }
+  }
+  final next = String.fromCharCode(source.substring(i + 1).runes.first);
+  return (next, i + 1 + next.length);
+}
+
+final _codePointEscape = RegExp(r'\\u\{([0-9a-fA-F]{1,6})\}');
+final _labelPattern = RegExp(
+  r'<[\p{L}\p{N}_][\p{L}\p{N}_.:-]*>',
+  unicode: true,
+);
+
+/// The characters Typst takes into a bare address. A `#` that starts a call
+/// is a mark right after the address.
+final _urlPattern = RegExp(
+  r"https?://(?:[0-9A-Za-z!%&*+,\-./:;=?@_~'()]|#(?![A-Za-z][\w.-]*[\[(]))+",
+);
+
+/// Where the bare web address that starts at [i] ends, or null.
+int? _urlEnd(String source, int i) {
+  if (source.codeUnitAt(i) != 104) return null;
+  final match = _urlPattern.matchAsPrefix(source, i);
+  if (match == null) return null;
+  var open = 0;
+  for (var at = i; at < match.end; at++) {
+    final code = source.codeUnitAt(at);
+    if (code == 40) open++;
+    // The bracket around the address is not part of it.
+    if (code == 41 && --open < 0) return at;
+  }
+  return match.end;
+}
+
+final _wordCharacter = RegExp(
+  r'(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])'
+  r'[\p{Alphabetic}\p{N}]',
+  unicode: true,
+);
+
+/// Typst reads `_` and `*` between two letters or digits as a character, not
+/// as a mark: `file_name`, `2*3`.
+bool _inWord(String source, int i) =>
+    i > 0 &&
+    i + 1 < source.length &&
+    _wordCharacter.hasMatch(source[i - 1]) &&
+    _wordCharacter.hasMatch(source[i + 1]);
+
 List<AnthorumInline>? _parseInline(
   String source, {
   AnthorumInlineStyle inherited = const AnthorumInlineStyle(),
@@ -187,9 +253,28 @@ List<AnthorumInline>? _parseInline(
   }
 
   for (var i = 0; i < source.length;) {
-    if (source.codeUnitAt(i) == 92 && i + 1 < source.length) {
-      plain.write(source[i + 1]);
-      i += 2;
+    final kept = _keptWriting(source, i);
+    if (kept != null) {
+      final (text, end) = kept;
+      final written = source.substring(i, end);
+      if (escapeMarkup(text) == written) {
+        plain.write(text);
+      } else {
+        flush();
+        parts.add(
+          AnthorumInline.text(
+            text,
+            style: inherited.copyWith(written: written),
+          ),
+        );
+      }
+      i = end;
+      continue;
+    }
+    // Nothing in a web address is markup.
+    if (_urlEnd(source, i) case final end?) {
+      plain.write(source.substring(i, end));
+      i = end;
       continue;
     }
     // A formula is one part: nothing in it is markup (`_` is an index).
@@ -241,7 +326,7 @@ List<AnthorumInline>? _parseInline(
     if (consumedStyle) continue;
 
     final delimiter = source[i];
-    if (delimiter == '*' || delimiter == '_') {
+    if ((delimiter == '*' || delimiter == '_') && !_inWord(source, i)) {
       final close = _unescapedIndexOf(source, delimiter, i + 1);
       if (close > i + 1) {
         final nested = _parseInline(
@@ -588,7 +673,16 @@ int? _squareEnd(String source, int open) {
 
 int _unescapedIndexOf(String source, String value, int start) {
   for (var i = start; i < source.length; i++) {
-    if (source[i] == value) return i;
+    if (_urlEnd(source, i) case final end?) {
+      // `*https://example.org*`: the last mark is the end of the bold.
+      i = end - 1;
+      if (source[i] == value) return i;
+      continue;
+    }
+    if (source[i] == value) {
+      if (!_inWord(source, i)) return i;
+      continue;
+    }
     if (source.codeUnitAt(i) == 92) {
       i++;
     } else if (source.codeUnitAt(i) == 36) {
