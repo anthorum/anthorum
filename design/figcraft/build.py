@@ -13,6 +13,8 @@ The one canonical FigCraft file is CANONICAL (design/figcraft/tylog-screens.figc
 writes it, from every spec; never Save As a copy from a worktree. Frames carry a stamp of their spec and the tokens;
 `audit` lists the frames the saved file lacks or has from an older spec, `--queue` writes them to QUEUE, and
 `--check` (CI) fails while QUEUE does not match the file.
+Another repository draws its own screens with this file: FIGCRAFT_PROJECT names its folder, laid out like this one
+(project.json, specs/, ../tokens/tokens.json). project.json sets name, file, pages and nav; see SPEC.md.
 Spec format: design/figcraft/SPEC.md
 Tokens: design/tokens/tokens.json.
 """
@@ -24,13 +26,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("FIGCRAFT_PORT", "47321"))
 H = 800  # default frame height (DryTransport image.place)
 SIZES = {"phone": (360, 800), "desktop": (1280, 800), "desktop-tall": (1280, 1400), "desktop-xtall": (1280, 1800)}
-COL = "TyLog"
-DOC_NAME = "TyLog Screens"
+PROJECT = os.path.abspath(os.environ.get("FIGCRAFT_PROJECT") or HERE)
+CONF = {}
+if PROJECT != HERE:
+    with open(os.path.join(PROJECT, "project.json")) as _f:
+        CONF = json.load(_f)
+COL = CONF.get("name", "TyLog")
+DOC_NAME = f"{COL} Screens"
 MODES = {"light": "Light", "dark": "Dark"}  # Light first: it is the collection's default mode
-CANONICAL = os.path.join(HERE, "tylog-screens.figcraft")
-QUEUE = os.path.join(HERE, "rebuild-queue.txt")
+CANONICAL = os.path.join(PROJECT, CONF.get("file", "tylog-screens.figcraft"))
+QUEUE = os.path.join(PROJECT, "rebuild-queue.txt")
 STAMP_KEY = "tylog.spec"
-PAGES = ["Databases", "Main pages", "Notes", "Sheets & Dialogs", "Components", "Foundations", "Alternatives"]
+PAGES = CONF.get("pages") or [
+    "Databases", "Main pages", "Notes", "Sheets & Dialogs", "Components", "Foundations", "Alternatives"]
 
 # ---------------------------------------------------------------- transport
 _sock = _rf = None
@@ -244,7 +252,7 @@ class DryTransport:
 
 
 # ---------------------------------------------------------------- tokens
-_TOKDIR = os.path.join(HERE, "..", "tokens")
+_TOKDIR = os.path.join(PROJECT, "..", "tokens")
 TOKENS_JSON = os.path.join(_TOKDIR, "tokens.json")
 
 
@@ -647,7 +655,7 @@ PILL_TONE = {"secondary": ("secondaryContainer", "onSecondaryContainer"),
 
 def m_pill(e, n, parent, pdir):
     """Select or relation value: small rounded label in a tonal colour. Not interactive on its own."""
-    bg, fg = PILL_TONE[n.get("tone", "secondary")]
+    bg, fg = (n["bg"], n["color"]) if "bg" in n else PILL_TONE[n.get("tone", "secondary")]
     d = {"name": "Pill", "bg": bg, "radius": "small", "pad": ["s4", "s8"], "gap": "s4", "cross": "center",
          "w": n.get("w", "hug"),
          "c": ([ic(n["icon"], "inline", fg, layer="Icon")] if n.get("icon") else []) +
@@ -792,7 +800,8 @@ def m_appbar(e, n, parent, pdir):
 
 
 # Today is the top of the Journal, and Search is a place of its own (lib/widgets/primary_nav.dart).
-NAV_TABS = [("Journal", "event_note"), ("Library", "library_books"), ("Search", "search"), ("More", "more_horiz")]
+NAV_TABS = CONF.get("nav") or [
+    ("Journal", "event_note"), ("Library", "library_books"), ("Search", "search"), ("More", "more_horiz")]
 
 
 def m_bottomnav(e, n, parent, pdir):
@@ -1169,6 +1178,8 @@ def push_tokens():
 
     for k, (light, dark) in PALETTE.items():
         code = "warningColor(scheme)" if k == "warning" else f"Theme.of(context).colorScheme.{k}"
+        if any(seed.lower() in k.lower() for seed in TOK.get("seeds", {})):  # a colour Material has no role for
+            code = CONF.get("ownColours", "") + k
         var({"collection": COL, "name": k, "type": "color", "values": {"Light": light, "Dark": dark},
              "description": code}, code)
     for k, (fam, sty, size, height, spacing) in TYPE.items():
@@ -1228,7 +1239,7 @@ def scratch_run(job):
 
 
 SLOTS = {}  # page -> next index
-REG = os.path.join(HERE, ".frames.json")  # spec name -> frame id in the open document (not committed)
+REG = os.path.join(PROJECT, ".frames.json")  # spec name -> frame id in the open document (not committed)
 
 
 def load_reg():
@@ -1418,8 +1429,8 @@ def dryrun(path):
 
 
 def spec_paths():
-    return sorted(glob.glob(os.path.join(HERE, "specs", "*.json")) +
-                  glob.glob(os.path.join(HERE, "specs", "alternatives", "*.json")))
+    return sorted(glob.glob(os.path.join(PROJECT, "specs", "*.json")) +
+                  glob.glob(os.path.join(PROJECT, "specs", "alternatives", "*.json")))
 
 
 def main(a=None, dry_dir=None):
@@ -1445,7 +1456,7 @@ def main(a=None, dry_dir=None):
         if len(names) != len(set(names)):
             bad += 1
             print("FAIL duplicate frame names:", sorted({x for x in names if names.count(x) > 1}))
-        print(f"tokens: {os.path.relpath(TOKENS_JSON, HERE)}")
+        print(f"tokens: {os.path.relpath(TOKENS_JSON, PROJECT)}")
         for path in paths:
             try:
                 with open(path) as f:
@@ -1552,7 +1563,7 @@ def audit_rows(path):
             spec = json.load(f)
         key = (spec.get("page", PAGES[0]), spec["name"])
         seen.add(key)
-        rel = os.path.relpath(sp, os.path.join(HERE, "specs"))
+        rel = os.path.relpath(sp, os.path.join(PROJECT, "specs"))
         if key not in saved:
             state = "missing"
         elif saved[key] is None:

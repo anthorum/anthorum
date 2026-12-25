@@ -50,3 +50,22 @@ def test_stamp_follows_the_spec():
     changed = dict(spec, slot=spec.get("slot", 0) + 1)
     assert b.spec_stamp(spec) == b.spec_stamp(json.loads(json.dumps(spec)))
     assert b.spec_stamp(spec) != b.spec_stamp(changed)
+
+
+def test_another_repository_uses_its_own_folder(tmp_path):
+    """FIGCRAFT_PROJECT: the specs, tokens, file and queue of that folder, not of this one."""
+    project = tmp_path / "design" / "figcraft"
+    (project / "specs").mkdir(parents=True)
+    (tmp_path / "design" / "tokens").mkdir()
+    with open(os.path.join(ROOT, "design", "tokens", "tokens.json")) as f:
+        tokens = json.load(f)
+    (tmp_path / "design" / "tokens" / "tokens.json").write_text(json.dumps(tokens))
+    (project / "project.json").write_text(json.dumps(
+        {"name": "Lab", "file": "lab.figcraft", "pages": ["Screens", "Foundations"], "nav": [["Storage", "tv"]]}))
+    (project / "specs" / "home.json").write_text(json.dumps(
+        {"name": "Home", "page": "Screens", "bottom": [{"t": "bottomnav", "sel": "Storage"}]}))
+    env = dict(os.environ, FIGCRAFT_PROJECT=str(project))
+    for step in (["check"], ["dryrun"], ["audit", "--queue"], ["audit", "--check"]):
+        run = subprocess.run([sys.executable, BUILD, *step], capture_output=True, text=True, env=env)
+        assert run.returncode == 0, run.stdout + run.stderr
+    assert "home.json\tmissing" in (project / "rebuild-queue.txt").read_text()
