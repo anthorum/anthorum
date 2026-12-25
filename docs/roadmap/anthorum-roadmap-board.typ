@@ -647,7 +647,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.2",
-  text: "Nobody loses this",
+  text: "No loss of characters in their own text after an edit",
   status: "done",
   tags: ("g1",),
 )
@@ -738,21 +738,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "AUD.15",
-  text: "Nobody loses this",
+  text: "No loss of drawings",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.16",
-  text: "Nobody loses this",
+  text: "No loss of notes on a paired device",
   status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.17",
-  text: "Nobody loses this",
+  text: "No loss of their vault seems gone",
   status: "done",
   tags: ("g1",),
 )
