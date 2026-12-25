@@ -7,6 +7,6 @@ PLIST="$HOME/Library/LaunchAgents/org.anthorum.screenshots.plist"
 [ -e "$PLIST" ] && { echo "already installed: $PLIST"; exit 1; }
 cp "$SRC/run_once.sh" "$DEST/screenshots_run_once.sh"
 /bin/bash "$DEST/screenshots_run_once.sh"
-cp "$SRC/org.anthorum.screenshots.plist" "$PLIST"
+sed "s#@HOME@#$HOME#g" "$SRC/org.anthorum.screenshots.plist" > "$PLIST"
 launchctl bootstrap "gui/$UID" "$PLIST"
 launchctl list | grep org.anthorum.screenshots

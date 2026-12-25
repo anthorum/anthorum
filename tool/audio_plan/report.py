@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Summary of docs/plans/audio-plan-results.jsonl: one line per task."""
+"""Summary of tool/audio_plan/results.jsonl: one line per task."""
 import json, os
-rows = [json.loads(l) for l in open(os.path.join(os.path.dirname(__file__), "../../docs/plans/audio-plan-results.jsonl"))]
+rows = [json.loads(l) for l in open(os.path.join(os.path.dirname(__file__), "results.jsonl"))]
 tasks = {}
 for r in rows: tasks.setdefault(r["task"], []).append(r)
 print(f'{"task":28} {"landed by":10} {"attempts":8} {"min":>5} {"+/-":>9}')

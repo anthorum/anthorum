@@ -5,7 +5,7 @@
 
 ## Context
 
-Andre's thesis needs a work log: what was done, why, the decision and the pull request, per day and per project, in the TyLog vault and linked from the daily page. Until now this depended on each agent being told, or remembering, to call `save_conversation`. It also failed when the day's daily page did not exist yet: the note was saved but not linked.
+The owner's thesis needs a work log: what was done, why, the decision and the pull request, per day and per project, in the TyLog vault and linked from the daily page. Until now this depended on each agent being told, or remembering, to call `save_conversation`. It also failed when the day's daily page did not exist yet: the note was saved but not linked.
 
 ## Decision
 
@@ -17,7 +17,7 @@ Andre's thesis needs a work log: what was done, why, the decision and the pull r
 
 - Any MCP client that shows server instructions logs without a prompt; others still rely on their own instructions (AGENTS.md says it too).
 - The fallback entry has no "why" beyond commit subjects and decision trailers; agents that log themselves write better entries.
-- The hook only works where the vault is reachable (Andre's Mac or Studio PC). Cloud sessions have no vault, so they must log through a connected TyLog MCP or not at all.
+- The hook only works where the vault is reachable (the owner's Mac or Studio PC). Cloud sessions have no vault, so they must log through a connected TyLog MCP or not at all.
 - The family-word filter is a guard, not a guarantee: commit subjects should not name people.
 
 ## Update 2026-12-16

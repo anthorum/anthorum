@@ -1604,7 +1604,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                     finish = (sidecar_path, lines)
                     job["lang"] = language
                     job["langs"] = [language] if language else []
-                    # Studio's detection hears the first seconds only ("Hi Andre, bom dia" came back pt for an
+                    # Studio's detection hears the first seconds only ("Hi Teo, bom dia" came back pt for an
                     # English message), so the transcript text decides unless the user chose the language.
                     if not asked:
                         detect_transcript_language(job, sidecar_path, lines, settings)

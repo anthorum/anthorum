@@ -1,6 +1,6 @@
 # Agent memory pilot: stage 2 results (2026-12-15)
 
-Pre-registration: `PREREGISTRATION.md`, "Stage 2" and its deviations (stop rules unchanged). Rows: `results/calibration.jsonl` (arm B, 72) and `results/runs-stage2.jsonl` (arms C and D, 144). Run logs stay on Andre's Mac; they hold whole agent transcripts.
+Pre-registration: `PREREGISTRATION.md`, "Stage 2" and its deviations (stop rules unchanged). Rows: `results/calibration.jsonl` (arm B, 72) and `results/runs-stage2.jsonl` (arms C and D, 144). Run logs stay on the owner's Mac; they hold whole agent transcripts.
 
 ## Scope
 - All 24 tasks, tests hidden, signatures given, Codex `gpt-6.1-terra`, 3 repeats per task and arm.
@@ -28,4 +28,4 @@ Verdict: rule G (continue). No stop rule fired.
 - B's runs are older than C's and D's.
 
 ## Next
-The rule's next step is the second model, then arm A. On this task set they would likely split the same way, so tasks whose needed knowledge exists only in the decisions are the better test. Andre decides.
+The rule's next step is the second model, then arm A. On this task set they would likely split the same way, so tasks whose needed knowledge exists only in the decisions are the better test. The owner decides.

@@ -5,9 +5,9 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 - Don't wait for green: after opening your PR, turn auto-merge on and end the turn (cloud: `gh api -X PUT repos/anthorum/anthorum/pulls/N/ccr/auto_merge -f merge_method=merge`; Mac: `gh pr merge N --auto --merge`). GitHub merges when `test` passes; come back for a failure or a conflict (a conflicting PR gets no CI), then report. Checks already green: merge it yourself. A real-device check is needed: no auto-merge, ask. Auto mode blocks a merge: ask once, cite this rule. The Pictures check (goldens on a Mac) blocks no merge: a real difference is fixed in the same pull request, "not acquired by Runner" is ignored.
 - Run tests, analyze and builds as `tool/quiet.sh <command>`: a pass prints its last lines, a failure prints in full, the whole output goes to a file.
 - No release per small fix; release per goal. Inside a scope the owner set, merge, push and tag without more approval (post a readiness table first, as information).
-- Public repository: no real family or student data, journal-trained model weights or secrets. Made-up names in tests.
+- Public repository: no real family or student data, journal-trained model weights or secrets. Made-up names in tests, `example.org` addresses; "the owner", not a name.
 - Answer the owner short and simple (no code review), status as a table. Long work: one line every 15 minutes, `<wave or PR + name> · 00/00 done · ETA 14 min ~HH:MM` (Lisbon). Hide tasks dated to a later day.
-- Plans, research and reports go to the vault as notes. Its Hermes folder and thesis notes are read only.
+- Plans, research, audits, briefs and reports go to the vault as notes, never into `docs/` (public; `tool/public_files.py` fails on one). Its Hermes folder and thesis notes are read only.
 
 ## Pull requests say what changed
 
@@ -40,20 +40,21 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Before you change things
 
+- Tests: read `docs/dev/testing.md` before you write a widget test.
 - A script in `tool/` needs a caller (code, CI, a guide in `docs/`) or goes; a one-off is deleted once it has run.
-- New feature or tool: first compare GitHub tools that do it, check licences before copying, record what we took and left (`docs/research/`, vault note). Not for bug fixes.
+- New feature or tool: first compare GitHub tools that do it, check licences before copying, record what we took and left in a vault note. Not for bug fixes.
 - Screen, sheet or dialog: the same change updates its frame (light and dark, `design/figcraft/specs/`), `design/screens.json`, its test and `design/screen_inventory.json`. Never save the `.figcraft` file from a worktree; commit `build.py audit --queue` output.
 - Any UI: read `docs/design-system.md` first; new persona findings fail CI (`tool/persona_audit/README.md`).
 - A text with "board" or "review" in a new place: another word, or a rule in `tool/glossary.json` (`python3 tool/glossary.py`).
 - Something that can fail in a screen: `guarded` (a button), `LoadView` (something that loads), `withProgress` (long work), `UnsavedGuard` (typed values), `limitedClient` (network). CI fails when a pull request adds a raw error on screen, a swallowed error, a direct file write, a bare `HttpClient` or a `print` (`python3 tool/ratchet.py`, `docs/design-system.md` → When something can fail).
 - A list of content (files, notes, people, tasks) is a `ContentList` (`lib/table/content_list.dart`), never its own list.
 - Startup, indexing, editor layout, sync, release tooling: read `CONTEXT.md`, Engineering rules.
-- Machines, releases, cloud work log: read "Facts a new session..." in `docs/plans/2026-12-13-account-handoff.md` (old, check it).
+- Machines, releases, cloud work log: read `docs/dev/facts.md` (check a fact before you use it).
 - Token proxy (optional): `docs/dev/pxpipe.md`.
 
 ## Sessions
 
-`/session:end` (plugin `session@berloga`) closes, `/session:continue` resumes. Handoffs: `docs/plans/YYYY-MM-DD-<topic>-handoff.md`. Project steps: `.claude/session-end.sh` (fast-forwards main). Log each finished piece of work with Anthorum MCP `save_conversation` (summary: what, why, decision, PR; `date`, `project`; no personal names); else the `SessionEnd` hook logs commits and PRs (`docs/mcp.md`, Work log).
+`/session:end` (plugin `session@berloga`) closes, `/session:continue` resumes. Handoffs go to the vault, in a cloud session to the project files, never into this repository. Project steps: `.claude/session-end.sh` (fast-forwards main). Log each finished piece of work with Anthorum MCP `save_conversation` (summary: what, why, decision, PR; `date`, `project`; no personal names); else the `SessionEnd` hook logs commits and PRs (`docs/mcp.md`, Work log).
 
 Cloud session without Flutter: `bash tool/cloud_setup.sh` once.
 

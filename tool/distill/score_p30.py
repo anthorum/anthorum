@@ -1,7 +1,7 @@
 """Score the P30 outputs (pulled to ~/Documents/gemma-bench/d4/out) against Ornith's mentions; numbers only."""
 import json, re, sys
 from pathlib import Path
-sys.path.insert(0, "/Users/berloga/Documents/GitHub/TypstSeq/tool/distill")
+sys.path.insert(0, str(Path(__file__).parent))
 from common import score
 G = Path.home() / "Documents/gemma-bench"
 tot = dict(gold=0, found=0, kept=0, invented=0, matched=0, valid=0, days=0); secs = []; gen = []

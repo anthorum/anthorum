@@ -65,7 +65,7 @@ The previous icon, Swirl (2026-12-12), was the first sketch of this creature: th
 
 ## Names considered
 
-The full search (101 names, two rounds, 2026-12-12) is in [`docs/plans/2026-12-13-handoff/name-championship.md`](../plans/2026-12-13-handoff/name-championship.md). On 2026-12-14 the logo's myth story was tested against Anthorum:
+The full search (101 names, two rounds, 2026-12-12) is in `docs/plans/2026-12-13-handoff/name-championship.md`. On 2026-12-14 the logo's myth story was tested against Anthorum:
 
 | Name | Idea | Why not |
 |---|---|---|
