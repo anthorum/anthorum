@@ -386,8 +386,9 @@
         "graph_timeline_window"
       ],
       "showTodaySheet: Today": [
-        "today_a_sheet",
-        "today_b_sheet"
+        "today_b_sheet",
+        "today_b_reading",
+        "today_b_incoming"
       ]
     },
     "parts": {

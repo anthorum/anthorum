@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Offline WCAG contrast report for the TyLog palette (both modes).
+"""Offline WCAG contrast report for the Anthorum palette (both modes).
 
 Text pairs need 4.5:1, graphic pairs 3:1. Exit 1 when a required pair fails.
-Uses tokens.json, falling back to tokens.provisional.json per file when tokens.json has no palette.
+The palette comes from design/tokens/tokens.json.
 """
 import json
 import os
 import sys
 
-TOKDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tokens")
+TOKENS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tokens", "tokens.json")
 TEXT_MIN, UI_MIN = 4.5, 3.0
 SURFACES = ("surface", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest")
 # (foreground, background, minimum)
@@ -39,20 +39,12 @@ def ratio(fg, bg):
 
 
 def palette():
-    for name in ("tokens.json", "tokens.provisional.json"):
-        try:
-            with open(os.path.join(TOKDIR, name)) as f:
-                pal = json.load(f).get("palette")
-        except OSError:
-            continue
-        if pal:
-            return name, pal
-    raise SystemExit("no palette found")
+    with open(TOKENS) as f:
+        return json.load(f)["palette"]
 
 
 def main():
-    name, pal = palette()
-    print(f"palette from {name}")
+    pal = palette()
     bad = 0
     for mode in ("light", "dark"):
         for fg, bg, need in PAIRS:
