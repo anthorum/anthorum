@@ -181,7 +181,8 @@ extension _WorkspaceSync on WorkspaceController {
               }
             }
             final annotation = envelope.annotation;
-            if (annotation != null) {
+            if (annotation != null ||
+                AnthorumDatabase.isAnnotationRemoval(envelope.revision)) {
               result = await revisionDatabase.receiveAnnotationRevision(
                 annotation: annotation,
                 revision: envelope.revision,

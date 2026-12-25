@@ -2,20 +2,23 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/platform_file_actions.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../rich_editor.dart';
+import '../diagnostics/app_log.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/guarded.dart';
 import 'csv_table_source.dart';
 import 'note_table_source.dart';
 import 'database_controller.dart';
 import 'database_screen.dart';
 import 'sidecar_view.dart';
 
-final _rowCounts = <(Object, String, int), int?>{};
+final _rowCounts = <(Object, String), (int?, DateTime?, int)>{};
 
 String csvChipLabel(String fileName, int? rows) {
   return rows == null
@@ -23,25 +26,33 @@ String csvChipLabel(String fileName, int? rows) {
       : '$fileName · $rows ${rows == 1 ? 'row' : 'rows'}';
 }
 
+/// The rows of the CSV at [path], counted again when its size or time changed;
+/// null when it cannot be read.
 Future<int?> csvRowCount(VaultStorage storage, String path) async {
   try {
-    final size = (await storage.stat(path))?.size;
-    if (size != null) {
-      final key = (storage.syncIdentity, path, size);
-      if (_rowCounts.containsKey(key)) return _rowCounts[key];
-      final count = CsvDocument.parse(
-        utf8.decode(await storage.readBytes(path)),
-      ).rows.length;
-      return _rowCounts[key] = count;
+    final stat = await storage.stat(path);
+    final key = (storage.syncIdentity, path);
+    if (_rowCounts[key] case (
+      final size?,
+      final modified,
+      final rows,
+    ) when size == stat?.size && modified == stat?.modified) {
+      return rows;
     }
     final bytes = await storage.readBytes(path);
-    final key = (storage.syncIdentity, path, bytes.length);
-    if (_rowCounts.containsKey(key)) return _rowCounts[key];
-    return _rowCounts[key] = CsvDocument.parse(utf8.decode(bytes)).rows.length;
-  } catch (_) {
+    final rows = bytes.length < 200000
+        ? _countRows(bytes)
+        : await compute(_countRows, bytes);
+    _rowCounts[key] = (stat?.size, stat?.modified, rows);
+    return rows;
+  } catch (error, stack) {
+    unawaited(AppLog.instance?.record('count the rows', error, stack));
     return null;
   }
 }
+
+int _countRows(List<int> bytes) =>
+    CsvDocument.parse(utf8.decode(bytes)).rows.length;
 
 bool get isDesktopPlatform =>
     Platform.isMacOS || Platform.isWindows || Platform.isLinux;
@@ -132,8 +143,9 @@ class _TableHostState extends State<TableHost> {
   void _viewChanged(DatabaseView view) {
     final next = settingsWithView(_source.settings, view);
     if (jsonEncode(next.toJson()) != jsonEncode(_source.settings.toJson())) {
-      // A sidecar that cannot be written must not surface as an unhandled error.
-      unawaited(_source.saveSettings(next).catchError((Object _) {}));
+      unawaited(
+        guarded(context, 'save the view', () => _source.saveSettings(next)),
+      );
     }
   }
 

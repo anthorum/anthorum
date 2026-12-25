@@ -45,11 +45,11 @@ import 'quick_filters.dart';
 import 'record_peek.dart';
 import 'table_grid.dart';
 
-/// What the Diagram menu entry needs to draw and save a board. A screen
-/// without it has no Diagram entry.
 /// A rows diagram draws at most this many cards: 5099 made a blank board on the P30 and a 60 s print (W64.38h).
 const kDiagramMaxRows = 300;
 
+/// What the Diagram menu entry needs to draw and save a board. A screen
+/// without it has no Diagram entry.
 class DatabaseDiagram {
   const DatabaseDiagram({
     required this.storage,
@@ -287,6 +287,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (!mounted) return;
     final choice = await showConflictDialog(
       context,
+      file: widget.onCopySaved != null,
       canCopy: widget.onCopySaved != null && !(_c.data?.fixedColumns ?? true),
     );
     if (!mounted) return;
@@ -424,7 +425,6 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     }
   }
 
-  /// Commits the shown record, removes the panel, then opens [path].
   // Header and footer rows of a note table are not records (W58.15).
   int get _recordCount =>
       (_c.data?.rows.length ?? 0) - (_c.data?.fixedRows.length ?? 0);
@@ -432,6 +432,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       .where((r) => !(_c.data?.fixedRows.containsKey(r) ?? false))
       .length;
 
+  /// Commits the shown record, removes the panel, then opens [path].
   Future<void> _closePanel(String? path) async {
     if (_panelRow == null || _panelClosing) return;
     _panelClosing = true;
@@ -527,8 +528,14 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           ),
         );
       }
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not create the diagram: $e');
+    } catch (error, stack) {
+      if (!mounted) return;
+      showError(
+        ScaffoldMessenger.of(context),
+        'create the diagram',
+        error,
+        stack: stack,
+      );
     }
   }
 
@@ -579,7 +586,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
 
   void _addField() => showAddFieldDialog(
     context,
-    kind: widget.kind,
+    kinds: widget.diagram?.ontology.classes.keys ?? const [],
     onAdd:
         ({
           required key,
@@ -962,15 +969,15 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       ...?list.controlsOf?.call(_c.quickFilter),
       PopupMenuButton<ViewLayout?>(
         key: const Key('list-layout'),
-        tooltip: 'View: ${_tree ? 'Tree' : _layoutNames[_layout]!.$1}',
+        tooltip: 'View: ${_tree ? 'Tree' : layoutNames[_layout]!.$1}',
         icon: Icon(
-          _tree ? Icons.account_tree : _layoutNames[_layout]!.$2,
+          _tree ? Icons.account_tree : layoutNames[_layout]!.$2,
           size: kIcon,
         ),
         itemBuilder: (_) => [
           for (final (layout, name, icon) in [
             for (final MapEntry(key: layout, value: (name, icon))
-                in _layoutNames.entries)
+                in layoutNames.entries)
               (layout, name, icon),
             if (list.tree != null) (null, 'Tree', Icons.account_tree),
           ])
@@ -1045,12 +1052,6 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     }
     if (layout != null) _setLayout(layout);
   }
-
-  static const _layoutNames = {
-    ViewLayout.cards: ('Cards', Icons.view_agenda),
-    ViewLayout.table: ('Table', Icons.table_chart),
-    ViewLayout.board: ('Board', Icons.view_week),
-  };
 
   void _rowMenu(int row) => unawaited(
     showListActions(
@@ -1151,6 +1152,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     padding: EdgeInsets.only(right: gap ? kSpace8 : 0),
     child: GestureDetector(
       onLongPressStart: widget.store == null || v.id == 'all'
+          ? null
+          : (d) => _chipMenu(v, d.globalPosition),
+      onSecondaryTapDown: widget.store == null || v.id == 'all'
           ? null
           : (d) => _chipMenu(v, d.globalPosition),
       child: LibraryFilterChip(
@@ -1309,17 +1313,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                   ),
                 ),
                 const SizedBox(width: kSpace12),
-                SegmentedButton<int>(
+                rowHeightButton(
                   key: const Key('header-row-lines'),
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 1, label: Text('1 line')),
-                    ButtonSegment(value: 2, label: Text('2 lines')),
-                    ButtonSegment(value: 3, label: Text('3 lines')),
-                  ],
-                  selected: {rowLinesOf(_c.view)},
-                  onSelectionChanged: (s) {
-                    _c.setView(viewWith(_c.view, rowLines: s.first));
+                  view: _c.view,
+                  onPick: (lines) {
+                    _c.setView(viewWith(_c.view, rowLines: lines));
                     widget.onViewChanged?.call(
                       viewWith(_c.view, layout: _layout),
                     );

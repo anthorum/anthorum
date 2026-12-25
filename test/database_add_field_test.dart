@@ -46,11 +46,8 @@ Future<void> _pumpDialog(WidgetTester tester, {_OnAdd? onAdd}) async {
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => showAddFieldDialog(
-              context,
-              kind: 'person',
-              onAdd: onAdd ?? _added,
-            ),
+            onPressed: () =>
+                showAddFieldDialog(context, onAdd: onAdd ?? _added),
             child: const Text('Open'),
           ),
         ),

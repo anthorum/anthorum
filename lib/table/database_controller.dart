@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../diagnostics/app_log.dart';
 import 'quick_filters.dart';
 import 'quick_filters.dart' as qf show quickFilters;
 
@@ -15,6 +16,10 @@ abstract interface class OpenRecord {
   /// The row it holds; negative for a new one.
   int get openRow;
 }
+
+/// What the rows and groups were worked out from; a view is never changed in
+/// place.
+typedef _Key = (int, DatabaseView, String);
 
 class DatabaseController extends ChangeNotifier {
   DatabaseController(
@@ -37,11 +42,11 @@ class DatabaseController extends ChangeNotifier {
   String _search = '';
   int _dataVersion = 0;
   int _queryComputations = 0;
-  (int, String, String)? _rowsKey;
-  (int, String, String)? _groupsKey;
+  _Key? _rowsKey;
+  _Key? _groupsKey;
   List<int> _rows = const [];
   List<RowGroup> _groups = const [];
-  (int, String, String)? _boardKey;
+  _Key? _boardKey;
   List<RowGroup> _boardGroups = const [];
   final _undoStack = <_Edit>[];
   bool _hasConflict = false;
@@ -339,9 +344,9 @@ class DatabaseController extends ChangeNotifier {
 
   int _hitsVersion = 0;
 
-  (int, String, String) get _key => (
+  _Key get _key => (
     _dataVersion,
-    jsonEncode(_view.toJson()),
+    _view,
     '$_search\u0000${_quickFilter?.field}\u0000${_quickFilter?.label}\u0000$_hitsVersion',
   );
 
@@ -642,7 +647,9 @@ class DatabaseController extends ChangeNotifier {
               views: settings.views,
             ),
           );
-        } catch (_) {}
+        } catch (error, stack) {
+          _log('save the column settings', error, stack);
+        }
       }
     });
   }
@@ -748,7 +755,8 @@ class DatabaseController extends ChangeNotifier {
       data.columns[index] = _column(old, old.name, type);
       _dataVersion++;
       return true;
-    } catch (_) {
+    } catch (error, stack) {
+      _log('change the column type', error, stack);
       return false;
     } finally {
       _busy = false;
@@ -764,7 +772,8 @@ class DatabaseController extends ChangeNotifier {
       final path = await source.saveCopy(changes);
       if (path != null && identical(_pendingChanges, changes)) clearConflict();
       return path;
-    } catch (_) {
+    } catch (error, stack) {
+      _log('save a copy of the table', error, stack);
       return null;
     }
   }
@@ -811,7 +820,8 @@ class DatabaseController extends ChangeNotifier {
         _hasConflict = true;
         _pendingChanges = changes;
       }
-    } catch (_) {
+    } catch (error, stack) {
+      _log('save the table', error, stack);
       result = SaveResult.failed;
     } finally {
       _busy = _reshaping = false;
@@ -830,6 +840,9 @@ class DatabaseController extends ChangeNotifier {
     notifyListeners();
     _nextTurn();
   }
+
+  static void _log(String doing, Object error, StackTrace stack) =>
+      unawaited(AppLog.instance?.record(doing, error, stack));
 
   bool get busy => _busy;
 

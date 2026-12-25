@@ -23,7 +23,8 @@ class ContentPicture extends StatefulWidget {
 }
 
 class _ContentPictureState extends State<ContentPicture> {
-  // Read once per path: a fresh read on each rebuild blanks the picture.
+  // Read once per path: a fresh read on each rebuild blanks the picture. A
+  // picture replaced at the same path shows when the list is opened again.
   String? _path;
   Future<Uint8List?>? _bytes;
 

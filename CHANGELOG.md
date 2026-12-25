@@ -34,6 +34,12 @@ their history is in the commit log and the GitHub release notes.
 - A page that could not be saved from a table no longer says that another device changed it.
 - On a phone the "Pin header and first column" switch shows what the table really does.
 - A table with a huge span or column number opens as source and says why.
+- A PDF highlight that moved to its paper page also goes from your other devices, not only from the one that moved it.
+- A CSV with many rows opens and saves without holding up the screen, and its row count is right after an edit that keeps the file's size.
+- The timeline of a large task board follows a dragged bar without stutter.
+- Files of an installed pack stay read-only also when the pack's record is damaged.
+- A saved view menu opens with a right click too. A view setting that could not be saved, or a diagram that could not be made, says why in plain words.
+- Change type and Add field use the same words, and a link field offers the kinds of notes you have.
 - A PDF highlight changed twice on another device arrives in its last state, also when the files come in another order.
 - Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
 - A comment on a recording stays in the field until it is saved, and a deleted comment has Undo.

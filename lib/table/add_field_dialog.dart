@@ -40,10 +40,10 @@ String fieldKey(String label) {
 final _cyrillic = RegExp('[а-яё]');
 
 /// Opens the dialog used to add a field to a database kind, or to a board,
-/// which offers only [types].
+/// which offers only [types]. [kinds] are offered for what a link leads to.
 Future<void> showAddFieldDialog(
   BuildContext context, {
-  required String kind,
+  Iterable<String> kinds = const [],
   Set<ColumnType>? types,
   required Future<AddFieldStatus> Function({
     required String key,
@@ -56,17 +56,20 @@ Future<void> showAddFieldDialog(
   onAdd,
 }) => showDialog<void>(
   context: context,
-  builder: (_) => _AddFieldDialog(host: context, types: types, onAdd: onAdd),
+  builder: (_) =>
+      _AddFieldDialog(host: context, kinds: kinds, types: types, onAdd: onAdd),
 );
 
 class _AddFieldDialog extends StatefulWidget {
   const _AddFieldDialog({
     required this.host,
+    required this.kinds,
     required this.types,
     required this.onAdd,
   });
 
   final BuildContext host;
+  final Iterable<String> kinds;
   final Set<ColumnType>? types;
   final Future<AddFieldStatus> Function({
     required String key,
@@ -220,13 +223,30 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
             ],
             if (_isLink) ...[
               const SizedBox(height: kSpace8),
-              TextField(
-                controller: _range,
-                decoration: const InputDecoration(
-                  labelText: 'Kind of note',
-                  border: kFieldBorder,
+              if (widget.kinds.isEmpty)
+                TextField(
+                  controller: _range,
+                  decoration: const InputDecoration(
+                    labelText: 'Kind of note',
+                    border: kFieldBorder,
+                  ),
+                )
+              else
+                DropdownMenu<String>(
+                  controller: _range,
+                  label: const Text('Kind of note'),
+                  expandedInsets: EdgeInsets.zero,
+                  menuHeight: 240,
+                  enableFilter: true,
+                  requestFocusOnTap: true,
+                  inputDecorationTheme: const InputDecorationTheme(
+                    border: kFieldBorder,
+                  ),
+                  dropdownMenuEntries: [
+                    for (final kind in widget.kinds.toList()..sort())
+                      DropdownMenuEntry(value: kind, label: kind),
+                  ],
                 ),
-              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Several'),

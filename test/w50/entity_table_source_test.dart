@@ -832,6 +832,14 @@ void main() {
           ..createSync(recursive: true);
         File('${modules.path}/broken.json').writeAsStringSync('{broken');
         expect(await installedPackPaths(LocalVaultStorage(root)), isEmpty);
+        // The files a record cut short still names stay locked.
+        File(
+          '${modules.path}/short.json',
+        ).writeAsStringSync('{"files":{"notes/a.typ":"h1","notes/b.typ":');
+        expect(await installedPackPaths(LocalVaultStorage(root)), {
+          'notes/a.typ',
+          'notes/b.typ',
+        });
       },
     );
   });
