@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'diagnostics/app_log.dart';
+
 /// Watches a local vault folder for notes that other tools create, edit,
 /// move or delete while the app runs (agents writing work logs, the
 /// screenshot pipeline, Finder), and reports the changed vault paths in
@@ -41,7 +43,8 @@ class VaultWatcher {
       if (canRecurse) {
         watcher._watch(watcher.root, recursive: true);
       } else {
-        watcher._watchTree(watcher.root);
+        watcher._watch(watcher.root, recursive: false);
+        watcher.ready = watcher._watchBelow(watcher.root);
       }
     } on FileSystemException {
       watcher.close();
@@ -61,6 +64,9 @@ class VaultWatcher {
   bool _closed = false;
   Future<void>? _delivering;
 
+  /// Done when every folder that was there at the start is watched.
+  Future<void> ready = Future.value();
+
   /// Folders under watch (tests).
   int get watchedDirectories => _subscriptions.length;
 
@@ -71,23 +77,34 @@ class VaultWatcher {
         .watch(recursive: recursive)
         .listen(
           (event) => _onEvent(event, recursive: recursive),
-          onError: (Object _) {
+          onError: (Object error) {
             // A folder deleted under the watch ends its stream; the parent's
             // delete event already reported it.
+            if (directory.existsSync()) _skipped(directory, error);
             _subscriptions.remove(directory.path)?.cancel();
           },
           cancelOnError: true,
         );
   }
 
-  void _watchTree(Directory directory) {
-    _watch(directory, recursive: false);
-    for (final entity in directory.listSync(followLinks: false)) {
-      if (entity is Directory && relative(entity.path) != null) {
-        _watchTree(entity);
+  /// Watches the folders inside [directory]. One that can't be read is left
+  /// out; the rest of the vault is still watched.
+  Future<void> _watchBelow(Directory directory) async {
+    try {
+      await for (final entity in directory.list(followLinks: false)) {
+        if (_closed) return;
+        if (entity is! Directory || relative(entity.path) == null) continue;
+        _watch(entity, recursive: false);
+        await _watchBelow(entity);
       }
+    } on FileSystemException catch (error) {
+      if (directory.existsSync()) _skipped(directory, error);
     }
   }
+
+  void _skipped(Directory directory, Object error) => unawaited(
+    AppLog.instance?.record('vault-watch ${directory.path}', error, null),
+  );
 
   void _onEvent(FileSystemEvent event, {required bool recursive}) {
     if (_closed) return;
@@ -106,11 +123,8 @@ class VaultWatcher {
         if (event.type == FileSystemEvent.delete) {
           _subscriptions.remove(path)?.cancel();
         } else if (Directory(path).existsSync()) {
-          try {
-            _watchTree(Directory(path));
-          } on FileSystemException {
-            // Gone again before we got to it; the event is still reported.
-          }
+          _watch(Directory(path), recursive: false);
+          unawaited(_watchBelow(Directory(path)));
         }
       }
     }
@@ -129,9 +143,11 @@ class VaultWatcher {
     }
     final batch = {..._pending};
     _pending.clear();
-    _delivering = Future<void>(
-      () => _onChanges(batch),
-    ).catchError((Object _) {}).whenComplete(() => _delivering = null);
+    _delivering = Future<void>(() => _onChanges(batch))
+        .catchError((Object error, StackTrace stack) async {
+          await AppLog.instance?.record('vault-watch', error, stack);
+        })
+        .whenComplete(() => _delivering = null);
   }
 
   /// [path] as a `/`-separated vault path, or null when it is outside the

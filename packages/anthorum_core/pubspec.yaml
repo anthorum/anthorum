@@ -1,5 +1,5 @@
 name: anthorum_core
-description: Flutter-independent TyLog format, vault, indexing, and CLI core.
+description: Flutter-independent Anthorum format, vault, indexing, and CLI core.
 version: 0.1.0
 publish_to: none
 

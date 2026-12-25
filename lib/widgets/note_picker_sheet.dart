@@ -241,18 +241,17 @@ class _PickerListState extends State<_PickerList> {
 
   /// 0 exact title or alias, 1 title prefix, 2 a title word starting with
   /// [q], 3 elsewhere in the title, 4 alias, 5 id; null when nothing matches.
-  static int? _rank(NoteRef note, String q) {
+  static int? _rank(
+    NoteRef note,
+    String q,
+    RegExp wordStart,
+    List<String> needles,
+  ) {
     final title = note.title.toLowerCase();
     final aliases = [for (final alias in note.aliases) alias.toLowerCase()];
     if (title == q || aliases.contains(q)) return 0;
     if (title.startsWith(q)) return 1;
-    if (RegExp(
-      '(?:^|[^\\p{L}\\p{N}])${RegExp.escape(q)}',
-      unicode: true,
-    ).hasMatch(title)) {
-      return 2;
-    }
-    final needles = queryNeedles(q);
+    if (wordStart.hasMatch(title)) return 2;
     if (title.contains(q) || containsAnyNeedle(note.title, needles)) return 3;
     if (aliases.any((alias) => alias.contains(q)) ||
         note.aliases.any((alias) => containsAnyNeedle(alias, needles))) {
@@ -265,10 +264,15 @@ class _PickerListState extends State<_PickerList> {
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
+    final wordStart = RegExp(
+      '(?:^|[^\\p{L}\\p{N}])${RegExp.escape(q)}',
+      unicode: true,
+    );
+    final needles = queryNeedles(q);
     // Best match first, vault order within a tier.
     final tiers = List.generate(6, (_) => <NoteRef>[]);
     for (final note in _notes) {
-      final rank = q.isEmpty ? 0 : _rank(note, q);
+      final rank = q.isEmpty ? 0 : _rank(note, q, wordStart, needles);
       if (rank != null) tiers[rank].add(note);
     }
     final filtered = [for (final tier in tiers) ...tier];

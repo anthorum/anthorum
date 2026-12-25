@@ -54,30 +54,21 @@ jobs:
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       issues: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Open or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RESULT: ${{ needs.goldens.outputs.result }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TITLE: Golden pictures differ on main
+          RESULT: ${{ needs.goldens.outputs.result }}
+          TEXT: |
+            The golden tests failed at ${{ github.sha }} (artifact golden-failures).
+            If the new look is right, run Integration with update_goldens and commit the pictures.
         run: |
-          issue=$(gh issue list --state open --limit 1000 --json number,title \
-            --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')
           case "$RESULT" in
-            failure)
-              text="The golden tests failed at $GITHUB_SHA: $RUN (artifact golden-failures).
-          If the new look is right, run Integration with update_goldens and commit the pictures. The next good run closes this issue."
-              if [ -n "$issue" ]; then
-                gh issue edit "$issue" --body "$text"
-              else
-                gh issue create --title "$TITLE" --body "$text"
-              fi ;;
-            success)
-              if [ -n "$issue" ]; then
-                gh issue close "$issue" --comment "Good again: $RUN"
-              fi ;;
+            failure) ./tool/ci_issue.sh bad "$TITLE" "$TEXT" ;;
+            success) ./tool/ci_issue.sh good "$TITLE" ;;
             *) echo "::warning::The pictures were not compared (no free Mac, or the setup failed)." ;;
           esac

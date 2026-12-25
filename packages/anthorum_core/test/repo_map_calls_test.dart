@@ -507,4 +507,42 @@ final Ledger shared = Ledger();
       ]),
     );
   });
+
+  test('declarations: not from strings, but getters and prefixed types', () {
+    final map = buildRepoMap(
+      _files({
+        'lib/a.dart': '''
+const page = """
+void draw() {
+}
+class Ghost {}
+""";
+ui.Image scaled(int x) => make(x);
+Future<ui.Image> grey(int x) async {
+}
+bool get isWide => true;
+int get _count {
+  return 1;
+}
+''',
+        'b.py':
+            'TEXT = """\ndef ghost():\n    pass\n"""\n\ndef real():\n    pass\n',
+      }),
+      repo: 'me/x',
+    );
+    expect(
+      [
+        for (final f in map.files)
+          for (final d in f.defs) '${d.kind} ${d.name} ${d.line}',
+      ],
+      [
+        'function real 6',
+        'constant page 1',
+        'function scaled 6',
+        'function grey 7',
+        'getter isWide 9',
+        'getter _count 10',
+      ],
+    );
+  });
 }
