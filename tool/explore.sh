@@ -45,11 +45,12 @@ need_dart() {
 
 # One build at a time: sessions share this folder. The others wait for it; a lock older than five
 # minutes is left over from a build that was stopped.
-lock="$cache/building"
+# A file bash itself creates (noclobber): Ubuntu 26.04's mkdir can tell two callers that both made it.
+lock="$cache/building.lock"
 mine=
 work=
 clean() {
-  [ -z "$mine" ] || rmdir "$lock" 2>/dev/null || true
+  [ -z "$mine" ] || rm -f "$lock"
   [ -z "$work" ] || rm -rf "$work"
 }
 trap clean EXIT
@@ -58,16 +59,16 @@ trap 'exit 143' TERM
 take_lock() {
   mkdir -p "$cache"
   local waited=0
-  until mkdir "$lock" 2>/dev/null; do
+  until (set -C; : >"$lock") 2>/dev/null; do
     [ $((waited % 50)) -ne 0 ] || [ -z "$(find "$lock" -maxdepth 0 -mmin +5 2>/dev/null)" ] ||
-      rmdir "$lock" 2>/dev/null || true
+      rm -f "$lock"
     [ "$waited" -lt 3600 ] || { echo "explore: another build is still running" >&2; exit 1; }
     sleep 0.1
     waited=$((waited + 1))
   done
   mine=1
 }
-drop_lock() { rmdir "$lock" 2>/dev/null || true; mine=; }
+drop_lock() { rm -f "$lock"; mine=; }
 
 # A compiled binary (about 4 s to build, then 0.1 s a call instead of 2 s)
 # counts only while no core source is newer than it.
