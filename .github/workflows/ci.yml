@@ -9,6 +9,9 @@ on:
   workflow_dispatch:
   workflow_call:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -86,7 +89,9 @@ jobs:
             packages/anthorum_import_core/target
             packages/typst_flutter/rust/target
             packages/anthorum_engine/target
-          key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock') }}
+            tool/windows_launcher/target
+            tool/windows_shell/target
+          key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock', 'tool/windows_*/Cargo.lock') }}
           restore-keys: cargo-ci-${{ runner.os }}-
       # Analysis reads the small package's tests, so its packages come first.
       - run: dart pub get
@@ -94,6 +99,9 @@ jobs:
       - run: flutter pub get
         working-directory: packages/button_walk
       - run: flutter analyze
+      # The root analysis leaves the core tests out (analysis_options.yaml).
+      - run: dart pub get && dart analyze
+        working-directory: packages/anthorum_core
       - run: make test-typst
       - run: make test-rust
 

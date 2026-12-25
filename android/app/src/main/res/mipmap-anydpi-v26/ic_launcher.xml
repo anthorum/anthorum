@@ -9,9 +9,7 @@
   <!-- Themed icons (Android 13+): without this, launchers in themed mode
        improvise by shrinking the foreground into a tiny disc. A dedicated
        bold silhouette (dilated alpha), not the raw foreground: 1px arcs
-       evaporate at 48px and the ring reads as cut off.
-       NOTE: `dart run flutter_launcher_icons` overwrites this file — re-add
-       this block after regenerating. -->
+       evaporate at 48px and the ring reads as cut off. -->
   <monochrome>
       <inset
           android:drawable="@drawable/ic_launcher_monochrome"
