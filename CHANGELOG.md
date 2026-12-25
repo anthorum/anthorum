@@ -23,6 +23,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A field you open and leave without typing no longer puts its old value back over one that another device changed meanwhile.
+- A family tree with something you added (a frame, a drawing, a colour) is never drawn over when the family changes: the new drawing is saved next to it.
+- Reading mode shows the marks of the page you read, also after you change the vault, and marks that arrive with a sync appear.
+- Back no longer closes the download window of an update and then the screen under it. A computer whose download does not match the release says so and keeps the version you have.
+- When earlier settings cannot be moved into the Anthorum folder, the app says so and where they are, instead of starting as if new.
+- The number of rows on a table's chip follows changes from other devices, and "Contains" on a person or place counts new pages at once.
+- Pages made from titles like "A/B" get file names that every system can store.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.

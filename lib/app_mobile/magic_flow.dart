@@ -878,7 +878,7 @@ extension _MagicFlow on _HomeScreenState {
       onClosed: closed.complete,
     );
     await closed.future;
-    _refreshCsvRowCount(path);
+    _csvRowCounts.refresh(path);
   }
 
   /// (rows, columns, name): a non-null name means a data table in assets/.

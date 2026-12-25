@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../table/record_peek.dart' show lockReasonText;
 import '../table/record_peek.dart' show PickRelation;
+
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
@@ -94,6 +95,24 @@ String _familyPlaces(Board board) {
       .toString();
 }
 
+/// Whether the owner put something on [board] that a new drawing would lose
+/// and that [_familyPlaces] does not see: a frame, ink, a colour, a group, a
+/// lock or a changed line.
+bool _familyMarked(Board board) =>
+    board.frames.isNotEmpty ||
+    board.strokes.isNotEmpty ||
+    board.cards.any(
+      (c) =>
+          c.color != null ||
+          c.text != null ||
+          c.group != null ||
+          c.locked ||
+          c.extra.isNotEmpty,
+    ) ||
+    board.edges.any(
+      (e) => e.extra.keys.any((key) => key != 'head' && key != 'style'),
+    );
+
 /// The saved trees of [person], the most recently changed first.
 Future<List<Board>> _savedFamilyTrees(
   VaultStorage storage,
@@ -172,7 +191,11 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
     }
   }
   final untouched = saved
-      .where((b) => b.scopeExtra['familyPlaces'] == _familyPlaces(b))
+      .where(
+        (b) =>
+            b.scopeExtra['familyPlaces'] == _familyPlaces(b) &&
+            !_familyMarked(b),
+      )
       .firstOrNull;
   var id = untouched?.id ?? 'family-${person.id}';
   if (untouched == null) {
@@ -181,10 +204,12 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
     }
   }
   final board = Board.fromJson({
+    ...?untouched?.extra,
     ...drawn.toJson(),
     'id': id,
     'title': untouched?.title ?? '${person.title} family tree',
     'scope': {
+      ...?untouched?.scopeExtra,
       ...drawn.scopeExtra,
       'entity': person.id,
       'familyLinks': links,

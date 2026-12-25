@@ -218,6 +218,9 @@ class _PropertyFieldState extends State<PropertyField> {
   final _valueKey = GlobalKey();
   bool _editing = false;
 
+  /// The text the open field started from: leaving it unchanged writes nothing.
+  String _opened = '';
+
   bool get _editable =>
       !widget.readOnly &&
       widget.interactive &&
@@ -249,6 +252,11 @@ class _PropertyFieldState extends State<PropertyField> {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value || widget.column != oldWidget.column) {
       _value = widget.value;
+      // The value changed elsewhere (sync) while the field is open and nothing
+      // was typed yet: show the new one instead of writing the old one back.
+      if (_editing && _controller.text == _opened) {
+        _controller.text = _opened = _value;
+      }
     }
     if (!_editable) _editing = false;
   }
@@ -283,7 +291,7 @@ class _PropertyFieldState extends State<PropertyField> {
     if (!_editing) return;
     final value = _controller.text;
     setState(() => _editing = false);
-    _change(value);
+    if (value != _opened) _change(value);
   }
 
   Future<void> _selectValue() async {
@@ -311,7 +319,7 @@ class _PropertyFieldState extends State<PropertyField> {
       case ColumnType.email:
       case ColumnType.url:
       case ColumnType.relation:
-        _controller.text = _value;
+        _controller.text = _opened = _value;
         setState(() => _editing = true);
         // autofocus does nothing while another field holds the focus (W58.L1).
         WidgetsBinding.instance.addPostFrameCallback((_) {

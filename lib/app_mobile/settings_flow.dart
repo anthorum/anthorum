@@ -489,7 +489,7 @@ extension _SettingsFlow on _HomeScreenState {
           context,
           v.storage,
           path,
-          onClosed: () => _refreshCsvRowCount(path),
+          onClosed: () => _csvRowCounts.refresh(path),
         )) {
           return;
         }

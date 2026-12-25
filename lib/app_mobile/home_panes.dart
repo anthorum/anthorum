@@ -1236,6 +1236,7 @@ extension _HomePanes on _HomeScreenState {
                   relationships: EntityRelationships(
                     note: scanNote(currentNote.path, _currentSource()),
                     index: index,
+                    indexRevision: workspace.indexRevision,
                     onAdd: _addParent,
                     onRemove: (id) => _updatePartOf(id, remove: true),
                     onOpen: _openPath,

@@ -14,6 +14,8 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import 'diagnostics/app_log.dart';
+
 /// The one Anthorum folder on a computer (docs/app-folders.md): settings,
 /// database, backups and logs in `System`, the first vault in `Vault`.
 /// Copying the folder is a full backup; phones keep the system's folders.
@@ -34,6 +36,10 @@ abstract final class AnthorumHome {
 
   /// True until the person has picked where the Anthorum folder goes.
   static bool get homeChoicePending => _pending;
+
+  /// What to tell the person when earlier settings could not all be moved in.
+  static String? get moveWarning => _moveWarning;
+  static String? _moveWarning;
 
   static bool get _desktop =>
       Platform.isWindows || Platform.isMacOS || Platform.isLinux;
@@ -80,15 +86,29 @@ Future<void> settleAnthorumHome(String? folder) async {
 }
 
 Future<void> _finish() async {
+  // The app still starts; the move is tried again next time.
   try {
     final paths = AppPaths.current();
     await Directory(paths.support).create(recursive: true);
     final documents = await _documents();
-    adoptPreviousSupport(paths, documents: documents);
-  } catch (_) {
-    // The app still starts; the move is tried again next time.
+    final report = adoptPreviousSupport(paths, documents: documents);
+    // A file that System already has stays in the old place for good.
+    final kept = [
+      for (final line in report)
+        if (line.startsWith('kept ') && !line.endsWith(': target exists')) line,
+    ];
+    if (kept.isNotEmpty) _notMoved(kept.join('\n'));
+  } catch (error, stack) {
+    _notMoved(error, stack);
   }
   if (!AnthorumHome._ready.isCompleted) AnthorumHome._ready.complete();
+}
+
+void _notMoved(Object error, [StackTrace? stack]) {
+  AppLog.recordEarly('earlier-settings', error, stack);
+  AnthorumHome._moveWarning =
+      'Some earlier settings could not be moved into the Anthorum folder. '
+      'They are still in the old place. Restart Anthorum to try again.';
 }
 
 Future<String?> _documents() async {

@@ -598,4 +598,32 @@ void main() {
       expect(titleCalls, greaterThan(firstCount));
     });
   });
+
+  testWidgets('an index that changed in place is read again', (tester) async {
+    final changing = VaultIndex(
+      notesByPath: {
+        for (final note in [lab, person]) note.path: note,
+      },
+      backlinksByTarget: const {},
+    );
+    Future<void> show(int revision) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntityRelationships(
+            note: lab,
+            index: changing,
+            indexRevision: revision,
+            onAdd: () {},
+            onRemove: (_) {},
+            onOpen: (_) {},
+          ),
+        ),
+      ),
+    );
+    await show(1);
+    expect(find.text('Contains · 1'), findsOneWidget);
+    changing.notesByPath[paper.path] = paper;
+    await show(2);
+    expect(find.text('Contains · 2'), findsOneWidget);
+  });
 }

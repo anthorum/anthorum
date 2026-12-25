@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart' show fieldTitle;
-import 'package:anthorum_core/anthorum_core.dart' show Ontology, incomingRelations;
+import 'package:anthorum_core/anthorum_core.dart'
+    show Ontology, incomingRelations;
 
 import '../models.dart';
 import 'constants.dart';
@@ -19,6 +20,7 @@ class EntityRelationships extends StatefulWidget {
     this.onOpenMentions,
     this.onOpenKindTable,
     this.ontology,
+    this.indexRevision = 0,
     this.kindTitle,
     this.onOpenRelationTable,
   });
@@ -36,6 +38,9 @@ class EntityRelationships extends StatefulWidget {
 
   /// Needed for the incoming-link chips; without it none are shown.
   final Ontology? ontology;
+
+  /// Grows when [index] changed in place; the lists are built again then.
+  final int indexRevision;
 
   /// The plural name a kind's database shows, for the chips.
   final String Function(String kind)? kindTitle;
@@ -66,6 +71,7 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
         // The app passes a freshly scanned NoteRef on every build, so compare
         // what incomingRelations reads, not the instance.
         _matchKey(oldWidget.note) != _matchKey(widget.note) ||
+        oldWidget.indexRevision != widget.indexRevision ||
         !identical(oldWidget.ontology, widget.ontology)) {
       _indexNotes();
     }

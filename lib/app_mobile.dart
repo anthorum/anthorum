@@ -246,6 +246,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         parseHighlights,
         readHighlightsSeen,
         writeHighlightsSeen;
+
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
@@ -264,6 +265,7 @@ import 'table/entity_table_source.dart'
 import 'table/record_peek.dart' show PickRelation;
 import 'table/relation_picker.dart' show relationPickerFor;
 import 'table/list_shell.dart' show ListAction, ListActionsButton;
+import 'table/csv_row_counts.dart';
 import 'table/table_entry.dart';
 import 'table/to_table_sheet.dart';
 import 'table/database_controller.dart';
@@ -353,6 +355,7 @@ import 'widgets/link_part_sheet.dart';
 import 'widgets/slm_card.dart';
 import 'widgets/ds/app_tile.dart';
 import 'widgets/nextcloud_connect_dialog.dart';
+import 'widgets/progress_dialog.dart';
 import 'widgets/snack.dart';
 import 'desktop_updater.dart' as updater;
 import 'android_updater.dart' as apk_updater;
@@ -716,27 +719,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _addingScreenshotEvents = false;
   final Set<String> _reservedTaskIds = {};
 
-  // CSV chip row counts by vault path: counted once, again when its table closes.
-  final Map<String, int?> _csvRowCounts = {};
+  late final _csvRowCounts = CsvRowCounts(() {
+    if (mounted) setState(() {});
+  });
 
   String? _attachmentLabel(String assetPath) {
     final path = assetPath.startsWith('/') ? assetPath.substring(1) : assetPath;
     if (!path.toLowerCase().endsWith('.csv')) return null;
-    if (!_csvRowCounts.containsKey(path)) _refreshCsvRowCount(path);
-    return csvChipLabel(path.split('/').last, _csvRowCounts[path]);
-  }
-
-  void _refreshCsvRowCount(String path) {
-    final opened = vault;
-    if (opened == null) return;
-    _csvRowCounts.putIfAbsent(path, () => null);
-    unawaited(
-      csvRowCount(opened.storage, path).then((count) {
-        if (!mounted || !identical(vault, opened)) return;
-        if (_csvRowCounts[path] == count) return;
-        setState(() => _csvRowCounts[path] = count);
-      }),
-    );
+    final rows = _csvRowCounts.of(vault, path, workspace.indexRevision);
+    return csvChipLabel(path.split('/').last, rows);
   }
 
   final Set<String> _botDecidedItems = {};
@@ -780,7 +771,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Review annotations of the note open in reading mode (RT.2).
   List<Annotation> _readAnnotations = const [];
   DocumentReview _readReview = DocumentReview.empty;
-  String? _readAnnotationsPath;
+  (Vault?, String)? _readAnnotationsOf;
+  int _readAnnotationsRevision = 0;
 
   /// Paths of the repositories mapped in [vault], for the files a note names
   /// (Repo map); loaded once per vault and after a map update.
@@ -2717,29 +2709,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final notes = ix.notes.toList();
     if (dirty && !await _save(syncAfter: false)) return;
     if (!mounted) return;
-    if (noteId == null) {
-      unawaited(
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => const AlertDialog(
-            content: Row(
-              children: [
-                LoadingIndicator(),
-                SizedBox(width: 20),
-                Expanded(child: Text('Building namespace preview…')),
-              ],
-            ),
-          ),
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-    }
-    final plan = noteId == null
-        ? await Isolate.run(() => namespacePlan(notes))
-        : namespacePlan(notes, noteId: noteId);
-    if (noteId == null && mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+    final NamespacePlan plan;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      plan = noteId == null
+          ? await withProgress(
+              context,
+              'Reading page titles…',
+              (_) => Isolate.run(() => namespacePlan(notes)),
+            )
+          : namespacePlan(notes, noteId: noteId);
+    } catch (error, stack) {
+      showError(messenger, 'read the page titles', error, stack: stack);
+      return;
     }
     if (noteId != null && plan.changes.isEmpty) {
       if (mounted) showSnack(context, 'This title cannot be migrated');

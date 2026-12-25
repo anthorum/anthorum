@@ -28,6 +28,7 @@ extension _VaultLifecycle on _HomeScreenState {
       final registry = await VaultRegistry.load();
       vaultRegistry = registry;
       if (mounted) showLoadWarning(context, registry.loadWarning);
+      if (mounted) showLoadWarning(context, AnthorumHome.moveWarning);
       workspace.deviceId = registry.deviceId;
       workspace.deviceName = P2pNode.instance.deviceName;
       widget.onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
