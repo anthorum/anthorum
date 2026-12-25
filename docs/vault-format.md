@@ -298,6 +298,37 @@ The app updates only the relevant inline metadata and checks that the source
 line has not changed. Writers should do the same: preserve the text, link,
 comments, and unrelated metadata on that line.
 
+## Format number
+
+`_system/settings/format.json` says which format the vault has:
+
+| Number | Since | Change |
+| --- | --- | --- |
+| 1 | the first version | - |
+| 2 | 0.49.1 | notes call the Typst helper `anthorum` instead of `tylog` |
+
+A version that finds a higher number than it knows (`vaultFormat` in
+`packages/anthorum_core/lib/src/storage.dart`) changes nothing in the vault: it
+does not open it, does not sync it, and says to update. The storage itself
+checks before every write, so this holds for the app, a paired device, the
+command line and agents alike. The number is read again every 30 seconds, and a
+sync fetches it before anything else, so a vault converted while it is open
+elsewhere stops there too.
+
+Rules for the next conversion of notes:
+
+1. Add a row above, raise `vaultFormat`, and call `raiseVaultFormat` before the
+   first note changes. The number never goes down.
+2. Versions before this check ignore the number. Either they must read the
+   converted notes without harm, or the release notes and the command name the
+   oldest version allowed, and the command asks for it. The check is in the
+   first release after 0.50.1.
+3. Sync all devices, then close the app on the others, before converting. A
+   page edited elsewhere before the number arrives is still sent when the
+   server has the page unchanged.
+4. Python tools that write notes (`tool/`) do not check the number yet: stop
+   them first.
+
 ## `_system/` layout
 
 `_system/` contains app support files, shared configuration, and derived
@@ -313,6 +344,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/anthorum.typ` | Anthorum Typst package/helper used when compiling notes. |
 | `_system/tylog.typ` | The same helper under its old name, for notes that import it. Stays. |
 | `_system/settings/helper.json` | The name new text is written with: `{"name": "anthorum"}`. Missing means `tylog` (a vault from before 0.49.1). |
+| `_system/settings/format.json` | The vault's format, `{"format": 2}` ([Format number](#format-number)). Missing means that every version can use the vault. |
 | `_system/theme.typ`, `_system/export.typ` | Optional presentation and export helpers. |
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |

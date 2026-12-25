@@ -2624,7 +2624,7 @@ void main() {
         final args = (call.arguments as Map).cast<String, Object?>();
         final path = args['path'] as String? ?? '';
         switch (call.method) {
-          case 'exists':
+          case 'exists' || 'existsNow':
             return backing.exists(path);
           case 'createDirectory':
             await backing.createDirectory(path);

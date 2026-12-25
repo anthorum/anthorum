@@ -410,17 +410,16 @@ extension _VaultLifecycle on _HomeScreenState {
       dialogTitle: 'Choose vault folder',
     );
     if (path == null) return false;
+    final bool isNew;
     try {
+      final found = LocalVaultStorage(Directory(path));
+      isNew = (await inspectVaultStorage(found)).kind == VaultStorageKind.empty;
       final probe = File('$path/.tylog-access-test.tmp');
-      await probe.writeAsString('ok', flush: true);
-      await probe.delete();
+      await (await probe.writeAsString('ok', flush: true)).delete();
     } catch (e) {
-      _failed('Could not write in the folder', e);
+      _failed('Could not use the folder', e);
       return false;
     }
-    final isNew =
-        (await inspectVaultStorage(LocalVaultStorage(Directory(path)))).kind ==
-        VaultStorageKind.empty;
     final registry = vaultRegistry!;
     final entry = await registry.add(path);
     await _switchVault(entry);

@@ -65,6 +65,7 @@ their history is in the commit log and the GitHub release notes.
 - One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
 - Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.
 - A vault that does not open, or whose folder is not there, is no longer replaced by an empty one without a word: the app says what is wrong and asks before it makes a new vault.
+- An older version of Anthorum, from this one on, no longer writes to a vault that a newer version has converted. It leaves everything as it is and asks you to update, also when it syncs, on the command line and for agents.
 - Deleting an AI server also removes its saved key. Signing out of OpenLabTwin also ends the session on its server and removes the rows kept on this device.
 - An update or an OpenLabTwin call gives up after 30 seconds without an answer, instead of waiting for ever.
 - An edit no longer drops characters from the line: `_` and `*` inside a word (`file_name`, `2*3`) or a web address, `~`, `//`, a forced line break and codes like `\u{2014}` stay as they were written.

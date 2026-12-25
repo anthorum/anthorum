@@ -120,7 +120,10 @@ Future<bool> adoptLegacyVaultState(VaultStorage storage) async {
   }
 }
 
+/// What [storage] holds. Throws [NewerVaultFormat] for a vault that a newer
+/// version converted, before anything is changed.
 Future<VaultStorageInspection> inspectVaultStorage(VaultStorage storage) async {
+  await storage.checkVaultFormat(fresh: true);
   await adoptLegacyVaultState(storage);
   final entries = (await storage.list())
       .where((entry) => entry.path.split('/').last != '.DS_Store')

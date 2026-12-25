@@ -587,6 +587,7 @@ Future<void> serveMcp(
           };
         case 'tools/call':
           // The vault can be converted while this server runs.
+          await LocalVaultStorage(root).checkVaultFormat(fresh: true);
           await loadHelperName(LocalVaultStorage(root));
           final corrected = await session.corrected();
           result = Map.of(

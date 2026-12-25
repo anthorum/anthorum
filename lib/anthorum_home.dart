@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         AppPaths,
         LocalVaultStorage,
+        NewerVaultFormat,
         VaultStorageKind,
         inspectVaultStorage,
         adoptPreviousSupport,
@@ -105,8 +106,15 @@ Future<String?> _documents() async {
 Future<({String? home, String? notes})> findNotesFolder(String picked) async {
   Future<bool> isVault(String path) async {
     if (!await Directory(path).exists()) return false;
-    final found = await inspectVaultStorage(LocalVaultStorage(Directory(path)));
-    return found.kind == VaultStorageKind.validVault;
+    try {
+      final found = await inspectVaultStorage(
+        LocalVaultStorage(Directory(path)),
+      );
+      return found.kind == VaultStorageKind.validVault;
+    } on NewerVaultFormat {
+      // Theirs all the same: opening it says what to do.
+      return true;
+    }
   }
 
   if (await isVault(picked)) return (home: null, notes: picked);

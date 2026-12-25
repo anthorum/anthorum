@@ -485,6 +485,7 @@ class NextcloudSync {
         : vault.storage;
     var acquired = false;
     try {
+      await storage.checkVaultFormat(fresh: true);
       if (storage is AndroidTreeVaultStorage) {
         await storage.acquireSync();
         acquired = true;
@@ -1102,6 +1103,8 @@ class NextcloudSync {
         ...unresolved.keys,
       }.difference(_windowsSkippedPaths).toList();
       allPaths.sort((a, b) {
+        if (a == vaultFormatPath) return -1;
+        if (b == vaultFormatPath) return 1;
         // Apply proven absences before transfers; _syncPath keeps the wipe and
         // local-change guards. No second confirmation pull is needed.
         final aMissing = syncState!.containsKey(a) && !remote.containsKey(a);
@@ -1124,16 +1127,15 @@ class NextcloudSync {
       Future<void> checkpointTail = Future.value();
       var lastCheckpoint = DateTime.now();
       var cancelled = false;
-      Future<void> worker() async {
+      Future<void> worker(int end) async {
         while (firstError == null) {
           // Finish in-flight files before saving the partial checkpoint.
           if (cancelled || isCancelled?.call() == true) {
             cancelled = true;
             return;
           }
-          final index = nextPath++;
-          if (index >= allPaths.length) return;
-          final path = allPaths[index];
+          if (nextPath >= end) return;
+          final path = allPaths[nextPath++];
           if (deferredLocalPaths.contains(path)) continue;
           progress('sync-file $completed/${allPaths.length}', path);
           try {
@@ -1252,13 +1254,19 @@ class NextcloudSync {
         }
       }
 
+      // The format alone and first: when another device converted the vault,
+      // a version that does not know it must send and write nothing more.
+      if (allPaths.firstOrNull == vaultFormatPath) {
+        await worker(1);
+        await vault.storage.checkVaultFormat(fresh: true);
+      }
       // 8 in-flight requests: local I/O behind these is capped lower anyway
       // (SafBridge runs 4 read threads and 1 write thread), so this mainly
       // buys overlap on network latency. Archive bootstrap stays serial.
       await Future.wait(
         List.generate(
           math.min(archiveSnapshot == null ? 8 : 1, allPaths.length),
-          (_) => worker(),
+          (_) => worker(allPaths.length),
         ),
       );
       await checkpointTail;
