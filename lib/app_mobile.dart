@@ -130,7 +130,6 @@ import 'ai/ai_settings.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show aiSettingsPieceFrom, buildAiSettingsPack;
 
-import 'error_text.dart';
 import 'import_error.dart';
 import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
