@@ -198,14 +198,14 @@ void main() {
     expect(value.edges.single.toJson()['style'], 'dotted');
     await tap(tester, find.byTooltip('Close label'));
     expect(key('edge-label'), findsNothing);
-    await tap(tester, find.byTooltip('Delete arrow'));
+    await tap(tester, find.byTooltip('Delete line'));
     expect(bar, findsNothing);
     // Undo while the snack bar is still up, then look at what was saved.
     await tap(tester, find.text('Undo'));
     value = await saved(tester, (b) => b.edges.isNotEmpty);
     expect(value.edges.single.label, 'father o');
     await tap(tester, key('edge-x'));
-    await tap(tester, find.byTooltip('Delete arrow'));
+    await tap(tester, find.byTooltip('Delete line'));
     value = await saved(tester, (b) => b.edges.isEmpty);
     expect(value.edges, isEmpty);
   });

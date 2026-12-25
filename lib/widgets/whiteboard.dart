@@ -1146,7 +1146,7 @@ class _WhiteboardState extends State<Whiteboard>
     }
     final onlyCards = gone.every(selection.cards.contains);
     final what = switch (gone.length) {
-      0 => 'arrow',
+      0 => 'line',
       1 => onlyCards ? 'card' : 'item',
       final n => onlyCards ? '$n cards' : '$n items',
     };
@@ -1273,7 +1273,7 @@ class _WhiteboardState extends State<Whiteboard>
     try {
       if (type == 'Add from OpenLabTwin') {
         addOltTree();
-      } else if (type == 'Note, person or place') {
+      } else if (type == 'Page, person or place') {
         final note = await showAppSheet<Object>(
           context,
           isScrollControlled: true,
@@ -1583,7 +1583,7 @@ class _WhiteboardState extends State<Whiteboard>
     final bar = EdgeBar(
       key: ValueKey('edge-bar-${edge.id}'),
       edge: edge,
-      semanticLabel: 'Arrow options, ${edgeLabel(edge) ?? 'line'}',
+      semanticLabel: 'Line options, ${edgeLabel(edge) ?? 'line'}',
       onChanged: applyEdge,
       onDelete: delete,
       onLabelClosed: canvasFocus.requestFocus,
@@ -2125,7 +2125,7 @@ class _WhiteboardState extends State<Whiteboard>
           itemBuilder: (_) => [
             for (final item in [
               if (openLabTwinOn.value) 'Add from OpenLabTwin',
-              'Note, person or place',
+              'Page, person or place',
               'Task',
               'Text',
               'Shape',

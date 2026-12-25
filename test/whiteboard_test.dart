@@ -866,7 +866,7 @@ Body
       await tester.pump(const Duration(milliseconds: 400));
     }
 
-    await menu('Note, person or place');
+    await menu('Page, person or place');
     await tester.tap(find.text('Chosen note'));
     await tester.pump(const Duration(milliseconds: 400));
     await menu('Task');
@@ -959,7 +959,7 @@ Body
     expect(find.bySemanticsLabel('Link from A to B'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('edge-${saved!.edges.single.id}')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Delete arrow'));
+    await tester.tap(find.byTooltip('Delete line'));
     await tester.pump(const Duration(milliseconds: 600));
     await settleUntilAsync(tester, () async {
       saved = await readBoard(storage, 'edges');

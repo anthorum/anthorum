@@ -86,7 +86,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - The GitHub buttons of a task board, and New GitHub project board, show only with the Developer extension on, or on a board that already works with GitHub.
-- Whiteboard words: "Note, person or place", "Delete selected" and "Delete arrow". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
+- Whiteboard words: "Page, person or place", "Delete selected" and "Delete line". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
 - Nothing is linked, tagged or added to the calendar by itself from text of other people: in a shared or group space and in added folders, suggestions wait for your yes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
