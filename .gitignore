@@ -113,7 +113,6 @@ android/app/*.jks
 
 # Generated reports and delegate logs
 /android/build/
-/tool/audio_plan/logs/
 .codex-runs/
 graphify-out/GRAPH_REPORT.md
 .w48-logs/

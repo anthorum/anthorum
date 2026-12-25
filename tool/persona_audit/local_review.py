@@ -14,7 +14,7 @@ ANTHORUM_LLM_PARALLEL (default 2) screens are sent at once.
 hierarchy/<name>.json from tool/app_audit/crawl.py. Each screen goes in as text: every
 labelled or tappable element with its size and place in dp, plus the screenshot. The
 default model, Qwen 4 35B-A3B, reads images (7/7 easy, 4.89/5 hard vision set at the 1-bit
-quant, tool/championship/2026-12-11-qwen4-vision-speed.md on the Studio); --text-only (or
+quant on the Studio); --text-only (or
 ANTHORUM_LLM_VISION=0) sends the element list alone, for a text model. --keep keeps the per-screen
 checkpoint, so a later pass over a longer audit_set.txt only sends the new screens (night.py's
 explorer reviews).

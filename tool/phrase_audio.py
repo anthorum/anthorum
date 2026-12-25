@@ -21,7 +21,7 @@ import helper_name
 import transcribe_worker as worker
 
 STT_MODEL = "large-v3-turbo"
-TTS_MODEL = "audio-cpp/audio.cpp-gguf/Chatterbox-GGUF"  # won the speech heat, tool/championship/2026-11-24-pt-lang-bakeoff.md
+TTS_MODEL = "audio-cpp/audio.cpp-gguf/Chatterbox-GGUF"  # won the speech comparison of 24 November 2026
 VOICES = ("tugao1", "tugao2")  # saved on the Studio; the course voices
 PASS = 0.9  # a clip whose transcript matches its text less than this is made again, up to 4 times; the best is kept
 SPEAKER = re.compile(r"^([^\W\d_][\w .-]{0,20}):\s+(\S.*)$")
