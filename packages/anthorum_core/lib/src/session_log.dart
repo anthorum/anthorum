@@ -13,7 +13,8 @@ class SessionTranscript {
   /// The first timestamp in the transcript, if any.
   final DateTime? start;
 
-  /// Whether the agent already called `save_conversation` itself.
+  /// Whether a `save_conversation` call of the agent itself succeeded. One that
+  /// failed, or was cut off before its result, logged nothing.
   final bool logged;
 
   /// The last model that answered, if the transcript names one.
@@ -65,12 +66,12 @@ SessionTranscript readSessionTranscript(String jsonl) {
       if (block['type'] == 'tool_use' &&
           name is String &&
           name.endsWith('save_conversation')) {
-        logged = true;
         if (block['id'] is String) saveCalls.add(block['id'] as String);
       }
       if (block['type'] == 'tool_result' &&
           saveCalls.contains(block['tool_use_id']) &&
           block['is_error'] != true) {
+        logged = true;
         final path = _savedNotePath(block['content']);
         if (path != null && !loggedNotes.contains(path)) loggedNotes.add(path);
       }

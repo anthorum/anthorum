@@ -10,7 +10,9 @@ import 'package:timezone/timezone.dart' as tz;
 import 'models.dart';
 import 'sync_notices.dart';
 
-DateTime? nextTaskReminder(TaskRef task, DateTime now) {
+/// The next time [task] reminds after [now]. A repeat keeps its hour on the
+/// clock of [zone] (this device's own without one) through summer and winter.
+DateTime? nextTaskReminder(TaskRef task, DateTime now, {tz.Location? zone}) {
   final initial = DateTime.tryParse(task.remind ?? task.due ?? '');
   if (initial == null || task.status == 'done' || task.status == 'cancelled') {
     return null;
@@ -20,12 +22,23 @@ DateTime? nextTaskReminder(TaskRef task, DateTime now) {
   }
   try {
     final rule = RecurrenceRule.fromString(task.recurrence!);
-    return rule
-        .getInstances(
-          start: initial.toUtc().copyWith(isUtc: true),
-          after: now.toUtc().copyWith(isUtc: true),
-        )
+    // The rrule package takes wall clock times marked as UTC.
+    DateTime wall(DateTime time) =>
+        (zone == null ? time.toLocal() : tz.TZDateTime.from(time, zone))
+            .copyWith(isUtc: true);
+    final next = rule
+        .getInstances(start: wall(initial), after: wall(now))
         .firstOrNull;
+    if (next == null || zone == null) return next?.copyWith(isUtc: false);
+    return tz.TZDateTime(
+      zone,
+      next.year,
+      next.month,
+      next.day,
+      next.hour,
+      next.minute,
+      next.second,
+    );
   } catch (error) {
     debugPrint('Invalid recurrence for task ${task.id}: $error');
     return null;
@@ -154,10 +167,31 @@ class TaskScheduler {
     }
   }
 
+  /// Takes back this app's planned reminders, and the shown ones whose task is
+  /// done or gone. A shown reminder of an open task stays until it is read, and
+  /// notices of the sync are not this class's to take away.
+  @visibleForTesting
+  Future<void> takeBack(Iterable<TaskRef> tasks) async {
+    for (final request in await plugin.pendingNotificationRequests()) {
+      await plugin.cancel(id: request.id);
+    }
+    final open = {
+      for (final task in tasks)
+        if (task.status != 'done' && task.status != 'cancelled')
+          stableTaskNotificationId(task.id),
+    };
+    for (final shown in await plugin.getActiveNotifications()) {
+      final id = shown.id;
+      if (id != null && !open.contains(id) && !SyncNotices.owns(id)) {
+        await plugin.cancel(id: id);
+      }
+    }
+  }
+
   Future<void> reconcile(Iterable<TaskRef> tasks) async {
     // On Linux the plugin can't schedule a reminder: it throws.
     if (!_ready || Platform.isLinux) return;
-    await plugin.cancelAll();
+    await takeBack(tasks);
     final now = DateTime.now();
     for (final task in tasks) {
       final next = nextTaskReminder(task, now);

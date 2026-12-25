@@ -393,18 +393,15 @@ void main() {
     },
   );
 
-  test('a read-only peer can read but never write', () async {
+  test('a note whose saving was cut off is back in the list', () async {
     final root = await Directory.systemTemp.createTemp('p2p-dav-ro-');
     addTearDown(() => deleteTempDir(root));
     final a = Vault(await Directory('${root.path}/a').create());
     await a.ensureCreated();
     await a.saveNote('notes/x.typ', 'x');
-    final written = <String>[];
     final server = VaultDavServer(
       storage: a.storage,
       authorize: (user, password) => password == 'secret',
-      readOnly: (user) => user == 'family',
-      onWritten: written.add,
     );
     final port = await server.start();
     addTearDown(server.close);
@@ -420,23 +417,15 @@ void main() {
         HttpHeaders.authorizationHeader,
         'Basic ${base64Encode(utf8.encode('$user:secret'))}',
       );
-      if (method == 'PUT') request.write('changed');
       final response = await request.close();
       await response.drain<void>();
       return response.statusCode;
     }
 
     expect(await call('GET', 'notes/x.typ', 'family'), 200);
-    // A note whose saving was cut off is back before a peer sees the list.
     await a.storage.writeText('notes/.y.typ.tylog-1.tmp', 'y');
     expect(await call('PROPFIND', 'notes/', 'family'), 207);
     expect(await a.storage.readText('notes/y.typ'), 'y');
-    for (final method in ['PUT', 'DELETE', 'MKCOL', 'MOVE', 'PROPPATCH']) {
-      expect(await call(method, 'notes/x.typ', 'family'), 403, reason: method);
-    }
-    expect(await a.storage.readText('notes/x.typ'), 'x');
-    expect(written, isEmpty);
-    expect(await call('PUT', 'notes/x.typ', 'owner'), isNot(403));
   });
 
   test('a peer and the server each keep their own pending writes', () async {

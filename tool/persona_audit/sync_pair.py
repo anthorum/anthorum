@@ -18,12 +18,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tool/app_audit"))
 import desktop  # noqa: E402
+from extensions import app_extensions  # noqa: E402
 
 exe, out = sys.argv[1], Path(sys.argv[2]).resolve()
 wait = float(sys.argv[sys.argv.index("--wait") + 1]) if "--wait" in sys.argv else 120.0
 sync = out / "sync"
 (sync / "states").mkdir(parents=True, exist_ok=True)
-EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]
+EXTENSIONS = app_extensions()
 steps, findings = [], []
 
 
@@ -114,6 +115,7 @@ try:
     press(a, r"^type or paste a code$")
     time.sleep(2)
     from pywinauto import clipboard
+    clipboard.EmptyClipboard()  # else a press that failed would type what was copied before
     press(a, r"^copy my code$")
     time.sleep(0.5)
     code = (clipboard.GetData() or "").strip()

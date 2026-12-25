@@ -7,9 +7,6 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../pdf/pdf_extraction.dart';
-import '../retrieval/chunking.dart';
-
 part 'anthorum_database.g.dart';
 
 @DataClassName('DatabaseMetadataData')
@@ -266,13 +263,6 @@ class NodeSummaryPage {
   final bool complete;
 }
 
-class GraphNodeDistance {
-  const GraphNodeDistance({required this.id, required this.depth});
-
-  final String id;
-  final int depth;
-}
-
 typedef PendingRevisionUpload = ({
   RevisionData revision,
   NodeData? node,
@@ -417,31 +407,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     );
   }
 
-  Future<void> savePdfExtraction({
-    required String sourceId,
-    required PdfExtraction extraction,
-    required int createdAtMs,
-  }) async {
-    await into(sourceVersions).insertOnConflictUpdate(
-      SourceVersionsCompanion.insert(
-        id: extraction.sourceVersionId,
-        sourceId: sourceId,
-        sha256: extraction.sha256,
-        status: extraction.status.name,
-        pagesJson: jsonEncode([
-          for (final page in extraction.pages)
-            {
-              'page': page.page,
-              'text': page.text,
-              'start': page.start,
-              'end': page.end,
-            },
-        ]),
-        createdAtMs: createdAtMs,
-      ),
-    );
-  }
-
   Future<List<SourceVersionData>> sourceVersionsFor(String sourceId) async =>
       (select(sourceVersions)
             ..where((row) => row.sourceId.equals(sourceId))
@@ -474,8 +439,47 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     );
   }
 
-  Future<void> deleteAnnotation(String id) =>
-      (delete(annotations)..where((row) => row.id.equals(id))).go();
+  /// Removes the annotation here and, by a revision without content, on the
+  /// devices that have it. The id says which state was removed: two devices
+  /// that remove the same one agree.
+  Future<void> deleteAnnotation(String id) => transaction(() async {
+    final head = await _annotationHead(id);
+    await (delete(annotations)..where((row) => row.id.equals(id))).go();
+    if (head == null || isAnnotationRemoval(head)) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final revision = RevisionData(
+      id: 'annotation-removed-${head.id}',
+      entityKind: 'annotation',
+      entityId: id,
+      parentRevisionId: head.id,
+      payloadJson: _annotationRemoved,
+      createdAtMs: math.max(now, head.createdAtMs + 1),
+    );
+    await into(revisions).insert(revision);
+    await into(outboxEntries).insert(
+      OutboxEntry(revisionId: revision.id, createdAtMs: revision.createdAtMs),
+    );
+  });
+
+  static const _annotationRemoved = '{"removed":true}';
+
+  static bool isAnnotationRemoval(RevisionData revision) =>
+      revision.entityKind == 'annotation' &&
+      revision.payloadJson == _annotationRemoved;
+
+  Future<RevisionData?> _annotationHead(String id) =>
+      (select(revisions)
+            ..where(
+              (table) =>
+                  table.entityKind.equals('annotation') &
+                  table.entityId.equals(id),
+            )
+            ..orderBy([
+              (table) => OrderingTerm.desc(table.createdAtMs),
+              (table) => OrderingTerm.desc(table.id),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
 
   Future<List<AnnotationData>> annotationsFor(String sourceVersionId) async =>
       (select(annotations)
@@ -528,120 +532,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         ),
     };
     return [for (final id in ids) ?byId[id]];
-  }
-
-  Future<List<GraphNodeDistance>> boundedNeighborhood(
-    String nodeId, {
-    int maxDepth = 3,
-    int maxNodes = 200,
-    int maxEdges = 500,
-  }) async {
-    if (maxDepth < 0 || maxDepth > 10) {
-      throw ArgumentError.value(
-        maxDepth,
-        'maxDepth',
-        'must be between 0 and 10',
-      );
-    }
-    if (maxNodes < 1 || maxNodes > 200) {
-      throw ArgumentError.value(
-        maxNodes,
-        'maxNodes',
-        'must be between 1 and 200',
-      );
-    }
-    if (maxEdges < 0 || maxEdges > 500) {
-      throw ArgumentError.value(
-        maxEdges,
-        'maxEdges',
-        'must be between 0 and 500',
-      );
-    }
-
-    final seed = await customSelect(
-      'SELECT id FROM nodes WHERE id = ? LIMIT 1',
-      variables: [Variable.withString(nodeId)],
-      readsFrom: {nodes},
-    ).get();
-    if (seed.isEmpty) return const [];
-
-    final distances = <String, int>{nodeId: 0};
-    var frontier = <String>[nodeId];
-    var examinedEdges = 0;
-    for (
-      var depth = 0;
-      depth < maxDepth &&
-          frontier.isNotEmpty &&
-          distances.length < maxNodes &&
-          examinedEdges < maxEdges;
-      depth++
-    ) {
-      final placeholders = List.filled(frontier.length, '?').join(', ');
-      final rows = await customSelect(
-        'SELECT DISTINCT id, from_node_id, to_node_id FROM edges '
-        'WHERE from_node_id IN ($placeholders) OR to_node_id IN ($placeholders) '
-        'ORDER BY id LIMIT ?',
-        variables: [
-          ...frontier.map(Variable.withString),
-          ...frontier.map(Variable.withString),
-          Variable.withInt(maxEdges - examinedEdges),
-        ],
-        readsFrom: {edges},
-      ).get();
-      examinedEdges += rows.length;
-
-      final next = <String>{};
-      for (final row in rows) {
-        final from = row.read<String>('from_node_id');
-        final to = row.read<String>('to_node_id');
-        if (frontier.contains(from)) {
-          next.add(to);
-        }
-        if (frontier.contains(to)) {
-          next.add(from);
-        }
-      }
-      final candidates = next.where((id) => !distances.containsKey(id)).toList()
-        ..sort();
-      final room = maxNodes - distances.length;
-      final accepted = candidates.take(room).toList(growable: false);
-      for (final id in accepted) {
-        distances[id] = depth + 1;
-      }
-      frontier = accepted;
-    }
-
-    return [
-      for (final entry in distances.entries)
-        GraphNodeDistance(id: entry.key, depth: entry.value),
-    ]..sort((a, b) {
-      final depth = a.depth.compareTo(b.depth);
-      return depth == 0 ? a.id.compareTo(b.id) : depth;
-    });
-  }
-
-  Future<void> deleteEdge(String edgeId) async {
-    await (delete(edges)..where((row) => row.id.equals(edgeId))).go();
-  }
-
-  Future<void> saveChunks(Iterable<TextChunk> values) async {
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(
-        chunks,
-        values
-            .map(
-              (chunk) => ChunksCompanion.insert(
-                id: chunk.id,
-                sourceVersionId: chunk.sourceVersionId,
-                startOffset: chunk.start,
-                endOffset: chunk.end,
-                content: chunk.text,
-                sha256: chunk.sha256,
-              ),
-            )
-            .toList(),
-      );
-    });
   }
 
   /// Chunks without an embedding, in id order, starting [after] an id.
@@ -956,54 +846,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     });
   }
 
-  /// Reopens a resumable job and returns its next pending batch.
-  Future<List<ImportItemData>> resumeImportJob(
-    String jobId, {
-    int limit = 100,
-  }) async {
-    if (limit < 1 || limit > 1000) {
-      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 1000');
-    }
-    await transaction(() async {
-      final job = await (select(
-        importJobs,
-      )..where((table) => table.id.equals(jobId))).getSingleOrNull();
-      if (job == null) throw StateError('Import job does not exist');
-      if (job.status == 'completed') return;
-      await (update(
-        importJobs,
-      )..where((table) => table.id.equals(jobId))).write(
-        ImportJobsCompanion(
-          status: const Value('running'),
-          updatedAtMs: Value(DateTime.now().millisecondsSinceEpoch),
-        ),
-      );
-    });
-    return pendingImportItems(jobId, limit: limit);
-  }
-
-  Future<void> cancelImportJob(String jobId, {int? nowMs}) async {
-    final changed =
-        await (update(importJobs)..where(
-              (table) =>
-                  table.id.equals(jobId) & table.status.isNotIn(['completed']),
-            ))
-            .write(
-              ImportJobsCompanion(
-                status: const Value('cancelled'),
-                updatedAtMs: Value(
-                  nowMs ?? DateTime.now().millisecondsSinceEpoch,
-                ),
-              ),
-            );
-    if (changed == 0) {
-      final exists = await (select(
-        importJobs,
-      )..where((table) => table.id.equals(jobId))).getSingleOrNull();
-      if (exists == null) throw StateError('Import job does not exist');
-    }
-  }
-
   Future<void> checkpointImportItem({required ImportItemData item}) async {
     await (update(importItems)..where(
           (t) =>
@@ -1039,11 +881,23 @@ class AnthorumDatabase extends _$AnthorumDatabase {
           await (select(nodes)
                 ..where((table) => table.id.equals(revision.entityId)))
               .getSingleOrNull();
-      final annotation = revision.entityKind == 'annotation'
-          ? await (select(annotations)
+      AnnotationData? annotation;
+      if (revision.entityKind == 'annotation' &&
+          !isAnnotationRemoval(revision)) {
+        annotation =
+            await (select(annotations)
                   ..where((table) => table.id.equals(revision.entityId)))
-                .getSingleOrNull()
-          : null;
+                .getSingleOrNull();
+        // Removed before this revision left the device: a receiver needs it
+        // as the parent of the removal.
+        if (annotation == null) {
+          final payload = jsonDecode(revision.payloadJson);
+          if (payload is Map<String, dynamic> &&
+              payload['id'] == revision.entityId) {
+            annotation = AnnotationData.fromJson(payload);
+          }
+        }
+      }
       uploads.add((revision: revision, node: node, annotation: annotation));
     }
     return uploads;
@@ -1089,24 +943,8 @@ class AnthorumDatabase extends _$AnthorumDatabase {
                 ])
                 ..limit(1))
               .getSingleOrNull();
-      final parentId = revision.parentRevisionId;
-      if (head?.id == parentId && await _isKnownFork(revision.id)) {
-        // Marked as a fork only because it arrived before its parent
-        // (envelopes were read in file-name order); it extends the head now.
-        await (delete(
-          databaseMetadata,
-        )..where((t) => t.key.equals('revision-fork:${revision.id}'))).go();
-      } else if (await _isKnownFork(revision.id)) {
-        return RevisionReceiveResult.knownConflict;
-      }
-      if (head?.id != parentId &&
-          parentId != null &&
-          await (select(
-                revisions,
-              )..where((t) => t.id.equals(parentId))).getSingleOrNull() ==
-              null) {
-        return RevisionReceiveResult.missingParent;
-      }
+      final early = await _arrivedEarly(revision, head?.id);
+      if (early != null) return early;
       if (head?.id != revision.parentRevisionId) {
         if (head != null) {
           await (delete(
@@ -1125,6 +963,28 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     });
   }
 
+  /// Why [revision] cannot be judged against the head [headId], or null when
+  /// it can: a fork seen before, or a parent that is not here yet.
+  Future<RevisionReceiveResult?> _arrivedEarly(
+    RevisionData revision,
+    String? headId,
+  ) async {
+    final parentId = revision.parentRevisionId;
+    if (await _isKnownFork(revision.id)) {
+      if (headId != parentId) return RevisionReceiveResult.knownConflict;
+      // Marked as a fork only because it arrived before its parent
+      // (envelopes were read in file-name order); it extends the head now.
+      await (delete(
+        databaseMetadata,
+      )..where((t) => t.key.equals('revision-fork:${revision.id}'))).go();
+    }
+    if (headId == parentId || parentId == null) return null;
+    final parent = await (select(
+      revisions,
+    )..where((t) => t.id.equals(parentId))).getSingleOrNull();
+    return parent == null ? RevisionReceiveResult.missingParent : null;
+  }
+
   Future<bool> _isKnownFork(String revisionId) async =>
       await (select(databaseMetadata)
             ..where((t) => t.key.equals('revision-fork:$revisionId')))
@@ -1140,12 +1000,14 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         ),
       );
 
+  /// [annotation] is null when [revision] removes it ([isAnnotationRemoval]).
   Future<RevisionReceiveResult> receiveAnnotationRevision({
-    required AnnotationData annotation,
+    required AnnotationData? annotation,
     required RevisionData revision,
   }) async {
+    final removes = isAnnotationRemoval(revision);
     if (revision.entityKind != 'annotation' ||
-        revision.entityId != annotation.id) {
+        !removes && revision.entityId != annotation?.id) {
       throw ArgumentError('Revision must describe the edited annotation');
     }
     return transaction(() async {
@@ -1153,27 +1015,20 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         revisions,
       )..where((table) => table.id.equals(revision.id))).getSingleOrNull();
       if (duplicate != null) return RevisionReceiveResult.duplicate;
-      if (await _isKnownFork(revision.id)) {
-        return RevisionReceiveResult.knownConflict;
-      }
-      final head =
-          await (select(revisions)
-                ..where(
-                  (table) =>
-                      table.entityKind.equals('annotation') &
-                      table.entityId.equals(annotation.id),
-                )
-                ..orderBy([
-                  (table) => OrderingTerm.desc(table.createdAtMs),
-                  (table) => OrderingTerm.desc(table.id),
-                ])
-                ..limit(1))
-              .getSingleOrNull();
+      final head = await _annotationHead(revision.entityId);
+      final early = await _arrivedEarly(revision, head?.id);
+      if (early != null) return early;
       if (head?.id != revision.parentRevisionId) {
         await _recordFork(revision.id);
         return RevisionReceiveResult.conflict;
       }
-      await into(annotations).insertOnConflictUpdate(annotation);
+      if (removes) {
+        await (delete(
+          annotations,
+        )..where((row) => row.id.equals(revision.entityId))).go();
+      } else {
+        await into(annotations).insertOnConflictUpdate(annotation!);
+      }
       await into(revisions).insert(revision);
       return RevisionReceiveResult.applied;
     });
@@ -1284,17 +1139,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     )
   ''');
 
-  Future<void> rebuildNodeSearch() async {
-    await transaction(() async {
-      await _ensureNodeSearch();
-      await customStatement('DELETE FROM node_search_fts');
-      await customStatement('''
-        INSERT INTO node_search_fts(node_id, title, content, attributes)
-        SELECT id, title, content, attributes_json FROM nodes
-      ''');
-    });
-  }
-
   Future<void> _upsertNodeSearch(NodeData node) async {
     await customStatement('DELETE FROM node_search_fts WHERE node_id = ?', [
       node.id,
@@ -1304,25 +1148,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       'VALUES (?, ?, ?, ?)',
       [node.id, node.title, node.content, node.attributesJson],
     );
-  }
-
-  /// Reindexes only the supplied IDs and returns the number inspected.
-  Future<int> refreshNodeSearch(Iterable<String> nodeIds) async {
-    final ids = nodeIds.toSet();
-    if (ids.isEmpty) return 0;
-    await transaction(() async {
-      await _ensureNodeSearch();
-      for (final id in ids) {
-        final node = await (select(
-          nodes,
-        )..where((t) => t.id.equals(id))).getSingleOrNull();
-        await customStatement('DELETE FROM node_search_fts WHERE node_id = ?', [
-          id,
-        ]);
-        if (node != null) await _upsertNodeSearch(node);
-      }
-    });
-    return ids.length;
   }
 
   Future<List<String>> searchNodeIds(String query, {int limit = 50}) async {

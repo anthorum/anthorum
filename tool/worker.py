@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import textwrap
@@ -33,11 +34,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import answers  # noqa: E402
+import public_files  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path.home() / ".cache/anthorum-worker"
 REPLY = 2500  # characters that go back to the thread
 LOCAL_INPUT = 24_000  # characters of files for the local model
+GIT_SECONDS = 300  # a hung fetch or push ends the run with a message
+RUN = 8  # words in a row that a private decision and a changed line may not share
+LARGE = 1_000_000  # characters; a new file above this is looked at by a person first
 PAUSE = 3600  # seconds a worker rests after its limit
 LIMIT = re.compile(r"((hit|reached) your( [\w-]+)?|usage|session|weekly|rate)[ -]limit|limit reached|too many requests", re.I)
 READ = ["Read", "Grep", "Glob", "Bash(git log:*)", "Bash(git show:*)", "Bash(git diff:*)", "Bash(git grep:*)",
@@ -86,7 +91,10 @@ def brief(task, files, write, check, tools=True):
 
 def clean_env():
     """Without the login and session variables of the program that started us."""
-    return {k: v for k, v in os.environ.items() if not re.match(r"(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_)", k)}
+    env = {k: v for k, v in os.environ.items() if not re.match(r"(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_)", k)}
+    # Only this script pushes, after looking at the change: a `git push` of the worker or its tests goes nowhere.
+    return {**env, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "remote.origin.pushurl",
+            "GIT_CONFIG_VALUE_0": "only-tool-worker.py-pushes"}
 
 
 def rows(text):
@@ -206,14 +214,16 @@ def ask(text, cwd, write, args, folder):
 
 
 def git(cwd, *words):
-    return subprocess.run(["git", *words], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", *words], cwd=cwd, capture_output=True, text=True, check=True,
+                          timeout=GIT_SECONDS).stdout.strip()
 
 
 def tree(branch, base=None):
     """A work tree of its own for [branch], from [base], the branch on GitHub or else main."""
     if not base:
         git(ROOT, "fetch", "-q", "origin", "main")
-        known = subprocess.run(["git", "fetch", "-q", "origin", branch], cwd=ROOT, capture_output=True).returncode == 0
+        known = subprocess.run(["git", "fetch", "-q", "origin", branch], cwd=ROOT, capture_output=True,
+                               timeout=GIT_SECONDS).returncode == 0
         base = git(ROOT, "rev-parse", "FETCH_HEAD" if known else "origin/main")
     path = HOME / "trees" / re.sub(r"\W+", "-", branch)
     if path.exists():
@@ -222,9 +232,73 @@ def tree(branch, base=None):
     return path
 
 
-def checked(command, cwd):
-    run = subprocess.run(command, shell=True, cwd=cwd, capture_output=True, text=True)
-    return run.returncode == 0, (run.stdout + run.stderr).strip()
+def checked(command, cwd, minutes):
+    run = subprocess.Popen(command, shell=True, cwd=cwd, env=clean_env(), stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        output = run.communicate(timeout=minutes * 60)[0]
+    except subprocess.TimeoutExpired:
+        os.killpg(run.pid, signal.SIGKILL)  # the shell and what it started
+        return False, f"{run.communicate()[0].strip()}\nstopped after {minutes} minutes".strip()
+    return run.returncode == 0, output.strip()
+
+
+SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-[\w-]{20,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|"
+                    r"AKIA[0-9A-Z]{16}|eyJ[\w-]{20,}\.eyJ[\w-]{20,})")
+
+
+def runs_of(text):
+    """Every RUN words in a row of a text, without punctuation and case."""
+    found = re.findall(r"\w+", text.lower())
+    return {tuple(found[i:i + RUN]) for i in range(len(found) - RUN + 1)}
+
+
+def added(cwd):
+    """path -> [(line, text)] that the staged change adds, and the files git can't show as text."""
+    lines, binary, path, at = {}, [], None, 0
+    for row in git(cwd, "-c", "core.quotepath=off", "diff", "--cached", "--no-color", "--no-ext-diff", "--no-renames",
+                   "-U0").split("\n"):
+        if row.startswith("diff --git "):
+            path = row.rsplit(" b/", 1)[-1]
+            lines[path], at = [], 0
+        elif row.startswith("Binary files ") and not row.endswith(" and /dev/null differ"):
+            binary.append(path)
+        elif hunk := re.match(r"@@ -\S+ \+(\d+)", row):
+            at = int(hunk[1])
+        elif at and row.startswith("+"):
+            lines[path].append((at, row[1:]))
+            at += 1
+    return lines, binary
+
+
+def private(cwd, title):
+    """What must not leave this computer unread: where in the staged change, and why. The repository is public, and
+    the worker could read the owner's decisions and run any code. The text itself is not repeated."""
+    lines, binary = added(cwd)
+    bad = [f"{path}: a picture or another file that is not text" for path in binary]
+    names, home, folder = public_files.private_names(), str(Path.home()), answers.memory()
+    said = set()
+    for note in (folder / "notes/records/fact").glob("*.typ") if folder else []:
+        said |= runs_of(answers.read(note).get("statement", ""))
+    # What the rules of the repository say already is no secret.
+    known = runs_of(git(cwd, "show", "HEAD:AGENTS.md")) if (Path(cwd) / "AGENTS.md").is_file() else set()
+    for path, new in {**lines, "the title": [(1, title)]}.items():
+        if public_files.record(path):
+            bad.append(f"{path}: a working record; it belongs in the vault")
+        if sum(len(text) for _, text in new) > LARGE:
+            bad.append(f"{path}: very large")
+            continue
+        for n, text in new:
+            why = [what for _, what in public_files.faults(path, text, names)]
+            if SECRET.search(text):
+                why.append("a key or token")
+            if len(home) > 5 and re.search(re.escape(home) + r"(?!\w)", text):
+                why.append("the home folder of this computer")
+            bad += [f"{path}:{n}: {what}" for what in why]
+        # A sentence can run over several lines.
+        if said and runs_of(" ".join(text for _, text in new)) & said - known:
+            bad.append(f"{path}: words of a private decision")
+    return bad
 
 
 def log_run(at, worker, ok, tokens, write, seconds):
@@ -271,13 +345,13 @@ def main():
     name, ok, answer, tokens = ask(text, cwd, bool(args.branch), args, folder)
     lines = []
     if ok and args.branch:
-        ok, output = checked(args.check, cwd)
+        ok, output = checked(args.check, cwd, args.minutes)
         if not ok:
             again = f"{text}\n\nYour first try is in the files. The check still fails:\n{output[-3000:]}"
             name, ok, answer, more = ask(again, cwd, True, args, folder)
             tokens += more
             if ok:
-                ok, output = checked(args.check, cwd)
+                ok, output = checked(args.check, cwd, args.minutes)
         (folder / "check.log").write_text(output, encoding="utf-8")
         lines.append(f"Check {'passed' if ok else 'FAILED'}: {args.check}")
         if not ok:
@@ -288,13 +362,21 @@ def main():
         else:
             git(cwd, "add", "-A")
             title = args.title or textwrap.shorten(args.task, 70)
+            held = private(cwd, title)
             git(cwd, "commit", "-q", "-m", f"{title}\n\nWritten by {name}, checked with: {args.check}")
-            if args.no_push:
-                git(cwd, "branch", args.branch, "HEAD")
+            keep, branch = args.no_push or held, args.branch
+            if held and not args.no_push:
+                branch += time.strftime("-unread-%H%M%S")  # never over a local branch that is there
+            if keep:
+                git(cwd, "branch", branch, "HEAD")
             else:
                 git(cwd, "push", "-q", "origin", f"HEAD:refs/heads/{args.branch}")
-            lines += [f"{'Kept' if args.no_push else 'Pushed'} {git(cwd, 'rev-parse', '--short', 'HEAD')} "
-                      f"{'on' if args.no_push else 'to'} {args.branch}",
+            if held:
+                ok = False
+                lines += ["NOT PUSHED: this may be private. Read the change on the local branch; push it by hand when "
+                          "it is fine, or repair it.", *held[:15]]
+            lines += [f"{'Kept' if keep else 'Pushed'} {git(cwd, 'rev-parse', '--short', 'HEAD')} "
+                      f"{'on' if keep else 'to'} {branch}",
                       git(cwd, "show", "--stat", "--format=", "HEAD")]
             git(ROOT, "worktree", "remove", str(cwd))
     elif args.branch:

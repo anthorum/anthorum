@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../board_source.dart';
 import 'flowchart.dart';
+import 'text.dart';
 
 const _number = r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)';
 const _palette = [
@@ -20,19 +21,7 @@ String _label(String value) {
   if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
     s = s.substring(1, s.length - 1).replaceAll(r'\"', '"');
   }
-  for (final entry in {
-    '<br>': '\n',
-    '<br/>': '\n',
-    r'\n': '\n',
-    '#quot;': '"',
-    '#lt;': '<',
-    '#gt;': '>',
-    '#amp;': '&',
-    '#59;': ';',
-  }.entries) {
-    s = s.replaceAll(entry.key, entry.value);
-  }
-  return s;
+  return mermaidDecode(s);
 }
 
 String _n(num v) => v.toStringAsFixed(5);

@@ -52,22 +52,41 @@ void main() {
       expect(session.logged, false);
     });
 
-    test('sees a save_conversation call', () {
-      final session = readSessionTranscript(
-        _line({
-          'message': {
-            'role': 'assistant',
-            'content': [
-              {
-                'type': 'tool_use',
-                'name': 'mcp__tylog__save_conversation',
-                'input': <String, Object>{},
+    test('a save_conversation call counts once it succeeded (25.6)', () {
+      bool logged(Map<String, Object?>? result) => readSessionTranscript(
+        [
+          _line({
+            'message': {
+              'role': 'assistant',
+              'content': [
+                {
+                  'type': 'tool_use',
+                  'id': 'call-1',
+                  'name': 'mcp__tylog__save_conversation',
+                  'input': <String, Object>{},
+                },
+              ],
+            },
+          }),
+          if (result != null)
+            _line({
+              'message': {
+                'role': 'user',
+                'content': [
+                  {
+                    'type': 'tool_result',
+                    'tool_use_id': 'call-1',
+                    'content': 'x',
+                    ...result,
+                  },
+                ],
               },
-            ],
-          },
-        }),
-      );
-      expect(session.logged, true);
+            }),
+        ].join('\n'),
+      ).logged;
+      expect(logged({}), true);
+      expect(logged({'is_error': true}), false);
+      expect(logged(null), false, reason: 'cut off before its result');
     });
 
     test('collects the notes its save_conversation calls wrote', () {
@@ -212,7 +231,9 @@ void main() {
         '#import "/_system/tylog.typ" as tylog\n'
         '#show: tylog.note.with(id: "proj-tylog", title: "TyLog", kind: "project")\n',
       );
-      final base = await Directory.systemTemp.createTemp('anthorum_session_repo_');
+      final base = await Directory.systemTemp.createTemp(
+        'anthorum_session_repo_',
+      );
       repo = await Directory('${base.path}/MyRepo').create();
       await git(['init', '-q']);
       await git(['config', 'user.email', 'a@example.com']);
@@ -277,15 +298,33 @@ void main() {
 
     test('does nothing when the agent logged itself', () async {
       await transcript.writeAsString(
-        _line({
-          'timestamp': '2025-06-01T00:00:00Z',
-          'message': {
-            'role': 'assistant',
-            'content': [
-              {'type': 'tool_use', 'name': 'mcp__tylog__save_conversation'},
-            ],
-          },
-        }),
+        [
+          _line({
+            'timestamp': '2025-06-01T00:00:00Z',
+            'message': {
+              'role': 'assistant',
+              'content': [
+                {
+                  'type': 'tool_use',
+                  'id': 'call-1',
+                  'name': 'mcp__tylog__save_conversation',
+                },
+              ],
+            },
+          }),
+          _line({
+            'message': {
+              'role': 'user',
+              'content': [
+                {
+                  'type': 'tool_result',
+                  'tool_use_id': 'call-1',
+                  'content': 'saved',
+                },
+              ],
+            },
+          }),
+        ].join('\n'),
       );
       final result = await run();
       expect(result.exitCode, 0);

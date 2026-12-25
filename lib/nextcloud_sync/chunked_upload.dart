@@ -1,5 +1,7 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
+
+import '../http_limits.dart';
 
 class ChunkUploadException implements Exception {
   final int chunkNumber;
@@ -59,11 +61,16 @@ Future<String?> chunkedUpload({
     }
     if (body != null) {
       request.contentLength = bodyLength!;
-      await request.addStream(body).timeout(const Duration(minutes: 5));
+      await sendBody(request, body);
     }
     final response = await request.close().timeout(const Duration(seconds: 60));
+    // Read, so the connection can be used again. An error's page nobody waits
+    // for: a proxy can hold it back for as long as it likes.
+    final rest = response.drain<void>();
     if (response.statusCode < 400 || response.statusCode == 405) {
-      await response.drain<void>().timeout(const Duration(seconds: 60));
+      await rest.timeout(const Duration(seconds: 60));
+    } else {
+      unawaited(rest.then<void>((_) {}, onError: (Object _) {}));
     }
     return response;
   }

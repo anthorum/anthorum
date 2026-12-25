@@ -1079,11 +1079,11 @@ String _unescape(String value) =>
 /// line by line: good enough for the outline, which only needs to skip
 /// `= headings` shown inside code samples.
 bool _inRawOrComment(String source, int offset) {
-  var fences = 0;
+  var fence = 0;
   for (final line in source.substring(0, offset).split('\n')) {
-    if (line.trimLeft().startsWith('```')) fences++;
+    fence = rawFenceAfter(line, fence);
   }
-  return fences.isOdd;
+  return fence > 0;
 }
 
 int _lineOf(String source, int offset) =>

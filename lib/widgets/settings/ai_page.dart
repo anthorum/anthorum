@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../constants.dart';
-import '../audio_processing_settings.dart';
+import '../ai_processing_settings.dart';
 import '../screenshots_settings.dart';
 import '../settings_sheet.dart';
 import 'agent_writes_switch.dart';
@@ -150,7 +150,7 @@ Widget aiSectionPage(
         storage: settings.storage!,
         sharedPath: processingSettingsPath,
       ),
-    AudioProcessingSettings(
+    AiProcessingSettings(
       section: section,
       read: settings.audioPolicyRead!,
       write: settings.audioPolicyWrite!,
@@ -178,7 +178,7 @@ Widget screenshotsPage(SettingsSheet settings) => SettingsPage(
   title: 'Screenshots',
   children: [
     if (settings.audioPolicyRead != null)
-      AudioProcessingSettings(
+      AiProcessingSettings(
         section: AiSettingsSection.screenshots,
         read: settings.audioPolicyRead!,
         write: settings.audioPolicyWrite!,

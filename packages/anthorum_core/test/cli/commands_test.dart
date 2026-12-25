@@ -1,0 +1,186 @@
+// Commands that no other test starts, run as a person does.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum_core/sync_paths.dart';
+import 'package:test/test.dart';
+
+import 'cli_runner.dart';
+
+void main() {
+  late CliRunner cli;
+  late Directory temp;
+  late String vault;
+
+  setUpAll(() async {
+    cli = await CliRunner.build();
+    temp = await Directory.systemTemp.createTemp('anthorum_commands_');
+    vault = '${temp.path}/vault';
+    final init = await cli(['init', vault]);
+    expect(init.exitCode, 0, reason: '${init.stderr}');
+  });
+  tearDownAll(() async {
+    await cli.dispose();
+    await temp.delete(recursive: true);
+  });
+
+  Future<String> ok(List<String> args) async {
+    final run = await cli(args);
+    expect(run.exitCode, 0, reason: '$args\n${run.stdout}\n${run.stderr}');
+    return run.stdout as String;
+  }
+
+  Future<File> note(String path, String id, String body) async {
+    final file = File('$vault/$path');
+    await file.parent.create(recursive: true);
+    return file.writeAsString(
+      '#import "/_system/tylog.typ" as tylog\n'
+      '#show: tylog.note.with(id: "$id", title: "$id")\n\n$body\n',
+    );
+  }
+
+  test('a new vault holds the package files the app writes', () async {
+    final files = [
+      await for (final f in Directory(
+        '$vault/_system/packages/tylog',
+      ).list(recursive: true))
+        if (f is File) f.path,
+    ];
+    expect(files, contains(endsWith('lib.typ')));
+    expect(files.where((f) => f.contains('/tests/')), isEmpty);
+    expect(files.where((f) => f.contains('/examples/')), isEmpty);
+  });
+
+  test('disk-space, dead-code and recap', () async {
+    expect(await ok(['disk-space', vault]), contains('_system'));
+    final code = Directory('${temp.path}/code/lib')
+      ..createSync(recursive: true);
+    File('${code.path}/a.dart').writeAsStringSync('void unused() {}\n');
+    expect(await ok(['dead-code', '${temp.path}/code']), isNotEmpty);
+    await ok(['index', vault]);
+    expect(await ok(['recap', vault, '--year', '2026']), isNotEmpty);
+  });
+
+  test('import-contacts shows first and writes with --write', () async {
+    final cards = File('${temp.path}/c.vcf')
+      ..writeAsStringSync(
+        'BEGIN:VCARD\nVERSION:3.0\nFN:Mira Example\n'
+        'EMAIL:mira@example.org\nEND:VCARD\n',
+      );
+    Future<bool> made() async => [
+      await for (final f in Directory('$vault/notes').list(recursive: true))
+        if (f is File && (await f.readAsString()).contains('Mira Example')) f,
+    ].isNotEmpty;
+    final args = ['import-contacts', '--vault', vault, '--file', cards.path];
+    await ok(args);
+    expect(await made(), false);
+    await ok([...args, '--write']);
+    expect(await made(), true);
+  });
+
+  test('export-domain and slm-readiness', () async {
+    final out = '${temp.path}/domain';
+    await ok(['export-domain', '--vault', vault, '--id', 'core', '--out', out]);
+    expect(Directory(out).listSync(), isNotEmpty);
+    expect(await ok(['slm-readiness', '--vault', vault]), isNotEmpty);
+  });
+
+  test('clean-legacy and rename-helper', () async {
+    await ok(['clean-legacy']);
+    final other = '${temp.path}/renamed';
+    await ok(['init', other]);
+    await ok([
+      'rename-helper',
+      other,
+      '--to',
+      'anthorum',
+      '--backup',
+      '${temp.path}/backup',
+    ]);
+    expect(File('$other/_system/anthorum.typ').existsSync(), true);
+  });
+
+  test('review and group files say what is wrong', () async {
+    final bad = File('${temp.path}/bad.zip')..writeAsStringSync('no zip');
+    for (final args in [
+      ['review-open', bad.path, vault],
+      ['group-sync-open', bad.path, vault],
+      ['group-sync-build', vault, 'me', '${temp.path}/o.anthorumsync'],
+      ['review-build', vault, '${temp.path}/o.anthorumreview', 'Mira', 'mira'],
+      ['preview', '${temp.path}/none.typ', '--no-open'],
+    ]) {
+      final run = await cli(args);
+      expect(run.exitCode, 1, reason: '$args ${run.stdout}');
+      expect(run.stderr, isNotEmpty, reason: '$args');
+    }
+  });
+
+  test('learn-report refuses a folder that is no vault', () async {
+    final run = await cli(['learn-report', temp.path]);
+    expect(run.exitCode, 1);
+    expect(run.stderr, contains('vault marker'));
+  });
+
+  test('facts add says when a citation names no paragraph', () async {
+    await note('notes/long.typ', 'long', 'First words.\n\nSecond words.');
+    final vague = await cli([
+      'facts',
+      vault,
+      'add',
+      'A',
+      '--cite',
+      'note:long',
+    ]);
+    expect(vague.exitCode, 0, reason: '${vague.stderr}');
+    expect(vague.stderr, contains('note:long has several paragraphs'));
+    final exact = await cli([
+      'facts',
+      vault,
+      'add',
+      'B',
+      '--cite',
+      'note:long "Second words"',
+    ]);
+    expect(exact.exitCode, 0, reason: '${exact.stderr}');
+    expect(exact.stderr, isEmpty);
+  });
+
+  test('a written password is reported in every project', () async {
+    final page = await note('projects/thesis/a.typ', 'a', 'password: made-up');
+    await ok(['vault-health', vault]);
+    final report = Directory('$vault/_system/health').listSync().singleWhere(
+      (f) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(f.path),
+    );
+    final issues =
+        (jsonDecode(await File(report.path).readAsString()) as Map)['issues']
+            as List;
+    expect(
+      issues.where((i) => i['code'] == 'plaintext-secret').single['path'],
+      'projects/thesis/a.typ',
+    );
+    await page.delete();
+  });
+
+  test('two computers of one name have two ids; each keeps its own', () async {
+    Future<String> id(String computer) async {
+      await Directory('$vault/.anthorum').create();
+      final file = File('$vault/.anthorum/cli-device-id');
+      if (await file.exists()) await file.delete();
+      final run = await cli(
+        ['index', vault],
+        environment: {'ANTHORUM_APP_DIR': '${temp.path}/$computer'},
+      );
+      expect(run.exitCode, 0, reason: '${run.stderr}');
+      return file.readAsString();
+    }
+
+    final first = await id('one');
+    expect(await id('two'), isNot(first));
+    expect(await id('one'), first);
+  });
+
+  test('the copy that export prints from does not sync', () {
+    expect(isSyncableVaultPath('notes/.a.typ.export.typ'), false);
+    expect(isSyncableVaultPath('notes/a.export.typ'), true);
+  });
+}

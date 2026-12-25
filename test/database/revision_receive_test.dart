@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/database/revision_publisher.dart';
 
 void main() {
   test(
@@ -123,6 +124,103 @@ void main() {
       expect(saved.revision.parentRevisionId, 'remote-3');
     },
   );
+
+  test('a highlight read before its parent applies after it', () async {
+    final database = AnthorumDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    AnnotationData mark(String quote) => AnnotationData(
+      id: 'mark',
+      sourceVersionId: 'version',
+      page: 1,
+      startOffset: 0,
+      endOffset: 5,
+      quote: quote,
+      context: '',
+      createdAtMs: 1,
+      updatedAtMs: 1,
+    );
+    RevisionData revision(String id, String? parent, int at) => RevisionData(
+      id: id,
+      entityKind: 'annotation',
+      entityId: 'mark',
+      parentRevisionId: parent,
+      payloadJson: '{}',
+      createdAtMs: at,
+    );
+    Future<RevisionReceiveResult> receive(String quote, RevisionData r) =>
+        database.receiveAnnotationRevision(
+          annotation: mark(quote),
+          revision: r,
+        );
+    await database.customStatement('PRAGMA foreign_keys = OFF');
+    final child = revision('b', 'a', 2);
+    expect(await receive('new', child), RevisionReceiveResult.missingParent);
+    expect(
+      await receive('old', revision('a', null, 1)),
+      RevisionReceiveResult.applied,
+    );
+    expect(await receive('new', child), RevisionReceiveResult.applied);
+    expect((await database.annotationsFor('version')).single.quote, 'new');
+    // A real fork still is one.
+    final fork = revision('c', 'a', 3);
+    expect(await receive('x', fork), RevisionReceiveResult.conflict);
+    expect(await receive('x', fork), RevisionReceiveResult.knownConflict);
+  });
+
+  test('a removed highlight goes from the other device too', () async {
+    final here = AnthorumDatabase(NativeDatabase.memory());
+    final there = AnthorumDatabase(NativeDatabase.memory());
+    addTearDown(here.close);
+    addTearDown(there.close);
+    for (final database in [here, there]) {
+      await database.customStatement('PRAGMA foreign_keys = OFF');
+    }
+    const mark = AnnotationData(
+      id: 'mark',
+      sourceVersionId: 'version',
+      page: 1,
+      startOffset: 0,
+      endOffset: 5,
+      quote: 'quote',
+      context: '',
+      createdAtMs: 1,
+      updatedAtMs: 1,
+    );
+    await here.commitAnnotationEdit(
+      annotation: mark,
+      revision: RevisionData(
+        id: 'a',
+        entityKind: 'annotation',
+        entityId: 'mark',
+        payloadJson: jsonEncode(mark.toJson()),
+        createdAtMs: 1,
+      ),
+    );
+    // Removed before anything was sent: both steps still travel.
+    await here.deleteAnnotation('mark');
+    expect(await here.annotationsFor('version'), isEmpty);
+    final files = <List<int>>[];
+    await RevisionPublisher(
+      here,
+    ).materialize(write: (_, bytes) async => files.add(bytes));
+    final results = <RevisionReceiveResult>[];
+    for (final envelope in files.expand(RevisionPublisher.decodeEnvelopes)) {
+      results.add(
+        await there.receiveAnnotationRevision(
+          annotation: envelope.annotation,
+          revision: envelope.revision,
+        ),
+      );
+      if (results.length == 1) {
+        expect(await there.annotationsFor('version'), hasLength(1));
+      }
+    }
+    expect(results, [
+      RevisionReceiveResult.applied,
+      RevisionReceiveResult.applied,
+    ]);
+    expect(await there.annotationsFor('version'), isEmpty);
+  });
 
   test(
     'a fork mark from out-of-order reading heals when the parent is the head',

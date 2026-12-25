@@ -120,7 +120,6 @@ Board familyViewBoard(
   final (:shown, :faded) = familyShown(data, view, home: home);
   final drawn = familyBoard(
     shown.people,
-    titleOf: (id) => shown.titles[id] ?? id,
     extras: shown.extras,
     direction: view.direction,
     bornYears: view.years ? familyBornYears(shown) : null,

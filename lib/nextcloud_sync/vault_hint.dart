@@ -69,7 +69,7 @@ class NextcloudHint {
       username: user is String ? user : '',
       remoteFolder: folder is String && folder.isNotEmpty
           ? folder
-          : 'TyLogVault',
+          : NextcloudConfig.earlierRemoteFolder,
       deviceName: device is String && device.isNotEmpty ? device : null,
       nodeId: node is String && node.isNotEmpty ? node : null,
     );

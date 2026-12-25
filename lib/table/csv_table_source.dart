@@ -2,12 +2,41 @@ import 'dart:convert';
 
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import 'package:flutter/foundation.dart';
 
 /// `utf8.decode` drops a leading BOM; keep it so the file round-trips.
 String _decode(List<int> bytes) {
   final text = utf8.decode(bytes);
   final bom = bytes.length > 2 && bytes[0] == 0xEF && bytes[1] == 0xBB;
   return bom && bytes[2] == 0xBF ? '\uFEFF$text' : text;
+}
+
+const _largeText = 200000;
+
+/// A large file is read away from the screen, which would stand still.
+Future<CsvDocument> _parse(String text) => text.length < _largeText
+    ? Future.value(CsvDocument.parse(text))
+    : compute(CsvDocument.parse, text);
+
+/// The columns with their types and choices; reads every cell.
+List<TableColumn> _columnsOf((CsvDocument, TableSettings) source) {
+  final (document, settings) = source;
+  final rows = document.rows;
+  return [
+    for (final (i, name) in document.header.indexed)
+      () {
+        final values = [for (final row in rows) row[i]];
+        final type = settings.types[name] ?? detectColumnType(values);
+        final choices = <String>{
+          for (final value in values)
+            ...type == ColumnType.multiSelect
+                ? splitMultiSelect(value)
+                : [if (value.isNotEmpty) value],
+          ...?settings.options[name],
+        };
+        return TableColumn(name, type, options: choices.toList());
+      }(),
+  ];
 }
 
 class CsvTableSource implements TableSource {
@@ -36,7 +65,7 @@ class CsvTableSource implements TableSource {
     }
     _loadedText = text;
     _readOnly = notice != null || tableReadOnlyPath(path);
-    _document = CsvDocument.parse(text);
+    _document = await _parse(text);
     _settings = const TableSettings();
     if (!_readOnly && await storage.exists(_sidecar)) {
       try {
@@ -48,26 +77,9 @@ class CsvTableSource implements TableSource {
       }
     }
     final document = _document!;
-    final columns = [
-      for (var i = 0; i < document.header.length; i++)
-        () {
-          final name = document.header[i];
-          final values = document.rows.map((row) => row[i]).toList();
-          final type = _settings.types[name] ?? detectColumnType(values);
-          final choices = <String>{};
-          for (final value in values) {
-            choices.addAll(
-              type == ColumnType.multiSelect
-                  ? splitMultiSelect(value)
-                  : value.isEmpty
-                  ? const <String>[]
-                  : [value],
-            );
-          }
-          choices.addAll(_settings.options[name] ?? const []);
-          return TableColumn(name, type, options: choices.toList());
-        }(),
-    ];
+    final columns = text.length < _largeText
+        ? _columnsOf((document, _settings))
+        : await compute(_columnsOf, (document, _settings));
     final filename = path.split('/').last;
     return TableData(
       title: filename.endsWith('.csv')
@@ -94,7 +106,15 @@ class CsvTableSource implements TableSource {
       return SaveResult.changedOnDisk;
     }
     if (diskText != loadedText) return SaveResult.changedOnDisk;
-    final text = changes.allRows != null
+    final text = _textWith(document, changes);
+    await storage.writeText(path, text);
+    _loadedText = text;
+    _document = await _parse(text);
+    return SaveResult.saved;
+  }
+
+  static String _textWith(CsvDocument document, TableChanges changes) {
+    return changes.allRows != null
         ? (changes.header == null
                   ? null
                   : document.columnChangeText(
@@ -113,10 +133,6 @@ class CsvTableSource implements TableSource {
             added: changes.added,
             deleted: changes.deleted,
           );
-    await storage.writeText(path, text);
-    _loadedText = text;
-    _document = CsvDocument.parse(text);
-    return SaveResult.saved;
   }
 
   @override
@@ -133,25 +149,7 @@ class CsvTableSource implements TableSource {
     for (var n = 2; await storage.exists(candidate); n++) {
       candidate = '$directory$name (conflict) $n.csv';
     }
-    final text = changes.allRows != null
-        ? (changes.header == null
-                  ? null
-                  : document.columnChangeText(
-                      changes.header!,
-                      changes.allRows!,
-                    )) ??
-              CsvDocument.encode(
-                changes.header ?? document.header,
-                changes.allRows!,
-                document.dialect,
-              )
-        : changes.header != null
-        ? CsvDocument.encode(changes.header!, document.rows, document.dialect)
-        : document.toText(
-            edits: changes.edited,
-            added: changes.added,
-            deleted: changes.deleted,
-          );
+    final text = _textWith(document, changes);
     await storage.writeText(candidate, text);
     return candidate;
   }

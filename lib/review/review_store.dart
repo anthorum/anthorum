@@ -28,25 +28,52 @@ Future<DocumentReview> loadDocumentReview(
   String target,
 ) async {
   final inShare = await isSharedSpace(storage);
-  final ownPath = reviewNotePath(target, inShare: inShare);
-  final own = await storage.exists(ownPath)
-      ? parseAnnotations(await storage.readText(ownPath))
-      : const <Annotation>[];
+  final own = _of(
+    target,
+    await _marksIn(storage, reviewNotePaths(target, inShare: inShare)),
+  );
   final received = <String, List<Annotation>>{};
   if (!inShare && await storage.exists(reviewsDir)) {
-    final name = ownPath.substring(reviewsDir.length + 1);
+    final paths = reviewNotePaths(target);
     for (final entry in await storage.list(path: reviewsDir)) {
       if (!entry.isDirectory) continue;
       final folder = entry.path.split('/').last;
       if (!folder.startsWith('from-')) continue;
-      final path = '${entry.path}/$name';
-      if (!await storage.exists(path)) continue;
-      final list = parseAnnotations(await storage.readText(path));
+      final list = _of(
+        target,
+        await _marksIn(storage, [
+          for (final path in paths) _inFolder(path, folder),
+        ]),
+      );
       if (list.isNotEmpty) received[folder] = list;
     }
   }
   return DocumentReview(own: own, received: received);
 }
+
+/// The marks in the notes at [paths]; a later note wins for the same mark.
+Future<List<Annotation>> _marksIn(
+  VaultStorage storage,
+  List<String> paths,
+) async {
+  final marks = <String, Annotation>{};
+  for (final path in paths) {
+    if (!await storage.exists(path)) continue;
+    for (final mark in parseAnnotations(await storage.readText(path))) {
+      marks[mark.id] = mark;
+    }
+  }
+  return marks.values.toList();
+}
+
+/// A note can hold marks on another document whose name was cut the same way.
+List<Annotation> _of(String target, List<Annotation> marks) => [
+  for (final mark in marks)
+    if (mark.target == target) mark,
+];
+
+String _inFolder(String path, String folder) =>
+    '$reviewsDir/$folder/${path.split('/').last}';
 
 /// Adds or replaces [annotation] in the reader's own review note of
 /// [target] (created when missing) and returns the new list.
@@ -59,10 +86,17 @@ Future<List<Annotation>> saveAnnotation(
 }) async {
   final inShare = await isSharedSpace(storage);
   final path = reviewNotePath(target, inShare: inShare);
-  final current = await storage.exists(path)
-      ? parseAnnotations(await storage.readText(path))
-      : const <Annotation>[];
-  final next = upsertAnnotation(current, annotation);
+  final here = await _marksIn(storage, [path]);
+  final marks = await _marksIn(
+    storage,
+    reviewNotePaths(target, inShare: inShare),
+  );
+  final next = upsertAnnotation([
+    // Marks on another document in this same note stay where they are.
+    for (final mark in here)
+      if (mark.target != target) mark,
+    ..._of(target, marks),
+  ], annotation);
   final date =
       '${now.year.toString().padLeft(4, '0')}-'
       '${now.month.toString().padLeft(2, '0')}-'
@@ -77,24 +111,11 @@ Future<List<Annotation>> saveAnnotation(
       date: date,
     ),
   );
-  return next;
+  return _of(target, next);
 }
 
-/// Vault path of the review note that holds [target]'s annotations from
-/// [from] (a `from-…` folder), or the reader's own note when [from] is null.
-Future<String> reviewNoteFor(
-  VaultStorage storage,
-  String target, {
-  String? from,
-}) async {
-  if (from == null) {
-    return reviewNotePath(target, inShare: await isSharedSpace(storage));
-  }
-  final name = reviewNotePath(target).substring(reviewsDir.length + 1);
-  return '$reviewsDir/$from/$name';
-}
-
-/// Marks [id] resolved (or open again) in the note that holds it.
+/// Marks [id] resolved (or open again) in every note that holds it: a
+/// reviewer's folder [from], or the reader's own.
 Future<void> resolveAnnotation(
   VaultStorage storage, {
   required String target,
@@ -102,11 +123,15 @@ Future<void> resolveAnnotation(
   required bool resolved,
   String? from,
 }) async {
-  final path = await reviewNoteFor(storage, target, from: from);
-  if (!await storage.exists(path)) return;
-  final source = await storage.readText(path);
-  final next = setAnnotationResolved(source, id, resolved);
-  if (next != source) await storage.writeText(path, next);
+  final paths = from == null
+      ? reviewNotePaths(target, inShare: await isSharedSpace(storage))
+      : [for (final path in reviewNotePaths(target)) _inFolder(path, from)];
+  for (final path in paths) {
+    if (!await storage.exists(path)) continue;
+    final source = await storage.readText(path);
+    final next = setAnnotationResolved(source, id, resolved);
+    if (next != source) await storage.writeText(path, next);
+  }
 }
 
 /// Number of review notes a shared space would send back.

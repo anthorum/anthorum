@@ -23,7 +23,7 @@ skipped, a half-done review resumes at the next screen); night_task.ps1 does tha
 Output: <out-dir>/r<round>-f<font>/<persona>/ with shots/, hierarchy/, flows-results.json,
 findings-*.json; <out-dir>/night.md sums up journey results and finding counts per round.
 """
-import datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, time
+import datetime as dt, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 import yaml
@@ -93,7 +93,7 @@ def review_explored() -> int:
 
 
 font = None  # the size being tested, set again after a restart
-EXTENSIONS = ["olt", "scan", "news", "family", "research", "web", "books", "highlights", "ai", "dev"]  # extension_settings.dart
+EXTENSIONS = app_extensions()
 
 
 SEED = ROOT / "test/personas/seed"
@@ -110,14 +110,14 @@ def reset_vault(persona, extensions=None, seed=SEED):
     if opt("--phone-seed", None):  # a big vault stays on the phone; every role works in the same one
         phone_vault.reset(adb, vault, opt("--phone-seed", None))
     else:
-        run(adb + ["shell", f"find {vault} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
+        run(adb + ["shell", f"find {shlex.quote(vault)} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
         run(adb + ["push", f"{seed}/.", vault + "/"], check=True)
     on = extensions if extensions is not None else \
         yaml.safe_load((ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8"))["extensions"]
     with tempfile.TemporaryDirectory() as tmp:
         choices = Path(tmp) / "extensions.json"
         choices.write_text(json.dumps({"enabled": {e: e in on for e in EXTENSIONS}, "inferred": 1}))
-        run(adb + ["shell", "mkdir", "-p", f"{vault}/_system/settings"], check=True)
+        run(adb + ["shell", "mkdir", "-p", shlex.quote(f"{vault}/_system/settings")], check=True)
         run(adb + ["push", str(choices), f"{vault}/_system/settings/extensions.json"], check=True)
 
 

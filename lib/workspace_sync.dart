@@ -181,12 +181,13 @@ extension _WorkspaceSync on WorkspaceController {
               }
             }
             final annotation = envelope.annotation;
-            if (annotation != null) {
-              if (await revisionDatabase.receiveAnnotationRevision(
-                    annotation: annotation,
-                    revision: envelope.revision,
-                  ) ==
-                  RevisionReceiveResult.conflict) {
+            if (annotation != null ||
+                AnthorumDatabase.isAnnotationRemoval(envelope.revision)) {
+              result = await revisionDatabase.receiveAnnotationRevision(
+                annotation: annotation,
+                revision: envelope.revision,
+              );
+              if (result == RevisionReceiveResult.conflict) {
                 revisionConflicts.add(envelope.revision.entityId);
               }
             }
@@ -660,7 +661,7 @@ extension _WorkspaceSync on WorkspaceController {
           result.renamed;
       // A forked revision history is not a failed sync: note content converges
       // through file sync. Reported once via status; never via syncError, which
-      // renders the whole dashboard as "Sync paused".
+      // renders the whole dashboard as "Sync failed".
       status =
           conflicts.isNotEmpty ||
               concurrentConflict ||

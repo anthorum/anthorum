@@ -13,8 +13,6 @@ void main() {
     calendarSettings: calendars,
     onConfigureCalendars: onConfigure,
     vaultPath: '/vault',
-    cloud: null,
-    syncing: false,
     syncStatusSubtitle: 'Offline',
     onNextcloud: () {},
     vaultCount: 1,
@@ -79,6 +77,53 @@ void main() {
     expect(saved?['feeds'].single['kind'], 'ics');
   });
 
+  testWidgets('a calendar change is saved without Done', (tester) async {
+    final saved = <List<Object?>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: sheet(
+            calendars: {
+              'feeds': [
+                {'id': 'one', 'kind': 'ics', 'name': 'One', 'url': ''},
+              ],
+            },
+            onConfigure: (value) async =>
+                saved.add([for (final feed in value['feeds']) feed['name']]),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Calendars'));
+    await tester.pumpAndSettle();
+    expect(find.text('Off: it has no link. Tap to add one.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove calendar'));
+    await tester.pumpAndSettle();
+    expect(saved, [isEmpty]);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(saved.last, ['One']);
+
+    await tester.tap(find.text('One'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Two');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paste the link. It starts with https://'), findsOne);
+    expect(saved, hasLength(2));
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'https://example.org/two.ics',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(saved.last, ['Two']);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(saved, hasLength(3));
+  });
+
   testWidgets('IADE preset adds classes and lab feeds', (tester) async {
     Map<String, dynamic>? saved;
     await tester.pumpWidget(
@@ -126,8 +171,6 @@ void main() {
         child: MaterialApp(
           home: SettingsSheet(
             vaultPath: '/vault',
-            cloud: null,
-            syncing: false,
             syncStatusSubtitle: 'Offline',
             onNextcloud: () {},
             vaultCount: 1,
@@ -152,7 +195,7 @@ void main() {
         'General',
         'Calendars',
         'AI',
-        'Devices and backup',
+        'Devices and sync',
         'Extensions',
         'Maintenance',
         'About',

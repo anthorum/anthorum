@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show queryNeedles, containsAnyNeedle;
+    show queryNeedles, containsAnyNeedle, writeFileAtomic;
 import 'package:anthorum_core/values.dart';
 
 import '../models.dart';
@@ -61,8 +61,7 @@ Future<void> rememberSharePerson(String id, {String? app}) async {
   map[''] = bump(map['']);
   if (app != null && app.isNotEmpty) map[app] = bump(map[app]);
   final file = await _recentFile();
-  await file.parent.create(recursive: true);
-  await file.writeAsString(jsonEncode(map));
+  await writeFileAtomic(file, utf8.encode(jsonEncode(map)));
 }
 
 class ShareFromSheet extends StatefulWidget {

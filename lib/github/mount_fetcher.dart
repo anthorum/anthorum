@@ -95,7 +95,7 @@ class MountFetcher {
     if (await tmp.exists()) await tmp.delete(recursive: true);
     try {
       await tmp.create();
-      final blobs = await Isolate.run(
+      final (blobs, tooLarge) = await Isolate.run(
         () => _extract(zip, tmp.path, mount.source.subdir),
       );
       final drafts = <String>[];
@@ -137,6 +137,7 @@ class MountFetcher {
           'sha': sha,
           'fetchedAt': DateTime.now().toUtc().toIso8601String(),
           'blobs': blobs,
+          if (tooLarge.isNotEmpty) 'tooLarge': tooLarge,
           // Local edits kept over the snapshot: their bytes are in no commit.
           if (drafts.isNotEmpty) 'drafts': drafts..sort(),
           if (pins.isNotEmpty)
@@ -160,12 +161,14 @@ class MountFetcher {
   }
 }
 
-Map<String, String> _extract(
+/// The hash of each file written, and the files left out for their size.
+(Map<String, String>, List<String>) _extract(
   Uint8List bytes,
   String destination,
   String? subdir,
 ) {
   final blobs = <String, String>{};
+  final tooLarge = <String>[];
   final prefix = (subdir ?? '').split('/').where((s) => s.isNotEmpty).toList();
   if (prefix.any((s) => s == '.' || s == '..' || s.contains('\\'))) {
     throw const FormatException('Invalid subdirectory');
@@ -190,12 +193,15 @@ Map<String, String> _extract(
         ).every((v) => v)) {
       continue;
     }
-    if (entry.size > 20 * 1024 * 1024) continue;
+    final path = relative.skip(prefix.length).join('/');
+    if (entry.size > 20 * 1024 * 1024) {
+      tooLarge.add(path);
+      continue;
+    }
     total += entry.size;
     if (total > 500 * 1024 * 1024) {
       throw const FormatException('Archive exceeds size limit');
     }
-    final path = relative.skip(prefix.length).join('/');
     final file = File('$destination/$path');
     file.parent.createSync(recursive: true);
     final content = entry.content;
@@ -208,5 +214,5 @@ Map<String, String> _extract(
       ...content,
     ]).toString();
   }
-  return blobs;
+  return (blobs, tooLarge);
 }

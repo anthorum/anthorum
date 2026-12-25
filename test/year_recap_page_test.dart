@@ -42,7 +42,7 @@ void main() {
           year: 2026,
           today: DateTime(2026, 12, 24),
           count: count,
-          share: share ?? (_, _) async => true,
+          share: share ?? (_, _, _) async => true,
         ),
       ),
     );
@@ -69,16 +69,19 @@ void main() {
     tester,
   ) async {
     final shared = <(Uint8List, String)>[];
+    Rect? from;
     await pump(
       tester,
       (_) async => demoYear(),
-      share: (png, name) async {
+      share: (png, name, origin) async {
+        from = origin;
         shared.add((png, name));
         return true;
       },
     );
     await tester.pumpAndSettle();
     expect(shared, isEmpty);
+    final button = tester.getRect(find.byType(FilledButton));
     await tester.runAsync(() async {
       await tester.tap(find.text('Share this picture'));
       while (shared.isEmpty) {
@@ -88,6 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     final (png, name) = shared.single;
     expect(name, 'my-2026-in-anthorum.png');
+    expect(from, button, reason: 'an iPad points the share sheet at it');
     final image = await tester.runAsync(() => decodeImageFromList(png));
     expect((image!.width, image.height), (1080, 1350));
   });

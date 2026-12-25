@@ -197,6 +197,22 @@ void main() {
     expect(saved(), ['family-ann-2.board.json', 'family-ann.board.json']);
   });
 
+  testWidgets('a tree with a frame the owner added is not drawn over', (tester) async {
+    final first = await draw(tester);
+    final before = index;
+    addTearDown(() => index = before);
+    await write(tester, Board.fromJson({
+      ...first.toJson(),
+      'frames': [
+        {'id': 'f1', 'title': 'Lisbon branch', 'x': 0, 'y': 0, 'w': 400, 'h': 300},
+      ],
+    }));
+    index = changed('kate', ['[[max|Max Moss]] married 2008, divorced 2016', '[[leo|Leo Park]] married 2018']);
+    expect((await draw(tester)).id, 'family-ann-2');
+    final kept = await tester.runAsync(() => readBoard(storage, 'family-ann'));
+    expect(kept!.frames.single.title, 'Lisbon branch');
+  });
+
   testWidgets('More > Family tree draws the best-linked person, then reopens the saved tree (F-004)', (tester) async {
     final host = FamilyTreeHost(storage: storage, index: index);
     final first = await tester.runAsync(() => openFamilyTreeBoard(host));

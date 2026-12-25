@@ -264,8 +264,15 @@ impl IdeWorld for EngineWorld {
                 if name.to_string_lossy().starts_with('.') {
                     continue;
                 }
-                if path.is_dir() {
+                // A linked folder is not entered: it can leave the vault or
+                // lead back up. Linked files count when they are inside.
+                let Ok(kind) = entry.file_type() else {
+                    continue;
+                };
+                if kind.is_dir() {
                     stack.push(path);
+                } else if kind.is_symlink() && path.is_dir() {
+                    continue;
                 } else if let Ok(id) = self.file_id(&path) {
                     out.push(id);
                 }

@@ -6,7 +6,7 @@
 //! Never downloads packages (a thumbnailer must be quick and offline) and
 //! skips system fonts unless `--system-fonts` is given (a full font scan
 //! costs more than the render). The vault root is the nearest folder above
-//! the note that has `.anthorum` or `_system`, else the note's own folder.
+//! the note that has `.anthorum`, `.tylog` or `_system`, else its own folder.
 
 use std::path::{Path, PathBuf};
 
@@ -50,7 +50,12 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
 pub fn vault_root(file: &Path) -> PathBuf {
     let start = file.parent().unwrap_or(Path::new("."));
     for dir in start.ancestors() {
-        if dir.join(".anthorum").is_dir() || dir.join("_system").is_dir() {
+        // `.tylog`: a vault not converted yet. The macOS extensions use the
+        // same three (macos/TypstQuickLook/VaultLookup.swift).
+        if [".anthorum", ".tylog", "_system"]
+            .iter()
+            .any(|marker| dir.join(marker).is_dir())
+        {
             return dir.to_path_buf();
         }
     }

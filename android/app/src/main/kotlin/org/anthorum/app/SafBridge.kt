@@ -364,7 +364,7 @@ class SafBridge(
         if (call.method !in setOf(
                 "exists", "createDirectory", "list", "stat", "read", "write", "append",
                 "delete", "deleteEmptyDirectory", "deleteRoot", "releaseAccess", "hash", "import",
-                "materialize", "open",
+                "open",
             )
         ) {
             result.notImplemented()
@@ -447,7 +447,6 @@ class SafBridge(
                     path(call),
                     File(call.argument<String>("source") ?: error("Missing source")),
                 ).let { null }
-                "materialize" -> withResolved(tree, path(call), ::materialize).path
                 "open" -> {
                     val document = resolveRequired(tree, path(call))
                     val extension = path(call).substringAfterLast('.', "")
@@ -1045,14 +1044,6 @@ class SafBridge(
             }
         } ?: error("Could not hash document")
         return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    private fun materialize(uri: Uri): File {
-        val file = File.createTempFile("anthorum-materialized-", ".tmp", context.cacheDir)
-        resolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(file).use(input::copyTo)
-        } ?: error("Could not materialize document")
-        return file
     }
 
 }

@@ -105,6 +105,21 @@ void main() {
         parseTypstTable(parseFailure).reason);
   });
 
+  test('numbers past the limits are refused, not placed', () {
+    for (final source in [
+      '#table(columns: 2, table.cell(rowspan: 99999999999999999999)[a])',
+      '#table(columns: 2, table.cell(colspan: 99999999999999999999)[a])',
+      '#table(columns: 2, table.cell(x: 99999999999999999999)[a])',
+      '#table(columns: 2, table.cell(y: 900000000)[a])',
+      '#table(columns: 2, table.cell(rowspan: 900000000)[a])',
+      '#table(columns: 900000000, [a])',
+    ]) {
+      final loaded = loadTypstTable(source);
+      expect(loaded.model, isNull, reason: source);
+      expect(loaded.reason, contains('too large'), reason: source);
+    }
+  });
+
   test('matches Typst 0.15 CLI cell positions and errors', () async {
     if (!await typstAvailable()) {
       markTestSkipped('Typst CLI is unavailable');

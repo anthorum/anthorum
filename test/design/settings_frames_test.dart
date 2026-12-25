@@ -80,7 +80,12 @@ SettingsSheet _settings({
   onExportCalendar: () async {},
   calendarSettings: const {
     'feeds': [
-      {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
+      {
+        'id': 'lectures',
+        'name': 'Lectures',
+        'kind': 'iade-timetable',
+        'url': 'https://example.org/all.json',
+      },
       {
         'id': 'family',
         'name': 'Family',
@@ -95,8 +100,6 @@ SettingsSheet _settings({
   },
   vaultPath:
       'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FJournal',
-  cloud: null,
-  syncing: false,
   syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
   onNextcloud: () {},
   onDevices: () {},

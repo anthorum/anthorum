@@ -1,7 +1,7 @@
 #![windows_subsystem = "windows"]
 
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const FOOTER_LEN: usize = 64;
 const MAGIC: &[u8; 8] = b"TYLOGPK1";
@@ -64,6 +64,74 @@ fn extract(zip_bytes: &[u8], target: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// The folder of [version] under [root], unpacked from what [payload] reads when it
+/// is not complete there. Each launcher unpacks in a folder of its own, so two started
+/// together don't spoil each other's; the first one to finish wins.
+fn install(
+    root: &Path,
+    version: &str,
+    payload: impl FnOnce() -> Result<Vec<u8>, String>,
+) -> Result<PathBuf, String> {
+    let target = root.join(version);
+    let complete = target.join(".complete");
+    if complete.is_file() {
+        return Ok(target);
+    }
+    let partial = root.join(format!("{version}.partial-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&partial);
+    let placed = (|| {
+        std::fs::create_dir_all(&partial).map_err(|error| error.to_string())?;
+        extract(&payload()?, &partial).map_err(|error| error.to_string())?;
+        std::fs::File::create(partial.join(".complete")).map_err(|error| error.to_string())?;
+        if target.exists() && !complete.is_file() {
+            std::fs::remove_dir_all(&target).map_err(|error| error.to_string())?;
+        }
+        match std::fs::rename(&partial, &target) {
+            Err(error) if !complete.is_file() => Err(error.to_string()),
+            _ => Ok(()),
+        }
+    })();
+    let _ = std::fs::remove_dir_all(&partial);
+    placed.map(|()| target)
+}
+
+/// Removes the other versions that nobody runs. Windows refuses to rename a folder
+/// with an open file in it, so a running version keeps all its files.
+fn remove_old(root: &Path, version: &str) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false) || name == version {
+            continue;
+        }
+        if name.contains(".partial-") {
+            // Another launcher may be unpacking there; what is left of a stopped one goes after a day.
+            let old = entry
+                .metadata()
+                .and_then(|data| data.modified())
+                .ok()
+                .and_then(|time| time.elapsed().ok())
+                .is_some_and(|age| age.as_secs() > 24 * 3600);
+            if old {
+                let _ = std::fs::remove_dir_all(entry.path());
+            }
+            continue;
+        }
+        let unused = if name.ends_with(".old") {
+            entry.path()
+        } else {
+            let unused = root.join(format!("{name}.old"));
+            if std::fs::rename(entry.path(), &unused).is_err() {
+                continue;
+            }
+            unused
+        };
+        let _ = std::fs::remove_dir_all(unused);
+    }
+}
+
 #[cfg(windows)]
 fn run() -> Result<(), String> {
     use std::fs::File;
@@ -110,11 +178,7 @@ fn run() -> Result<(), String> {
         .join("Anthorum")
         .join("app");
     std::fs::create_dir_all(&root).map_err(|error| error.to_string())?;
-    let target = root.join(&version);
-    if !target.join(".complete").is_file() {
-        let partial = root.join(format!("{version}.partial"));
-        let _ = std::fs::remove_dir_all(&partial);
-        std::fs::create_dir_all(&partial).map_err(|error| error.to_string())?;
+    let target = install(&root, &version, || {
         launcher
             .seek(SeekFrom::Start(payload_start))
             .map_err(|error| error.to_string())?;
@@ -122,23 +186,9 @@ fn run() -> Result<(), String> {
         launcher
             .read_exact(&mut payload)
             .map_err(|error| error.to_string())?;
-        extract(&payload, &partial).map_err(|error| error.to_string())?;
-        File::create(partial.join(".complete")).map_err(|error| error.to_string())?;
-        if target.exists() {
-            std::fs::remove_dir_all(&target).map_err(|error| error.to_string())?;
-        }
-        std::fs::rename(partial, &target).map_err(|error| error.to_string())?;
-    }
-
-    if let Ok(entries) = std::fs::read_dir(&root) {
-        for entry in entries.flatten() {
-            if entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false)
-                && entry.file_name().to_string_lossy() != version.as_str()
-            {
-                let _ = std::fs::remove_dir_all(entry.path());
-            }
-        }
-    }
+        Ok(payload)
+    })?;
+    remove_old(&root, &version);
 
     let executable = target.join("Anthorum.exe");
     Command::new(executable)
@@ -158,7 +208,10 @@ fn show_error(message: &str) {
         .encode_utf16()
         .collect();
     text.push(0);
-    let title: Vec<u16> = "Anthorum".encode_utf16().chain(std::iter::once(0)).collect();
+    let title: Vec<u16> = "Anthorum"
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
     unsafe {
         MessageBoxW(
             std::ptr::null_mut(),
@@ -174,7 +227,8 @@ fn main() {
     if let Err(error) = run() {
         let log_root = std::env::var_os("LOCALAPPDATA")
             .map(std::path::PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
+            .unwrap_or_else(std::env::temp_dir)
+            .join("Anthorum");
         let _ = std::fs::create_dir_all(&log_root);
         let _ = std::fs::OpenOptions::new()
             .create(true)
@@ -194,7 +248,7 @@ fn main() {}
 
 #[cfg(test)]
 mod tests {
-    use super::{extract, parse_footer, FOOTER_LEN, MAGIC};
+    use super::{extract, install, parse_footer, remove_old, FOOTER_LEN, MAGIC};
     use std::io::{Cursor, Write};
 
     #[test]
@@ -216,25 +270,56 @@ mod tests {
         assert!(parse_footer(&[0; FOOTER_LEN - 1]).is_err());
     }
 
-    #[test]
-    fn extracts_zip_contents() {
+    fn payload() -> Vec<u8> {
         let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
         writer.start_file("Anthorum.exe", options).unwrap();
         writer.write_all(b"exe").unwrap();
         writer.start_file("data/app.so", options).unwrap();
         writer.write_all(b"app").unwrap();
-        let zip_bytes = writer.finish().unwrap().into_inner();
+        writer.finish().unwrap().into_inner()
+    }
 
-        let target = std::env::temp_dir().join(format!(
-            "tylog-launcher-test-{}-{}",
+    fn folder(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "anthorum-launcher-{name}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
-        ));
-        extract(&zip_bytes, &target).unwrap();
+        ))
+    }
+
+    #[test]
+    fn a_failed_unpack_leaves_the_folder_as_it_was() {
+        let root = folder("failed");
+        std::fs::create_dir_all(root.join("2.0/data")).unwrap();
+        assert!(install(&root, "2.0", || Ok(b"no zip".to_vec())).is_err());
+        assert!(root.join("2.0/data").is_dir());
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn installs_once_and_keeps_another_launchers_work() {
+        let root = folder("install");
+        std::fs::create_dir_all(root.join("2.0.partial-1")).unwrap();
+        std::fs::create_dir_all(root.join("1.0/data")).unwrap();
+        let target = install(&root, "2.0", || Ok(payload())).unwrap();
+        assert_eq!(std::fs::read(target.join("Anthorum.exe")).unwrap(), b"exe");
+        install(&root, "2.0", || panic!("it is complete")).unwrap();
+        remove_old(&root, "2.0");
+        assert!(root.join("2.0.partial-1").is_dir());
+        assert!(!root.join("1.0").exists() && !root.join("1.0.old").exists());
+        assert!(target.join(".complete").is_file());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn extracts_zip_contents() {
+        let target = folder("zip");
+        extract(&payload(), &target).unwrap();
         assert_eq!(std::fs::read(target.join("Anthorum.exe")).unwrap(), b"exe");
         assert_eq!(std::fs::read(target.join("data/app.so")).unwrap(), b"app");
         std::fs::remove_dir_all(target).unwrap();

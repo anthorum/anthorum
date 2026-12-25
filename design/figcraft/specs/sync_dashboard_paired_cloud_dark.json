@@ -119,7 +119,7 @@
        "t": "tile",
        "lead": "folder_open",
        "title": "Vault",
-       "sub": "App storage\nPermission and safe writes verified"
+       "sub": "App storage\nAnthorum can read and save files here."
       }
      ]
     },
@@ -139,13 +139,10 @@
      ]
     },
     {
-     "t": "text",
-     "v": "Diagnostics log",
-     "style": "titleLarge"
-    },
-    {
      "t": "tile",
-     "title": "No sync events recorded"
+     "title": "Technical details",
+     "sub": "No sync events recorded",
+     "trail": "expand_more"
     },
     {
      "t": "col",

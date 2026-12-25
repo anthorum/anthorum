@@ -315,6 +315,19 @@ void main() {
       extensionErrorText(const FormatException('Enter owner/repo')),
       'Type the repository as owner/name, for example octocat/hello-world.',
     );
+    // A parser's or Dart's own words are not for a person.
+    for (final run in [() => jsonDecode('{"a":'), () => <int>[].first]) {
+      try {
+        run();
+        fail('no error');
+      } on TestFailure {
+        rethrow;
+      } catch (error) {
+        final text = extensionErrorText(error);
+        expect(text, isNot(contains('element')));
+        expect(text, isNot(contains('end of input')));
+      }
+    }
     await tester.runAsync(() => tester.tap(find.text('Off')));
     await settleUntil(
       tester,
@@ -447,9 +460,12 @@ void main() {
           'updateAvailableVersion': '2.0.0',
         }),
       );
-      await workspace.checkModuleUpdates();
-      await workspace.checkModuleUpdates();
+      await workspace.checkModuleUpdates(automatic: true);
+      await workspace.checkModuleUpdates(automatic: true);
       expect(client.releaseChecks, 1);
+      // The button asks however short ago the last check was.
+      await workspace.checkModuleUpdates();
+      expect(client.releaseChecks, 2);
       expect(
         (jsonDecode(await storage.readText('_system/modules/course.json'))
             as Map)['updateAvailableVersion'],
@@ -457,8 +473,8 @@ void main() {
       );
       now = now.add(const Duration(days: 7));
       client.offline = false;
-      await workspace.checkModuleUpdates();
-      expect(client.releaseChecks, 2);
+      await workspace.checkModuleUpdates(automatic: true);
+      expect(client.releaseChecks, 3);
       expect(
         (jsonDecode(await storage.readText('_system/modules/course.json'))
             as Map)['updateAvailableVersion'],
@@ -1250,6 +1266,19 @@ void main() {
       await deleteTempDir(root);
     });
   }, timeout: const Timeout(Duration(seconds: 120)));
+
+  test('a new source gets an id of its own', () {
+    Mount taken(String id) => Mount(
+      id: id,
+      name: id,
+      source: MountSource(kind: 'folder'),
+      push: false,
+    );
+    expect(mountIdFor('My Notes!', const []), 'my-notes');
+    expect(mountIdFor('My Notes', [taken('my-notes')]), 'my-notes-2');
+    expect(mountIdFor('???', const []), 'extension');
+    expect(mountIdFor('${'a' * 34}-bcd', const []), 'a' * 34);
+  });
 }
 
 /// Bot vault items load asynchronously; slower CI runners need more than one

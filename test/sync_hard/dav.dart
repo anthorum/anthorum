@@ -28,6 +28,10 @@ class Dav {
   bool gzipGets = false;
   bool sendPutEtag = true;
 
+  /// The file gets another etag right after a PUT was answered, as a rescan on
+  /// the server does.
+  bool moveAfterPut = false;
+
   /// Called per request: 'drop-before' (not applied), 'drop-after' (applied,
   /// answer lost), a status number, or null.
   String? Function(HttpRequest r, String path)? fault;
@@ -270,6 +274,7 @@ class Dav {
             res.headers.set('OC-Etag', files[path]!.etag.replaceAll('"', ''));
           }
           res.headers.set('X-Hash-SHA256', sha256.convert(body).toString());
+          if (moveAfterPut) put(path, body);
         }
       case 'MOVE':
         final src = files[path];

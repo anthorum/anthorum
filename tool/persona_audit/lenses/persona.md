@@ -22,8 +22,7 @@ Criteria IDs:
   not in the persona's words (any `words_to_avoid` = at least severity 2);
 - `PW-FEED` no visible result; `PW-RECOVER` a listed mistake has no way back;
 - `PW-NOISE` something on screen belongs to an extension the persona does not
-  have, or to a lab, developer or AI feature they never use (core-vs-extensions
-  plan, `docs/plans/2026-12-15-persona-test-fleet-plan.md`);
+  have, or to a lab, developer or AI feature they never use;
 - `PW-STEPS` journey takes more taps than its `pass:` allows.
 
 Severity 0-4 as in `heuristics.md`. Every finding names the journey and step.

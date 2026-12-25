@@ -108,9 +108,10 @@ void main() {
     expect(find.textContaining('/a/long/path'), findsNothing);
     expect(tester.getRect(message).top, greaterThan(0));
     // Any other long message stays on the screen too.
+    ScaffoldMessenger.of(
+      tester.element(find.byType(AppBar)),
+    ).removeCurrentSnackBar();
     showSnack(tester.element(find.byType(AppBar)), '$error');
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(tester.getRect(find.textContaining('/a/long/path')).top, isPositive);
@@ -145,7 +146,7 @@ void main() {
         'Draw a line between cards',
         'Print or export PDF',
         'Paste',
-        'Delete selected card',
+        'Delete selected',
       ]) {
         expect(find.text(item), findsOneWidget);
       }

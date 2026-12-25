@@ -189,8 +189,10 @@ extension _ModuleFlow on _HomeScreenState {
             '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
       }
       if (mounted) showSnack(context, message);
-    } catch (error) {
-      if (mounted) showSnack(context, 'Module operation failed: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showExtensionError(context, 'change the extension', error, stack);
+      }
     }
   }
 
@@ -204,10 +206,10 @@ extension _ModuleFlow on _HomeScreenState {
         entry,
       );
       await _installModulePack(pack, github: entry.repo);
-    } on FormatException catch (error) {
-      if (mounted) showSnack(context, error.message);
-    } catch (error) {
-      if (mounted) showSnack(context, 'Module operation failed: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showExtensionError(context, 'install ${entry.name}', error, stack);
+      }
     }
   }
 
@@ -218,8 +220,10 @@ extension _ModuleFlow on _HomeScreenState {
         module,
       );
       await _installModulePack(pack, github: module.github);
-    } catch (error) {
-      if (mounted) showSnack(context, 'Module operation failed: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showExtensionError(context, 'change the extension', error, stack);
+      }
     }
   }
 
@@ -231,14 +235,13 @@ extension _ModuleFlow on _HomeScreenState {
     final picked = await FilePicker.pickFiles();
     final path = picked.isEmpty ? null : picked.single.path;
     if (path == null || !mounted) return;
-    final ModulePack pack;
     try {
-      pack = await readModulePack(File(path));
-    } on FormatException catch (error) {
-      if (mounted) showSnack(context, 'Not a valid module: ${error.message}');
-      return;
+      await _installModulePack(await readModulePack(File(path)));
+    } catch (error, stack) {
+      if (mounted) {
+        showExtensionError(context, 'install the file', error, stack);
+      }
     }
-    await _installModulePack(pack);
   }
 
   Future<void> _installModulePack(ModulePack pack, {String? github}) async {
@@ -360,11 +363,13 @@ extension _ModuleFlow on _HomeScreenState {
           : 'Installed ${pack.name}: ${result.written.length} '
                 '${result.written.length == 1 ? 'file' : 'files'}'
                 '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
-    } catch (error) {
-      message = 'Install failed: $error';
+    } catch (error, stack) {
+      if (mounted) {
+        showExtensionError(context, 'install ${pack.name}', error, stack);
+      }
+      return;
     }
-    if (!mounted) return;
-    showSnack(context, message);
+    if (mounted) showSnack(context, message);
   }
 
   Future<String?> _moduleRepoDialog(String title, {String? initial}) async {
@@ -378,7 +383,7 @@ extension _ModuleFlow on _HomeScreenState {
           onChanged: (text) => repo = text,
           decoration: const InputDecoration(
             border: kFieldBorder,
-            labelText: 'owner/repo',
+            labelText: 'GitHub address, for example name/project',
           ),
         ),
         actions: [
@@ -398,27 +403,9 @@ extension _ModuleFlow on _HomeScreenState {
   Future<T> _withModuleProgress<T>(
     String title,
     Future<T> Function() operation,
-  ) async {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PopScope(
-          canPop: false,
-          child: AlertDialog(
-            title: Text(title),
-            content: const LinearProgressIndicator(),
-          ),
-        ),
-      ),
-    );
-    try {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      final result = await operation();
-      await workspace.refreshIndex(updateStatus: false, always: true);
-      return result;
-    } finally {
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
-    }
-  }
+  ) => withProgress(context, title, (_) async {
+    final result = await operation();
+    await workspace.refreshIndex(updateStatus: false, always: true);
+    return result;
+  });
 }

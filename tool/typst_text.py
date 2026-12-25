@@ -1,4 +1,4 @@
-"""Text as Typst source, for the workers that write notes (contact_book.py, feeds_worker.py)."""
+"""Text as Typst source, for the workers that write notes (contact book, feeds, drop folder, audio)."""
 import re
 
 

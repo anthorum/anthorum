@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:anthorum/connectors/connector.dart';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/review/review_store.dart';
 import 'package:anthorum/rich_editor/block_palette.dart';
@@ -12,7 +11,6 @@ import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/widgets/ai_setup_share_sheet.dart';
 import 'package:anthorum/widgets/document_sheet.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
-import 'package:anthorum/widgets/external_entity_page.dart';
 import 'package:anthorum/widgets/flashcards_screen.dart';
 import 'package:anthorum/widgets/link_part_sheet.dart';
 import 'package:anthorum/widgets/pick_link_target_sheet.dart';
@@ -269,48 +267,6 @@ final Map<String, OpenPage> notePages = {
           ),
         ],
       ),
-    ),
-  ),
-  // A place, so it shows children, assets, stock and references.
-  'ExternalEntityPage': (context) => openPage(
-    context,
-    ExternalEntityPage(
-      entity: const ExternalEntity(
-        id: 'olt:place:R1',
-        kind: 'place',
-        title: 'Workshop',
-        properties: {
-          'stock': [
-            {'name': 'Seed trays', 'qty': 12, 'unit': 'pcs'},
-          ],
-        },
-      ),
-      notes: const [
-        NoteRef(
-          id: 'shelf',
-          path: 'notes/Shelf.typ',
-          title: 'Shelf',
-          outgoingLinks: [],
-          partOf: ['olt:place:R1'],
-        ),
-        NoteRef(
-          id: 'drill',
-          path: 'olt:asset:drill',
-          title: 'Drill',
-          outgoingLinks: [],
-          partOf: ['olt:place:R1'],
-          properties: {'item': 'Drill', 'condition': 'good'},
-        ),
-        NoteRef(
-          id: 'plans',
-          path: 'notes/Plans.typ',
-          title: 'Plans',
-          outgoingLinks: ['olt:place:R1'],
-        ),
-      ],
-      onOpen: (_) {},
-      offlineSince: DateTime(2026, 12, 15, 9, 30),
-      signedOut: true,
     ),
   ),
   '_RichCellDialog': (context) async => unawaited(

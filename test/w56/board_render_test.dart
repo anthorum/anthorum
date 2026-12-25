@@ -1,6 +1,6 @@
 // Draws the board, quick-chip, display-sheet and wide-table screens of release
-// 2b with real fonts and saves PNGs, for a look next to the approved frames in
-// design/render. Skipped unless RENDER_DIR names a folder:
+// 2b with real fonts and saves PNGs, for a look next to the frames of
+// design/figcraft/specs. Skipped unless RENDER_DIR names a folder:
 //
 //   RENDER_DIR=/tmp/render flutter test test/w56/board_render_test.dart
 //

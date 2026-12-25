@@ -37,7 +37,7 @@ The example `PlantReminder` is a whole sketch.
 
 | Call | Does |
 |---|---|
-| `add(name, value)` | Adds a number under a name: lowercase letters, digits and `_`, a letter first, 24 at most. Up to 8 values in one reading. `add(name, value, decimals)` sets the decimals of a fraction (2 by default). Returns `false` for a bad name, a ninth value or a number that is not finite |
+| `add(name, value)` | Adds a number under a name: lowercase letters, digits and `_`, a letter first, 24 at most. Up to 8 values in one reading. `add(name, value, decimals)` sets the decimals of a fraction (2 by default). Returns `false` for a bad name, a ninth value or a number that is not finite or longer than 31 characters |
 | `send()` | Sends the values added since the last send and forgets them. `true` when the worker took them |
 | `lastStatus()` | `204` taken, `401` wrong key, `429` too soon (5 seconds between readings), below zero no connection, `0` nothing to send |
 | `setTimeout(ms)` | How long to wait for the worker (5000 by default) |

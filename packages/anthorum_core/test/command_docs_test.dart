@@ -15,7 +15,7 @@ String _read(String path) =>
 void main() {
   final commands = [for (final group in cliCommandGroups.values) ...group];
 
-  test('the table and the switch of runTylog name the same commands', () {
+  test('the table and the switch of runAnthorum name the same commands', () {
     final source = _read('bin/anthorum.dart');
     final from = source.indexOf('return switch (command) {');
     final cases = source.substring(from, source.indexOf('_ => throw', from));

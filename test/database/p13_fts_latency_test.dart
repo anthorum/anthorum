@@ -14,27 +14,24 @@ void main() {
     final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final now = DateTime.now().millisecondsSinceEpoch;
-    await database.batch((batch) {
-      batch.insertAll(database.nodes, [
-        for (var i = 0; i < 10000; i++)
-          NodeData(
-            id: 'n$i',
-            type: 'note',
-            title: switch (i % 3) {
-              0 => 'Ação research $i',
-              1 => 'árvore pesquisa $i',
-              _ => 'исследование заметка $i',
-            },
-            content: 'body $i',
-            attributesJson: jsonEncode({'path': 'notes/n$i.typ'}),
-            eventStartMs: null,
-            eventEndMs: null,
-            createdAtMs: now,
-            updatedAtMs: now,
-          ),
-      ]);
-    });
-    await database.rebuildNodeSearch();
+    await database.projectNodes([
+      for (var i = 0; i < 10000; i++)
+        NodeData(
+          id: 'n$i',
+          type: 'note',
+          title: switch (i % 3) {
+            0 => 'Ação research $i',
+            1 => 'árvore pesquisa $i',
+            _ => 'исследование заметка $i',
+          },
+          content: 'body $i',
+          attributesJson: jsonEncode({'path': 'notes/n$i.typ'}),
+          eventStartMs: null,
+          eventEndMs: null,
+          createdAtMs: now,
+          updatedAtMs: now,
+        ),
+    ]);
     final timings = <int>[];
     for (var i = 0; i < 100; i++) {
       final watch = Stopwatch()..start();

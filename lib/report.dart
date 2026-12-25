@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:typst_flutter/typst_flutter.dart';
@@ -28,6 +27,11 @@ class ReportPreparationException implements Exception {
   String toString() => 'Report preparation failed: $message';
 }
 
+/// Plain-Typst notes never reach the theme, so the export paper is also set
+/// ahead of the source; templated notes get the same page from the theme.
+String withPaper(String source, String paper) =>
+    '#set page(paper: "$paper", margin: 2cm)\n$source';
+
 /// Compiles Typst [source] straight to PDF bytes, without writing anything.
 ///
 /// [files] is the same virtual filesystem the preview hands the compiler — the
@@ -36,11 +40,6 @@ class ReportPreparationException implements Exception {
 /// [exportReportPdfStorage] because that one exists to persist a report *into*
 /// the vault; this one exists so a note can leave the app (the share sheet), and
 /// on a SAF vault there is no file path to hand anyone anyway.
-/// Plain-Typst notes never reach the theme, so the export paper is also set
-/// ahead of the source; templated notes get the same page from the theme.
-String withPaper(String source, String paper) =>
-    '#set page(paper: "$paper", margin: 2cm)\n$source';
-
 Future<Uint8List> compileSourcePdf({
   required String source,
   required Map<String, Uint8List> files,
@@ -61,22 +60,6 @@ Future<Uint8List> compileSourcePdf({
   } finally {
     compiler.dispose();
   }
-}
-
-Future<File> exportReportPdf(
-  Directory root,
-  File report, {
-  String paper = 'a4',
-}) async {
-  final path = report.absolute.path
-      .substring(root.absolute.path.length + 1)
-      .replaceAll(Platform.pathSeparator, '/');
-  final output = await exportReportPdfStorage(
-    LocalVaultStorage(root),
-    path,
-    paper: paper,
-  );
-  return File('${root.path}/${output.path}');
 }
 
 /// Writes `<report>.pdf` next to the report source and also returns the bytes,

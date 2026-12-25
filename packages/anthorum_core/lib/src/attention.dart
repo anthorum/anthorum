@@ -80,7 +80,7 @@ class Decision {
   final String? origin;
 
   Map<String, Object?> toJson() => {
-    'at': at,
+    'at': _utc(at),
     'device': device,
     'item': item,
     'source': source,
@@ -105,7 +105,11 @@ class Decision {
         source: json['source'] as String,
         action: json['action'] as String,
         target: json['target'] as String?,
-        context: json['context'] as String?,
+        // Some writers put a map here; the decision counts all the same.
+        context: switch (json['context']) {
+          final String context => context,
+          _ => null,
+        },
         origin: json['origin'] as String?,
       );
     } catch (_) {
@@ -113,6 +117,12 @@ class Decision {
     }
   }
 }
+
+/// The ledger holds UTC, so rows of devices in other time zones sort by their
+/// text. A bare date stays one.
+String _utc(String at) => at.contains('T')
+    ? DateTime.tryParse(at)?.toUtc().toIso8601String() ?? at
+    : at;
 
 String encodeDecisions(List<Decision> rows) =>
     rows.map((row) => jsonEncode(row.toJson())).join('\n') +

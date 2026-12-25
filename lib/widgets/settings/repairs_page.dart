@@ -13,6 +13,9 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:material_ui/material_ui.dart';
 
 import '../../workspace_controller.dart';
+import '../../diagnostics/app_log.dart';
+import '../../error_text.dart';
+import '../ds/app_empty_state.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../heal_cards.dart' show healDetectorLabel;
@@ -46,6 +49,7 @@ class RepairsPage extends StatefulWidget {
 
 class _RepairsPageState extends State<RepairsPage> {
   _State? _state;
+  Object? _failed;
 
   bool get _phone => widget.phone ?? WorkspaceController.isPhoneHealer;
   String? get _me => widget.host ?? widget.workspace.healerHost;
@@ -60,19 +64,36 @@ class _RepairsPageState extends State<RepairsPage> {
   Future<void> _load() async {
     final storage = widget.workspace.vault?.storage;
     if (storage == null) return;
-    final state = (
-      healer: await readHealerClaim(storage),
-      line: await healRunLine(storage),
-      checks: await loadHealChecks(storage),
-    );
-    if (mounted) setState(() => _state = state);
+    try {
+      final state = (
+        healer: await readHealerClaim(storage),
+        line: await healRunLine(storage),
+        checks: await loadHealChecks(storage),
+      );
+      if (mounted) _show(state, null);
+    } on Object catch (error, stack) {
+      unawaited(AppLog.instance?.record('repairs page', error, stack));
+      if (mounted) _show(null, error);
+    }
   }
+
+  void _show(_State? state, Object? failed) => setState(() {
+    _state = state;
+    _failed = failed;
+  });
 
   Future<void> _change(Future<void> Function() write) async {
     try {
       await write();
-    } on Object catch (error) {
-      if (mounted) showSnack(context, 'Could not save: $error');
+    } on Object catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'save the change',
+          error,
+          stack: stack,
+        );
+      }
     }
     await _load();
   }
@@ -94,7 +115,21 @@ class _RepairsPageState extends State<RepairsPage> {
   Widget build(BuildContext context) {
     final state = _state;
     if (state == null) {
-      return const SettingsPage(title: 'Repairs', children: []);
+      return SettingsPage(
+        title: 'Repairs',
+        children: [
+          if (_failed case final failed?)
+            AppEmptyState.error(
+              title: 'Could not read the repairs',
+              hint: errorCause(failed) ?? 'Try again.',
+              details: '$failed',
+              primaryAction: FilledButton(
+                onPressed: () => unawaited(_load()),
+                child: const Text('Try again'),
+              ),
+            ),
+        ],
+      );
     }
     final healer = state.healer;
     final off = healer?.off ?? false;

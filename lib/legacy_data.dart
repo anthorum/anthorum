@@ -4,6 +4,8 @@ import 'dart:isolate';
 import 'package:anthorum_core/anthorum_core.dart'
     show AppPaths, applyLegacyMoves, legacyMoves;
 
+import 'diagnostics/app_log.dart';
+
 /// Renames TyLog's app-data folder to Anthorum's on the first desktop start
 /// after the rename. Never deletes data; a failure leaves the old folder as is.
 void adoptLegacyData({Map<String, String>? environment, String? os}) {
@@ -42,7 +44,8 @@ void adoptLegacyData({Map<String, String>? environment, String? os}) {
       Directory('${env['APPDATA']}\\org.anthorum').createSync(recursive: true);
     }
     old.renameSync(newPath);
-  } on FileSystemException {
+  } on FileSystemException catch (error, stack) {
+    AppLog.recordEarly('earlier-data', error, stack);
     // Start fresh if the legacy directory cannot be moved.
   }
 }
@@ -62,7 +65,8 @@ Future<void> moveLegacyFiles({String? os}) async {
       if (moves.isEmpty) return;
       applyLegacyMoves(moves, paths);
     });
-  } catch (_) {
+  } catch (error, stack) {
+    AppLog.recordEarly('earlier-files', error, stack);
     // Retried at the next start.
   }
 }

@@ -128,6 +128,7 @@ export 'src/agent_edits.dart';
 export 'src/agent_facts.dart';
 export 'src/corrections.dart';
 export 'src/passages.dart';
+export 'src/note_files.dart';
 export 'src/graph_claims.dart';
 export 'src/graph_note_claims.dart';
 export 'src/held_facts.dart';

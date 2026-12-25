@@ -538,6 +538,14 @@ score:: 32/40
       },
     );
 
+    test('an update that needs nothing more drops the old needs', () async {
+      await installModule(storage, needing('a', ['family']), DateTime(2026));
+      await installModule(storage, needing('a', const []), DateTime(2026));
+      final record =
+          jsonDecode(await storage.readText(moduleRecordPath('a'))) as Map;
+      expect(record['requires'], isNull);
+    });
+
     test('uninstall keeps an extension the user had switched on', () async {
       await writeExtensionChoice(storage, 'research', true);
       await installModule(storage, needing('a', ['research']), DateTime(2026));

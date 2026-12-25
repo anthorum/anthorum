@@ -14,9 +14,23 @@ import json, os, re, shutil, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# adb from PATH (Windows/Linux) or the macOS SDK folder; phone from ANDROID_SERIAL, default the P30
-ADB = [shutil.which("adb") or os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"),
-       "-s", os.environ.get("ANDROID_SERIAL", "XPH0219904001750")]
+# adb from PATH (Windows/Linux) or the macOS SDK folder
+_ADB = shutil.which("adb") or os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+
+
+def _phone():
+    """ANDROID_SERIAL, else the only phone that is connected."""
+    if os.environ.get("ANDROID_SERIAL"):
+        return os.environ["ANDROID_SERIAL"]
+    try:
+        said = subprocess.run([_ADB, "devices"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""  # no adb here: a desktop run needs none
+    phones = re.findall(r"^(\S+)\tdevice$", said, re.M)
+    return phones[0] if len(phones) == 1 else "set-ANDROID_SERIAL"
+
+
+ADB = [_ADB, "-s", _phone()]
 PKG = "org.anthorum.app.profiletest"
 RUN = Path(os.environ["RUN_DIR"])
 # P30 by default; an emulator sets SCREEN_W / SCREEN_H (pixels)
@@ -233,8 +247,9 @@ def main():
         print("front:", front())
     elif cmd == "swipe":
         cx, cy = W // 2, H // 2
-        d = {"up": (cx, 1700, cx, 700), "down": (cx, 700, cx, 1700),
-             "left": (900, cy, 180, cy), "right": (180, cy, 900, cy)}[args[0]]
+        low, high, near, far = H * 73 // 100, H * 30 // 100, W // 6, W * 5 // 6
+        d = {"up": (cx, low, cx, high), "down": (cx, high, cx, low),
+             "left": (far, cy, near, cy), "right": (near, cy, far, cy)}[args[0]]
         adb("shell", "input", "swipe", *map(str, d), "300"); time.sleep(1.0)
     elif cmd == "text":
         adb("shell", "input", "text", args[0].replace(" ", "%s")); time.sleep(0.8)

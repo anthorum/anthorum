@@ -2147,7 +2147,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                       TextButton(
                                         onPressed: () =>
                                             decide(() => fill(draft, false)),
-                                        child: Text('Reject'),
+                                        child: const Text('Reject'),
                                       ),
                                     ],
                                   ),

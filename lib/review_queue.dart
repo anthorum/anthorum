@@ -301,7 +301,8 @@ class ActionableSidecarSummary {
           final cached = await _read(
             storage,
             file,
-            (text) => _parseAudio(text, source: source, notePrefix: prefix),
+            parse: (text) =>
+                _parseAudio(text, source: source, notePrefix: prefix),
           );
           rows.addAll(cached.audio);
         }
@@ -345,7 +346,7 @@ class ActionableSidecarSummary {
         final cached = await _read(
           storage,
           file,
-          (text) => _parseOcr(text, mount, template, created),
+          parse: (text) => _parseOcr(text, mount, template, created),
         );
         rows.addAll(cached.ocr);
       } catch (_) {}
@@ -369,9 +370,9 @@ class ActionableSidecarSummary {
 
   Future<_CachedSidecar> _read<T>(
     VaultStorage storage,
-    VaultStorageEntry file,
-    List<T> Function(String text) parse,
-  ) async {
+    VaultStorageEntry file, {
+    required List<T> Function(String text) parse,
+  }) async {
     final key = (storage.syncIdentity, file.path);
     final old = _files[key];
     final cacheable = file.size != null && file.modified != null;

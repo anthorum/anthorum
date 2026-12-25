@@ -70,7 +70,7 @@ Agents can be limited to suggestions with the switch in Settings > AI; then you 
 
 Settings > Maintenance > What Anthorum learned is one list in four groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page), **Decisions** (what you accepted for agents; one that they do not get now says why) and **Repairs** (of the last 30 days). A tap on a line opens its page.
 
-**Forget** makes the next suggestion as if you had never answered; a forgotten decision is no longer given to agents. Links already in your pages stay, and you can take the forgetting back at once. Nothing is deleted: a line is added to the log that cancels your earlier answers, so it reaches your other devices too. **Undo** puts back the text from before a repair, unless the page changed there since.
+**Forget** makes the next suggestion as if you had never answered; a forgotten decision is no longer given to agents. A name you forgot, and a link you took out of a page, no longer count as a mention in what agents read about your pages. Links already in your pages stay, and you can take the forgetting back at once. Nothing is deleted: a line is added to the log that cancels your earlier answers, so it reaches your other devices too. **Undo** puts back the text from before a repair, unless the page changed there since.
 
 ## The four steps
 
@@ -86,7 +86,7 @@ Research on systems that look after themselves describes a loop called MAPE-K: m
 
 ## What is not proven yet
 
-- **That learning makes the suggestions better.** The test needs a set of links answered by hand; it is being made (task SL.5). `anthorum learn-report <vault>` counts answers, which is not the same as being right.
+- **That learning makes the suggestions better.** Measured on 25 December 2026 on the owner's vault, with each name's own answers held back: of 16,258 places where a name is mentioned, the decision log changes the first suggestion for 14, and it makes 3 more links by itself. The names mostly have one page or none to choose from, so there was little to learn. The test cannot say more than that: pages made by accepting a suggestion stay in the vault, so "without the log" already profits from earlier answers. `anthorum eval-links --ask` finds the names worth asking about; `anthorum learn-report <vault>` counts answers, which is not the same as being right.
 - **That agent memory helps an agent.** Three test stages showed no effect.
 - **That a correction changes what an AI answers.** The measurement used made-up notes and shows what an agent is given, not what it then says.
 

@@ -55,6 +55,9 @@ and shows the error on top. Click a word on a page and the terminal prints
 its place in the source (`path:line:column`). `--port N` picks the port,
 `--no-open` only prints the address.
 
+When Typst stops, or gives no answer for two minutes, the last good pages stay
+and a red bar says so.
+
 From the editor, run the `anthorum.preview` command: the preview follows what
 you type (no save needed) and a click on a page moves the editor's cursor to
 that place in the source.

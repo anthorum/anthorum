@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -156,7 +157,11 @@ Future<Uint8List?> _open(
 
 final _zeroNonce = Uint8List(12);
 
-Uint8List _scrypt(String passphrase, List<int> salt, int logN) {
+/// Off the calling isolate: it takes a phone a second or two.
+Future<Uint8List> _scrypt(String passphrase, List<int> salt, int logN) =>
+    Isolate.run(() => _scryptHere(passphrase, salt, logN));
+
+Uint8List _scryptHere(String passphrase, List<int> salt, int logN) {
   final kdf = Scrypt()
     ..init(
       ScryptParameters(
@@ -203,6 +208,17 @@ Future<Uint8List> ageEncrypt(
   return out.takeBytes();
 }
 
+/// [length] bytes, or what is left of the file: one read may give fewer.
+Future<Uint8List> _readFull(RandomAccessFile file, int length) async {
+  final bytes = BytesBuilder(copy: false);
+  while (bytes.length < length) {
+    final part = await file.read(length - bytes.length);
+    if (part.isEmpty) break;
+    bytes.add(part);
+  }
+  return bytes.takeBytes();
+}
+
 /// [ageEncrypt] for a file of any size: reads [input] and writes [output]
 /// one 64 KiB chunk at a time, so a whole-folder backup never sits in
 /// memory. [output] is written next to itself first and renamed when done.
@@ -229,7 +245,7 @@ Future<void> ageEncryptFile(
     var counter = 0;
     var offset = 0;
     do {
-      final plain = await reader.read(min(_chunk, length - offset));
+      final plain = await _readFull(reader, min(_chunk, length - offset));
       offset += plain.length;
       final last = offset >= length;
       await writer.writeFrom(
@@ -265,7 +281,7 @@ Future<(Uint8List, Uint8List)> _sealHeader(
   if (passphrase != null) {
     if (passphrase.isEmpty) throw ArgumentError('Empty passphrase');
     final salt = _random(rng, 16);
-    final key = _scrypt(passphrase, salt, scryptLogN);
+    final key = await _scrypt(passphrase, salt, scryptLogN);
     stanzas.add(
       _Stanza([
         'scrypt',
@@ -432,7 +448,7 @@ Future<void> ageDecryptFile(
   try {
     final length = await reader.length();
     // The header is a few hundred bytes; 64 KiB covers any sane one.
-    final head = await reader.read(min(length, _chunk));
+    final head = await _readFull(reader, min(length, _chunk));
     final (payloadKey, start) = await _openHeader(
       head,
       identities,
@@ -444,7 +460,7 @@ Future<void> ageDecryptFile(
     var offset = start;
     var counter = 0;
     while (true) {
-      final chunk = await reader.read(min(_chunk + 16, length - offset));
+      final chunk = await _readFull(reader, min(_chunk + 16, length - offset));
       offset += chunk.length;
       final last = offset >= length;
       final plain = await _open(
@@ -504,7 +520,7 @@ Future<(Uint8List, int)> _openHeader(
         );
       }
       fileKey = await _open(
-        _scrypt(passphrase, salt, logN),
+        await _scrypt(passphrase, salt, logN),
         _zeroNonce,
         stanza.body,
       );

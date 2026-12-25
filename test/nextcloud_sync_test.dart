@@ -66,6 +66,40 @@ void main() {
     );
   }
 
+  test('a vault converted elsewhere: the format comes first, and nothing else '
+      'is sent or written', () async {
+    final remote = <String, _MutableRemoteFile>{};
+    final uploads = <Map<String, Object?>>[];
+    final server = await _mutableWebDavServer(remote, uploads: uploads);
+    addTearDown(() => server.close(force: true));
+    final root = await Directory.systemTemp.createTemp('newer-format-');
+    addTearDown(() => deleteTempDir(root));
+    final vault = Vault(root);
+    await vault.ensureCreated();
+    // Before the format in the alphabet, so order alone would write it.
+    await vault.saveNote('daily/2026/01/2026-01-01.typ', 'mine');
+    await NextcloudSync(_config(server)).sync(vault);
+    // Written by another program, so only the listing finds it.
+    File('${root.path}/daily/2026/01/2026-01-03.typ').writeAsStringSync('new');
+    void put(String path, String text) => remote[path] = _MutableRemoteFile(
+      bytes: utf8.encode(text),
+      etag: '"new-$path"',
+      modified: DateTime.utc(2027),
+    );
+    put('daily/2026/01/2026-01-02.typ', 'in the new format');
+    put(vaultFormatPath, '{"format": ${vaultFormat + 1}}');
+    uploads.clear();
+
+    Future<void> refused() => expectLater(
+      NextcloudSync(_config(server)).sync(vault),
+      throwsA(isA<NewerVaultFormat>()),
+    );
+    await refused();
+    await refused();
+    expect(uploads, isEmpty);
+    expect(await vault.storage.exists('daily/2026/01/2026-01-02.typ'), isFalse);
+  });
+
   test('A24 interleaved engines never conflict with their own upload', () async {
     const path = 'notes/typing.typ';
     var armed = false;
@@ -1841,7 +1875,7 @@ void main() {
   }
 
   test(
-    'sync snapshots live bytes before download and local deletion',
+    'text saved during a download stays; what is replaced is copied first',
     () async {
       const path = 'notes/existing.typ';
       final remote = <String, _MutableRemoteFile>{};
@@ -1874,8 +1908,19 @@ void main() {
         modified: DateTime.now().toUtc(),
       );
       editDuringGet = true;
-      await NextcloudSync(_config(server)).sync(vault);
+      await expectLater(
+        NextcloudSync(_config(server)).sync(vault),
+        throwsA(isA<SyncDeferred>()),
+      );
       expect(editDuringGet, isFalse);
+      expect(await vault.storage.readBytes(path), unsynced);
+      // The next pass sees two changed texts and asks.
+      await NextcloudSync(_config(server)).sync(vault);
+      await NextcloudSync(_config(server)).resolveConflict(
+        vault,
+        (await loadSyncConflicts(vault)).single,
+        SyncConflictResolution.keepRemote,
+      );
       expect(await vault.storage.readBytes(path), other);
       remote.remove(path);
       await expectLater(

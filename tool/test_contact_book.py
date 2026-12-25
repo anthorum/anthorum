@@ -175,10 +175,23 @@ def test_the_book_shows_each_person_once_and_skips_who_said_no(tmp_path):
     yes = book.pages(vault)["5"]
     yes.write_text(yes.read_text("utf-8") + "\nMy private note.\n", "utf-8")
     yes.write_text(yes.read_text("utf-8").replace('"publish":', '"publish_fields": ("introduction", "area", "keywords", ), "publish":'), "utf-8")
-    source = book.book(vault, "Test")
+    with pytest.raises(SystemExit, match="Nobody"):
+        book.book(vault, "Test")
+    source = book.book(vault, "Test", not_asked=True)
     assert source.count("#person(\"p") == 2 and source.count("<p5>") == 3  # music, photo and the keyword list
     assert "Eva" not in source and "private" not in source
     assert '"Rui \\"R\\" Exemplo"' in source and source.count('("Ищет", "барабанщик")') == 1
+
+
+@pytest.mark.parametrize("said, shown", [('"yes"', 1), ('("yes", )', 1), ('"no"', 0), ('("no", )', 0), ('"maybe"', 0),
+                                         ('"not asked"', 0)])
+def test_the_book_takes_only_a_yes(tmp_path, said, shown):
+    vault = tmp_path / "v"
+    book.run(_export(tmp_path / "e", _message(1, 5, INTRO)), vault, log=lambda _: None,
+             ask=lambda found: _answer([found[0]["id"]]))
+    page = book.pages(vault)["5"]
+    page.write_text(page.read_text("utf-8").replace('"publish": "not asked"', f'"publish": {said}'), "utf-8")
+    assert len(book.people_of(vault)) == shown
 
 
 def test_people_with_one_name_are_told_apart(tmp_path):
@@ -186,5 +199,5 @@ def test_people_with_one_name_are_told_apart(tmp_path):
     words = {1: "вокал", 2: "бас-гитара"}
     book.run(_export(tmp_path / "e", _message(1, 5, INTRO), _message(2, 6, INTRO)), vault, log=lambda _: None,
              ask=lambda found: _answer([found[0]["id"]], keywords=[words[found[0]["id"]]]))
-    source = book.book(vault, "Test")
+    source = book.book(vault, "Test", not_asked=True)
     assert "[Ана] (вокал)" in source and r"[Ана] (бас\-гитара)" in source

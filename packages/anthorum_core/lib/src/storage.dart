@@ -113,8 +113,83 @@ final _writeMarkerRandom = Random.secure();
 
 /// Vault-relative file access (list, read, write, delete, hash). Paths use `/`;
 /// see [validateVaultPath] for what counts as safe.
+/// The newest vault format this version can work with. 1 is the first; 2 is
+/// notes that call the helper `anthorum`. Every conversion of a vault raises
+/// the number, here and in [vaultFormatPath] (docs/vault-format.md, Format
+/// number).
+const vaultFormat = 2;
+
+/// Holds the vault's format, `{"format": 2}`. It syncs, so one converted
+/// device tells the others. Missing means that every version can use the vault.
+const vaultFormatPath = '_system/settings/format.json';
+
+/// A newer version has converted the vault: this one would damage it.
+class NewerVaultFormat extends StateError {
+  NewerVaultFormat(int found)
+    : super(
+        'A newer version of Anthorum changed this vault (format $found, this '
+        'version knows $vaultFormat). Update Anthorum on this device to open '
+        'it. Nothing in it was changed.',
+      );
+
+  /// Without "Bad state": the text is for the person.
+  @override
+  String toString() => message;
+}
+
+/// The format number in [vaultFormatPath], or null when there is none. A file
+/// that is no JSON (cut by a power loss) counts as none: refusing it would lock
+/// a whole vault with no way out in the app.
+Future<int?> readVaultFormat(VaultStorage storage) async {
+  if (!await storage.existsNow(vaultFormatPath)) return null;
+  try {
+    final data = jsonDecode(
+      utf8.decode(await storage.readBytesNow(vaultFormatPath)),
+    );
+    if (data case {'format': final int format}) return format;
+  } on FormatException {
+    // Counts as none.
+  }
+  return null;
+}
+
+/// Says in the vault that it now has [format]; it never goes down. A
+/// conversion calls this before it changes the first note, so that no other
+/// device writes into a half converted vault.
+Future<void> raiseVaultFormat(VaultStorage storage, int format) async {
+  if ((await readVaultFormat(storage) ?? 0) >= format) return;
+  await storage.writeText(
+    vaultFormatPath,
+    '${jsonEncode({'format': format})}\n',
+  );
+}
+
 abstract class VaultStorage {
   Object get syncIdentity => this;
+
+  /// When each vault's format was read last. Another device or program can
+  /// convert a vault while it is open here.
+  static final _formatRead = <Object, (DateTime, int?)>{};
+  static const _formatLasts = Duration(seconds: 30);
+
+  /// Throws [NewerVaultFormat] when a newer version converted this vault. A
+  /// storage calls it before every change it makes, so that nothing can write
+  /// past it: the app, sync, a paired device, the command line or an agent.
+  /// [fresh] reads the number again now.
+  Future<void> checkVaultFormat({bool fresh = false}) async {
+    var (at, format) = _formatRead[syncIdentity] ?? (DateTime(0), null);
+    final age = DateTime.now().difference(at);
+    if (fresh || age.isNegative || age > _formatLasts) {
+      format = await readVaultFormat(this);
+      _formatRead[syncIdentity] = (DateTime.now(), format);
+    }
+    if (format != null && format > vaultFormat) throw NewerVaultFormat(format);
+  }
+
+  /// For a storage that wrote or deleted [path]: a new number counts at once.
+  void forgetVaultFormat(String path) {
+    if (vaultFormatPath.startsWith(path)) _formatRead.remove(syncIdentity);
+  }
 
   /// Persist before writing: unique markers survive crashes and a scanner
   /// only removes writes committed before its scan started.
@@ -300,8 +375,10 @@ class LocalVaultStorage extends VaultStorage {
   ).then((type) => type != FileSystemEntityType.notFound);
 
   @override
-  Future<void> createDirectory(String path) =>
-      Directory(_path(path)).create(recursive: true);
+  Future<void> createDirectory(String path) async {
+    await checkVaultFormat();
+    await Directory(_path(path)).create(recursive: true);
+  }
 
   @override
   Future<List<VaultStorageEntry>> list({
@@ -387,8 +464,10 @@ class LocalVaultStorage extends VaultStorage {
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
     guardNoteWrite(path, bytes);
+    await checkVaultFormat();
     final marker = await markIndexDirty(path);
     await writeFileAtomic(File(_path(path)), bytes);
+    forgetVaultFormat(path);
     await commitIndexWrite(marker, path);
   }
 
@@ -400,6 +479,7 @@ class LocalVaultStorage extends VaultStorage {
     _appends[target] = done.future;
     try {
       if (previous != null) await previous;
+      await checkVaultFormat();
       final file = File(target);
       if (path.endsWith('.typ')) {
         final existing = await file.exists()
@@ -425,6 +505,7 @@ class LocalVaultStorage extends VaultStorage {
 
   @override
   Future<void> delete(String path) async {
+    await checkVaultFormat();
     final target = _path(path);
     final type = await FileSystemEntity.type(target);
     if (type == FileSystemEntityType.directory) {
@@ -432,11 +513,13 @@ class LocalVaultStorage extends VaultStorage {
     } else if (type != FileSystemEntityType.notFound) {
       await File(target).delete();
     }
+    forgetVaultFormat(path);
   }
 
   /// Renames a folder in place; false when the OS refuses (then the caller
   /// copies file by file).
   Future<bool> renameDirectory(String from, String to) async {
+    await checkVaultFormat();
     try {
       await Directory(_path(from)).rename(_path(to));
       return true;
@@ -447,6 +530,7 @@ class LocalVaultStorage extends VaultStorage {
 
   @override
   Future<void> deleteEmptyDirectory(String path) async {
+    await checkVaultFormat();
     final directory = Directory(_path(path));
     if (await directory.exists() && (await list(path: path)).isEmpty) {
       await directory.delete();

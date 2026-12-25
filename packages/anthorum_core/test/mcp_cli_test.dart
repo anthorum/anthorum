@@ -87,11 +87,10 @@ void main() {
       expect(found['content'][0]['text'], source);
       final entries = await decisions();
       expect(entries, hasLength(1));
-      expect(entries.single, containsPair('tool', 'upsert_record'));
-      expect(entries.single, containsPair('id', 'n1'));
-      expect(entries.single, containsPair('kind', 'news-item'));
-      expect(entries.single, containsPair('owner', 'agent-a'));
-      expect(entries.single, containsPair('action', 'create'));
+      expect(entries.single, containsPair('source', 'mcp'));
+      expect(entries.single, containsPair('item', 'n1'));
+      expect(entries.single, containsPair('context', 'news-item, agent-a'));
+      expect(entries.single, containsPair('action', 'created-record'));
 
       expect(source, startsWith('#import "/_system/tylog.typ" as tylog'));
       await Directory('${vault.path}/_system').create(recursive: true);
@@ -157,11 +156,8 @@ void main() {
         expect(source, isNot(contains('First body')));
         final entries = await decisions();
         expect(entries, hasLength(2));
-        expect(entries.last, containsPair('tool', 'upsert_record'));
-        expect(entries.last, containsPair('id', 'n1'));
-        expect(entries.last, containsPair('kind', 'news-item'));
-        expect(entries.last, containsPair('owner', 'agent-a'));
-        expect(entries.last, containsPair('action', 'update'));
+        expect(entries.last, containsPair('item', 'n1'));
+        expect(entries.last, containsPair('action', 'updated-record'));
       },
     );
 
@@ -212,7 +208,9 @@ void main() {
   test(
     'propose_mention queues a daily mention without changing the note',
     () async {
-      final vault = await Directory.systemTemp.createTemp('anthorum_mcp_mention_');
+      final vault = await Directory.systemTemp.createTemp(
+        'anthorum_mcp_mention_',
+      );
       addTearDown(() => vault.delete(recursive: true));
       final settings = File('${vault.path}/.anthorum/settings.json');
       await settings.parent.create(recursive: true);
@@ -459,7 +457,9 @@ void main() {
     );
 
     setUp(() async {
-      vault = await Directory.systemTemp.createTemp('anthorum_mcp_conversation_');
+      vault = await Directory.systemTemp.createTemp(
+        'anthorum_mcp_conversation_',
+      );
       final init = await Process.run(Platform.resolvedExecutable, [
         'run',
         'bin/anthorum.dart',
@@ -832,7 +832,9 @@ void main() {
   });
 
   test('incoming_list returns new-attention notes without writing', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_mcp_incoming_');
+    final vault = await Directory.systemTemp.createTemp(
+      'anthorum_mcp_incoming_',
+    );
     addTearDown(() => vault.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
@@ -886,7 +888,9 @@ void main() {
   test(
     'health_report returns the latest saved report without writing',
     () async {
-      final vault = await Directory.systemTemp.createTemp('anthorum_mcp_health_');
+      final vault = await Directory.systemTemp.createTemp(
+        'anthorum_mcp_health_',
+      );
       addTearDown(() => vault.delete(recursive: true));
       final settings = File('${vault.path}/.anthorum/settings.json');
       await settings.parent.create(recursive: true);
@@ -943,7 +947,9 @@ void main() {
   );
 
   test('health_report can generate a fresh report', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_mcp_refresh_');
+    final vault = await Directory.systemTemp.createTemp(
+      'anthorum_mcp_refresh_',
+    );
     addTearDown(() => vault.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);

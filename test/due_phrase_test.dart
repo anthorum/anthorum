@@ -58,4 +58,28 @@ void main() {
     expect(out.endsWith(')\n'), isTrue);
     expect(replaceLineWithTask(source, 'Nothing like it', due, 'x'), isNull);
   });
+
+  test('the line of the caret and the one before it', () {
+    expect(caretLines('one\ntwo\nthree', 5), ['two', 'one']);
+    expect(caretLines('one\ntwo', null), ['two', 'one']);
+    expect(caretLines('one', 0), ['one']);
+    expect(caretLines('', null), ['']);
+    // An empty first line has no text before it to look for.
+    expect(caretLines('\nEssay due tomorrow', 5), ['Essay due tomorrow', '']);
+    expect(caretLines('\n', 1), ['', '']);
+  });
+
+  test('the time a line was written at stays with its task', () {
+    final due = findDueLine('10:42 Essay due tomorrow', today)!;
+    final source = replaceLineWithTask(
+      '- 10:42 Essay due tomorrow\n',
+      '10:42 Essay due tomorrow',
+      due,
+      't1',
+    )!;
+    expect(source, contains('text: "Essay"'));
+    expect(source, contains('"captured": "10:42"'));
+    final plain = replaceLineWithTask('Essay due tomorrow', '', due, 't1');
+    expect(plain, isNull);
+  });
 }

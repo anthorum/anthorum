@@ -26,7 +26,7 @@ index ignore these switches.
 ## Manifest
 
 A `.anthorumpack` is a ZIP containing `manifest.json` and the files it lists.
-Schema version 1 requires `schema`, `id`, `name`, `version`, and `files`.
+The app opens packs of up to 200 MB. Schema version 1 requires `schema`, `id`, `name`, `version`, and `files`.
 `id` matches `[a-z0-9][a-z0-9-]{0,63}` and remains stable across releases.
 Each file entry has a pack-relative safe `path` under `notes/` or `assets/`, or
 is `ontology.json` or `settings/ai.json` (AI setups, below),
@@ -111,9 +111,8 @@ A damaged settings file stops the install or uninstall before any file is
 written; it is never replaced by the piece.
 `anthorum ai-pack <vault> <id> <name> <out.anthorumpack> [--connections a,b]
 [--tasks screenshots]` builds one from a vault; in the app, Settings > AI >
-Share as setup does the same. Plan and the family route
-(processing on the owner's machine over the share link):
-`docs/plans/2026-12-15-ai-setup-packs.md`.
+Share as setup does the same. For the family route (processing on the owner's
+machine over the share link) see [sharing](sharing.md).
 
 Before an install the app shows what the pack brings, with the servers of an AI
 setup by name. It asks for a start day only when a note counts from one

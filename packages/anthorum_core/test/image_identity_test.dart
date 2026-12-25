@@ -3,7 +3,7 @@ import 'package:anthorum_core/src/image_identity.dart';
 
 /// Builds a minimal but structurally valid JPEG.
 ///
-/// `exif` becomes the APP1 payload (metadata — must be ignored), `pixels`
+/// `exif` becomes the APP1 payload (metadata — may be blanked), `pixels`
 /// becomes the entropy-coded scan (image data — must not be).
 List<int> _jpeg({required List<int> exif, required List<int> pixels}) => [
   0xFF, 0xD8, // SOI
@@ -34,6 +34,32 @@ void main() {
       expect(onDisk.length, asRead.length);
       expect(onDisk, isNot(asRead));
       expect(sameJpegIgnoringMetadata(onDisk, asRead), isTrue);
+    });
+
+    test('another orientation, date or profile is a change (23.1)', () {
+      List<int> photo(List<int> exif, [List<int> icc = const [1, 2]]) => [
+        ..._jpeg(exif: exif, pixels: [1, 2, 3]).sublist(0, exif.length + 6),
+        0xFF, 0xE2, ..._be16(icc.length + 2), ...icc, // ICC profile
+        ..._jpeg(exif: exif, pixels: [1, 2, 3]).sublist(exif.length + 6),
+      ];
+      final upright = photo([0x45, 0x01, 0x4E]);
+      expect(sameJpegIgnoringMetadata(upright, upright), isTrue);
+      expect(
+        sameJpegIgnoringMetadata(upright, photo([0x45, 0x06, 0x4E])),
+        isFalse,
+      );
+      expect(
+        sameJpegIgnoringMetadata(upright, photo([0x45, 0x01, 0x4E], [1, 0])),
+        isFalse,
+      );
+      // Each copy has something the other lost: no redaction does that.
+      expect(
+        sameJpegIgnoringMetadata(
+          photo([0x45, 0x00, 0x4E]),
+          photo([0x45, 0x01, 0x00]),
+        ),
+        isFalse,
+      );
     });
 
     // The guard that keeps this honest. If this ever returns true, the sync

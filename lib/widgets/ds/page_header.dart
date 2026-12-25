@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_icons.dart';
 import '../constants.dart';
 
 /// A page's own title in an app bar. A long one takes a second line before it
@@ -63,9 +62,6 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.count,
     this.icon,
     this.leading,
-    this.onSearch,
-    this.searchActive = false,
-    this.onMore,
     this.actions = const [],
     this.compact = false,
     this.titleSpacing,
@@ -76,9 +72,6 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
   final int? count;
   final IconData? icon;
   final Widget? leading;
-  final VoidCallback? onSearch;
-  final bool searchActive;
-  final VoidCallback? onMore;
   final List<Widget> actions;
   final bool compact;
 
@@ -120,23 +113,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
             ],
           ),
-      actions: [
-        ...actions,
-        if (onSearch != null)
-          IconButton(
-            key: const ValueKey('page-header-search'),
-            tooltip: 'Search',
-            icon: Icon(searchActive ? AppIcons.close : Icons.search),
-            onPressed: onSearch,
-          ),
-        if (onMore != null)
-          IconButton(
-            key: const ValueKey('page-header-more'),
-            tooltip: 'More',
-            icon: const Icon(AppIcons.overflow),
-            onPressed: onMore,
-          ),
-      ],
+      actions: [...actions],
     );
   }
 }

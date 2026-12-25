@@ -346,6 +346,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.54",
+  text: "Select several rows of a table and act on them at once",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -2516,7 +2524,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.34.1",
-  text: "Mac",
+  text: "Mac: one copy of the Typst engine, shared by the app, Quick Look and the thumbnails (three copies today",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
@@ -2524,7 +2532,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.34.2",
-  text: "Mac",
+  text: "Mac: a separate build for Intel Macs, so the Apple silicon download gets smaller by about 37 MB",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),

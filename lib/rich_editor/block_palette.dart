@@ -137,59 +137,42 @@ bool blockTileReady(BlockTile t) =>
     kBlockSnippets.containsKey(t.id) || t.action != null;
 
 class BlockPaletteSheet extends StatelessWidget {
-  const BlockPaletteSheet({super.key, this.ready});
-
-  final Set<String>? ready;
+  const BlockPaletteSheet({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ready =
-        this.ready ??
-        {
-          for (final t in kBlockTiles)
-            if (blockTileReady(t)) t.id,
-        };
-    Widget tile(BlockTile t) {
-      final on = ready.contains(t.id);
-      return Expanded(
-        child: IconTheme.merge(
-          data: IconThemeData(color: on ? null : theme.disabledColor),
-          child: DefaultTextStyle.merge(
-            style: TextStyle(color: on ? null : theme.disabledColor),
-            child: InkWell(
-              key: Key('block-tile-${t.id}'),
-              borderRadius: kRadiusListTile,
-              onTap: on ? () => Navigator.pop(context, t.id) : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: kMinTapTarget + kSpace16,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(kSpace8),
-                  child: Row(
+    Widget tile(BlockTile t) => Expanded(
+      child: InkWell(
+        key: Key('block-tile-${t.id}'),
+        borderRadius: kRadiusListTile,
+        onTap: () => Navigator.pop(context, t.id),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinTapTarget + kSpace16,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(kSpace8),
+            child: Row(
+              children: [
+                Icon(t.icon),
+                const SizedBox(width: kSpace8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(t.icon),
-                      const SizedBox(width: kSpace8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(t.label, style: theme.textTheme.labelLarge),
-                            Text(t.preview, style: theme.textTheme.labelMedium),
-                          ],
-                        ),
-                      ),
+                      Text(t.label, style: theme.textTheme.labelLarge),
+                      Text(t.preview, style: theme.textTheme.labelMedium),
                     ],
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
 
     return AppSheet(
       title: 'Blocks',
@@ -203,11 +186,9 @@ class BlockPaletteSheet extends StatelessWidget {
               BlockSection.references => 'References',
             }, style: theme.textTheme.titleMedium),
           ),
-          for (final row in [
-            for (var i = 0; i < 4; i += 2)
-              kBlockTiles.where((t) => t.section == section).skip(i).take(2),
-          ])
-            Row(children: [for (final t in row) tile(t)]),
+          for (final tiles in [kBlockTiles.where((t) => t.section == section)])
+            for (var i = 0; i < tiles.length; i += 2)
+              Row(children: [for (final t in tiles.skip(i).take(2)) tile(t)]),
         ],
       ],
     );

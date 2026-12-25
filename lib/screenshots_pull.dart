@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart' show sha256;
 
+import 'http_limits.dart';
 import 'nextcloud_sync.dart' show NextcloudConfig;
+import 'screenshots_ocr.dart' show findUv;
 
 /// The phone's instant-upload folder, relative to the user's Nextcloud files.
 const screenshotsRemoteFolder = 'InstantUpload/Screenshots';
@@ -47,7 +49,7 @@ bool _isImage(String path) => const [
 /// Mirrors [screenshotsRemoteFolder] from the vault's Nextcloud account into
 /// [local], download only: nothing on the server is changed or deleted, and
 /// nothing local is deleted. A file is fetched when it is missing locally or
-/// its size differs, so a re-run after an interruption resumes. With
+/// its size or date differs, so a re-run after an interruption resumes. With
 /// [imagesSince], older uploads are left on the server: they were processed
 /// already (by the Mac), and the PC should not fetch years of history.
 ///
@@ -64,7 +66,7 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
   if (config.isWebDav) {
     throw StateError('Screenshot uploads need a Nextcloud account');
   }
-  final http = client ?? HttpClient();
+  final http = client ?? (HttpClient()..connectionTimeout = HttpLimits.answer);
   final auth =
       'Basic ${base64Encode(utf8.encode('${config.username.trim()}:${config.password}'))}';
   final root = config.filesUri.resolve(
@@ -74,18 +76,21 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
     final entries = <_Entry>[];
     Future<void> visit(String rel, int depth) async {
       final uri = root.resolve(rel);
-      final request = await http.openUrl('PROPFIND', uri);
-      request.headers
-        ..set(HttpHeaders.authorizationHeader, auth)
-        ..set('Depth', '1')
-        ..contentType = ContentType('application', 'xml', charset: 'utf-8');
-      request.write(
-        '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
-        '<d:resourcetype/><d:getcontentlength/><d:getlastmodified/>'
-        '</d:prop></d:propfind>',
+      final response = await sendWithin(
+        http,
+        'PROPFIND',
+        uri,
+        headers: {
+          HttpHeaders.authorizationHeader: auth,
+          HttpHeaders.contentTypeHeader: 'application/xml; charset=utf-8',
+          'Depth': '1',
+        },
+        body:
+            '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
+            '<d:resourcetype/><d:getcontentlength/><d:getlastmodified/>'
+            '</d:prop></d:propfind>',
       );
-      final response = await request.close();
-      final body = await response.transform(utf8.decoder).join();
+      final body = await textOf(response, uri);
       if (response.statusCode == 404 && rel.isEmpty) return;
       if (response.statusCode != 207) {
         throw HttpException(
@@ -118,24 +123,25 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
       final file = File(
         [local.path, ...entry.path.split('/')].join(Platform.pathSeparator),
       );
-      if (await file.exists() &&
-          (entry.size == null || await file.length() == entry.size)) {
-        continue;
-      }
-      final request = await http.getUrl(
-        root.resolve(entry.path.split('/').map(Uri.encodeComponent).join('/')),
+      if (await _hasUpload(file, entry)) continue;
+      final uri = root.resolve(
+        entry.path.split('/').map(Uri.encodeComponent).join('/'),
       );
-      request.headers.set(HttpHeaders.authorizationHeader, auth);
-      final response = await request.close();
+      final response = await sendWithin(
+        http,
+        'GET',
+        uri,
+        headers: {HttpHeaders.authorizationHeader: auth},
+      );
       if (response.statusCode != 200) {
-        await response.drain<void>();
+        await bodyOf(response, uri).drain<void>();
         throw HttpException(
           'Download ${entry.path} failed (${response.statusCode})',
         );
       }
       await file.parent.create(recursive: true);
       final part = File('${file.path}.part');
-      await response.pipe(part.openWrite());
+      await bodyOf(response, uri).pipe(part.openWrite());
       if (entry.size != null && await part.length() != entry.size) {
         await part.delete();
         throw HttpException('Download ${entry.path} was cut short');
@@ -154,6 +160,17 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
   } finally {
     if (client == null) http.close(force: true);
   }
+}
+
+/// Whether [file] is the upload the server lists. Its date is the upload's,
+/// set after the download; some file systems keep it to two seconds.
+Future<bool> _hasUpload(File file, _Entry entry) async {
+  final stat = await file.stat();
+  if (stat.type == FileSystemEntityType.notFound) return false;
+  if (entry.size != null && stat.size != entry.size) return false;
+  final modified = entry.modified;
+  return modified == null ||
+      stat.modified.difference(modified).abs() <= const Duration(seconds: 2);
 }
 
 /// One PROPFIND entry, with its path relative to [rootPath] (folders keep a
@@ -366,6 +383,7 @@ Future<List<String>> sendOwnScreenshots({
   required DateTime since,
   String remoteFolder = screenshotsRemoteFolder,
   HttpClient? client,
+  Duration uploadLimit = const Duration(minutes: 10),
 }) async {
   final pending = await _newScreenshots(sources, since);
   if (pending.isEmpty) return const [];
@@ -385,7 +403,7 @@ Future<List<String>> sendOwnScreenshots({
     }
     return sent;
   }
-  final http = client ?? HttpClient();
+  final http = client ?? (HttpClient()..connectionTimeout = HttpLimits.answer);
   final auth =
       'Basic ${base64Encode(utf8.encode('${config.username.trim()}:${config.password}'))}';
   final root = config.filesUri.resolve(
@@ -393,7 +411,12 @@ Future<List<String>> sendOwnScreenshots({
   );
   final present = <String>{};
   Future<int> send(String method, String rel, {File? body}) async {
-    final request = await http.openUrl(method, root.resolve(rel));
+    final uri = root.resolve(rel);
+    Never silent() =>
+        throw HttpException('The server stopped answering.', uri: uri);
+    final request = await http
+        .openUrl(method, uri)
+        .timeout(HttpLimits.answer, onTimeout: silent);
     request.headers.set(HttpHeaders.authorizationHeader, auth);
     if (method == 'PROPFIND') {
       request.headers
@@ -406,16 +429,21 @@ Future<List<String>> sendOwnScreenshots({
     }
     if (body != null) {
       request.headers.contentLength = await body.length();
-      await request.addStream(body.openRead());
+      await request
+          .addStream(body.openRead())
+          .timeout(uploadLimit, onTimeout: silent);
     }
-    final response = await request.close();
+    final response = await request.close().timeout(
+      HttpLimits.answer,
+      onTimeout: silent,
+    );
     if (method == 'PROPFIND' && response.statusCode == 207) {
-      final text = await response.transform(utf8.decoder).join();
+      final text = await textOf(response, uri);
       for (final item in parseScreenshotsPropfind(text, root.path)) {
         if (!item.isFolder) present.add(item.path);
       }
     } else {
-      await response.drain<void>();
+      await bodyOf(response, uri).drain<void>();
     }
     return response.statusCode;
   }
@@ -523,31 +551,13 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
   if (!result.changed && !runAnyway) return result;
   final scripts = await screenshotScriptsHash(folder);
   if (scripts == null || !await allowed(scripts)) return null;
-  final uvPath = await (uv ?? findUvAnywhere)();
+  final uvPath = await (uv ?? findUv)();
   if (uvPath == null) throw StateError('uv not found');
   // Not awaited: a run takes minutes; the next pass must not wait for it.
   unawaited(
     (start ?? startScreenshotsBackfill)(uvPath, folder, vault, scripts),
   );
   return result;
-}
-
-/// `findUv` plus the Windows install locations (`uv.exe`).
-Future<String?> findUvAnywhere({String? home}) async {
-  final dir =
-      home ??
-      Platform.environment['USERPROFILE'] ??
-      Platform.environment['HOME'];
-  for (final path in [
-    if (!Platform.isWindows) ...['/opt/homebrew/bin/uv', '/usr/local/bin/uv'],
-    if (dir != null) ...[
-      '$dir/.local/bin/uv${Platform.isWindows ? '.exe' : ''}',
-      '$dir/.cargo/bin/uv${Platform.isWindows ? '.exe' : ''}',
-    ],
-  ]) {
-    if (await File(path).exists()) return path;
-  }
-  return null;
 }
 
 bool _backfillRunning = false;

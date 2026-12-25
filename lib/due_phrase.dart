@@ -3,6 +3,8 @@
 /// (persona night N-003: no syntax needs to be known).
 library;
 
+import 'package:anthorum_core/scanner.dart' show setTaskProperty;
+
 import 'controlled_editor.dart' show taskSnippet;
 
 /// A line that names a deadline: [text] is the task without the deadline
@@ -75,6 +77,18 @@ String _day(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
+/// The line of [text] around [caret] and the line before it (the one just
+/// finished with Enter); the last lines when the caret is not placed.
+List<String> caretLines(String text, int? caret) {
+  final at = (caret ?? text.length).clamp(0, text.length);
+  final start = at == 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
+  final end = text.indexOf('\n', at);
+  final current = text.substring(start, end < 0 ? text.length : end);
+  if (start == 0) return [current];
+  final before = start == 1 ? 0 : text.lastIndexOf('\n', start - 2) + 1;
+  return [current, text.substring(before, start - 1)];
+}
+
 /// The deadline in [line] relative to [today], or null.
 DueLine? findDueLine(String line, DateTime today) {
   final body = line.substring(linePrefix.matchAsPrefix(line)?.end ?? 0);
@@ -132,7 +146,8 @@ DateTime? _resolve(String phrase, DateTime today) {
 
 /// [source] with the source line whose words read [line] turned into a task
 /// due [due.due], or null when no such line is found. Only a plain line or a
-/// list item is changed; the task gets blank lines around it, as a block.
+/// list item is changed, and the time it was written at stays as the task's
+/// `captured` property; the task gets blank lines around it, as a block.
 String? replaceLineWithTask(
   String source,
   String line,
@@ -148,7 +163,13 @@ String? replaceLineWithTask(
     }
     final words = raw.substring(linePrefix.matchAsPrefix(raw)?.end ?? 0).trim();
     if (words != want) continue;
-    final snippet = taskSnippet(id: id, text: due.text, due: due.due);
+    var snippet = taskSnippet(id: id, text: due.text, due: due.due);
+    final time = RegExp(
+      r'(\d{1,2}:\d{2})\s+$',
+    ).firstMatch(linePrefix.stringMatch(raw) ?? '')?[1];
+    if (time != null) {
+      snippet = setTaskProperty(snippet, id, 'captured', time);
+    }
     final before = lines.sublist(0, i);
     final after = lines.sublist(i + 1);
     while (before.isNotEmpty && before.last.trim().isEmpty) {

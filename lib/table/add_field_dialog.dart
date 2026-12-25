@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart' show ColumnType;
-import 'package:anthorum_core/anthorum_core.dart' show AddFieldStatus;
+import 'package:anthorum_core/anthorum_core.dart'
+    show AddFieldStatus, scanCollectionSlug, transliterationVariants;
 
 import '../widgets/constants.dart';
 import '../widgets/ds/field_type_icons.dart';
@@ -20,11 +21,29 @@ const _types = <_Type>[
   (label: 'Email', slot: 'email', column: ColumnType.email),
 ];
 
+/// The name a field with [label] has in the notes: ASCII letters, digits and
+/// underscores, a letter first. The label itself stays as typed.
+String fieldKey(String label) {
+  final spelled = transliterationVariants(
+    label.trim().toLowerCase(),
+  ).firstWhere((v) => !_cyrillic.hasMatch(v), orElse: () => label);
+  final key = scanCollectionSlug(spelled).replaceAll('-', '_');
+  if (RegExp('^[a-z]').hasMatch(key)) return key;
+  if (key.isNotEmpty) return 'field_$key';
+  // No letter has an ASCII spelling: the same label gives the same name.
+  return [
+    'field',
+    for (final rune in label.trim().runes) rune.toRadixString(16),
+  ].join('_');
+}
+
+final _cyrillic = RegExp('[а-яё]');
+
 /// Opens the dialog used to add a field to a database kind, or to a board,
-/// which offers only [types].
+/// which offers only [types]. [kinds] are offered for what a link leads to.
 Future<void> showAddFieldDialog(
   BuildContext context, {
-  required String kind,
+  Iterable<String> kinds = const [],
   Set<ColumnType>? types,
   required Future<AddFieldStatus> Function({
     required String key,
@@ -37,17 +56,20 @@ Future<void> showAddFieldDialog(
   onAdd,
 }) => showDialog<void>(
   context: context,
-  builder: (_) => _AddFieldDialog(host: context, types: types, onAdd: onAdd),
+  builder: (_) =>
+      _AddFieldDialog(host: context, kinds: kinds, types: types, onAdd: onAdd),
 );
 
 class _AddFieldDialog extends StatefulWidget {
   const _AddFieldDialog({
     required this.host,
+    required this.kinds,
     required this.types,
     required this.onAdd,
   });
 
   final BuildContext host;
+  final Iterable<String> kinds;
   final Set<ColumnType>? types;
   final Future<AddFieldStatus> Function({
     required String key,
@@ -93,8 +115,7 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
   bool get _valid =>
       _name.text.trim().isNotEmpty && (!_isSelect || _optionList.isNotEmpty);
 
-  String get _key =>
-      _name.text.trim().toLowerCase().replaceAll(RegExp(r'[\s-]+'), '_');
+  String get _key => fieldKey(_name.text);
 
   Future<void> _submit() async {
     setState(() {
@@ -116,7 +137,7 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
       AddFieldStatus.exists => 'This field already exists',
       AddFieldStatus.conflict => 'A field named $_key exists with another type',
       AddFieldStatus.invalidKey =>
-        'Use letters, digits and underscores, starting with a letter',
+        'This name is kept for passwords and keys. Choose another one.',
       _ => null,
     };
     if (error != null) {
@@ -202,13 +223,30 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
             ],
             if (_isLink) ...[
               const SizedBox(height: kSpace8),
-              TextField(
-                controller: _range,
-                decoration: const InputDecoration(
-                  labelText: 'Kind of note',
-                  border: kFieldBorder,
+              if (widget.kinds.isEmpty)
+                TextField(
+                  controller: _range,
+                  decoration: const InputDecoration(
+                    labelText: 'Kind of note',
+                    border: kFieldBorder,
+                  ),
+                )
+              else
+                DropdownMenu<String>(
+                  controller: _range,
+                  label: const Text('Kind of note'),
+                  expandedInsets: EdgeInsets.zero,
+                  menuHeight: 240,
+                  enableFilter: true,
+                  requestFocusOnTap: true,
+                  inputDecorationTheme: const InputDecorationTheme(
+                    border: kFieldBorder,
+                  ),
+                  dropdownMenuEntries: [
+                    for (final kind in widget.kinds.toList()..sort())
+                      DropdownMenuEntry(value: kind, label: kind),
+                  ],
                 ),
-              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Several'),

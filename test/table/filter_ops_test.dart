@@ -44,7 +44,10 @@ void main() {
       FilterOp.isEmpty,
       FilterOp.isNotEmpty,
     ]);
-    expect(filterOpsFor(ColumnType.checkbox), [FilterOp.isTrue, FilterOp.isFalse]);
+    expect(filterOpsFor(ColumnType.checkbox), [
+      FilterOp.isTrue,
+      FilterOp.isFalse,
+    ]);
     for (final type in [ColumnType.select, ColumnType.multiSelect]) {
       expect(filterOpsFor(type), [
         FilterOp.anyOf,
@@ -87,61 +90,89 @@ void main() {
       expect(filterOpLabel(entry.key), entry.value);
       expect(
         filterOpNeedsValue(entry.key),
-        ![FilterOp.isEmpty, FilterOp.isNotEmpty, FilterOp.isTrue, FilterOp.isFalse]
-            .contains(entry.key),
+        ![
+          FilterOp.isEmpty,
+          FilterOp.isNotEmpty,
+          FilterOp.isTrue,
+          FilterOp.isFalse,
+        ].contains(entry.key),
       );
     }
   });
 
-  test('describeCondition uses column titles and falls back to field names', () {
-    expect(
-      describeCondition(const FilterCondition('Role', FilterOp.equals, 'Engineer'), data),
-      'Role is Engineer',
-    );
-    expect(
-      describeCondition(const FilterCondition('Role', FilterOp.equals, 'Engineer'), labeledData),
-      'Job is Engineer',
-    );
-    expect(
-      describeCondition(const FilterCondition('Role', FilterOp.anyOf, ['Engineer']), data),
-      'Role is Engineer',
-    );
-    expect(
-      describeCondition(
-        const FilterCondition('Role', FilterOp.anyOf, ['Engineer', 'Editor']),
-        data,
-      ),
-      'Role is any of Engineer, Editor',
-    );
-    expect(
-      describeCondition(
-        const FilterCondition('Role', FilterOp.anyOf, ['Engineer']),
-        labeledData,
-      ),
-      'Job is Engineer',
-    );
-    expect(
-      () => describeCondition(const FilterCondition('Role', FilterOp.anyOf, []), data),
-      returnsNormally,
-    );
-    expect(filterOpLabel(FilterOp.anyOf), 'is any of');
-    expect(
-      describeCondition(const FilterCondition('Role', FilterOp.anyOf, ['a', 'b']), data),
-      'Role is any of a, b',
-    );
-    expect(
-      describeCondition(const FilterCondition('Role', FilterOp.isEmpty), data),
-      'Role is empty',
-    );
-    expect(
-      describeCondition(const FilterCondition('Qty', FilterOp.gt, 5), data),
-      'Qty > 5',
-    );
-    expect(
-      describeCondition(const FilterCondition('Gone', FilterOp.equals, 'x'), data),
-      'Gone is x',
-    );
-  });
+  test(
+    'describeCondition uses column titles and falls back to field names',
+    () {
+      expect(
+        describeCondition(
+          const FilterCondition('Role', FilterOp.equals, 'Engineer'),
+          data,
+        ),
+        'Role is Engineer',
+      );
+      expect(
+        describeCondition(
+          const FilterCondition('Role', FilterOp.equals, 'Engineer'),
+          labeledData,
+        ),
+        'Job is Engineer',
+      );
+      expect(
+        describeCondition(
+          const FilterCondition('Role', FilterOp.anyOf, ['Engineer']),
+          data,
+        ),
+        'Role is Engineer',
+      );
+      expect(
+        describeCondition(
+          const FilterCondition('Role', FilterOp.anyOf, ['Engineer', 'Editor']),
+          data,
+        ),
+        'Role is any of Engineer, Editor',
+      );
+      expect(
+        describeCondition(
+          const FilterCondition('Role', FilterOp.anyOf, ['Engineer']),
+          labeledData,
+        ),
+        'Job is Engineer',
+      );
+      expect(
+        () => describeCondition(
+          const FilterCondition('Role', FilterOp.anyOf, []),
+          data,
+        ),
+        returnsNormally,
+      );
+      expect(filterOpLabel(FilterOp.anyOf), 'is any of');
+      expect(
+        describeCondition(
+          const FilterCondition('Role', FilterOp.anyOf, ['a', 'b']),
+          data,
+        ),
+        'Role is any of a, b',
+      );
+      expect(
+        describeCondition(
+          const FilterCondition('Role', FilterOp.isEmpty),
+          data,
+        ),
+        'Role is empty',
+      );
+      expect(
+        describeCondition(const FilterCondition('Qty', FilterOp.gt, 5), data),
+        'Qty > 5',
+      );
+      expect(
+        describeCondition(
+          const FilterCondition('Gone', FilterOp.equals, 'x'),
+          data,
+        ),
+        'Gone is x',
+      );
+    },
+  );
 
   test('a linksTo condition is listed with its remove button', () {
     const links = FilterCondition('Role', FilterOp.linksTo, 'o1');
@@ -161,8 +192,24 @@ void main() {
     expect(isEditableFilter(const FilterGroup([a, b])), isTrue);
     expect(conditionsOf(const FilterGroup([a, b], any: true)), isEmpty);
     expect(isEditableFilter(const FilterGroup([a, b], any: true)), isFalse);
-    expect(conditionsOf(const FilterGroup([a, FilterGroup([b])])), isEmpty);
-    expect(isEditableFilter(const FilterGroup([a, FilterGroup([b])])), isFalse);
+    expect(
+      conditionsOf(
+        const FilterGroup([
+          a,
+          FilterGroup([b]),
+        ]),
+      ),
+      isEmpty,
+    );
+    expect(
+      isEditableFilter(
+        const FilterGroup([
+          a,
+          FilterGroup([b]),
+        ]),
+      ),
+      isFalse,
+    );
 
     expect(filterFrom([]), isNull);
     expect(identical(filterFrom([a]), a), isTrue);

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../error_text.dart' show errorCause;
 import '../http_limits.dart';
 import '../secure_storage.dart';
 
@@ -57,6 +57,23 @@ class OltSignInNeeded implements Exception {
   @override
   String toString() => 'OpenLabTwin sign-in needed';
 }
+
+/// The server refused or did not make sense; [message] is what it said.
+class OltServerError implements Exception {
+  const OltServerError([this.message]);
+  final String? message;
+
+  @override
+  String toString() =>
+      message ?? 'OpenLabTwin did not answer as expected. Try again later.';
+}
+
+/// Why OpenLabTwin failed, in plain words.
+String oltErrorText(Object error) => switch (error) {
+  OltSignInNeeded() => 'Sign in to OpenLabTwin again.',
+  OltServerError() => '$error',
+  _ => errorCause(error) ?? 'Try again.',
+};
 
 /// The one client of the app, so that signing out ends the session for every
 /// screen that uses it.
@@ -153,16 +170,21 @@ class OltClient {
     if (response.statusCode == 401 || response.statusCode == 403) {
       throw OltSignInNeeded();
     }
-    final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    Object? decoded;
+    try {
+      decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    } on FormatException {
+      // A page of a proxy or a sign-in portal, not the server's answer.
+      throw const OltServerError();
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = decoded is Map ? decoded : const {};
-      throw Exception(
-        error['msg'] ??
-            error['error_description'] ??
-            error['message'] ??
-            error['error'] ??
-            response.body,
-      );
+      final said =
+          error['msg'] ??
+          error['error_description'] ??
+          error['message'] ??
+          error['error'];
+      throw OltServerError(said is String ? said : null);
     }
     return decoded;
   }
@@ -261,7 +283,7 @@ Future<OltResponse> _httpRequest(
   Map<String, String> headers,
   String? body,
 ) async {
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+  final client = limitedClient();
   try {
     final response = await sendWithin(
       client,

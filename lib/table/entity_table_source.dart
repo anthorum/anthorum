@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:anthorum_core/table.dart';
@@ -17,6 +18,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         replaceNoteProperty,
         removeNoteProperty;
 
+import '../diagnostics/app_log.dart';
 import 'typed_property.dart' show noteLockReason;
 
 class EntityTableSource implements TableSource {
@@ -63,8 +65,8 @@ class EntityTableSource implements TableSource {
   @override
   Future<TableData> load() async {
     final all = notes();
-    final resolver = LinkResolver(all);
-    final byPath = {for (final note in all) note.path: note};
+    final links = _linksOf(all);
+    final (:resolver, :byPath, notes: _, children: _) = links;
     ({String id, String title})? resolveLink(String target) {
       final resolution = resolver.resolve(target);
       if (resolution.status == LinkResolutionStatus.unresolved) return null;
@@ -86,7 +88,7 @@ class EntityTableSource implements TableSource {
     final childPaths = partOfId == null
         ? null
         : {
-            for (final note in childrenByParent(all)[partOfId] ?? const [])
+            for (final note in links.children()[partOfId] ?? const [])
               note.path,
           };
     final matching =
@@ -273,7 +275,8 @@ class EntityTableSource implements TableSource {
         }
         return source;
       });
-      if (conflict || !success) return SaveResult.changedOnDisk;
+      if (conflict) return SaveResult.changedOnDisk;
+      if (!success) return SaveResult.failed;
       for (final i in changed) {
         loaded[i] = entry.value[i];
         _stored[entry.key][_columns[i].name] = values[_columns[i].name];
@@ -310,6 +313,35 @@ class EntityTableSource implements TableSource {
   }
 }
 
+typedef _Links = ({
+  List<NoteRef> notes,
+  LinkResolver resolver,
+  Map<String, NoteRef> byPath,
+  Map<String, List<NoteRef>> Function() children,
+});
+
+/// What the last load worked out from all notes. A table is read again after
+/// every edit and scan, mostly with the same notes.
+_Links? _lastLinks;
+
+_Links _linksOf(List<NoteRef> notes) {
+  final last = _lastLinks;
+  if (last != null && last.notes.length == notes.length) {
+    var i = 0;
+    while (i < notes.length && identical(notes[i], last.notes[i])) {
+      i++;
+    }
+    if (i == notes.length) return last;
+  }
+  late final children = childrenByParent(notes);
+  return _lastLinks = (
+    notes: notes,
+    resolver: LinkResolver(notes),
+    byPath: {for (final note in notes) note.path: note},
+    children: () => children,
+  );
+}
+
 bool _sameStored(Object? a, Object? b) {
   if (a is List && b is List) {
     if (a.length != b.length) return false;
@@ -327,13 +359,19 @@ Future<Set<String>> installedPackPaths(VaultStorage storage) async {
   final paths = <String>{};
   for (final entry in await storage.list(path: directory)) {
     if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
+    var text = '';
     try {
-      final record = jsonDecode(await storage.readText(entry.path));
+      text = await storage.readText(entry.path);
+      final record = jsonDecode(text);
       if (record is Map && record['files'] is Map) {
         paths.addAll((record['files'] as Map).keys.whereType<String>());
       }
-    } catch (_) {
-      continue;
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('read ${entry.path}', error, stack));
+      // The files a damaged record still names stay locked.
+      for (final name in RegExp(r'"([^"\\]+\.typ)"').allMatches(text)) {
+        paths.add(name[1]!);
+      }
     }
   }
   return paths;

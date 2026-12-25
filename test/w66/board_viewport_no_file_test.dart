@@ -96,10 +96,12 @@ void main() {
     expect(parseBoard(text).viewport.x, isNot(0));
   });
 
-  testWidgets('existing file still saves the viewport', (tester) async {
+  // Two devices that only looked at a board got conflict copies.
+  testWidgets('a pan leaves an existing file as it is', (tester) async {
     final (dir, _) = await mount(tester, existing: true);
-    await pan(tester);
     final f = File('${dir.path}/boards/ent.board.json');
-    expect(parseBoard(f.readAsStringSync()).viewport.x, isNot(0));
+    final before = f.readAsStringSync();
+    await pan(tester);
+    expect(f.readAsStringSync(), before);
   });
 }

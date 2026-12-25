@@ -416,6 +416,99 @@ void main() {
     },
   );
 
+  test(
+    'questions are only the rows whose answer can tell the arms apart',
+    () async {
+      await storage.writeText(
+        notePath,
+        '= Day\nLunch in town\n\n- Nobody came\n- André Silva called\n',
+      );
+      await storage.writeText('notes/costa.typ', '= André Costa\nThe baker\n');
+      await storage.writeText(
+        '$enrichFeedbackDir/device.jsonl',
+        [
+          for (final day in ['01', '02', '03'])
+            jsonEncode({
+              'note': 'daily/other$day.typ',
+              'surface': 'André',
+              'entity': 'silva',
+              'decision': 'accept',
+              'at': '2026-10-$day',
+              'context': [],
+            }),
+        ].join('\n'),
+      );
+      final set = [
+        for (final surface in ['André', 'André Silva', '2026-10-27', 'Gone'])
+          jsonEncode({'note': notePath, 'surface': surface, 'entity': null}),
+      ].join('\n');
+      // Without the ledger "André" is a tie, and the first page wins it.
+      final off = await linkQuestions(
+        storage,
+        index,
+        set,
+        ledgerBefore: '2026-10-01',
+      );
+      expect(off.rows, isEmpty);
+      expect(off.leftOut, {
+        'same first suggestion with and without learning': 2,
+        'only a date or a number': 1,
+        'no longer in the vault': 1,
+      });
+    },
+  );
+
+  test('a question shows its text and names its pages', () async {
+    await storage.writeText(notePath, 'Lunch with André\nSaw them\nAt noon\n');
+    await storage.writeText('notes/costa.typ', '= André Costa\nThe baker\n');
+    await storage.writeText(
+      '$enrichFeedbackDir/device.jsonl',
+      jsonEncode({
+        'note': 'daily/other.typ',
+        'surface': 'André',
+        'entity': 'costa',
+        'decision': 'accept',
+        'at': '2026-10-01',
+        'context': [],
+      }),
+    );
+    final (:rows, :leftOut) = await linkQuestions(storage, index, gold);
+    expect(leftOut, isEmpty);
+    final row = rows.single;
+    expect(row['context'], 'Lunch with André');
+    expect(row['after'], 'Saw them\nAt noon');
+    expect(row['entity'], isNull);
+    expect(row['candidates'], ['costa', 'silva']);
+    expect((row['choices'] as List).first, {
+      'id': 'costa',
+      'title': 'André Costa',
+      'kind': 'person',
+      'path': 'notes/costa.typ',
+      'about': 'The baker',
+    });
+  });
+
+  test('a name that the text does not show is not asked about', () async {
+    await storage.writeText(
+      notePath,
+      '#show: tylog.note.with(id: "day", title: "André")\n\nLunch in town\n',
+    );
+    await storage.writeText(
+      '$enrichFeedbackDir/device.jsonl',
+      jsonEncode({
+        'note': 'daily/other.typ',
+        'surface': 'André',
+        'entity': 'costa',
+        'decision': 'accept',
+        'at': '2026-10-01',
+        'context': [],
+      }),
+    );
+    final (:rows, :leftOut) = await linkQuestions(storage, index, gold);
+    expect(rows, isEmpty);
+    expect(leftOut, {'the name is not in the text shown': 1});
+  });
+
   test('samples carry mention line and plain line context', () async {
     const noteText =
         '= Day\n- Met André at lunch\n- Nobody came\n- André Silva called\n';

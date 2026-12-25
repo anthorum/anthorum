@@ -76,6 +76,7 @@ Board mermaidBoard(
     frames = grouped.frames;
   }
   final positions = layout.positions;
+  final directed = {for (final e in diagram.edges) (e.from, e.to)};
   return Board(
     id: id,
     title: title,
@@ -122,11 +123,7 @@ Board mermaidBoard(
             'tail': diagram.edges[i].tail,
             'style': diagram.edges[i].style,
             // The two arrows of a loop: labels toward each one's start.
-            if (diagram.edges.any(
-              (t) =>
-                  t.from == diagram.edges[i].to &&
-                  t.to == diagram.edges[i].from,
-            ))
+            if (directed.contains((diagram.edges[i].to, diagram.edges[i].from)))
               'labelAt': 0.3,
             if (layout.via[i] case final via?)
               ...edgeVia(
@@ -471,6 +468,7 @@ Board _umlBoard(
 
   final edges = <BoardEdge>[];
   final seen = <(String, String), int>{};
+  final directed = {for (final t in lines) (t.from, t.to)};
   for (var i = 0; i < lines.length; i++) {
     final e = lines[i];
     var via = [...?routes[i]];
@@ -523,7 +521,7 @@ Board _umlBoard(
             : ((a.$1 + b.$1) / 2 + side, (a.$2 + b.$2) / 2),
       ];
     }
-    final twin = lines.any((t) => t.from == e.to && t.to == e.from);
+    final twin = directed.contains((e.to, e.from));
     edges.add(edge(i, e, from, to, via, labelAt: twin ? 0.3 : null));
   }
 

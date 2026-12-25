@@ -48,7 +48,13 @@ CliSync syncBundledCli({required String bundled, required String bin}) {
     if (old.existsSync()) old.deleteSync(recursive: true);
     final current = Directory(bin);
     if (current.existsSync()) current.renameSync(old.path);
-    fresh.renameSync(bin);
+    try {
+      fresh.renameSync(bin);
+    } on FileSystemException {
+      // The old tool is better than none until the next start tries again.
+      if (old.existsSync()) old.renameSync(bin);
+      rethrow;
+    }
     if (!Platform.isWindows) {
       for (final name in const ['anthorum', 'anthorum-engine']) {
         final file = File('$bin/$name');
@@ -150,22 +156,38 @@ CliPath linkCli({
   return CliPath.added;
 }
 
+/// The PowerShell script that adds [bin] to the user's `Path` and prints
+/// `already` or `added`.
+///
+/// It reads and writes the registry value as it is stored: the environment
+/// functions of .NET hand out `%USERPROFILE%\bin` expanded, and writing that
+/// back would fix the folder for ever. `setx` would cut it at 1024 characters.
+String userPathScript(String bin) {
+  final folder = bin.replaceAll("'", "''");
+  return r'''
+$ErrorActionPreference = 'Stop'
+$bin = '@BIN@'
+$key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+$path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+$parts = $path.Split(';') | ForEach-Object {
+  [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\').ToLower() }
+if ($parts -contains $bin.TrimEnd('\').ToLower()) { 'already'; exit }
+$key.SetValue('Path', ($path.TrimEnd(';') + ';' + $bin).TrimStart(';'),
+  'ExpandString')
+# A change through .NET tells Explorer that the environment is new.
+[Environment]::SetEnvironmentVariable('AnthorumPathChanged', '1', 'User')
+[Environment]::SetEnvironmentVariable('AnthorumPathChanged', $null, 'User')
+'added'
+'''
+      .replaceFirst('@BIN@', folder);
+}
+
 CliPath _addToUserPath(String bin) {
-  // Through .NET so Windows tells running programs (Explorer) that the
-  // environment changed; `setx` would also cut long values at 1024 chars.
-  final escaped = bin.replaceAll("'", "''");
-  final script =
-      "\$p = [Environment]::GetEnvironmentVariable('Path','User'); "
-      "if (\$null -eq \$p) { \$p = '' }; "
-      "\$parts = \$p.Split(';') | ForEach-Object { \$_.TrimEnd('\\').ToLower() }; "
-      "if (\$parts -contains '${escaped.toLowerCase()}'.TrimEnd('\\')) { 'already' } "
-      "else { [Environment]::SetEnvironmentVariable('Path', "
-      "(\$p.TrimEnd(';') + ';$escaped').TrimStart(';'), 'User'); 'added' }";
   final result = Process.runSync('powershell', [
     '-NoProfile',
     '-NonInteractive',
     '-Command',
-    script,
+    userPathScript(bin),
   ]);
   if (result.exitCode != 0) return CliPath.failed;
   return '${result.stdout}'.trim() == 'already'

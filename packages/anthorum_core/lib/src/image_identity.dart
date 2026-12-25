@@ -1,4 +1,4 @@
-/// Whether two JPEGs are the same picture, ignoring their metadata segments.
+/// Whether two JPEGs are one picture, one of them with its location blanked.
 ///
 /// Android redacts GPS EXIF from images an app reads out of shared storage: the
 /// bytes on disk keep the coordinates, the bytes the app receives have them
@@ -16,36 +16,39 @@
 /// inside the EXIF GPS block; every byte of image data identical. 248 JPEGs in
 /// the vault, exactly 2 carry GPS, and exactly those 2 conflicted.
 ///
-/// So: compare the compressed image data and skip the metadata. Same pixels
-/// means the same picture, whatever the reader was allowed to see.
+/// So: the image data must be the same, and the metadata may differ only where
+/// one copy has zeros in its EXIF or XMP block. Another orientation, colour
+/// profile, date or caption is a real change that a person made.
 library;
 
-/// True when [a] and [b] are JPEGs whose non-metadata segments are identical.
+/// True when [a] and [b] are JPEGs that differ at most in EXIF or XMP bytes that
+/// are zero in one of them, always the same one.
 ///
 /// Returns false for anything that is not a parseable JPEG, so a caller can
 /// treat false as "no opinion" and fall through to its normal comparison.
 bool sameJpegIgnoringMetadata(List<int> a, List<int> b) {
-  final left = _payloadSegments(a);
-  final right = _payloadSegments(b);
+  final left = _segments(a);
+  final right = _segments(b);
   if (left == null || right == null) return false;
   if (left.length != right.length) return false;
+  var blankedA = false, blankedB = false;
   for (var i = 0; i < left.length; i++) {
     final x = left[i];
     final y = right[i];
     if (x.marker != y.marker || x.length != y.length) return false;
     for (var k = 0; k < x.length; k++) {
-      if (a[x.start + k] != b[y.start + k]) return false;
+      final p = a[x.start + k], q = b[y.start + k];
+      if (p == q) continue;
+      if (x.marker != _app1 || (p != 0 && q != 0)) return false;
+      if (p == 0) blankedA = true;
+      if (q == 0) blankedB = true;
     }
   }
-  return true;
+  return !(blankedA && blankedB);
 }
 
-/// Metadata markers, skipped by [sameJpegIgnoringMetadata]:
-/// APP0–APP15 (`0xE0`–`0xEF`, which covers JFIF and the EXIF APP1 block) and
-/// COM (`0xFE`). Everything else — quantisation tables, Huffman tables, frame
-/// headers and the entropy-coded scan — is image data and must match.
-bool _isMetadata(int marker) =>
-    (marker >= 0xE0 && marker <= 0xEF) || marker == 0xFE;
+/// The segment that holds EXIF or XMP, where Android blanks the location.
+const _app1 = 0xE1;
 
 class _Segment {
   const _Segment(this.marker, this.start, this.length);
@@ -54,9 +57,9 @@ class _Segment {
   final int length;
 }
 
-/// Walks the JPEG segment structure, returning the non-metadata segments, or
+/// Walks the JPEG segment structure, returning its segments, or
 /// null if the bytes are not a JPEG we can parse confidently.
-List<_Segment>? _payloadSegments(List<int> bytes) {
+List<_Segment>? _segments(List<int> bytes) {
   if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return null;
   final segments = <_Segment>[];
   var i = 2;
@@ -82,9 +85,7 @@ List<_Segment>? _payloadSegments(List<int> bytes) {
     final start = cursor + 3;
     final payload = length - 2;
     if (start + payload > bytes.length) return null;
-    if (!_isMetadata(marker)) {
-      segments.add(_Segment(marker, start, payload));
-    }
+    segments.add(_Segment(marker, start, payload));
     i = start + payload;
   }
   return segments.isEmpty ? null : segments;

@@ -9,7 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'agent_facts.dart';
 import 'attention.dart' show loadDecisions, redirectDecisionSource;
 import 'enrich.dart' show loadAllEnrichRecords, removeEnrichRecord;
-import 'models.dart' show PkmsProblem, PkmsSeverity;
+import 'models.dart' show PkmsProblem, PkmsSeverity, VaultIndex;
 import 'passages.dart';
 import 'scanner.dart';
 import 'storage.dart';
@@ -215,17 +215,22 @@ bool _isHistory(String path) =>
 ///
 /// [inUse] looks only at what can still be built on and leaves out notes,
 /// logs and earlier versions, for a check that runs often; [since] skips
-/// older deletions (`YYYY-MM-DD`).
+/// older deletions (`YYYY-MM-DD`); [scanned] as in [readNotesById].
 Future<List<Leftover>> correctionLeftovers(
   VaultStorage storage, {
   bool inUse = false,
   String since = '',
   List<VaultStorageEntry>? entries,
+  VaultIndex? scanned,
 }) async {
   final receipts = await readDeletionReceipts(storage);
   receipts.removeWhere((_, receipt) => receipt.at.compareTo(since) < 0);
   if (receipts.isEmpty) return [];
-  final here = await readNotesById(storage, receipts.keys.toSet());
+  final here = await readNotesById(
+    storage,
+    receipts.keys.toSet(),
+    scanned: scanned,
+  );
   receipts.removeWhere((id, _) => here.containsKey(id));
   if (receipts.isEmpty) return [];
   final byPassage = {
@@ -344,14 +349,16 @@ Future<List<Leftover>> correctionLeftovers(
 }
 
 /// For the Problems page: what was made from a page deleted in the last two
-/// weeks and is still in use.
+/// weeks and is still in use. [scanned] as in [readNotesById].
 Future<List<PkmsProblem>> leftoverProblems(
   VaultStorage storage, {
   DateTime? now,
+  VaultIndex? scanned,
 }) async => [
   for (final left in await correctionLeftovers(
     storage,
     inUse: true,
+    scanned: scanned,
     since: (now ?? DateTime.now())
         .subtract(const Duration(days: 14))
         .toUtc()

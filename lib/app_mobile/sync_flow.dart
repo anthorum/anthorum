@@ -30,7 +30,7 @@ extension _SyncFlow on _HomeScreenState {
         showSnack(context, 'Sync already in progress');
         return false;
       }
-      final saved = await showDialog<NextcloudConfig>(
+      var saved = await showDialog<NextcloudConfig>(
         context: context,
         builder: (context) => NextcloudConnectDialog(config: cfg),
       );
@@ -41,6 +41,7 @@ extension _SyncFlow on _HomeScreenState {
       if (opened == null || registry == null) return false;
       try {
         final local = await inspectLocalSync(opened);
+        cfg = saved = await withEarlierVault(saved);
         final remote = await NextcloudSync(saved).inspectRemoteVault();
         if (!mounted) return false;
         if (remote.kind == RemoteVaultKind.nonVault) {
@@ -178,17 +179,6 @@ extension _SyncFlow on _HomeScreenState {
         events: const [],
       );
     }
-    const tracePath = '.anthorum/sync_trace.jsonl';
-    final events = <Map<String, Object?>>[];
-    final local = await deviceLocalStorage(v.storage);
-    if (await local.exists(tracePath)) {
-      for (final line in (await local.readText(tracePath)).split('\n')) {
-        if (line.trim().isEmpty) continue;
-        try {
-          events.add((jsonDecode(line) as Map).cast<String, Object?>());
-        } catch (_) {}
-      }
-    }
     final entry = vaultRegistry!.active;
     final healthy = storageHealthy ?? await workspace.probeStorage();
     final hint = await _cloudHintFor(entry, v);
@@ -212,7 +202,7 @@ extension _SyncFlow on _HomeScreenState {
           isNextcloudManagedVault(_localVaultDirectory!),
       storageHealthy: healthy,
       conflicts: syncConflicts,
-      events: events.reversed.toList(),
+      events: await _syncTrace.newestFirst(v),
       pairedDevices: entry.peers.length,
       liveOn: entry.peers.isEmpty ? null : await readLiveOn(v.storage),
       cloudHint: hint,

@@ -18,112 +18,70 @@ class ReattachedAnnotation {
   final int? endOffset;
 }
 
-/// Finds a paper passage in current PDF text, using nearby text to resolve
-/// repeated quotes when the saved page has moved.
-ReattachedAnnotation anchorPassage({
-  required Passage passage,
-  required List<PdfTextPage> pages,
-}) {
-  if (passage.quote.isEmpty ||
+typedef _Found = ({PdfTextPage page, int at});
+
+/// Every place of [quote] in [pages]; none when the pages don't fit together.
+List<_Found> _places(String quote, Iterable<PdfTextPage> pages) {
+  if (quote.isEmpty ||
       pages.any(
         (page) =>
             page.page < 0 ||
             page.start < 0 ||
-            page.end < page.start ||
             page.end - page.start != page.text.length,
       )) {
-    return const ReattachedAnnotation(status: ReattachmentStatus.missing);
+    return const [];
   }
-  final matches = <ReattachedAnnotation>[];
-  final contexts =
-      <({PdfTextPage page, int found, String before, String after})>[];
-  final orderedPages = [
-    ...pages.where((page) => page.page == passage.page - 1),
-    ...pages.where((page) => page.page != passage.page - 1),
+  return [
+    for (final page in pages)
+      for (
+        var at = page.text.indexOf(quote);
+        at >= 0;
+        at = page.text.indexOf(quote, at + 1)
+      )
+        (page: page, at: at),
   ];
-  for (final page in orderedPages) {
-    var cursor = 0;
-    while (true) {
-      final found = page.text.indexOf(passage.quote, cursor);
-      if (found < 0) break;
-      final before = page.text.substring(0, found);
-      final after = page.text.substring(found + passage.quote.length);
-      matches.add(
-        ReattachedAnnotation(
-          status: ReattachmentStatus.exact,
-          page: page.page,
-          startOffset: page.start + found,
-          endOffset: page.start + found + passage.quote.length,
-        ),
-      );
-      cursor = found + 1;
-      contexts.add((page: page, found: found, before: before, after: after));
-    }
+}
+
+ReattachedAnnotation _only(List<_Found> places, String quote) {
+  if (places.length != 1) {
+    return ReattachedAnnotation(
+      status: places.isEmpty
+          ? ReattachmentStatus.missing
+          : ReattachmentStatus.ambiguous,
+    );
   }
-  if (matches.length > 1 &&
-      (passage.prefix.isNotEmpty || passage.suffix.isNotEmpty)) {
-    final contextual = <ReattachedAnnotation>[];
-    for (var i = 0; i < matches.length; i++) {
-      final context = contexts[i];
-      if ((passage.prefix.isEmpty || context.before.endsWith(passage.prefix)) &&
-          (passage.suffix.isEmpty ||
-              context.after.startsWith(passage.suffix))) {
-        contextual.add(matches[i]);
-      }
-    }
-    if (contextual.isNotEmpty) {
-      matches
-        ..clear()
-        ..addAll(contextual);
-    }
-  }
-  if (matches.length == 1) return matches.single;
+  final (:page, :at) = places.single;
   return ReattachedAnnotation(
-    status: matches.isEmpty
-        ? ReattachmentStatus.missing
-        : ReattachmentStatus.ambiguous,
+    status: ReattachmentStatus.exact,
+    page: page.page,
+    startOffset: page.start + at,
+    endOffset: page.start + at + quote.length,
   );
 }
 
-/// Reattaches an annotation by quote and preserves its declared text offset.
-/// Duplicate quotes are ambiguous because the old offset cannot prove identity.
+/// Finds a paper passage in current PDF text, using nearby text to tell
+/// repeated quotes apart.
+ReattachedAnnotation anchorPassage({
+  required Passage passage,
+  required List<PdfTextPage> pages,
+}) {
+  final quote = passage.quote;
+  final places = _places(quote, pages);
+  if (places.length < 2 || (passage.prefix.isEmpty && passage.suffix.isEmpty)) {
+    return _only(places, quote);
+  }
+  final near = [
+    for (final place in places)
+      if (place.page.text.substring(0, place.at).endsWith(passage.prefix) &&
+          place.page.text.startsWith(passage.suffix, place.at + quote.length))
+        place,
+  ];
+  return _only(near.isEmpty ? places : near, quote);
+}
+
+/// Finds a device highlight by its quote. A quote that stands there twice is
+/// ambiguous: its old offset cannot say which of the two it was.
 ReattachedAnnotation reattachAnnotation({
   required String quote,
-  required int oldStartOffset,
   required Iterable<PdfTextPage> pages,
-}) {
-  if (quote.isEmpty || oldStartOffset < 0) {
-    return const ReattachedAnnotation(status: ReattachmentStatus.missing);
-  }
-  final pageList = pages.toList(growable: false);
-  if (pageList.any(
-    (page) =>
-        page.page < 0 ||
-        page.start < 0 ||
-        page.end < page.start ||
-        page.end - page.start != page.text.length,
-  )) {
-    return const ReattachedAnnotation(status: ReattachmentStatus.missing);
-  }
-
-  ReattachedAnnotation? match;
-  for (final page in pageList) {
-    var cursor = 0;
-    while (true) {
-      final found = page.text.indexOf(quote, cursor);
-      if (found < 0) break;
-      if (match != null) {
-        return const ReattachedAnnotation(status: ReattachmentStatus.ambiguous);
-      }
-      match = ReattachedAnnotation(
-        status: ReattachmentStatus.exact,
-        page: page.page,
-        startOffset: page.start + found,
-        endOffset: page.start + found + quote.length,
-      );
-      cursor = found + 1;
-    }
-  }
-  return match ??
-      const ReattachedAnnotation(status: ReattachmentStatus.missing);
-}
+}) => _only(_places(quote, pages), quote);

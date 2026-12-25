@@ -567,8 +567,12 @@ String _renderCall(_Parsed c, _Style s) {
       final extra = [
         if (_value(c.named('scheduled')).isNotEmpty)
           'scheduled ${_value(c.named('scheduled'))}',
-        if (_value(c.named('deadline')).isNotEmpty)
-          'due ${_value(c.named('deadline'))}',
+        // `deadline` is the old name of the field.
+        for (final due in [
+          _value(c.named('due')),
+          _value(c.named('deadline')),
+        ].where((due) => due.isNotEmpty).take(1))
+          'due $due',
       ];
       final line = _inline(shown, s);
       return '$box ${done ? s.dim(line) : line}'

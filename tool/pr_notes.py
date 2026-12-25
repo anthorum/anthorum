@@ -99,6 +99,9 @@ GUIDES = {
         "lib/audio/transcript_jobs.dart",
         "lib/audio/processing_policy.dart",
     ),
+    "docs/modules/workers/feeds.md": ("tool/feeds_worker.py",),
+    "docs/modules/workers/readings.md": ("tool/readings_worker.py", "arduino/AnthorumLog/src/*"),
+    "docs/modules/workers/contact-book.md": ("tool/contact_book.py",),
     "docs/sync-troubleshooting-android.md": (
         "lib/nextcloud_sync.dart",
         "lib/nextcloud_sync/path_sync.dart",

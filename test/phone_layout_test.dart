@@ -9,17 +9,15 @@ import 'package:anthorum/widgets/work_surface.dart';
 import 'support/filter_editor.dart';
 
 void main() {
-  test('compact dates use locale names and include only past/future years', () {
+  test('compact dates name the year only when it is another one', () {
     final day = DateTime(2026, 10, 5);
-    expect(compactHumanDate(day, now: day, locale: 'en'), 'Mon 5 Oct');
+    expect(compactHumanDate(day, now: day), 'Mon 5 Oct');
     expect(
-      compactHumanDate(day, now: DateTime(2027), locale: 'en'),
+      compactHumanDate(day, now: DateTime(2027)),
       // Another year drops the weekday: the app-bar slot is ~85 dp and
       // 'Mon 5 Oct 2026' was scaled down to an unreadable size.
       '5 Oct 2026',
     );
-    expect(compactHumanDate(day, now: day, locale: 'de'), 'Mo. 5 Okt.');
-    expect(compactHumanDate(day, now: day, locale: 'unsupported'), 'Mon 5 Oct');
   });
 
   testWidgets(

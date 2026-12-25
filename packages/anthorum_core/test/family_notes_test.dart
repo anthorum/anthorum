@@ -58,7 +58,7 @@ void main() {
     expect(unions['u:dad+mum2']!.children, ['b']);
     expect(unions['u:dad+mum2']!.adopted, ['c']);
 
-    final board = familyBoard(data.people, titleOf: (id) => id, extras: data.extras);
+    final board = familyBoard(data.people, extras: data.extras);
     final cards = {for (final c in board.cards) c.id: c};
     // Dad between his two wives; each wife's children under her couple.
     final xs = [cards['mum1']!.x, cards['dad']!.x, cards['mum2']!.x];

@@ -23,14 +23,59 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Text saved in the same instant in which a sync writes, moves or deletes the page is no longer replaced, and a save no longer replaces what the sync just wrote. Both are kept, or you are asked.
 - Calendars you follow refresh every hour again; the first typed letter used to stop it.
+- After you delete a page, the app and its agents no longer read every page of the vault again to look for it.
 - When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
 - A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
+- `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.
+- `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.
+- One damaged page no longer stops search, reading, memory and writing for connected agents; the answer names the page.
+- When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
+- `anthorum preview` follows changes in a project that lies in a hidden folder.
+- Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
+- A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
+- The health report looks for written passwords in every project folder.
+- Two computers with the same name no longer overwrite each other's shared index.
+- `anthorum facts add` says when the cited note has several paragraphs and none is named.
+- `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
+- The page preview always shows the newest text: a slow older version no longer replaces it.
+- `datetime.today()` in a note gives today's date where you are, also around midnight.
+- A fault inside the Typst engine shows as an error on the page and no longer closes the app.
+- The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
+- Removing a paired device ends its connection at once, also one in the middle of a transfer.
+- Windows: starting a new version no longer takes files from an older one that still runs, and two starts at once don't get in each other's way. The preview pane in Explorer says in plain words when it can't show a note.
+- Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
+- "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
+- The browser button says so when the app does not answer within a minute.
+- Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
+- Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
+- Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
+- Errors of extensions, GitHub sources, repo maps and OpenLabTwin are said in plain words.
+- An issue sent to GitHub no longer names the page it came from.
+- A GitHub source says how many files over 20 MB it left out.
+- When the list of documents is damaged, the app says so instead of hiding the Document menu.
 - When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
+- Inserting a table never changes the table above it any more. The same goes for two equal chips or formulas on a page: a tap edits the one you tapped.
+- Undo goes on working after the clock button, after Convert to board and while another device types in the same note. It takes back only what you did on this device.
+- `//` and `~` that you type are printed. Before, everything after `//` was missing in Preview and PDF. A comment in a page's source stays as it is when you edit around it.
+- A table with a quote mark in a cell, such as 5", is shown as a table.
+- After a search result opens, the caret stays where you put it.
+- The next article opens at its own place, and the place in the one before is kept.
+- Linked references show the text a page has now, not the text it had when the list was opened first.
+- Backspace at the start of a line and Delete at its end join two lines on very long pages.
+- Highlights and comments on pages whose names are in other letters, such as Cyrillic, no longer end up in one review note. Marks saved before are still found.
+- A PDF gets highlights again after an update that reads its text differently, and its text no longer takes places in the search by meaning, where it was never shown.
+- Enter makes a new line while the names after `@` are still looked up. When a name can't be added or a page can't be made, the app says so.
+- Undo in the date field of a task takes back what you typed there, not the note.
+- Formulas are drawn again after the drawing engine failed or hung once, without a restart.
+- A PDF with some bytes before its mark can be highlighted, and its passages no longer say "quote not found" while the text is still being read. Opening a big PDF no longer stops the screen.
+- The preview of a big project opens faster: only files its sources use are read. Very long pages use less memory for Undo, and long pages with many formulas or footnotes are quicker to type in.
+- A block the editor can't show is called "Special block (code)", and the picture size buttons say what they do.
 - Search says that it failed instead of "nothing found" when indexing has stopped. After an edit only the changed pages are compared with search, so a large vault stays quick; so does the page picker, the tree in Library and the jump from a search result into a long page.
 - Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
 - On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.
@@ -69,8 +114,38 @@ their history is in the commit log and the GitHub release notes.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
+- A field you open and leave without typing no longer puts its old value back over one that another device changed meanwhile.
+- A family tree with something you added (a frame, a drawing, a colour) is never drawn over when the family changes: the new drawing is saved next to it.
+- Reading mode shows the marks of the page you read, also after you change the vault, and marks that arrive with a sync appear.
+- Back no longer closes the download window of an update and then the screen under it. A computer whose download does not match the release says so and keeps the version you have.
+- When earlier settings cannot be moved into the Anthorum folder, the app says so and where they are, instead of starting as if new.
+- The number of rows on a table's chip follows changes from other devices, and "Contains" on a person or place counts new pages at once.
+- Pages made from titles like "A/B" get file names that every system can store.
+- "Update old kinds", "Clean up imported notes" and the page title change show how far they are, and name the page when one cannot be read. Nothing is changed then.
+- Something shared to the app from a phone waits until it is saved: a failed save offers Try again, and another vault opened meanwhile does not lose it.
+- When something fails, the message says what did not work and why in plain words. The technical text is behind Details.
+- A web page that cannot be read is no longer tried every five minutes for ever: after three times only its link is kept, and the app says so. Without a connection it still waits.
+- When typing together in a note stops because the two texts differ, the app says so.
+- "This device only" off asks first, because the settings of this device then replace the shared ones on all devices.
+- One damaged family tree file no longer keeps the other trees from opening.
+- The GitHub address of a project is also saved when you leave the field, and one that is not an address says so.
+- Portrait pictures of people are no longer squashed in the circle.
+- A choice with more than 40 values has "Find...".
+- Processing lists the other jobs when a sync removes one meanwhile, and Repairs says when it cannot be read.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.
+- A table takes your next edit while the last one is still being saved, and a value typed while the table was read again is no longer dropped.
+- Add field takes any name: "Número", a name in Cyrillic or one that starts with a digit.
+- A page that could not be saved from a table no longer says that another device changed it.
+- On a phone the "Pin header and first column" switch shows what the table really does.
+- A table with a huge span or column number opens as source and says why.
+- A PDF highlight that moved to its paper page also goes from your other devices, not only from the one that moved it.
+- A CSV with many rows opens and saves without holding up the screen, and its row count is right after an edit that keeps the file's size.
+- The timeline of a large task board follows a dragged bar without stutter.
+- Files of an installed pack stay read-only also when the pack's record is damaged.
+- A saved view menu opens with a right click too. A view setting that could not be saved, or a diagram that could not be made, says why in plain words.
+- Change type and Add field use the same words, and a link field offers the kinds of notes you have.
+- A PDF highlight changed twice on another device arrives in its last state, also when the files come in another order.
 - Changing the alias or a tag of an audio note no longer removes its project, date, other names or what another device added.
 - A comment on a recording stays in the field until it is saved, and a deleted comment has Undo.
 - A suggestion or an item of Incoming leaves the list only when your page really took it.
@@ -79,10 +154,43 @@ their history is in the commit log and the GitHub release notes.
 - An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
 - A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
 - Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.
+- Open as page on a recording leaves a page of yours with the same name alone and makes its own.
+- A recording card you left while its sound was loading no longer starts to play.
+- The audio settings say when their file can't be read, with Retry or Start again, and a choice that could not be saved goes back.
+- "9 V battery" in the items of a scanned form is one battery: a number is a quantity only with × or x after it.
+- Removing a scan always offers Undo, also when its empty folder could not be tidied up.
+- Reading and sending screenshots goes on by itself after a server stopped answering, and a picture replaced on the server is fetched again.
+- The Mac's screenshot jobs use the settings of the open vault. A job you set up by hand is left alone, and Process now writes what goes wrong to the log.
+- New tag synonyms, and a folder that becomes a document or stops being one, reach pages that did not change.
+- Link to a part of a page: marks stand in the right place in the list, and headings in comments or raw text are not offered.
+- Text in square brackets that holds an escaped bracket or code is read to its end.
+- A page whose helper import stands in a comment gets a real one when it needs it.
+- A photo taken to scan a page is no longer left behind in the cache of the app, and a scan screen closed at once leaves the camera off.
+- The corners of a scanned page can be moved with the arrow keys and with a screen reader.
+- A recording's card reads the sound only when you play it. A card without a stored wave is drawn flat until then.
+- An open recording or screenshot reads its page again only while your computer works on it, which saves battery.
+- The waveform tells a screen reader where it stands and can be moved in steps; the text and translation signs on a card are easier to hit.
+- A comment you wrote into a recording's page by hand can be deleted on its screen.
+- A screenshot whose picture syncs after its page shows it without opening the page again.
+- A conflict in Incoming opens its choices with a tap, and a right click does what holding does.
+- Deleting a screenshot in a big vault no longer makes the app stutter.
+- Scan, recording, screenshot and AI settings screens say in plain words what failed, with the details behind a button.
 - A damaged settings file no longer costs you what is in it. AI servers, saved views, saved searches, the list of documents and the extension choices are not saved over any more when their file can't be read. The app says so and offers Start again, which keeps the damaged file as a copy.
 - One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
 - Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.
+- Search follows a page's name, other names, tags and fields when they are read anew without a change to its text. Tasks with the same id on two pages are both found.
+- A Document named in Cyrillic or another script gets a folder of that name, so a second one can be made. Citations after a web address on the same line are checked too.
+- A photo that differs on the server in its orientation, date or colours is no longer skipped as the same picture: the app asks which one to keep.
+- When this computer can't remember the Anthorum folder you chose, the app says so. Moving old app files to another disk never leaves half a file.
+- Adding the `anthorum` command on Windows keeps entries such as `%USERPROFILE%` in your Path as they are.
+- A link you took out of a page, or a name you told Anthorum to forget, no longer reaches agents as a mention.
+- A link shown as an example in code is not repaired. Agents replace the right section of a page that has code blocks of one line or with longer fences.
+- An editor preview shows a message when Typst stops or gives no answer for two minutes, instead of waiting for ever.
+- A coding session is written to the work log when the agent's own entry failed.
+- The word count of a Document leaves out tag names, picture paths and sizes. `anthorum show` prints when a task is due.
+- Importing many pages with names such as `A/B/C` no longer stops the app for seconds. An update of the `anthorum` command that fails keeps the old one.
 - A vault that does not open, or whose folder is not there, is no longer replaced by an empty one without a word: the app says what is wrong and asks before it makes a new vault.
+- An older version of Anthorum, from this one on, no longer writes to a vault that a newer version has converted. It leaves everything as it is and asks you to update, also when it syncs, on the command line and for agents.
 - Deleting an AI server also removes its saved key. Signing out of OpenLabTwin also ends the session on its server and removes the rows kept on this device.
 - An update or an OpenLabTwin call gives up after 30 seconds without an answer, instead of waiting for ever.
 - An edit no longer drops characters from the line: `_` and `*` inside a word (`file_name`, `2*3`) or a web address, `~`, `//`, a forced line break and codes like `\u{2014}` stay as they were written.
@@ -97,25 +205,67 @@ their history is in the commit log and the GitHub release notes.
 - A review someone sends back installs whole or not at all: when a file can't be saved, the earlier review stays. The same reader's reviews of two shares no longer get the same note id.
 - A link to a page that is not in a share or a class pack becomes its title as plain text, also when the title has signs like # or [.
 - A new password that the computer's password store refused is used at once, not the old one it still held. Setting the Anthorum password says when that store did not answer, and changing it shows progress and says when it failed.
+- Locking or opening a share or setting the Anthorum password no longer freezes the app for a moment.
+- Live updates: a damaged answer from the other device is told instead of nothing happening, and new screenshots that the other device could not store are sent again at the next check.
+- "What leaves" says when it could not be worked out and has Try again. Failures in Shares, Lock and backup and group spaces are told in plain words, with Details for the rest.
 - Group space: starting a space, opening a file or settling a copy says what went wrong, and a space that could not be made leaves no half-made vault behind.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
+- Calendars: a repeating event is on each of its dates (three months back, one year ahead), with its moved, skipped and cancelled dates. Before, only its first date showed. Outlook calendars with Windows time zone names work, an alarm no longer replaces the text of its event, and one broken event no longer stops the whole calendar.
+- Settings > Calendars saves each change at once, so leaving with Back loses nothing. A calendar needs a link, and the form says what is missing.
+- A repeating task reminder keeps its hour when summer or winter time starts.
+- Edit task: Due takes words such as "tomorrow" or "+3d" and says when the text is no date.
+- "Check for updates" of extension packs asks GitHub each time, not at most once a week.
+- The offer to make a task of a line with a deadline also comes when the page starts with an empty line.
+- Your year: sharing the picture works on an iPad.
+- Making a task of a line that starts with a time keeps that time, as the task's `captured` property.
+- Calendar: a tap on a day answers at once (two quick taps still open the day), and a screen reader says what a day holds.
+- Task reminders no longer take away sync notices, and a reminder you have not read stays while its task is open.
+- "Save events and tasks as a file" and the secret link: a timed repeat with an end, a count or a day of the month goes out as its next date.
+- Status, priority and repeat are written the same way in the task popup and in Edit task.
+- A task whose properties are computed by your own code is no longer changed in a wrong way: the change is refused.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
+- Sync goes on after a dropped connection, also during sign-in, and gives up on a server that stops answering instead of waiting for ever. A sign-in page in front of the server no longer counts as a saved file.
+- After a big upload the check no longer reads every file back one after another, which could take hours. The app shows how far it is, and closing it then loses nothing.
+- One paired device that fails no longer keeps the others from their sync. Two devices that save the same file at the same moment no longer write over each other.
+- Accepting a vault that another device offers keeps the offer when something goes wrong, so you can try again. An offer that no longer works says so.
+- Removing a paired device also removes what this device remembered about its sync.
+- Closing a conflict with an edited text asks first. "Review one by one" opens the conflicts one after the other.
 - One damaged pack record no longer empties the list of installed extensions: that pack is listed by its id and the others stay.
 - Notes from GitHub and the lab's rows are written whole or not at all, so a stop in the middle no longer blocks their next update. A damaged lab file is fetched again.
 - A vault from before extensions that has a page tagged `flashcards` starts with Flashcards on.
 - Topics group again when the file of the last grouping is damaged.
 - A date that does not exist, like 2026-02-31, is reported in fields of type date, and a field-definition file that can't be opened is reported instead of stopping the check. The Turtle export holds the links of fields that belong to one kind.
+- Whiteboards: moving around or zooming no longer changes the board's file, so two devices that only look at a board get no conflict copies. Each device keeps its own view of a board.
+- Whiteboards: a task card is found, printed, exported and read aloud by its words, not by an internal id. A board saved as a picture shows the rows of a record, and the birth lines, signs and years of a family tree; the small picture of a board in a note names its pages.
+- Whiteboards opened from Library > Boards have your saved pens, and save new ones.
+- Task boards: a card moved up or down inside Backlog, Review or a column of your own stays where you drop it, and its task is no longer given a status that does not exist. Two tasks with the same id in two notes both show.
+- A board that can't be opened says so and has Retry, instead of loading for ever. A save that failed is tried again when you change the view or leave.
+- Boards: one wrong value in a board file no longer keeps the whole board from opening.
+- Diagrams in a page: an indented diagram in a list prints where it stands, the words `:::name` inside a label stay, times like 12:99 are refused, and codes such as `#quot;` read the same in every kind of diagram.
+- Family trees: a birth parent and an adoptive parent are not shown as partners, and names with an approximate year ("c. 1980") come in the right order on a life line.
+- Library > Boards: a board whose file is damaged keeps a row that says so, instead of being gone, and the list follows a change in the vault at once.
+- Whiteboards with many cards and pen strokes move more smoothly. Words you add at the moment a board comes in from another device go into the saved copy too.
+- A picture on the clipboard that cannot be read, a link that does not open and a board that cannot be made now say so, in plain words with the technical text behind Details. The same goes for every message of the boards.
+- GitHub task boards: one issue that cannot be read no longer stops the others, and a card of a GitHub project moves from its own menu, without dragging. In a database shown as a board, a screen reader can move a card to another column. The menu of a saved view also opens with a right click or from a screen reader.
 - `anthorum lsp` follows notes made, moved or deleted outside the editor without a restart.
 
 ### Changed
 
 - The handbook starts with **First steps**: seven short steps for a new person. What the files look like stands at the end now. Developers find new guides on the database, search, sync between paired devices, the packages, the tools and which Mermaid text is understood in `docs/`.
+- Settings > "Devices and backup" is now "Devices and sync". The Sync page says things in plain words and keeps the log under "Technical details".
+- A new Nextcloud setup uses the folder `Anthorum`. When the server already has your vault in `TyLogVault`, that folder stays in use.
 - Nothing is linked, tagged or added to the calendar by itself from text of other people: in a shared or group space and in added folders, suggestions wait for your yes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
 - With the OpenLabTwin extension off, nothing of it shows or runs: not in a whiteboard's Add menu, not in Add calendar (IADE), not on tasks, and nothing asks its server. Signing out of OpenLabTwin now signs out the whole app.
+- The GitHub buttons of a task board, and New GitHub project board, show only with the Developer extension on, or on a board that already works with GitHub.
+- Whiteboard words: "Page, person or place", "Delete selected" and "Delete line". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
+- Settings > About > Licences shows the licences of the app, its libraries and its fonts.
+- Settings > Maintenance: "Migrate entity types" is now "Update old kinds", and "Migrate namespace titles" is "Turn titles like A/B into parts of a page".
+- A new Nextcloud connection offers the folder "Anthorum". Connections you have keep their folder.
+- Dates are in English like the rest of the app, also on a phone in another language.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237

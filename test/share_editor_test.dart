@@ -79,6 +79,27 @@ void main() {
     return asked;
   }
 
+  testWidgets('a preview that fails says so and can be tried again', (
+    tester,
+  ) async {
+    final asked = await open(tester);
+    await tester.enterText(find.byType(TextField).last, 'diary');
+    await tester.pump(const Duration(milliseconds: 500));
+    asked.last.$2.completeError(const FormatException('bad board'));
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Could not work out what leaves.'), findsOneWidget);
+    expect(canSend(tester), isFalse);
+
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    asked.last.$2.complete(_preview(1));
+    await tester.pump();
+    expect(canSend(tester), isTrue);
+  });
+
   testWidgets('Send waits until the preview shows the typed tags', (
     tester,
   ) async {

@@ -7,10 +7,11 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/fact_write.dart' show proposeFact;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../packages/anthorum_core/bin/mcp.dart' show callMcpTool, proposeFact;
+import '../packages/anthorum_core/bin/mcp.dart' show callMcpTool;
 import 'support/temp_dir.dart';
 
 String _page(String id, String body) =>

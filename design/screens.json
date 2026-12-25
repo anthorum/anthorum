@@ -133,10 +133,6 @@
       },
       "test": "test/design/board_frames_test.dart"
     },
-    "db_bulk_bar": {
-      "status": "pending",
-      "reason": "W60.10: DatabaseScreen has no card selection state or bulk action bar, so this frame cannot be built as the requested screen."
-    },
     "db_display_sheet": {
       "status": "covered",
       "knownDrift": [
@@ -718,14 +714,6 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "today_a_sheet": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
-    "today_a_summary": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
     "today_b_dock": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
@@ -734,11 +722,11 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "today_c_agenda": {
+    "today_b_reading": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "today_c_switch": {
+    "today_b_incoming": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
@@ -1569,7 +1557,7 @@
   },
   "baseline": {
     "covered": 213,
-    "manual": 14,
+    "manual": 12,
     "drift": 259,
     "hashes": {
       "db_add_field": "71b5aa195603534c943e66700bb95dedd032f71185e29d7d068c420a304a86d5",
@@ -1632,33 +1620,33 @@
       "diagram_sequence": "b6aafb6df8bcb3802dd551b39d8ea667f2a68eef8b25b2cebc96e9c36e4df7f7",
       "w64_family_tree_board": "1657cd01e9cfe9c123e39802072d58f2756485b318a99409b21e52020981a96a",
       "w64_family_tree_board_zoom": "acb44849a0214db396f4ee104cf1b2a8e0412d1bc0bc3d3c0c00b387d51b7eee",
-      "settings_home": "02102e5d5e2d7ba1711a756fea210ebdcf5c1e93dc976374cead98a35f8645ae",
+      "settings_home": "3ddb72d316e893eb31ffeccd56302eeab9ba29df0383728c9fdfa9ff422038ea",
       "settings_general": "b36e19412e8af147b30063460dcc1a49f251f55fc8c3065f06b47efc512a38ea",
-      "settings_sync_storage": "15b8285382464e282ca1bc0c61dda7849563298d861083a4e159574b71294e2c",
+      "settings_sync_storage": "7993641c7bf2d8854f41607515139b8b1dd75db7c6876d66a7e78894e3155f68",
       "settings_ai": "f6a0f67c427d1d77eed40ee9570f4fa80f1a02f6d5b69784d998370ea5d2e359",
       "settings_calendars": "d12c8ccec8c6be9022b1fa5f1c87e1e778727b593a8ddf5e5b01360a7b7d5623",
-      "settings_about": "b11b2ff9a3169e4fdd0201f8580dcfc0bf69e2df18506a59186f529e4561d371",
+      "settings_about": "f8be49d2c46882ccd3210b36e9caf7ae61b3b0eba64c799867d5da48eceb98d6",
       "settings_commands": "016985ff5a6297c8a0b6f89550c98902e6143c5bf188e28392fba619f8b063ed",
-      "vaults_sheet": "49402bc59233f23928313db7680dae7313934372fd63fac50e639f48c87ea0f3",
+      "vaults_sheet": "952113873b1f23bd837e45cae840adb21edaea28553ed6f27d09e20cc14d74f2",
       "disk_space": "01352b02ccd3c6ae7c88c97e7995b8bec226517dcfae2ac43e5b0767e1fda13e",
       "settings_learned": "a205df714e26e335f784273f843987d468a63b28427394def4ba3391b70a33b9",
       "settings_learned_forgotten": "1e62c4fff50da69631ca7eee1cfab16df56d0c6d03d327cdad79b86bf85f341c",
       "settings_repairs": "5c96ee785c934366cc24f4fa72f11728d3499b82367ad61f8a8cc549ecf6bf8f",
-      "settings_maintenance": "09a8ce10269654fdf6fc8fd87a5473a300755a14128115e1c91152dc2cc1ba1b",
+      "settings_maintenance": "24f67606ad9b708142af6bdde0c5e214c4d3d03c8e49f0510e6ea7f2551eb0c5",
       "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
-      "nextcloud_connect": "1498b047483bd16411854ee532535bfe8e5ee5d170a09f71d18e3f27a833fd92",
+      "nextcloud_connect": "d6e42964bacfa752cf6eddafc0c538bdb8c7554ae0f9aab15147dea95434f688",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
       "settings_extensions": "c9520ecca9cd674fc409c6c395330e888ff496205e1f3b90842578101d5d97f6",
       "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
       "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
-      "scan_capture": "bd32972b8262f2608d4f9818a65e610a859ec1b68b626212bca7be43afe29431",
-      "scan_page_check": "d73d2f1ec3f33aa2f5861fdf79b5b4b5428d498b92a6bbbe1485f2e6a556000e",
-      "scan_review": "465e4d5220605b4254bcb6ce4d1322fef240be69e891586eb4d38cb2d5713f28",
-      "scan_review_desktop": "1951eee29f07c209beca047c6ea9e568c813227112f3de84ae77d552d582e70b",
-      "scan_review_desktop_stacked": "56873ac0b123142171df40598988ee8115799f9c63c8325ea72adb8410c7c2a5",
+      "scan_capture": "69ffd465ab12a4a0288f6a5889ac4ccbaa71f5d4f17d37bdfeb9ed75c8de9e46",
+      "scan_page_check": "2360c7f97d4302b39848482d9eb57b6d4d887edbb8d480ec7963e59ee09abda4",
+      "scan_review": "f47589f6216719d9d1ee4441aedaf0d42a169f4198a50924ce6b4671fcf028fa",
+      "scan_review_desktop": "c7d1f00cf7b542bea7a856384dcd0d6a8a73bda13b2f1a5762a14abb39d1f99c",
+      "scan_review_desktop_stacked": "d150d8a6d26070bf18891bb1648af662c009f1907a01c77abb178d092b97860d",
       "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
       "news_peek": "89aba1ca98d36fb1bd7fed6813a5ebe09a3a3cf386bc8ecf6c0c352d744ebdf0",
@@ -1694,8 +1682,8 @@
       "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",
       "anthorum_password_unlock": "93fceb8cf815660772502bb140c51945854180d7c24105dc9f44b1ca1cb0a61d",
       "anthorum_password_set": "890540f00038d2ca6c5233affc3263198bab4bed069feb2d201aae4da1211f39",
-      "sync_dashboard_page": "861cc55885147f0125c808b7b04af7ee6b1ec60d173bdda6e1a96be9955f48d0",
-      "sync_dashboard_paired_cloud": "4d53c3e4a9a5ee557a1b0e85b9dab1b35c65fb98318f460184361b597f41e51a",
+      "sync_dashboard_page": "b8ff5d010767a4017f6278b439531488e3c672b288cd598a4f0f6a524bbaa4ee",
+      "sync_dashboard_paired_cloud": "e8808ad7e61d2959c7bbb652f3a3e6427db2815d8376317635cbab8a7985d778",
       "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
       "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
       "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
@@ -1778,7 +1766,7 @@
       "sync_changes_page": "164b19dea5fc239ae87030f719d2904b02a523291de9641bb32eae6f1ec8d3aa",
       "sync_waiting_page": "189a5c3727ae907e4b42433e71a792ae61b39960f3788aab7a5d862533415274",
       "sync_skipped_page": "f0281ffca20c90a459d62bbf260047b97cfe52169e910f2c7ac96460c10a64fb",
-      "sync_versions_page": "25d2bc5935ded79ac7d161a0d1e6078d8aaf6ea109966a6ca902ae59aa3d2d9e",
+      "sync_versions_page": "c65a30a24c6365f4e4e436bea91495f2a2602ef8149e7561cf57f95126e157a2",
       "sync_version_sheet": "853e70036a76a13ee6b17644ddc50120ccbe83ce880447aca3f18e4091539e1d",
       "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e",
       "flashcards_question": "aff9d0c4e1a66e6e543414896cacd4bfe7443de1b56ca1bc6bab926e096384b8",

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 String isoDay(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
@@ -35,17 +34,12 @@ String humanDate(DateTime day, {DateTime? now}) {
       : '$label, ${day.year}';
 }
 
-String compactHumanDate(DateTime day, {DateTime? now, String? locale}) {
-  initializeDateFormatting();
-  final language = Intl.verifiedLocale(
-    locale ?? WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag(),
-    DateFormat.localeExists,
-    onFailure: (_) => 'en',
-  );
-  return day.year == (now ?? DateTime.now()).year
-      ? DateFormat('EEE d MMM', language).format(day)
-      : DateFormat('d MMM y', language).format(day);
-}
+/// "Mon 5 Oct"; another year has no weekday: "5 Oct 2025". English like every
+/// other word of the app, whatever language the phone has.
+String compactHumanDate(DateTime day, {DateTime? now}) =>
+    day.year == (now ?? DateTime.now()).year
+    ? '${_weekdayNames[day.weekday - 1]} ${dayMonth(day)}'
+    : dayMonthYear(day);
 
 /// A stored timestamp for status lines: 'today 03:01' or '8 Oct 09:05' in
 /// local time; text that is not a timestamp is returned as is.
@@ -58,6 +52,27 @@ String shortStamp(String raw, {DateTime? now}) {
       ? 'today $hm'
       : '${DateFormat('d MMM').format(at)} $hm';
 }
+
+/// [at] in this device's time: "09:05" today, else "19 Dec", with the year when
+/// it is another one.
+String sinceLabel(DateTime at, {DateTime? now}) {
+  final local = at.toLocal();
+  final today = (now ?? DateTime.now()).toLocal();
+  if (isoDay(local) == isoDay(today)) return DateFormat('HH:mm').format(local);
+  return local.year == today.year ? dayMonth(local) : dayMonthYear(local);
+}
+
+/// How long ago a sync was: "just now", "5 min ago", "3 h ago", "2 d ago".
+String syncAgo(DateTime at) {
+  final elapsed = DateTime.now().toUtc().difference(at.toUtc());
+  if (elapsed.inMinutes < 1) return 'just now';
+  if (elapsed.inHours < 1) return '${elapsed.inMinutes} min ago';
+  if (elapsed.inDays < 1) return '${elapsed.inHours} h ago';
+  return '${elapsed.inDays} d ago';
+}
+
+String changesWaiting(int count) =>
+    count == 1 ? '1 change waiting' : '$count changes waiting';
 
 class CompactDateTitle extends StatelessWidget {
   const CompactDateTitle({super.key, required this.day, this.dirty = false});

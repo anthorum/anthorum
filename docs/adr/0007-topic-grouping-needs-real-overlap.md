@@ -6,7 +6,7 @@
 
 ## Context
 
-Incoming showed graph topic changes that made no sense: `open-source` + `unsloth` + `ошибка` as one topic, `local-models` into `tech-software` (a topic of 3D art tags), `chat` + `thesis`. Topics come from label propagation over tag co-occurrence, where two tags were linked as soon as they shared 3 notes. A read-only check of a real vault (13,360 notes, 834 tags on 5+ notes, `packages/tylog_core/tool/cluster_explain.dart`) showed why:
+Incoming showed graph topic changes that made no sense: `open-source` + `unsloth` + `ошибка` as one topic, `local-models` into `tech-software` (a topic of 3D art tags), `chat` + `thesis`. Topics come from label propagation over tag co-occurrence, where two tags were linked as soon as they shared 3 notes. A read-only check of a real vault (13,360 notes, 834 tags on 5+ notes, `packages/anthorum_core/tool/cluster_explain.dart`) showed why:
 
 - `unsloth` (7 notes) shares 3 notes with `fine-tuning`, `ai-ml` and `llm`; `ошибка` (21 notes) shares 3 with `web-development`; `local-models` (7 notes) shares 4 with `tech-software` (1,319 notes). Three shared notes out of hundreds is chance, but it was enough for a link, and label propagation then chained everything into a 313-tag `open-source` topic and a 246-tag `tech-software` topic.
 - `chat`, `thesis` and `worklog` sit on nearly the same notes (cosine 0.93 to 0.96): that grouping is real.

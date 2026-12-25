@@ -162,4 +162,19 @@ void main() {
     expect(written, isNull);
     expect(await savedMap(), before);
   });
+
+  test('a map that is gone takes its last check with it', () async {
+    await mapIt();
+    await registry.updateShelfPrefs({
+      'repoMap.checked.v|me/gone': '2026-12-01T00:00:00.000',
+      'repoMap.checked.other|me/gone': '2026-12-01T00:00:00.000',
+      'somethingElse': 'kept',
+    });
+    await follow();
+    expect(registry.shelfPrefs.keys, {
+      'repoMap.checked.other|me/gone',
+      'somethingElse',
+      'repoMap.checked.v|me/demo',
+    });
+  });
 }

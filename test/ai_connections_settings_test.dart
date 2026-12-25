@@ -8,7 +8,7 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/ai/connection_probe.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum/widgets/ai_connections_settings.dart';
-import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/widgets/ai_processing_settings.dart';
 
 const studio = AiConnection(
   id: 'studio',
@@ -277,7 +277,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: AudioProcessingSettings(
+              child: AiProcessingSettings(
                 read: () async => const AudioPolicy(),
                 write: (_) async {},
                 processNow: () async {},

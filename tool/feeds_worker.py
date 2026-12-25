@@ -28,6 +28,7 @@ from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 
+import vault_files
 from typst_text import breaks, mark, string, strings
 
 OWNER = "feeds"
@@ -226,15 +227,11 @@ def http_get(url, headers):
 
 # The feeds vault
 
-def _write(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_bytes(text.encode("utf-8"))
-    temporary.replace(path)
+_write = vault_files.write_text
 
 
 def _json(path, data):
-    _write(path, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    vault_files.write_json(path, data, indent=1)
 
 
 def _checked(feeds):
@@ -255,9 +252,16 @@ def config_of(feeds):
     return config
 
 
+def _address(url):
+    try:
+        return urlsplit(url).scheme in ("http", "https") and bool(urlsplit(url).hostname)
+    except ValueError:  # "http://[broken"
+        return False
+
+
 def add(feeds, url, name=None, tags=(), waiting=None):
     """Adds a feed, and makes the vault on the first one; False when the feed is there already."""
-    if urlsplit(url).scheme not in ("http", "https") or not urlsplit(url).hostname:
+    if not _address(url):
         raise SystemExit(f"Not a web address: {url}")
     if not (feeds / MANIFEST).exists():
         if feeds.exists() and any(p.name != ".DS_Store" for p in feeds.iterdir()):
@@ -274,7 +278,8 @@ def add(feeds, url, name=None, tags=(), waiting=None):
 
 
 def import_opml(feeds, file):
-    """Adds every feed of an OPML file; the folders it is in become its tags."""
+    """Adds every feed of an OPML file; the folders it is in become its tags. An entry that is no web address
+    is named and left out."""
     added = 0
 
     def walk(element, tags):
@@ -282,7 +287,10 @@ def import_opml(feeds, file):
         for outline in element.findall("outline"):
             name = _line(outline.get("text") or outline.get("title"))
             if url := (outline.get("xmlUrl") or "").strip():
-                added += add(feeds, url, name, tags)
+                if _address(url):
+                    added += add(feeds, url, name, tags)
+                else:
+                    print(f"left out, not a web address: {url}", file=sys.stderr)
             else:
                 walk(outline, [*tags, name] if name else tags)
 

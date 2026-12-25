@@ -219,7 +219,7 @@ class _EdgeBarState extends State<EdgeBar> {
                       (_) => setState(() => labelling = true),
                     ),
                     IconButton(
-                      tooltip: 'Delete edge',
+                      tooltip: 'Delete line',
                       color: colors.error,
                       onPressed: widget.onDelete,
                       icon: const Icon(AppIcons.delete),

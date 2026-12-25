@@ -29,7 +29,9 @@ def _home_pointer():
         config = os.environ.get("XDG_CONFIG_HOME", "").strip() or Path.home() / ".config"
         pointer = Path(config) / "anthorum/home"
         return pointer.read_text().strip() or None if pointer.is_file() else None
-    except Exception:
+    except Exception as error:
+        # The default folder is used then, which can be the wrong one: say so.
+        print(f"The chosen Anthorum folder can't be read, using the default: {error}", file=sys.stderr)
         return None
 
 

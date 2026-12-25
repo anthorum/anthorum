@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 
+import vault_files
 from typst_text import mark, string, strings
 
 OWNER = "readings"
@@ -44,15 +45,11 @@ class Refused(Exception):
         self.status = status
 
 
-def _write(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_bytes(text.encode("utf-8"))
-    temporary.replace(path)
+_write = vault_files.write_text
 
 
 def _json(path, data):
-    _write(path, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    vault_files.write_json(path, data, indent=1)
 
 
 def _sha(text):
@@ -83,7 +80,7 @@ def add(folder, device, name=None):
         raise SystemExit("A device id has lowercase letters, digits and dashes, 32 at most")
     if (folder / MANIFEST).exists():
         config = config_of(folder)
-    elif folder.exists() and any(folder.iterdir()):
+    elif folder.exists() and any(p.name != ".DS_Store" for p in folder.iterdir()):
         raise SystemExit(f"{folder} is not empty and not a readings vault")
     else:
         config = {"schema": 1, "devices": {}}
@@ -203,6 +200,7 @@ def handler_for(folder, config):
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "AnthorumReadings/1"
+        timeout = 15  # seconds: a board that stops in the middle of a request must not keep a thread
 
         def _answer(self, status, text=""):
             data = text.encode("utf-8")
@@ -221,7 +219,11 @@ def handler_for(folder, config):
                 return self._answer(411, "Content-Length is needed\n")
             if not 0 < length <= MOST_BYTES:
                 return self._answer(413, "too long\n")
-            body = self.rfile.read(length)
+            try:
+                body = self.rfile.read(length)
+            except TimeoutError:
+                self.close_connection = True
+                return
             try:
                 with lock:
                     take(folder, config, body, datetime.now(timezone.utc), last)

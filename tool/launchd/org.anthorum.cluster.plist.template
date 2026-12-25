@@ -17,8 +17,6 @@
     <key>ANTHORUM_REPOSITORY_ROOT</key><string>@APP@</string>
     <key>ANTHORUM_APP_DIR</key><string>@APP@/jobs</string>
   </dict>
-  <key>StartCalendarInterval</key>
-  <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>15</integer></dict>
   <key>StartInterval</key><integer>600</integer>
   <key>ThrottleInterval</key><integer>120</integer>
   <key>StandardOutPath</key><string>@HOME@/Library/Logs/Anthorum/cluster.log</string>

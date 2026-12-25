@@ -21,10 +21,7 @@ import 'audio_note_edit.dart';
 /// Returns null for anything that can't be represented faithfully, so callers
 /// fall back to sharing the original bytes. A note that arrives as a document
 /// beats one that arrives corrupt.
-///
-/// [title] and [artist] become iTunes-style metadata, which is what a player
-/// shows instead of the filename. Both null skips the `udta` subtree entirely.
-Uint8List? m4aFromAdts(Uint8List aac, {String? title, String? artist}) {
+Uint8List? m4aFromAdts(Uint8List aac) {
   final frames = parseAdtsFrames(aac);
   final config = adtsConfig(aac);
   if (frames == null || config == null || frames.isEmpty) return null;
@@ -47,12 +44,10 @@ Uint8List? m4aFromAdts(Uint8List aac, {String? title, String? artist}) {
     config: config,
     sampleSizes: sizes,
     payloadLength: payloadLength,
-    title: title,
-    artist: artist,
   );
   final mdatPayloadOffset = ftyp.length + moov.bytes.length + 8;
-  // 32-bit chunk offsets and box sizes; co64 would be needed beyond this, and
-  // a 25MB Storage cap means we never get close.
+  // 32-bit chunk offsets and box sizes; co64 would be needed beyond this,
+  // which is days of speech at 32 kbps.
   if (mdatPayloadOffset + payloadLength > 0xFFFFFFFF) return null;
 
   // stco entries are fixed-width, so moov's length can't depend on the value
@@ -84,8 +79,7 @@ Uint8List _u32(int v) =>
 Uint8List _u16(int v) =>
     Uint8List(2)..buffer.asByteData().setUint16(0, v);
 
-/// Four-character box type. ASCII only — the `©` iTunes types must go through
-/// [_boxRaw] instead, never through here.
+/// Four-character box type, ASCII only.
 Uint8List _fourcc(String type) => Uint8List.fromList(ascii.encode(type));
 
 Uint8List _boxHeader(String type, int payloadLength) =>
@@ -94,13 +88,6 @@ Uint8List _boxHeader(String type, int payloadLength) =>
 /// `size + type + payload`.
 Uint8List _box(String type, List<int> payload) =>
     Uint8List.fromList([..._u32(payload.length + 8), ..._fourcc(type), ...payload]);
-
-/// A box whose type isn't ASCII — the iTunes tags start with `©` (0xA9).
-///
-/// Deliberately takes bytes rather than a String: `utf8.encode('©nam')` returns
-/// *five* bytes, which would corrupt the box type and shift every size after it.
-Uint8List _boxRaw(List<int> type, List<int> payload) =>
-    Uint8List.fromList([..._u32(payload.length + 8), ...type, ...payload]);
 
 /// A FullBox: `size + type + version + flags + payload`.
 Uint8List _fullBox(String type, int flags, List<int> payload) =>
@@ -137,8 +124,6 @@ List<int> get _unityMatrix => [
   required AdtsConfig config,
   required List<int> sampleSizes,
   required int payloadLength,
-  String? title,
-  String? artist,
 }) {
   final sampleCount = sampleSizes.length;
   // Both timescales are the sample rate, so mvhd/tkhd/mdhd durations are the
@@ -211,8 +196,7 @@ List<int> get _unityMatrix => [
     ..._u32(2), // next_track_id
   ]);
 
-  final udta = _udta(title: title, artist: artist);
-  final moov = _box('moov', [...mvhd, ...trak, ...udta]);
+  final moov = _box('moov', [...mvhd, ...trak]);
 
   // Offset of the stco entry within moov. stbl is the last thing in trak, so
   // everything before it is just `trak.length - stbl.length`; add moov's own
@@ -307,34 +291,3 @@ Uint8List _stsd({
 
   return _fullBox('stsd', 0, [..._u32(1), ...mp4a]);
 }
-
-/// iTunes-style metadata, so a player shows the note's title rather than the
-/// filename. Empty when there's nothing to say.
-Uint8List _udta({String? title, String? artist}) {
-  final items = <int>[
-    if (title != null && title.isNotEmpty)
-      ..._boxRaw(const [0xA9, 0x6E, 0x61, 0x6D], _dataBox(title)), // ©nam
-    if (artist != null && artist.isNotEmpty)
-      ..._boxRaw(const [0xA9, 0x41, 0x52, 0x54], _dataBox(artist)), // ©ART
-  ];
-  if (items.isEmpty) return Uint8List(0);
-
-  return _box('udta', [
-    // Under an ISO brand `meta` is a FullBox; QuickTime's variant has no
-    // version/flags, and a parser that guesses wrong drops the whole subtree.
-    ..._fullBox('meta', 0, [
-      ..._fullBox('hdlr', 0, [
-        ..._u32(0),
-        ..._fourcc('mdir'),
-        ..._fourcc('appl'), // component manufacturer, in reserved[0]
-        ..._u32(0), ..._u32(0),
-        0, // empty name
-      ]),
-      ..._box('ilst', items),
-    ]),
-  ]);
-}
-
-/// `data` box: type indicator 1 (UTF-8), locale 0, then the raw text.
-List<int> _dataBox(String value) =>
-    _box('data', [..._u32(1), ..._u32(0), ...utf8.encode(value)]);

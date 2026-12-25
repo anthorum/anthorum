@@ -8,6 +8,8 @@ import 'package:anthorum/github/github_auth.dart';
 import 'package:anthorum/github/github_client.dart';
 import 'package:anthorum/image_crop.dart';
 import 'package:anthorum/scan/scan_camera.dart';
+import 'package:anthorum/scan/scan_capture.dart';
+import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
@@ -108,7 +110,7 @@ final Map<String, OpenPage> toolPages = {
       year: 2026,
       today: DateTime(2026, 12, 24),
       count: (_) async => demoYear(),
-      share: (_, _) async => true,
+      share: (_, _, _) async => true,
     ),
   ),
   'ImageCropPage': (context) => openPage(

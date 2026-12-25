@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:anthorum_core/helper_name.dart';
 import 'package:crypto/crypto.dart';
@@ -6,6 +7,14 @@ import 'package:drift/drift.dart';
 
 import '../database/anthorum_database.dart';
 import 'chunking.dart';
+
+const _notesPerTransaction = 100;
+
+Iterable<List<T>> _parts<T>(List<T> all) sync* {
+  for (var at = 0; at < all.length; at += _notesPerTransaction) {
+    yield all.sublist(at, min(at + _notesPerTransaction, all.length));
+  }
+}
 
 class NoteChunkSyncResult {
   const NoteChunkSyncResult({
@@ -48,100 +57,124 @@ Future<NoteChunkSyncResult> _syncTextChunks(
   var removed = 0;
   var chunks = 0;
   final now = DateTime.now().millisecondsSinceEpoch;
-  await db.transaction(() async {
-    for (final entry in notes.entries) {
-      final path = entry.key;
-      final note = entry.value;
-      final sourceId = '$kind:$path';
-      final digest = sha256
-          .convert(utf8.encode(withOldHelperName(note.text)))
-          .toString();
-      final versionId = '$sourceId:$digest';
-      final source = await (db.select(
-        db.sources,
-      )..where((row) => row.id.equals(sourceId))).getSingleOrNull();
-      if (source == null) {
-        await db
-            .into(db.sources)
-            .insert(
-              SourcesCompanion.insert(
-                id: sourceId,
-                kind: kind,
-                title: Value(note.title),
-                locator: Value(path),
-                createdAtMs: now,
-                updatedAtMs: now,
-              ),
-            );
-      } else if (source.title != note.title || source.locator != path) {
-        // Unchanged notes must not write: an idle resync is a no-op.
-        await (db.update(
-          db.sources,
-        )..where((row) => row.id.equals(sourceId))).write(
-          SourcesCompanion(
-            title: Value(note.title),
-            locator: Value(path),
-            updatedAtMs: Value(now),
-          ),
-        );
-      }
-      final existing = await (db.select(
-        db.sourceVersions,
-      )..where((row) => row.id.equals(versionId))).getSingleOrNull();
-      if (existing != null) {
-        unchanged++;
-        continue;
-      }
+  // Asked once for all: one question per note made an index of a large vault
+  // tens of thousands of them.
+  final sources = {
+    for (final row in await (db.select(
+      db.sources,
+    )..where((row) => row.kind.equals(kind))).get())
+      row.id: row,
+  };
+  final versions =
+      (await (db.selectOnly(db.sourceVersions).join([
+                  innerJoin(
+                    db.sources,
+                    db.sources.id.equalsExp(db.sourceVersions.sourceId),
+                    useColumns: false,
+                  ),
+                ])
+                ..addColumns([db.sourceVersions.id])
+                ..where(db.sources.kind.equals(kind)))
+              .map((row) => row.read(db.sourceVersions.id)!)
+              .get())
+          .toSet();
+
+  Future<void> write(String path, ({String title, String text}) note) async {
+    final sourceId = '$kind:$path';
+    final digest = sha256
+        .convert(utf8.encode(withOldHelperName(note.text)))
+        .toString();
+    final versionId = '$sourceId:$digest';
+    final source = sources[sourceId];
+    if (source == null) {
       await db
-          .into(db.sourceVersions)
+          .into(db.sources)
           .insert(
-            SourceVersionsCompanion.insert(
-              id: versionId,
-              sourceId: sourceId,
-              sha256: digest,
-              status: 'extracted',
-              pagesJson: '[]',
+            SourcesCompanion.insert(
+              id: sourceId,
+              kind: kind,
+              title: Value(note.title),
+              locator: Value(path),
               createdAtMs: now,
+              updatedAtMs: now,
             ),
           );
-      final noteChunks = chunkText(sourceVersionId: versionId, text: note.text);
-      await db.batch(
-        (batch) => batch.insertAll(
-          db.chunks,
-          noteChunks
-              .map(
-                (chunk) => ChunksCompanion.insert(
-                  id: chunk.id,
-                  sourceVersionId: chunk.sourceVersionId,
-                  startOffset: chunk.start,
-                  endOffset: chunk.end,
-                  content: chunk.text,
-                  sha256: chunk.sha256,
-                ),
-              )
-              .toList(),
+    } else if (source.title != note.title || source.locator != path) {
+      // Unchanged notes must not write: an idle resync is a no-op.
+      await (db.update(
+        db.sources,
+      )..where((row) => row.id.equals(sourceId))).write(
+        SourcesCompanion(
+          title: Value(note.title),
+          locator: Value(path),
+          updatedAtMs: Value(now),
         ),
       );
-      await _deleteVersions(
-        db,
-        (row) => row.sourceId.equals(sourceId) & row.id.isNotIn([versionId]),
-      );
-      added++;
-      chunks += noteChunks.length;
     }
-    final existingNotes = await (db.select(
-      db.sources,
-    )..where((row) => row.kind.equals(kind))).get();
-    for (final source in existingNotes) {
-      if (!keep.contains(source.locator)) {
-        await _deleteVersions(db, (row) => row.sourceId.equals(source.id));
-        await (db.delete(
-          db.sources,
-        )..where((row) => row.id.equals(source.id))).go();
-        removed++;
+    if (versions.contains(versionId)) {
+      unchanged++;
+      return;
+    }
+    await db
+        .into(db.sourceVersions)
+        .insert(
+          SourceVersionsCompanion.insert(
+            id: versionId,
+            sourceId: sourceId,
+            sha256: digest,
+            status: 'extracted',
+            pagesJson: '[]',
+            createdAtMs: now,
+          ),
+        );
+    final noteChunks = chunkText(sourceVersionId: versionId, text: note.text);
+    await db.batch(
+      (batch) => batch.insertAll(
+        db.chunks,
+        noteChunks
+            .map(
+              (chunk) => ChunksCompanion.insert(
+                id: chunk.id,
+                sourceVersionId: chunk.sourceVersionId,
+                startOffset: chunk.start,
+                endOffset: chunk.end,
+                content: chunk.text,
+                sha256: chunk.sha256,
+              ),
+            )
+            .toList(),
+      ),
+    );
+    await _deleteVersions(
+      db,
+      (row) => row.sourceId.equals(sourceId) & row.id.isNotIn([versionId]),
+    );
+    added++;
+    chunks += noteChunks.length;
+  }
+
+  // A few notes at a time: other writers of the database wait for the end of a
+  // transaction, and a stop in between keeps the notes already done.
+  for (final part in _parts(notes.entries.toList())) {
+    await db.transaction(() async {
+      for (final entry in part) {
+        await write(entry.key, entry.value);
       }
-    }
-  });
+    });
+  }
+  // A note just written has its right path again.
+  final written = {for (final path in notes.keys) '$kind:$path': path};
+  final gone = [
+    for (final source in sources.values)
+      if (!keep.contains(written[source.id] ?? source.locator)) source.id,
+  ];
+  for (final part in _parts(gone)) {
+    await db.transaction(() async {
+      await _deleteVersions(db, (row) => row.sourceId.isIn(part));
+      await (db.delete(db.sources)..where((row) => row.id.isIn(part))).go();
+    });
+    removed += part.length;
+  }
   return NoteChunkSyncResult(
     added: added,
     unchanged: unchanged,

@@ -20,29 +20,30 @@ class OutlineLine {
   final String text;
   final bool isFoldable;
   final int? blockIndex;
-
-  TextRange get range => TextRange(start: start, end: end);
-  int get lineStart => start;
 }
 
-// ponytail: one-entry cache keyed by the visible text; the editor rebuilds
-// its span per keystroke and asks several times per build.
-// Task depth lives in originalSource, so the key carries it too: equal text
-// with different task indentation must not share an outline.
-String? _outlineKey;
-List<OutlineLine> _outlineLines = const [];
+// The editor rebuilds its span per keystroke and asks several times per build,
+// so each document keeps its last outline. The key carries all that the lines
+// are made of: the text, and the place, style and task indent of every block.
+final _outlines = Expando<({String key, List<OutlineLine> lines})>();
 
 List<OutlineLine> outlineOf(AnthorumDocument document) {
   final visible = document.visibleText;
-  final key = StringBuffer(visible);
-  for (final block in document.blocks) {
-    if (block.style == AnthorumBlockStyle.taskLine) {
-      key.write('\u0000${_leadingWhitespace(block.originalSource)}');
-    }
-  }
-  final cacheKey = key.toString();
-  if (cacheKey == _outlineKey) return _outlineLines;
   final ranges = document.blockRanges;
+  final keyText = StringBuffer(visible);
+  for (var i = 0; i < ranges.length; i++) {
+    final block = document.blocks[i];
+    final indent = block.style == AnthorumBlockStyle.taskLine
+        ? _leadingWhitespace(block.originalSource)
+        : 0;
+    keyText.write(
+      '\u0000${ranges[i].start},${ranges[i].end},${block.style.index},$indent',
+    );
+  }
+  final key = keyText.toString();
+  if (_outlines[document] case final kept? when kept.key == key) {
+    return kept.lines;
+  }
   final lines = <OutlineLine>[];
   var start = 0;
   var block = 0; // lines and blocks are both in text order: one linear pass
@@ -93,8 +94,8 @@ List<OutlineLine> outlineOf(AnthorumDocument document) {
       );
     }
   }
-  _outlineKey = cacheKey;
-  return _outlineLines = lines;
+  _outlines[document] = (key: key, lines: lines);
+  return lines;
 }
 
 /// Fold keys of every foldable line, in one pass (start offset -> key).
