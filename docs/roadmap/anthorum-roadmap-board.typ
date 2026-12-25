@@ -908,7 +908,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.38",
   text: "AI, suggestions and search, the 62 findings of the total audit in this area are closed (total audit of 25...",
-  status: "done",
+  status: "todo",
   tags: ("g1",),
 )
 
