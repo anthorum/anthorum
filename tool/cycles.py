@@ -201,11 +201,26 @@ def report(g):
     return "\n".join(out)
 
 
+def by_file(g):
+    """One line per file with something to say, for the slices of `tool/explore.sh --audit`."""
+    said = defaultdict(list)
+    for cycle in g.cycles:
+        for f in cycle:
+            said[f].append(f"cycle of {len(cycle)}")
+    for a, b in sorted(g.upward):
+        said[a].append(f"upward to {b}")
+    return "\n".join(f"{f}\t{', '.join(what)}" for f, what in sorted(said.items()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", metavar="COMMIT", help="fail when a number is higher than at COMMIT")
+    parser.add_argument("--files", action="store_true", help="one line per file: its cycle and its upward imports")
     args = parser.parse_args()
     now = Graph(from_disk())
+    if args.files:
+        print(by_file(now))
+        return 0
     if not args.base:
         print(report(now))
         return 0

@@ -3529,70 +3529,70 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.49",
   text: "tool/explore.sh --audit part 1",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.50",
   text: "The repo map counts a use that is not a plain call",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.51",
   text: "Dart class and extension members are in the repo map, with callers, and --dead reports unused and...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.52",
   text: "The file view shows real users",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.53",
   text: "The repo map keeps who runs a script (CI, shell, Makefile, plist, subprocess, sys.path import) and follows...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.54",
   text: "The repo map never answers about the wrong thing",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.55",
   text: "Platform channels are edges between Dart and Kotlin, Swift or C++, and native files show their users...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.56",
   text: "Documents are part of the map",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.57",
   text: "One feature list",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.58",
   text: "--dead is exact and quick enough for an audit",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
