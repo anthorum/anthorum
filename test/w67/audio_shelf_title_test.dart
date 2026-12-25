@@ -34,16 +34,16 @@ void main() {
   ) async {
     final tile = await _tile(
       tester,
-      _audio(aliases: ['Roume about FlowGroove'], ms: 65000),
+      _audio(aliases: ['Milo about FlowGroove'], ms: 65000),
     );
-    expect((tile.title! as Text).data, 'Roume about FlowGroove');
+    expect((tile.title! as Text).data, 'Milo about FlowGroove');
     expect(_subtitle(tile), 'Audio 4_5798459682167201959 · 01:05');
   });
 
   testWidgets('an alias without duration still shows the raw name', (
     tester,
   ) async {
-    final tile = await _tile(tester, _audio(aliases: ['Roume']));
+    final tile = await _tile(tester, _audio(aliases: ['Milo']));
     expect(_subtitle(tile), 'Audio 4_5798459682167201959');
   });
 

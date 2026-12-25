@@ -111,7 +111,7 @@
     "commit": "8400d9fcb30c540badc462f39926f4eadaacdfa2",
     "recorded_at": "2026-12-13T14:32:21Z",
     "statement": "Agent memory review fixes: human-signed decisions, content-hash checks",
-    "reason": "Andre's review found: agents could write status accepted via upsert_record; the repo map change list missed body edits; expiry figure wrong (90 days, reads don't extend); decisions, not facts. Now: decision rows with a sha256 of the exact text in _system/decisions/facts.jsonl (tylog facts add/accept/ retract/supersede), upsert_record refuses kind fact, repo map sha per file (rules 3) with hash-bas",
+    "reason": "the owner's review found: agents could write status accepted via upsert_record; the repo map change list missed body edits; expiry figure wrong (90 days, reads don't extend); decisions, not facts. Now: decision rows with a sha256 of the exact text in _system/decisions/facts.jsonl (tylog facts add/accept/ retract/supersede), upsert_record refuses kind fact, repo map sha per file (rules 3) with hash-bas",
     "cites": [
       {
         "path": "packages/tylog_core/lib/src/agent_facts.dart",

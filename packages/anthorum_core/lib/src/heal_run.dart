@@ -95,8 +95,8 @@ Future<String?> healRunLine(VaultStorage storage, {DateTime? now}) async {
 /// This machine's name for the healer check.
 ///
 /// On macOS `Platform.localHostname` follows the network: a claim made as
-/// "Berlogas-MacBook-Pro.local" was refused the next morning as
-/// "Berlogas-MBP" (W59.29). The Bonjour name set in Sharing does not move.
+/// "Anas-MacBook-Pro.local" was refused the next morning as
+/// "Anas-MBP" (W59.29). The Bonjour name set in Sharing does not move.
 String healHost() => _healHost;
 
 final String _healHost = () {

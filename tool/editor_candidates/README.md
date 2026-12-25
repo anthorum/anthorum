@@ -30,5 +30,5 @@ The single-paragraph Super Editor fixture preserves hard newlines inside one
 node. Quill uses newlines as paragraph delimiters, so its optional single-node
 fixture joins rows with spaces instead; that variant has not been measured.
 
-See [P12 evidence](../../docs/plans/tylog-plus/evidence/P12e/result.md) for
+See P12 evidence for
 results, remaining correctness checks, and the full five-minute device gate.

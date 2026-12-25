@@ -2,7 +2,7 @@
 
 A fleet of persona test agents plus a designer auditor, kept as data so the
 same framework can serve Anthorum and FlowGroove. Plan and research:
-`docs/plans/2026-12-15-persona-test-fleet-plan.md`. Andre chose (2026-12-15):
+`docs/plans/2026-12-15-persona-test-fleet-plan.md`. The owner chose (2026-12-15):
 build it here, app-agnostic, and move it to its own repo when FlowGroove
 adopts it (PT.7).
 
@@ -66,8 +66,8 @@ Layer-1 notes: phones walk the bottom bar, desktop personas the side rail; touch
 overflow found there is a lead to confirm on a phone. The designer auditor is
 not a persona: it is the six designer lenses run over every persona's screens.
 
-Reports go to `docs/audits/personas/<date>/report.md` with findings ids, no
-screenshots and no vault text (public repo). Layer-3 output is a list of
+Reports go to the project's private records, not into this repository, with
+findings ids, no screenshots and no vault text. Layer-3 output is a list of
 hypotheses (NN/g: synthetic users are no substitute for people); the top three
 per persona go to a real person when possible.
 

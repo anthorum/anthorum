@@ -88,6 +88,6 @@ Research on systems that look after themselves describes a loop called MAPE-K: m
 
 - **That learning makes the suggestions better.** The test needs a set of links answered by hand; it is being made (task SL.5). `anthorum learn-report <vault>` counts answers, which is not the same as being right.
 - **That agent memory helps an agent.** Three test stages showed no effect.
-- **That a correction changes what an AI answers.** [The measurement](research/2026-12-25-corrections-measure.md) used made-up notes and shows what an agent is given, not what it then says.
+- **That a correction changes what an AI answers.** The measurement used made-up notes and shows what an agent is given, not what it then says.
 
 Where this came from: [the audit of 25 December 2026](audits/2026-12-25/E-learning-and-healing.md).

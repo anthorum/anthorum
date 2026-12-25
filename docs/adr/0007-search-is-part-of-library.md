@@ -5,7 +5,7 @@
 
 ## Context
 
-The bottom bar had Today, Journal, Library, Search and More. Library browses the vault by shelf (Notes, Articles, Screenshots, Tasks, Calendar, Audio, Boards) and each shelf had its own filter field that also searched note text. Search found anything across all kinds by words or meaning, and its menu also held Problems. Andre could not tell the two apart.
+The bottom bar had Today, Journal, Library, Search and More. Library browses the vault by shelf (Notes, Articles, Screenshots, Tasks, Calendar, Audio, Boards) and each shelf had its own filter field that also searched note text. Search found anything across all kinds by words or meaning, and its menu also held Problems. The owner could not tell the two apart.
 
 Evidence weighed: in personal information, people mostly reach a known item step by step through familiar places and use keyword search in a minority of finds (Teevan et al., CHI 2004: 39%). Material 3 puts a search bar or a top-bar search icon on the screen it searches; a navigation destination for search is for apps whose main job is search. Obsidian mobile and Notion mobile (2026) have no Search tab. Spotify keeps Search and Your Library apart, but its Search tab also browses a catalogue, which TyLog's does not.
 
