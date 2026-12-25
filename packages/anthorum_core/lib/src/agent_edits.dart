@@ -450,5 +450,6 @@ Future<void> decideAgentProposal(
     action: action,
     target: proposal.path,
     context: '${proposal.tool} · ${proposal.client}',
+    origin: proposal.origin,
   ),
 ]);

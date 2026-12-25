@@ -13,9 +13,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 
 import app_paths
 import re
+import subprocess
 import sys
 import time
 import unicodedata
@@ -42,6 +44,17 @@ def request_sha(messages):
     """Hash of the rendered request: note lines, candidates, markers and prompt."""
     return hashlib.sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True)
                           .encode("utf-8")).hexdigest()
+
+
+def host_name():
+    """This computer, named as healHost() in heal_run.dart names it: on a Mac the
+    network name moves, the one set in Sharing does not."""
+    if sys.platform == "darwin":
+        name = subprocess.run(["/usr/sbin/scutil", "--get", "LocalHostName"],
+                              capture_output=True, text=True).stdout.strip()
+        if name:
+            return f"{name}.local"
+    return platform.node()
 
 
 def reviewed_shas(vault):
@@ -631,6 +644,7 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
                   # Cache hits stay keyed on content_sha + prompt (no backfill when an
                   # entity appears); request_sha + model make the record replayable.
                   "model": model, "connection": connection, "request_sha": request,
+                  "host": host_name(),
                   "mentions": mentions, "keywords": keywords, "markers": marked, "loans": loans}
         # A record a decision was made on is kept, write-once, before it is replaced.
         if previous.get("request_sha") in reviewed:

@@ -37,6 +37,15 @@ With an ontology, entities of a domain class are link targets under their core k
     dart run bin/anthorum.dart eval-links --vault V --gold G.jsonl
     dart run bin/anthorum.dart eval-links --vault V --gold G.jsonl --ontology
 
+To label the gold set, a few minutes at a time (private text: keep these files out of the repository):
+
+    dart run bin/anthorum.dart eval-links --vault V --sample 400 --ambiguous --out G.jsonl
+    python3 tool/label_links.py page G.jsonl page.html --vault V     # open page.html, answer, Save answers
+    python3 tool/label_links.py merge G.jsonl link-answers.json labelled.jsonl
+    dart run bin/anthorum.dart eval-links --vault V --gold labelled.jsonl --ledger-before 2026-12-10
+
+Rows without a label are left out, so a part of the set can be measured.
+
 First run, 2026-11-23, 40 sampled mentions with draft labels (13 unverified), real vault with no domain ontology installed: both arms identical (6 linked correct, 0 wrong, 11 review, 23 propose). Second run the same day on 181 draft-labelled mentions (150 more, weighted to daily notes): again identical in both arms and with or without the ledger: 47 linked correct, 1 wrong, 60 review, 73 propose (precision 0.98, coverage 0.27). The labels are drafts; 32 of them come from links already written in the notes, which makes those rows easy. A verified gold set and a vault that uses a domain are needed before any claim.
 
 ## Export

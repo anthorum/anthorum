@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/command_docs.dart';
+import 'package:anthorum_core/src/learn_report.dart';
 
 import 'mcp.dart';
 
@@ -55,6 +56,7 @@ Future<int> runTylog(List<String> arguments) async {
     'loans' => _loans(args),
     'doctor' => _doctor(args),
     'vault-health' => _vaultHealth(args),
+    'learn-report' => _learnReport(args),
     'heal' => _heal(args),
     'dedupe' => _dedupe(args),
     'migrate-mentions' => _migrateMentions(args),
@@ -483,6 +485,20 @@ Future<int> _heal(List<String> args) async {
     stdout.writeln('claimed');
     return 0;
   }
+  Future<void> logRun({
+    int found = 0,
+    int applied = 0,
+    int undone = 0,
+    String? refused,
+  }) => writeHealRun(
+    storage,
+    host: host,
+    now: DateTime.now(),
+    found: found,
+    applied: applied,
+    undone: undone,
+    refused: refused,
+  );
   if (apply) {
     final blocker = await healApplyBlocker(
       storage,
@@ -490,6 +506,10 @@ Future<int> _heal(List<String> args) async {
       appRunning: anthorumAppRunning,
     );
     if (blocker != null) {
+      // Another machine's attempt is not a run of the healer.
+      if (blocker != 'this host is not the healer host') {
+        await logRun(refused: blocker);
+      }
       stdout.writeln('refused: $blocker');
       return 2;
     }
@@ -524,6 +544,7 @@ Future<int> _heal(List<String> args) async {
   }
   final index = await loadVaultIndex(storage);
   if (index == null) {
+    if (apply) await logRun(refused: 'no index');
     stderr.writeln('Run anthorum index first');
     return 1;
   }
@@ -555,11 +576,13 @@ Future<int> _heal(List<String> args) async {
     );
   }
   if (refused != null) {
+    if (apply) await logRun(refused: refused);
     stdout.writeln('refused: $refused');
     return 2;
   }
   if (apply) {
     if (!records.any((record) => record.tier == 1 && record.edits.isNotEmpty)) {
+      await logRun(found: records.length);
       stdout.writeln('applied none');
       return 0;
     }
@@ -585,6 +608,11 @@ Future<int> _heal(List<String> args) async {
         },
       ),
       brokenBefore: index.problems.where((p) => p.code == 'broken-link').length,
+    );
+    await logRun(
+      found: records.length,
+      applied: result.applied.values.fold(0, (a, b) => a + b),
+      undone: result.undone,
     );
     final counts = result.applied.entries
         .map((e) => '${e.key} ${e.value}')
@@ -1062,6 +1090,7 @@ Future<String> generateHealthReport(Directory root) async {
         : ((a['line'] as int?) ?? 0).compareTo((b['line'] as int?) ?? 0);
   });
   final now = DateTime.now();
+  final repairLine = await healRunLine(LocalVaultStorage(root), now: now);
   final date =
       '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   final directory = Directory('${root.path}/_system/health');
@@ -1069,7 +1098,7 @@ Future<String> generateHealthReport(Directory root) async {
   final report = File('${directory.path}/$date.json');
   final temporary = File('${report.path}.tmp');
   await temporary.writeAsString(
-    '${const JsonEncoder.withIndent('  ').convert({'date': date, 'scanned': scanned, 'typstCompile': typstCompile, 'issues': issues})}\n',
+    '${const JsonEncoder.withIndent('  ').convert({'date': date, 'scanned': scanned, 'typstCompile': typstCompile, 'lastRepairRun': ?repairLine, 'issues': issues})}\n',
     flush: true,
   );
   await temporary.rename(report.path);
@@ -3802,3 +3831,34 @@ const _packageHint =
     'compiles offline. Outside a vault: '
     '#import "@preview/anthorum:0.4.0" as anthorum '
     '(https://typst.app/universe/package/anthorum)';
+
+Future<int> _learnReport(List<String> args) async {
+  String? vault;
+  int? weeks;
+  var json = false;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json') {
+      json = true;
+    } else if (arg == '--weeks' && i + 1 < args.length) {
+      weeks = int.tryParse(args[++i]);
+      if (weeks == null || weeks < 1) throw _UsageException('Invalid weeks');
+    } else if (!arg.startsWith('-') && vault == null) {
+      vault = arg;
+    } else {
+      throw _UsageException(
+        'learn-report requires <vault> [--json] [--weeks N]',
+      );
+    }
+  }
+  if (vault == null) throw _UsageException('learn-report requires <vault>');
+  final storage = LocalVaultStorage(Directory(vault));
+  final report = await learnReport(storage, weeks: weeks);
+  final recheck = await learnRecheck(storage);
+  stdout.writeln(
+    json
+        ? jsonEncode(learnReportJson(report, recheck: recheck))
+        : learnReportText(report, recheck: recheck),
+  );
+  return 0;
+}

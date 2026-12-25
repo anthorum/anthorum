@@ -127,6 +127,12 @@ final List<Feature> features = [
     noMcp: 'no agent needs it: tools read the vault themselves',
   ),
   _feature(
+    'learning report',
+    files: ['learn_report.dart'],
+    cli: 'learn-report',
+    mcp: 'learn_report',
+  ),
+  _feature(
     'vault health',
     files: [
       'duplicate_ids.dart',
@@ -180,7 +186,9 @@ final List<Feature> features = [
       'enrich_alias.dart',
       'enrich_article_tags.dart',
       'enrich_cards.dart',
+      'enrich_signals.dart',
       'enrich_skipped.dart',
+      'proposal_origin.dart',
       'proposed_entities.dart',
     ],
     cli: 'migrate-mentions',

@@ -112,6 +112,7 @@ About 120.
       'date': '2026-12-24',
     },
     'incoming_list': {},
+    'learn_report': {},
     'corrections': {},
     'health_report': {'refresh': true},
     'backlinks': {'id': 'garden'},
@@ -200,13 +201,10 @@ About 120.
       );
       expect(await waitingAgentProposals(storage), isEmpty);
       // The files of the log come in any order.
-      final row = (await loadDecisions(storage))
-          .where((row) => row.source == agentEditSource)
-          .last;
-      expect(
-        (row.action, row.item),
-        ('accepted', proposal.id),
-      );
+      final row = (await loadDecisions(
+        storage,
+      )).where((row) => row.source == agentEditSource).last;
+      expect((row.action, row.item), ('accepted', proposal.id));
       await writeAgentWrites(storage, const AgentWrites());
     }
   });

@@ -373,7 +373,11 @@ const _mergeableJsonFolders = [
 /// Folders where each file is one device's or worker's latest report, so the
 /// newer report replaces the older one whole. Mixing two reports would make
 /// counts nobody measured.
-const _latestReportFolders = ['_system/reading/', '_system/screenshots/'];
+const _latestReportFolders = [
+  '_system/reading/',
+  '_system/screenshots/',
+  '_system/heal/last-run.json',
+];
 
 /// Whether sync settles two copies of [path] itself: a file the app writes, not
 /// a person. [mergeSettingsJson], [mergeJsonLines] and [newerReport] do it.

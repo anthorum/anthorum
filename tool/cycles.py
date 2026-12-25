@@ -37,7 +37,7 @@ LAYERS = [
     ("services", """
         ai android_updater.dart article_jobs.dart audio bibliography.dart board_pdf.dart bot_vault
         calendar_feeds.dart calendar_link.dart connectors controlled_editor.dart database
-        desktop_updater.dart due_phrase.dart editor_autocomplete.dart enrich_ledger_retry.dart
+        desktop_updater.dart due_phrase.dart editor_autocomplete.dart enrich_ledger_retry.dart enrich_support.dart
         favorites.dart github group_spaces.dart import import_error.dart lab_results.dart
         legacy_data.dart live login_start.dart markdown_article_import.dart metadata_lines.dart
         mobile_share_intake.dart module_pack_io.dart namespace_migration.dart nextcloud_sync

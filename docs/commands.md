@@ -342,6 +342,14 @@ Shares AI settings (server addresses and task routing, never keys) as a pack.
 
 ## Checks
 
+### learn-report
+
+```text
+anthorum learn-report <vault> [--json] [--weeks N]
+```
+
+Reads weekly learning and repair counts. Asks to check a sample again when nearly every answer was a yes.
+
 ### doctor
 
 ```text

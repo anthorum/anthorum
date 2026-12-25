@@ -44,9 +44,20 @@ Future<(dynamic, _MemoryStorage)> _mount(
   WidgetTester tester, {
   String dayPath = _dayPath,
   String shown = '',
+  String? feedback,
+  bool groupSpace = false,
   String? health,
 }) async {
   final storage = _MemoryStorage();
+  if (groupSpace) {
+    await storage.writeText(
+      groupSpacePath,
+      '{"schema": 1, "id": "class", "name": "Class", "members": []}',
+    );
+  }
+  if (feedback != null) {
+    await storage.writeText('$enrichFeedbackDir/dev1.jsonl', feedback);
+  }
   // Fact decisions belong to Developer, suggestions to AI helpers (CX.3).
   await storage.writeText(
     '_system/settings/extensions.json',
@@ -761,6 +772,62 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('nothing is linked by itself in a folder shared with others', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester, groupSpace: true);
+    home.workspace.replaceNote(
+      'notes/iade.typ',
+      await storage.readText('notes/iade.typ'),
+    );
+    // A fixed wait: the test above links and tags the day at this point.
+    await _pump(tester);
+    await _pump(tester);
+    expect(await storage.readText(_dayPath), _day);
+    expect(await storage.exists('$enrichFeedbackDir/dev1.jsonl'), isFalse);
+    // The offers say whose text they came from.
+    final shown = EnrichFeedback.parseLedger(
+      await storage.readText('$enrichShownDir/dev1.jsonl'),
+    );
+    expect(shown, isNotEmpty);
+    expect(shown.every((e) => e.origin == shareOrigin), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('an offer left alone for a week is written down as ignored', (
+    tester,
+  ) async {
+    EnrichFeedback row(String surface, String entity, String at, bool shown) =>
+        EnrichFeedback(
+          surface: surface,
+          entity: entity,
+          accepted: false,
+          shown: shown,
+          onScreen: shown,
+          note: _dayPath,
+          at: at,
+        );
+    final (_, storage) = await _mount(
+      tester,
+      shown: '${jsonEncode(row('Катя', 'kz', '2026-10-22T10:00:00Z', true))}\n',
+      feedback:
+          '${jsonEncode(row('Zed', 'x', '2026-10-24T10:00:00Z', false))}\n',
+    );
+    await _pump(
+      tester,
+      () => storage
+          .text('$enrichFeedbackDir/dev1.jsonl')
+          .contains('"decision":"ignored"'),
+    );
+    final signals = EnrichFeedback.parseLedger(
+      await storage.readText('$enrichFeedbackDir/dev1.jsonl'),
+    ).where((e) => e.signal != null);
+    expect(signals.single.surface, 'Катя');
+    // Still offered: silence is no reject.
+    expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('a waiting decision can be accepted or retracted (AMS.5)', (
     tester,
   ) async {
@@ -945,6 +1012,8 @@ void main() {
     await _stamped(tester, storage, home);
     final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(jsonDecode(ledger.trim()), containsPair('decision', 'accept'));
+    expect(jsonDecode(ledger.trim()), containsPair('linked', true));
+    expect(jsonDecode(ledger.trim()), containsPair('origin', deviceOrigin));
     expect(storage.appended['$enrichFeedbackDir/dev1.jsonl'], [ledger]);
     expect(
       home.workspace.source,
@@ -1009,6 +1078,8 @@ void main() {
       events.map((e) => (e.surface, e.entity)),
       unorderedEquals([
         ('Катя', 'kz'),
+        // A confident row is on screen and can be accepted too.
+        ('IADE', 'iade'),
         ('Рома', ''),
         ('Катя приехала, обсудили IADE.', 'marker:fx'),
       ]),
@@ -1026,7 +1097,7 @@ void main() {
               .contains('"decision":"accept"') &&
           find.byKey(const ValueKey('enrich-row-7-Катя')).evaluate().isEmpty,
     );
-    expect(await shown(), hasLength(3));
+    expect(await shown(), hasLength(4));
     final feedback = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(jsonDecode(feedback.trim()), containsPair('decision', 'accept'));
     expect(feedback, isNot(contains('"decision":"shown"')));
@@ -1040,7 +1111,7 @@ void main() {
     final freshLedger = await (fresh.workspace.vault as Vault).storage.readText(
       '$enrichShownDir/dev1.jsonl',
     );
-    expect(EnrichFeedback.parseLedger(freshLedger), hasLength(3));
+    expect(EnrichFeedback.parseLedger(freshLedger), hasLength(4));
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
 

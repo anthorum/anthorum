@@ -62,9 +62,13 @@ class KnowledgeScreen extends StatefulWidget {
     this.recentPaths = const [],
     this.initialKind,
     this.readSource,
+    this.repairLine,
   });
 
   final ValueChanged<int>? onNavigate;
+
+  /// `Last repair run: …` for Problems.
+  final Future<String?> Function()? repairLine;
 
   /// Recently opened notes, newest first. An empty search lists them first,
   /// marked Recent, before everything else.
@@ -1106,13 +1110,26 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   Widget _flatRow(Widget tile, {required bool divider}) =>
       divider ? Column(children: [const Divider(height: 1), tile]) : tile;
 
+  late final Future<String?>? _repair = widget.repairLine?.call();
+
+  Widget _repairTile() => FutureBuilder<String?>(
+    future: _repair,
+    builder: (context, repair) => repair.data == null
+        ? const SizedBox.shrink()
+        : ListTile(
+            leading: const Icon(Icons.healing),
+            title: Text(repair.data!),
+          ),
+  );
+
   Widget _problems() {
     final problems = _problemList;
     if (problems.isEmpty) {
       return ListView(
         padding: const EdgeInsets.all(kSpace12),
-        children: const [
-          ListTile(
+        children: [
+          _repairTile(),
+          const ListTile(
             leading: Icon(Icons.check_circle_outline),
             title: Text('No vault problems'),
           ),
@@ -1136,9 +1153,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     }
     return ListView.builder(
       padding: const EdgeInsets.all(kSpace12),
-      itemCount: items.length,
+      itemCount: items.length + 1,
       itemBuilder: (context, i) {
-        final item = items[i];
+        if (i == 0) return _repairTile();
+        final item = items[i - 1];
         return item is List<PkmsProblem>
             ? _problemGroupTile(item)
             : _problemTile(item as PkmsProblem);

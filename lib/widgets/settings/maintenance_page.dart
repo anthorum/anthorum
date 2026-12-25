@@ -7,6 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         appendDecisions,
         Decision,
         enrichKey,
+        healRunLine,
         findDuplicates,
         loadDecisions,
         NoteRef,
@@ -272,6 +273,9 @@ class HealthReportPage extends StatefulWidget {
 }
 
 class _HealthReportPageState extends State<HealthReportPage> {
+  // Read now, not from the report: the report can be a day old.
+  late final Future<String?> _repair = healRunLine(widget.storage);
+
   late final Future<HealthReportSummary> _summary = widget.storage
       .readText(widget.path)
       // Large reports parse off the UI thread so the page never freezes.
@@ -314,6 +318,15 @@ class _HealthReportPageState extends State<HealthReportPage> {
         return ListView(
           padding: const EdgeInsets.symmetric(vertical: kSpace8),
           children: [
+            FutureBuilder<String?>(
+              future: _repair,
+              builder: (context, repair) => repair.data == null
+                  ? const SizedBox.shrink()
+                  : ListTile(
+                      leading: const Icon(Icons.healing),
+                      title: Text(repair.data!),
+                    ),
+            ),
             ListTile(
               title: Text(
                 total == 0

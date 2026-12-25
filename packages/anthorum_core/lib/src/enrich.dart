@@ -40,6 +40,14 @@ const enrichShownDir = '_system/enrich/shown';
 const enrichSkippedDir = '_system/enrich/skipped';
 const enrichIgnoreEntity = 'mention:ignore';
 
+/// [EnrichFeedback.signal]: an offer that stood on the screen and got no
+/// answer for a week.
+const enrichIgnored = 'ignored';
+
+/// [EnrichFeedback.signal]: an accepted link that is gone from its note while
+/// the words are still there.
+const enrichRemoved = 'removed';
+
 /// Ledger `entity` for a decision about an auto-added tag.
 String enrichTagEntity(String tag) => 'tag:$tag';
 
@@ -386,6 +394,7 @@ class EnrichMentions {
     required this.note,
     required this.contentSha,
     this.model,
+    this.host,
     this.requestSha,
     this.mentions = const [],
     this.keywords = const [],
@@ -396,6 +405,9 @@ class EnrichMentions {
   final String note;
   final String contentSha;
   final String? model;
+
+  /// The computer that read the note, named as [healHost] names it.
+  final String? host;
 
   /// Hash of the rendered request that produced this record (worker).
   final String? requestSha;
@@ -415,6 +427,7 @@ class EnrichMentions {
         note: json['note'] as String,
         contentSha: json['content_sha'] as String,
         model: json['model'] as String?,
+        host: json['host'] as String?,
         requestSha: json['request_sha'] as String?,
         mentions: [
           for (final item in json['mentions'] as List? ?? const [])
@@ -462,12 +475,32 @@ class EnrichFeedback {
     this.proposedBy,
     this.confidence,
     this.reviewed,
+    this.signal,
+    this.onScreen = false,
+    this.linked = false,
+    this.origin,
   });
 
   final String surface;
   final String entity;
   final bool accepted;
   final bool shown;
+
+  /// [enrichIgnored] or [enrichRemoved]: noticed by the app, not answered by
+  /// the user, so weaker than a reject. Null for a decision or a display.
+  final String? signal;
+
+  /// A display that was really on the screen. Rows without it, from before
+  /// 25 Dec 2026, were also written for offers nobody saw.
+  final bool onScreen;
+
+  /// An accept that wrote its link into the note, so a missing link later
+  /// means that someone took it out.
+  final bool linked;
+
+  /// Where the suggestion came from (`proposal_origin.dart`); null in rows
+  /// written before it was recorded.
+  final String? origin;
   final String note;
   final String at;
 
@@ -482,7 +515,7 @@ class EnrichFeedback {
 
   Map<String, Object?> toJson() => {
     'at': at,
-    'decision': shown ? 'shown' : (accepted ? 'accept' : 'reject'),
+    'decision': signal ?? (shown ? 'shown' : (accepted ? 'accept' : 'reject')),
     'surface': surface,
     'entity': entity,
     'note': note,
@@ -490,6 +523,9 @@ class EnrichFeedback {
     if (proposedBy != null) 'proposed_by': proposedBy,
     if (confidence != null) 'confidence': confidence,
     if (reviewed != null) 'reviewed': reviewed,
+    if (onScreen) 'on_screen': true,
+    if (linked) 'linked': true,
+    if (origin != null) 'origin': origin,
   };
 
   /// Skips malformed lines: one bad line must not discard the ledger.
@@ -500,7 +536,11 @@ class EnrichFeedback {
   static EnrichFeedback? _tryLine(String line) {
     try {
       final json = jsonDecode(line) as Map;
-      if (!['accept', 'reject', 'shown'].contains(json['decision'])) {
+      final decision = json['decision'];
+      final signal = decision == enrichIgnored || decision == enrichRemoved
+          ? decision as String
+          : null;
+      if (signal == null && !['accept', 'reject', 'shown'].contains(decision)) {
         return null;
       }
       return EnrichFeedback(
@@ -514,6 +554,10 @@ class EnrichFeedback {
         proposedBy: json['proposed_by'] as String?,
         confidence: (json['confidence'] as num?)?.toDouble(),
         reviewed: json['reviewed'] as String?,
+        signal: signal,
+        onScreen: json['on_screen'] == true,
+        linked: json['linked'] == true,
+        origin: json['origin'] as String?,
       );
     } catch (_) {
       return null;
@@ -552,18 +596,33 @@ Future<LinkEvidence> linkEvidence(
 }
 
 /// Reads device ledgers with the app's best-effort handling of unavailable files.
+/// Decisions only: what the app noticed by itself is in [loadEnrichSignals],
+/// so nothing takes an ignored offer for a reject.
 Future<List<EnrichFeedback>> loadEnrichFeedback(VaultStorage storage) =>
-    _loadEnrichLedger(storage, enrichFeedbackDir, shown: false);
+    _loadEnrichLedger(
+      storage,
+      enrichFeedbackDir,
+      (event) => !event.shown && event.signal == null,
+    );
+
+/// Ignored offers and removed links from the feedback ledgers. Older apps
+/// skip these rows.
+Future<List<EnrichFeedback>> loadEnrichSignals(VaultStorage storage) =>
+    _loadEnrichLedger(
+      storage,
+      enrichFeedbackDir,
+      (event) => event.signal != null,
+    );
 
 /// Reads displays separately so older apps only see decisions in feedback.
 Future<List<EnrichFeedback>> loadEnrichShown(VaultStorage storage) =>
-    _loadEnrichLedger(storage, enrichShownDir, shown: true);
+    _loadEnrichLedger(storage, enrichShownDir, (event) => event.shown);
 
 Future<List<EnrichFeedback>> _loadEnrichLedger(
   VaultStorage storage,
-  String directory, {
-  required bool shown,
-}) async {
+  String directory,
+  bool Function(EnrichFeedback event) keep,
+) async {
   final events = <EnrichFeedback>[];
   try {
     for (final file in await storage.list(path: directory)) {
@@ -571,7 +630,7 @@ Future<List<EnrichFeedback>> _loadEnrichLedger(
       events.addAll(
         EnrichFeedback.parseLedger(
           await storage.readText(file.path),
-        ).where((event) => event.shown == shown),
+        ).where(keep),
       );
     }
   } catch (_) {}
@@ -647,6 +706,13 @@ class EnrichMemory {
   final _accepted = <String, Map<String, int>>{};
   final _rejected = <String>{};
 
+  /// surface + entity whose accepted link was taken out: asked about again,
+  /// never linked without asking, until the user accepts it once more.
+  final _removed = <String>{};
+
+  /// surface + entity -> offers left unanswered for a week.
+  final _ignored = <String, int>{};
+
   /// entity id -> feature -> notes having both; and notes per entity.
   final _context = <String, Map<String, int>>{};
   final _seen = <String, int>{};
@@ -716,7 +782,13 @@ class EnrichMemory {
     // ponytail: an accepted mention also becomes an inline link, so once the
     // index catches up its context counts twice; harmless while counts only
     // rank candidates, revisit if scores get calibrated into probabilities.
-    for (final event in feedback) {
+    // By time, across devices: the latest word on a name counts.
+    final events = feedback.indexed.toList()
+      ..sort((a, b) {
+        final byTime = a.$2.at.compareTo(b.$2.at);
+        return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
+      });
+    for (final (_, event) in events) {
       memory.addFeedback(event);
     }
     return memory;
@@ -727,10 +799,18 @@ class EnrichMemory {
     if (event.shown) return;
     final surface = enrichKey(event.surface);
     final key = '$surface\n${event.entity}';
-    if (event.accepted) {
+    if (event.signal == enrichIgnored) {
+      _ignored[key] = (_ignored[key] ?? 0) + 1;
+    } else if (event.signal == enrichRemoved) {
+      _removed.add(key);
+      final counts = _accepted[surface];
+      final count = counts?[event.entity] ?? 0;
+      if (count > 0) counts![event.entity] = count - 1;
+    } else if (event.accepted) {
       final counts = _accepted.putIfAbsent(surface, () => {});
       counts[event.entity] = (counts[event.entity] ?? 0) + 1;
       _rejected.remove(key);
+      _removed.remove(key);
       _observe(event.entity, event.context.toSet());
     } else {
       _rejected.add(key);
@@ -808,6 +888,18 @@ class EnrichMemory {
 
   int acceptedCount(String surface, String entity) =>
       _accepted[enrichKey(surface)]?[entity] ?? 0;
+
+  /// Whether the user took out a link from [surface] to [entity] since they
+  /// last accepted one.
+  bool wasRemoved(String surface, String entity) =>
+      _removed.contains('${enrichKey(surface)}\n$entity');
+
+  /// How far ignored offers move a candidate down the list, at most log 2.
+  /// Only the order: silence never decides which page is linked.
+  double ignoredPenalty(String surface, String entity) =>
+      math.min(_ignored['${enrichKey(surface)}\n$entity'] ?? 0, 3) *
+      math.ln2 /
+      3;
 
   /// log P(surface -> entity) from accepts, plus, per context feature,
   /// log P(feature | entity) from co-occurrence. Laplace-smoothed, so an
@@ -1113,10 +1205,15 @@ EnrichDecision _decide(
             entity.id,
             context.difference({'e:${entity.id}'}),
           ),
-          strong: exact || memory.acceptedCount(mention.surface, entity.id) > 0,
+          strong:
+              !memory.wasRemoved(mention.surface, entity.id) &&
+              (exact || memory.acceptedCount(mention.surface, entity.id) > 0),
           lastSeenDay: memory._lastSeenDay[entity.id],
         ),
-  ]..sort((a, b) => b.score.compareTo(a.score));
+  ];
+  double order(EnrichCandidate c) =>
+      c.score - memory.ignoredPenalty(mention.surface, c.note.id);
+  ranked.sort((a, b) => order(b).compareTo(order(a)));
   if (ranked.isEmpty) {
     return EnrichDecision(mention, EnrichStatus.propose, const []);
   }
@@ -1134,7 +1231,7 @@ EnrichDecision _decide(
           1;
   final clear =
       !ambiguousEquipment &&
-      (ranked.length == 1 || best.score - ranked[1].score >= _margin);
+      ranked.skip(1).every((other) => best.score - other.score >= _margin);
   final linked = best.strong && clear;
   final llmEquipmentChoice = mention.candidateIds == null && ambiguousEquipment;
   final exactEquipmentIds = llmEquipmentChoice
@@ -1347,6 +1444,10 @@ List<(int, int)> _refLabelRanges(String line) {
   }
   return out;
 }
+
+/// Whether [surface] stands in [line] as plain words that could be a link.
+bool enrichIsPlain(String line, String surface) =>
+    _linkableIndex(line, surface) >= 0;
 
 /// First occurrence of [surface] that may become a link, or -1. Also gates
 /// the review list: an offer that cannot be linked must not be shown.
