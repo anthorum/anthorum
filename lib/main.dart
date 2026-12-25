@@ -9,7 +9,6 @@ import 'app_mobile.dart';
 import 'diagnostics/app_log.dart';
 import 'diagnostics/jank_monitor.dart';
 import 'diagnostics/startup_trace.dart';
-import 'diagnostics/view_metrics_trace.dart';
 // Not used by the UI: pulls vaultServiceMain into the compiled program so the
 // background engine's entrypoint lookup can find it. @pragma alone cannot save
 // a function in a file the import graph never reaches.
@@ -50,7 +49,6 @@ void main([List<String> arguments = const []]) {
     );
   }
   startJankMonitor();
-  startViewMetricsTrace();
   // Errors before the folder resolves keep only the default reporting.
   unawaited(
     appSupportDirectory().then(

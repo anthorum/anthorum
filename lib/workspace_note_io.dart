@@ -65,7 +65,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
         source = value;
         savedRevision = revision;
         _setDirty(false);
-        status = 'Saved $path';
+        status = 'Saved ${pageStem(path)}';
         if (syncAfter) queueCloudSync();
         notifyListeners();
       }
@@ -78,9 +78,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
       // more character while the write was in flight the failure used to be
       // discarded — no status, no notify, autosave timer already cancelled, so
       // the edit was gone with the UI still claiming a save was pending.
-      status = path == note
-          ? 'Save failed: $error'
-          : 'Save failed for $path: $error';
+      status = failedLine(
+        path == note ? 'Save failed' : 'Save failed for ${pageStem(path)}',
+        error,
+      );
       // Still dirty, so idle maintenance and the next edit both retry.
       _setDirty(true);
       notifyListeners();
@@ -103,12 +104,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     if (opened == null) throw StateError('No vault is open');
     final safe = safeNoteFileName(title.trim());
     if (title.trim().isEmpty) throw ArgumentError('Page title is empty');
-    final directory = switch (kind) {
-      'article' => 'articles',
-      'screenshot' => 'screenshots', // same as Vault.page
-      _ => 'notes',
-    };
-    var path = event?.path ?? '$directory/$safe.typ';
+    var path = event?.path ?? '${pageFolder(kind)}/$safe.typ';
     final variant = _indexedCaseVariant(path);
     if (variant != null && !exclusive && event == null) {
       if (id != null) recentNotePaths[id] = variant;
@@ -190,7 +186,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
     } catch (error) {
       if (_owns(opened, generation)) {
-        status = 'Save failed for $path: $error';
+        status = failedLine('Save failed for ${pageStem(path)}', error);
         notifyListeners();
       }
       rethrow;
@@ -241,6 +237,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
   ) async {
     if (!_owns(opened, generation)) return false;
     if (note == path) {
+      if (noteIsExtension) return false;
       flushEditor?.call();
       edit(transform(source));
       final saved = await save(syncAfter: false);

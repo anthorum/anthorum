@@ -10,18 +10,6 @@ const _importBookkeepingKeys = {
   'import_sha256',
 };
 
-/// Stand-in for `/_system/tylog.typ` when checking that a moved body compiles:
-/// every helper a body uses takes any arguments (`ref-note("x")[Label]`, tasks
-/// with named fields). The old one-argument `ref-note(id)` rejected every page
-/// with an ordinary labelled link.
-const _mergeHelperStub =
-    '#let _stub(..args) = [Reference]\n'
-    '#let ref-note = _stub\n'
-    '#let task = _stub\n'
-    '#let attachment = _stub\n'
-    '#let date-ref = _stub\n'
-    '#let tag = _stub\n';
-
 /// Length of [text]'s header when it is exactly what the app writes for
 /// [draft]: today without the derived kind tag, or with it as headers written
 /// before W45.12 carry it (`kind: "person"`, `tags: ("person",)`). Null otherwise.
@@ -55,6 +43,13 @@ String? _withCanonicalHeader(String path, String text) {
   }
   return rewritten;
 }
+
+const _saveKeptFirst =
+    'Open the page you keep and save its details once, then merge again.';
+
+String _unmovedLink(String path) =>
+    'A link in ${pageStem(path)} to the page being removed is written in a '
+    'way that can\'t be changed automatically. Change it there first.';
 
 class DuplicateMergePreview {
   DuplicateMergePreview._(this.survivor, this.loser, this.before, this.after);
@@ -106,36 +101,19 @@ extension _DuplicateMerge on WorkspaceController {
         loser.substring(0, loser.lastIndexOf('/'));
     if (body == null && loserText.trim() != canonical.trim()) {
       throw StateError(
-        'The page header could not be separated safely from its body.',
+        'The details at the top of the page being removed could not be read. '
+        'Open it and save its details once, then merge again.',
       );
     }
     if (crossFolder && body != null && body.trim().isNotEmpty) {
-      TypstCompiler? compiler;
       try {
-        compiler = await TypstCompiler.create();
-      } catch (error) {
-        // Native compilation is absent in the Flutter unit-test host.
-        if (!error.toString().contains('Failed to load dynamic library')) {
-          rethrow;
-        }
-        await _validateTypstBodyWithCli(body);
-      }
-      if (compiler != null) {
-        try {
-          final document = await compiler.compile(
-            source: '#import "/_system/$helperName.typ" as $helperName\n$body',
-            files: {
-              '/_system/$helperName.typ': Uint8List.fromList(
-                utf8.encode(_mergeHelperStub),
-              ),
-            },
-          );
-          document.dispose();
-        } catch (error) {
-          throw StateError('The body is not valid standalone Typst: $error');
-        } finally {
-          compiler.dispose();
-        }
+        await typstBodyCheck(body);
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('merge-body', error, stack));
+        throw StateError(
+          'The text of the page being removed has a mistake in its '
+          'formatting. Open that page and mend it first.',
+        );
       }
     }
     final resolver = LinkResolver(currentIndex.notes);
@@ -144,14 +122,17 @@ extension _DuplicateMerge on WorkspaceController {
       remove.id,
       remove.title,
       ...remove.aliases,
-      loser.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
+      pageStem(loser),
     }) {
       if (value.isNotEmpty && resolver.resolve(value).path == loser) {
         targets.add(value);
       }
     }
     if (!targets.contains(remove.id)) {
-      throw StateError('The page ID is ambiguous.');
+      throw StateError(
+        'Another page has the same ID as the page being removed, so its '
+        'links can\'t be told apart.',
+      );
     }
     // The removed page no longer exists after the merge: any target that
     // resolved to it answers as the kept page.
@@ -164,6 +145,13 @@ extension _DuplicateMerge on WorkspaceController {
       return found == null ? null : (id: found.id, title: found.title);
     }
 
+    // As a link holds it, and as it is written inside a Typst string.
+    final names = {
+      for (final target in targets) ...[
+        target.toLowerCase(),
+        typstString(target).replaceAll(RegExp(r'^"|"$'), '').toLowerCase(),
+      ],
+    };
     final before = <String, String>{loser: loserSource};
     final after = <String, String>{};
     final candidates = currentIndex.notes
@@ -179,6 +167,10 @@ extension _DuplicateMerge on WorkspaceController {
       for (var i = 0; i < batch.length; i++) {
         final n = batch[i];
         final text = texts[i];
+        // Parsing every page of a large vault held the screen up; only the
+        // kept page and those that name the removed one can change.
+        final written = text.toLowerCase();
+        if (n.path != survivor && !names.any(written.contains)) continue;
         final named = n.path == survivor
             ? renameHelperCalls(text, to: helperName).text
             : text;
@@ -222,9 +214,7 @@ extension _DuplicateMerge on WorkspaceController {
         }
         if (updated.contains(typstString(remove.id)) ||
             updated.contains('[[${remove.id}')) {
-          throw StateError(
-            'An unsupported reference to the page ID remains in ${n.path}.',
-          );
+          throw StateError(_unmovedLink(n.path));
         }
         if (n.path == survivor) {
           final metadata = scanNote(survivor, updated);
@@ -255,9 +245,7 @@ extension _DuplicateMerge on WorkspaceController {
           }
           if (custom.isNotEmpty) {
             if (!canonicalSurvivor) {
-              throw StateError(
-                'Custom properties require a canonical survivor header.',
-              );
+              throw StateError(_saveKeptFirst);
             }
             for (final entry in custom.entries) {
               if (metadata.properties.containsKey(entry.key)) {
@@ -285,9 +273,7 @@ extension _DuplicateMerge on WorkspaceController {
             ...remove.aliases,
           }..remove(metadata.title);
           if (draft.tags.isNotEmpty && !canonicalSurvivor) {
-            throw StateError(
-              'Tagged pages require a canonical survivor header.',
-            );
+            throw StateError(_saveKeptFirst);
           }
           updated = replaceNoteFields(updated, {
             if (draft.date != null && metadata.date == null)
@@ -317,7 +303,7 @@ extension _DuplicateMerge on WorkspaceController {
           final content = body?.replaceFirst(
             RegExp(
               '^\\s*=[ \\t]+'
-              '(?:${[remove.title, escapeMarkup(remove.title), loser.split('/').last.replaceFirst(RegExp(r'\.typ$'), '')].map(RegExp.escape).join('|')})'
+              '(?:${[remove.title, escapeMarkup(remove.title), pageStem(loser)].map(RegExp.escape).join('|')})'
               '[ \\t]*(?:\\n|\$)',
             ),
             '',
@@ -331,17 +317,23 @@ extension _DuplicateMerge on WorkspaceController {
               labelTitle: remove.title,
             );
             if (mergedBody.contains(typstString(remove.id))) {
-              throw StateError(
-                'An unsupported reference to the page ID remains in $loser.',
-              );
+              throw StateError(_unmovedLink(loser));
             }
-            updated =
-                '${updated.trimRight()}\n\n== Merged from ${escapeMarkup(remove.title)}\n\n$mergedBody';
+            final section =
+                '== Merged from ${escapeMarkup(remove.title)}\n\n$mergedBody';
+            // A merge that stopped before the other page was deleted has put
+            // it here already.
+            if (!updated.contains(section.trimRight())) {
+              updated = '${updated.trimRight()}\n\n$section';
+            }
           }
         }
         if (updated != text) {
           if (n.path.startsWith('ext/')) {
-            throw StateError('A reference is in a read-only mount.');
+            throw StateError(
+              '${pageStem(n.path)} links to the page being removed, and it is in '
+              'a folder that can only be read.',
+            );
           }
           before[n.path] = text;
           after[n.path] = updated;
@@ -371,7 +363,7 @@ extension _DuplicateMerge on WorkspaceController {
         }
         return entry.value;
       })) {
-        throw StateError('Could not update ${entry.key}.');
+        throw StateError('Could not update ${pageStem(entry.key)}.');
       }
     }
     final device = deviceId ?? 'unknown';
@@ -391,7 +383,7 @@ extension _DuplicateMerge on WorkspaceController {
         loser.id,
         loser.title,
         ...loser.aliases,
-        preview.loser.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
+        pageStem(preview.loser),
       ]);
     }
     redirectTargets.remove('');
@@ -414,7 +406,9 @@ extension _DuplicateMerge on WorkspaceController {
       opened.markLocallyWritten(preview.loser);
       return true;
     });
-    if (!deleted) throw StateError('Could not delete ${preview.loser}.');
+    if (!deleted) {
+      throw StateError('Could not delete ${pageStem(preview.loser)}.');
+    }
     await _appendDecisions(opened, [
       Decision(
         at: now,
@@ -436,43 +430,5 @@ extension _DuplicateMerge on WorkspaceController {
         ),
     ]);
     await refreshIndex(always: true);
-  }
-}
-
-Future<void> _validateTypstBodyWithCli(String body) async {
-  final root = await Directory.systemTemp.createTemp('anthorum-merge-check-');
-  try {
-    final helper = Directory('${root.path}/_system');
-    await helper.create(recursive: true);
-    await File(
-      '${helper.path}/$helperName.typ',
-    ).writeAsString(_mergeHelperStub);
-    final source = File('${root.path}/body.typ');
-    await source.writeAsString(
-      '#import "/_system/$helperName.typ" as $helperName\n$body',
-    );
-    final process = await Process.start('typst', [
-      'compile',
-      '--root',
-      root.path,
-      source.path,
-      '${root.path}/body.pdf',
-    ]);
-    final stderrText = process.stderr.transform(utf8.decoder).join();
-    unawaited(process.stdout.drain<void>());
-    final int exitCode;
-    try {
-      exitCode = await process.exitCode.timeout(const Duration(seconds: 30));
-    } on TimeoutException {
-      process.kill(ProcessSignal.sigkill);
-      throw StateError('Typst validation timed out after 30 s.');
-    }
-    if (exitCode != 0) {
-      throw StateError(
-        'The body is not valid standalone Typst: ${await stderrText}',
-      );
-    }
-  } finally {
-    await root.delete(recursive: true);
   }
 }
