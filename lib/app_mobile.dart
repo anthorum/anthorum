@@ -163,9 +163,8 @@ import 'screenshots_pull.dart';
 import 'widgets/screenshot_strip.dart';
 import 'lab_results.dart';
 import 'bot_vault/decisions.dart';
-import 'olt/olt_client.dart';
 import 'olt/olt_cache.dart';
-import 'connectors/olt_connector.dart';
+import 'connectors/olt_today.dart';
 import 'widgets/external_entity_page.dart';
 import 'mobile_share_intake.dart';
 import 'live/live_setting.dart';
@@ -1064,12 +1063,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _lastSnackedSyncError;
   int _lastSnackedConflictCount = 0;
   bool _newPageInFlight = false;
-  Map<String, List> _oltCache = const {};
-  Set<String> _oltDecided = <String>{};
-  DateTime? _oltLastSync;
-  bool _oltCacheLoading = false;
-  OltCacheMeta _oltMeta = const OltCacheMeta();
-  bool _oltSignedOut = false;
+  late final _olt = OltToday(
+    onEntities: (entities) => workspace.setExternalEntities(entities),
+  )..addListener(_kindRegistryChanged);
 
   // Link badges of the open note, cached by (vault, note, index revision).
   Map<String, LinkStatus> _linkStatuses = const {};
@@ -1128,78 +1124,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _loadOltForToday() {
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
-    if (!openLabTwinOn.value || _oltCacheLoading) return;
-    if (_oltLastSync != null &&
-        DateTime.now().difference(_oltLastSync!) <
-            const Duration(minutes: 15)) {
-      return;
-    }
-    _oltLastSync = DateTime.now();
-    _oltCacheLoading = true;
-    unawaited(() async {
-      try {
-        final dir = await oltCacheDirectory();
-        final cached = await loadOltCache(dir);
-        final decided = await readDecidedOltIds(dir);
-        final meta = await loadOltCacheMeta(dir);
-        final signedOut = await oltClient.session == null;
-        if (mounted && openLabTwinOn.value) {
-          setState(() {
-            _oltCache = cached;
-            _oltDecided = decided;
-            _oltMeta = meta;
-            _oltSignedOut = signedOut;
-            _setOltEntities(cached);
-          });
-        }
-        final result = await refreshOltCache(oltClient, dir);
-        if (mounted && openLabTwinOn.value) {
-          setState(() {
-            _oltCache = result.cache;
-            _oltMeta = result.meta;
-            _oltSignedOut = result.signedOut;
-            _setOltEntities(result.cache);
-          });
-        }
-      } catch (_) {
-      } finally {
-        _oltCacheLoading = false;
-      }
-    }());
+    unawaited(_olt.load());
   }
 
-  /// Follows the OpenLabTwin switch of the open vault: off takes everything of
-  /// it from the screen, on lets the next look at today load it (FZ.10).
   void _oltSwitched() {
-    final on = workspace.enabledExtensions.value.contains('olt');
-    if (on == openLabTwinOn.value) return;
-    openLabTwinOn.value = on;
-    _oltLastSync = null;
+    if (!_olt.follow(workspace.enabledExtensions.value)) return;
     _labResultsRevision = null;
-    if (!on) {
-      _oltCache = const {};
-      _oltDecided = <String>{};
-      _oltMeta = const OltCacheMeta();
-      _oltSignedOut = false;
-      workspace.setExternalEntities(const []);
-    }
     _workspaceChanged();
-    if (mounted) setState(() {});
-  }
-
-  void _setOltEntities(Map<String, List> cache) {
-    final connector = OltConnector(() async => cache);
-    unawaited(
-      connector.refresh().then((_) {
-        if (mounted && openLabTwinOn.value) {
-          workspace.setExternalEntities(connector.entities());
-        }
-      }),
-    );
-  }
-
-  void _markOltDecided(String id) {
-    setState(() => _oltDecided = {..._oltDecided, id});
   }
 
   Vault? get vault => workspace.vault;
@@ -1725,7 +1656,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     workspace.enabledExtensions
       ..removeListener(_updateWebClipServer)
       ..removeListener(_oltSwitched);
-    openLabTwinOn.value = false;
+    _olt.dispose();
     _previewDebounceTimer?.cancel();
     _dueOfferTimer?.cancel();
     _batteryMode
@@ -4181,7 +4112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onAddField: _addDatabaseField,
           pickRelation: relationPickerFor(
             notes: () => index?.notes ?? const [],
-            external: () => oltEntityNotes(_oltCache),
+            external: () => oltEntityNotes(_olt.cache),
             ontology: kindOntology,
             createNote: (title, kind) => _writeEntityNote(title, kind),
           ),
@@ -4511,7 +4442,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     notePath: event.path,
                   ),
                 ...noteEvents(workspace.calendar, index, workspace.feedEvents),
-                ...oltCalendarOnDay(_oltCache, isoDay(currentDaily)),
+                ...oltCalendarOnDay(_olt.cache, isoDay(currentDaily)),
               ],
               tasks: workspace.todayTasks,
               notes: index?.notesByPath ?? const {},
@@ -4521,7 +4452,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onOpenPath: (path) {
                 if (path.startsWith('olt:')) {
                   final item = oltCalendarOnDay(
-                    _oltCache,
+                    _olt.cache,
                     isoDay(currentDaily),
                   ).where((event) => event.notePath == path).firstOrNull;
                   showSnack(
