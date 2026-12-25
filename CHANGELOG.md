@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- The download of the search model stops with an error when the server goes silent, instead of waiting for ever. A screenshot sent over a slow line is no longer cut off after ten minutes.
 - Text saved in the same instant in which a sync writes, moves or deletes the page is no longer replaced, and a save no longer replaces what the sync just wrote. Both are kept, or you are asked.
 - Calendars you follow refresh every hour again; the first typed letter used to stop it.
 - After you delete a page, the app and its agents no longer read every page of the vault again to look for it.
