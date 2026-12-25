@@ -51,10 +51,10 @@ void main() {
 
   test('links between website pages, examples and vault packages', () {
     final docs = DocPaths([
-      'site/hugo.toml',
-      'site/content/_index.md',
-      'site/content/packs/_index.md',
-      'site/content/packs/make.md',
+      'web/hugo.toml',
+      'web/content/_index.md',
+      'web/content/packs/_index.md',
+      'web/content/packs/make.md',
       'docs/commands.md',
       'assets/audio/real.mp3',
       'vault/main.typ',
@@ -65,13 +65,13 @@ void main() {
     ];
     expect(
       said(
-        'site/content/packs/_index.md',
+        'web/content/packs/_index.md',
         '[a](make/) [b](index.xml) [c](gone/)',
       ),
-      ['make > site/content/packs/make.md', 'gone > '],
+      ['make > web/content/packs/make.md', 'gone > '],
     );
     expect(
-      said('site/content/packs/make.md', '[a](../../commands/) [b](../gone/)'),
+      said('web/content/packs/make.md', '[a](../../commands/) [b](../gone/)'),
       ['../../commands > docs/commands.md', '../gone > '],
     );
     expect(said('docs/pack.md', '`assets/audio/a.mp3.peaks`'), isEmpty);
