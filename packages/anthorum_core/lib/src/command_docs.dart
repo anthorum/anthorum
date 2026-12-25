@@ -52,7 +52,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
             'them, after copying each original to the backup folder.',
         '`--to tylog` renames it back.',
         'Quit the app first. Every device needs 0.49.1 or later: older ones '
-            'cannot read the renamed notes.',
+            'cannot read the renamed notes. The vault\'s '
+            '[format number](vault-format.md#format-number) becomes 2.',
       ],
     ),
     CliCommand(
