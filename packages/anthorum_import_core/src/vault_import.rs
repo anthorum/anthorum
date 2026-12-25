@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use crate::{convert_markdown, escape_markup};
@@ -84,7 +84,17 @@ pub fn convert_vault_note(
         return None;
     }
 
-    let preprocessed = preprocess(dialect, &body);
+    let mut preprocessed = preprocess(dialect, &body);
+    for wikilink in &preprocessed.wikilinks {
+        if !is_attachment_target(&wikilink.page) {
+            continue;
+        }
+        let asset = match dialect {
+            SourceDialect::Logseq => format!("assets/{}", logseq_asset_path(&wikilink.page)),
+            SourceDialect::Obsidian => wikilink.page.clone(),
+        };
+        push_unique(&mut preprocessed.assets, asset);
+    }
     let converted = convert_markdown(&preprocessed.markdown, &meta.title, None);
     let mut typst = converted.typst;
 
@@ -104,16 +114,17 @@ pub fn convert_vault_note(
             );
         }
         let call = if is_attachment_target(&wikilink.page) {
-            let dialect_name = match dialect {
-                SourceDialect::Logseq => "logseq",
-                SourceDialect::Obsidian => "obsidian",
+            let path = match dialect {
+                SourceDialect::Logseq => {
+                    format!("assets/logseq/{}", logseq_asset_path(&wikilink.page))
+                }
+                SourceDialect::Obsidian => {
+                    format!("assets/obsidian/{}", asset_key(&wikilink.page))
+                }
             };
             format!(
                 "#tylog.attachment({}, kind: \"file\")[{}]",
-                typst_string(&format!(
-                    "assets/{dialect_name}/{}",
-                    asset_basename(&wikilink.page)
-                )),
+                typst_string(&path),
                 escape_markup(&wikilink.display)
             )
         } else if let Some(date) = &wikilink.date {
@@ -249,6 +260,7 @@ fn extract_logseq_metadata(source_rel_path: &str, markdown: &str) -> (NoteMeta, 
     let mut body = Vec::new();
     let mut leading = true;
 
+    let protected = protected_ranges(&markdown);
     for line in markdown.lines() {
         let property = property_line(line);
         if leading {
@@ -271,9 +283,10 @@ fn extract_logseq_metadata(source_rel_path: &str, markdown: &str) -> (NoteMeta, 
             leading = false;
         }
 
-        if property
-            .as_ref()
-            .is_some_and(|(key, _)| is_noise_property(&key.to_ascii_lowercase()))
+        if !line_is_protected(&protected, &markdown, line)
+            && property
+                .as_ref()
+                .is_some_and(|(key, _)| is_noise_property(&key.to_ascii_lowercase()))
         {
             continue;
         }
@@ -428,8 +441,8 @@ fn parse_frontmatter(lines: &[&str]) -> Result<Vec<(String, Vec<String>)>, Strin
             };
             entries.push((
                 key.to_owned(),
-                value[1..]
-                    .split(',')
+                split_inline_list(&value[1..])
+                    .into_iter()
                     .map(yaml_scalar)
                     .filter(|item| !item.is_empty())
                     .collect(),
@@ -453,6 +466,37 @@ fn parse_frontmatter(lines: &[&str]) -> Result<Vec<(String, Vec<String>)>, Strin
         index += 1;
     }
     Ok(entries)
+}
+
+/// Splits at commas, except inside a quoted item.
+fn split_inline_list(value: &str) -> Vec<&str> {
+    let mut items = Vec::new();
+    let mut start = 0;
+    let mut quote = None;
+    let mut characters = value.char_indices().peekable();
+    while let Some((index, character)) = characters.next() {
+        match quote {
+            Some('"') if character == '\\' => {
+                characters.next();
+            }
+            Some('\'') if character == '\'' && characters.peek().is_some_and(|c| c.1 == '\'') => {
+                characters.next();
+            }
+            Some(open) if character == open => quote = None,
+            Some(_) => {}
+            // A quote opens only at the start of an item: `don't` is plain text.
+            None if matches!(character, '"' | '\'') && value[start..index].trim().is_empty() => {
+                quote = Some(character);
+            }
+            None if character == ',' => {
+                items.push(&value[start..index]);
+                start = index + 1;
+            }
+            None => {}
+        }
+    }
+    items.push(&value[start..]);
+    items
 }
 
 fn yaml_scalar(value: &str) -> String {
@@ -737,7 +781,9 @@ fn preprocess(dialect: SourceDialect, markdown: &str) -> Preprocessed {
             let mut wikilinks = Vec::new();
             let markdown = replace_wikilinks(&markdown, &mut wikilinks);
             let (markdown, markdown_assets) = rewrite_obsidian_images(&markdown);
-            extend_unique(&mut assets, markdown_assets);
+            for asset in markdown_assets {
+                push_unique(&mut assets, asset);
+            }
             Preprocessed {
                 markdown,
                 tasks: Vec::new(),
@@ -764,14 +810,15 @@ fn preprocess(dialect: SourceDialect, markdown: &str) -> Preprocessed {
 /// Keep in step with `stripLogseqNoise` in anthorum_core's scanner.dart, which
 /// repairs notes imported before this existed.
 fn strip_logseq_noise(value: &str) -> String {
+    let protected = protected_ranges(value);
     let mut lines: Vec<&str> = value
         .lines()
-        .filter(|line| !is_org_bookkeeping(line))
+        .filter(|line| !is_org_bookkeeping(line) || line_is_protected(&protected, value, line))
         .collect();
-    while lines
-        .last()
-        .is_some_and(|line| is_empty_bullet(line) || line.trim().is_empty())
-    {
+    while lines.last().is_some_and(|line| {
+        (is_empty_bullet(line) || line.trim().is_empty())
+            && !line_is_protected(&protected, value, line)
+    }) {
         lines.pop();
     }
     lines.join("\n")
@@ -1056,10 +1103,13 @@ fn strip_image_sizing_hints(value: &str) -> String {
 }
 
 fn extract_highlights(value: &str) -> (String, Vec<String>) {
+    let protected = protected_ranges(value);
     let mut out = String::with_capacity(value.len());
     let mut highlights = Vec::new();
-    let mut rest = value;
+    let mut copied = 0;
+    let mut cursor = 0;
     loop {
+        let rest = &value[cursor..];
         let marker = match (rest.find("=="), rest.find("^^")) {
             (Some(equals), Some(carets)) if equals <= carets => Some((equals, "==")),
             (Some(_), Some(carets)) => Some((carets, "^^")),
@@ -1067,37 +1117,57 @@ fn extract_highlights(value: &str) -> (String, Vec<String>) {
             (None, Some(carets)) => Some((carets, "^^")),
             (None, None) => None,
         };
-        let Some((start, delimiter)) = marker else {
+        let Some((offset, delimiter)) = marker else {
             break;
         };
-        out.push_str(&rest[..start]);
-        let after = &rest[start + delimiter.len()..];
-        let line_end = after.find('\n').unwrap_or(after.len());
-        let Some(end) = after[..line_end].find(delimiter) else {
-            out.push_str(delimiter);
-            rest = after;
+        let start = cursor + offset;
+        let inner = start + delimiter.len();
+        if is_protected(&protected, start) {
+            cursor = start + 1;
+            continue;
+        }
+        let line_end = value[inner..]
+            .find('\n')
+            .map_or(value.len(), |end| inner + end);
+        let Some(end) = value[inner..line_end]
+            .match_indices(delimiter)
+            .map(|(offset, _)| inner + offset)
+            .find(|end| !is_protected(&protected, *end))
+        else {
+            cursor = inner;
             continue;
         };
-        highlights.push(after[..end].to_owned());
+        out.push_str(&value[copied..start]);
+        highlights.push(value[inner..end].to_owned());
         out.push_str(&format!("QQHL{}QQ", highlights.len() - 1));
-        rest = &after[end + delimiter.len()..];
+        cursor = end + delimiter.len();
+        copied = cursor;
     }
-    out.push_str(rest);
+    out.push_str(&value[copied..]);
     (out, highlights)
 }
 
 fn rewrite_macros(markdown: &str) -> (String, usize) {
     let mut out = String::with_capacity(markdown.len());
-    let mut rest = markdown;
+    let protected = protected_ranges(markdown);
+    let mut copied = 0;
+    let mut cursor = 0;
     let mut stripped = 0;
-    while let Some(start) = rest.find("{{") {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 2..];
-        let Some(end) = after.find("}}") else {
-            out.push_str(&rest[start..]);
-            return (out, stripped);
+    while let Some(offset) = markdown[cursor..].find("{{") {
+        let start = cursor + offset;
+        if is_protected(&protected, start) {
+            cursor = start + 2;
+            continue;
+        }
+        let Some(end) = markdown[start + 2..]
+            .match_indices("}}")
+            .map(|(offset, _)| start + 2 + offset)
+            .find(|end| !is_protected(&protected, *end))
+        else {
+            break;
         };
-        let inner = after[..end].trim();
+        out.push_str(&markdown[copied..start]);
+        let inner = markdown[start + 2..end].trim();
         let command_end = inner.find(char::is_whitespace).unwrap_or(inner.len());
         let command = &inner[..command_end];
         let argument = inner[command_end..].trim();
@@ -1111,13 +1181,15 @@ fn rewrite_macros(markdown: &str) -> (String, usize) {
         } else {
             stripped += 1;
         }
-        rest = &after[end + 2..];
+        cursor = end + 2;
+        copied = cursor;
     }
-    out.push_str(rest);
+    out.push_str(&markdown[copied..]);
     (out, stripped)
 }
 
 fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<Task>, usize) {
+    let protected = protected_ranges(markdown);
     let lines: Vec<_> = markdown.lines().collect();
     let mut out = Vec::with_capacity(lines.len());
     let mut tasks = Vec::new();
@@ -1125,7 +1197,9 @@ fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<
     let mut index = 0;
     while index < lines.len() {
         let line = lines[index];
-        let Some((indent, status, rest)) = parse_task_line(line) else {
+        let task =
+            parse_task_line(line).filter(|_| !line_is_protected(&protected, markdown, line));
+        let Some((indent, status, rest)) = task else {
             out.push(line.to_owned());
             index += 1;
             continue;
@@ -1147,7 +1221,7 @@ fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<
         while next < lines.len() {
             let next_line = lines[next];
             let next_indent = leading_indent(next_line);
-            if next_indent < indent {
+            if next_indent < indent || line_is_protected(&protected, markdown, next_line) {
                 break;
             }
             let trimmed = next_line.trim_start_matches([' ', '\t']);
@@ -1565,19 +1639,6 @@ fn protected_ranges(value: &str) -> Vec<(usize, usize)> {
     if let Some((_, _, start)) = fence {
         ranges.push((start, value.len()));
     }
-    let mut cursor = 0;
-    while let Some(offset) = value[cursor..].find("<!--") {
-        let start = cursor + offset;
-        let end = value[start + 4..]
-            .find("-->")
-            .map(|n| start + 4 + n + 3)
-            .unwrap_or(value.len());
-        ranges.push((start, end));
-        cursor = end;
-        if cursor == value.len() {
-            break;
-        }
-    }
     let mut i = 0;
     while i < value.len() {
         if let Some(end) = ranges
@@ -1588,6 +1649,20 @@ fn protected_ranges(value: &str) -> Vec<(usize, usize)> {
         {
             i = end;
             continue;
+        }
+        // One scan for both, so `<!--` in code opens no comment.
+        if value[i..].starts_with("<!--") {
+            let line = value[..i].rsplit('\n').next().unwrap_or("").trim();
+            let end = match value[i + 4..].find("-->") {
+                Some(n) => Some(i + 4 + n + 3),
+                // Unclosed, it hides the rest only where it starts a block.
+                None => matches!(line, "" | "-" | "*").then_some(value.len()),
+            };
+            if let Some(end) = end {
+                ranges.push((i, end));
+                i = end;
+                continue;
+            }
         }
         let byte = value.as_bytes()[i];
         if byte != b'`' {
@@ -1637,6 +1712,18 @@ fn protected_ranges(value: &str) -> Vec<(usize, usize)> {
     ranges
 }
 
+fn is_protected(ranges: &[(usize, usize)], position: usize) -> bool {
+    ranges
+        .iter()
+        .any(|(from, to)| *from <= position && position < *to)
+}
+
+/// Whether the first character of `line`, a slice of `value`, is code or comment.
+fn line_is_protected(ranges: &[(usize, usize)], value: &str, line: &str) -> bool {
+    let start = line.as_ptr() as usize - value.as_ptr() as usize;
+    is_protected(ranges, start + leading_indent(line))
+}
+
 fn rewrite_obsidian_embeds(value: &str) -> (String, Vec<String>) {
     let mut out = String::with_capacity(value.len());
     let mut assets = Vec::new();
@@ -1650,8 +1737,12 @@ fn rewrite_obsidian_embeds(value: &str) -> (String, Vec<String>) {
         };
         let link = wikilink_parts(&after[..end]);
         if is_image_path(&link.page) {
-            let name = asset_basename(&link.page);
-            out.push_str(&format!("![{}](assets/obsidian/{name})", link.display));
+            // Angle brackets: a file name may hold spaces or parentheses.
+            out.push_str(&format!(
+                "![{}](<assets/obsidian/{}>)",
+                link.display,
+                asset_key(&link.page)
+            ));
             if !assets.iter().any(|asset| asset == &link.page) {
                 assets.push(link.page);
             }
@@ -1676,17 +1767,23 @@ fn rewrite_obsidian_images(value: &str) -> (String, Vec<String>) {
             break;
         };
         let destination_start = label_end + 2;
-        let Some(close) = value[destination_start..].find(')') else {
+        // A `)` inside `<...>` belongs to the file name.
+        let angle_end = value[destination_start..]
+            .starts_with('<')
+            .then(|| value[destination_start..].find(['>', '\n']))
+            .flatten()
+            .unwrap_or(0);
+        let Some(close) = value[destination_start + angle_end..].find(')') else {
             break;
         };
-        let destination_end = destination_start + close;
+        let destination_end = destination_start + angle_end + close;
         let inner = &value[destination_start..destination_end];
         let (prefix, destination, suffix) = image_destination(inner);
         out.push_str(&value[cursor..destination_start]);
         if is_relative_image(destination) && !destination.starts_with("assets/obsidian/") {
             out.push_str(prefix);
             out.push_str("assets/obsidian/");
-            out.push_str(asset_basename(destination));
+            out.push_str(&asset_key(destination));
             out.push_str(suffix);
             if !assets.iter().any(|asset| asset == destination) {
                 assets.push(destination.to_owned());
@@ -1718,6 +1815,34 @@ fn is_relative_image(destination: &str) -> bool {
         && !destination.starts_with(['/', '\\', '#'])
         && !destination.to_ascii_lowercase().starts_with("http://")
         && !destination.to_ascii_lowercase().starts_with("https://")
+}
+
+/// The path an asset reference gets under its asset folder: separators become
+/// `/`, empty and `.` parts go away and `..` turns into `_up`, so two files of
+/// one name in different folders stay apart and nothing leaves the folder.
+pub fn asset_key(reference: &str) -> String {
+    reference
+        .split(['/', '\\'])
+        .filter(|part| !part.is_empty() && *part != ".")
+        .map(|part| if part == ".." { "_up" } else { part })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// The part of a Logseq reference under its `assets/` folder.
+fn logseq_asset_path(reference: &str) -> String {
+    let key = asset_key(reference);
+    let mut path = key.as_str();
+    while let Some(rest) = path.strip_prefix("_up/") {
+        path = rest;
+    }
+    path.strip_prefix("assets/").unwrap_or(path).to_owned()
+}
+
+fn push_unique(target: &mut Vec<String>, value: String) {
+    if !target.contains(&value) {
+        target.push(value);
+    }
 }
 
 fn asset_basename(path: &str) -> &str {
@@ -1965,23 +2090,25 @@ fn assemble_note(
     // and `pswrd::` eleven times each, and had been unqueryable ever since.
     // Suffixing keeps every value: dropping the duplicates would silently
     // delete ten of eleven credentials.
-    let mut seen: HashMap<String, usize> = HashMap::new();
-    seen.insert("import_format".to_owned(), 1);
-    seen.insert("import_source_name".to_owned(), 1);
+    let mut used: HashSet<String> =
+        HashSet::from(["import_format".to_owned(), "import_source_name".to_owned()]);
+    // The command line importer adds this key to Obsidian notes afterwards.
+    if dialect == SourceDialect::Obsidian {
+        used.insert("import_source_path".to_owned());
+    }
     for (key, value) in &meta.properties {
         if matches!(key.as_str(), "import_format" | "import_source_name") {
             continue;
         }
-        let count = seen.entry(key.clone()).or_insert(0);
-        *count += 1;
-        let key = if *count == 1 {
-            key.clone()
-        } else {
-            format!("{key}-{count}")
-        };
+        let mut unique = key.clone();
+        let mut number = 2;
+        while !used.insert(unique.clone()) {
+            unique = format!("{key}-{number}");
+            number += 1;
+        }
         out.push_str(&format!(
             ", {}: {}",
-            typst_string(&key),
+            typst_string(&unique),
             typst_string(value)
         ));
     }
@@ -2008,7 +2135,7 @@ fn typst_string(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-fn percent_decode(value: &str) -> String {
+pub fn percent_decode(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;
@@ -2454,7 +2581,7 @@ mod tests {
         assert!(note.typst.contains("#image(\"/assets/obsidian/pic.png\")"));
         assert!(
             note.typst
-                .contains("#image(\"/assets/obsidian/other.jpg\")")
+                .contains("#image(\"/assets/obsidian/folder/other.jpg\")")
         );
         assert!(note.typst.contains("☐ waiting"));
         assert_eq!(note.referenced_assets, ["pic.png", "folder/other.jpg"]);
@@ -2620,7 +2747,8 @@ mod tests {
         assert!(!note.typst.contains("order-list-type"));
         assert!(note.typst.contains("+ First"));
         assert!(note.typst.contains("- nested"));
-        assert!(note.typst.contains("+ Second"));
+        // The shallow bullet splits the list; the second part keeps its number.
+        assert!(note.typst.contains("2. Second"));
         assert!(note.typst.contains("+ Third"));
     }
 
@@ -2639,5 +2767,93 @@ mod tests {
         assert!(note.typst.contains("- missing"));
         assert!(!note.typst.contains("deadbeef-0000"));
         assert_eq!(note.dropped_block_refs, 1);
+    }
+
+    fn obsidian(markdown: &str) -> ConvertedNote {
+        convert_vault_note(SourceDialect::Obsidian, "Note.md", markdown).unwrap()
+    }
+
+    fn logseq(markdown: &str) -> ConvertedNote {
+        convert_logseq_note("pages/Note.md", markdown).unwrap()
+    }
+
+    #[test]
+    fn asset_keys_keep_folders_apart() {
+        assert_eq!(asset_key("./a//b\\..\\c.png"), "a/b/_up/c.png");
+        let note = obsidian(
+            "![[one/pic.png]]\n\n![x](two/pic.png)\n\n![[my pics/a (1).png]]\n\n![y](<b (2).png>)\n\n[[docs/f.pdf]]",
+        );
+        for path in [
+            "#image(\"/assets/obsidian/one/pic.png\")",
+            "#image(\"/assets/obsidian/two/pic.png\")",
+            "#image(\"/assets/obsidian/my pics/a (1).png\")",
+            "#image(\"/assets/obsidian/b (2).png\")",
+            "#tylog.attachment(\"assets/obsidian/docs/f.pdf\"",
+        ] {
+            assert!(note.typst.contains(path), "{path}: {}", note.typst);
+        }
+    }
+
+    #[test]
+    fn attachment_wikilinks_are_referenced_assets() {
+        let note = obsidian("[[docs/f.pdf]] and [[docs/f.pdf|again]] and ![[A.png]] ![[a.png]]");
+        assert_eq!(note.referenced_assets, ["A.png", "a.png", "docs/f.pdf"]);
+
+        let note = logseq("- [[../assets/sub/f.pdf]] [[g.zip]] [x](../assets/g.zip)");
+        assert_eq!(note.referenced_assets, ["assets/g.zip", "assets/sub/f.pdf"]);
+        assert!(
+            note.typst.contains("\"assets/logseq/sub/f.pdf\""),
+            "{}",
+            note.typst
+        );
+    }
+
+    #[test]
+    fn every_property_key_is_unique() {
+        let meta = NoteMeta {
+            properties: ["x", "x", "x-2", "import_source_path"]
+                .map(|key| (key.to_owned(), "v".to_owned()))
+                .to_vec(),
+            ..obsidian("body").meta
+        };
+        let typst = assemble_note(SourceDialect::Obsidian, &meta, "Note.md", "");
+        for key in ["x", "x-2", "x-2-2", "import_source_path-2"] {
+            assert_eq!(
+                typst.matches(&format!("\"{key}\": ")).count(),
+                1,
+                "{typst}"
+            );
+        }
+    }
+
+    #[test]
+    fn code_and_comments_are_left_alone() {
+        let code = "{{query x}}\nTODO\n- TODO task\nCLOCK: [x]\n:END:\nid:: abc\n==a== ^^b^^";
+        for markdown in [
+            format!("- text\n\n```\n{code}\n```\n"),
+            format!("- text\n\n<!--\n{code}\n-->\n"),
+        ] {
+            let (converted, tasks, _) = extract_tasks(&markdown, &mut Vec::new());
+            assert!(tasks.is_empty(), "{converted}");
+            assert_eq!(rewrite_macros(&markdown).1, 0);
+            assert!(extract_highlights(&markdown).1.is_empty());
+            assert_eq!(strip_logseq_noise(&markdown), markdown.trim_end());
+        }
+        let note = logseq("- ```\n  id:: abc\n  CLOCK: x\n  ```\n- run `{{a}} ==b==`");
+        for kept in ["id:: abc", "CLOCK: x", "{{a}} ==b=="] {
+            assert!(note.typst.contains(kept), "{kept}: {}", note.typst);
+        }
+        // `<!--` inside code is not a comment.
+        assert!(
+            logseq("- `<!--`\n- TODO task")
+                .typst
+                .contains("#tylog.task(")
+        );
+    }
+
+    #[test]
+    fn commas_inside_quotes_do_not_split_inline_lists() {
+        let note = obsidian("---\naliases: [\"red, blue\", 'a, b', don't, c]\n---\nbody");
+        assert_eq!(note.meta.aliases, ["red, blue", "a, b", "don't", "c"]);
     }
 }
