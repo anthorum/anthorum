@@ -960,6 +960,8 @@ void main() {
       events.map((e) => (e.surface, e.entity)),
       unorderedEquals([
         ('Катя', 'kz'),
+        // A confident row is on screen and can be accepted too.
+        ('IADE', 'iade'),
         ('Рома', ''),
         ('Катя приехала, обсудили IADE.', 'marker:fx'),
       ]),
@@ -977,7 +979,7 @@ void main() {
               .contains('"decision":"accept"') &&
           find.byKey(const ValueKey('enrich-row-7-Катя')).evaluate().isEmpty,
     );
-    expect(await shown(), hasLength(3));
+    expect(await shown(), hasLength(4));
     final feedback = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(jsonDecode(feedback.trim()), containsPair('decision', 'accept'));
     expect(feedback, isNot(contains('"decision":"shown"')));
@@ -991,7 +993,7 @@ void main() {
     final freshLedger = await (fresh.workspace.vault as Vault).storage.readText(
       '$enrichShownDir/dev1.jsonl',
     );
-    expect(EnrichFeedback.parseLedger(freshLedger), hasLength(3));
+    expect(EnrichFeedback.parseLedger(freshLedger), hasLength(4));
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
 
