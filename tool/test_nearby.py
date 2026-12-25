@@ -58,3 +58,14 @@ def test_a_call_in_another_work_tree_is_read_there(tmp_path):
     (root / "tool/nearby.py").touch()
     assert nearby.tree({"cwd": str(root / "tool")}) == root
     assert nearby.touched({"tool_input": {"file_path": f"{root}/tool/nearby.py"}}, root)[0] == ["tool/nearby.py"]
+
+
+def test_what_did_not_fit_comes_the_next_time(desk):
+    names = [f"m{i}" for i in range(nearby.MOST + 2)]
+    for name in names:
+        (desk / f"notes/records/fact/{name}.typ").write_text((FACT % f"Decision {name}.").replace("lib/a", "lib/m"))
+    with (desk / "_system/decisions/facts.jsonl").open("a") as log:
+        log.writelines("\n" + json.dumps({"fact": n, "decision": "accepted"}) for n in names)
+    first, second = nearby.decided(["lib/m.dart"]), nearby.decided(["lib/m.dart"])
+    assert len(first) == nearby.MOST and len(second) == 2
+    assert {f"- Decision {n}." for n in names} == {*first, *second}

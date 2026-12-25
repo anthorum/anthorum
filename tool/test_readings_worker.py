@@ -166,6 +166,9 @@ def test_what_the_arduino_library_builds_is_what_the_worker_takes(tmp_path):
     assert json.loads(out["three"])["values"] == {"soil": 2400, "temp": 21.46, "level": -0.5}
     assert json.loads(out["reopened"])["values"]["after"] == 7
     assert json.loads(out["again"])["values"] == {"again": 1}
+    # A number of 41 digits is refused, not cut to another one; millis() is an unsigned long.
+    taken, wide = out["wide"].split("\t")
+    assert taken == "01" and json.loads(wide)["values"] == {"uptime": 4294967295}
     assert len(json.loads(out["full"])["values"]) == readings.MOST_VALUES
     fit, length, end = out["tight"].split("\t")
     assert int(fit) >= 1 and int(length) < 512 and end == "closed"

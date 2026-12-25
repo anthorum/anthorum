@@ -28,7 +28,8 @@ PRIVATE is refused. At its limit the remaining screens stay open: the same comma
 Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py. A screen whose
 reply was cut off or unreadable is named on stderr and makes the exit code 1.
 """
-import base64, hashlib, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request
+import base64, hashlib, ipaddress, json, os, re, subprocess, sys, tempfile, threading, time
+import urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -213,6 +214,19 @@ def json_array(text: str):
         return json.loads(re.sub(r'\\(["\\/bfnrtu])|\\', lambda m: m.group(0) if m.group(1) else "\\\\", body))
 
 
+def local(base):
+    """This machine or one at home: a private address, or a name only the home network knows."""
+    host = urllib.parse.urlsplit(base).hostname or ""
+    if host and ("." not in host and ":" not in host or host.endswith(".local")):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    # 100.64.0.0/10 is the owner's own network between devices (Tailscale)
+    return address.is_loopback or address.is_private or address in ipaddress.ip_network("100.64.0.0/10")
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     vision = "--text-only" not in sys.argv and os.environ.get("ANTHORUM_LLM_VISION") != "0"
@@ -221,9 +235,9 @@ def main():
     base = os.environ.get("ANTHORUM_LLM_URL", "http://localhost:8888/v1").rstrip("/")
     model = os.environ.get("ANTHORUM_LLM_MODEL")
     claude = base == "claude"
+    if not local(base) and any((d / "PRIVATE").exists() for d in (run, run.parent)):
+        sys.exit(f"{run} shows real notes: local reviewers only, not {base}")
     if claude:
-        if any((d / "PRIVATE").exists() for d in (run, run.parent)):
-            sys.exit(f"{run} shows real notes: local reviewers only")
         model = model or "sonnet"
     if not model:
         listed = [m["id"] for m in call(f"{base}/models", None, 60)["data"]]

@@ -56,6 +56,8 @@ What reminds you: on the Mac `tool/thread_size.py` says it once per 50,000 token
 
 The script runs `--check` itself, gives the worker one more try with the error, and pushes only when it passes. You still read the diff (`git diff origin/main...`), because a check proves only what it tests. CI runs as always.
 
+`NOT PUSHED` in the answer: the script found something in the change that may be private (a key, a name or folder of this computer, words of a private decision, a picture, a very large file) and names the place. Read the change on the local branch it names, then push that branch by hand or repair it. A worker cannot push by itself.
+
 ## At a limit
 
 Claude at its limit: the script goes on with Codex and leaves Claude alone for an hour. Both at the limit (exit code 3): do small things in the cloud thread, use the local model for text, and tell the owner when the rest continues. Never wait in a loop.

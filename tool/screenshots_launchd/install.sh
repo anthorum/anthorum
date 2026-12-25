@@ -5,6 +5,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"; DEST="$HOME/Library/Application Support/org.anthorum.app/workers"
 PLIST="$HOME/Library/LaunchAgents/org.anthorum.screenshots.plist"
 [ -e "$PLIST" ] && { echo "already installed: $PLIST"; exit 1; }
+mkdir -p "$DEST" "$HOME/Library/Logs/Anthorum"
 cp "$SRC/run_once.sh" "$DEST/screenshots_run_once.sh"
 /bin/bash "$DEST/screenshots_run_once.sh"
 sed "s#@HOME@#$HOME#g" "$SRC/org.anthorum.screenshots.plist" > "$PLIST"

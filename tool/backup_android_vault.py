@@ -341,8 +341,10 @@ def main(argv=None):
         result["backup_size"] = total_bytes
         result["settings"] = settings_info
 
-    except (ValueError, RuntimeError, OSError):
-        result["error"] = "backup failed"
+    except (ValueError, RuntimeError, OSError) as error:
+        # The kind only: the text can hold a note's name, and this line may end in a shared log.
+        result["error"] = f"backup failed: {type(error).__name__}"
+        print(f"backup failed: {error}", file=sys.stderr)
 
     print(json.dumps(result, sort_keys=True))
     return 0 if result["success"] else 1

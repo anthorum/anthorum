@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "34"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "33"),
 )
 
 #tylog.task(
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "39"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "38"),
 )
 
 #tylog.task(
@@ -935,7 +935,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.43",
   text: "Developer tools and workers, the 121 findings of the total audit in this area are closed, first the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -2516,7 +2516,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.34.1",
-  text: "Mac",
+  text: "Mac: one copy of the Typst engine, shared by the app, Quick Look and the thumbnails (three copies today",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
@@ -2524,7 +2524,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.34.2",
-  text: "Mac",
+  text: "Mac: a separate build for Intel Macs, so the Apple silicon download gets smaller by about 37 MB",
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
@@ -3417,7 +3417,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.47",
   text: "tool/roadmap.py names open tasks whose id appears in a merged pull request, and a glossary check names...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3620,7 +3620,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.59",
   text: "tool/roadmap.py keeps a task title that holds a colon (the public board showed 17 tasks as \"Nobody loses...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3662,6 +3662,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.19",
   text: "Finished experiments under tool/ (about 23,000 lines) move to a private archive where they can still be...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.20",
+  text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
   status: "todo",
   tags: ("g11",),
 )

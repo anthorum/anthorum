@@ -556,3 +556,25 @@ def test_context_extracts_action_and_agenda_proposals():
         {"line": 1, "text": "Send notes", "date": "2026-11-06", "kind": "task"},
         {"line": 2, "text": "Meet Ada", "date": "2026-11-07", "kind": "agenda"},
     ]
+
+
+@pytest.mark.parametrize("reply", [{}, None, {"text": None}, {"error": "busy"}])
+def test_an_answer_without_text_is_a_failure_and_not_silence(tmp_path, monkeypatch, reply):
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"x")
+    studio = v2.StudioSTT("http://studio", None, "en")
+    studio.loaded = v2.PRIMARY
+    monkeypatch.setattr(studio, "_call", lambda *a, **k: reply)
+    with pytest.raises(ValueError, match="no text"):
+        studio(wav, v2.PRIMARY)
+    monkeypatch.setattr(studio, "_call", lambda *a, **k: {"text": "  "})
+    assert studio(wav, v2.PRIMARY) == ""
+
+
+def test_a_sidecar_that_could_not_be_written_leaves_the_old_one(tmp_path, monkeypatch):
+    path = v2.sidecar_path(tmp_path, "assets/audio/take.m4a")
+    v2.save_sidecar(path, {"lines": [], "stages": {"a": "done"}})
+    monkeypatch.setattr(v2.vault_files.os, "replace", lambda *_: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError):
+        v2.save_sidecar(path, {"lines": [], "stages": {}})
+    assert v2.load_sidecar(path)["stages"] == {"a": "done"} and len(list(path.parent.iterdir())) == 1

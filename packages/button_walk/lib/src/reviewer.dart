@@ -49,9 +49,16 @@ bool isPrivate(Directory folder) {
 const _timeout = Duration(minutes: 10);
 
 class OllamaReviewer implements Reviewer {
-  OllamaReviewer(this.model, {this.url = 'http://localhost:11434/v1'});
+  OllamaReviewer(
+    this.model, {
+    this.url = 'http://localhost:11434/v1',
+    this.connecting = const Duration(seconds: 30),
+  });
   final String model;
   final String url;
+
+  /// How long opening the connection may take.
+  final Duration connecting;
 
   @override
   String get name => 'ollama:$model';
@@ -61,9 +68,11 @@ class OllamaReviewer implements Reviewer {
 
   @override
   Future<String> ask(String system, String user, File? picture) async {
-    final client = HttpClient();
+    final client = HttpClient()..connectionTimeout = connecting;
     try {
-      final request = await client.postUrl(Uri.parse('$url/chat/completions'));
+      final request = await client
+          .postUrl(Uri.parse('$url/chat/completions'))
+          .timeout(connecting);
       request.headers.contentType = ContentType.json;
       request.add(
         utf8.encode(

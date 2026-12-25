@@ -3,6 +3,7 @@
 With 50,000 files a full push takes many minutes, and the roles need a fresh vault after everything they typed.
 So the phone keeps an untouched copy (`--phone-seed <folder>`), and a reset undoes only what changed since the last
 one. The app must be stopped."""
+import shlex
 import subprocess
 import tempfile
 from pathlib import Path
@@ -45,7 +46,7 @@ def reset(adb, vault, seed):
         script.write_text(SCRIPT, encoding="utf-8")
         subprocess.run([*adb, "push", str(script), ON_PHONE], check=True, capture_output=True)
     # the first copy of 50,000 files takes minutes
-    run = subprocess.run([*adb, "shell", f"sh {ON_PHONE} {vault} {seed}"], capture_output=True, text=True, timeout=3600)
+    run = subprocess.run([*adb, "shell", f"sh {ON_PHONE} {shlex.quote(vault)} {shlex.quote(seed)}"], capture_output=True, text=True, timeout=3600)
     said = run.stdout + run.stderr
     if "reset-done" not in said:
         raise SystemExit(f"the test vault was not reset: {said.strip()[-300:]}")

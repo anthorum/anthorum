@@ -7,14 +7,25 @@ set -euo pipefail
 dir=${1:?bundle dir}
 max=${2:?max glibc version}
 bad=0
+checked=0
+# Without these the loop below would look at nothing and pass.
+command -v objdump >/dev/null || { echo "::error::objdump is missing (binutils)"; exit 1; }
+[ -d "$dir" ] || { echo "::error::no folder $dir"; exit 1; }
 while IFS= read -r -d '' f; do
   head -c 4 "$f" | LC_ALL=C grep -qa '^.ELF' || continue
-  need=$(objdump -T "$f" 2>/dev/null | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sed 's/GLIBC_//' | sort -uV | tail -1 || true)
+  # A static file has no dynamic symbols, so it needs no glibc.
+  symbols=$(LC_ALL=C objdump -T "$f" 2>&1) || case "$symbols" in
+    *"not a dynamic object"*) ;;
+    *) echo "::error::objdump cannot read $f: $symbols"; bad=1; continue ;;
+  esac
+  checked=$((checked + 1))
+  need=$(printf '%s' "$symbols" | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sed 's/GLIBC_//' | sort -uV | tail -1 || true)
   [ -z "$need" ] && continue
   if [ "$(printf '%s\n%s\n' "$need" "$max" | sort -V | tail -1)" != "$max" ]; then
     echo "::error::$f needs glibc $need (max $max)"
     bad=1
   fi
 done < <(find "$dir" -type f -print0)
-[ "$bad" = 0 ] && echo "All ELF files in $dir need glibc $max or older."
+[ "$checked" -gt 0 ] || { echo "::error::no ELF file in $dir"; exit 1; }
+[ "$bad" = 0 ] && echo "All $checked ELF files in $dir need glibc $max or older."
 exit "$bad"

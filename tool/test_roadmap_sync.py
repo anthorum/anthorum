@@ -182,7 +182,8 @@ def mac(tmp_path, monkeypatch):
     git("checkout", "-q", "-b", "main")
     for path, text in ((sync.COPY, COPY), (sync.TRACKER, TRACKER),
                        ("tool/roadmap.py", Path(roadmap.__file__).read_text()),
-                       ("tool/helper_name.py", Path(roadmap.__file__).with_name("helper_name.py").read_text())):
+                       ("tool/helper_name.py", Path(roadmap.__file__).with_name("helper_name.py").read_text()),
+                       ("tool/vault_files.py", Path(roadmap.__file__).with_name("vault_files.py").read_text())):
         (work / path).parent.mkdir(parents=True, exist_ok=True)
         (work / path).write_text(text)
     git("add", "-A"), git("commit", "-qm", "start"), git("push", "-q", "origin", "main")
@@ -264,3 +265,9 @@ def test_a_conflict_writes_nothing_and_is_told_once(mac):
     assert note.read_text() == mine and len(hub["closed"]) == 1 and not hub["pulls"]
     assert sync.main([str(note), "--keep", "AA.1=vault"]) == 0
     assert hub["pulls"]
+
+
+def test_a_command_that_hangs_ends_the_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(sync, "MOST", 0.2)
+    with pytest.raises(RuntimeError, match="no answer"):
+        sync.run("sleep", "30", cwd=tmp_path)

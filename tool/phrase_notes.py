@@ -10,6 +10,7 @@ from datetime import date, timedelta, timezone
 from pathlib import Path
 
 import transcribe_worker as worker
+import vault_files
 
 MODULE = "my-portuguese"
 SCAN_DAYS = 14  # daily notes older than this are not looked at
@@ -166,27 +167,23 @@ def sweep(vault, now, state, force=False):
             job["status"] = "queued"
             job["attempts"] = job.get("attempts", 0) + 1
             job["last_error"] = job.pop("error", None)
-            path.write_text(json.dumps(job, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            vault_files.write_json(path, job)
     created = 0
     for back in range(SCAN_DAYS):
         day = (today - timedelta(days=back)).isoformat()
         note = vault / "daily" / day[:4] / day[5:7] / f"{day}.typ"
         if not note.is_file() or now.timestamp() - note.stat().st_mtime < QUIET_SECONDS:
             continue
-        for lines, with_audio, ask in tagged_blocks(note.read_text(encoding="utf-8"), vault):
+        for lines, with_audio, ask in tagged_blocks(vault_files.read_text(note) or "", vault):
             key = hashlib.sha1(("ask\n" * ask + "\n".join(lines)).encode("utf-8")).hexdigest()[:8]
             phrase = f"{day}-{'ask-' * ask}{key}"
             path = worker._job_file(vault, "phrases", f"{day}\n{'ask-' * ask}{key}")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                with path.open("x", encoding="utf-8") as stream:
-                    json.dump({"note": note.relative_to(vault).as_posix(), "date": day, "phrase": phrase,
-                               "lines": lines, "audio": with_audio, "ask": ask, "status": "queued", "auto": True,
-                               "requested_at": now.astimezone(timezone.utc).isoformat()},
-                              stream, ensure_ascii=False, indent=2)
+            if not path.exists():
+                vault_files.write_json(path, {
+                    "note": note.relative_to(vault).as_posix(), "date": day, "phrase": phrase, "lines": lines,
+                    "audio": with_audio, "ask": ask, "status": "queued", "auto": True,
+                    "requested_at": now.astimezone(timezone.utc).isoformat()})
                 created += 1
-            except FileExistsError:
-                pass
     state["last_phrases_date"] = today.isoformat()
     return created
 
@@ -317,8 +314,7 @@ def record_file(vault, relative):
     record = worker._read_json(path) or {"id": MODULE, "name": "Meu português", "version": "1", "unit": "phrases",
                                          "files": {}}
     record["files"][relative] = hashlib.sha256((vault / relative).read_bytes()).hexdigest()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    vault_files.write_json(path, record, indent=1)
 
 
 def run_job(vault, job, settings):
@@ -349,8 +345,7 @@ def run_job(vault, job, settings):
                              zip(translated[target][:len(bodies)], split)] for target in translated}
     relative = f"projects/{MODULE}/{job['phrase']}.typ"
     target = vault / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render(job, lang, portuguese, changes, translations, left), encoding="utf-8")
+    vault_files.write_text(target, render(job, lang, portuguese, changes, translations, left))
     record_file(vault, relative)
     job.update(lang=lang, llm=model, phrase_note=relative, portuguese=portuguese)
     if left:
@@ -360,11 +355,9 @@ def run_job(vault, job, settings):
 
 
 def _queue_audio(vault, job, relative, lines):
-    path = worker._job_file(vault, "phrase-audio", job["phrase"])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"note": relative, "phrase": job["phrase"], "lines": lines,
-                                "status": "queued", "auto": True, "requested_at": job["requested_at"]},
-                               ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    vault_files.write_json(worker._job_file(vault, "phrase-audio", job["phrase"]), {
+        "note": relative, "phrase": job["phrase"], "lines": lines, "status": "queued", "auto": True,
+        "requested_at": job["requested_at"]})
 
 
 def _run_ask(vault, job, lang, chat, model):
@@ -380,8 +373,7 @@ def _run_ask(vault, job, lang, chat, model):
             reply, left = again, again_left
     relative = f"projects/{MODULE}/{job['phrase']}.typ"
     target = vault / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render_answer(job, lang, reply, left), encoding="utf-8")
+    vault_files.write_text(target, render_answer(job, lang, reply, left))
     record_file(vault, relative)
     portuguese = [item["pt"] for item in reply["replies"]]
     job.update(lang=lang, llm=model, phrase_note=relative, portuguese=portuguese)

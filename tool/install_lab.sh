@@ -12,9 +12,9 @@ vault="${ANTHORUM_VAULT:-$HOME/Documents/Anthorum/Vault}"
 staff=""; while [ $# -gt 0 ]; do case "$1" in --staff-id) staff="$2"; shift 2;; *) echo "unknown: $1" >&2; exit 2;; esac; done
 [[ "$staff" =~ ^[0-9]+$ ]] || { echo "usage: tool/install_lab.sh --staff-id N" >&2; exit 2; }
 "$HOME/.local/bin/anthorum" 2>&1 | grep -q "anthorum loans" || { echo "run make install-indexer first" >&2; exit 2; }
-python3 -m py_compile "$SRC/lab_bridge.py" "$olt/scripts/export_tylog.py" "$olt/scripts/db.py"
+python3 -m py_compile "$SRC/lab_bridge.py" "$SRC/vault_files.py" "$olt/scripts/export_tylog.py" "$olt/scripts/db.py"
 mkdir -p "$DEST/tool" "$DEST/olt/scripts"
-cp "$SRC/lab_sync.sh" "$SRC/lab_bridge.py" "$DEST/tool/"
+cp "$SRC/lab_sync.sh" "$SRC/lab_bridge.py" "$SRC/vault_files.py" "$DEST/tool/"
 cp "$olt/scripts/export_tylog.py" "$olt/scripts/db.py" "$DEST/olt/scripts/"
 install -m 600 "$olt/.env" "$DEST/olt/.env"
 plist="$HOME/Library/LaunchAgents/org.anthorum.lab.plist"

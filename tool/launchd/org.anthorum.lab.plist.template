@@ -6,7 +6,7 @@
   <key>ProgramArguments</key>
   <array>
     <!-- W36.25 / SC.7: export then bridge every 30 min. Rendered and loaded by tool/install_lab.sh,
-         which runs copies in ~/.tylog/lab in apply mode (switched on 2026-12-12 at the owner's yes). -->
+         which runs copies in the app folder (workers/lab) in apply mode (switched on 2026-12-12 at the owner's yes). -->
     <string>@REPO@/tool/lab_sync.sh</string>
   </array>
   <key>StartInterval</key><integer>1800</integer>

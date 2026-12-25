@@ -3,6 +3,7 @@ import json
 from urllib.error import HTTPError
 
 import lab_bridge
+import pytest
 
 
 class FakeDB:
@@ -129,3 +130,30 @@ def test_student_number_matches_then_adds_student():
     assert {m['person_id'] for m in db.tables['movements']} == {added[0]['id']}
     # Without a number an unknown name is still not created.
     assert list(lab_bridge.bridge([loan(id='t2', borrower='Nobody')], db))[0]['reason'] == 'no such person: Nobody'
+
+
+def _files(tmp_path, url):
+    source, env = tmp_path / 'in.jsonl', tmp_path / 'env'
+    source.write_text('')
+    env.write_text(f'SUPABASE_URL={url}\nSUPABASE_SERVICE_KEY=k\n')
+    return ['--jsonl', str(source), '--vault', str(tmp_path), '--env-file', str(env), '--device', 'test']
+
+
+@pytest.mark.parametrize('url, fine', [('https://db.example.org', True), ('http://localhost:54321', True),
+                                       ('http://db.example.org', False)])
+def test_the_key_goes_only_over_https(tmp_path, monkeypatch, url, fine):
+    monkeypatch.setattr(lab_bridge, 'Database', lambda url, key: FakeDB())
+    if fine:
+        lab_bridge.main(_files(tmp_path, url))
+    else:
+        with pytest.raises(SystemExit):
+            lab_bridge.main(_files(tmp_path, url))
+
+
+def test_a_cut_line_in_the_log_does_not_stop_the_bridge(tmp_path, monkeypatch):
+    monkeypatch.setattr(lab_bridge, 'Database', lambda url, key: FakeDB())
+    log = tmp_path / '_system/lab/results/test.jsonl'
+    log.parent.mkdir(parents=True)
+    log.write_text('{"at": "2026-12-')
+    lab_bridge.main(_files(tmp_path, 'https://db.example.org') + ['--apply', '--staff-id', '9'])
+    assert log.read_text().startswith('{"at": "2026-12-')

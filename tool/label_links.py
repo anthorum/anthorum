@@ -102,6 +102,7 @@ kbd { opacity: .6; margin-right: .6rem; }
 <script>
 const Q = @DATA@, BATCH = @BATCH@, SHOWN = @SHOWN@, STORE = "links-@STORE@";
 let state = JSON.parse(localStorage.getItem(STORE) || '{"at":0,"answers":{}}');
+state.own ??= {};
 const app = document.getElementById("app");
 const el = (tag, text, props) => Object.assign(document.createElement(tag), {textContent: text ?? ""}, props);
 const keep = () => localStorage.setItem(STORE, JSON.stringify(state));
@@ -141,7 +142,8 @@ function show() {
       + " of " + Math.ceil(Q.length / BATCH), {className: "dim"}),
     el("h1", q.surface), el("div", q.type, {className: "dim"}));
   for (const line of q.lines) {
-    line.own = false;
+    const was = state.answers[line.key];
+    line.own = Boolean(state.own[line.key]);  // answered by itself on an earlier visit
     const box = el("div", "", {className: "line"});
     box.append(el("div", line.note, {className: "dim"}), el("div", line.text));
     if (q.lines.length > 1) {
@@ -149,8 +151,10 @@ function show() {
       pick.append(el("option", "same as the others", {value: ""}));
       for (const c of q.choices) pick.append(el("option", c.title, {value: c.id}));
       pick.append(el("option", "none of these", {value: "none"}), el("option", "not sure", {value: "?"}));
+      if (line.own) pick.value = was ?? "?";
       pick.onchange = () => {
         line.own = pick.value !== "";
+        if (line.own) state.own[line.key] = true; else delete state.own[line.key];
         if (pick.value && pick.value !== "?") state.answers[line.key] = pick.value;
         else delete state.answers[line.key];
         keep();

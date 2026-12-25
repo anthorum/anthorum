@@ -225,6 +225,16 @@ def test_opml_folders_become_tags(tmp_path):
         {"url": "https://a.example.org/rss", "name": "One", "tags": ["Lab"]}, {"url": "https://b.example.org/rss", "name": "Two"}]
 
 
+def test_a_bad_opml_entry_is_named_and_the_others_come(tmp_path, capsys):
+    file = tmp_path / "subs.opml"
+    file.write_text('<opml version="2.0"><body><outline text="Bad" xmlUrl="http://[broken"/>'
+                    '<outline text="Mail" xmlUrl="mailto:a@example.org"/>'
+                    '<outline text="Good" xmlUrl="https://b.example.org/rss"/></body></opml>')
+    assert feeds.import_opml(tmp_path / "feeds", file) == 1
+    said = capsys.readouterr().err
+    assert "[broken" in said and "mailto" in said
+
+
 def test_a_private_address_is_not_printed_or_written_in_a_note(tmp_path):
     vault, said = tmp_path / "feeds", []
     feeds.add(vault, "https://p.example.org/rss?key=hidden")

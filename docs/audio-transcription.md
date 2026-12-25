@@ -140,8 +140,8 @@ This synced file contains no credentials:
 {
   "schema": 1,
   "connections": [
-    {"id": "studio", "kind": "openai-compatible", "label": "Studio PC",
-     "url": "http://studio-pc:8888/v1"}
+    {"id": "studio", "kind": "openai-compatible", "label": "Computer with Studio",
+     "url": "http://ai-computer:8888/v1"}
   ],
   "tasks": {
     "transcribe": {"quality": "best", "model": null},
@@ -401,6 +401,8 @@ uv run --with faster-whisper --with av==17.0.1 --with speechbrain --with torchau
 
 Use these extra dependencies in the launchd command for diarization. Omit
 `--diarize` to enable it only for transcript jobs containing `"diarize": true`.
+Speaker labels come only from the older way of transcribing: the job also needs
+`"engine": "v1"`.
 The first use downloads the public `speechbrain/spkrec-ecapa-voxceleb` model
 to the local cache. Embeddings use 16 kHz mono audio on CPU; segments shorter
 than 1.5 seconds include neighbouring segments for embedding only. Average-linkage

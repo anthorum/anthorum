@@ -15,8 +15,17 @@ Future<void> main(List<String> args) async {
   final temp = args.isEmpty
       ? await Directory.systemTemp.createTemp('anthorum_mcp_tokens_')
       : null;
-  final vault = args.isEmpty ? temp!.path : args.single;
-  if (temp != null) await _synthetic(temp);
+  try {
+    if (temp != null) await _synthetic(temp);
+    await _measure(temp?.path ?? args.single);
+  } finally {
+    // Also after a timeout or a broken answer.
+    await temp?.delete(recursive: true);
+  }
+  exit(0); // the server's pipes can keep the VM alive
+}
+
+Future<void> _measure(String vault) async {
   final process = await Process.start(Platform.resolvedExecutable, [
     'run',
     'bin/anthorum.dart',
@@ -27,6 +36,14 @@ Future<void> main(List<String> args) async {
   final lines = StreamIterator(
     process.stdout.transform(utf8.decoder).transform(const LineSplitter()),
   );
+  try {
+    await _calls(process, lines);
+  } finally {
+    process.kill(); // it holds the vault's files
+  }
+}
+
+Future<void> _calls(Process process, StreamIterator<String> lines) async {
   var id = 0;
   Future<(String, int)> send(String method, [Map? params]) async {
     final watch = Stopwatch()..start();
@@ -111,7 +128,6 @@ Future<void> main(List<String> args) async {
   await call('recall', 'recall', {'query': 'note'});
   await process.stdin.close();
   await process.exitCode;
-  if (temp != null) await temp.delete(recursive: true);
 
   stdout.writeln('| What | Bytes | ~Tokens | ms |');
   stdout.writeln('| --- | ---: | ---: | ---: |');
@@ -121,7 +137,6 @@ Future<void> main(List<String> args) async {
     stdout.writeln('| ${r[0]} | ${r[1]} | ${(r[1] as int) ~/ 4} | ${r[2]} |');
   }
   stdout.writeln('| setup per session | $setup | ${setup ~/ 4} | |');
-  exit(0); // the server's pipes can keep the VM alive
 }
 
 Future<void> _synthetic(Directory root) async {
