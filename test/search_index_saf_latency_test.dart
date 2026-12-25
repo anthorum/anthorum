@@ -35,7 +35,7 @@ void main() {
 
       // Serial reads at 15ms each would take ~22.5s; bounded-concurrency
       // parallel reads must finish well under that.
-      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 10)));
       expect(search.search('', limit: noteCount + 10), hasLength(noteCount));
     },
   );

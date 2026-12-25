@@ -420,8 +420,8 @@ Future<bool> acceptAgentProposal(
       final written = await write(path, text, (current) {
         String? next = current;
         for (final edit in proposal.edits) {
-          if (edit.path == path)
-            next = next == null ? null : edit.applyTo(next);
+          if (edit.path != path || next == null) continue;
+          next = edit.applyTo(next);
         }
         return next;
       });

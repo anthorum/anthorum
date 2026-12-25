@@ -1,0 +1,83 @@
+name: Pictures
+
+# Pixel goldens (test/golden) are made on macOS, so they are checked there.
+# GitHub often has no free Mac and gives up after 15 minutes ("not acquired by
+# Runner"), which made main red without a fault. So they don't block a merge:
+# the main ruleset asks only for `test` in ci.yml. A difference on main opens
+# an issue, closed again by the next good run. A release still needs them
+# (ci.yml, job goldens). Remake them with Integration's update_goldens input.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'lib/**'
+      - 'packages/*/lib/**'
+      - 'test/golden/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/actions/**'
+      - '.github/workflows/pictures.yml'
+  workflow_dispatch:
+
+# On main a run that has started finishes: merges come faster than Macs.
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  goldens:
+    timeout-minutes: 25
+    runs-on: macos-15
+    outputs:
+      # Empty when there was no Mac, or the setup failed: nothing was compared.
+      result: ${{ steps.goldens.outcome }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+      - id: goldens
+        name: Golden tests
+        env:
+          GOLDENS: '1'
+        run: flutter test test/golden
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-failures
+          path: test/golden/failures
+
+  report:
+    needs: goldens
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.goldens.outputs.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Golden pictures differ on main
+        run: |
+          issue=$(gh issue list --state open --limit 1000 --json number,title \
+            --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')
+          case "$RESULT" in
+            failure)
+              text="The golden tests failed at $GITHUB_SHA: $RUN (artifact golden-failures).
+          If the new look is right, run Integration with update_goldens and commit the pictures. The next good run closes this issue."
+              if [ -n "$issue" ]; then
+                gh issue edit "$issue" --body "$text"
+              else
+                gh issue create --title "$TITLE" --body "$text"
+              fi ;;
+            success)
+              if [ -n "$issue" ]; then
+                gh issue close "$issue" --comment "Good again: $RUN"
+              fi ;;
+            *) echo "::warning::The pictures were not compared (no free Mac, or the setup failed)." ;;
+          esac

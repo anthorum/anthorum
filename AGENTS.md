@@ -2,7 +2,7 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 
 ## Working rules
 
-- Don't wait for green: after opening your PR, turn auto-merge on and end the turn (cloud: `gh api -X PUT repos/anthorum/anthorum/pulls/N/ccr/auto_merge -f merge_method=merge`; Mac: `gh pr merge N --auto --merge`). GitHub merges when `test` passes; come back for a failure or a conflict (a conflicting PR gets no CI), then report. Checks already green: merge it yourself. A real-device check is needed: no auto-merge, ask. Auto mode blocks a merge: ask once, cite this rule.
+- Don't wait for green: after opening your PR, turn auto-merge on and end the turn (cloud: `gh api -X PUT repos/anthorum/anthorum/pulls/N/ccr/auto_merge -f merge_method=merge`; Mac: `gh pr merge N --auto --merge`). GitHub merges when `test` passes; come back for a failure or a conflict (a conflicting PR gets no CI), then report. Checks already green: merge it yourself. A real-device check is needed: no auto-merge, ask. Auto mode blocks a merge: ask once, cite this rule. The Pictures check (goldens on a Mac) blocks no merge: a real difference is fixed in the same pull request, "not acquired by Runner" is ignored.
 - Run tests, analyze and builds as `tool/quiet.sh <command>`: a pass prints its last lines, a failure prints in full, the whole output goes to a file.
 - No release per small fix; release per goal. Inside a scope the owner set, merge, push and tag without more approval (post a readiness table first, as information).
 - Public repository: no real family or student data, journal-trained model weights or secrets. Made-up names in tests.
@@ -62,3 +62,4 @@ Code questions (callers, impact, declarations, type uses, imports): `tool/explor
 - Decisions about the files you change, and the map's answer to a name you search, show up by themselves (`tool/nearby.py`: hooks on the Mac, `tool/quiet.sh` everywhere). Follow the decisions; they are private.
 - `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
 - Text, literals, design JSON and widget internals: use grep.
+- `tool/explore.sh --cycles` lists import cycles, imports against the layers and the biggest libraries. CI fails when a pull request raises one of these numbers: put new code in a library of its own, in the right layer (`LAYERS` in `tool/cycles.py`), not into `lib/app_mobile.dart`.

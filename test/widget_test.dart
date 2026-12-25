@@ -759,6 +759,13 @@ void main() {
     expect(tester.getRect(editor), before);
     expect(find.text('Uploading…'), findsNothing);
     expect(find.byTooltip('Syncing…'), findsOneWidget);
+    // A long upload is not an unreachable server.
+    await tester.pump(const Duration(minutes: 5));
+    expect(find.byTooltip('Server unreachable'), findsNothing);
+    expect(find.byTooltip('Syncing…'), findsOneWidget);
+    home.workspace.syncStage = 'probe-root';
+    home.workspace.notifyListeners();
+    await tester.pump();
     await tester.pump(const Duration(seconds: 30));
     expect(find.byTooltip('Server unreachable'), findsOneWidget);
     expect(find.byIcon(AppIcons.warning), findsOneWidget);
@@ -3677,8 +3684,9 @@ void main() {
     // The task ID comes from the vault (real I/O).
     await settleUntil(
       tester,
-      () =>
-          '${home.richController.document.toSource()}'.contains('#anthorum.task('),
+      () => '${home.richController.document.toSource()}'.contains(
+        '#anthorum.task(',
+      ),
     );
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
