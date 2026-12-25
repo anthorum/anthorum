@@ -50,6 +50,58 @@ void main() {
     expect(utf8.decode(server.files['notes/a.typ']!.bytes), contains('= A'));
   });
 
+  test('a big upload ends without reading every file back', () async {
+    const files = 60;
+    server
+      ..checksums = false
+      ..moveAfterPut = true;
+    for (var i = 0; i < files; i++) {
+      await vault.saveNote('notes/f${i ~/ 20}/n$i.typ', '= Note $i\n');
+    }
+    final stages = <String>[];
+    Future<int> readBack() async {
+      server.log.clear();
+      await NextcloudSync(
+        config(),
+        onProgress: (stage, _) => stages.add(stage),
+      ).sync(vault, trigger: 'manual');
+      return server.log.where((line) => line.startsWith('GET ')).length;
+    }
+
+    expect(await readBack(), NextcloudSync.readBackLimit);
+    expect(stages, contains(matches(r'^verify-remote-writes 0/\d+$')));
+    final events = await VaultTraceReader().newestFirst(vault);
+    expect(events.map((e) => e['event']), contains('uploads-left-to-confirm'));
+
+    // The next run looks at the rest and asks nothing; then all is known.
+    expect(await readBack(), greaterThan(files - NextcloudSync.readBackLimit));
+    expect(await loadSyncConflicts(vault), isEmpty);
+    expect(await readBack(), 0);
+  });
+
+  test('a quit during the check after a big upload loses no cursor', () async {
+    for (var i = 0; i < 30; i++) {
+      await vault.saveNote('notes/n$i.typ', '= Note $i\n');
+    }
+    var saved = '';
+    await NextcloudSync(
+      config(),
+      onProgress: (stage, _) {
+        if (saved.isEmpty && stage.startsWith('verify-remote-writes')) {
+          saved = [
+            for (final file in Directory(
+              '${dir.path}/.anthorum',
+            ).listSync().whereType<File>())
+              if (file.path.contains('sync_state')) file.readAsStringSync(),
+          ].join();
+        }
+      },
+    ).sync(vault, trigger: 'manual');
+    for (var i = 0; i < 30; i++) {
+      expect(saved, contains('notes/n$i.typ'));
+    }
+  });
+
   test('the copies a sync makes on the way are gone after it', () async {
     server.put('notes/b.typ', utf8.encode('= B\n'));
     server.folders.putIfAbsent('notes', server.tag);

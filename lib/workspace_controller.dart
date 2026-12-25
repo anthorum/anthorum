@@ -2163,6 +2163,9 @@ String syncStageLabel(String stage) {
   final id = cut < 0 ? stage : stage.substring(0, cut);
   final detail = cut < 0 ? '' : stage.substring(cut);
   if (id.startsWith('sync-file ')) return 'Syncing ${id.substring(10)}$detail';
+  if (id.startsWith('verify-remote-writes ')) {
+    return 'Verifying uploads ${id.substring(21)}$detail';
+  }
   if (id.startsWith('sync-failed-files ')) {
     return '${id.substring(18)} files to retry next sync$detail';
   }
@@ -2178,7 +2181,6 @@ String syncStageLabel(String stage) {
     'download-archive': 'Downloading vault',
     'validate-archive': 'Checking download',
     'extract-archive': 'Unpacking download',
-    'verify-remote-writes': 'Verifying uploads',
     'save-local-state': 'Finishing sync',
     'prune-revisions': 'Finishing sync',
     'index-local-changes': 'Updating index',

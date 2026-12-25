@@ -57,6 +57,7 @@ their history is in the commit log and the GitHub release notes.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 - Sync goes on after a dropped connection, also during sign-in, and gives up on a server that stops answering instead of waiting for ever. A sign-in page in front of the server no longer counts as a saved file.
+- After a big upload the check no longer reads every file back one after another, which could take hours. The app shows how far it is, and closing it then loses nothing.
 - One paired device that fails no longer keeps the others from their sync. Two devices that save the same file at the same moment no longer write over each other.
 - Accepting a vault that another device offers keeps the offer when something goes wrong, so you can try again. An offer that no longer works says so.
 - Removing a paired device also removes what this device remembered about its sync.

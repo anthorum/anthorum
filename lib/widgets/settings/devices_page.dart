@@ -78,6 +78,12 @@ class _DevicesPageState extends State<DevicesPage> {
   void initState() {
     super.initState();
     service.addListener(_changed);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not in initState: a failure is said on the page around this one.
     _showFirstCode();
   }
 

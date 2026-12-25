@@ -372,6 +372,11 @@ class NextcloudSync {
   /// server is said within seconds, and they can press again.
   bool _personWaits = false;
   final _remoteWrites = <String>{};
+
+  /// How many sent files one run reads back itself to confirm them. After more
+  /// writes than this the cursors are also saved before the check starts.
+  @visibleForTesting
+  static int readBackLimit = 20;
   bool _localContentChanged = false;
   var _listedFolders = 0;
   var _listedEntries = 0;
@@ -608,6 +613,8 @@ class NextcloudSync {
     void progress(String next, [String? path]) {
       final bucket = stage.startsWith('sync-file')
           ? 'sync-file'
+          : stage.startsWith('verify-remote-writes')
+          ? 'verify-remote-writes'
           : stage.startsWith('download-archive')
           ? 'download-archive'
           : stage;
@@ -654,6 +661,31 @@ class NextcloudSync {
     });
     void checkCancellation() {
       if (isCancelled?.call() == true) throw SyncCancelled();
+    }
+
+    /// Confirms what this run sent. After a big upload that takes a while, so
+    /// the cursors are on disk before it starts: a quit loses none of them.
+    Future<void> verifyWrites(
+      Map<String, SyncCursor> cursors,
+      Map<String, String?> folders,
+      String? rootEtag,
+    ) async {
+      if (_remoteWrites.length > readBackLimit) {
+        await _saveSyncState(vault, cursors, rootEtag: rootEtag);
+      }
+      final left = await _refreshWrittenFolders(cursors, folders, (done, all) {
+        checkCancellation();
+        progress('verify-remote-writes $done/$all');
+      });
+      if (left == 0) return;
+      traceEvents.add({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'runId': runId,
+        'event': 'uploads-left-to-confirm',
+        'trigger': trigger,
+        'files': left,
+        'written': _remoteWrites.length,
+      });
     }
 
     try {
@@ -785,7 +817,11 @@ class NextcloudSync {
         checkCancellation();
         if (pushOnly && !pushRaced) {
           if (_remoteWrites.isNotEmpty) {
-            await _refreshWrittenFolders(syncState, loadedState.folders);
+            await verifyWrites(
+              syncState,
+              loadedState.folders,
+              loadedState.folders[''],
+            );
           }
           if (cursorsDirty) {
             await _saveSyncState(
@@ -1319,8 +1355,7 @@ class NextcloudSync {
       checkCancellation();
 
       if (_remoteWrites.isNotEmpty) {
-        progress('verify-remote-writes');
-        await _refreshWrittenFolders(syncState, freshFolders);
+        await verifyWrites(syncState, freshFolders, freshRootEtag);
         freshRootEtag = freshFolders[''];
       }
       await _pruneSyncSnapshots(vault.storage);

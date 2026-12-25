@@ -160,11 +160,19 @@ extension _WebDavClient on NextcloudSync {
     }
   }
 
-  // Only adopt a collection if every immediate child still describes our
-  // cursors. A peer edit during PUT must stay visible to the next root probe.
-  Future<void> _refreshWrittenFolders(
+  /// Lists every folder this run wrote to and confirms what it sent. Only
+  /// adopts a folder if every immediate child still describes our cursors: a
+  /// peer edit during PUT must stay visible to the next root probe.
+  ///
+  /// A file whose etag moved after the PUT, on a server that names no checksum,
+  /// is read back only while there are few ([readBackLimit]). After a big upload
+  /// that took hours, one file after another. The rest keep their unconfirmed
+  /// cursor: the next run compares them, eight at a time, with its progress on
+  /// screen. Returns how many were left to it.
+  Future<int> _refreshWrittenFolders(
     Map<String, SyncCursor> cursors,
     Map<String, String?> folders,
+    void Function(int done, int total) onFolder,
   ) async {
     final affected = <String>{''};
     for (final path in _remoteWrites) {
@@ -174,76 +182,94 @@ extension _WebDavClient on NextcloudSync {
         affected.add(folder);
       }
     }
+    final inFolder = <String, Set<String>>{};
+    for (final path in cursors.keys) {
+      inFolder
+          .putIfAbsent(path.substring(0, path.lastIndexOf('/') + 1), () => {})
+          .add(path);
+    }
     final ordered = affected.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
-    for (final folder in ordered) {
-      final listed = (await _remoteFiles(folder: folder, depth: '1'))!;
-      var verified = listed.folders[folder] != null;
-      final expected = cursors.keys
-          .where(
-            (p) =>
-                p.startsWith(folder) &&
-                !p.substring(folder.length).contains('/'),
-          )
-          .toSet();
-      if ((expected.length != listed.files.length ||
-          !expected.containsAll(listed.files.keys))) {
-        verified = false;
-      }
-      for (final entry in listed.files.entries) {
-        final cursor = cursors[entry.key];
-        if (cursor == null || cursor.localSha256 == null) {
+    var readBack = 0;
+    var left = 0;
+    for (var start = 0; start < ordered.length; start += 8) {
+      onFolder(start, ordered.length);
+      final batch = ordered.sublist(start, math.min(start + 8, ordered.length));
+      final listings = await Future.wait([
+        for (final folder in batch) _remoteFiles(folder: folder, depth: '1'),
+      ]);
+      // Deepest first: a folder is judged by the etags of the ones in it.
+      for (final (i, folder) in batch.indexed) {
+        final listed = listings[i]!;
+        var verified = listed.folders[folder] != null;
+        final expected = inFolder[folder] ?? const <String>{};
+        if (expected.length != listed.files.length ||
+            !expected.containsAll(listed.files.keys)) {
           verified = false;
-          continue;
         }
-        if (_remoteWrites.contains(entry.key)) {
-          final etagMatches =
-              cursor.remoteEtag != null &&
-              entry.value.etag != null &&
-              NextcloudSync._normEtag(entry.value.etag) ==
-                  NextcloudSync._normEtag(cursor.remoteEtag);
-          if (!etagMatches) {
-            final hash =
-                entry.value.sha256 ??
-                await _remoteContentHash(entry.key, entry.value);
-            if (hash != cursor.localSha256) {
-              verified = false;
-              continue;
-            }
+        for (final entry in listed.files.entries) {
+          final cursor = cursors[entry.key];
+          if (cursor == null || cursor.localSha256 == null) {
+            verified = false;
+            continue;
           }
-          cursors[entry.key] = SyncCursor(
-            recordedAt: cursor.recordedAt,
-            localMillis: cursor.localMillis,
-            localSize: cursor.localSize,
-            localSha256: cursor.localSha256,
-            uploadedSha256: cursor.uploadedSha256,
-            remoteMillis: entry.value.modified.millisecondsSinceEpoch,
-            remoteEtag: NextcloudSync._normEtag(entry.value.etag),
-          );
-        } else if (NextcloudSync._normEtag(entry.value.etag) !=
-            cursor.remoteEtag) {
+          if (_remoteWrites.contains(entry.key)) {
+            final etagMatches =
+                cursor.remoteEtag != null &&
+                entry.value.etag != null &&
+                NextcloudSync._normEtag(entry.value.etag) ==
+                    NextcloudSync._normEtag(cursor.remoteEtag);
+            if (!etagMatches) {
+              var hash = entry.value.sha256;
+              if (hash == null) {
+                if (readBack >= NextcloudSync.readBackLimit) {
+                  left++;
+                  verified = false;
+                  continue;
+                }
+                readBack++;
+                hash = await _remoteContentHash(entry.key, entry.value);
+              }
+              if (hash != cursor.localSha256) {
+                verified = false;
+                continue;
+              }
+            }
+            cursors[entry.key] = SyncCursor(
+              recordedAt: cursor.recordedAt,
+              localMillis: cursor.localMillis,
+              localSize: cursor.localSize,
+              localSha256: cursor.localSha256,
+              uploadedSha256: cursor.uploadedSha256,
+              remoteMillis: entry.value.modified.millisecondsSinceEpoch,
+              remoteEtag: NextcloudSync._normEtag(entry.value.etag),
+            );
+          } else if (NextcloudSync._normEtag(entry.value.etag) !=
+              cursor.remoteEtag) {
+            verified = false;
+          }
+        }
+        for (final child in listed.folders.keys) {
+          if (child == folder || !isSyncableVaultPath('${child}file')) continue;
+          if (listed.folders[child] == null ||
+              listed.folders[child] != folders[child]) {
+            verified = false;
+          }
+        }
+        final expectedChildren = folders.keys.where(
+          (p) =>
+              p != folder &&
+              p.startsWith(folder) &&
+              p.substring(folder.length).split('/').length == 2 &&
+              isSyncableVaultPath('${p}file'),
+        );
+        if (expectedChildren.any((p) => !listed.folders.containsKey(p))) {
           verified = false;
         }
+        if (verified) folders[folder] = listed.folders[folder];
       }
-      for (final child in listed.folders.keys) {
-        if (child == folder || !isSyncableVaultPath('${child}file')) continue;
-        if (listed.folders[child] == null ||
-            listed.folders[child] != folders[child]) {
-          verified = false;
-        }
-      }
-      final expectedChildren = folders.keys.where(
-        (p) =>
-            p != folder &&
-            p.startsWith(folder) &&
-            p.substring(folder.length).split('/').length == 2 &&
-            isSyncableVaultPath('${p}file'),
-      );
-      if (expectedChildren.any((p) => !listed.folders.containsKey(p))) {
-        verified = false;
-      }
-      if (verified) folders[folder] = listed.folders[folder];
     }
+    return left;
   }
 
   Future<String> _remoteContentHash(String path, _RemoteFile remote) async {

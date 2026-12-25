@@ -11,6 +11,10 @@ void main() {
       syncStageLabel('sync-file 3/9 · notes/a.typ'),
       'Syncing 3/9 · notes/a.typ',
     );
+    expect(
+      syncStageLabel('verify-remote-writes 40/165'),
+      'Verifying uploads 40/165',
+    );
     expect(syncStageLabel('Uploading…'), 'Uploading…');
   });
 
@@ -22,7 +26,13 @@ void main() {
     ]) {
       for (final m in ids.allMatches(File(file).readAsStringSync())) {
         // These carry a counter.
-        if (m[1] == 'sync-file' || m[1] == 'sync-failed-files') continue;
+        if (const {
+          'sync-file',
+          'sync-failed-files',
+          'verify-remote-writes',
+        }.contains(m[1])) {
+          continue;
+        }
         expect(syncStageLabel(m[1]!), isNot(m[1]), reason: m[1]);
       }
     }
