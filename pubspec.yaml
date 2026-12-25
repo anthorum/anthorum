@@ -178,12 +178,12 @@ flutter:
 # kept for it; if you run it, restore the 16% inset and the monochrome block
 # in mipmap-anydpi-v26/ic_launcher.xml)
 flutter_launcher_icons:
-  image_path: "docs/brand/tylog-app-icon-square.png"
+  image_path: "docs/brand/anthorum-app-icon-square.png"
   android: true
   adaptive_icon_background: "#266489"
-  adaptive_icon_foreground: "docs/brand/tylog-symbol-foreground.png"
+  adaptive_icon_foreground: "docs/brand/anthorum-symbol-foreground.png"
   remove_alpha_ios: true
   ios: true
   macos:
     generate: true
-    image_path: "docs/brand/tylog-app-icon-macos.png"
+    image_path: "docs/brand/anthorum-app-icon-macos.png"

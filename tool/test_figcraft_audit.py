@@ -43,6 +43,11 @@ def test_stamp_states(tmp_path):
     assert b.audit_rows(str(doc))[1] == [f"{fresh['page']} / Old frame"]
 
 
+def test_reads_the_stamp_of_a_file_saved_before_the_rename():
+    b = _build()
+    assert b._find_stamp({"id": 1, "pluginData": {"tylog.spec": "a" * 16}}) == "a" * 16
+
+
 def test_stamp_follows_the_spec():
     b = _build()
     with open(b.spec_paths()[0]) as f:
