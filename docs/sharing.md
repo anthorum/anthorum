@@ -2,7 +2,7 @@
 
 Before 0.49.1 the files were called `.tylogshare`, `.tylogsync` and `.tylogreview`; the app still opens them.
 
-**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/anthorum_core/lib/src/share.dart`, with CLI `anthorum share-build <vault> <id> <out.anthorumshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `anthorum share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; App (`lib/share_spaces.dart`, `lib/widgets/share_sheets.dart`): Settings → Sync & storage → Shares lists shares, offers "Share the family tree" when family-tree notes exist, edits a share (name, From, tag, Passphrase, Living people in full, "What leaves" preview) and sends the file through the system share sheet, showing the generated passphrase once; Vaults → "Open shared file" opens a `.anthorumshare`, asks for the passphrase when it is locked and opens the shared space. Android "Open with Anthorum" works; live updates over P2P are in (see Live updates); device tests, background timing and desktop file association follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
+**Status: file shares, live updates, review back and group spaces are in the app.** Core (record, exporter, package parser, shared-space install) is in `packages/anthorum_core/lib/src/share.dart`, with CLI `anthorum share-build <vault> <id> <out.anthorumshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `anthorum share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; App (`lib/share_spaces.dart`, `lib/widgets/share_sheets.dart`): Settings → Devices and backup → Shares lists shares, offers "Share the family tree" when family-tree notes exist, edits a share (name, From, tag, Passphrase, Living people in full, "What leaves" preview) and sends the file through the system share sheet, showing the generated passphrase once; Vaults → "Open shared file" opens a `.anthorumshare`, asks for the passphrase when it is locked and opens the shared space. Android "Open with Anthorum" works; live updates over P2P are in (see Live updates); device tests and background timing follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
 
 A **share** is a named selection of vault content that other people open in Anthorum: the family tree for relatives, a board, a project, class materials. The owner keeps one share record; Anthorum builds a package from it and delivers it as a file, over P2P, or (later) through Nextcloud. Recipients get a separate read-only space and can add their own notes beside the shared ones.
 
@@ -34,7 +34,7 @@ A **share** is a named selection of vault content that other people open in Anth
 - `boards` and `ontologies`: board ids and ontology pack ids the notes need to draw (the family board needs the `family` ontology).
 - `fields.drop`: header properties removed from every shared note (for example `email`).
 - `living`: `full` or `limited`. `limited` keeps only the title, `born` year, `parents`, `adoptive_parents`, `spouse` and `partners` (their dates cut to the year) of a person with no `died` and drops the body. The UI default is `full` for a share whose selection is family notes and `limited` for others; the owner switches it per share.
-- `password`: the per-share checkbox. `true` encrypts packages (see Encryption). `false` sends them in the clear, for any content. Anthorum never blocks either; when person or family notes would leave without a password, or go to GitHub or a public link, the preview warns and asks to confirm.
+- `password`: the per-share checkbox. `true` encrypts packages (see Encryption). `false` sends them in the clear, for any content, and `--recipient` and `--passphrase` of `share-build` then have no effect. Anthorum never blocks either; when person or family notes would leave without a password, or go to GitHub or a public link, the preview warns and asks to confirm.
 - `deliveries`: any of `file`, `p2p`, `nextcloud`, `github`.
 - `sync`: default timing of live deliveries on the recipient's phone: `wifi-charging` (default), `wifi`, `live`, `manual`. Pull to refresh always syncs at once.
 - `version`: increases by one each build; recipients keep the newest.
@@ -47,7 +47,7 @@ The exporter reads the vault and never writes it. For every selected note:
 2. `fields.drop` properties and, under `limited`, the living-person rule are applied to the header.
 3. Attachments under `assets/` that the notes use travel with them; nothing else from `assets/` does.
 
-The preview lists every file, the counts removed by each rule, and the warnings above. The package is deterministic: same vault, same record, same bytes.
+The preview lists every file, the counts removed by each rule, and the warnings above; check that list before you send. The package is deterministic for the same vault content, record, owner identity, version and build time.
 
 ## Package format
 
@@ -116,7 +116,7 @@ A file is a snapshot; live updates keep a shared space current without sending f
 - **Fetching**: the recipient asks when the shared space opens and from Shares → Check for updates; a newer version is downloaded and installed with the same rules as a file (edited files and `mine/` stay). The P2P node on the recipient runs only for the check.
 - **Both online**: the owner's app must be running with the vault open for a check to reach it; otherwise the recipient keeps the version it has and tries again next time. Background checks on Wi-Fi and charging (the `sync` default) are SH.14.
 
-This replaces the earlier idea of serving the shared space as a vault synced by the engine: one package endpoint needs no second vault served, no read-only sync mode and no change to the engine. Read-only DAV for other peers exists too (`VaultDavServer.readOnly`).
+This replaces the earlier idea of serving the shared space as a vault synced by the engine: one package endpoint needs no second vault served, no read-only sync mode and no change to the engine. `VaultDavServer.readOnly` exists but the app does not set it; only share recipients are limited, through `shareAccess`.
 
 ## Family AI (screenshots read on the owner's machine)
 
@@ -137,7 +137,7 @@ A group space (GW.1) is a small vault that several people edit, for class group 
 - A change: `path`, `base` (digest it was made from, null for new), `digest` (null for deleted), `author`, `at`; its `id` hashes path, base, digest and author, so the same change by two routes is the same id. `_system/group/applied.json` holds the ids seen; a repeat is skipped.
 - `.anthorumsync` ZIP: `manifest.json` (`schema 1`, `kind: anthorumsync`, `space`, `from`, `builtAt`, `changes`) and `files/<path>` for every change that is not a delete (checked against its digest). Building one takes the sent changes as agreed.
 - Applying: a file still at the change's base takes the new text (or is deleted); a file that already has the new text is only recorded; a file that changed here too keeps both: the incoming text is written as `<name> (from <member>).typ` beside it and listed in `_system/group/conflicts.json`, and that copy never travels back. A delete of a file edited here keeps the edit.
-- A bundle of another space is refused. Send each bundle to every member (relaying through a member is later work).
+- A bundle of another space is refused. Keep the file and send the same file to every member (relaying through a member is later work).
 
 An **invite** (`buildGroupInvite`, manifest `invite: true` and `name`) carries every file of the space as new; `joinGroupSpace` starts an empty vault from it (the record exactly as sent), adds the joiner as a member (that edit travels with their first bundle) and keeps their member id in `_system/group/me.json`, which never travels. `peekGroupBundle` reads a bundle's space, name and sender without applying it. `groupCopies` lists keep-both copies; `resolveGroupCopy` keeps yours (the copy goes) or takes theirs (its text replaces the file, an edit that travels next time).
 
