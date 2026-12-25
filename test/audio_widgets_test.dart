@@ -527,10 +527,35 @@ void main() {
     expect(find.byIcon(Icons.translate), findsNothing);
     expect(find.text('Translate'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'RU'), findsOneWidget);
-    expect(find.widgetWithText(Chip, 'EN'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'EN'), findsOneWidget);
     expect(find.widgetWithText(Chip, 'PT'), findsOneWidget);
     await tester.tap(find.byTooltip('Retry EN'));
     expect(requested, 'en');
+  });
+
+  testWidgets('only the chosen languages are offered', (tester) async {
+    Future<void> show(List<String> selected) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AudioLanguageBar(
+            selected: selected,
+            original: null,
+            translated: const {},
+            translating: const {},
+            view: 'de',
+            onView: (_) {},
+            onRequest: (_) {},
+            canRequest: false,
+          ),
+        ),
+      ),
+    );
+    await show(const ['de']);
+    expect(find.text('DE'), findsOneWidget);
+    expect(find.text('RU'), findsNothing);
+    // No choice made: the three usual ones.
+    await show(const []);
+    expect(find.text('RU'), findsOneWidget);
   });
 
   testWidgets('parallel header marks the source and excludes its translation', (
@@ -562,7 +587,7 @@ void main() {
     expect(find.byTooltip('Original'), findsOneWidget);
     expect(find.byTooltip('Side by side'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'RU'), findsOneWidget);
-    expect(find.widgetWithText(Chip, 'EN'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'EN'), findsOneWidget);
     await tester.tap(find.byTooltip('Retry EN'));
     expect(requested, 'en');
   });

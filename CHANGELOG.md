@@ -23,6 +23,20 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Calendars you follow refresh every hour again; the first typed letter used to stop it.
+- When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
+- A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
+- A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
+- After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
+- Sync messages about a paired device no longer speak of Nextcloud.
+- A news bot's decision list that was cut off by a crash takes new decisions again.
+- When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
+- Search says that it failed instead of "nothing found" when indexing has stopped. After an edit only the changed pages are compared with search, so a large vault stays quick; so does the page picker, the tree in Library and the jump from a search result into a long page.
+- Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
+- On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.
+- A page you deleted is named to your other devices also when the first try to write that down fails. "Fill info" for two pages with names in another script keeps both requests.
+- A new vault after the last one was deleted goes into the Anthorum folder you chose.
+- Audio notes and screenshots offer the languages you chose, and Translate and Retry are full buttons that a screen reader names.
 - Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
 - Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
 - Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
