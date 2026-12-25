@@ -74,7 +74,9 @@ extension _ArticleLinksFlow on _HomeScreenState {
       context,
       relinked == 0
           ? 'No new links to save'
-          : 'links to ready articles updated',
+          : relinked == 1
+          ? 'Linked 1 article that was ready'
+          : 'Linked $relinked articles that were ready',
     );
   }
 

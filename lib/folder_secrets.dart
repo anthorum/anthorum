@@ -1,6 +1,7 @@
 import 'package:anthorum_core/anthorum_core.dart'
     show AgeNoMatch, AppPaths, FolderLock;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'anthorum_home.dart';
@@ -76,15 +77,19 @@ abstract final class FolderSecrets {
   }
 
   /// Sets the Anthorum password and copies every password this computer
-  /// saved into the folder.
-  static Future<void> turnOn(String password) async {
+  /// saved into the folder. False when the keychain did not answer, so what
+  /// only it holds is not in the folder yet.
+  static Future<bool> turnOn(String password) async {
     final lock = _lock;
-    if (lock == null) return;
+    if (lock == null) return false;
     var kept = <String, String>{};
+    var complete = true;
     try {
       kept = keychainEntries(await _keychain.readAll());
     } catch (error) {
       debugPrint('Secure storage readAll failed: $error');
+      // The Mac build may not use the keychain at all: nothing is in there.
+      complete = error is PlatformException && '${error.details}' == '-34018';
     }
     // What the keychain refused is in the fallback file, the only copy there.
     kept.addAll(await KeychainFallback.readAll());
@@ -92,6 +97,7 @@ abstract final class FolderSecrets {
     final key = await lock.turnOn(password, kept);
     await _write(keychainName, key);
     await _use(lock, key);
+    return complete;
   }
 
   /// Changes the Anthorum password; false when [current] is wrong.
@@ -171,16 +177,17 @@ abstract final class FolderSecrets {
     }
   }
 
-  /// What this computer itself keeps: the keychain, or the file for what the
-  /// keychain refuses (every write on the Mac build).
+  /// What this computer itself keeps: the file for what the keychain refuses
+  /// (every write on the Mac build), or the keychain. In this order, as the
+  /// keychain can still hold the value from before a refused write.
   static Future<String?> _read(String name) async {
-    String? value;
+    final refused = await KeychainFallback.read(name);
+    if (refused != null) return refused;
     try {
-      value = await _keychain.read(key: keychainKey(name));
+      return await _keychain.read(key: keychainKey(name));
     } catch (_) {
-      // The file below may have it.
+      return null;
     }
-    return value ?? await KeychainFallback.read(name);
   }
 
   static Future<void> _write(String name, String value) async {
