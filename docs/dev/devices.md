@@ -16,7 +16,7 @@ Cold-start measurements: after `adb install -r` Android relaunches the isolated 
 
 ## On the Mac
 
-Carried over from the [account handoff](../plans/2026-12-13-account-handoff.md) (working rules).
+Machines, releases and the work log: [facts.md](facts.md).
 
 - Work goes to the workers in the order of [workers.md](workers.md). For Codex the owner calls the models "terra" (`gpt-6.1-terra`, the default there) and "luna" (`gpt-6-luna`).
 - Do vault work from one session on the Mac. Don't ask for folder access to the vault from every thread.

@@ -8,7 +8,7 @@ const _header = '''#import "/_system/tylog.typ" as tylog
   title: "Fabricio Mardel",
   kind: "person",
   aliases: ("FabricioMardel",),
-  properties: (email: "fm@iade.pt",),
+  properties: (email: "fm@uni.pt",),
 )
 ''';
 
@@ -34,7 +34,7 @@ Body text with time:: not a property.
       'my thesis supervisor, professor of emerging technology',
     );
     expect(note.properties['профессия'], 'преподаватель');
-    expect(note.properties['email'], 'fm@iade.pt', reason: 'header wins');
+    expect(note.properties['email'], 'fm@uni.pt', reason: 'header wins');
     expect(note.properties.containsKey('time'), isFalse);
     expect(note.properties.containsKey('alias'), isFalse);
     expect(note.outgoingLinks, contains('IADE'));
@@ -67,13 +67,13 @@ source:: [[habr.com]]
         'tags': const <String>[],
         'links': const <String>[],
         'dates': const <Object>[],
-        'header_properties': {'email': 'fm@iade.pt'},
+        'header_properties': {'email': 'fm@uni.pt'},
         'header_aliases': ['FabricioMardel'],
       },
     );
     final again = rederiveNote(cached, '$_header\n', 'f2', 2)!;
     expect(again.properties.containsKey('work'), isFalse);
-    expect(again.properties['email'], 'fm@iade.pt');
+    expect(again.properties['email'], 'fm@uni.pt');
     expect(again.aliases, ['FabricioMardel']);
   });
 

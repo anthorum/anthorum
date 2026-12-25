@@ -1789,7 +1789,7 @@ void main() {
           'Keep body\n',
           const NoteMetadataDraft(
             id: 'keep',
-            title: 'Andre',
+            title: 'Teo',
             aliases: ['A'],
             properties: {
               'part_of': ['parent-a'],

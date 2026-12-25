@@ -117,7 +117,7 @@ void main() {
         'notes/h.typ',
         '#show: tylog.note.with(id: "h", title: "a]] [[Title Bit", kind: "note", '
             'properties: ("import_source_name": "iPad]] [[mini 4]].md", '
-            '"author": "[[Andrey Dyakov]]"))\n'
+            '"author": "[[Stepan Orlov]]"))\n'
             '// merged from [[Old Page]]\n/* [[Block Comment]] */\n'
             'See https://x.org/a//b and [[Real Page]].\n',
       );
@@ -128,7 +128,7 @@ void main() {
       ]) {
         final links = index.notes.singleWhere((n) => n.id == 'h').outgoingLinks;
         expect(links, contains('Real Page'));
-        expect(links, contains('Andrey Dyakov')); // a Logseq property link
+        expect(links, contains('Stepan Orlov')); // a Logseq property link
         expect(links, isNot(contains('mini 4')));
         expect(links.where((l) => l.contains('Title Bit')), isEmpty);
         expect(links, isNot(contains('Old Page')));

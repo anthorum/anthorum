@@ -147,7 +147,7 @@ void main() {
       serverUrl: 'https://cloud.example.org',
       username: 'owner',
       remoteFolder: 'TyLogVault',
-      deviceName: 'berloga-mac',
+      deviceName: 'ana-mac',
       nodeId: 'node-mac',
     );
     final paired = [

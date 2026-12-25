@@ -2508,7 +2508,7 @@ def test_studio_request_shape(tmp_path, monkeypatch):
     monkeypatch.setattr(audio_v2, "_studio_request", studio)
     wav = tmp_path / "chunk.wav"
     wav.write_bytes(b"0.0")
-    stt = audio_v2.StudioSTT("http://desktop-vdsrh2e:8888/", "secret", "pt")
+    stt = audio_v2.StudioSTT("http://studio-pc:8888/", "secret", "pt")
     assert stt(wav, PRIMARY) == "Olá."
     stt(wav, SECONDARY)
     stt.close()
@@ -2888,7 +2888,7 @@ def test_context_translation_failure_for_one_language_falls_back(tmp_path, monke
 
 @pytest.mark.parametrize("tags, job_mode, expected", [
     ({"artist": "Amy Winehouse", "title": "Back to Black"}, None, "song"),
-    ({"artist": "Flor Damico"}, None, None),
+    ({"artist": "Luna Prado"}, None, None),
     ({"title": "cosas claras"}, None, None),
     ({}, "song", "song"),
 ])
@@ -2933,7 +2933,7 @@ def test_song_mode_skips_vad(sweep_vault, ffprobe, monkeypatch):
 
 def test_song_mode_keeps_repeated_chorus(sweep_vault, ffprobe, monkeypatch):
     vault = sweep_vault
-    ffprobe.set_tags({"artist": "Flor Damico", "title": "delincuente"})
+    ffprobe.set_tags({"artist": "Luna Prado", "title": "delincuente"})
     monkeypatch.setattr(audio_v2, "audio_seconds", lambda audio: 50.0)  # two 25 s chunks
     texts = {"chunk00000.wav": "Back to black. Back to black. Back to black. Back to black.",
              "chunk00001.wav": "Legendas pela comunidade Amara.org"}
@@ -2957,7 +2957,7 @@ def test_text_decides_language_over_studio_guess(sweep_vault, monkeypatch):
     vault = sweep_vault
     monkeypatch.setattr(worker, "detect_language", lambda text, settings: "en")
     job = {"lang": "pt"}
-    worker.detect_transcript_language(job, vault / "side.json", [{"kind": "speech", "text": "Hi Andre"}], {})
+    worker.detect_transcript_language(job, vault / "side.json", [{"kind": "speech", "text": "Hi Teo"}], {})
     assert job["lang"] == "en" and job["langs"] == ["en"]
 
 
@@ -3227,7 +3227,7 @@ class NoLanguageMac(FakeMac):
 
 def song_without_language(vault, ffprobe, monkeypatch, answer):
     """A tagged song whose STT gives no language; the fake LLM answers the detection and the context prompts."""
-    ffprobe.set_tags({"artist": "Flor Damico", "title": "delincuente"})
+    ffprobe.set_tags({"artist": "Luna Prado", "title": "delincuente"})
     monkeypatch.setattr(audio_v2, "MacSTT", NoLanguageMac)
     sent = chat_fake(monkeypatch, answer)
     set_audio_settings(vault, on_the_fly=True)

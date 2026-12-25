@@ -14,12 +14,12 @@
 	<key>ProgramArguments</key>
 	<array>
 		<string>/bin/bash</string>
-		<string>/Users/berloga/Library/Application Support/org.anthorum.app/workers/screenshots_run_once.sh</string>
+		<string>@HOME@/Library/Application Support/org.anthorum.app/workers/screenshots_run_once.sh</string>
 	</array>
 	<key>StandardErrorPath</key>
-	<string>/Users/berloga/Library/Logs/Anthorum/screenshots.log</string>
+	<string>@HOME@/Library/Logs/Anthorum/screenshots.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/berloga/Library/Logs/Anthorum/screenshots.log</string>
+	<string>@HOME@/Library/Logs/Anthorum/screenshots.log</string>
 	<key>StartInterval</key>
 	<integer>900</integer>
 </dict>
