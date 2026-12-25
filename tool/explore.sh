@@ -43,6 +43,32 @@ need_dart() {
     { echo "explore: dart pub get failed in packages/anthorum_core" >&2; exit 1; }
 }
 
+# One build at a time: sessions share this folder. The others wait for it; a lock older than five
+# minutes is left over from a build that was stopped.
+lock="$cache/building"
+mine=
+work=
+clean() {
+  [ -z "$mine" ] || rmdir "$lock" 2>/dev/null || true
+  [ -z "$work" ] || rm -rf "$work"
+}
+trap clean EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+take_lock() {
+  mkdir -p "$cache"
+  local waited=0
+  until mkdir "$lock" 2>/dev/null; do
+    [ $((waited % 50)) -ne 0 ] || [ -z "$(find "$lock" -maxdepth 0 -mmin +5 2>/dev/null)" ] ||
+      rmdir "$lock" 2>/dev/null || true
+    [ "$waited" -lt 3600 ] || { echo "explore: another build is still running" >&2; exit 1; }
+    sleep 0.1
+    waited=$((waited + 1))
+  done
+  mine=1
+}
+drop_lock() { rmdir "$lock" 2>/dev/null || true; mine=; }
+
 # A compiled binary (about 4 s to build, then 0.1 s a call instead of 2 s)
 # counts only while no core source is newer than it.
 fresh_bin() {
@@ -52,9 +78,12 @@ if [ -n "${ANTHORUM_CLI:-}" ]; then
   cli=("$ANTHORUM_CLI")
 else
   if ! fresh_bin; then
-    need_dart
-    mkdir -p "$cache"
-    (cd "$core" && dart compile exe bin/anthorum.dart -o "$bin.$$" >/dev/null 2>&1) && mv "$bin.$$" "$bin" || rm -f "$bin" "$bin.$$"
+    take_lock
+    if ! fresh_bin; then
+      need_dart
+      (cd "$core" && dart compile exe bin/anthorum.dart -o "$bin.$$" >/dev/null 2>&1) && mv "$bin.$$" "$bin" || rm -f "$bin" "$bin.$$"
+    fi
+    drop_lock
   fi
   if fresh_bin; then cli=("$bin"); else need_dart; cli=(dart run "$core/bin/anthorum.dart"); fi
 fi
@@ -78,37 +107,37 @@ case "$repo" in
 esac
 head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
 stamp="$head $(git -C "$root" status --porcelain -z --untracked-files=no 2>/dev/null | shasum | cut -c1-16)"
-map="$vault/_system/derived/repo-map@1/$(printf '%s' "$repo" | sed 's#/#__#').json"
-
-[ "$1" != --tests ] || rm -f "$cache/stamp"
+derived=_system/derived
+map="$vault/$derived/repo-map@1/$(printf '%s' "$repo" | sed 's#/#__#').json"
 
 current() { [ -f "$cache/stamp" ] && [ "$(cat "$cache/stamp")" = "$stamp" ] && [ -f "$map" ]; }
-if ! current; then
-  mkdir -p "$vault/.anthorum" "$(dirname "$map")"
-  # One build at a time: sessions share this folder. The others wait for it; a lock older than
-  # five minutes is left over from a build that was stopped.
-  lock="$cache/building"
-  [ -z "$(find "$lock" -maxdepth 0 -mmin +5 2>/dev/null)" ] || rmdir "$lock" 2>/dev/null || true
-  waited=0
-  until mkdir "$lock" 2>/dev/null; do
-    [ "$waited" -lt 60 ] || { echo "explore: another repo map build is still running" >&2; exit 1; }
-    sleep 1
-    waited=$((waited + 1))
-  done
-  trap 'rmdir "$lock" 2>/dev/null || true' EXIT
-  if ! current; then
-    [ -f "$vault/.anthorum/settings.json" ] || printf '{"version":5}' >"$vault/.anthorum/settings.json"
-    # shortcut: always a full build (about 2 s on TypstSeq); per-file update when that gets slow.
-    "${cli[@]}" repo-map "$root" --repo "$repo" --commit "$head" --out "$map" >/dev/null 2>&1 ||
-      { echo "explore: repo map build failed" >&2; exit 1; }
-    printf '%s' "$stamp" >"$cache/stamp"
-  fi
-  rmdir "$lock" 2>/dev/null || true
-  trap - EXIT
-fi
 
-# The decisions as they are now; `explore` lists those that cite a file.
-rm -rf "${vault:?}/notes" "$vault/_system/decisions"
+# Every call reads a folder of its own: the map as it is now and the decisions, so calls at the same
+# time never touch each other's files. The lock covers a build and the links to its files.
+find "$cache" -maxdepth 1 -name 'call.*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
+take_lock
+work=$(mktemp -d "$cache/call.XXXXXX")
+# --tests always builds: the stamp does not see a second edit of the same file.
+if [ "$1" = --tests ] || ! current; then
+  new="$cache/vault.new"
+  rm -rf "$new"
+  mkdir -p "$new/.anthorum" "$new/$derived/repo-map@1"
+  printf '{"version":5}' >"$new/.anthorum/settings.json"
+  # shortcut: always a full build (about 2 s on TypstSeq); per-file update when that gets slow.
+  "${cli[@]}" repo-map "$root" --repo "$repo" --commit "$head" --out "$new${map#"$vault"}" >/dev/null 2>&1 ||
+    { echo "explore: repo map build failed" >&2; exit 1; }
+  rm -rf "$vault"
+  mv "$new" "$vault"
+  printf '%s' "$stamp" >"$cache/stamp"
+fi
+(cd "$vault" && find .anthorum "$derived" -type f) | while IFS= read -r f; do
+  mkdir -p "$work/$(dirname "$f")"
+  ln "$vault/$f" "$work/$f" 2>/dev/null || cp "$vault/$f" "$work/$f"
+done
+drop_lock
+vault=$work
+
+# `explore` lists the decisions that cite a file.
 if [ -d "$memory/$records" ]; then
   mkdir -p "$vault/$records" "$vault/_system/decisions"
   cp "$memory/$records"/*.typ "$vault/$records/" 2>/dev/null || true
@@ -123,7 +152,8 @@ if [ "$1" = --recall ] || [ "$1" = --remember ]; then
   action=$1
   shift
   if [ "$action" = --recall ]; then
-    exec "${cli[@]}" recall "$vault" "$@" --repo "$repo"
+    "${cli[@]}" recall "$vault" "$@" --repo "$repo"
+    exit
   fi
   if [ -e "$memory/.anthorum" ]; then
     echo "explore: $memory is a vault: propose with MCP remember or anthorum facts <vault> propose" >&2
@@ -166,4 +196,4 @@ if [ "$1" = --tests ]; then
 fi
 
 cd "$root"
-exec "${cli[@]}" explore "$vault" "$@"
+"${cli[@]}" explore "$vault" "$@"
