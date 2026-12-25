@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -311,4 +312,89 @@ void main() {
       ]),
     );
   });
+
+  test('a day that does not exist is not a date', () {
+    final ontology = Ontology([_techlab]);
+    List<String> check(String day) =>
+        ontology.check('equipment', {'bought': day}, (_) => null);
+    for (final good in ['2024-02-29', '2026-02-28T10:00', '2026', '2026-02']) {
+      expect(check(good), isEmpty, reason: good);
+    }
+    for (final bad in [
+      '2026-02-31',
+      '2025-02-29',
+      '2026-13-01',
+      '2026-04-31',
+    ]) {
+      expect(check(bad), hasLength(1), reason: bad);
+    }
+  });
+
+  test('a file that can not be opened is a problem, not a crash', () async {
+    final root = await Directory.systemTemp.createTemp('ontology_gone_');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = _Unreadable(root, '$ontologyDir/gone.json');
+    await storage.writeText('$ontologyDir/gone.json', '{"schema":1}');
+    await storage.writeText('$ontologyDir/techlab.json', jsonEncode(_techlab));
+    final loaded = await loadOntology(storage);
+    expect(loaded.problems.single.subject, '$ontologyDir/gone.json');
+    expect(loaded.ontology.hasSlot('capacity'), isTrue);
+  });
+
+  test('exportDomain follows a slot of one class', () async {
+    final root = await Directory.systemTemp.createTemp('ontology_slot_');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    await storage.writeText(
+      '$ontologyDir/demo.json',
+      jsonEncode({
+        'schema': 1,
+        'id': 'demo',
+        'classes': {
+          'equipment': <String, Object?>{},
+          'camera': {'is_a': 'equipment'},
+        },
+        'slots': {
+          'equipment.location': {'type': 'entity'},
+        },
+      }),
+    );
+    NoteRef note(String id, String kind, [String? location]) => NoteRef(
+      id: id,
+      path: 'notes/$id.typ',
+      title: id,
+      kind: kind,
+      outgoingLinks: const [],
+      properties: {'location': ?location},
+    );
+    final notes = [note('room', 'place'), note('cam', 'camera', '[[room]]')];
+    final files = await exportDomain(
+      storage,
+      VaultIndex(
+        notesByPath: {for (final n in notes) n.path: n},
+        backlinksByTarget: const {},
+        attachmentBacklinksByPath: const {},
+        problems: const [],
+        tasks: const [],
+      ),
+      'demo',
+    );
+    expect(
+      files['demo.ttl'],
+      contains(
+        '<urn:tylog:entity#cam> <urn:tylog:slot#equipment.location> '
+        '<urn:tylog:entity#room> .',
+      ),
+    );
+  });
+}
+
+class _Unreadable extends LocalVaultStorage {
+  _Unreadable(super.root, this.path);
+  final String path;
+
+  @override
+  Future<Uint8List> readBytes(String path) => path == this.path
+      ? throw const FileSystemException('Permission denied')
+      : super.readBytes(path);
 }

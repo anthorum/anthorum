@@ -119,12 +119,13 @@ Future<bool> extensionsInferred(VaultStorage storage) async {
 /// What a vault already uses, from its notes and settings: the extensions
 /// that a vault made before the core split needs so it loses nothing (CX.2).
 /// [kinds] and [paths] come from the index; [properties] are the notes'
-/// property names.
+/// property names; [hasFlashcards] says a page has the flashcards tag.
 Set<String> inferExtensions({
   required Iterable<({String kind, String path, Iterable<String> properties})>
   notes,
   bool hasAiSettings = false,
   bool hasMounts = false,
+  bool hasFlashcards = false,
 }) {
   const researchKinds = {'paper', 'article', 'idea', 'citation'};
   const researchPrefixes = [
@@ -140,6 +141,7 @@ Set<String> inferExtensions({
   final found = <String>{};
   if (hasAiSettings) found.add('ai');
   if (hasMounts) found.add('dev');
+  if (hasFlashcards) found.add('flashcards');
   for (final note in notes) {
     final kind = note.kind;
     if (researchKinds.contains(kind) ||

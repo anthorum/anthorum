@@ -180,7 +180,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         } catch (error) {
           unavailable.add(
             mount.source.extra['botVault'] == true
-                ? '${mount.name} ($error)'
+                ? failedLine(mount.name, error)
                 : mount.name,
           );
         }
@@ -214,7 +214,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           loadGeneration != _mountLoadGeneration) {
         return;
       }
-      _mountWarning = 'Could not read extensions: $error';
+      _mountWarning = failedLine('Could not read extensions', error);
       status = _mountWarning!;
     }
     if (_owns(opened, generation)) notifyListeners();

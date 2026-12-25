@@ -23,18 +23,20 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Whiteboards: moving around or zooming no longer changes the board's file, so two devices that only look at a board get no conflict copies. Each device keeps its own view of a board.
-- Whiteboards: a task card is found, printed, exported and read aloud by its words, not by an internal id. A board saved as a picture shows the rows of a record, and the birth lines, signs and years of a family tree; the small picture of a board in a note names its pages.
-- Whiteboards opened from Library > Boards have your saved pens, and save new ones.
-- Task boards: a card moved up or down inside Backlog, Review or a column of your own stays where you drop it, and its task is no longer given a status that does not exist. Two tasks with the same id in two notes both show.
-- A board that can't be opened says so and has Retry, instead of loading for ever. A save that failed is tried again when you change the view or leave.
-- Boards: one wrong value in a board file no longer keeps the whole board from opening.
-- Diagrams in a page: an indented diagram in a list prints where it stands, the words `:::name` inside a label stay, times like 12:99 are refused, and codes such as `#quot;` read the same in every kind of diagram.
-- Family trees: a birth parent and an adoptive parent are not shown as partners, and names with an approximate year ("c. 1980") come in the right order on a life line.
-- Library > Boards: a board whose file is damaged keeps a row that says so, instead of being gone, and the list follows a change in the vault at once.
-- Whiteboards with many cards and pen strokes move more smoothly. Words you add at the moment a board comes in from another device go into the saved copy too.
-- A picture on the clipboard that cannot be read, a link that does not open and a board that cannot be made now say so, in plain words with the technical text behind Details. The same goes for every message of the boards.
-- GitHub task boards: one issue that cannot be read no longer stops the others, and a card of a GitHub project moves from its own menu, without dragging. In a database shown as a board, a screen reader can move a card to another column. The menu of a saved view also opens with a right click or from a screen reader.
+- Calendars you follow refresh every hour again; the first typed letter used to stop it.
+- When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
+- A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
+- A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
+- After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
+- Sync messages about a paired device no longer speak of Nextcloud.
+- A news bot's decision list that was cut off by a crash takes new decisions again.
+- When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
+- Search says that it failed instead of "nothing found" when indexing has stopped. After an edit only the changed pages are compared with search, so a large vault stays quick; so does the page picker, the tree in Library and the jump from a search result into a long page.
+- Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
+- On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.
+- A page you deleted is named to your other devices also when the first try to write that down fails. "Fill info" for two pages with names in another script keeps both requests.
+- A new vault after the last one was deleted goes into the Anthorum folder you chose.
+- Audio notes and screenshots offer the languages you chose, and Translate and Retry are full buttons that a screen reader names.
 - Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
 - Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
 - Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
@@ -82,15 +84,34 @@ their history is in the commit log and the GitHub release notes.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
+- One damaged pack record no longer empties the list of installed extensions: that pack is listed by its id and the others stay.
+- Notes from GitHub and the lab's rows are written whole or not at all, so a stop in the middle no longer blocks their next update. A damaged lab file is fetched again.
+- A vault from before extensions that has a page tagged `flashcards` starts with Flashcards on.
+- Topics group again when the file of the last grouping is damaged.
+- A date that does not exist, like 2026-02-31, is reported in fields of type date, and a field-definition file that can't be opened is reported instead of stopping the check. The Turtle export holds the links of fields that belong to one kind.
+- Whiteboards: moving around or zooming no longer changes the board's file, so two devices that only look at a board get no conflict copies. Each device keeps its own view of a board.
+- Whiteboards: a task card is found, printed, exported and read aloud by its words, not by an internal id. A board saved as a picture shows the rows of a record, and the birth lines, signs and years of a family tree; the small picture of a board in a note names its pages.
+- Whiteboards opened from Library > Boards have your saved pens, and save new ones.
+- Task boards: a card moved up or down inside Backlog, Review or a column of your own stays where you drop it, and its task is no longer given a status that does not exist. Two tasks with the same id in two notes both show.
+- A board that can't be opened says so and has Retry, instead of loading for ever. A save that failed is tried again when you change the view or leave.
+- Boards: one wrong value in a board file no longer keeps the whole board from opening.
+- Diagrams in a page: an indented diagram in a list prints where it stands, the words `:::name` inside a label stay, times like 12:99 are refused, and codes such as `#quot;` read the same in every kind of diagram.
+- Family trees: a birth parent and an adoptive parent are not shown as partners, and names with an approximate year ("c. 1980") come in the right order on a life line.
+- Library > Boards: a board whose file is damaged keeps a row that says so, instead of being gone, and the list follows a change in the vault at once.
+- Whiteboards with many cards and pen strokes move more smoothly. Words you add at the moment a board comes in from another device go into the saved copy too.
+- A picture on the clipboard that cannot be read, a link that does not open and a board that cannot be made now say so, in plain words with the technical text behind Details. The same goes for every message of the boards.
+- GitHub task boards: one issue that cannot be read no longer stops the others, and a card of a GitHub project moves from its own menu, without dragging. In a database shown as a board, a screen reader can move a card to another column. The menu of a saved view also opens with a right click or from a screen reader.
+- `anthorum lsp` follows notes made, moved or deleted outside the editor without a restart.
 
 ### Changed
 
-- The GitHub buttons of a task board, and New GitHub project board, show only with the Developer extension on, or on a board that already works with GitHub.
-- Whiteboard words: "Page, person or place", "Delete selected" and "Delete line". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
+- The handbook starts with **First steps**: seven short steps for a new person. What the files look like stands at the end now. Developers find new guides on the database, search, sync between paired devices, the packages, the tools and which Mermaid text is understood in `docs/`.
 - Nothing is linked, tagged or added to the calendar by itself from text of other people: in a shared or group space and in added folders, suggestions wait for your yes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
 - With the OpenLabTwin extension off, nothing of it shows or runs: not in a whiteboard's Add menu, not in Add calendar (IADE), not on tasks, and nothing asks its server. Signing out of OpenLabTwin now signs out the whole app.
+- The GitHub buttons of a task board, and New GitHub project board, show only with the Developer extension on, or on a board that already works with GitHub.
+- Whiteboard words: "Page, person or place", "Delete selected" and "Delete line". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237
@@ -126,7 +147,6 @@ In short: safer sync between your devices with a page that shows what it does, b
 - Readings from small boards: `tool/readings_worker.py` takes numbers that an ESP32 or ESP8266 sends over the home network and keeps a page per device (latest values, today's range, last readings) in a vault of its own. The board side is the Arduino library in `arduino/AnthorumLog`: `add` a value, `send`. No cloud and no account ([contract](docs/modules/workers/readings.md)).
 - Save from the web, a new extension that is off until you switch it on (Settings > Extensions). Sharing a page from the phone and **Save as article** keeps the whole text, with its pictures and links and without menus and adverts, and the note waits in Incoming. On a computer a button for Chrome, Edge, Brave and Firefox does the same with the page you have open (`browser/README.md`).
 - More > **Your year**: your year in numbers, with words written, days with a note, the longest run, your fullest month, tasks done and more, and one picture of them to share. It is counted on your device when you open it, from your own notes, and nothing is sent; the picture has numbers only. A page with more than 10,000 words is left out, as usually pasted or made by a program. Letters typed and the distance you scroll are counted from this version on, on each device. In January it shows the year that just ended.
-- The word count of a Document no longer adds a word for every comment line.
 - Habits: a page with repeating tasks can show them as a year of days. Write a code block named `habits` (three backticks and the word, then three backticks) and each repeating task of the page gets a box for today and a square for every day of the last year, with the days in a row. Tap the year to tick a day you missed. Preview and the PDF draw it too.
 - Books and PDFs, a new extension that is off until you switch it on (Settings > Extensions). **Import book or PDF** in Library > New turns an EPUB, FB2, MOBI or AZW3 book into a page per chapter, with its pictures, tables and footnotes, that fits any screen and can be edited, linked and searched like your other notes. A PDF opens as it is and the reader offers **Convert**; the PDF stays beside the new pages. Highlights of the same book go on the same page.
 - A footnote reads as a small raised number; tap it for the note. Before, its words stood in the middle of the sentence.
@@ -148,6 +168,7 @@ In short: safer sync between your devices with a page that shows what it does, b
 
 ### Fixed
 
+- The word count of a Document no longer adds a word for every comment line.
 - A person's or thing's page with Details open keeps room for its text when the keyboard is up; Details scroll. Before, they ran off the screen.
 - Two versions of a page: while you edit the text yourself, the page says that the text below is what is kept. It spoke of unticking lines, which are not shown there.
 - GitHub sign-in without a connection says so in plain words.
