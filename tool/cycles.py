@@ -51,7 +51,7 @@ LAYERS = [
         incoming_day.dart
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
         usage_counter.dart vault.dart vault_p2p.dart vault_registry.dart vault_watcher.dart web_article.dart
-        web_clip_server.dart"""),
+        web_clip_server.dart write_turns.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
         atlas.dart atlas_views.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart

@@ -15,7 +15,7 @@ import '../diagnostics/app_log.dart';
 import '../nextcloud_sync.dart' show isSyncInternalPath;
 import '../nextcloud_sync/nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;
-import 'serial_runner.dart';
+import '../write_turns.dart';
 import 'sync_history.dart';
 
 /// Serves one vault as a minimal WebDAV server on loopback, for a paired P2P
@@ -162,10 +162,6 @@ class VaultDavServer {
   /// The largest message (an offer, a count) a paired device may send.
   static const _maxMessageBytes = 64 * 1024;
 
-  /// Writes go one at a time: between the check of a file's ETag and its
-  /// replacement no other device's write may come in.
-  final _writes = SerialRunner();
-
   HttpServer? _server;
 
   int? get port => _server?.port;
@@ -282,12 +278,12 @@ class VaultDavServer {
           await _put(request, path);
         case 'DELETE':
           await request.drain<void>();
-          await _writes.run(() => _delete(request, path));
+          await inWriteTurn(storage, path, () => _delete(request, path));
         case 'MKCOL':
           await _mkcol(request, path);
         case 'MOVE':
           await request.drain<void>();
-          await _writes.run(() => _move(request, path));
+          await _move(request, path);
         default:
           await request.drain<void>();
           response.statusCode = HttpStatus.methodNotAllowed;
@@ -648,10 +644,14 @@ class VaultDavServer {
       response.statusCode = HttpStatus.badRequest;
       return;
     }
-    await _writes.run(() => _putChecked(request, path, bytes, digest));
+    await inWriteTurn(
+      storage,
+      path,
+      () => _writeBody(request, path, bytes, digest),
+    );
   }
 
-  Future<void> _putChecked(
+  Future<void> _writeBody(
     HttpRequest request,
     String path,
     Uint8List bytes,
@@ -732,7 +732,6 @@ class VaultDavServer {
     final destination = destinationHeader == null
         ? null
         : _vaultPath(Uri.parse(destinationHeader).path);
-    final current = await _file(path);
     if (destination == null ||
         destination.isEmpty ||
         destination.endsWith('/') ||
@@ -740,6 +739,26 @@ class VaultDavServer {
       response.statusCode = HttpStatus.forbidden;
       return;
     }
+    // Always in the same order, so two moves never wait for each other. Two
+    // spellings of one name are one file and one turn.
+    final files = [path, destination]..sort();
+    Future<void> move() => _moveTo(request, path, destination);
+    await inWriteTurn(
+      storage,
+      files.first,
+      () => nfcPath(files.first) == nfcPath(files.last)
+          ? move()
+          : inWriteTurn(storage, files.last, move),
+    );
+  }
+
+  Future<void> _moveTo(
+    HttpRequest request,
+    String path,
+    String destination,
+  ) async {
+    final response = request.response;
+    final current = await _file(path);
     if (current == null) {
       response.statusCode = HttpStatus.notFound;
       return;

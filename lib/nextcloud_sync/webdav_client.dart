@@ -615,6 +615,7 @@ extension _WebDavClient on NextcloudSync {
   Future<_DownloadResult> _downloadStorage(
     String path,
     VaultStorage storage, {
+    required String? replaces,
     bool protectNonEmpty = false,
     RemoteArchiveSnapshot? archive,
     _RemoteFile? remoteFile,
@@ -638,10 +639,13 @@ extension _WebDavClient on NextcloudSync {
           bytes.isEmpty) {
         return _DownloadResult(protected: true, etag: remoteFile?.etag);
       }
-      _requireLocalReplacementAllowed(path);
-      await _snapshotBeforeReplacement(storage, path, previous: previous);
-      await storage.writeBytes(path, bytes);
-      _recordLocalContentChange(path);
+      await _replaceLocal(
+        storage,
+        path,
+        bytes,
+        replaces: replaces,
+        previous: previous,
+      );
       return _DownloadResult(
         protected: false,
         etag: remoteFile?.etag,
@@ -665,11 +669,14 @@ extension _WebDavClient on NextcloudSync {
           await temporary.length() == 0) {
         return _DownloadResult(protected: true, etag: result.etag);
       }
-      _requireLocalReplacementAllowed(path);
       final bytes = await temporary.readAsBytes();
-      await _snapshotBeforeReplacement(storage, path, previous: previous);
-      await storage.writeBytes(path, bytes);
-      _recordLocalContentChange(path);
+      await _replaceLocal(
+        storage,
+        path,
+        bytes,
+        replaces: replaces,
+        previous: previous,
+      );
       return _DownloadResult(
         protected: result.protected,
         etag: result.etag,

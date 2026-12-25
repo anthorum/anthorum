@@ -1875,7 +1875,7 @@ void main() {
   }
 
   test(
-    'sync snapshots live bytes before download and local deletion',
+    'text saved during a download stays; what is replaced is copied first',
     () async {
       const path = 'notes/existing.typ';
       final remote = <String, _MutableRemoteFile>{};
@@ -1908,8 +1908,19 @@ void main() {
         modified: DateTime.now().toUtc(),
       );
       editDuringGet = true;
-      await NextcloudSync(_config(server)).sync(vault);
+      await expectLater(
+        NextcloudSync(_config(server)).sync(vault),
+        throwsA(isA<SyncDeferred>()),
+      );
       expect(editDuringGet, isFalse);
+      expect(await vault.storage.readBytes(path), unsynced);
+      // The next pass sees two changed texts and asks.
+      await NextcloudSync(_config(server)).sync(vault);
+      await NextcloudSync(_config(server)).resolveConflict(
+        vault,
+        (await loadSyncConflicts(vault)).single,
+        SyncConflictResolution.keepRemote,
+      );
       expect(await vault.storage.readBytes(path), other);
       remote.remove(path);
       await expectLater(
