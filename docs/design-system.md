@@ -22,7 +22,7 @@ Decisions behind these rules: `docs/plans/2026-10-14-design-system-and-menus.md`
 | Scale | Tokens | Rule |
 |---|---|---|
 | Colour | `anthorumColorScheme(brightness)`, `warningColor(scheme)`, `kOnImage`, `kImageGradientScrim`, `kImageControlScrim`, `kSearchRevealFill` | Use `ColorScheme` roles. No `Colors.*` except `transparent`, `black`, `white` for compositing. Data palettes (graph edges, highlights) stay next to their data. |
-| Type | Material `textTheme` | No `fontSize:` literals. Body text `bodyLarge`, rows `bodyMedium`, secondary `bodySmall`, pills `labelMedium`, section headers `titleSmall`, sheet titles `titleLarge`. |
+| Type | Material `textTheme` | No `fontSize:` literals. Body text `bodyLarge`, rows `bodyMedium`, secondary `bodySmall`, pills `labelMedium`, section headers `labelMedium`, sheet titles `titleLarge`. |
 | Spacing | `kSpace4`, `kSpace8`, `kSpace12`, `kSpace16`, `kSpace24`, `kEditorInset` (18) | A padding, gap or `spacing:` equal to a token value must use the token. Other values are allowed only for optical or structural offsets (an indent that lines up with an icon, canvas margins). |
 | Radius (Material 3) | `kRadiusExtraSmall` (4), `kRadiusSmall` (8), `kRadiusMedium` (12), `kRadiusLarge` (16), `kRadiusExtraLarge` (28), `kRadiusListTile`, `kFieldBorder` | Menus extra-small; chips and cells small; rows, cards, inputs medium; FAB-size surfaces large; dialogs and sheets extra-large; buttons full (stadium). |
 | Elevation (Material 3) | `kElevation0`…`kElevation5` (0, 1, 3, 6, 8, 12 dp) | 0 flat/outlined cards; 1 elevated cards and bars; 2 menus, popups, popovers and bars or pills that float over content; 3 modal sheets, dialogs and FABs; 4 dragged cards; 5 highest elevation. |
@@ -338,7 +338,8 @@ date picker initialized from the value or today and retain the existing date
 format. Select and multi-select values use tertiary pills and open an option
 menu with a dialog for adding a new value; multi-select choices toggle
 membership. Checkbox changes preserve the existing true/false, yes/no or
-Yes/No spelling. Entity values are displayed as neutral, non-interactive pills.
+Yes/No spelling. Entity values are neutral pills. With `onPickLink` set and the field editable,
+each pill has a remove control (except `fixedLinks`) and `+ add` asks for one note.
 
 An empty editable value shows `+ add`. A `readOnly` field shows a lock icon in place of the type icon only
 when its column is `managed` (machine-owned) or a `lockedReason` is given; Title, Part of and Tags are merely
@@ -371,7 +372,7 @@ to show `Icons.lock` instead.
 
 | Type | Glyph |
 |---|---|
-| text | `Icons.notes` |
+| text | `Icons.short_text` |
 | number | `Icons.tag` |
 | date | `Icons.event` |
 | checkbox | `Icons.check_box` |
@@ -411,7 +412,7 @@ cut-off chip or tab reads as "scroll for more". It ignores taps.
 ### `PageHeader`
 The top bar of every main page: optional icon, title with an optional ` · count`
 (or a `titleWidget`), then `actions`, an optional search icon and an optional
-more icon. The shell passes its existing action widgets in `actions`, and
+more icon (no page passes the last two now). The shell passes its existing action widgets in `actions`, and
 `titleSpacing: 0` on a phone, where four buttons leave the title little room. It wraps
 one `AppBar`, so a page never builds a second top bar. A page with the main bar
 or rail sets no search icon: Search is one of the main places.

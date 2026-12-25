@@ -1,6 +1,6 @@
 # anthorum-engine
 
-TyLog's own Typst engine, used by `anthorum lsp` (docs/editors.md). Rust, on the
+Anthorum's own Typst engine, used by `anthorum lsp` (docs/editors.md). Rust, on the
 official Typst crates: `typst` (compile), `typst-ide` (completion, hover,
 definitions), `typst-kit` (fonts, packages), `typst-pdf` (export), `typst-svg` (preview).
 
