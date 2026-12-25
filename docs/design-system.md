@@ -48,7 +48,7 @@ Show content, not controls. Never stack control rows under a field or chip row. 
 5. `design/screens.json` and `dart run tool/design_ratchet.dart` keep a matching screen from drifting: covered frames never fall, `manual` never grows, `knownDrift` never grows, and a changed frame forces its screen test to run again (then `dart run tool/design_ratchet.dart --update`).
 
 A new frame is added to `design/screens.json` as `pending` first.
-6. `design/screen_inventory.json` lists every screen, sheet and dialog class in `lib/` once: `framed` (its frames), `parts` (not a screen of its own) or `unframed` (shipped before the check, no frame yet). `test/design/screen_inventory_test.dart` finds those classes (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`) and fails on one that is not listed, so a new screen cannot land without its frame. `unframed` only shrinks: when a listed screen gets its frame, move it to `framed` and lower `baseline.unframed`.
+6. `design/screen_inventory.json` lists every screen, sheet and dialog class in `lib/` once: `framed` (its frames), `parts` (not a screen of its own) or `unframed` (shipped before the check, no frame yet). `test/design/screen_inventory_test.dart` finds those classes (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`) and fails on one that is not listed, so a new screen cannot land without its frame. `unframed` only shrinks: when a listed screen gets its frame, move it to `framed` and lower `baseline.unframed`. Its `dialogs` part does the same for a dialog or sheet that a function builds without a class (`showDialog`, `showAppSheet`): the key is `function: title`, or the class that is shown; `parts` says why one needs no frame (progress only, a shared question), and `baseline.dialogs` only shrinks.
 
 A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/widgets/ds` components and tokens the frame uses. Behaviour with no screen of its own (a sync rule, a merge) needs no frame.
 
@@ -439,6 +439,24 @@ its ⋮ at any width. A page's own title in an app bar is a `BarTitle`: a long o
 takes a second line, at the same size, before it is cut; only a word wider than
 the bar's room makes it smaller, so no word breaks. Every entry is listed in
 `lib/surfaces.dart` with a budget for its place.
+
+### Every way in is on the list
+
+`test/surfaces_test.dart` reads the menu entries, settings rows, switches, blocks of
+a page and pushed pages from the code in `lib/`, and `design/surface_map.json`
+says which surface each belongs to. The files where a feature gets its way in
+(More, the page menu, the add buttons, Settings, the views of a board, the
+block palette) are listed entry by entry, any other file as a whole. A new
+entry or page fails the test until it has an owner:
+
+- a new feature: add it to `enum Surface` in `lib/surfaces.dart` and name it;
+- more of a feature that is there: name that surface;
+- `unlisted` holds the features that shipped before the check and that
+  `lib/surfaces.dart` does not list yet. It only shrinks: when one is listed or
+  removed, take it out and lower `baseline.unlisted`.
+
+The test reads fixed names. A plain button, and a menu whose names all come from
+data, are not seen; the page they open is.
 
 ## Adding something new
 
