@@ -1687,6 +1687,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Future<AppExitResponse> didRequestAppExit() async {
+    // The app closes after three seconds, also when the vault is slower.
+    if (_shutdownFuture == null) _keepUnsaved();
     try {
       await (_shutdownFuture ??= _shutdown()).timeout(
         const Duration(seconds: 3),

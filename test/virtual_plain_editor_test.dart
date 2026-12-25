@@ -57,4 +57,30 @@ void main() {
     await tester.pump();
     expect(changed, 'one');
   });
+
+  testWidgets('a newer text keeps what was typed just before it', (
+    tester,
+  ) async {
+    var changed = '';
+    Widget page(String source) => MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          height: 200,
+          child: VirtualPlainEditor(
+            source: source,
+            onChanged: (value) => changed = value,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page('one\ntwo\nthree'));
+    await tester.enterText(find.byType(TextField).first, 'one, typed');
+    // Not handed over yet: the page still holds the old text.
+    expect(changed, isEmpty);
+    await tester.pumpWidget(page('one\ntwo\nthree, from the phone'));
+    await tester.pumpWidget(page('one\ntwo\nthree, from the phone'));
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(changed, 'one, typed\ntwo\nthree, from the phone');
+    expect(find.text('one, typed'), findsOneWidget);
+  });
 }

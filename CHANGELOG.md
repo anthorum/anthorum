@@ -23,6 +23,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- An edit no longer drops characters from the line: `_` and `*` inside a word (`file_name`, `2*3`) or a web address, `~`, `//`, a forced line break and codes like `\u{2014}` stay as they were written.
+- Renaming a page or saving Edit details changes only what you changed. Computed values, fields and names the app doesn't know, and values of several lines stay. Edit details names what it can't show, and asks you to correct a line that is not `name:: value` instead of dropping it.
+- What you typed in the last moment is kept when a newer text of the page arrives from a sync, another program or the app itself.
+- An agent that updates a record keeps your tags, other names, project and text. An agent no longer writes over a note that changed since it read it.
+- Closing the app on a computer keeps the last typing also when the vault is slow: the next start brings it back.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
 ### Changed

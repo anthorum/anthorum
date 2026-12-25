@@ -241,6 +241,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
   ) async {
     if (!_owns(opened, generation)) return false;
     if (note == path) {
+      flushEditor?.call();
       edit(transform(source));
       final saved = await save(syncAfter: false);
       if (!_owns(opened, generation)) return false;

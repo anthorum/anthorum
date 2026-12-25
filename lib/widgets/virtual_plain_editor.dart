@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import '../live/live_text.dart' show movedValue;
+import '../live/live_text.dart' show LiveText, movedValue;
 import 'constants.dart';
 
 /// Plain-note editor that keeps only visible rows in the render tree.
@@ -74,11 +74,28 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   void didUpdateWidget(VirtualPlainEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.source != _source) {
+      final before = _source;
       _source = widget.source;
-      _replaceControllers(_source);
+      if (_emitPending) {
+        // Typed in the last moment, not handed over yet: it goes into the new
+        // text, and from there to the page.
+        _replaceControllers(_merged(before, _readSource(), _source));
+        _emitTimer?.cancel();
+        _emitTimer = Timer(Duration.zero, flush);
+      } else {
+        _replaceControllers(_source);
+      }
       _undo.clear();
       _redo.clear();
     }
+  }
+
+  static String _merged(String before, String typed, String now) {
+    final mine = LiveText(before);
+    final change = mine.replace(typed);
+    final text = LiveText(before)..replace(now);
+    if (change != null) text.apply(change);
+    return text.text;
   }
 
   /// Shows [source], in which another device changed this same note. A line
