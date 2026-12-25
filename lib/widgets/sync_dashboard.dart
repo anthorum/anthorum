@@ -108,6 +108,11 @@ class SyncDashboardScreen extends StatefulWidget {
 class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
   SyncDashboardData? data;
   Object? loadError;
+
+  /// Reloads that failed in a row. One can fail between two good ones; a card
+  /// for it would come and go within a second.
+  int _failedReloads = 0;
+  static const _failedReloadsShown = 3;
   bool running = false;
   bool _reloading = false;
   Timer? _refresh;
@@ -157,12 +162,18 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
         setState(() {
           data = loaded;
           loadError = null;
+          _failedReloads = 0;
         });
       }
     } catch (error) {
       // Keep the error visible even when a previous snapshot exists: silently
       // holding on to stale data is how the screen froze without saying so.
-      if (mounted) setState(() => loadError = error);
+      if (mounted) {
+        setState(() {
+          loadError = error;
+          _failedReloads++;
+        });
+      }
     } finally {
       _reloading = false;
     }
@@ -334,6 +345,21 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                 padding: const EdgeInsets.all(kSpace16),
                 children: [
                   if (value.cloud != null) const BackgroundSyncNotice(),
+                  if (_failedReloads >= _failedReloadsShown) ...[
+                    Card(
+                      key: const Key('sync-stale-card'),
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      child: const ListTile(
+                        leading: Icon(Icons.error_outline),
+                        title: Text('This page is not up to date'),
+                        subtitle: Text(
+                          'Anthorum cannot read the sync state of this vault '
+                          'now. It tries again by itself.',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: kSpace12),
+                  ],
                   // Its own element, above everything. The error used to reach
                   // the screen only through the status card's subtitle, one
                   // contested line that "Syncing…" and "N conflicts need

@@ -12,6 +12,11 @@ abstract final class HttpLimits {
   static Duration idle = const Duration(seconds: 30);
 }
 
+/// The one way to make a client: it gives up when a server does not even
+/// accept the connection. Send with [sendWithin], which limits the rest.
+HttpClient limitedClient() =>
+    HttpClient()..connectionTimeout = HttpLimits.answer;
+
 HttpException _silent(Uri uri) =>
     HttpException('The server stopped answering. Try again later.', uri: uri);
 
