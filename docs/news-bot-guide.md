@@ -56,7 +56,7 @@ You can't add a new channel from Anthorum. The bot looks for new sites every Sat
 Each news item and channel is an ordinary Typst note under `notes/records/`, so you can search it and link to it. In a note, type `[[` and pick the item by its title, or write the Typst yourself:
 
 ```typst
-#tylog.ref-note("amadora-1234")[Title of the news item]
+#anthorum.ref-note("amadora-1234")[Title of the news item]
 ```
 
 Put your own comments in your own note. Don't edit the files under `notes/records/`: the bot overwrites them. A decision works only through the buttons, not by changing `status` in the file.

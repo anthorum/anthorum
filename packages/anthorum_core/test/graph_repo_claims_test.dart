@@ -239,4 +239,100 @@ void main() {
     expect(problems.where((p) => !p.warning), isEmpty);
     expect(problems.where((p) => p.code == 'stale-map').length, 3);
   });
+
+  group('members and uses that are not plain calls (FAST.50, FAST.51)', () {
+    final map = buildRepoMap({
+      for (final e in {
+        'lib/app.dart': '''
+import 'store.dart' as s;
+import 'more.dart';
+
+part 'app_flow.dart';
+
+void run(List<int> list) {
+  list.forEach(show);
+  s.open(1);
+  print(limit);
+  Store.open();
+  Store().flush();
+  list.add(1);
+}
+''',
+        'lib/app_flow.dart': '''
+part of 'app.dart';
+
+void flow() {
+  s.open(2);
+  final limit = 1;
+  print(limit);
+}
+''',
+        'lib/store.dart': 'void open(int x) {}\n',
+        'lib/more.dart': '''
+const limit = 3;
+void show(int x) {}
+
+class Store {
+  static void open() {}
+  void flush() => _write();
+  void _write() {}
+  void add(int x) {}
+}
+
+extension Extra on Store {
+  void later() => flush();
+}
+''',
+      }.entries)
+        e.key: utf8.encode(e.value),
+    }, repo: 'me/x');
+    List<String> lines(List<Claim> claims) => [
+      for (final c in claims)
+        if (const {'calls', 'reads'}.contains(c.r))
+          '${c.r} ${c.s} > ${c.o}:${c.src.line} ${c.sure}'.replaceAll(
+            'me/x:lib/',
+            '',
+          ),
+    ];
+
+    test('each use once, at its line; a local name is no use', () {
+      expect(
+        lines(repoMapUseClaims(map, at: '2026-01-01')),
+        unorderedEquals([
+          'reads app.dart#run > more.dart#show:7 inferred',
+          'reads app.dart#run > more.dart#limit:9 inferred',
+          'calls app.dart#run > more.dart#Store.open:10 inferred',
+          'calls app.dart#run > more.dart#Store.flush:11 inferred',
+          'calls more.dart#Store > more.dart#Store._write:6 extracted',
+        ]),
+      );
+    });
+
+    test('a prefixed call is a call, also in a part file', () {
+      expect(
+        lines(repoMapClaims(map, at: '2026-01-01')),
+        containsAll([
+          'calls app.dart#run > store.dart#open:8 inferred',
+          'calls app_flow.dart#flow > store.dart#open:4 inferred',
+        ]),
+      );
+    });
+
+    test('the map keeps them through JSON', () {
+      expect(RepoMap.decode(map.encode()).encode(), map.encode());
+      expect(
+        map.files
+            .firstWhere((f) => f.path == 'lib/more.dart')
+            .members
+            .map((m) => '${m.kind} ${m.name} ${m.line}'),
+        [
+          'method Store.open 5',
+          'method Store.flush 6',
+          'method Store._write 7',
+          'method Store.add 8',
+          'method Extra.later 12',
+        ],
+      );
+    });
+  });
 }

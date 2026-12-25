@@ -5,6 +5,12 @@ part of '../app_mobile.dart';
 typedef _Start = ({StartWay way, String? home, String? existing});
 
 extension _VaultLifecycle on _HomeScreenState {
+  /// Says on the status line that [what] failed, and logs the error.
+  void _failed(String what, Object error) {
+    final line = failedLine(what, error);
+    if (mounted) _rebuild(() => status = line);
+  }
+
   void _closeVault(String message, {NextcloudConfig? nextCloud}) {
     selectedTag = null;
     _backViews.clear();
@@ -51,8 +57,6 @@ extension _VaultLifecycle on _HomeScreenState {
         start = await _askStart();
         if (start == null) return;
       }
-      // Error reports of a test version are asked about here (GP.2):
-      // askErrorReports in widgets/start_page.dart.
       var active = registry.active;
       try {
         final storage = active.storage;
@@ -145,7 +149,10 @@ extension _VaultLifecycle on _HomeScreenState {
       // Their own empty vault is ready behind it, for when they are done.
       if (start?.way == StartWay.sample) await _openSampleVault();
     } catch (e) {
-      _closeVault('Open failed: $e', nextCloud: _activeRegistryEntry?.cloud);
+      _closeVault(
+        failedLine('Open failed', e),
+        nextCloud: _activeRegistryEntry?.cloud,
+      );
     }
   }
 
@@ -192,7 +199,7 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       if (!registry.onboardingComplete) await registry.completeOnboarding();
     } catch (error) {
-      if (mounted) _rebuild(() => status = 'Could not connect: $error');
+      _failed('Could not connect', error);
     }
   }
 
@@ -395,9 +402,7 @@ extension _VaultLifecycle on _HomeScreenState {
         }
         return true;
       } catch (error) {
-        if (mounted) {
-          _rebuild(() => status = 'Could not open selected folder: $error');
-        }
+        _failed('Could not open the folder', error);
         return false;
       }
     }
@@ -414,7 +419,7 @@ extension _VaultLifecycle on _HomeScreenState {
       final probe = File('$path/.tylog-access-test.tmp');
       await (await probe.writeAsString('ok', flush: true)).delete();
     } catch (e) {
-      if (mounted) _rebuild(() => status = 'Cannot use that folder: $e');
+      _failed('Could not use the folder', e);
       return false;
     }
     final registry = vaultRegistry!;
@@ -439,9 +444,7 @@ extension _VaultLifecycle on _HomeScreenState {
       await applyInferredExtensions(storage, const {});
       await workspace.reloadKindRegistry();
     } catch (error) {
-      if (mounted) {
-        _rebuild(() => status = 'Could not save the extensions: $error');
-      }
+      _failed('Could not save the extensions', error);
     }
   }
 
@@ -495,9 +498,7 @@ extension _VaultLifecycle on _HomeScreenState {
     } catch (error) {
       // Half a vault is no use: take it away, so the next tap starts anew.
       if (made == null && entry != null) await registry.delete(entry);
-      if (mounted) {
-        _rebuild(() => status = 'Could not make the vault $name: $error');
-      }
+      _failed('Could not make the vault $name', error);
       return;
     }
     await _switchVault(entry);
@@ -527,7 +528,7 @@ extension _VaultLifecycle on _HomeScreenState {
       await _settleNewVault();
       return true;
     } catch (error) {
-      if (mounted) _rebuild(() => status = 'Could not create vault: $error');
+      _failed('Could not create the vault', error);
       return false;
     }
   }
@@ -588,9 +589,7 @@ extension _VaultLifecycle on _HomeScreenState {
         try {
           await _openVault(previous);
         } catch (rollbackError) {
-          failure =
-              '$error; reopening the previous vault also failed: '
-              '$rollbackError';
+          failedLine('Reopen after a failed move', rollbackError);
         }
       }
     } finally {
@@ -600,12 +599,13 @@ extension _VaultLifecycle on _HomeScreenState {
       progress.dispose();
     }
     if (failure != null && mounted) {
-      _rebuild(() => status = 'Move failed; original kept: $failure');
+      final line = failedLine('Move failed; original kept', failure);
+      _rebuild(() => status = line);
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Move failed; original kept'),
-          content: Text('$failure'),
+          title: const Text('The vault was not moved'),
+          content: Text(line),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -652,11 +652,7 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       return true;
     } catch (error) {
-      if (mounted) {
-        _rebuild(
-          () => status = 'Vault migration failed; original kept: $error',
-        );
-      }
+      _failed('Move failed; original kept', error);
       return false;
     }
   }
@@ -683,7 +679,9 @@ extension _VaultLifecycle on _HomeScreenState {
             : await AndroidTreeVaultStorage.pick();
         explainAccess = false;
       } catch (error) {
-        if (!await chooseAgain('Anthorum could not open this folder: $error')) {
+        if (!await chooseAgain(
+          failedLine('Anthorum could not open this folder', error),
+        )) {
           return null;
         }
         continue;
@@ -724,7 +722,7 @@ extension _VaultLifecycle on _HomeScreenState {
         inspectionError = error;
       }
       final message = inspectionError != null
-          ? 'Anthorum could not inspect this folder: $inspectionError'
+          ? failedLine('Anthorum could not read this folder', inspectionError)
           : requiredUri != null && selection.uri != requiredUri
           ? 'This is a different folder. Select the original vault folder.'
           : inspection!.kind == VaultStorageKind.incompatibleVault
@@ -780,7 +778,7 @@ extension _VaultLifecycle on _HomeScreenState {
       await _dropVaultDatabase(entry);
       if (mounted) _rebuild(() => status = 'Forgot ${entry.name}; files kept');
     } catch (e) {
-      if (mounted) _rebuild(() => status = 'Forget failed: $e');
+      _failed('Could not disconnect it', e);
     }
   }
 
@@ -823,12 +821,9 @@ extension _VaultLifecycle on _HomeScreenState {
       if (shouldCreateDefaultReplacementVault(
         entriesEmpty: registry.entries.isEmpty,
       )) {
-        final replacement = defaultVaultDirectory(
-          await getApplicationDocumentsDirectory(),
-        );
-        await Vault(replacement).ensureCreated();
-        final replacementEntry = await registry.add(replacement.path);
-        await registry.select(replacementEntry);
+        final path = await firstVaultPath();
+        await Vault(Directory(path)).ensureCreated();
+        await registry.select(await registry.add(path));
       }
       if (registry.entries.isEmpty && Platform.isAndroid) {
         _closeVault('Choose a vault folder to continue');
@@ -847,8 +842,8 @@ extension _VaultLifecycle on _HomeScreenState {
       if (mounted) {
         _rebuild(
           () => status = entry.storageKind == 'android-tree'
-              ? 'Delete failed; use Android Files to delete ${entry.name}: $e'
-              : 'Delete failed; vault kept: $e',
+              ? failedLine('Delete ${entry.name} in Android Files instead', e)
+              : failedLine('Delete failed; vault kept', e),
         );
       }
     }

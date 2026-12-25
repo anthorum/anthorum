@@ -21,9 +21,8 @@ All paths below are vault-relative paths.
 | `finished_at` | Optional completion time as a UTC ISO 8601 string. |
 | `error` | Optional error text; required when the worker reports failure. |
 
-The app creates jobs with `status: queued`. Re-requesting a queued, claimed
-(`processing`), or completed (`done`) job leaves it unchanged. A failed job is
-re-queued by the app with a new `requested_at`; optional fields are not retained.
+The app creates jobs with `status: queued`. What happens when a job is
+asked for again: [Sync and failures](#sync-and-failures).
 
 ## Worker lifecycle
 
@@ -223,7 +222,7 @@ never edits the daily note.
   when the block was written in Portuguese, and `== Translation <lang>` for the other languages of ru/en/pt.
   Audio: `assets/modules/my-portuguese/audio/<date>-<hash8>.mp3` plus `.peaks`, attached under the Portuguese
   section. Module record: `_system/modules/my-portuguese.json`.
-- Model: `tasks.phrases` in `ai.json` (champion and method: `tool/championship/`). Portuguese is European only:
+- Model: `tasks.phrases` in `ai.json` (chosen by a comparison of local models). Portuguese is European only:
   each line is checked against a list of Brazilian forms, asked again once, and flagged in the note if it stays.
 - Audio is made on the Studio (Chatterbox, language model unloaded meanwhile) and checked by transcribing it
   back; under 0.9 it is made again, up to 4 times, and the best clip is kept with its score in the job.
@@ -378,7 +377,7 @@ On any error, set `status: failed` with descriptive `error` text. Every claimed
 job must finish as `done` or `failed`; never leave it in `processing` without
 finishing. A claim older than 2 hours counts as abandoned and is taken over.
 Re-requesting a queued or claimed (`processing`) job leaves it unchanged. A failed
-job is queued again with a new `requested_at`. A `done` transcript job is queued
+job is queued again with a new `requested_at`; optional fields are not kept. A `done` transcript job is queued
 again only by Re-process (also used when a transcript came back empty).
 
 ## Running the worker (macOS)

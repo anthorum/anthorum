@@ -270,7 +270,10 @@ void main() {
         requestTranslation: (_, _, _, _, _) async {},
       );
       await tester.pump();
-      final chip = find.widgetWithText(Chip, 'EN');
+      final chip = find.widgetWithText(
+        status == 'failed' ? ActionChip : Chip,
+        'EN',
+      );
       expect(chip, findsOneWidget);
       expect(find.widgetWithText(ChoiceChip, 'PT'), findsOneWidget);
       expect(find.widgetWithText(Chip, 'PT'), findsNothing);
