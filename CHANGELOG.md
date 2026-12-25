@@ -28,6 +28,11 @@ their history is in the commit log and the GitHub release notes.
 - One damaged page no longer stops search, reading, memory and writing for connected agents; the answer names the page.
 - When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
 - `anthorum preview` follows changes in a project that lies in a hidden folder.
+- Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
+- A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
+- The health report looks for written passwords in every project folder.
+- Two computers with the same name no longer overwrite each other's shared index.
+- `anthorum facts add` says when the cited note has several paragraphs and none is named.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.

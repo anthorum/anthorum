@@ -6,6 +6,7 @@ import 'heal_apply.dart';
 import 'heal_record.dart';
 import 'proposal_origin.dart';
 import 'storage.dart';
+import 'typst_run.dart';
 import 'scanner.dart' show withAnthorumImport;
 
 const healerPath = '_system/heal/healer.json';
@@ -411,13 +412,13 @@ Future<bool> typstCompiles(
 }) async {
   final temp = await Directory.systemTemp.createTemp('anthorum-heal-');
   try {
-    final result = await Process.run(executable, [
+    final result = await runTypst([
       'compile',
       '--root',
       root.absolute.path,
       '${root.absolute.path}/$path',
       '${temp.path}/out.pdf',
-    ]);
+    ], executable: executable);
     return result.exitCode == 0;
   } on ProcessException {
     return false;

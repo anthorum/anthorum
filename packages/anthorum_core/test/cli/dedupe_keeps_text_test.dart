@@ -4,8 +4,14 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
+import 'cli_runner.dart';
+
 void main() {
-  late Directory root, app;
+  late CliRunner cli;
+  late Directory root;
+
+  setUpAll(() async => cli = await CliRunner.build());
+  tearDownAll(() => cli.dispose());
 
   Future<void> write(String path, String text) async {
     final file = File('${root.path}/$path');
@@ -15,23 +21,16 @@ void main() {
 
   File file(String path) => File('${root.path}/$path');
 
-  Future<ProcessResult> dedupe() => Process.run(
-    Platform.resolvedExecutable,
-    ['run', 'bin/anthorum.dart', 'dedupe', root.path, '--apply'],
-    environment: {
-      'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
-      'ANTHORUM_APP_DIR': app.path,
-    },
-  );
+  Future<ProcessResult> dedupe() => cli(['dedupe', root.path, '--apply']);
 
-  File backup(String path) =>
-      File('${Directory('${app.path}/backups').listSync().single.path}/$path');
+  File backup(String path) => File(
+    '${Directory('${cli.app.path}/backups').listSync().single.path}/$path',
+  );
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('anthorum_dedupe_');
-    app = await Directory.systemTemp.createTemp('anthorum_dedupe_app_');
+    if (await cli.app.exists()) await cli.app.delete(recursive: true);
     addTearDown(() => root.delete(recursive: true));
-    addTearDown(() => app.delete(recursive: true));
     await write('.anthorum/settings.json', '{"version":5}');
   });
 
@@ -68,7 +67,7 @@ void main() {
     );
     expect(kept.tags, contains('shop'));
     expect(kept.aliases, contains('Start'));
-    expect(run.stdout, contains('Backup: ${app.path}/backups/dedupe-'));
+    expect(run.stdout, contains('Backup: ${cli.app.path}/backups/dedupe-'));
     expect(await backup('articles/Home.typ').readAsString(), copy);
   });
 

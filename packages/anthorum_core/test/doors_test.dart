@@ -136,6 +136,7 @@ final List<Feature> features = [
     'vault health',
     files: [
       'duplicate_ids.dart',
+      'health_report.dart',
       'page_format.dart',
       'problem_codes.dart',
       'validation.dart',
@@ -277,7 +278,12 @@ final List<Feature> features = [
   ),
   _feature(
     'agent memory',
-    files: ['agent_facts.dart', 'fact_store.dart', 'passages.dart'],
+    files: [
+      'agent_facts.dart',
+      'fact_store.dart',
+      'fact_write.dart',
+      'passages.dart',
+    ],
     cli: 'recall',
     mcp: 'recall',
   ),
@@ -544,6 +550,8 @@ const helpers = <String, String>{
   'file_types.dart': 'names of the own file types, new and old',
   'helper_name.dart': 'the helper name in notes, new and old',
   'note_files.dart': 'reads the notes of a vault on disk and backs pages up',
+  'typst_run.dart': 'runs typst and stops it when a page never ends',
+  'record_write.dart': 'writes of the agent tools and their log',
   'models.dart': 'shared data types',
   'settings_file.dart': 'reads a settings file without losing a damaged one',
   'storage.dart': 'file access',

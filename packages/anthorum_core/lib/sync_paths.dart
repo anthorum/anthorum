@@ -22,6 +22,8 @@ bool isSyncableVaultPath(String path) =>
                 'desktop.ini',
                 '.directory',
               ].contains(name) ||
+              // The copy `anthorum export` prints from; it stays when killed.
+              name.startsWith('.') && name.endsWith('.export.typ') ||
               name.startsWith('._'),
         ) &&
     const [

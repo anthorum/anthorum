@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -9,13 +10,16 @@ import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/command_docs.dart';
+import 'package:anthorum_core/src/fact_write.dart';
+import 'package:anthorum_core/src/health_report.dart';
 import 'package:anthorum_core/src/learn_report.dart';
+import 'package:anthorum_core/src/typst_run.dart';
 
 import 'mcp.dart';
 
 Future<void> main(List<String> arguments) async {
   try {
-    exitCode = await runTylog(arguments);
+    exitCode = await runAnthorum(arguments);
   } on _UsageException catch (error) {
     stderr.writeln(error.message);
     stderr.writeln(cliHelp());
@@ -30,7 +34,7 @@ Future<void> main(List<String> arguments) async {
   }
 }
 
-Future<int> runTylog(List<String> arguments) async {
+Future<int> runAnthorum(List<String> arguments) async {
   if (arguments.isEmpty || arguments.first == '--help') {
     stdout.writeln(cliHelp());
     return 0;
@@ -580,8 +584,11 @@ Future<int> _heal(List<String> args) async {
   if (out != null) {
     final file = File(out);
     if (!await file.exists()) await file.create();
-    final chmod = await Process.run('chmod', ['600', out]);
-    if (chmod.exitCode != 0) throw StateError('Could not secure JSON output');
+    // Windows has no chmod; a file there has the rights of its folder.
+    if (!Platform.isWindows) {
+      final chmod = await Process.run('chmod', ['600', out]);
+      if (chmod.exitCode != 0) throw StateError('Could not secure JSON output');
+    }
     await file.writeAsString(
       jsonEncode({
         'refused': refused,
@@ -967,14 +974,9 @@ Future<int> _linkLoggedNotes(
 
 /// The ID of the project note in `projects/` titled [title] (case ignored).
 Future<String?> _projectIdByTitle(Directory root, String title) async {
-  final folder = Directory('${root.path}/projects');
-  if (!await folder.exists()) return null;
-  await for (final entry in folder.list(recursive: true, followLinks: false)) {
-    if (entry is! File || !entry.path.endsWith('.typ')) continue;
-    final path = entry.path
-        .substring(root.path.length + 1)
-        .replaceAll(Platform.pathSeparator, '/');
-    final note = scanNote(path, await entry.readAsString());
+  await for (final (:path, :source) in readNoteFiles(root)) {
+    if (!path.startsWith('projects/')) continue;
+    final note = scanNote(path, source);
     if (note.title.toLowerCase() == title.toLowerCase()) return note.id;
   }
   return null;
@@ -994,264 +996,6 @@ Future<int> _vaultHealth(List<String> args) async {
     stdout.writeln('${issue['code']}: ${issue['path']}');
   }
   return 0;
-}
-
-Future<String> generateHealthReport(Directory root) async {
-  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
-      VaultStorageKind.validVault) {
-    throw StateError('Anthorum vault marker is missing or invalid');
-  }
-  final issues = <Map<String, Object?>>[];
-  var scanned = 0;
-  final noteFiles = <String, File>{};
-  final links = await _healthLinkResolver(root);
-  // Match the indexer's note roots; managed Typst packages are not notes.
-  for (final name in [
-    'daily',
-    'notes',
-    'projects',
-    'articles',
-    'screenshots',
-    'ext',
-  ]) {
-    final directory = Directory('${root.path}/$name');
-    if (!await directory.exists()) continue;
-    await for (final entry in directory.list(
-      recursive: true,
-      followLinks: false,
-    )) {
-      if (entry is! File || !entry.path.endsWith('.typ')) continue;
-      final path = entry.path
-          .substring(root.path.length + 1)
-          .replaceAll(Platform.pathSeparator, '/');
-      noteFiles[path] = entry;
-      scanned++;
-      String source;
-      try {
-        source = await entry.readAsString();
-      } on FileSystemException {
-        issues.add({'path': path, 'code': 'unreadable'});
-        continue;
-      } on FormatException {
-        issues.add({'path': path, 'code': 'unreadable'});
-        continue;
-      }
-      if (!RegExp(
-            r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\(',
-          ).hasMatch(source) &&
-          !RegExp(
-            r'^#metadata\(.*\)\s*<tylog-note>',
-            multiLine: true,
-          ).hasMatch(source)) {
-        issues.add({'path': path, 'code': 'missing-note-header'});
-      }
-      if (source.split('\n').any(_isAutoEntitiesMarkerLine)) {
-        issues.add({'path': path, 'code': 'auto-entities'});
-      }
-      if (!path.startsWith('projects/thesis/')) {
-        final lines = source.split('\n');
-        for (var i = 0; i < lines.length; i++) {
-          if (_plaintextCredential.hasMatch(lines[i])) {
-            issues.add({
-              'path': path,
-              'code': 'plaintext-secret',
-              'line': i + 1,
-              'message': 'Looks like a password is written in this page',
-            });
-          }
-        }
-      }
-      if (repairMergeResidue(source, path: path) != null) {
-        issues.add({'path': path, 'code': 'merge-residue'});
-      }
-      if (path.startsWith('daily/')) {
-        for (final finding in pageFormatFindings(
-          source,
-          stem: path.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
-          linkResolves: links?.resolves,
-          suggestTarget: links?.suggest,
-        )) {
-          issues.add({'path': path, ...finding.toJson()});
-        }
-      }
-    }
-  }
-  // Notes that share an id (GF.3c), from the saved index: the indexer gives
-  // a copy its own id, so what is left here it could not rewrite.
-  try {
-    final index = await loadVaultIndex(LocalVaultStorage(root));
-    for (final MapEntry(key: id, value: paths) in sharedNoteIds(
-      index?.notes ?? const [],
-    ).entries) {
-      for (final path in paths) {
-        issues.add({
-          'path': path,
-          'code': 'duplicate-note-id',
-          'message':
-              'Shares the id $id with ${paths.where((p) => p != path).join(', ')}',
-        });
-      }
-    }
-  } on Object {
-    // No readable index: nothing to compare.
-  }
-  final typstCompile = await _checkTypstBatch(root, noteFiles, issues);
-  issues.sort((a, b) {
-    final byName = '${a['path']}/${a['code']}'.compareTo(
-      '${b['path']}/${b['code']}',
-    );
-    return byName != 0
-        ? byName
-        : ((a['line'] as int?) ?? 0).compareTo((b['line'] as int?) ?? 0);
-  });
-  final now = DateTime.now();
-  final repairLine = await healRunLine(LocalVaultStorage(root), now: now);
-  final date =
-      '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-  final report =
-      '${const JsonEncoder.withIndent('  ').convert({'date': date, 'scanned': scanned, 'typstCompile': typstCompile, 'lastRepairRun': ?repairLine, 'issues': issues})}\n';
-  await writeFileAtomic(
-    File('${root.path}/_system/health/$date.json'),
-    utf8.encode(report),
-  );
-  return report;
-}
-
-final _plaintextCredential = RegExp(
-  r'\b(?:pswrd|password|passwd|backup\s+code|2fa\s+code)\s*::?\s*\S',
-  caseSensitive: false,
-);
-
-/// Link lookups for format fixes, from the cached index; null without one.
-Future<FormatLinks?> _healthLinkResolver(Directory root) async {
-  final VaultIndex? index;
-  try {
-    index = await loadVaultIndex(LocalVaultStorage(root));
-  } on Object {
-    return null;
-  }
-  return index == null ? null : formatLinks(index.notesByPath.values);
-}
-
-bool _isAutoEntitiesMarkerLine(String line) {
-  final content = line.trimLeft();
-  if (RegExp(r'^(?:[-+*]|\d+[.)])\s+').hasMatch(content)) return false;
-  return content.startsWith('// tylog:auto-entities');
-}
-
-const _healthTypstBatchSize = 20;
-
-/// Pages changed since the last run are compiled every run, up to this many,
-/// so a page that just broke is reported the same day; the rotating batch
-/// still walks the whole vault slowly.
-const _healthTypstRecentLimit = 200;
-
-Future<Map<String, Object>> _checkTypstBatch(
-  Directory root,
-  Map<String, File> noteFiles,
-  List<Map<String, Object?>> issues,
-) async {
-  final paths = noteFiles.keys.toList()..sort();
-  if (paths.isEmpty) {
-    return const {'checked': 0, 'batchSize': _healthTypstBatchSize};
-  }
-  final startedAt = DateTime.now();
-  final cursor = File('${root.path}/_system/health/typst-cursor.json');
-  String? lastPath;
-  DateTime? lastRun;
-  try {
-    final saved = jsonDecode(await cursor.readAsString());
-    if (saved is Map && saved['lastPath'] is String) {
-      lastPath = saved['lastPath'] as String;
-    }
-    if (saved is Map && saved['checkedAt'] is String) {
-      lastRun = DateTime.tryParse(saved['checkedAt'] as String);
-    }
-  } on FileSystemException {
-    // Start at the beginning on the first run.
-  } on FormatException {
-    // A damaged cursor is disposable; the report remains authoritative.
-  }
-  var start = lastPath == null
-      ? 0
-      : paths.indexWhere((path) => path.compareTo(lastPath!) > 0);
-  if (start < 0) start = 0;
-  final batch = paths.skip(start).take(_healthTypstBatchSize).toList();
-  final recent = <String>[];
-  if (lastRun != null) {
-    final changed = <(String, DateTime)>[];
-    for (final path in paths) {
-      try {
-        final modified = await noteFiles[path]!.lastModified();
-        if (modified.isAfter(lastRun)) changed.add((path, modified));
-      } on FileSystemException {
-        // Gone since the listing.
-      }
-    }
-    changed.sort((a, b) => b.$2.compareTo(a.$2));
-    recent.addAll(changed.take(_healthTypstRecentLimit).map((e) => e.$1));
-  }
-  final output = await Directory.systemTemp.createTemp(
-    'anthorum-health-typst-',
-  );
-  var checked = 0;
-  final failed = <String>{};
-  try {
-    final todo = [
-      ...recent,
-      for (final path in batch)
-        if (!recent.contains(path)) path,
-    ];
-    for (var i = 0; i < todo.length; i++) {
-      final path = todo[i];
-      try {
-        final result = await Process.run('typst', [
-          'compile',
-          '--root',
-          root.path,
-          '--diagnostic-format',
-          'short',
-          noteFiles[path]!.path,
-          '${output.path}/$i.pdf',
-        ], workingDirectory: root.path);
-        if (batch.contains(path)) checked++;
-        if (result.exitCode != 0 && failed.add(path)) {
-          final error =
-              firstTypstError(result.stderr as String) ??
-              firstTypstError(result.stdout as String);
-          issues.add({
-            'path': path,
-            'code': 'typst-compile-error',
-            if (error != null) ...{
-              'line': error.line,
-              'message': error.message,
-            },
-          });
-        }
-      } on ProcessException {
-        return {
-          'checked': checked,
-          'batchSize': _healthTypstBatchSize,
-          'available': false,
-        };
-      }
-    }
-  } finally {
-    await output.delete(recursive: true);
-  }
-  final next = batch.last;
-  await writeFileAtomic(
-    cursor,
-    utf8.encode(
-      jsonEncode({'lastPath': next, 'checkedAt': startedAt.toIso8601String()}),
-    ),
-  );
-  return {
-    'checked': checked,
-    'recent': recent.length,
-    'batchSize': _healthTypstBatchSize,
-    'available': true,
-  };
 }
 
 /// `--apply` needs the app closed and copies each page it changes to
@@ -1413,13 +1157,7 @@ Future<int> _repairMerges(List<String> args) async {
   if (apply && _appIsOpen('repair-merges')) return 1;
   final backup = NoteBackup('repair-merges');
   var pages = 0, markers = 0, headings = 0, properties = 0, reverted = 0;
-  for (final folder in const [
-    'daily',
-    'notes',
-    'projects',
-    'articles',
-    'screenshots',
-  ]) {
+  for (final folder in noteFolders) {
     final directory = Directory('${root.path}/$folder');
     if (!await directory.exists()) continue;
     final files = await directory
@@ -2182,11 +1920,6 @@ Future<int> _index(List<String> args) async {
   return 0;
 }
 
-/// A stable id for this machine's donor, kept in `.anthorum/` (device-local, and
-/// outside the sync allowlist) so repeated runs republish one file instead of
-/// littering `_system/index/` with a new donor per invocation.
-/// Lists (default) or moves the old TyLog files outside the vault into the
-/// app folders (docs/app-folders.md). Never touches notes.
 /// New text calls the helper by the name of the vault a command works on.
 Future<void> _loadHelperName(List<String> args) async {
   for (final path in [...args, Directory.current.path]) {
@@ -2246,6 +1979,8 @@ Future<int> _renameHelper(List<String> args) async {
   return result.skipped.isEmpty ? 0 : 1;
 }
 
+/// Lists (default) or moves the old TyLog files outside the vault into the
+/// app folders (docs/app-folders.md). Never touches notes.
 Future<int> _cleanLegacy(List<String> args) async {
   final apply = args.contains('--apply');
   if (args.any((arg) => arg != '--apply')) {
@@ -2351,27 +2086,46 @@ Future<int> _cluster(List<String> args) async {
   return 0;
 }
 
+/// A stable id for this machine's donor, kept in `.anthorum/` (device-local, and
+/// outside the sync allowlist) so repeated runs republish one file instead of
+/// littering `_system/index/` with a new donor per invocation.
+///
+/// Random, and also kept in the app folder, so a computer keeps its id when
+/// `.anthorum/` is wiped. It was made from the host name before, which two
+/// computers can share; a vault that has such an id keeps it.
 Future<String> _cliDeviceId(VaultStorage storage) async {
   const path = '.anthorum/cli-device-id';
-  try {
-    if (await storage.exists(path)) {
-      final existing = (await storage.readText(path)).trim();
-      if (existing.isNotEmpty) return existing;
+  final own = File('${AppPaths.current().support}/cli-device-id');
+  for (final read in [() => storage.readText(path), own.readAsString]) {
+    try {
+      final id = (await read()).trim();
+      if (id.isNotEmpty) {
+        await _rememberDeviceId(storage, path, own, id);
+        return id;
+      }
+    } on FileSystemException {
+      // Not made yet.
     }
-  } catch (_) {
-    // Fall through and mint a new one.
   }
-  // Host-derived, so a machine keeps its identity even if `.anthorum/` is wiped.
-  final seed = '${Platform.localHostname}|${Platform.operatingSystem}';
+  final random = Random.secure();
   final id =
-      'cli-${sha256.convert(utf8.encode(seed)).toString().substring(0, 12)}';
-  try {
-    await storage.createDirectory('.anthorum');
-    await storage.writeText(path, id);
-  } catch (_) {
-    // Not being able to remember it only costs a re-derive next run.
-  }
+      'cli-${[for (var i = 0; i < 12; i++) random.nextInt(16).toRadixString(16)].join()}';
+  await _rememberDeviceId(storage, path, own, id);
   return id;
+}
+
+Future<void> _rememberDeviceId(
+  VaultStorage storage,
+  String path,
+  File own,
+  String id,
+) async {
+  try {
+    if (!await storage.exists(path)) await storage.writeText(path, id);
+    if (!await own.exists()) await writeFileAtomic(own, utf8.encode(id));
+  } on FileSystemException catch (error) {
+    stderr.writeln('anthorum: this computer\'s id is not saved: $error');
+  }
 }
 
 Future<int> _doctor(List<String> args) async {
@@ -2848,7 +2602,7 @@ Future<int> _export(List<String> args) async {
   }
   final ProcessResult result;
   try {
-    result = await Process.run('typst', [
+    result = await runTypst([
       'compile',
       '--root',
       root.path,
@@ -3032,8 +2786,8 @@ class _RepositoryAssets {
           .substring(package.absolute.path.length + 1)
           .replaceAll(Platform.pathSeparator, '/');
       // The app bundles typst/tylog/ non-recursively, so vaults it manages
-      // never contain examples/. Match that here or the two writers fight.
-      if (relative.startsWith('examples/')) continue;
+      // never hold examples/ or tests/. Match that or the two writers fight.
+      if (relative.contains('/')) continue;
       files['_system/packages/tylog/$version/$relative'] = await entity
           .readAsBytes();
     }
@@ -3570,9 +3324,20 @@ Future<int> _facts(List<String> args) async {
       stderr.writeln('facts: ${error.message}');
       return 1;
     }
-    final fact = (await loadFactRecords(root)).singleWhere((f) => f.id == id);
+    final fact = (await readFactRecords(
+      LocalVaultStorage(root),
+    )).singleWhere((f) => f.id == id);
     await decide(fact, 'accepted');
     stdout.writeln('$id: accepted');
+    for (final cite in fact.cites) {
+      if (cite.isNote && fact.shas['$cite'] == null) {
+        stderr.writeln(
+          'facts: $cite has several paragraphs, so this decision is not held '
+          'back when one changes. Name the one it rests on: '
+          '--cite \'$cite "some exact words of it"\'',
+        );
+      }
+    }
     return 0;
   }
   if (action == 'propose') {
@@ -3648,8 +3413,8 @@ Future<int> _facts(List<String> args) async {
   if (by != null && action != 'supersede') {
     throw _UsageException('--by goes with facts supersede');
   }
-  final facts = await loadFactRecords(root);
-  final decisions = await loadFactDecisions(root);
+  final facts = await readFactRecords(LocalVaultStorage(root));
+  final decisions = await readFactDecisions(LocalVaultStorage(root));
   final waiting = await waitingFacts(LocalVaultStorage(root));
   final heldNow = {
     for (final item in waiting)
@@ -3713,7 +3478,9 @@ Future<int> _facts(List<String> args) async {
       await amendFactRecord(root, old, {
         'valid_until': DateTime.now().toIso8601String().substring(0, 10),
       });
-      old = (await loadFactRecords(root)).singleWhere((f) => f.id == target);
+      old = (await readFactRecords(
+        LocalVaultStorage(root),
+      )).singleWhere((f) => f.id == target);
     }
   }
   final item = waiting.where((w) => w.fact.id == target).firstOrNull;
@@ -3955,6 +3722,10 @@ Future<int> _learnReport(List<String> args) async {
   }
   if (vault == null) throw _UsageException('learn-report requires <vault>');
   final storage = LocalVaultStorage(Directory(vault));
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
   final report = await learnReport(storage, weeks: weeks);
   final recheck = await learnRecheck(storage);
   final checks = await learnCheckWeeks(storage, weeks: weeks);
