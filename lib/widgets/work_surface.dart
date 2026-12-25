@@ -12,6 +12,7 @@ import 'note_list.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../index_views.dart';
 import '../models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
@@ -69,6 +70,7 @@ class TodayPage extends StatefulWidget {
     this.onReadPath,
     this.onAllTasks,
     this.notes = const {},
+    this.revision,
     this.indexing = false,
     this.typing = false,
     this.incomingView,
@@ -84,6 +86,9 @@ class TodayPage extends StatefulWidget {
   final bool typing;
   final VoidCallback? onAllTasks;
   final Map<String, NoteRef> notes;
+
+  /// Another value when [tasks] or [notes] changed in place.
+  final Object? revision;
   final List<CalendarItem> events;
   final DateTime? shownDay;
   final ValueChanged<DateTime>? onOpenDay;
@@ -141,7 +146,7 @@ class _TodayPageState extends State<TodayPage> {
   Object? _planKey;
 
   _DayPlan _planOf(String today) {
-    final key = (tasks, notes, events, today);
+    final key = (tasks, notes, widget.revision, events, today);
     if (_plan case final plan? when _planKey == key) return plan;
     _planKey = key;
     final ordered = tasksInAgendaOrder(tasks, notes);
@@ -609,6 +614,9 @@ class LibraryView extends StatelessWidget {
     page: _page,
   );
 
+  List<NoteRef> _ofKind(String kind) =>
+      pagedNotes ?? index?.notesOfKindView(kind) ?? const <NoteRef>[];
+
   Widget _page(int tab) => switch (tab) {
     0 => NoteList(
       searchOpen: searchOpen,
@@ -637,7 +645,7 @@ class LibraryView extends StatelessWidget {
       searchReady: searchReady,
     ),
     1 => ArticleList(
-      notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
+      notes: _ofKind('article'),
       notesByPath: index?.notesByPath ?? const <String, NoteRef>{},
       jobs: articleJobs,
       progressByPath: progressByPath,
@@ -657,7 +665,7 @@ class LibraryView extends StatelessWidget {
       searchRevision: searchRevision,
     ),
     2 => ScreenshotList(
-      notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
+      notes: _ofKind('screenshot'),
       imageResolver: imageResolver,
       onReadPath: onReadPath,
       onSetReadStatus: onSetReadStatus,
@@ -675,6 +683,7 @@ class LibraryView extends StatelessWidget {
     3 => TaskList(
       tasks: index?.tasks ?? const <TaskRef>[],
       notes: index?.notesByPath ?? const <String, NoteRef>{},
+      revision: index == null ? null : (index, index!.viewsRevision),
       indexing: indexing,
       onOpenPath: onOpenPath,
       onSetStatus: onSetTaskStatus,
@@ -697,7 +706,7 @@ class LibraryView extends StatelessWidget {
       onOpenDay: onOpenDay,
       onDaySelected: (day) => addTarget?.day = day,
     ),
-    5 => audioShelf!(pagedNotes ?? index?.notes ?? const <NoteRef>[], (
+    5 => audioShelf!(_ofKind('audio'), (
       storage: boardStorage,
       prefs: shelfPrefs,
       onPrefsChanged: onShelfPrefsChanged,
