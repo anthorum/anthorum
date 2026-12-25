@@ -241,7 +241,12 @@ final List<Feature> features = [
   ),
   _feature(
     'code map',
-    files: ['graph_repo_claims.dart', 'repo_checkout.dart', 'repo_map.dart'],
+    files: [
+      'graph_repo_claims.dart',
+      'native_edges.dart',
+      'repo_checkout.dart',
+      'repo_map.dart',
+    ],
     cli: 'repo-map',
     mcp: 'repo_map',
   ),

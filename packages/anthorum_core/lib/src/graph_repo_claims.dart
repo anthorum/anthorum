@@ -4,6 +4,7 @@
 import 'dart:convert';
 
 import 'graph_claims.dart';
+import 'native_edges.dart';
 import 'repo_map.dart';
 import 'storage.dart';
 
@@ -15,20 +16,24 @@ String repoAreaClaimPath(String repo, String area) =>
 List<Claim> repoMapClaims(RepoMap map, {required String at}) {
   if (!map.repo.contains('/')) return [];
   final claims = <String, Claim>{};
-  const linked = {'dart', 'python', 'rust'};
+  const linked = {'dart', 'python', 'rust', 'kotlin', 'java', 'swift'};
   final byPath = {
     for (final f in map.files)
       if (linked.contains(f.lang)) f.path: f,
   };
-  // A name is looked up among the files of its own language.
-  String named(RepoFile f, String name) => '${f.lang}\u0000$name';
+  // A name is looked up among the files of its own language; native ones in
+  // their platform folder.
+  String named(RepoFile f, String name) =>
+      '${nativeScope(f.path) ?? f.lang}\u0000$name';
   final partOf = <String, String>{};
   final declared = <String, List<String>>{};
   for (final f in byPath.values) {
     for (final p in f.parts) {
       partOf[p] = f.path;
     }
+    final native = nativeScope(f.path) != null;
     for (final d in f.defs.where((d) => d.kind != 'heading')) {
+      if (native && !isNativeType(d.kind)) continue;
       final paths = declared.putIfAbsent(named(f, d.name), () => []);
       if (!paths.contains(f.path)) paths.add(f.path);
     }
@@ -103,7 +108,10 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
         for (final c in f.calls) ('calls', c),
         for (final c in f.uses) ('uses_type', c),
       ]) {
-        final paths = declared[named(f, c.name)] ?? const <String>[];
+        final native = nativeScope(f.path) != null;
+        // A nested native type `Outer.Inner` is in the file that has `Outer`.
+        final name = native ? c.name.split('.').first : c.name;
+        final paths = declared[named(f, name)] ?? const <String>[];
         String? target;
         String? certainty, why;
         List<String>? maybe;
@@ -116,7 +124,9 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
           } else {
             // A `_name` is private to its library.
             if (f.lang == 'dart' && c.name.startsWith('_')) continue;
-            var candidates = paths.where(scope.contains).toList();
+            var candidates = native
+                ? paths
+                : paths.where(scope.contains).toList();
             // `super::f` and `crate::f` need no import.
             final near = candidates.isEmpty && f.lang == 'rust';
             if (near) {
@@ -129,12 +139,16 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
             target = candidates.first;
             if (candidates.length == 1) {
               certainty = 'inferred';
-              why = near
+              why = native
+                  ? 'by name in the same platform folder'
+                  : near
                   ? 'by name in the same crate'
                   : 'by name through an import';
             } else {
               certainty = 'ambiguous';
-              why = near
+              why = native
+                  ? 'several files of the platform folder declare this name'
+                  : near
                   ? 'several files of the crate declare this name'
                   : 'several imported files declare this name';
               maybe = [for (final p in candidates) '${map.repo}:$p#${c.name}'];
@@ -151,6 +165,9 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
           maybe: maybe,
         );
       }
+    }
+    for (final c in f.channels) {
+      add('calls', '${map.repo}:${c.from}', line: c.line, why: c.name);
     }
     add('part_of', map.repo);
   }
