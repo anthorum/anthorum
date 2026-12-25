@@ -97,6 +97,7 @@ List<DeadMember> deadDartMembers(
     }
   }
 
+  final defs = {for (final f in files) f.path: f.defs};
   final out = <DeadMember>[];
   members.forEach((path, own) {
     if (isTest(path) || skip(path)) return;
@@ -132,15 +133,16 @@ List<DeadMember> deadDartMembers(
       ));
     }
     final text = code[path]!;
+    final starts = _lineStarts(text);
     for (final d in [
-      for (final d in files.firstWhere((f) => f.path == path).defs)
+      for (final d in defs[path]!)
         if (d.kind == 'function' && !dead.contains('$path#${d.name}')) d,
       for (final m in own)
         if (m.def.kind == 'method' && !m.isOverride) m.def,
     ]) {
       final name = d.name.split('.').last;
       if (handed.contains(name) || overridden.contains(name)) continue;
-      for (final parameter in unreadParameters(text, d)) {
+      for (final parameter in _unreadParameters(text, d, starts)) {
         out.add((
           status: 'unused',
           path: path,
@@ -157,8 +159,8 @@ List<DeadMember> deadDartMembers(
 
 /// The parameters of the function or method [def] that its body never names;
 /// none when it has no body, or an empty one. [code] is masked.
-List<String> unreadParameters(String code, RepoDef def) {
-  final at = _nameAt(code, _lineStarts(code), def);
+List<String> _unreadParameters(String code, RepoDef def, List<int> starts) {
+  final at = _nameAt(code, starts, def);
   if (at == null) return const [];
   final open = code.indexOf('(', at);
   if (open < 0) return const [];
