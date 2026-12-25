@@ -31,7 +31,10 @@ Widget namespaceImportDialog(
 );
 
 extension _VaultImportFlow on _HomeScreenState {
-  Future<void> _importVault() async {
+  Future<void> _importVault() =>
+      guarded(context, 'import the vault', _pickAndImportVault);
+
+  Future<void> _pickAndImportVault() async {
     if (dirty && !await _save(syncAfter: false)) return;
     final opened = vault;
     if (!mounted || opened == null) return;
@@ -52,27 +55,24 @@ extension _VaultImportFlow on _HomeScreenState {
     final activeEntry = _activeRegistryEntry;
     if (activeEntry == null) return;
     final db = await _databaseForVault(activeEntry);
-    if (db == null) return;
-    final VaultImportReport report;
-    try {
-      report = await _withImportProgress(
-        'Importing vault',
-        (message, cancelled) => importVault(
-          opened: opened,
-          source: source,
-          dialect: dialect,
-          database: db,
-          notes: index?.notes ?? const [],
-          onProgress: (text) => message.value = text,
-          cancelled: cancelled,
-        ),
-        canCancel: true,
-      );
-    } catch (error, stack) {
-      unawaited(AppLog.instance?.record('vault import', error, stack));
-      if (mounted) showSnack(context, importErrorText(error));
-      return;
-    }
+    if (db == null || !mounted || vault != opened) return;
+    var cancelled = false;
+    final report = await withProgress(
+      context,
+      'Importing vault',
+      (progress) => importVault(
+        opened: opened,
+        source: source,
+        dialect: dialect,
+        database: db,
+        notes: index?.notes ?? const [],
+        onProgress: (text) {
+          if (!cancelled) progress.say(text);
+        },
+        cancelled: () => cancelled,
+      ),
+      onCancel: () => cancelled = true,
+    );
     if (!mounted || vault != opened) return;
 
     final writtenPaths = report.writtenPaths;

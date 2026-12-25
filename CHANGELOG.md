@@ -23,6 +23,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
+- Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
+- A web link inside code is no longer turned into a link to an article.
+- Highlights go to the page of a book with the same title only when the author fits, not when one name is the same.
+- Imported books: a damaged photo is left out, and one endless paragraph is cut into pages.
+- Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
+- A contact whose page could not be written is made by the next import.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.

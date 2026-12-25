@@ -350,6 +350,8 @@ import 'widgets/link_part_sheet.dart';
 import 'widgets/slm_card.dart';
 import 'widgets/ds/app_tile.dart';
 import 'widgets/nextcloud_connect_dialog.dart';
+import 'widgets/guarded.dart';
+import 'widgets/progress_dialog.dart';
 import 'widgets/snack.dart';
 import 'desktop_updater.dart' as updater;
 import 'android_updater.dart' as apk_updater;
@@ -938,6 +940,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @visibleForTesting
   Future<void> saveLinksAsArticlesForTesting() => _saveLinksAsArticles();
+
+  @visibleForTesting
+  Future<void> relinkVaultForTesting() => _relinkVault();
+
+  @visibleForTesting
+  Future<void> importMarkdownForTesting() => _importMarkdownArticles();
+
+  /// Stands in for the native converter, which tests don't have.
+  @visibleForTesting
+  MarkdownBodyConverter? markdownConverterForTesting;
 
   @visibleForTesting
   Future<int> relinkArticlesForTesting() => _relinkArticles(vault!);

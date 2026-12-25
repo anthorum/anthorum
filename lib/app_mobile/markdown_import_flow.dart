@@ -31,7 +31,10 @@ class _MarkdownDuplicateDecision {
 }
 
 extension _MarkdownImportFlow on _HomeScreenState {
-  Future<void> _importMarkdownArticles() async {
+  Future<void> _importMarkdownArticles() =>
+      guarded(context, 'import the articles', _pickAndImportArticles);
+
+  Future<void> _pickAndImportArticles() async {
     final opened = vault;
     if (opened == null) return;
     final picked = await FilePicker.pickFiles(
@@ -43,18 +46,12 @@ extension _MarkdownImportFlow on _HomeScreenState {
     if (!mounted || vault != opened) return;
 
     final writtenPaths = <String>{};
-    final List<_MarkdownImportReportItem> report;
-    try {
-      report = await _withImportProgress(
-        'Importing Markdown articles',
-        (message, _) =>
-            _writeMarkdownArticles(opened, picked, message, writtenPaths),
-      );
-    } catch (error, stack) {
-      unawaited(AppLog.instance?.record('Markdown import', error, stack));
-      if (mounted) showSnack(context, importErrorText(error));
-      return;
-    }
+    final report = await withProgress(
+      context,
+      'Importing Markdown articles',
+      (progress) =>
+          _writeMarkdownArticles(opened, picked, progress, writtenPaths),
+    );
     if (!mounted) return;
     final successful = report
         .where((item) => item.outcome != _MarkdownImportOutcome.failed)
@@ -67,68 +64,12 @@ extension _MarkdownImportFlow on _HomeScreenState {
     await _showMarkdownImportReport(report);
   }
 
-  /// Shows [title] and a changing line until [work] is done. Back does not
-  /// close it, and it closes itself only: never the page below.
-  Future<T> _withImportProgress<T>(
-    String title,
-    Future<T> Function(ValueNotifier<String> message, bool Function() cancelled)
-    work, {
-    bool canCancel = false,
-  }) async {
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final message = ValueNotifier('Preparing');
-    var cancelled = false;
-    final route = DialogRoute<void>(
-      context: context,
-      barrierDismissible: false,
-      themes: InheritedTheme.capture(from: context, to: navigator.context),
-      builder: (context) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          title: Text(title),
-          content: ValueListenableBuilder<String>(
-            valueListenable: message,
-            builder: (context, text, _) => SizedBox(
-              width: 360,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const LinearProgressIndicator(),
-                  const SizedBox(height: kSpace16),
-                  Text(text),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            if (canCancel)
-              TextButton(
-                onPressed: () {
-                  cancelled = true;
-                  message.value = 'Cancelling…';
-                },
-                child: const Text('Cancel'),
-              ),
-          ],
-        ),
-      ),
-    );
-    unawaited(navigator.push(route));
-    try {
-      // On screen before work that keeps this thread busy.
-      await WidgetsBinding.instance.endOfFrame;
-      return await work(message, () => cancelled);
-    } finally {
-      if (route.isActive) navigator.removeRoute(route);
-    }
-  }
-
   /// Turns [picked] into article pages of [opened], one after the other, and
   /// stops when another vault is opened meanwhile.
   Future<List<_MarkdownImportReportItem>> _writeMarkdownArticles(
     Vault opened,
     List<PlatformFile> picked,
-    ValueNotifier<String> progress,
+    WorkProgress progress,
     Set<String> writtenPaths,
   ) async {
     void checkVault() {
@@ -141,8 +82,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
     final report = <_MarkdownImportReportItem>[];
     for (var index = 0; index < picked.length; index++) {
       final file = picked[index];
-      progress.value =
-          'Preparing ${index + 1} of ${picked.length}\n${file.name}';
+      progress.say('Preparing ${index + 1} of ${picked.length}\n${file.name}');
       try {
         final lower = file.name.toLowerCase();
         if (!lower.endsWith('.md') && !lower.endsWith('.markdown')) {
@@ -156,6 +96,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
             await buildMarkdownArticleDraft(
               bytes: await file.readAsBytes(),
               sourceName: file.name,
+              converter: markdownConverterForTesting,
             ),
           ),
         );
@@ -174,7 +115,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
         .toList();
     var wroteFiles = false;
     for (final (at, item) in prepared.indexed) {
-      progress.value = 'Saving ${at + 1} of ${prepared.length}\n${item.name}';
+      progress.say('Saving ${at + 1} of ${prepared.length}\n${item.name}');
       final draft = item.draft;
       try {
         checkVault();
@@ -332,11 +273,12 @@ extension _MarkdownImportFlow on _HomeScreenState {
     List<String> targetPaths,
   ) async {
     var changed = false;
-    await workspace.mutateNote(path, (source) {
+    final saved = await workspace.mutateNote(path, (source) {
       final updated = _withRelatedSection(source, targetPaths);
       changed = updated != source;
       return updated;
     });
+    if (!saved) throw StateError('Nothing was written');
     return changed;
   }
 
@@ -364,7 +306,10 @@ extension _MarkdownImportFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _relinkVault() async {
+  Future<void> _relinkVault() =>
+      guarded(context, 'relink all articles', _confirmAndRelink);
+
+  Future<void> _confirmAndRelink() async {
     if (vault == null || index == null) return;
     final idx = index!;
     final communities = computeCommunities(idx);
@@ -394,59 +339,48 @@ extension _MarkdownImportFlow on _HomeScreenState {
     final opened = vault;
     if (opened == null) return;
     var done = 0, failed = 0;
-    try {
-      await _withImportProgress('Relinking', (message, _) async {
-        // One resolver for every article, not one per article — the per-article
-        // form was quadratic and cost tens of seconds of frozen UI on a large
-        // vault (see suggestLinkTargetsForNotes).
-        final suggestions = suggestLinkTargetsForNotes(articles, idx);
-        final pending = <String, List<String>>{};
-        for (final note in articles) {
-          final sourceCluster = communities.noteToCluster[note.path];
-          final targets = (suggestions[note.path] ?? const <String>[]).where((
-            targetPath,
-          ) {
-            final targetCluster = communities.noteToCluster[targetPath];
-            return sourceCluster == null ||
-                targetCluster == null ||
-                sourceCluster == targetCluster;
-          }).toList();
-          try {
-            final source = await opened.readText(note.path);
-            if (_withRelatedSection(source, targets) != source) {
-              pending[note.path] = targets;
-            } else {
-              done++;
-            }
-          } catch (error, stack) {
-            unawaited(AppLog.instance?.record('relink', error, stack));
-            failed++;
-          }
-        }
-        await opened.snapshotNotes(pending.keys);
-        for (final MapEntry(key: path, value: targets) in pending.entries) {
-          if (vault != opened) throw StateError('Another vault was opened');
-          try {
-            await _appendRelatedSection(path, targets);
+    await withProgress(context, 'Relinking', (progress) async {
+      // One resolver for every article, not one per article — the per-article
+      // form was quadratic and cost tens of seconds of frozen UI on a large
+      // vault (see suggestLinkTargetsForNotes).
+      final suggestions = suggestLinkTargetsForNotes(articles, idx);
+      final pending = <String, List<String>>{};
+      for (final note in articles) {
+        final sourceCluster = communities.noteToCluster[note.path];
+        final targets = (suggestions[note.path] ?? const <String>[]).where((
+          targetPath,
+        ) {
+          final targetCluster = communities.noteToCluster[targetPath];
+          return sourceCluster == null ||
+              targetCluster == null ||
+              sourceCluster == targetCluster;
+        }).toList();
+        try {
+          final source = await opened.readText(note.path);
+          if (_withRelatedSection(source, targets) != source) {
+            pending[note.path] = targets;
+          } else {
             done++;
-          } catch (error, stack) {
-            unawaited(AppLog.instance?.record('relink', error, stack));
-            failed++;
           }
-          message.value = '${done + failed} of ${articles.length}';
+        } catch (error, stack) {
+          unawaited(AppLog.instance?.record('relink', error, stack));
+          failed++;
         }
-      });
-      await workspace.waitForMutationRefresh();
-    } catch (error, stack) {
-      unawaited(AppLog.instance?.record('relink', error, stack));
-      if (mounted) {
-        showSnack(
-          context,
-          'Relinking stopped after $done articles. Try again.',
-        );
       }
-      return;
-    }
+      await opened.snapshotNotes(pending.keys);
+      for (final MapEntry(key: path, value: targets) in pending.entries) {
+        if (vault != opened) throw StateError('Another vault was opened');
+        try {
+          await _appendRelatedSection(path, targets);
+          done++;
+        } catch (error, stack) {
+          unawaited(AppLog.instance?.record('relink', error, stack));
+          failed++;
+        }
+        progress.say('${done + failed} of ${articles.length}');
+      }
+    });
+    await workspace.waitForMutationRefresh();
     if (!mounted) return;
     if (ScaffoldMessenger.maybeOf(context) != null) {
       showSnack(
