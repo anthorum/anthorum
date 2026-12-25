@@ -232,13 +232,17 @@ void main() {
         event('DTSTART;VALUE=DATE:20200106\nRRULE:FREQ=WEEKLY'),
         event('DTSTART:20261001T090000Z\nRRULE:FREQ=SECONDLY', uid: 'b'),
         event('DTSTART:20261001T090000Z\nRRULE:FREQ=SOMETIMES', uid: 'c'),
+        event(
+          'DTSTART:20261001T090000Z\nRRULE:FREQ=DAILY;UNTIL=20261003;COUNT=2',
+          uid: 'd',
+        ),
       ]);
       final weekly = events.where((e) => e.id.startsWith('a')).toList();
       expect(weekly.first.date, '2020-01-06');
       expect(weekly[1].date, '2026-07-13');
       expect(weekly[1].id, 'a@20260713');
       expect(weekly.last.date, '2027-10-04');
-      expect(events, hasLength(weekly.length + 2));
+      expect(events, hasLength(weekly.length + 3));
     });
   });
 }

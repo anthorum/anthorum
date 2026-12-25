@@ -248,7 +248,10 @@ class _IcsEvent {
     final walls = {first.wall};
     try {
       var rule = RecurrenceRule.fromString('RRULE:$text');
-      if (rule.frequency > Frequency.daily) return [first];
+      // Every 0 days would never end.
+      if (rule.frequency > Frequency.daily || rule.interval == 0) {
+        return [first];
+      }
       if (RegExp('UNTIL=([^;]+)').firstMatch(text)?[1] case final raw?) {
         rule = rule.copyWith(until: _last(_IcsTime.parse(raw, null), first));
       }
@@ -260,7 +263,7 @@ class _IcsEvent {
           before: until,
         ),
       );
-    } on Object {
+    } on FormatException {
       return [first];
     }
     return walls.map(first.at);

@@ -36,12 +36,14 @@ class _CalendarsPageState extends State<CalendarsPage> {
     setState(change);
     final list = [for (final feed in feeds) Map<String, dynamic>.from(feed)];
     final save = widget.settings.onConfigureCalendars;
+    final messenger = ScaffoldMessenger.of(context);
     // One after the other, so the last change is the one that stays.
     _saving = _saving.then((_) async {
+      if (save == null) return;
       try {
-        await save?.call({'feeds': list});
-      } catch (error) {
-        if (mounted) showSnack(context, 'Could not save calendars: $error');
+        await save({'feeds': list});
+      } catch (error, stack) {
+        showError(messenger, 'save the calendars', error, stack: stack);
       }
     });
     unawaited(_saving);
