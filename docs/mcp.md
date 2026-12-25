@@ -206,6 +206,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `daily_append` | `date` (string, required), `text` (string, required) | Append literal text to an existing daily note. |
 | `save_conversation` | `title` (string, required), `agent` (string, required), `model` (string), `mode` (string, required), `messages` (array of object), `summary` (string), `date` (string), `project` (string), `tags` (array of string), `prs` (array of string), `transcript` (string) | Save an agent conversation as a note linked from its day's daily page (today unless date; the page is created if missing). project: project note ID. Use mode summary to log work. |
 | `incoming_list` | `cursor` (string), `limit` (integer) | List vault notes with new attention, 25 a page. |
+| `learn_report` | `weeks` (integer) | Read weekly learning and repair counts. |
 | `health_report` | `refresh` (boolean), `cursor` (string) | Read the latest saved health report or generate a fresh one. |
 | `backlinks` | `id` (string, required), `cursor` (string), `limit` (integer) | List notes linking to a note, 25 a page. |
 | `list_tasks` | `query` (string), `status` (string), `parent` (string), `filter` (array of object), `sort` (string), `board` (string), `view` (string), `columns` (array of string), `cursor` (string), `limit` (integer) | List tasks, 25 a page, with the filters of the app's boards. Give columns for a short answer. |
