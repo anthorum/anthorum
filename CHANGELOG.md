@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- An older version of Anthorum, from this one on, no longer writes to a vault that a newer version has converted. It leaves everything as it is and asks you to update, also when it syncs, on the command line and for agents.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.

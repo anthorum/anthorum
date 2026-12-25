@@ -40,6 +40,10 @@ Future<RenameVaultResult> renameVaultHelper(
   if (backup != null && helper != null) {
     await storage.writeBytes(helperPathFor(to), helper);
   }
+  // First: a device that knows less stops before the first converted note.
+  if (backup != null && to == newHelperName) {
+    await raiseVaultFormat(storage, 2);
+  }
   await for (final file in _notes(root)) {
     result.notes++;
     final path = file.path

@@ -50,7 +50,7 @@ Counts the notes that call the Typst helper by its old name `tylog`, or with `--
 
 `--to tylog` renames it back.
 
-Quit the app first. Every device needs 0.49.1 or later: older ones cannot read the renamed notes.
+Quit the app first. Every device needs 0.49.1 or later: older ones cannot read the renamed notes. The vault's [format number](vault-format.md#format-number) becomes 2.
 
 ### clean-legacy
 

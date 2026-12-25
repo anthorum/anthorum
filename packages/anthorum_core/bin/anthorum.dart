@@ -2163,6 +2163,7 @@ Future<int> _index(List<String> args) async {
 /// littering `_system/index/` with a new donor per invocation.
 /// Lists (default) or moves the old TyLog files outside the vault into the
 /// app folders (docs/app-folders.md). Never touches notes.
+/// Stops for a vault of a newer format, whatever the command does with it.
 /// New text calls the helper by the name of the vault a command works on.
 Future<void> _loadHelperName(List<String> args) async {
   for (final path in [...args, Directory.current.path]) {
@@ -2170,6 +2171,7 @@ Future<void> _loadHelperName(List<String> args) async {
       continue;
     }
     final storage = LocalVaultStorage(await _vaultRoot(Directory(path)));
+    await storage.checkVaultFormat(fresh: true);
     if (await storage.exists(helperNamePath)) {
       return loadHelperName(storage);
     }

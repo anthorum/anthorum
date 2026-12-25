@@ -405,19 +405,18 @@ extension _VaultLifecycle on _HomeScreenState {
       dialogTitle: 'Choose vault folder',
     );
     if (path == null) return false;
+    final bool isNew;
     try {
+      final found = await inspectVaultStorage(
+        LocalVaultStorage(Directory(path)),
+      );
+      isNew = found.kind == VaultStorageKind.empty;
       final probe = File('$path/.tylog-access-test.tmp');
-      await probe.writeAsString('ok', flush: true);
-      await probe.delete();
+      await (await probe.writeAsString('ok', flush: true)).delete();
     } catch (e) {
-      if (mounted) {
-        _rebuild(() => status = 'Selected folder is not writable: $e');
-      }
+      if (mounted) _rebuild(() => status = 'Cannot use that folder: $e');
       return false;
     }
-    final isNew =
-        (await inspectVaultStorage(LocalVaultStorage(Directory(path)))).kind ==
-        VaultStorageKind.empty;
     final registry = vaultRegistry!;
     final entry = await registry.add(path);
     await _switchVault(entry);
