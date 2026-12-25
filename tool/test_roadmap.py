@@ -29,6 +29,28 @@ def test_repo_board_and_tracker_are_the_same_list():
     roadmap.main(["check"])
 
 
+def test_check_ignores_a_stale_count_but_not_a_missed_task(tmp_path, monkeypatch):
+    copy, notes = tmp_path / "board.typ", tmp_path / "plan.md"
+    monkeypatch.setattr(roadmap, "COPY", copy)
+    monkeypatch.setattr(roadmap, "TRACKER", notes)
+    new, tracker, _ = roadmap.merge(board(goal("g1", "doing"), goal("g2", "todo")), TRACKER)
+    synced = roadmap.public(new, tracker)
+    notes.write_text(tracker)
+    stale = synced.replace('open-items: "1"', 'open-items: "2"')
+    assert stale != synced
+    copy.write_text(stale)
+    roadmap.main(["check"])
+    roadmap.main(["sync"])
+    assert copy.read_text() == stale, "a pull request does not touch the counts"
+    note = tmp_path / "note.typ"
+    note.write_text(new)
+    roadmap.main(["sync", str(note)])
+    assert (copy.read_text(), note.read_text()) == (synced, new)
+    notes.write_text(tracker.replace("- [ ]", "- [x]", 1))
+    with pytest.raises(SystemExit):
+        roadmap.main(["check"])
+
+
 def test_closed_on_either_side_closes_both():
     new, tracker, _ = roadmap.merge(board(task("A.1", "g1"), task("A.2", "g1", "cancelled")), TRACKER)
     assert statuses(new)["A.1"] == "done"
