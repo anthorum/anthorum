@@ -173,6 +173,15 @@ def test_a_line_already_in_the_target_language_stays_in_a_mixed_recording(monkey
     assert worker.translate(["Bom dia a todos nós"], "en", "pt", ["en", "pt"]) == ["Bom dia a todos nós"]
 
 
+def test_without_a_person_no_vault_is_taken(vault, monkeypatch):
+    monkeypatch.setattr(local_ai, "known_vaults", lambda: [vault])
+    monkeypatch.setattr("builtins.input", lambda _: (_ for _ in ()).throw(EOFError))
+    with pytest.raises(local_ai.Stop):
+        local_ai.choose_vault()
+    monkeypatch.setattr("builtins.input", lambda _: "")
+    assert local_ai.choose_vault() == vault
+
+
 def test_settings_stay_on_this_computer_and_come_back(vault, ollama, monkeypatch):
     shared = vault / "_system/settings/ai.json"
     shared.write_text(json.dumps({"schema": 1, "other": 1, "connections": [{"id": "x", "url": "http://x/v1"}],

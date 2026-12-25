@@ -76,7 +76,7 @@ def ask(question, default=""):
     try:
         return input(f"{question} ").strip() or default
     except EOFError:
-        return default
+        return ""  # nobody is there to answer: that is no yes
 
 
 # --- Ollama ---------------------------------------------------------------------------------------------------------
@@ -161,7 +161,7 @@ def ready_ollama():
     version = ollama_version() or start_ollama()
     if version is None:
         say("Ollama, the free program that runs the models, is not on this computer yet.")
-        if ask("Install it from ollama.com now? [Y/n]", "y").lower()[0] != "y":
+        if ask("Install it from ollama.com now? [Y/n]", "y").lower()[:1] != "y":
             raise Stop("Nothing was installed.")
         install_ollama()
         version = ollama_version() or start_ollama()
