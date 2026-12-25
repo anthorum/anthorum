@@ -13,12 +13,12 @@ const _iade = NoteRef(
 void main() {
   setUp(() => partOfWritesLinks = false);
 
-  const fernando = NoteRef(
+  const fabricio = NoteRef(
     id: 'fm',
     path: 'notes/fm.typ',
-    title: 'Fernando Marson',
+    title: 'Fabricio Mardel',
     kind: 'person',
-    aliases: ['FM', 'Marson'],
+    aliases: ['FM', 'Mardel'],
     tags: ['person', 'thesis'],
     outgoingLinks: [],
     properties: {
@@ -30,8 +30,8 @@ void main() {
 
   test('a note reads as key:: lines, parents by title', () {
     expect(
-      metadataLines(fernando, [_iade]),
-      'alias:: FM, Marson\n'
+      metadataLines(fabricio, [_iade]),
+      'alias:: FM, Mardel\n'
       'tags:: thesis\n'
       'part of:: IADE\n'
       'email:: fm@iade.pt',
@@ -40,26 +40,30 @@ void main() {
 
   test('lines write back aliases, tags, parents by id and text properties', () {
     final draft = applyMetadataLines(
-      fernando,
-      'Alias:: Marson, Fernando\n'
+      fabricio,
+      'Alias:: Mardel, Fabricio\n'
       'tags:: thesis, supervisor\n'
       'Part of:: IADE, UNIDCOM\n'
       'Work:: emerging technology\n'
       'not a property line\n',
       [_iade],
     );
-    expect(draft.aliases, ['Marson', 'Fernando']);
+    expect(draft.aliases, ['Mardel', 'Fabricio']);
     expect(draft.tags, ['thesis', 'supervisor']);
     expect(draft.properties['part_of'], ['20260715-001621-iade', 'UNIDCOM']);
     expect(draft.properties['work'], 'emerging technology');
-    expect(draft.properties.containsKey('email'), isFalse, reason: 'line removed');
+    expect(
+      draft.properties.containsKey('email'),
+      isFalse,
+      reason: 'line removed',
+    );
     expect(draft.properties['keywords'], ['a', 'b'], reason: 'non-text kept');
-    expect(draft.title, 'Fernando Marson');
+    expect(draft.title, 'Fabricio Mardel');
     expect(draft.kind, 'person');
   });
 
   test('no part of line removes parents', () {
-    final draft = applyMetadataLines(fernando, 'alias:: FM', [_iade]);
+    final draft = applyMetadataLines(fabricio, 'alias:: FM', [_iade]);
     expect(draft.properties.containsKey('part_of'), isFalse);
     expect(draft.tags, isEmpty);
   });
@@ -71,11 +75,10 @@ void main() {
       title: 'IADE',
       outgoingLinks: [],
     );
-    final draft = applyMetadataLines(
-      fernando,
-      'part of:: IADE',
-      [otherIade, _iade],
-    );
+    final draft = applyMetadataLines(fabricio, 'part of:: IADE', [
+      otherIade,
+      _iade,
+    ]);
     expect(draft.properties['part_of'], ['20260715-001621-iade']);
   });
 

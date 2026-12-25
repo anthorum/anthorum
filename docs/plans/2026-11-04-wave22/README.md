@@ -6,7 +6,7 @@
 Settings/maintenance action "Duplicates": groups entity/note pages with the same enrichKey of title/alias, or same email
 link. Merge = pick survivor; move aliases + part_of + body (appended under a heading) into it; repoint every
 `#tylog.ref-note(...)` / link to the loser across the vault (surgical, per file); delete loser; one decision-ledger entry.
-Preview before writing. Real cases: notes/AndreSabino.typ + "notes/André Sabino.typ"; IADE x3.
+Preview before writing. Real cases: notes/AndreSalino.typ + "notes/André Salino.typ"; IADE x3.
 
 ## S2 Namespace -> structure
 Check lib/namespace_migration.dart (P1 task g). Expose it as a one-tap action on any page whose title has `/`
@@ -43,7 +43,7 @@ Same accept/reject → decision ledger. Keep 7-days paging.
 ## S3a Duplicate finder (read-only)
 Core function `findDuplicates(VaultIndex)` -> groups of NoteRefs (entity kinds + kind note) sharing an enrichKey of
 title/alias (packages/tylog_core/lib/src/enrich.dart enrichKey). Settings > Maintenance "Duplicates" lists groups with
-backlink counts. No writes. Unit test with AndreSabino / "André Sabino" and IADE x3 shapes.
+backlink counts. No writes. Unit test with AndreSalino / "André Salino" and IADE x3 shapes.
 
 ## S3b Merge two pages (reuse rename)
 From a duplicate group: choose survivor + loser. Reuse the existing rename/link-repoint code path (find it: the

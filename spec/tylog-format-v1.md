@@ -133,18 +133,20 @@ whole block on every run; content after the items is not part of it. See
 ## Local sync safety copies
 
 Before replacing or deleting unconfirmed local content, sync writes its bytes
-under `.tylog/undo/sync-<microseconds-since-epoch>/<vault-relative-path>`.
+under `.anthorum/undo/sync-<microseconds-since-epoch>/<vault-relative-path>`.
 System files and machine revision records are excluded. Content matching a
 previously confirmed local hash does not need a copy. Sync directories older
-than 30 days are pruned. `.tylog/undo` is local operational state and is not
+than 30 days are pruned. `.anthorum/undo` is local operational state and is not
 synced; it is not a complete revision history.
 
-Headerless daily repair and bulk rewrites also use `.tylog/undo/<stamp>/`
+Headerless daily repair and bulk rewrites also use `.anthorum/undo/<stamp>/`
 with the original paths. The 30-day pruning rule above applies to `sync-*`
 directories.
 
-Local hash receipts under `.tylog/local-history` retain the newest 32 distinct
-hashes per note path, without age-based expiry; markers contain no note bytes.
+Local hash receipts under `.anthorum/local-history` retain the newest 32 distinct
+hashes per note path, without age-based expiry. A receipt may also keep the
+note's text (up to 256 KB) as a merge base, so this folder holds private note
+content.
 The sync cursor separately retains this device's last uploaded hash. A remote
 version equal to that upload or any of the retained local versions is never a
 conflict. Receipts for paths absent locally and absent from the sync cursor are

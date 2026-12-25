@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 - What you typed in the last moment is kept when a newer text of the page arrives from a sync, another program or the app itself.
 - An agent that updates a record keeps your tags, other names, project and text. An agent no longer writes over a note that changed since it read it.
 - Closing the app on a computer keeps the last typing also when the vault is slow: the next start brings it back.
+- The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 
 ### Changed
@@ -1616,7 +1617,7 @@ Loans need an equipment catalogue in the vault: notes of kind `equipment`. The a
   the people, places, projects and topics you mention; TyLog decides which of
   your pages each one means and adds the sure ones as links (and tags you
   already use) in a `Mentions` block at the end of the day. A strip under the
-  day note confirms ambiguous names ("Катя → katiazhavoronkova?"), unlinks,
+  day note confirms ambiguous names ("Катя → katiazhuravlinova?"), unlinks,
   removes tags, and creates pages for new people. Your text changes only when
   you tap. Every decision is remembered: a confirmed first name links by
   itself next time, and who appears with which project or place tells two

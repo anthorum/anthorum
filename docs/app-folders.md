@@ -91,7 +91,7 @@ A note's page 1 shows as its file icon, and as a quick preview where the
 system has one. One renderer does it on every OS: `anthorum-engine thumbnail
 <note.typ> <out.png> --size N` (`packages/anthorum_engine/src/thumbnail.rs`;
 offline, embedded and vault fonts only; the vault root is the nearest folder
-above the note with `.anthorum` or `_system`).
+above the note with `.anthorum` or `_system`; the Mac extensions also accept the old `.tylog`).
 
 | | Quick preview | File icons |
 |---|---|---|
@@ -124,7 +124,8 @@ Settings › Devices and backup › Lock and backup (computers only,
    key). Saved passwords still go to the computer's keychain as well; each
    change is also written to `passwords.age`, so a copy of the folder carries
    them. The computer keeps the unlocked folder key in its keychain: the
-   password is asked once per computer (a copied or restored folder asks at
+   password is asked once per computer (on a Mac, or a Linux computer without
+   a keyring, the keychain may refuse to keep it, and it is asked at each start) (a copied or restored folder asks at
    start; Cancel skips it for that start). The peer-to-peer device key never
    travels. Forgetting the password loses only the saved passwords, never
    notes; Remove Anthorum password keeps them in this computer's keychain.

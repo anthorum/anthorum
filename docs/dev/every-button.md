@@ -23,7 +23,7 @@ The vault: `test/personas/seed`, or a small one from `tool/persona_audit/make_va
 
 Before the walk it checks results that a press doesn't show: typing into a note that other pages link to (cursor, keyboard, text in the file), Undo, Search for a note and for a task by its text, and ticking a task in Search and in an earlier day of the Journal. Sync needs two devices and is not checked here.
 
-**What it does not do:** the camera, file pickers, the browser, other apps and permission questions are answered by the test itself, as cancelled, and the internet is off. When another app comes to the front all the same, the run stops and names it. Speed, memory and the background need the normal app: see `tool/persona_audit/README.md`.
+**What it does not do:** the camera, file pickers, the browser, other apps and permission questions never open: the test intercepts the system calls. Most are answered as cancelled, a Pigeon call may get a made-up success, and the camera permission request is left pending (`packages/button_walk/lib/src/system_answers.dart`). The internet is off. When another app comes to the front all the same, the run stops and names it. Speed, memory and the background need the normal app: see `tool/persona_audit/README.md`.
 
 **Safety:** only `org.anthorum.app.profiletest`, installed over itself. The run has its own folder with its own vault list, settings, database and logins, so the test app's other vaults stay as they are, and risky buttons (remove a vault, move it) are pressed too.
 

@@ -10,7 +10,7 @@ import 'package:anthorum_core/storage.dart';
 const _queries = [
   'Алешандрэ',
   'Alexandre',
-  'Fernando Marson',
+  'Fabricio Mardel',
   'IADE',
   'Light',
   'Evaluation',

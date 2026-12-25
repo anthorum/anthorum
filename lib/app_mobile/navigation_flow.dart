@@ -1034,84 +1034,10 @@ extension _NavigationFlow on _HomeScreenState {
       if (!convert) return;
       if (!mounted) return;
     }
-    final title = TextEditingController(text: current.title);
-    final kindField = TextEditingController(text: current.kind);
-    final details = TextEditingController(
-      text: metadataLines(current, ix.notes),
-    );
-    final hidden = metadataNotInLines(current);
-    String? unreadable;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Edit details'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SelectableText('ID: ${current.id}'),
-                const SizedBox(height: kSpace12),
-                _dialogField(title, label: 'Title'),
-                const SizedBox(height: kSpace12),
-                _dialogField(
-                  kindField,
-                  label: 'Kind',
-                  hint: 'note, project, person, place…',
-                ),
-                TextField(
-                  key: const Key('metadata-details'),
-                  controller: details,
-                  minLines: 4,
-                  maxLines: 12,
-                  decoration: InputDecoration(
-                    border: kFieldBorder,
-                    labelText: 'Details',
-                    helperText:
-                        'One detail per line, written name:: value. For alias, '
-                        'tags and part of, put commas between several values.'
-                        '${hidden.isEmpty ? '' : ' Not shown here, and kept: '
-                                  '${hidden.join(', ')}.'}',
-                    helperMaxLines: 8,
-                    errorText: unreadable == null
-                        ? null
-                        : 'Write this line as name:: value: $unreadable',
-                    errorMaxLines: 3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final line = unreadableMetadataLine(details.text);
-                if (line == null) return Navigator.pop(context, true);
-                setDialogState(() => unreadable = line);
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (saved == true) {
-      final kind = kindField.text.trim();
-      final updated = editMetadataLines(
-        _currentSource(),
-        current,
-        details.text,
-        ix.notes,
-        title: title.text.trim().isEmpty ? null : title.text.trim(),
-        kind: kind.isEmpty ? null : kind,
-      );
-      _loadSource(updated);
-      _queueAutosave();
-      await _save();
-    }
+    final edited = await showEditDetailsDialog(context, current, ix.notes);
+    if (edited == null) return;
+    _loadSource(edited(_currentSource()));
+    _queueAutosave();
+    await _save();
   }
 }

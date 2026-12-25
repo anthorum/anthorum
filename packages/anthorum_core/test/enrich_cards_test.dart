@@ -113,7 +113,7 @@ void main() {
       'willLink:Soldering station A:TL-0103',
     ]);
     expect(rows(result[1]), [
-      'willLink:José Graça:lab-person-7',
+      'willLink:José Traça:lab-person-7',
       'willLink:yellow Quest 3:TL-0201',
     ]);
     expect(rows(result[2]), [

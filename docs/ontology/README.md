@@ -1,9 +1,9 @@
-# TyLog ontology
+# Anthorum ontology
 
 Method: Noy & McGuinness, "Ontology Development 101". Code: `packages/anthorum_core/lib/src/ontology.dart` (format in its header comment).
 
 ## Layers
-- **Core** (`kCoreOntology`, ships with the app): root `thing`; person, organization, place, event, project, website, equipment under it; relation `part_of`. A domain class with no closer core parent says `is_a: thing` to be linkable.
+- **Core** (`kCoreOntology`, ships with the app): root `thing` and its person, organization, place, software, event, article, screenshot, note, paper, project, website, equipment, news-item and channel classes; it also defines the `part_of` relation and typed slots. A domain class with no closer core parent says `is_a: thing` to be linkable.
 - **Domain** (one JSON per field of application, in the vault at `_system/settings/ontology/<id>.json`, or as `ontology.json` inside a `.anthorumpack`): classes that extend core through `is_a`, and slots with a value type, range, domain and cardinality. Domains: [techlab.json](techlab.json); [smartagri.json](smartagri.json), drafted from SAREF4AGRI v2.1.1 (ETSI TS 103 410-6), each class and slot carrying its source term in `same_as`. `packages/anthorum_core/test/second_domain_test.dart` installs it as a pack and checks validation, the `part_of` query, linking and export with no agriculture-specific code.
 - **Legacy** `_system/settings/kinds.json`: a bare class map, read as the personal domain.
 
@@ -21,7 +21,7 @@ Kinds stay open: a kind no document lists is still valid. Only declared slots ar
 | 7. Instances | entity notes in the vault |
 
 ## IADE places pack
-`packages/anthorum_core/tool/olt_places_pack.dart` builds a `.anthorumpack` from OpenLabTwin exports: every row of `places` (rooms, cabinets, shelves, with their hierarchy as `part_of`) and every location named in the schedule. Each note carries `evidence` pointing at the rows it came from, and the pack ships the TechLAB ontology. Built 2026-11-23: 51 notes (21 rooms, 2 labs, 27 storage places, 1 building); installs, scans with no ontology problems, all 51 linkable. Not installed in any vault.
+`packages/anthorum_core/tool/olt_places_pack.dart` builds a `.anthorumpack` from OpenLabTwin exports: every row of `places` (rooms, cabinets, shelves, with their hierarchy as `part_of`) and schedule locations recognised as rooms, labs or buildings by `_kindOf`, excluding names already present in places. Each note carries `evidence` pointing at the rows it came from, and the pack ships the TechLAB ontology. Built 2026-11-23: 51 notes (21 rooms, 2 labs, 27 storage places, 1 building); installs, scans with no ontology problems, all 51 linkable. Not installed in any vault.
 
 ## Competency questions (TechLAB)
 All five are tests in `packages/anthorum_core/test/competency_questions_test.dart`.
@@ -95,7 +95,7 @@ Built (2026-12-03): the Small models queue in the Incoming sheet (`lib/review_qu
 Not built: fitting a model (a manual Studio step today, `tool/gliner_baseline.py`) and the worker choosing a connection by class.
 
 ## Reuse
-| TyLog | Standard |
+| Anthorum | Standard |
 |---|---|
 | person, organization, place, event | schema.org Person, Organization, Place, Event |
 | `part_of` | schema.org `isPartOf` / `containedInPlace` |
@@ -103,4 +103,4 @@ Not built: fitting a model (a manual Studio step today, `tool/gliner_baseline.py
 | Revision, origin/derivation | PROV-O `prov:wasRevisionOf`, `prov:wasDerivedFrom` |
 
 ## Not built
-General inverse/transitive inference (only `part_of` is followed), per-class slot overrides, required slots, domain classes as mention types.
+General inverse/transitive inference (only `part_of` is followed), required slots, domain classes as mention types. (Per-class slot overrides are supported with `<class>.<slot>` keys and apply to descendants.)

@@ -48,8 +48,7 @@ void main() {
   });
 
   test('a web address stays as it is', () {
-    const source =
-        'See https://example.org/_a_/b_c?x=*1*&u=~me and *this*';
+    const source = 'See https://example.org/_a_/b_c?x=*1*&u=~me and *this*';
     expect(
       _visible(source),
       'See https://example.org/_a_/b_c?x=*1*&u=~me and this',
@@ -83,9 +82,7 @@ void main() {
   ]) {
     test('$name: the way it was written stays after an edit', () {
       // Typed in the middle, so that the text around it is what is compared.
-      final at = source.indexOf('\n') < 0
-          ? source.length
-          : source.indexOf('\n');
+      final at = source.split('\n').first.length;
       expect(_afterTyping(source), source.replaceRange(at, at, '!'));
     });
   }

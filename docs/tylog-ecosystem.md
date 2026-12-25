@@ -68,7 +68,9 @@ the same name. `tylog` 0.3.0 stays on Universe for old files.
 [`packages/anthorum_core`](../packages/anthorum_core) contains models, storage,
 metadata decoding, fallback source parsing, link resolution, deterministic
 index and search construction, validation, reports, and pure graph and
-Voronoi-treemap layout building. It imports neither Flutter nor `typst_flutter`.
+Voronoi-treemap layout building. The e-book readers and PDF letter reflow live
+there too; the app supplies the PDF letters and renders retained picture
+regions. It imports neither Flutter nor `typst_flutter`.
 
 `VaultStorage` exposes only safe vault-relative list, stat, read, write,
 delete, directory creation, and hash operations. Platform file picking,

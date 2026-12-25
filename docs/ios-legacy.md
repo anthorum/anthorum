@@ -13,8 +13,8 @@ a development build on that iPad. Each release therefore ships
 - `tool/package_ios_legacy.py` wraps `Runner.app` into an `.ipa`, sets the
   bundle id `org.anthorum.app.legacy` and the name "Anthorum 15", and fails the
   release if `Info.plist` or any binary needs an iOS newer than 15.0.
-- The app already targets iOS 15.0 (Flutter 3.50 and every plugin), so no
-  feature is cut. Checked on 0.40.0+217: all 20 binaries have `minos` 15.0
+- The project sets iOS 14.0; the built app needs 15.0 because of Flutter and
+  its plugins, so no feature is cut. Checked on 0.40.0+217: all 20 binaries have `minos` 15.0
   or lower.
 
 When `macos-15` drops Xcode 16.4, any Xcode 26.x also deploys to iOS 15:

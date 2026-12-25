@@ -2,7 +2,7 @@
 
 Anthorum exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and read or refresh the vault health report. It also saves agent conversations, lists Incoming notes, reads repository maps, and reads and proposes decisions. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
 
 ## Requirements and launch command
 
@@ -89,7 +89,7 @@ itself (a JSON array for lists), so a one-page result looks as it did before.
 `tool/mcp_tokens.dart` measures the cost (bytes, about tokens, ms) of the setup
 an agent reads and of typical results; on a synthetic 300-note vault:
 
-| What | Before (tokens) | After (tokens) |
+| What (measured when the server listed 15 tools; it lists more now) | Before (tokens) | After (tokens) |
 | --- | ---: | ---: |
 | instructions | 306 | 178 |
 | tools/list (15 tools) | 1,322 | 1,405 |
@@ -164,7 +164,7 @@ seconds to start each call.
 ## Work log
 
 The server's `instructions` (in `server/discover`, and in `initialize` for
-older clients) ask every connected agent is asked to call `save_conversation` with mode `summary` when
+older clients) ask every connected agent to call `save_conversation` with mode `summary` when
 it finishes a piece of work, without being asked. The entry is at most six
 short lines (what was done, why, the decision, the pull request or commit),
 carries `date` and `project`, and never names people or private details.
@@ -184,8 +184,9 @@ anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-ti
 which saves an entry listing the commits made on `HEAD` since the session
 started (at most eight), their `Decision:` trailers and the pull request links
 the agent wrote. Lines that mention family words are left out. The hook finds
-the vault in `$ANTHORUM_VAULT_DIR`, `~/Documents/Anthorum/Vault`, a Nextcloud folder
-in `~/Library/CloudStorage` or `~/Documents/TyLogVault`, and the CLI in
+the vault in `$ANTHORUM_VAULT_DIR`, then `~/Documents/Anthorum/Vault`,
+`~/Documents/TyLogVault` or a `TyLogVault` folder under a Nextcloud folder in
+`~/Library/CloudStorage`, and the CLI in
 `$ANTHORUM_BIN`, `anthorum` on `PATH` or `~/.local/bin/anthorum` (falling back to
 `dart run` on this checkout). `$ANTHORUM_PROJECT` sets the project note ID.
 The entry keeps the transcript path and the PR links as properties. When the
@@ -227,7 +228,7 @@ By default the write tools change notes at once. A note that the app or a sync c
 - The rule is in `_system/settings/agents.json`, so it goes to every device of the vault: `{"writes": "propose", "direct": ["save_conversation"]}`. A file that can't be read counts as `propose`. A server reads the rule at each call.
 - `direct` lists what may still write by itself: `save_conversation` (the work log; it only makes new notes) and `owner:<name>` for the records of one worker. Change it with `--allow save_conversation,owner:NAME` or `--allow none`.
 - A proposal keeps the text it was made against. When that place in the note has changed since, it can only be rejected: the user's text wins.
-- At most 50 proposals wait at a time; after that the tools say so and write nothing. The same change asked for twice waits once.
+- At most 50 proposals wait at a time; after that the tools say so and write nothing.
 - Each proposal carries `origin` (`agent`), `client` (the name the MCP client gave) and `tool`. Each decision is a row in the normal decision log with the source `agent-edit`.
 - It is a rule for these tools, not a lock: an agent that may also run commands or edit files can still change the vault's files. Give such an agent no access to the vault folder.
 
@@ -248,7 +249,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 
 `backlinks`: `id`: non-empty string; optional `cursor`, `limit`. Returns linking notes as JSON objects with `id`, `title`, and `path`, 25 a page. The target ID must be unique.
 
-`list_tasks`: None; optional `status`, `cursor`, `limit`. Returns tasks as JSON objects (note path, status, dates; empty fields left out), 25 a page; `status` keeps only tasks with that status.
+`list_tasks`: None; optional `query`, `status`, `parent`, `filter`, `sort`, `board`, `view`, `columns`, `cursor`, `limit`. Returns tasks as JSON objects (note path, status, dates; empty fields left out), 25 a page; `status` keeps only tasks with that status.
 
 `add_task`: `id`: unique note ID; `text`: non-empty single-line string. Adds a task above the generated entities block in an existing note, and records a decision. Returns the note path and new task ID.
 

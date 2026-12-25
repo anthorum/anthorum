@@ -3,7 +3,7 @@
 State: branch w64-diagrams, app commits 4ff35ba8..4326ad36 (unreleased; installed on this Mac only, /Applications/TyLog.app). Thesis repo (~/Nextcloud/TyLogVault/projects/thesis, local git, no push) at 8cfff67.
 
 ## Open, in order
-1. Thesis round 9 questions: preprints in or out of the review; how adapter size is measured (generality); when to send the proposal to Marson. Decisions log: projects/thesis/notes/2026-12-09-proposal-decisions.typ (rounds 1-8).
+1. Thesis round 9 questions: preprints in or out of the review; how adapter size is measured (generality); when to send the proposal to the supervisor. Decisions log: projects/thesis/notes/2026-12-09-proposal-decisions.typ (rounds 1-8).
 2. Register proposal/slr-protocol.typ on OSF (public) before any search; validate search strings against the known-paper set first.
 3. App work the proposal now depends on: one shared action model replacing the separate write paths (OLT bridge run by hand, GitHub create issue + board move); calendar write; update/comment/delete actions. Gap doc: docs/plans/2026-12-04-findings-natural-capture.md.
 4. Assignment 1 PDF is 877 words but 4 pages; check whether the brief limits pages.

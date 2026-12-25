@@ -1,3 +1,5 @@
+import 'metadata_lines.dart';
+import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
 import 'widgets/primary_nav.dart';
@@ -149,7 +151,6 @@ import 'editor_autocomplete.dart'
 import 'entity_kinds.dart';
 import 'enrich_ledger_retry.dart';
 import 'enrich_support.dart';
-import 'metadata_lines.dart';
 import 'graph.dart';
 import 'atlas_views.dart';
 import 'knowledge_screen.dart';

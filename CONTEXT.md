@@ -12,7 +12,7 @@ headerless daily repair keeps existing text.
 
 ## Open work
 
-The live tracker is `docs/plans/activity-plan.md` (Wave 33 at the bottom: article link relinking, silent-failure fixes, CI pinning, `app_mobile.dart` split). The items below predate it and are kept until verified on a phone.
+Planned work is on the vault board "Anthorum roadmap board"; detail is in `docs/plans/activity-plan.md`. Goals: `docs/ROADMAP.md`. The older items below are kept until verified on a phone.
 
 - Phone verification of 0.11.6–0.12.0: sync loss fixes, mention lookup, image blocks, crop, task typing with a phone keyboard, and headerless-daily repair.
 - Android autocomplete jumping/revert remains undiagnosed. Suspects: a late IME full-text update or a post-sync reload.
@@ -22,12 +22,14 @@ The live tracker is `docs/plans/activity-plan.md` (Wave 33 at the bottom: articl
 - Deferred: image captions/figure, text wrap and anchors; task session-history view; converting imported checklists to tasks; quick-add date parsing.
 - `wip/incremental-index` is parked.
 - Memory: P30 PSS is ~317 MB idle with a ~171 MB Dart heap; profile what holds it (targets: <=350 MB idle, <=400 MB right after a search).
-- P2P sync (iroh / Ouisync) needs an in-app harness: iroh aborts outside an Android app ("android context was not initialized").
+- P2P uses the iroh tunnel; the `p2p-harness` Cargo feature is optional. Android installs its JNI context through `Java_org_anthorum_app_MainActivity_initP2p` before the node starts. Native device behaviour still needs verification.
 
 ## Engineering rules
 
 - Self-healing: a new heal detector gets a fixture test of the real breakage first, then an entry in `detectorTier` and `detectorLevel` (source, vault or compile); `heal_levels_test.dart` enforces both. Editor requests run source and vault levels only, a phone that repairs only source ones. Formatting checks (`heal_format.dart`) wrap `page_format.dart`; a fix chosen in Incoming is logged the same way.
 - `anthorum lsp`: a bug or a new feature gets a case in `spec/fixtures/lsp/cases.jsonl` with its recorded snapshot (`UPDATE_LSP_SNAPSHOTS=1`, see that folder's README).
+- The rich editor has a windowed mode (`debugEnableEditorWindow`, `lib/rich_editor/window_controller.dart`), off until the parity suite passes; tests switch it on. Long plain notes use `VirtualPlainEditor` instead.
+- The desktop app stays in the tray or menu bar when closed, and installs Finder Quick Look, Linux thumbnails, and Windows Explorer thumbnails and preview (`lib/cli_setup.dart`, `docs/app-folders.md`).
 - Keep transient shell and graph status in overlays; use AnimatedSize only for docks that reserve space, and settle animations before tapping them.
 - Default Flutter-test startup suppresses database and updater side effects; injected fixture vaults are supported.
 - Keep macOS unsandboxed until persistent security-scoped bookmarks support folder access; App Store delivery needs that work.
@@ -53,7 +55,7 @@ The live tracker is `docs/plans/activity-plan.md` (Wave 33 at the bottom: articl
 - Keep public methods on classes when splitting Dart files, use the existing State shim, and put part directives after imports and exports.
 - Report results concisely in plain language and follow task-specific verdict limits.
 
-Local gates: `test/rich_editor_test.dart`, `test/widget_test.dart`, `test/graph_test.dart`, `test/archive_release_test.dart`, `test/background_completion_test.dart`, and `test/release_config_test.dart`; device frame metrics: `integration_test/support/editor_frame_metrics.dart`. Human visual acceptance of Timeline Read and Maintenance remains separate. The active acceptance plan is `docs/plans/tylog-plus/plan.md`.
+Local gates: `test/rich_editor_test.dart`, `test/widget_test.dart`, `test/graph_test.dart`, `test/archive_release_test.dart`, `test/background_completion_test.dart`, and `test/release_config_test.dart`; device frame metrics: `integration_test/support/editor_frame_metrics.dart`. Human visual acceptance of Timeline Read and Maintenance remains separate. The active plan is `docs/plans/activity-plan.md`.
 
 ## Language
 
