@@ -4384,6 +4384,23 @@ Owner, 2026-12-24: a project that grows inside the main vault (freelance job, co
 - [ ] `later` PV.5 A share for people without Anthorum: the selection as one PDF now, as a web page with ID.7 (after PV.3)
 - [ ] `later` PV.6 Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)
 
+## Self-learning and healing (SL) (2026-12-25)
+
+Owner 2026-12-25: this layer is the most important core feature of the app and the thesis; all twelve findings of the audit are done before the first testers (his exception to the freeze). Audit: `docs/audits/2026-12-25/E-learning-and-healing.md`. Parts that can run side by side: A = SL.1, SL.4; B = SL.2, SL.6, SL.7; C = SL.3, SL.5, SL.11; D = SL.8, SL.9; E = SL.10, SL.12.
+
+- [ ] `G8` SL.1 Healing says when it last ran: find why the heal log ends on 8 Dec, and show the last run and its result in the health report and on Problems; done-when: a healer that has not run for two days is named there, and the cause of the silence is written in this line
+- [ ] `G8` SL.2 One repair engine: the health report's scripted formatting fixes become heal checks with the same log, tiers and undo; done-when: a formatting fix is a heal record, shows under "Recently auto-fixed" and can be undone
+- [ ] `G8` SL.3 Learning gets negative examples and an alarm: an offer ignored for seven days and a link removed after an accept count as signals, and an accept rate above 90% asks for a re-check of a sample; done-when: both signals are in the feedback log with a test, and the alarm shows in the weekly numbers
+- [ ] `G8` SL.4 Honest numbers from the core: fix the count of shown offers (3,640 rows on one day, 144 in December) and replace the three Mac scripts with one `anthorum` command that writes weekly numbers (shown, decided, accepted, rejected, automatic, time to decide, repairs made and undone); done-when: the command's numbers match a hand count on a test vault and the three scripts are gone
+- [ ] `G8` SL.5 Proof that it learns: the waiting gold set is labelled by the owner and `eval-links` runs with and without the decision log, with a date cut; done-when: the result, also a null one, is in docs/research and in the thesis notes
+- [ ] `G8` SL.6 Learning in more places: declines and accepts of repair cards count per check, a check declined three times in a row stops making cards until the owner turns it on again, and Incoming dismissals are counted per source; done-when: tests show the stop and the counts are in the weekly numbers
+- [ ] `G8` SL.7 Repair without a command line and on the phone: the healer device is chosen in Settings, and a vault with no desktop healer runs the checks that read only the note itself on the phone; done-when: a fresh vault on a phone gets an automatic fix with undo, and no two devices fix the same thing
+- [ ] `G8` SL.8 Agents only propose: a mode of the MCP server in which `edit_note`, `daily_append`, `add_task`, `update_task` and `upsert_record` write a proposal for Incoming and nothing else; done-when: in that mode a test calls every tool and no note changes without an accept
+- [ ] `G8` SL.9 A correction travels: when the owner corrects or deletes a note, mentions, claims, facts and kept answers that cite it are marked stale on every device, and a check lists what still cites deleted text; design first; done-when: a two-device test shows the mark arriving and the check finds no leftover of a deleted note
+- [ ] `G8` SL.10 "What Anthorum learned": one list of learned names, declined pairs, accepted decisions and recent repairs, each with Forget or Undo; done-when: forgetting a learned name changes the next suggestion, with its frame and test
+- [ ] `G8` SL.11 Where a proposal came from: every proposal carries its origin (this device, a paired device, a shared folder, a pack, a feed, an agent), nothing from outside the owner's devices is accepted automatically, and the numbers split by origin; done-when: a test with a shared folder shows no automatic accept
+- [ ] `G8` SL.12 One name and one guide: a page "How Anthorum learns and repairs" in docs, the conceptual model joins "learns from decisions" with "a correction reaches every agent", and the word is in the glossary; done-when: the guide names every part of the audit's table and the roadmap links it
+
 ## Ideas (ID) (2026-12-22)
 
 What the owner raised without asking for it now (an idea, a check, a question). Nobody works on these; the next planning session gives each one a goal, links it to a feature or drops it (`docs/ROADMAP.md`, Ideas).
