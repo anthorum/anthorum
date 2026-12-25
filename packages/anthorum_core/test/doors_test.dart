@@ -277,7 +277,7 @@ final List<Feature> features = [
   ),
   _feature(
     'total audit of a checkout',
-    files: ['audit.dart', 'file_users.dart'],
+    files: ['audit.dart', 'feature_list.dart', 'file_users.dart'],
     cli: 'audit',
     noMcp: 'no agent needs it: it reads a checkout',
   ),

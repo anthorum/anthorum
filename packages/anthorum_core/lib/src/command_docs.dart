@@ -296,6 +296,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
         'anthorum audit <dir> <state-dir> slice <name> <N> [--cycles FILE]',
         'anthorum audit <dir> <state-dir> read <name> <N> <path>...|--all',
         'anthorum audit <dir> <state-dir> status <name> [--all]',
+        'anthorum audit <dir> <state-dir> features [<name>]',
       ],
       [
         'Keeps the coverage list of a total audit: every tracked file of a '
@@ -304,6 +305,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
             'which tests reach it, dead code, the last change. `read` marks '
             'files as read. `status` counts them and names what is unread, '
             'or changed after it was read.',
+        '`features` lists the features of design/features.json, or all that '
+            'belongs to one: files, screens, settings, guides and tests.',
       ],
     ),
     CliCommand(

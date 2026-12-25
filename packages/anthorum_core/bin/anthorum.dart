@@ -436,10 +436,16 @@ Future<int> _audit(List<String> args) async {
   const usage =
       'Expected audit <dir> <state-dir> start <name> [--lines N] | '
       'slice <name> <N> [--cycles FILE] | read <name> <N> <path>...|--all | '
-      'status <name> [--all]';
-  if (args.length < 4) throw _UsageException(usage);
-  final [dir, stateDir, action, name, ...rest] = args;
-  if (!isAuditName(name)) {
+      'status <name> [--all] | features [<name>]';
+  if (args.length < 3) throw _UsageException(usage);
+  final [dir, stateDir, action, ...named] = args;
+  final ofFeatures = action == 'features';
+  if (named.length < (ofFeatures ? 0 : 1) || (ofFeatures && named.length > 1)) {
+    throw _UsageException(usage);
+  }
+  final name = named.isEmpty ? '' : named.first;
+  final rest = named.skip(1).toList();
+  if (!ofFeatures && !isAuditName(name)) {
     throw _UsageException('An audit name has letters, digits, . _ - only');
   }
   Future<String> git(List<String> words) async {
@@ -473,6 +479,52 @@ Future<int> _audit(List<String> args) async {
         files[path] = File(at).readAsBytesSync();
       default: // removed, not yet committed
     }
+  }
+
+  // What the map reads: no build output, nothing too large.
+  Map<String, List<int>> mapped() => {
+    for (final e in files.entries)
+      if (!repoMapSkips(e.key) && e.value.length <= repoMapMaxFileBytes)
+        e.key: e.value,
+  };
+  final listText = files['design/features.json'];
+  final features = listText == null
+      ? null
+      : FeatureList.parse(utf8.decode(listText));
+
+  if (ofFeatures) {
+    if (features == null) throw StateError('No design/features.json in $top');
+    final code = {
+      for (final r in auditLedger(files))
+        if (r.kind == 'code') r.path: r.lines,
+    };
+    if (name.isEmpty) {
+      stdout.writeln(features.overview(code.keys));
+      return 0;
+    }
+    final found = features.named(name);
+    if (found.isEmpty) throw StateError('No feature is called $name');
+    final surfaces = files['design/surface_map.json'];
+    final read = mapped();
+    final users = FileUsers(
+      buildRepoMap(read, repo: dir),
+      (path) => read[path] == null ? null : auditText(read[path]!),
+    );
+    stdout.writeln(
+      [
+        for (final f in found)
+          features.describe(
+            f,
+            lines: code,
+            pages: surfaces == null
+                ? const {}
+                : ((jsonDecode(utf8.decode(surfaces)) as Map)['pages'] as Map)
+                      .cast<String, String>(),
+            users: users,
+          ),
+      ].join('\n\n'),
+    );
+    return 0;
   }
 
   if (action == 'start') {
@@ -579,11 +631,7 @@ Future<int> _audit(List<String> args) async {
       }
     }
   }
-  final read = {
-    for (final e in files.entries)
-      if (!repoMapSkips(e.key) && e.value.length <= repoMapMaxFileBytes)
-        e.key: e.value,
-  };
+  final read = mapped();
   stdout.writeln(
     auditFacts(
       slice,
@@ -591,6 +639,7 @@ Future<int> _audit(List<String> args) async {
       buildRepoMap(read, repo: dir),
       changed: changed,
       cycles: cycles,
+      features: features,
     ),
   );
   return 0;

@@ -89,7 +89,7 @@ void main() {
         .firstWhere((cells) => cells.first == path);
     expect(row('lib/words.dart')[2], '2/0/1');
     expect(row('lib/words.dart')[3], '1 words_test.dart');
-    expect(row('lib/words.dart').last, '2026-12-01');
+    expect(row('lib/words.dart')[6], '2026-12-01');
     expect(row('lib/lonely.dart')[2], 'nobody');
     expect(row('lib/lonely.dart')[4], contains('unused'));
     expect(row('lib/app.dart')[5], 'cycle of 2');

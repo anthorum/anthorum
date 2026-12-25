@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'dead_code.dart';
+import 'feature_list.dart';
 import 'file_users.dart';
 import 'repo_map.dart';
 import 'test_reach.dart';
@@ -228,6 +229,7 @@ String auditFacts(
   RepoMap map, {
   Map<String, String> changed = const {},
   Map<String, String> cycles = const {},
+  FeatureList? features,
 }) {
   String? text(String path) =>
       files[path] == null ? null : auditText(files[path]!);
@@ -291,11 +293,12 @@ String auditFacts(
           '-',
       cycles[row.path] ?? '-',
       changed[row.path] ?? 'unknown',
+      features?.of(row.path) ?? '-',
     ].join('\t');
   }
 
   return [
-    'path\tlines\tusers app/tools/tests\ttests that reach it\tdead\tcycles\tlast change',
+    'path\tlines\tusers app/tools/tests\ttests that reach it\tdead\tcycles\tlast change\tfeature',
     for (final row in rows) facts(row),
   ].join('\n');
 }

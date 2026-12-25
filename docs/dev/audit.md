@@ -20,9 +20,18 @@
 | dead | declarations that nothing, or only tests, use. `?` means it may still be needed |
 | cycles | its import cycle and its imports against the layers |
 | last change | day of the last commit; `unknown` in a shallow clone |
+| feature | its feature in `design/features.json` |
 
 These are hints made from names, not from types. Check a "nobody" before you remove something.
 
 `status` says 100% only when every file is read. A file that changed after it was read counts as unread again. New files and files that are gone are listed apart.
 
 Readers can work at the same time: each slice has its own file of marks. The state is in `.anthorum-explore/audits/`, outside git. For readers on several machines, set `ANTHORUM_AUDITS` to a folder they share. Keep findings out of this repository too: they can name faults that are still open.
+
+## The feature list
+
+`design/features.json` is the one list of features. Each code file belongs to one of them: the longest entry of `files` that fits it counts, and a folder ends in `/`. Parts that carry the others are in the group `shared`.
+
+`tool/explore.sh --audit features` prints all of them, `--audit features openlabtwin` everything of one: files, surfaces, screens, settings keys, vault paths, workers, guides and tests. A name, an id or an extension will do. Tests, settings keys and vault paths are read from the code, so they are not in the list.
+
+A new code file needs a place there, and so does a new surface: `packages/anthorum_core/test/features_test.dart` names what is missing.
