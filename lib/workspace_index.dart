@@ -507,7 +507,15 @@ extension _WorkspaceIndex on WorkspaceController {
     // Surface unparseable task recurrence rules (rrule lives in the app layer,
     // not anthorum_core) into the same Problems report the UI already shows.
     report.problems.addAll(validateTaskRecurrences(built.tasks));
+    report.problems.addAll(
+      await leftoverProblems(opened.storage).catchError((_) => <PkmsProblem>[]),
+    );
     opened.maintenance.stageMillis['validate'] = timer.elapsedMilliseconds;
+    if (deviceId case final device?) {
+      unawaited(
+        recordArrived(opened.storage, device: device).catchError((_) {}),
+      );
+    }
     final search = await opened.maintenance.buildSearch(
       built,
       rebuildSearch: rebuildSearch,

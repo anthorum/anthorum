@@ -10,10 +10,13 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
-Map<String, Object?> _spec(Brightness brightness) =>
+Map<String, Object?> _spec(
+  Brightness brightness, [
+  String frame = 'incoming_fact_decisions',
+]) =>
     (jsonDecode(
               File(
-                'design/figcraft/specs/incoming_fact_decisions_${brightness.name}.json',
+                'design/figcraft/specs/${frame}_${brightness.name}.json',
               ).readAsStringSync(),
             )
             as Map)
@@ -107,6 +110,56 @@ void main() {
       await tester.tap(find.byTooltip('Accept decision').first);
       await tester.tap(find.byTooltip('Retract decision').last);
       expect(decided, ['accept fact-a', 'retract fact-b']);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('incoming_held_decisions ${brightness.name} frame', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final decided = <String>[];
+      final held = [
+        (
+          _fact('fact-r', 'The rent budget is 900', ['note:rent']),
+          {'note:rent': (path: 'notes/rent.typ', text: 'Rent is 950 a month.')},
+        ),
+        (
+          _fact('fact-k', 'The key is outside', ['note:key']),
+          <String, ({String path, String text})?>{'note:key': null},
+        ),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Scaffold(
+            body: ListView(
+              children: [
+                for (final (fact, now) in held)
+                  FactDecisionTile(
+                    fact: fact,
+                    status: 'held',
+                    now: now,
+                    onAccept: () => decided.add('accept ${fact.id}'),
+                    onRetract: () => decided.add('retract ${fact.id}'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec(brightness, 'incoming_held_decisions')),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      // A decision whose text is gone can only be dropped.
+      await tester.tap(find.byTooltip('Still holds'));
+      await tester.tap(find.byTooltip('Drop').last);
+      expect(decided, ['accept fact-r', 'retract fact-k']);
     });
   }
 }

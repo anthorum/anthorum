@@ -210,7 +210,6 @@ import 'repo_map_service.dart';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
-        AgentFact,
         AgentProposal,
         GitHubRepoRef,
         RepoFileMention,
@@ -219,9 +218,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         parseGitHubRepo,
         repoNodePrefix,
         repoOfProperties,
-        factsAwaitingDecision,
-        readFactDecisions,
-        readFactRecords,
+        WaitingFact,
+        acceptWaitingFact,
+        waitingFacts,
         recordFactDecision,
         withMermaidDrawings;
 

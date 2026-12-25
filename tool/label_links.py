@@ -7,7 +7,8 @@
 `eval-links --sample N --ambiguous`. Lines with the same name and the same
 choices are one question; a line that means someone else can be answered by
 itself. The questions are shuffled once with a fixed seed, so the answered part
-is a fair sample however early you stop. The page keeps its answers in the
+is a fair sample however early you stop. Lines without text can't be judged and
+are left out. The page keeps its answers in the
 browser and saves them as a file; nothing leaves the computer.
 
 `merge` writes the answers into a copy of the rows. The rows hold private
@@ -22,6 +23,7 @@ import random
 import sys
 
 BATCH = 20
+SHOWN = 8  # choices with a button; the others are found by typing
 NONE = "none"
 
 
@@ -38,7 +40,7 @@ def row_key(row):
 def questions(rows):
     groups = {}
     for row in rows:
-        if row.get("entity") is None:
+        if row.get("entity") is None and row.get("context"):
             key = (row["surface"].casefold(), row["type"], tuple(sorted(row["candidates"])))
             groups.setdefault(key, []).append(row)
     ordered = [groups[key] for key in sorted(groups)]
@@ -57,11 +59,11 @@ def page(rows, names):
     data = [{"surface": group[0]["surface"], "type": group[0]["type"],
              "choices": [{"id": id, "title": names.get(id, id)} for id in group[0]["candidates"]],
              "lines": [{"key": row_key(row), "note": Path(row["note"]).stem,
-                        "text": row.get("context") or ""} for row in group]}
+                        "text": row["context"]} for row in group]}
             for group in questions(rows)]
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     store = hashlib.sha256(text.encode()).hexdigest()[:12]
-    return (PAGE.replace("@BATCH@", str(BATCH)).replace("@STORE@", store)
+    return (PAGE.replace("@BATCH@", str(BATCH)).replace("@SHOWN@", str(SHOWN)).replace("@STORE@", store)
             .replace("@DATA@", text)), data
 
 
@@ -91,13 +93,14 @@ button { font: inherit; padding: .6rem 1rem; border-radius: .6rem; border: 1px s
   background: #8881; color: inherit; cursor: pointer; }
 .choices button { display: block; width: 100%; text-align: left; margin: .4rem 0; }
 .line { border-left: 3px solid #8886; padding: .1rem .7rem; margin: .7rem 0; }
-.line select { font: inherit; max-width: 100%; }
+.line select, input { font: inherit; max-width: 100%; }
+input { box-sizing: border-box; width: 100%; padding: .6rem 1rem; }
 nav { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1.5rem; }
 kbd { opacity: .6; margin-right: .6rem; }
 </style>
 <div id="app"></div>
 <script>
-const Q = @DATA@, BATCH = @BATCH@, STORE = "links-@STORE@";
+const Q = @DATA@, BATCH = @BATCH@, SHOWN = @SHOWN@, STORE = "links-@STORE@";
 let state = JSON.parse(localStorage.getItem(STORE) || '{"at":0,"answers":{}}');
 const app = document.getElementById("app");
 const el = (tag, text, props) => Object.assign(document.createElement(tag), {textContent: text ?? ""}, props);
@@ -140,7 +143,7 @@ function show() {
   for (const line of q.lines) {
     line.own = false;
     const box = el("div", "", {className: "line"});
-    box.append(el("div", line.note, {className: "dim"}), el("div", line.text || "(no text)"));
+    box.append(el("div", line.note, {className: "dim"}), el("div", line.text));
     if (q.lines.length > 1) {
       const pick = el("select");
       pick.append(el("option", "same as the others", {value: ""}));
@@ -162,10 +165,20 @@ function show() {
     button.append(el("kbd", key), text);
     list.append(button);
   };
-  q.choices.forEach((c, i) => add(i < 9 ? String(i + 1) : "", c.title + (c.title === c.id ? "" : " (" + c.id + ")"),
-    () => answer(c.id)));
+  const label = (c) => c.title + (c.title === c.id ? "" : " (" + c.id + ")");
+  q.choices.slice(0, SHOWN).forEach((c, i) => add(String(i + 1), label(c), () => answer(c.id)));
   add("0", "None of these", () => answer("none"));
   app.append(list);
+  if (q.choices.length > SHOWN) {
+    const rest = q.choices.slice(SHOWN), found = el("div", "", {className: "choices"});
+    const find = el("input", "", {placeholder: "Find one of " + rest.length + " more pages"});
+    find.oninput = () => {
+      const words = find.value.toLowerCase().trim();
+      found.replaceChildren(...(words ? rest.filter((c) => label(c).toLowerCase().includes(words)).slice(0, SHOWN) : [])
+        .map((c) => el("button", label(c), {onclick: () => answer(c.id)})));
+    };
+    app.append(find, found);
+  }
   const nav = el("nav");
   if (state.at) nav.append(el("button", "Back", {onclick: () => go(state.at - 1)}));
   nav.append(el("button", "Not sure, skip", {onclick: () => {
@@ -175,8 +188,8 @@ function show() {
   app.append(nav);
 }
 document.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
-  const buttons = document.querySelectorAll(".choices button");
+  if (/SELECT|INPUT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const buttons = (document.querySelector(".choices")?.children ?? []);
   if (e.key === "0" && buttons.length) buttons[buttons.length - 1].click();
   else if (/^[1-9]$/.test(e.key) && +e.key < buttons.length) buttons[+e.key - 1].click();
 });

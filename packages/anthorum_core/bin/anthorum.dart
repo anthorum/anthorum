@@ -84,6 +84,7 @@ Future<int> runTylog(List<String> arguments) async {
     'recap' => _recap(args),
     'facts' => _facts(args),
     'proposals' => _proposals(args),
+    'corrections' => _corrections(args),
     'graph' => _graph(args),
     'explore' => _explore(args),
     'recall' => _recallCli(args),
@@ -3323,6 +3324,34 @@ Future<int> _proposals(List<String> args) async {
   }
 }
 
+/// `anthorum corrections check|clean <vault>`: what still rests on text the
+/// person corrected or deleted (SL.9). Exit code 1 when something is left.
+Future<int> _corrections(List<String> args) async {
+  final json = args.contains('--json');
+  final (action, vault) = switch (args.where((a) => a != '--json').toList()) {
+    [final action && ('check' || 'clean'), final vault]
+        when !vault.startsWith('--') =>
+      (action, vault),
+    _ => throw _UsageException('corrections requires check|clean <vault>'),
+  };
+  final storage = LocalVaultStorage(Directory(vault).absolute);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  if (action == 'clean') {
+    final removed = await cleanLeftovers(storage);
+    stdout.writeln('$removed suggestions of deleted notes removed');
+  }
+  final left = await correctionLeftovers(storage);
+  if (json) {
+    stdout.writeln(jsonEncode([for (final item in left) item.toJson()]));
+  } else {
+    stdout.writeln(await correctionsReport(storage, leftovers: left));
+  }
+  return left.any((item) => item.kind == 'use') ? 1 : 0;
+}
+
 /// `anthorum facts`: list agent memory decisions, add one (the user's own,
 /// accepted at once), or accept, retract or supersede one. Every decision is
 /// a row in `_system/decisions/facts.jsonl` holding the hash of the exact
@@ -3353,6 +3382,7 @@ Future<int> _facts(List<String> args) async {
             'all',
             'proposed',
             'edited',
+            'held',
             ...factDecisions,
           ].contains(status)) {
             throw _UsageException('Unknown status: $status');
@@ -3495,9 +3525,18 @@ Future<int> _facts(List<String> args) async {
   }
   final facts = await loadFactRecords(root);
   final decisions = await loadFactDecisions(root);
+  final waiting = await waitingFacts(LocalVaultStorage(root));
+  final heldNow = {
+    for (final item in waiting)
+      if (item.now.isNotEmpty) item.fact.id: item.now,
+  };
   if (action == null) {
     final shown = facts.where(
-      (f) => status == 'all' || factStatus(f, decisions) == status,
+      (f) =>
+          status == 'all' ||
+          (status == 'held'
+              ? heldNow.containsKey(f.id)
+              : factStatus(f, decisions) == status),
     );
     if (shown.isEmpty) {
       stdout.writeln('No $status facts.');
@@ -3508,6 +3547,14 @@ Future<int> _facts(List<String> args) async {
       if (f.reason != null) stdout.writeln('  why: ${f.reason}');
       for (final c in f.citeTexts) {
         stdout.writeln('  cites: $c');
+      }
+      for (final MapEntry(:key, :value)
+          in (heldNow[f.id] ?? const {}).entries) {
+        stdout.writeln(
+          value == null
+              ? '  held back: $key is gone, or its paragraph is'
+              : '  held back: $key now says: ${value.text}',
+        );
       }
       if (f.source != null) stdout.writeln('  source: ${f.source}');
       stdout.writeln('  by: ${f.agent ?? 'unknown'}');
@@ -3544,7 +3591,19 @@ Future<int> _facts(List<String> args) async {
       old = (await loadFactRecords(root)).singleWhere((f) => f.id == target);
     }
   }
-  await decide(old, next);
+  final item = waiting.where((w) => w.fact.id == target).firstOrNull;
+  if (next == 'accepted' && item != null && item.now.isNotEmpty) {
+    // The decision still holds: tie it to what its note says now.
+    if (!await acceptWaitingFact(LocalVaultStorage(root), item)) {
+      stderr.writeln(
+        'facts: the paragraph it rests on is gone; retract it, or add the '
+        'decision again',
+      );
+      return 1;
+    }
+  } else {
+    await decide(old, next);
+  }
   stdout.writeln('$target: $next${by == null ? '' : ' by $by'}');
   return 0;
 }

@@ -276,9 +276,15 @@ final List<Feature> features = [
   ),
   _feature(
     'agent memory',
-    files: ['agent_facts.dart', 'fact_store.dart'],
+    files: ['agent_facts.dart', 'fact_store.dart', 'passages.dart'],
     cli: 'recall',
     mcp: 'recall',
+  ),
+  _feature(
+    'corrections reach every agent',
+    files: ['corrections.dart', 'held_facts.dart', 'standing_claims.dart'],
+    cli: 'corrections',
+    mcp: 'corrections',
   ),
   _feature(
     'agents propose changes to notes',

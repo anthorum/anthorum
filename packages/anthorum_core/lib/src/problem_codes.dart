@@ -8,6 +8,7 @@ const problemTitles = <String, String>{
   'ambiguous-link': 'A link fits more than one page',
   'duplicate-note-id': 'Two pages have the same id',
   'duplicate-alias': 'Two pages have the same alias',
+  'deleted-note-leftover': 'A deleted page is still used',
   'unsure-claim': 'A machine claim waits for review',
   // Page header and metadata.
   'metadata-fallback': 'Page details could not be read',

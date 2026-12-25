@@ -846,6 +846,10 @@
       "status": "covered",
       "test": "test/design/incoming_fact_frames_test.dart"
     },
+    "incoming_held_decisions": {
+      "status": "covered",
+      "test": "test/design/incoming_fact_frames_test.dart"
+    },
     "incoming_agent_changes": {
       "status": "covered",
       "test": "test/design/agent_proposal_frames_test.dart"
@@ -1536,7 +1540,7 @@
     }
   },
   "baseline": {
-    "covered": 205,
+    "covered": 206,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1589,6 +1593,7 @@
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
       "incoming_new_page_type": "c96d3ce7d3e17e0c0450d8194d9c6edfcf4c8d3458505c52ab0703198b2fe58e",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
+      "incoming_held_decisions": "454295c63c12e473c1c5d4aa49d235da188645a8c1e84c9dbea7a9a66bdb05e3",
       "incoming_agent_changes": "79e92657312ec7e90eb9190f18acbaa56e673f54984795e2fe93e47a1920a8b0",
       "repo_map_page": "70b454786333fdd47bbe94875db542d3b912eabf29af72751ed8eb1074f418ab",
       "repo_map_page_code": "d9f5a82acf7dc40d15f82623c1de47b612098cd232dba67e8666224d5a0aff9d",
