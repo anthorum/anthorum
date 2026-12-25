@@ -2,7 +2,7 @@
 # Fails if any ELF file in a Linux bundle needs a newer glibc than the given
 # version. A build on a newer runner silently raises the minimum, and the app
 # then will not start on older distros (MX Linux, Debian 12).
-# Usage: tool/assert_glibc.sh <bundle-dir> <max-glibc-version>
+# Usage: tool/assert_glibc.sh <bundle-dir or file> <max-glibc-version>
 set -euo pipefail
 dir=${1:?bundle dir}
 max=${2:?max glibc version}
@@ -10,7 +10,7 @@ bad=0
 checked=0
 # Without these the loop below would look at nothing and pass.
 command -v objdump >/dev/null || { echo "::error::objdump is missing (binutils)"; exit 1; }
-[ -d "$dir" ] || { echo "::error::no folder $dir"; exit 1; }
+[ -e "$dir" ] || { echo "::error::nothing at $dir"; exit 1; }
 while IFS= read -r -d '' f; do
   head -c 4 "$f" | LC_ALL=C grep -qa '^.ELF' || continue
   # A static file has no dynamic symbols, so it needs no glibc.
@@ -26,6 +26,6 @@ while IFS= read -r -d '' f; do
     bad=1
   fi
 done < <(find "$dir" -type f -print0)
-[ "$checked" -gt 0 ] || { echo "::error::no ELF file in $dir"; exit 1; }
+[ "$checked" -gt 0 ] || { echo "::error::no ELF file at $dir"; exit 1; }
 [ "$bad" = 0 ] && echo "All $checked ELF files in $dir need glibc $max or older."
 exit "$bad"
