@@ -104,7 +104,7 @@ class ReviewPackageContents {
 
   final String share, ownerId, reviewer, reviewerId, builtAt;
 
-  /// `mine/reviews/<name>.typ` -> bytes, hash-verified.
+  /// `mine/reviews/<name>.typ` -> bytes, hash-verified UTF-8.
   final Map<String, Uint8List> files;
 
   /// Owner-side folder: `notes/reviews/from-<reviewerId>-<share>`.
@@ -170,14 +170,23 @@ ReviewPackageContents parseReviewPackage(Uint8List zip) {
     if (bytes == null || sha256.convert(bytes).toString() != item['sha256']) {
       throw FormatException('Missing or changed file: $path');
     }
+    try {
+      utf8.decode(bytes);
+    } on FormatException {
+      throw FormatException('Not a text file: $path');
+    }
     files[path] = bytes;
+  }
+  final builtAt = field('builtAt');
+  if (DateTime.tryParse(builtAt) == null) {
+    throw const FormatException('Bad build time');
   }
   return ReviewPackageContents(
     share: share,
     ownerId: field('ownerId'),
     reviewer: field('reviewer'),
     reviewerId: reviewerId,
-    builtAt: field('builtAt'),
+    builtAt: builtAt,
     files: files,
   );
 }
@@ -200,7 +209,8 @@ class ReviewInstallResult {
 
 /// Installs [contents] into the owner's [vault]. Throws [StateError] when
 /// the package was made for another owner, or is not newer than the one
-/// already installed from the same reviewer and share.
+/// already installed from the same reviewer and share. When a file can't be
+/// written, the notes installed before are put back.
 Future<ReviewInstallResult> installReview(
   VaultStorage vault,
   ReviewPackageContents contents, {
@@ -222,55 +232,87 @@ Future<ReviewInstallResult> installReview(
     }
   }
   final previousBuilt = previous?['builtAt'];
-  if (previousBuilt is String &&
-      contents.builtAt.compareTo(previousBuilt) <= 0) {
+  // A time that can't be read, from before it was checked, blocks nothing.
+  final installedAt = previousBuilt is String
+      ? DateTime.tryParse(previousBuilt)
+      : null;
+  if (installedAt != null &&
+      !DateTime.parse(contents.builtAt).isAfter(installedAt)) {
     throw StateError('A newer or equal review is already installed');
   }
-  final written = <String>[];
+  final notes = <String, List<int>>{};
   var count = 0;
-  final keep = <String>{};
   for (final entry in contents.files.entries) {
     final name = entry.key.substring('$shareReviewsDir/'.length);
     final target = '$folder/$name';
     if (!isSafeVaultPath(target)) continue;
     // The owner's own review note of the same target has the same id: the
-    // installed copy gets the reviewer's id appended.
-    final text = utf8
-        .decode(entry.value)
-        .replaceFirstMapped(
-          _reviewIdLine,
-          (m) => '${m[1]}-from-${contents.reviewerId}${m[2]}',
-        );
-    await vault.writeBytes(target, utf8.encode(text));
-    written.add(target);
-    keep.add(target);
-    count += parseAnnotations(utf8.decode(entry.value)).length;
+    // installed copy gets the reviewer's id and the share's appended, as the
+    // folder does (one reviewer can read the same note in two shares).
+    final text = utf8.decode(entry.value);
+    notes[target] = utf8.encode(
+      text.replaceFirstMapped(
+        _reviewIdLine,
+        (m) => '${m[1]}-${folder.substring(reviewsDir.length + 1)}${m[2]}',
+      ),
+    );
+    count += parseAnnotations(text).length;
   }
+  final written = notes.keys.toList()..sort();
   final removed = <String>[];
   final old = previous?['files'];
   if (old is List) {
     for (final path in old.whereType<String>()) {
-      if (!keep.contains(path) &&
+      if (!notes.containsKey(path) &&
           path.startsWith('$folder/') &&
           await vault.exists(path)) {
-        await vault.delete(path);
         removed.add(path);
       }
     }
   }
-  await vault.writeBytes(
-    recordPath,
-    utf8.encode(
-      const JsonEncoder.withIndent('  ').convert({
-        'schema': 1,
-        'share': contents.share,
-        'reviewer': contents.reviewer,
-        'reviewerId': contents.reviewerId,
-        'builtAt': contents.builtAt,
-        'files': written..sort(),
-      }),
-    ),
-  );
+  final before = <String, List<int>?>{
+    for (final path in [...written, ...removed])
+      path: await vault.exists(path) ? await vault.readBytes(path) : null,
+  };
+  final touched = <String>[];
+  try {
+    for (final MapEntry(key: path, value: bytes) in notes.entries) {
+      touched.add(path);
+      await vault.writeBytes(path, bytes);
+    }
+    for (final path in removed) {
+      touched.add(path);
+      await vault.delete(path);
+    }
+    // Last: a stop before this leaves a package that can be opened again.
+    await vault.writeBytes(
+      recordPath,
+      utf8.encode(
+        const JsonEncoder.withIndent('  ').convert({
+          'schema': 1,
+          'share': contents.share,
+          'reviewer': contents.reviewer,
+          'reviewerId': contents.reviewerId,
+          'builtAt': contents.builtAt,
+          'files': written,
+        }),
+      ),
+    );
+  } catch (error) {
+    for (final path in touched) {
+      try {
+        final bytes = before[path];
+        if (bytes != null) {
+          await vault.writeBytes(path, bytes);
+        } else if (await vault.exists(path)) {
+          await vault.delete(path);
+        }
+      } on Exception catch (_) {
+        // The others can still go back; the first error is the one to tell.
+      }
+    }
+    rethrow;
+  }
   return ReviewInstallResult(
     folder: folder,
     written: written,

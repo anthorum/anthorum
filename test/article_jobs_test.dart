@@ -102,4 +102,24 @@ void main() {
       ]);
     },
   );
+
+  test('the signs of a sentence are not part of a link', () {
+    String? url(String text) => SharedArticle.parse(text)?.url;
+    expect(url('see https://x.example/a).'), 'https://x.example/a');
+    expect(url('"https://x.example/a", he said'), 'https://x.example/a');
+    expect(url('https://x.example/A_(b)'), 'https://x.example/A_(b)');
+    expect(url('(https://x.example/A_(b))'), 'https://x.example/A_(b)');
+    expect(url('https://x.example/?q=1'), 'https://x.example/?q=1');
+  });
+
+  test('a job queued before with such a sign is still shown', () async {
+    await storage.writeText(
+      '_system/jobs/articles/old.json',
+      '{"url":"https://x.example/a).","status":"queued"}',
+    );
+    expect(
+      (await loadArticleJobs(storage)).single.url,
+      'https://x.example/a).',
+    );
+  });
 }
