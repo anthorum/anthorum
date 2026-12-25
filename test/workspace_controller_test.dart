@@ -3508,7 +3508,7 @@ void main() {
         0,
       );
       expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
-      expect(controller.syncError, contains('connection'));
+      expect(controller.syncError, contains("Nextcloud can't be reached"));
       expect(controller.syncConflicts, hasLength(3));
     },
   );

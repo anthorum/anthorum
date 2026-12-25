@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 - When a sync with Nextcloud ends such a conflict, the other device's text is kept in Older versions until that device is back.
 - "Resolve all" goes on when one conflict needs a look, and says why that one stays.
 - When Nextcloud can't be reached, settling a conflict says so within seconds.
+- After a choice that failed, the Sync page offers "Review" instead of a grey "Retry".
 - The conflicts on the Sync page keep their place while a sync runs.
 - A page deleted on a paired device is shown as deleted on that device, not on the server.
 - A PDF's printed list of contents no longer becomes an empty "Contents" page.
