@@ -26,10 +26,10 @@ Future<List<AgentEditRow>> waitingAgentEdits(VaultStorage storage) async => [
 Future<bool> decideAgentEdit(
   Vault vault,
   WorkspaceController workspace,
-  AgentProposal proposal, {
-  required bool accept,
-  required String device,
-}) async {
+  String device,
+  AgentProposal proposal,
+  bool accept,
+) async {
   final storage = vault.storage;
   if (!accept) {
     await decideAgentProposal(storage, proposal, 'rejected', device: device);

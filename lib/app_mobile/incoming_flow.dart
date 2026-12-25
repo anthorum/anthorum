@@ -6,14 +6,8 @@ extension _IncomingFlow on _HomeScreenState {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     if (v == null || device == null) return;
-    if (!await decideAgentEdit(
-          v,
-          workspace,
-          proposal,
-          accept: accept,
-          device: device,
-        ) &&
-        mounted) {
+    final done = await decideAgentEdit(v, workspace, device, proposal, accept);
+    if (!done && mounted) {
       showSnack(context, 'Could not change ${proposal.title}');
     }
   }
