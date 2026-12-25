@@ -125,7 +125,8 @@ Future<Map<String, List<({String path, String source})>>> _readNotes(
   for (final entry in await storage.list(recursive: true)) {
     if (entry.isDirectory ||
         !entry.path.endsWith('.typ') ||
-        entry.path.startsWith('_') ||
+        // Not the kept earlier versions in .anthorum either.
+        entry.path.startsWith(RegExp(r'[_.]')) ||
         !tried.add(entry.path)) {
       continue;
     }

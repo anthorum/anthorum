@@ -225,6 +225,8 @@ void main() {
     test('a note not here asks only when it was deleted', () async {
       await storage.delete('notes/mira-key.typ');
       expect(await waitingFacts(storage), isEmpty);
+      // An earlier version kept for undo is not the note.
+      await write('.anthorum/older/mira-key.typ', source);
       await delete0(storage, source);
       expect((await waitingFacts(storage)).single.now, {'note:mira-key': null});
     });
