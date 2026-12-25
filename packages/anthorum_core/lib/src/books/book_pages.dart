@@ -417,6 +417,12 @@ class _Writer {
       if (line.isEmpty) return;
       final run = line;
       line = [];
+      if (_length(run) > _maxChars) {
+        for (final part in _cutText(run)) {
+          out.addAll(_flow(part));
+        }
+        return;
+      }
       final shown = [for (final node in run) ..._bigPictures(node)];
       // Text and pictures of one paragraph, in their order.
       var text = <BookNode>[];
@@ -456,7 +462,9 @@ class _Writer {
           add('#line(length: 100%)');
         case 'pre':
           _places(node);
-          add(_raw(node));
+          for (final part in _cutLines(_raw(node))) {
+            add(part);
+          }
         case 'ul' || 'ol' when _depth < _maxNesting:
           _places(node);
           _depth++;
@@ -507,6 +515,86 @@ class _Writer {
     }
     flush();
     return out;
+  }
+
+  static int _length(List<BookNode> nodes) => nodes.fold(
+    0,
+    (sum, node) => node.all.fold(sum, (sum, item) => sum + item.text.length),
+  );
+
+  /// A paragraph too long for one page, in parts of half a page: cut at a
+  /// space, with what is around the text (italic, a link) in each part.
+  static List<List<BookNode>> _cutText(List<BookNode> nodes) {
+    const most = _maxChars ~/ 2;
+    final parts = <List<BookNode>>[[]];
+    var length = 0;
+    void add(BookNode node, int size) {
+      if (length > 0 && length + size > most) {
+        parts.add([]);
+        length = 0;
+      }
+      parts.last.add(node);
+      length += size;
+    }
+
+    for (final node in nodes) {
+      final size = _length([node]);
+      if (size <= most) {
+        add(node, size);
+      } else if (node.isText) {
+        var text = node.text;
+        while (text.length > most) {
+          var end = text.lastIndexOf(bookSpace, most);
+          // One endless word: anywhere but inside a character.
+          if (end <= 0) {
+            end = most;
+            if (text.codeUnitAt(end) & 0xFC00 == 0xDC00) end--;
+          }
+          add(BookNode.text(text.substring(0, end)), end);
+          text = text.substring(end);
+        }
+        add(BookNode.text(text), text.length);
+      } else {
+        for (final (at, inner) in _cutText(node.children).indexed) {
+          add(
+            BookNode(
+              node.tag,
+              // A place is in the book once.
+              attrs: at == 0 ? node.attrs : ({...node.attrs}..remove('id')),
+              children: inner,
+            ),
+            _length(inner),
+          );
+        }
+      }
+    }
+    return parts;
+  }
+
+  /// [raw], text from [_raw], in parts that fit on a page.
+  static List<String> _cutLines(String raw) {
+    if (raw.length <= _maxChars) return [raw];
+    const most = _maxChars ~/ 2;
+    final lines = raw.split('\n');
+    final fence = lines.first;
+    final parts = <String>[];
+    var part = StringBuffer();
+    void end() {
+      if (part.isNotEmpty) parts.add('$fence\n$part$fence');
+      part = StringBuffer();
+    }
+
+    for (var line in lines.sublist(1, lines.length - 1)) {
+      if (part.length + line.length > most) end();
+      while (line.length > most) {
+        final cut = line.codeUnitAt(most) & 0xFC00 == 0xDC00 ? most - 1 : most;
+        parts.add('$fence\n${line.substring(0, cut)}\n$fence');
+        line = line.substring(cut);
+      }
+      part.writeln(line);
+    }
+    end();
+    return parts;
   }
 
   /// The blocks of [nodes] as text, for a block that holds others. Places
@@ -1025,7 +1113,7 @@ bool _wholePng(Uint8List bytes) {
   return false;
 }
 
-/// The header reaches the start of the picture's data.
+/// The header reaches the picture's data, and that reaches its end mark.
 bool _wholeJpg(Uint8List bytes) {
   var size = false;
   for (var at = 2; at + 4 <= bytes.length && bytes[at] == 0xFF;) {
@@ -1034,7 +1122,15 @@ bool _wholeJpg(Uint8List bytes) {
       at++;
       continue;
     }
-    if (marker == 0xDA) return size;
+    if (marker == 0xDA) {
+      if (!size) return false;
+      // Some cameras write more after the end.
+      final data = at + 2 + (bytes[at + 2] << 8 | bytes[at + 3]);
+      for (var end = bytes.length - 2; end > data; end--) {
+        if (bytes[end] == 0xFF && bytes[end + 1] == 0xD9) return true;
+      }
+      return false;
+    }
     size |=
         marker >= 0xC0 &&
         marker <= 0xCF &&
@@ -1148,13 +1244,12 @@ List<({String title, BookChapter? chapter})> _chapters(
       starts.putIfAbsent(place, () => at);
     }
   }
-  int size(int from, int to) {
-    var sum = 0;
-    for (var i = from; i < to; i++) {
-      sum += blocks[i].typst.length;
-    }
-    return sum;
+  // Characters before each block.
+  final before = [0];
+  for (final block in blocks) {
+    before.add(before.last + block.typst.length);
   }
+  int size(int from, int to) => before[to] - before[from];
 
   /// Cuts at the highest headings between [from] and [to], if there are any.
   List<_Cut> atHeadings(int from, int to) {
@@ -1241,12 +1336,12 @@ List<({String title, BookChapter? chapter})> _chapters(
       parts.add((start: cut.start, end: end, title: cut.title));
       continue;
     }
-    final inner = atHeadings(cut.start, end);
+    final inner = {for (final c in atHeadings(cut.start, end)) c.start};
     var from = cut.start, number = 1;
     var title = cut.title;
     for (var i = cut.start + 1; i < end; i++) {
       final full = size(from, i + 1) > _maxChars;
-      final heading = inner.any((c) => c.start == i);
+      final heading = inner.contains(i);
       // At a heading once a fair amount is on the page, else where it is full.
       if (!full && !(heading && size(from, i) > _maxChars ~/ 3)) continue;
       parts.add((start: from, end: i, title: title));

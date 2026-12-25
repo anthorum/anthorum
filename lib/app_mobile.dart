@@ -52,13 +52,11 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
-import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, compute, defaultTargetPlatform, listEquals, setEquals;
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -272,8 +270,7 @@ import 'table/database_view_store.dart';
 import 'task_scheduler.dart';
 import 'database/anthorum_database.dart';
 import 'database/paged_notes.dart';
-import 'import/legacy_import_plan.dart';
-import 'import/legacy_import_runner.dart';
+import 'import/vault_import.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
 import 'sync_notices.dart';
