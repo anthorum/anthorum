@@ -7,6 +7,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- A read-only weekly learning and repair report is available through the command line and MCP.
+
 - Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
 
 ### Changed

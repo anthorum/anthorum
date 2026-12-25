@@ -86,7 +86,7 @@ A Decision is the only step that moves a fact from the archive into the antholog
 
 ## What the thesis measures
 
-- Accept rate of suggested Links over time (`tool/enrich_learning.py`).
+- Accept rate of suggested Links over time (`anthorum learn-report <vault>`).
 - Decision latency per source.
 - Ignore rate per source.
 - Gold set: 100-200 hand-labelled mentions, resolver with and without the Decision ledger.

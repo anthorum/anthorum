@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart' show typstString, escapeMarkup;
 import 'package:anthorum_core/src/task_tools.dart';
+import 'package:anthorum_core/src/learn_report.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
 import 'anthorum.dart' show generateHealthReport;
@@ -198,6 +199,14 @@ const _tools = [
     'inputSchema': {
       'type': 'object',
       'properties': {'cursor': _cursorArg, 'limit': _limitArg},
+    },
+  },
+  {
+    'name': 'learn_report',
+    'description': 'Read weekly learning and repair counts.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {'weeks': {'type': 'integer', 'minimum': 1}},
     },
   },
   {
@@ -1619,6 +1628,15 @@ Future<Object> callMcpTool(
   if (offset == null) return reply('Invalid cursor', error: true);
   if (limit is! int || limit < 1 || limit > 100) {
     return reply('Invalid arguments', error: true);
+  }
+  if (name == 'learn_report') {
+    final weeks = args['weeks'];
+    if (weeks != null && (weeks is! int || weeks < 1)) {
+      return reply('Invalid arguments', error: true);
+    }
+    return reply(jsonEncode(learnReportJson(await learnReport(
+      LocalVaultStorage(root), weeks: weeks as int?,
+    ))));
   }
   if (name == 'health_report') {
     if (args.containsKey('refresh') && args['refresh'] is! bool) {

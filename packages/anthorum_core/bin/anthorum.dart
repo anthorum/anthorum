@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/command_docs.dart';
+import 'package:anthorum_core/src/learn_report.dart';
 
 import 'mcp.dart';
 
@@ -55,6 +56,7 @@ Future<int> runTylog(List<String> arguments) async {
     'loans' => _loans(args),
     'doctor' => _doctor(args),
     'vault-health' => _vaultHealth(args),
+    'learn-report' => _learnReport(args),
     'heal' => _heal(args),
     'dedupe' => _dedupe(args),
     'migrate-mentions' => _migrateMentions(args),
@@ -3688,3 +3690,26 @@ const _packageHint =
     'compiles offline. Outside a vault: '
     '#import "@preview/anthorum:0.4.0" as anthorum '
     '(https://typst.app/universe/package/anthorum)';
+
+Future<int> _learnReport(List<String> args) async {
+  String? vault;
+  int? weeks;
+  var json = false;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json') {
+      json = true;
+    } else if (arg == '--weeks' && i + 1 < args.length) {
+      weeks = int.tryParse(args[++i]);
+      if (weeks == null || weeks < 1) throw _UsageException('Invalid weeks');
+    } else if (!arg.startsWith('-') && vault == null) {
+      vault = arg;
+    } else {
+      throw _UsageException('learn-report requires <vault> [--json] [--weeks N]');
+    }
+  }
+  if (vault == null) throw _UsageException('learn-report requires <vault>');
+  final report = await learnReport(LocalVaultStorage(Directory(vault)), weeks: weeks);
+  stdout.writeln(json ? jsonEncode(learnReportJson(report)) : learnReportText(report));
+  return 0;
+}
