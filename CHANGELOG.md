@@ -23,19 +23,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Calendars: a repeating event is on each of its dates (three months back, one year ahead), with its moved, skipped and cancelled dates. Before, only its first date showed. Outlook calendars with Windows time zone names work, an alarm no longer replaces the text of its event, and one broken event no longer stops the whole calendar.
-- Settings > Calendars saves each change at once, so leaving with Back loses nothing. A calendar needs a link, and the form says what is missing.
-- A repeating task reminder keeps its hour when summer or winter time starts.
-- Edit task: Due takes words such as "tomorrow" or "+3d" and says when the text is no date.
-- "Check for updates" of extension packs asks GitHub each time, not at most once a week.
-- The offer to make a task of a line with a deadline also comes when the page starts with an empty line.
-- Your year: sharing the picture works on an iPad.
-- Making a task of a line that starts with a time keeps that time, as the task's `captured` property.
-- Calendar: a tap on a day answers at once (two quick taps still open the day), and a screen reader says what a day holds.
-- Task reminders no longer take away sync notices, and a reminder you have not read stays while its task is open.
-- "Save events and tasks as a file" and the secret link: a timed repeat with an end, a count or a day of the month goes out as its next date.
-- Status, priority and repeat are written the same way in the task popup and in Edit task.
-- A task whose properties are computed by your own code is no longer changed in a wrong way: the change is refused.
+- Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.
+- Importing Markdown keeps line breaks and the number a list starts with, and leaves code as it was. Files that a Logseq or Obsidian page links to come along, and an alias with a comma in quotes stays one name.
+- Importing Markdown articles shows its progress until the last file is written, stays in the vault it began in, and keeps a copy of a page before it replaces it. Relink goes on after a page that fails and says how many it could not change.
+- The reports after an import say in plain words what was not imported and why. A shared link loses the bracket or full stop of the sentence around it, and Retry on a link that could not be saved says when it fails.
+- A picture whose page could not be written can be imported again. A web page that never finishes loading no longer holds back the next one.
+- A web link inside code is no longer turned into a link to an article.
+- Highlights go to the page of a book with the same title only when the author fits, not when one name is the same.
+- Imported books: a damaged photo is left out, and one endless paragraph is cut into pages.
+- Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
+- A contact whose page could not be written is made by the next import.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
@@ -65,7 +62,24 @@ their history is in the commit log and the GitHub release notes.
 - When a board changed on another device while you drew on it, your version stands in Library > Boards as "(conflict copy)", also for the board of a page and for a family tree. Before, such a copy could not be found, and Delete board took it along.
 - Every change to a board is marked for sync, so a card moved in the same second as a sync is not missed.
 - When a paired device replaces a file on this one, the file it replaces (up to 10 MB) stays in Older versions. A paired device can no longer delete a note by moving it onto itself.
+- A review someone sends back installs whole or not at all: when a file can't be saved, the earlier review stays. The same reader's reviews of two shares no longer get the same note id.
+- A link to a page that is not in a share or a class pack becomes its title as plain text, also when the title has signs like # or [.
+- A new password that the computer's password store refused is used at once, not the old one it still held. Setting the Anthorum password says when that store did not answer, and changing it shows progress and says when it failed.
+- Group space: starting a space, opening a file or settling a copy says what went wrong, and a space that could not be made leaves no half-made vault behind.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
+- Calendars: a repeating event is on each of its dates (three months back, one year ahead), with its moved, skipped and cancelled dates. Before, only its first date showed. Outlook calendars with Windows time zone names work, an alarm no longer replaces the text of its event, and one broken event no longer stops the whole calendar.
+- Settings > Calendars saves each change at once, so leaving with Back loses nothing. A calendar needs a link, and the form says what is missing.
+- A repeating task reminder keeps its hour when summer or winter time starts.
+- Edit task: Due takes words such as "tomorrow" or "+3d" and says when the text is no date.
+- "Check for updates" of extension packs asks GitHub each time, not at most once a week.
+- The offer to make a task of a line with a deadline also comes when the page starts with an empty line.
+- Your year: sharing the picture works on an iPad.
+- Making a task of a line that starts with a time keeps that time, as the task's `captured` property.
+- Calendar: a tap on a day answers at once (two quick taps still open the day), and a screen reader says what a day holds.
+- Task reminders no longer take away sync notices, and a reminder you have not read stays while its task is open.
+- "Save events and tasks as a file" and the secret link: a timed repeat with an end, a count or a day of the month goes out as its next date.
+- Status, priority and repeat are written the same way in the task popup and in Edit task.
+- A task whose properties are computed by your own code is no longer changed in a wrong way: the change is refused.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.

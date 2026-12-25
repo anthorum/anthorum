@@ -223,7 +223,7 @@ never edits the daily note.
   when the block was written in Portuguese, and `== Translation <lang>` for the other languages of ru/en/pt.
   Audio: `assets/modules/my-portuguese/audio/<date>-<hash8>.mp3` plus `.peaks`, attached under the Portuguese
   section. Module record: `_system/modules/my-portuguese.json`.
-- Model: `tasks.phrases` in `ai.json` (champion and method: `tool/championship/`). Portuguese is European only:
+- Model: `tasks.phrases` in `ai.json` (chosen by a comparison of local models). Portuguese is European only:
   each line is checked against a list of Brazilian forms, asked again once, and flagged in the note if it stays.
 - Audio is made on the Studio (Chatterbox, language model unloaded meanwhile) and checked by transcribing it
   back; under 0.9 it is made again, up to 4 times, and the best clip is kept with its score in the job.

@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/diagnostics/app_log.dart';
+import 'package:anthorum/error_text.dart';
 import 'package:anthorum/import/legacy_import_plan.dart';
 import 'package:anthorum_core/storage.dart';
 
@@ -76,14 +79,16 @@ class LegacyImportRunner {
       }
       String? hash;
       ({NodeData node, RevisionData revision, String targetPath})? result;
-      String? sourceFailure;
+      String? sourceFailure, cause;
       try {
         final bytes = await storage.readBytes(entry.path);
         final source = utf8.decode(bytes);
         hash = sha256.convert(bytes).toString();
         result = await converter(entry, source, hash);
-      } catch (_) {
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('vault import', error, stack));
         sourceFailure = _code('read-or-convert');
+        cause = errorCause(error);
       }
       if (sourceFailure != null) {
         await _mark(
@@ -93,6 +98,7 @@ class LegacyImportRunner {
           terminal + 1,
           pendingCount - 1,
           failed + 1,
+          cause: cause,
         );
         terminal++;
         pendingCount--;
@@ -150,10 +156,14 @@ class LegacyImportRunner {
     String code,
     int count,
     int pending,
-    int failed,
-  ) async {
+    int failed, {
+    String? cause,
+  }) async {
     await database.markImportItem(
-      item: item.copyWith(state: state, errorJson: jsonEncode({'code': code})),
+      item: item.copyWith(
+        state: state,
+        errorJson: jsonEncode({'code': code, 'cause': ?cause}),
+      ),
       completedCount: count,
       status: pending == 0 ? (failed == 0 ? 'completed' : 'failed') : 'running',
     );
