@@ -322,8 +322,8 @@ extension _SharesFlow on _HomeScreenState {
           space: entry.storage,
           send: (files) => service.sendShareDrops(source, files),
         );
-      } catch (_) {
-        // The owner switched it off or went offline: the next check retries.
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('send screenshots', error, stack));
       }
     }
     // Notes the owner's AI finished from screenshots sent earlier.

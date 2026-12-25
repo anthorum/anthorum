@@ -92,8 +92,8 @@ extension _ShareFlow on _HomeScreenState {
       }
       try {
         files[entry.path] = await v.storage.readText(entry.path);
-      } catch (_) {
-        // An unreadable chapter is left out of the count.
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('count ${entry.path}', error, stack));
       }
     }
     // The open file's unsaved text counts too.
@@ -118,8 +118,8 @@ extension _ShareFlow on _HomeScreenState {
             tags,
           ),
         );
-      } catch (_) {
-        // A page that went away since indexing has nothing to collect.
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('collect ${day.path}', error, stack));
       }
     }
     if (!mounted || vault != v) return;
