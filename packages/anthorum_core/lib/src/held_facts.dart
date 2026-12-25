@@ -4,6 +4,7 @@
 import 'agent_facts.dart';
 import 'corrections.dart';
 import 'fact_store.dart';
+import 'models.dart' show VaultIndex;
 import 'passages.dart';
 import 'scanner.dart' show replaceNoteProperty;
 import 'storage.dart';
@@ -21,7 +22,11 @@ typedef WaitingFact = ({
 /// Every decision that waits for the person: new ones, edited ones, and those
 /// that a correction holds back (SL.9). A cited note that isn't here and has
 /// no deletion receipt may still arrive by sync, so it doesn't ask yet.
-Future<List<WaitingFact>> waitingFacts(VaultStorage storage) async {
+/// [scanned] as in [readNotesById].
+Future<List<WaitingFact>> waitingFacts(
+  VaultStorage storage, {
+  VaultIndex? scanned,
+}) async {
   final facts = await readFactRecords(storage);
   final decisions = await readFactDecisions(storage);
   final today = DateTime.now().toIso8601String().substring(0, 10);
@@ -34,7 +39,7 @@ Future<List<WaitingFact>> waitingFacts(VaultStorage storage) async {
         (fact: fact, status: status),
   ];
   final cited = citedNotes(asked.map((a) => a.fact));
-  final notes = await readNotesById(storage, cited);
+  final notes = await readNotesById(storage, cited, scanned: scanned);
   final deleted = cited.every(notes.containsKey)
       ? const <String>{}
       : (await readDeletionReceipts(storage)).keys.toSet();
@@ -107,19 +112,25 @@ Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {
 
 /// Notes in this device's log which corrections of others have arrived: notes
 /// deleted elsewhere, and decisions a changed paragraph holds back.
+/// [scanned] as in [readNotesById].
 Future<void> recordArrived(
   VaultStorage storage, {
   required String device,
+  VaultIndex? scanned,
 }) async {
   final receipts = await readDeletionReceipts(storage);
-  final here = await readNotesById(storage, receipts.keys.toSet());
+  final here = await readNotesById(
+    storage,
+    receipts.keys.toSet(),
+    scanned: scanned,
+  );
   await recordSeen(storage, [
     for (final receipt in receipts.values)
       if (receipt.path.isNotEmpty &&
           receipt.device != device &&
           !here.containsKey(receipt.note))
         'deleted:${receipt.note}@${receipt.at}',
-    for (final item in await waitingFacts(storage))
+    for (final item in await waitingFacts(storage, scanned: scanned))
       for (final MapEntry(:key, :value) in item.now.entries)
         if (value != null)
           'held:${item.fact.id}@$key@${passageSha(value.text)}',

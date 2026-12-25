@@ -22,8 +22,8 @@ const _notes = 15000;
 const _limits = {
   'nothing changed': (noteReads: 0, vaultLists: 2, stats: 1),
   'one note edited': (noteReads: 3, vaultLists: 2, stats: 1),
-  'one note deleted': (noteReads: 29998, vaultLists: 4, stats: 1),
-  'the pass after a deletion': (noteReads: 29998, vaultLists: 4, stats: 1),
+  'one note deleted': (noteReads: 0, vaultLists: 2, stats: 1),
+  'the pass after a deletion': (noteReads: 0, vaultLists: 2, stats: 1),
 };
 
 void main() {
@@ -104,7 +104,7 @@ void main() {
     await storage.delete(gone.path);
     await pass('one note deleted');
     expect(controller.index!.notes, hasLength(_notes - 1));
-    // Receipts are read for two weeks, so the next passes pay again.
+    // Receipts are read for two weeks: the next passes must not pay for it.
     await pass('the pass after a deletion');
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
