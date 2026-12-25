@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "39"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "40"),
 )
 
 #tylog.task(
@@ -3662,6 +3662,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.19",
   text: "Finished experiments under tool/ (about 23,000 lines) move to a private archive where they can still be...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.20",
+  text: "App code that nothing reaches (the editor window mode, the PDF citation path, the audio trim and marker...",
   status: "todo",
   tags: ("g11",),
 )
