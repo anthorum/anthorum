@@ -530,7 +530,7 @@ may have several entries. The build passes `style` and `bibliography` as
 `templates/<name>/` holds one document template (IADE in `templates/iade/`),
 outside the note roots. `template.json`: `name`, `main` (file relative to the
 folder), optional `description`, `style`, `bibliography`. New document copies
-the folder (without `template.json`) to `projects/<slug>/` and adds a
+the folder (without `template.json`) to `projects/<slug>/` (the name in lower case, letters of any script) and adds a
 Document entry. An extension pack ships its templates the same way, as
 `templates/<pack id>/`, installed and removed with the pack. Code:
 `packages/anthorum_core/lib/src/document_templates.dart`.

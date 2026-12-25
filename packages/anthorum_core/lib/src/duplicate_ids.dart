@@ -108,7 +108,7 @@ Future<List<String>> giveDuplicateIdsNewIds(
 Future<List<int>?> _tryRead(VaultStorage storage, String path) async {
   try {
     return await storage.readBytes(path);
-  } on Object {
+  } on Exception {
     return null;
   }
 }

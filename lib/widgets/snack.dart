@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:material_ui/material_ui.dart';
 
+import '../diagnostics/app_log.dart';
+import '../error_text.dart';
 import 'constants.dart';
 
 /// Shows a simple text [SnackBar] via the nearest [ScaffoldMessenger].
@@ -23,21 +25,96 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(
   double? bottomInset,
 }) {
   return ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      // A message taller than the screen would show off it, unseen.
-      content:
-          content ??
-          Text(message, maxLines: 10, overflow: TextOverflow.ellipsis),
+    _snackBar(
+      message,
+      content: content,
       action: action,
-      duration: duration ?? const Duration(milliseconds: 4000),
+      duration: duration,
       persist: persist,
-      behavior: bottomInset == null ? null : SnackBarBehavior.floating,
-      margin: bottomInset == null
-          ? null
-          : EdgeInsets.fromLTRB(kSpace16, 0, kSpace16, bottomInset),
+      bottomInset: bottomInset,
     ),
   );
 }
+
+SnackBar _snackBar(
+  String message, {
+  Widget? content,
+  SnackBarAction? action,
+  Duration? duration,
+  bool persist = false,
+  double? bottomInset,
+}) => SnackBar(
+  // A message taller than the screen would show off it, unseen.
+  content:
+      content ?? Text(message, maxLines: 10, overflow: TextOverflow.ellipsis),
+  action: action,
+  duration: duration ?? const Duration(milliseconds: 4000),
+  persist: persist,
+  behavior: bottomInset == null ? null : SnackBarBehavior.floating,
+  margin: bottomInset == null
+      ? null
+      : EdgeInsets.fromLTRB(kSpace16, 0, kSpace16, bottomInset),
+);
+
+/// Says that [doing] ('save the note') failed, in plain words ([errorText]).
+/// The raw [error] goes to the app log and behind the snack's Details button.
+/// With [retry] the button is Try again; a damaged settings file gets Start
+/// again ([startSettingsAgain]).
+///
+/// [messenger] is for work that may outlive its page: take it with
+/// `ScaffoldMessenger.of(context)` before the work starts.
+void showError(
+  ScaffoldMessengerState messenger,
+  String doing,
+  Object error, {
+  StackTrace? stack,
+  VoidCallback? retry,
+}) {
+  unawaited(AppLog.instance?.record(doing, error, stack));
+  if (!messenger.mounted) return;
+  final message = errorText(error, doing: doing);
+  // The snack lies inside a page, so its own context finds the navigator.
+  late BuildContext inside;
+  BuildContext page() => Navigator.of(inside).context;
+  final (label, onPressed) = switch (error) {
+    UnreadableSettings(newer: false) => (
+      'Start again',
+      () => unawaited(startSettingsAgain(page(), error)),
+    ),
+    _ when retry != null => ('Try again', retry),
+    _ => ('Details', () => unawaited(_showDetails(page(), message, error))),
+  };
+  messenger.showSnackBar(
+    _snackBar(
+      message,
+      content: Builder(
+        builder: (context) {
+          inside = context;
+          return Text(message, maxLines: 10, overflow: TextOverflow.ellipsis);
+        },
+      ),
+      action: SnackBarAction(label: label, onPressed: onPressed),
+      duration: const Duration(seconds: 10),
+    ),
+  );
+}
+
+Future<void> _showDetails(BuildContext context, String title, Object error) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Details'),
+        content: SingleChildScrollView(
+          child: SelectableText('$title\n\n$error'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
 
 /// The one Undo after a removal: "Removed Lectures" with an Undo action that
 /// calls [onUndo]. Removals follow one rule (docs/design-system.md → Removing):

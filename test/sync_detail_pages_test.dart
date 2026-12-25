@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/p2p/sync_record.dart';
+import 'package:anthorum/sync_notices.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
@@ -163,6 +164,53 @@ void main() {
       'sync vault v2',
     ]);
     expect(find.text('Sync failed'), findsOneWidget);
+  });
+
+  testWidgets('a vault page follows its devices and a running sync', (
+    tester,
+  ) async {
+    var paired = true;
+    final activity = ValueNotifier(const SyncActivityState());
+    addTearDown(activity.dispose);
+    SyncOverview load() => paired
+        ? _overview()
+        : SyncOverview.build(const [
+            VaultEntry(id: 'v1', name: 'Allotment', path: '/v/allotment'),
+            VaultEntry(id: 'v2', name: 'Shed', path: '/v/shed'),
+          ], activeId: 'v1');
+    await _pump(
+      tester,
+      SyncOverviewPage(
+        load: () async => load(),
+        activity: activity,
+        actions: SyncActions(
+          setTags: (_, _) async {},
+          syncNow: (_) async => true,
+          remove: (_) async => paired = false,
+        ),
+      ),
+    );
+    await tester.tap(find.textContaining('Vaults ·'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Shed');
+
+    activity.value = const SyncActivityState(
+      vault: 'Shed',
+      label: 'Syncing 40/113',
+      running: {'Shed': 'Syncing 40/113'},
+    );
+    await tester.pump();
+    expect(find.textContaining('40'), findsOneWidget);
+    activity.value = const SyncActivityState();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('40'), findsNothing);
+
+    await _tap(tester, 'Studio PC');
+    await _tap(tester, 'Remove device');
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Shed'), findsOneWidget, reason: 'the vault page');
+    expect(find.text('Studio PC'), findsNothing);
   });
 
   testWidgets('a vault page leaves out what it does not know', (tester) async {
