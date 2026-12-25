@@ -846,6 +846,10 @@
       "status": "covered",
       "test": "test/design/incoming_fact_frames_test.dart"
     },
+    "incoming_agent_changes": {
+      "status": "covered",
+      "test": "test/design/agent_proposal_frames_test.dart"
+    },
     "repo_map_page": {
       "status": "covered",
       "test": "test/design/repo_map_frames_test.dart"

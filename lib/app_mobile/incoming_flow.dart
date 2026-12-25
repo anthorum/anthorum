@@ -1,6 +1,48 @@
 part of '../app_mobile.dart';
 
 extension _IncomingFlow on _HomeScreenState {
+  /// Writes an agent's suggestion into its pages, or drops it (SL.8).
+  Future<void> _decideAgentProposal(AgentProposal proposal, bool accept) async {
+    final v = vault;
+    final device = vaultRegistry?.deviceId;
+    if (v == null || device == null) return;
+    if (!accept) {
+      await decideAgentProposal(
+        v.storage,
+        proposal,
+        'rejected',
+        device: device,
+      );
+      return;
+    }
+    final done = await acceptAgentProposal(
+      v.storage,
+      proposal,
+      device: device,
+      write: (path, text, edit) async {
+        if (!await v.storage.exists(path)) {
+          await v.storage.createDirectory(
+            path.substring(0, path.lastIndexOf('/')),
+          );
+          await v.saveNote(path, text);
+          return true;
+        }
+        var fits = true;
+        final saved = await workspace.mutateNote(path, (current) {
+          final next = edit(current);
+          fits = next != null;
+          return next ?? current;
+        });
+        return saved && fits;
+      },
+    );
+    if (!done) {
+      if (mounted) showSnack(context, 'Could not change ${proposal.title}');
+      return;
+    }
+    unawaited(workspace.refreshIndex(updateStatus: false, always: true));
+  }
+
   /// Accept adds the draft to its page (missing properties, new sections and
   /// sources); either way the decision goes to the ledger.
   Future<void> _decideFill(FillDraft draft, bool accept) async {

@@ -10,6 +10,8 @@ flashcards_empty_dark.json	missing
 flashcards_empty_light.json	missing
 flashcards_question_dark.json	missing
 flashcards_question_light.json	missing
+incoming_agent_changes_dark.json	missing
+incoming_agent_changes_light.json	missing
 main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
 nextcloud_connect_dark.json	stale
@@ -18,6 +20,8 @@ note_habits_dark.json	missing
 note_habits_light.json	missing
 settings_about_dark.json	stale
 settings_about_light.json	stale
+settings_ai_dark.json	stale
+settings_ai_light.json	stale
 settings_calendars_dark.json	stale
 settings_calendars_light.json	stale
 settings_calendars_removed_dark.json	stale

@@ -1389,6 +1389,7 @@ extension _EnrichIncoming on _HomeScreenState {
     );
     var slmCards = <ClassReadiness>[];
     var factCards = <({AgentFact fact, String status})>[];
+    var agentEdits = <({AgentProposal proposal, bool open})>[];
     Future<
       (
         Map<String, _EnrichView>,
@@ -1466,6 +1467,17 @@ extension _EnrichIncoming on _HomeScreenState {
                 );
         } catch (_) {
           factCards = [];
+        }
+        try {
+          agentEdits = [
+            for (final proposal in await waitingAgentProposals(v.storage))
+              (
+                proposal: proposal,
+                open: await planAgentProposal(v.storage, proposal) != null,
+              ),
+          ];
+        } catch (_) {
+          agentEdits = [];
         }
         final queue = await Future.wait<Object>([
           loadOcrReviewRows(
@@ -1735,6 +1747,20 @@ extension _EnrichIncoming on _HomeScreenState {
                                 );
                               }),
                             ),
+                          // What agents suggest to change in pages (SL.8).
+                          for (final item in agentEdits)
+                            AgentProposalTile(
+                              key: ValueKey('agent-${item.proposal.id}'),
+                              proposal: item.proposal,
+                              open: item.open,
+                              onAccept: () => decide(
+                                () => _decideAgentProposal(item.proposal, true),
+                              ),
+                              onReject: () => decide(
+                                () =>
+                                    _decideAgentProposal(item.proposal, false),
+                              ),
+                            ),
                           if (loadError != null || snapshot.hasError)
                             ListTile(
                               title: const Text('Could not load suggestions'),
@@ -1758,6 +1784,7 @@ extension _EnrichIncoming on _HomeScreenState {
                               rows.isEmpty &&
                               audio.isEmpty &&
                               fills.isEmpty &&
+                              agentEdits.isEmpty &&
                               health.isEmpty &&
                               healCards.cards.isEmpty &&
                               healCards.recent.isEmpty &&

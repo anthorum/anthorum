@@ -88,4 +88,6 @@ running clock is not touched; add `--clock` to status `doing` only when the user
 asks to track time on the task.
 
 Writing notes (`edit_note`, `add_task`, `update_task`, `daily_append`) changes the user's
-journal: do it only when the user asked for it.
+journal: do it only when the user asked for it. In some vaults they only suggest
+the change: the answer then says it waits in Incoming. Tell the user so, don't
+send it again, and don't edit the file yourself instead.

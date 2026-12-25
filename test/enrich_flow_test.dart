@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/widgets/agent_proposal_tile.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -659,6 +660,54 @@ void main() {
       },
     );
   }
+
+  testWidgets('an agent change waits in Incoming and is written on accept', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    const path = 'notes/iade.typ';
+    final before = storage.text(path);
+    for (final (title, words) in [
+      ('IADE', 'Agent wrote this.'),
+      ('Other title', 'And this.'),
+    ]) {
+      await saveAgentProposal(
+        storage,
+        tool: 'edit_note',
+        client: 'codex',
+        title: title,
+        edits: [AgentEdit.between(path, before, '$before$words\n')],
+      );
+    }
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    await _reveal(tester, find.textContaining('Add · codex · Agent wrote'));
+    expect(storage.text(path), before);
+    Finder on(String words, String tooltip) => find.descendant(
+      of: find.ancestor(
+        of: find.textContaining('codex · $words'),
+        matching: find.byType(AgentProposalTile),
+      ),
+      matching: find.byTooltip(tooltip),
+    );
+    await tester.tap(on('Agent wrote', 'Accept change'));
+    await _pump(tester, () => storage.text(path).contains('Agent wrote this.'));
+    await _pump(
+      tester,
+      () => find.textContaining('Agent wrote').evaluate().isEmpty,
+    );
+    await _reveal(tester, find.textContaining('codex · And this.'));
+    await tester.tap(on('And this.', 'Reject change'));
+    await _pump(
+      tester,
+      () => find.textContaining('And this.').evaluate().isEmpty,
+    );
+    expect(storage.text(path), isNot(contains('And this.')));
+    expect(await waitingAgentProposals(storage), isEmpty);
+    expect(home.workspace.source, _day);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('opening enrichment does not change the open note', (
     tester,
