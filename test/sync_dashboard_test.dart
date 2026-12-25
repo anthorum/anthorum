@@ -90,6 +90,40 @@ void main() {
     expect(tester.getTopLeft(row), before);
   });
 
+  testWidgets('a page that can no longer load says so', (tester) async {
+    var broken = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async =>
+              broken ? throw StateError('gone') : _data(syncing: false),
+          onSync: () async {},
+          onConfigure: () async => true,
+          onResolve: (_) async {},
+          onResolveAll: (_) async {},
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    Future<void> ticks(int count) async {
+      for (var i = 0; i < count; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump();
+      }
+    }
+
+    final card = find.byKey(const Key('sync-stale-card'));
+    await ticks(2);
+    broken = true;
+    await ticks(1);
+    expect(card, findsNothing, reason: 'one failed reload is no news');
+    await ticks(3);
+    expect(card, findsOneWidget);
+    broken = false;
+    await ticks(2);
+    expect(card, findsNothing);
+  });
+
   testWidgets('after a failed choice the card leads to the conflict', (
     tester,
   ) async {
