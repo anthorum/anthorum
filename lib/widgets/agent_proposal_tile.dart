@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../incoming_writes.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 
@@ -28,6 +29,21 @@ String agentProposalSubtitle(AgentProposal proposal, {bool open = true}) {
     if (words.isNotEmpty) words,
   ].join(' · ');
 }
+
+/// One tile for each waiting suggestion.
+List<Widget> agentProposalTiles(
+  List<AgentEditRow> rows,
+  void Function(AgentProposal proposal, bool accept) decide,
+) => [
+  for (final (:proposal, :open) in rows)
+    AgentProposalTile(
+      key: ValueKey('agent-${proposal.id}'),
+      proposal: proposal,
+      open: open,
+      onAccept: () => decide(proposal, true),
+      onReject: () => decide(proposal, false),
+    ),
+];
 
 /// One change an agent suggests to a page (SL.8), in two short lines; a tap
 /// shows the whole text. A page that changed at that place since can only be

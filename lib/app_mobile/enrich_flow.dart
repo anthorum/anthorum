@@ -1389,7 +1389,7 @@ extension _EnrichIncoming on _HomeScreenState {
     );
     var slmCards = <ClassReadiness>[];
     var factCards = <({AgentFact fact, String status})>[];
-    var agentEdits = <({AgentProposal proposal, bool open})>[];
+    var agentEdits = <AgentEditRow>[];
     Future<
       (
         Map<String, _EnrichView>,
@@ -1468,17 +1468,9 @@ extension _EnrichIncoming on _HomeScreenState {
         } catch (_) {
           factCards = [];
         }
-        try {
-          agentEdits = [
-            for (final proposal in await waitingAgentProposals(v.storage))
-              (
-                proposal: proposal,
-                open: await planAgentProposal(v.storage, proposal) != null,
-              ),
-          ];
-        } catch (_) {
-          agentEdits = [];
-        }
+        agentEdits = await waitingAgentEdits(
+          v.storage,
+        ).catchError((Object _) => <AgentEditRow>[]);
         final queue = await Future.wait<Object>([
           loadOcrReviewRows(
             v.storage,
@@ -1748,19 +1740,12 @@ extension _EnrichIncoming on _HomeScreenState {
                               }),
                             ),
                           // What agents suggest to change in pages (SL.8).
-                          for (final item in agentEdits)
-                            AgentProposalTile(
-                              key: ValueKey('agent-${item.proposal.id}'),
-                              proposal: item.proposal,
-                              open: item.open,
-                              onAccept: () => decide(
-                                () => _decideAgentProposal(item.proposal, true),
-                              ),
-                              onReject: () => decide(
-                                () =>
-                                    _decideAgentProposal(item.proposal, false),
-                              ),
+                          ...agentProposalTiles(
+                            agentEdits,
+                            (proposal, accept) => decide(
+                              () => _decideAgentProposal(proposal, accept),
                             ),
+                          ),
                           if (loadError != null || snapshot.hasError)
                             ListTile(
                               title: const Text('Could not load suggestions'),

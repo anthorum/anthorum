@@ -201,6 +201,7 @@ import 'pdf/pdf_convert.dart';
 import 'pdf/pdf_reader_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
+import 'incoming_writes.dart';
 import 'repo_map_service.dart';
 
 import 'package:anthorum_core/anthorum_core.dart'
@@ -211,10 +212,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         RepoFileMention,
         tasksNamingFiles,
         RepoPathIndex,
-        acceptAgentProposal,
-        decideAgentProposal,
-        planAgentProposal,
-        waitingAgentProposals,
         parseGitHubRepo,
         repoNodePrefix,
         repoOfProperties,
