@@ -371,7 +371,10 @@ class _VaultWorker {
       return _lastLeftovers;
     }
     try {
-      _lastLeftovers = await leftoverProblems(_vault.storage);
+      _lastLeftovers = await leftoverProblems(
+        _vault.storage,
+        scanned: _currentIndex,
+      );
       _leftoversAge = Stopwatch()..start();
     } on Exception {
       // Asked again after the next scan.
