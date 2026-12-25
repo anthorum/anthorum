@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
+import 'call_sites.dart';
 import 'dead_code.dart';
 
 const repoMapExtractor = 'repo-map';
@@ -23,8 +24,9 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// per file, so "unchanged" means byte-identical (agent memory citations,
 /// ADR 0009). 4: Dart call sites per top-level declaration (calls), exports and parts per Dart file.
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
-/// 6: unused code ([RepoMap.dead]).
-const repoMapRules = 6;
+/// 6: unused code ([RepoMap.dead]). 7: call sites in Python and Rust, and
+/// unused code with scripts nobody calls, without data tables and fixtures.
+const repoMapRules = 7;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -135,7 +137,8 @@ class RepoDef {
       RepoDef(json[0] as String, json[1] as String, json[2] as int);
 }
 
-/// A call from top-level declaration [from] to the name [name], first seen at [line].
+/// A call from top-level declaration [from] to the name [name], first seen at
+/// [line]. An empty [from] is a file's top level (Python scripts).
 class RepoCall {
   const RepoCall(this.from, this.name, this.line);
   final String from, name;
@@ -891,6 +894,22 @@ RepoMap buildRepoMap(
     if (text != null && text.length <= _maxParseBytes) {
       f.calls = dartCallSites(text, f.defs, names: names, types: types);
       f.uses = dartTypeUses(text, f.defs, types: types);
+    }
+  }
+  for (final lang in const ['python', 'rust']) {
+    final own = files.where((f) => f.lang == lang).toList();
+    final names = {
+      for (final f in own)
+        for (final d in f.defs) d.name,
+    };
+    for (final f in own) {
+      final text = texts[f.path];
+      if (text == null || text.length > _maxParseBytes) continue;
+      final starts = {for (final d in f.defs) d.line: d.name};
+      f.calls = [
+        for (final c in codeCallSites(lang, text, starts, names: names))
+          RepoCall(c.from, c.name, c.line),
+      ];
     }
   }
   final byPath = {for (final f in files) f.path: f};
@@ -1740,6 +1759,15 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
             internal(r.firstExisting(moduleFiles(base, sub)));
           }
         } else {
+          // `from pkg import a` may name the module pkg/a.py.
+          final modules = {
+            for (final name
+                in m.group(3)!.replaceAll(RegExp(r'[()]'), '').split(','))
+              if (name.trim().split(RegExp(r'\s+')).first case final n
+                  when n.isNotEmpty && n != '*')
+                ?absolute('$dotted.$n'),
+          };
+          modules.forEach(internal);
           final hit =
               absolute(dotted) ??
               absolute(
@@ -1749,7 +1777,7 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
               );
           if (hit != null) {
             internal(hit);
-          } else if (dotted.isNotEmpty) {
+          } else if (dotted.isNotEmpty && modules.isEmpty) {
             found.external.add(dotted.split('.').first);
           }
         }

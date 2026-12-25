@@ -249,6 +249,9 @@ const cliCommandGroups = <String, List<CliCommand>>{
       [
         'Lists declarations and files of a checkout that nothing uses, or only '
             'tests use; reads only.',
+        'A script counts as unused when no settings file, workflow, Makefile '
+            'or running code names it. Data tables and test fixtures are '
+            'counted apart.',
         'Matching is by name: an entry marked unsure has a reason it may '
             'still be needed.',
       ],

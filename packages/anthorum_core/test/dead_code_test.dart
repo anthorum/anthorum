@@ -236,6 +236,198 @@ if __name__ == "__main__":
     expect(report.files, isEmpty);
   });
 
+  Map<String, DeadFile> scripts(Map<String, String> sources) => {
+    for (final f in _report(sources).files)
+      if (f.group == 'script') f.path: f,
+  };
+
+  test('a script needs a caller that runs', () {
+    final dead = scripts({
+      'Makefile': 'all:\n\tpython3 tool/built.py\n# tool/noted.sh\n',
+      '.github/workflows/ci.yml': 'run: bash tool/ci.sh\n',
+      'tool/built.py': 'import shared\nshared.go()\n',
+      'tool/shared.py': 'def go():\n    pass\n',
+      'tool/ci.sh': 'here=\$(dirname "\$0")\n"\$here/w\${1}_step.sh"\n',
+      'tool/w1_step.sh': 'dart run tool/last.dart\n',
+      'tool/last.dart': 'void main() {}\n',
+      'tool/noted.sh': 'echo\n',
+      'tool/old_loop.sh': 'bash tool/old_step.sh\n',
+      'tool/old_step.sh': 'bash tool/old_loop.sh\n',
+      'tool/checked.py': 'print(1)\n',
+      'tool/test_checked.py': 'import checked\n',
+      'tool/by_hand.py': '"""Run tool/noted.sh first."""\nprint(1)\n',
+      'README.md': 'Run `python3 tool/by_hand.py` in May.\n',
+      'docs/2026-01-02-done.md': 'We ran tool/noted.sh.\n',
+      'bin/app.dart': 'void main() {}\n',
+    });
+    expect(
+      {for (final f in dead.values) f.path: (f.status, f.why.join())},
+      {
+        'tool/noted.sh': ('unused', ''),
+        'tool/old_loop.sh': ('unused', ''),
+        'tool/old_step.sh': ('unused', ''),
+        'tool/checked.py': ('testOnly', ''),
+        'tool/by_hand.py': ('unused', 'named in README.md'),
+      },
+    );
+  });
+
+  test('a script is found by its folder when names repeat', () {
+    final dead = scripts({
+      'Makefile': 'all:\n\tbash a/run.sh\n\tpython3 -m pkg.job\n',
+      'a/run.sh': './step.sh\n',
+      'a/step.sh': 'echo\n',
+      'b/run.sh': 'echo\n',
+      'b/step.sh': 'echo\n',
+      'pkg/job.py': 'if __name__ == "__main__":\n    print(1)\n',
+    });
+    expect(dead.keys, unorderedEquals(['b/run.sh', 'b/step.sh']));
+  });
+
+  test('a manifest names entry points', () {
+    final report = _report({
+      'browser/manifest.json':
+          '{"background": {"service_worker": "background.js"}}\n',
+      'browser/background.js': 'import "./used.js";\n',
+      'browser/used.js': 'let a = 1;\n',
+      'browser/left.js': 'let b = 1;\n',
+      'data/list.json': '["left.js"]\n',
+    });
+    expect([for (final f in report.files) f.path], ['browser/left.js']);
+  });
+
+  test('a Python name is looked up in what the file imports', () {
+    final dead = _decls({
+      'app/main.py': '''
+import jobs
+from app import hub
+
+def load():
+    pass
+
+def cmd_list():
+    pass
+
+if __name__ == "__main__":
+    load()
+    jobs.start()
+    hub.deep()
+    getattr(jobs, "cmd_" + "x")
+''',
+      'app/hub.py': 'from app.inner import *\n',
+      'app/inner.py': 'def deep():\n    pass\n',
+      'jobs.py': '''
+def start():
+    """stop"""
+    print("please stop it")
+
+def stop():
+    pass
+''',
+      // Same names, but nobody imports this file's `load`.
+      'other.py': 'def load():\n    pass\n\ndef hook():\n    pass\n',
+      'pyproject.toml': 'run = "other:hook"\n',
+      'README.md': 'You can load and stop.\n',
+    });
+    expect(
+      {for (final d in dead.values) '${d.path} ${d.name}': d.why.join()},
+      {
+        'jobs.py stop': '',
+        'other.py load': '',
+        'app/main.py cmd_list': 'named in a string',
+      },
+    );
+  });
+
+  test('a private Rust item is looked up in its module, others in reach', () {
+    final dead = _decls({
+      'a/Cargo.toml': '[package]\nname = "a"\n',
+      'a/src/main.rs': '''
+mod one;
+mod two;
+const NAME: &str = "x";
+fn main() { one::go(); step(); println!("{NAME}"); }
+fn step() {}
+''',
+      'a/src/one.rs': 'pub fn go() {}\nfn step() {}\n',
+      'a/src/two.rs': '''
+fn quoted() -> &'static str { r#"a "quoted" step"# }
+pub fn shared() {}
+''',
+      'b/Cargo.toml': '[package]\nname = "b"\n',
+      'b/src/main.rs': 'fn main() { shared(); quoted(); }\nfn shared() {}\n',
+    });
+    expect(
+      {for (final d in dead.values) '${d.path} ${d.name}': d.sure},
+      {
+        'a/src/one.rs step': true,
+        'a/src/two.rs quoted': true,
+        'a/src/two.rs shared': true,
+      },
+    );
+  });
+
+  test('data tables and fixtures are apart from unused code', () {
+    final report = _report({
+      'pubspec.yaml': 'name: app\n',
+      'lib/main.dart': 'void main() {}\n',
+      'lib/src/table.dart': '''
+const prices = <String, int>{
+  'a': 1,
+  'b': 2,
+  'c': 3,
+};
+final handlers = {
+  'a': () => 1,
+  'b': () => 2,
+  'c': () => 3,
+};
+class Sizes {
+  const Sizes._();
+  static const small = 1;
+  static const all = {'x': 1};
+}
+class Work {
+  static const a = 1;
+  static const b = 1;
+  int twice() => 2;
+}
+''',
+      'trial/pages.dart': 'final pages = [];\nint build() => 1;\n',
+      'test/pages_test.dart':
+          "import '../trial/pages.dart';\nvoid main() => build(pages);\n",
+      'names.py': '''
+class Colours:
+    red = 1
+    blue = 2
+    green = 3
+''',
+    });
+    expect([
+      for (final d in report.declarations) d.name,
+    ], unorderedEquals(['handlers', 'Work']));
+    expect(
+      {for (final d in report.dataDeclarations) d.name: d.group},
+      {
+        'prices': 'data',
+        'Sizes': 'data',
+        'Colours': 'data',
+        'pages': 'fixture',
+        'build': 'fixture',
+      },
+    );
+    expect(
+      {for (final f in report.dataFiles) f.path: f.group},
+      {'trial/pages.dart': 'fixture', 'names.py': 'data'},
+    );
+    expect(report.certain.dataDeclarations, isEmpty);
+    expect(report.toText().split('\n').first, contains('apart from those, 7'));
+    final again = DeadCodeReport.fromJson(
+      jsonDecode(jsonEncode(report.toJson())) as Map<String, dynamic>,
+    );
+    expect(again.toText(), report.toText());
+  });
+
   test('the map keeps the sure ones and draws them as a tree', () {
     final files = {
       for (final e in {
