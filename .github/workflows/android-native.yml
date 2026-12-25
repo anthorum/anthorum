@@ -1,0 +1,43 @@
+name: Android native library
+
+# Builds this repo's Typst engine for Android once per run. release.yml (APK
+# and Play bundle) and play.yml take it as the artifact android-native.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+        with:
+          typst: "false"
+          native: "false"
+      # Keeps the Rust rebuild incremental across runs; the source build itself is
+      # not optional (tool/assert_source_built.sh checks it where it is used).
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            packages/typst_flutter/.native-build-1.92.0-rustup-android
+          key: native-android-arm64-${{ hashFiles('packages/typst_flutter/rust/Cargo.lock') }}
+          restore-keys: native-android-arm64-
+      # Both products hold 64-bit ARM only (android/app/build.gradle.kts).
+      - run: ./tool/setup_typst_native.sh
+        env:
+          ANTHORUM_SKIP_HOST: '1'
+          ANTHORUM_ANDROID_ABIS: arm64-v8a
+      # A tar, because the folder and the stamp in it have hidden names.
+      - run: tar czf android-native.tar.gz -C packages/typst_flutter .typst_flutter_prebuilt/android .typst_flutter_prebuilt/.source-built
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-native
+          path: android-native.tar.gz
+          retention-days: 3

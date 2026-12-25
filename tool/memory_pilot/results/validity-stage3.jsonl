@@ -1,4 +1,0 @@
-{"task": "s3-01-e34eb8a", "base": {"passed": false, "tail": "For example, 'dart test --chain-stack-traces'.", "seconds": 4.1}, "solution": {"passed": true, "tail": "00:00 +1: All tests passed!", "seconds": 3.9}, "valid": true}
-{"task": "s3-03-5ec4f0b", "base": {"passed": false, "tail": "For example, 'dart test --chain-stack-traces'.", "seconds": 6.1}, "solution": {"passed": true, "tail": "00:02 +1: All tests passed!", "seconds": 6.3}, "valid": true}
-{"task": "s3-04-8bc3970", "base": {"passed": false, "tail": "For example, 'dart test --chain-stack-traces'.", "seconds": 2.8}, "solution": {"passed": true, "tail": "00:00 +1: All tests passed!", "seconds": 2.8}, "valid": true}
-{"task": "s3-02-97ae853", "base": {"passed": false, "tail": "                                    ^^^^^^^^^^^^^^^", "seconds": 28.3}, "solution": {"passed": true, "tail": "00:00 +2: All tests passed!", "seconds": 25.2}, "valid": true}

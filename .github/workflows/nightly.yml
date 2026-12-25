@@ -1,0 +1,33 @@
+name: Nightly
+
+# The integration tests every night. A night that failed, or got no Mac
+# ("not acquired by Runner"), leaves an open issue; the next good one closes it.
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    uses: ./.github/workflows/integration.yml
+
+  report:
+    needs: integration
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Nightly integration run did not pass
+          STATE: ${{ needs.integration.result == 'success' && 'good' || 'bad' }}
+          TEXT: |
+            The nightly integration tests ended as "${{ needs.integration.result }}" at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+        run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"
