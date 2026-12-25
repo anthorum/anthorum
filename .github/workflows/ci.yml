@@ -100,7 +100,7 @@ jobs:
         working-directory: packages/button_walk
       - run: flutter analyze
       # The root analysis leaves the core tests out (analysis_options.yaml).
-      - run: dart analyze
+      - run: dart pub get && dart analyze
         working-directory: packages/anthorum_core
       - run: make test-typst
       - run: make test-rust
