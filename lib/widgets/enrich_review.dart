@@ -7,6 +7,7 @@ import 'constants.dart';
 import 'app_icons.dart';
 import 'ds/app_sheet.dart';
 import 'loading.dart';
+import 'on_shown.dart';
 import 'dialogs.dart';
 import 'proposed_entities.dart';
 
@@ -73,8 +74,10 @@ class EnrichReview extends StatefulWidget {
     this.articleTags = const [],
     this.onAcceptArticleTag,
     this.onRejectArticleTag,
+    this.onShown,
   });
 
+  final void Function(String surface, String entity)? onShown;
   final List<EnrichDecision> decisions;
   final List<NoteRef> pages;
   final List<ProposedEntity> proposals;
@@ -467,10 +470,18 @@ class _EnrichReviewState extends State<EnrichReview> {
         ),
       ),
     );
-    if (row.state != EnrichRowState.willLink) return inkwell;
+    final decision = row.decision;
+    final shown = OnShown(
+      id: (row.surface, decision?.target?.id ?? ''),
+      onShown: decision == null || row.state == EnrichRowState.linked
+          ? null
+          : () => widget.onShown?.call(row.surface, decision.target?.id ?? ''),
+      child: inkwell,
+    );
+    if (row.state != EnrichRowState.willLink) return shown;
     return Row(
       children: [
-        Expanded(child: inkwell),
+        Expanded(child: shown),
         IconButton(
           key: ValueKey('enrich-row-reject-${card.line}-${row.surface}'),
           tooltip: 'Not this',
@@ -511,11 +522,14 @@ class _EnrichReviewState extends State<EnrichReview> {
             ],
           ),
           if (card.loan != null && card.loan!.channel != 'typed')
-            Text(
+            OnShown(
+              id: (card.loan!.ledgerSurface, enrichLoanEntity),
+              onShown: () => widget.onShown?.call(card.loan!.ledgerSurface, enrichLoanEntity),
+              child: Text(
               loanSummary(card.loan!),
               key: ValueKey('enrich-loan-command-${card.line}'),
               style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
+            )),
           if (card.loan?.channel == 'typed' && card.loan!.equipment.isEmpty)
             TextButton(
               key: ValueKey('enrich-loan-choose-${card.line}'),
@@ -720,7 +734,10 @@ class _EnrichReviewState extends State<EnrichReview> {
                       runSpacing: kSpace4,
                       children: [
                         for (final offer in widget.markers)
-                          InputChip(
+                          OnShown(
+                            id: (offer.text, enrichMarkerEntity(offer.marker.id)),
+                            onShown: () => widget.onShown?.call(offer.text, enrichMarkerEntity(offer.marker.id)),
+                            child: InputChip(
                             key: ValueKey(
                               'enrich-marker-${offer.marker.id}-${offer.line}',
                             ),
@@ -762,7 +779,7 @@ class _EnrichReviewState extends State<EnrichReview> {
                                   },
                             deleteButtonTooltipMessage:
                                 'Not ${offer.marker.title}',
-                          ),
+                          )),
                       ],
                     ),
                   if (shownArticleTags.isNotEmpty)
