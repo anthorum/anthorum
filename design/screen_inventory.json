@@ -340,6 +340,7 @@
     "PropertyField": "design-system component (lib/widgets/ds), opens a picker dialog",
     "SettingsPage": "design-system shell every Settings page uses, not a screen",
     "TableHost": "controller host around DatabaseScreen, draws nothing of its own",
+    "DeviceOnlySwitch": "a row inside a settings page; it asks with the shared question (askYesOrNo)",
     "_ProgressDialog": "progress only: it closes by itself when the work ends"
   },
   "unframed": {
@@ -399,11 +400,9 @@
       "showKindIconPicker: Kind icon": "the dialog around KindIconPicker, which is under \"unframed\"",
       "_addBook: …ing": "progress only: it closes by itself when the work ends",
       "_withModuleProgress": "progress only: it closes by itself when the work ends",
-      "_installAndroidUpdate: Downloading update…": "progress only: it closes by itself when the work ends",
-      "_applyUpdate: Updating…": "progress only: it closes by itself when the work ends",
       "_moveVaultToAppStorage: Moving vault": "progress only: it closes by itself when the work ends",
-      "_migrateNamespaces": "progress only: it closes by itself when the work ends",
-      "_showDetails: Details": "the Details button of an error message, shows the error text",
+      "showErrorDetails: Details": "the Details button of an error message, shows the error text",
+      "_findValue: Find a value": "the list of a choice in PropertyField, a design-system component",
       "_ProgressDialog": "progress only: it closes by itself when the work ends"
     },
     "unframed": {

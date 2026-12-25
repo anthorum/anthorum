@@ -159,6 +159,7 @@
       "Check for updates": "settingsAbout",
       "Developer: P2P scratch experiment": "P2P scratch experiment",
       "Insert formatting": "editor",
+      "Licences": "settingsAbout",
       "Privacy policy": "settingsAbout",
       "Update automatically": "settingsAbout"
     },
@@ -296,7 +297,7 @@
       "New page": "createPage",
       "New person or place": "createEntity",
       "New task": "Library add buttons",
-      "No classes · Next: … ……": "todayAgenda",
+      "Nothing today · Next: … ……": "todayAgenda",
       "Record": "Library add buttons",
       "Save link": "Library add buttons"
     }
@@ -337,7 +338,7 @@
     "TableHost": "Tables",
     "TaskPicturesPage": "libraryTasks",
     "TriageMissingPagesScreen": "Problems",
-    "UnifiedBoard": "entityBoard",
+    "_unifiedBoard()": "entityBoard",
     "Whiteboard": "Whiteboard",
     "YearRecapPage": "Your year",
     "_DuplicatesPage": "Duplicates",
