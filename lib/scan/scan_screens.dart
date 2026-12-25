@@ -20,6 +20,7 @@ import '../widgets/picture_split.dart';
 import '../widgets/picture_viewer.dart';
 import '../widgets/snack.dart';
 import 'scan_camera.dart';
+import 'scan_keep.dart';
 import 'scan_lists.dart';
 
 export 'scan_lists.dart' show ScanListHost;
@@ -101,6 +102,7 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
     summaries: deviceLocalStorage(widget.storage),
   );
   List<ScanShelf>? _collections;
+  Object? _error;
   bool _searching = false;
 
   @override
@@ -110,12 +112,21 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
   }
 
   Future<void> _load() async {
-    final list = <ScanShelf>[];
-    for (final collection in await archive.collections(now: true)) {
-      final scans = await archive.scans(collection.id, now: true);
-      list.add((collection, scanCounts(scans), scans));
+    try {
+      final list = <ScanShelf>[];
+      for (final collection in await archive.collections(now: true)) {
+        final scans = await archive.scans(collection.id, now: true);
+        list.add((collection, scanCounts(scans), scans));
+      }
+      if (mounted) {
+        setState(() {
+          _collections = list;
+          _error = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
     }
-    if (mounted) setState(() => _collections = list);
   }
 
   Future<void> _newCollection() async {
@@ -175,7 +186,15 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
         ],
       ),
       body: SafeArea(
-        child: collections == null
+        child: collections == null && _error != null
+            ? _ReadError(
+                error: _error!,
+                onRetry: () {
+                  setState(() => _error = null);
+                  unawaited(_load());
+                },
+              )
+            : collections == null
             ? const Center(child: LoadingIndicator())
             : collections.isEmpty
             ? AppEmptyState(
@@ -361,7 +380,12 @@ class CollectionScreen extends StatefulWidget {
 
 class _CollectionScreenState extends State<CollectionScreen> {
   List<ScanRecord>? _scans;
+  Object? _error;
   bool _searching = false;
+  late final _keep = ScanKeep(widget.archive.storage);
+
+  /// Pages that could not be stored; Try again and the next opening do it.
+  final _unsaved = <KeptPage>[];
 
   @override
   void initState() {
@@ -370,6 +394,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
     // changes made by the reader since then.
     _scans = widget.initialScans;
     unawaited(_load());
+    unawaited(_storeLeft());
+  }
+
+  @override
+  void dispose() {
+    _unsaved.forEach(_keep.release);
+    super.dispose();
   }
 
   /// Reading a large collection takes seconds, so a removed page and its Undo
@@ -387,7 +418,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
     _reading = true;
     try {
       final scans = await widget.archive.scans(widget.collection.id, now: true);
-      if (mounted && turn == _turn) setState(() => _scans = scans);
+      if (mounted && turn == _turn) {
+        setState(() {
+          _scans = scans;
+          _error = null;
+        });
+      }
+    } catch (error) {
+      if (mounted && turn == _turn) setState(() => _error = error);
     } finally {
       if (turn == _turn) _reading = false;
     }
@@ -430,15 +468,83 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Future<void> _save(PendingScan pending) {
     late final Future<void> job;
     job = () async {
-      final result = await pending.result;
-      await widget.archive.addScan(
-        widget.collection,
-        original: result.original,
-        page: result.page,
-      );
+      Uint8List original, page;
+      try {
+        final result = await pending.result;
+        (original, page) = (result.original, result.page);
+      } catch (_) {
+        // Not flattened: the photo as it was taken is better than nothing.
+        final photo = pending.photo;
+        if (photo == null) rethrow;
+        original = page = photo;
+      }
+      await _store(await _keep.page(widget.collection.id, original, page));
     }().whenComplete(() => _storing.remove(job));
     _storing.add(job);
     return job;
+  }
+
+  Future<void> _store(KeptPage page) async {
+    try {
+      await widget.archive.addScan(
+        widget.collection,
+        original: page.original,
+        page: page.page,
+      );
+    } catch (_) {
+      if (mounted) {
+        _unsaved.add(page);
+      } else {
+        _keep.release(page);
+      }
+      rethrow;
+    }
+    await _keep.drop(page);
+  }
+
+  /// Pages an earlier visit could not store, or was closed on.
+  Future<void> _storeLeft() async {
+    final left = await _keep.left(widget.collection.id);
+    if (left.isEmpty) return;
+    if (!mounted) return left.forEach(_keep.release);
+    _unsaved.addAll(left);
+    await _storeUnsaved();
+  }
+
+  /// Tries the pages in [_unsaved] again and says how it went.
+  Future<void> _storeUnsaved() async {
+    final pages = List.of(_unsaved);
+    _unsaved.clear();
+    var saved = 0;
+    for (final page in pages) {
+      try {
+        await _store(page);
+        saved++;
+      } catch (_) {
+        // In _unsaved again.
+      }
+    }
+    await _load();
+    _tellSaved(saved);
+  }
+
+  void _tellSaved(int saved) {
+    if (!mounted) return;
+    String pages(int n) => '$n ${n == 1 ? 'page' : 'pages'}';
+    if (_unsaved.isNotEmpty) {
+      showSnack(
+        context,
+        'Could not save ${pages(_unsaved.length)}. '
+        '${_unsaved.length == 1 ? 'It is' : 'They are'} kept on this device.',
+        action: SnackBarAction(
+          label: 'Try again',
+          onPressed: () => unawaited(_storeUnsaved()),
+        ),
+        persist: true,
+      );
+    } else if (saved > 0) {
+      showSnack(context, '${pages(saved)} saved');
+    }
   }
 
   Future<void> _scan() async {
@@ -450,9 +556,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
         builder: (_) => CaptureScreen(camera: factory(), onSave: _save),
       ),
     );
-    // Pages taken last may still be flattening.
-    await Future.wait(_storing.toList()).catchError((_) => <void>[]);
+    // Pages taken last may still be flattening. Those that fail are in
+    // [_unsaved].
+    await Future.wait([
+      for (final job in _storing.toList()) job.catchError((_) {}),
+    ]);
     await _load();
+    _tellSaved(0);
   }
 
   Future<void> _import() async {
@@ -465,13 +575,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
         MaterialPageRoute(builder: (_) => PageCheckScreen(photo: photo)),
       );
       if (pending == null) break;
-      await _save(pending);
-      saved++;
+      try {
+        await _save(pending);
+        saved++;
+      } catch (_) {
+        // In [_unsaved]; the other photos go on.
+      }
     }
     await _load();
-    if (mounted && saved > 0) {
-      showSnack(context, '$saved ${saved == 1 ? 'page' : 'pages'} saved');
-    }
+    _tellSaved(saved);
   }
 
   /// Deletes the scan at once and offers Undo, which writes its files back
@@ -622,7 +734,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
               label: const Text('Check next'),
             ),
       body: SafeArea(
-        child: scans == null
+        child: scans == null && _error != null
+            ? _ReadError(
+                error: _error!,
+                onRetry: () {
+                  setState(() => _error = null);
+                  unawaited(_load());
+                },
+              )
+            : scans == null
             ? const Center(child: LoadingIndicator())
             : scans.isEmpty
             ? AppEmptyState(
@@ -671,6 +791,22 @@ class _CollectionScreenState extends State<CollectionScreen> {
       ),
     );
   }
+}
+
+/// The scans could not be read: says so instead of a spinner without end.
+class _ReadError extends StatelessWidget {
+  const _ReadError({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => AppEmptyState.error(
+    title: 'Could not read the scans',
+    hint: 'The folder may be busy or not reachable now.',
+    details: '$error',
+    primaryAction: FilledButton(onPressed: onRetry, child: const Text('Retry')),
+  );
 }
 
 /// Paints a page outline given in frame-relative coordinates (0..1).
@@ -1016,8 +1152,11 @@ Future<ScanResult> _flattenPhoto(Uint8List photo, RgbaImage image, Quad quad) =>
 /// A page the reviewer accepted: the flat page is still being made (in an
 /// isolate) while the camera goes on.
 class PendingScan {
-  const PendingScan(this.result);
+  const PendingScan(this.result, {this.photo});
   final Future<ScanResult> result;
+
+  /// The photo as taken, saved as the page when flattening fails.
+  final Uint8List? photo;
 }
 
 /// Corners of the found page over the photo: drag to fix, then save the flat
@@ -1167,7 +1306,10 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
     setState(() => _saving = true);
     Navigator.pop(
       context,
-      PendingScan(_flattenPhoto(widget.photo, image, quad)),
+      PendingScan(
+        _flattenPhoto(widget.photo, image, quad),
+        photo: widget.photo,
+      ),
     );
   }
 
@@ -1429,6 +1571,37 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   bool _filter = false;
   bool _loading = true;
   bool _saving = false;
+  Object? _error;
+
+  late final _keep = ScanKeep(widget.archive.storage);
+
+  /// The fields as the files have them; null while there is nothing to keep.
+  Map<String, String>? _stored;
+  bool _fromDraft = false;
+
+  /// A phone may close the app while it is out of view.
+  late final _lifecycle = AppLifecycleListener(onHide: _keepDraft);
+
+  Map<String, String> get _texts => {
+    for (final MapEntry(:key, :value) in _controllers.entries) key: value.text,
+    'lines': _lines.text,
+    'notes': _notes.text,
+  };
+
+  /// Keeps what was typed and is not marked reviewed: it is back when this
+  /// scan is opened again.
+  void _keepDraft() {
+    final stored = _stored;
+    if (stored == null || _locked) return;
+    final typed = {
+      for (final MapEntry(:key, :value) in _texts.entries)
+        if (value != stored[key]) key: value,
+    };
+    if (typed.isNotEmpty || _fromDraft) {
+      unawaited(_keep.keepDraft(record, typed));
+      _fromDraft = typed.isNotEmpty;
+    }
+  }
 
   bool get _form => widget.collection.readsLoanForms;
 
@@ -1447,11 +1620,14 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     for (final field in _own) {
       _controllers.putIfAbsent(field.key, TextEditingController.new);
     }
+    _lifecycle;
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    _keepDraft();
+    _lifecycle.dispose();
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -1465,6 +1641,20 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   }
 
   Future<void> _load() async {
+    final shown = record;
+    try {
+      await _loadRecord();
+    } catch (error) {
+      if (mounted && identical(shown.id, record.id)) {
+        setState(() {
+          _error = error;
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadRecord() async {
     // Read it again: a scan met earlier may have been reviewed since.
     final fresh = await widget.archive.scan(
       this.record.collection,
@@ -1480,6 +1670,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         scanPagePath(record.collection, record.id),
       );
     } catch (_) {}
+    final draft = await _keep.draft(record);
+    if (!mounted || record != this.record) return;
     // A reviewed scan shows its reviewed fields; otherwise the reader's.
     final reviewed =
         record.status == ScanStatus.reviewed ||
@@ -1500,6 +1692,16 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         ? fields['notes']
         : (record.text ?? reading?.text);
     _notes.text = notes is String ? notes : '';
+    final stored = _texts;
+    for (final MapEntry(:key, :value) in draft.entries) {
+      (key == 'lines'
+                  ? _lines
+                  : key == 'notes'
+                  ? _notes
+                  : _controllers[key])
+              ?.text =
+          value;
+    }
     (Size, Rect?)? geometry;
     if (page != null) {
       try {
@@ -1513,6 +1715,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       _textBox = geometry?.$2;
       _read = reviewed || reading == null ? null : reading.fields;
       _confidence = reviewed ? const {} : reading?.confidence ?? const {};
+      _stored = stored;
+      _fromDraft = draft.isNotEmpty && !_locked;
       _loading = false;
     });
     if (_filter) unawaited(_makeFiltered());
@@ -1615,8 +1819,12 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       if (id != to.id && id != keep) _forget(id);
     }
     _view.value = _view.value.next();
+    _keepDraft();
     setState(() {
       record = to;
+      _stored = null;
+      _fromDraft = false;
+      _error = null;
       _filtered = null;
       _read = null;
       _confidence = const {};
@@ -1645,6 +1853,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
               fields: const {},
               text: _notes.text.trim(),
             );
+      _stored = null;
+      unawaited(_keep.keepDraft(record, const {}));
       if (mounted) _next();
     } catch (error) {
       if (mounted) {
@@ -1746,6 +1956,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       [
         scanStatusLine(record),
         'photo ${scanTakenLine(record)}',
+        if (_fromDraft) 'your changes are not marked reviewed yet',
         if (_queue.isNotEmpty) '${_queue.length} more to check',
       ].join(' · '),
       style: Theme.of(context).textTheme.bodySmall,
@@ -1860,13 +2071,26 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
             IconButton(
               tooltip: 'Mark reviewed',
               icon: const Icon(AppIcons.accept),
-              onPressed: _loading || _saving ? null : _markReviewed,
+              onPressed: _loading || _saving || _error != null
+                  ? null
+                  : _markReviewed,
             ),
         ],
       ),
       body: SafeArea(
         child: _loading
             ? const Center(child: LoadingIndicator())
+            : _error != null
+            ? _ReadError(
+                error: _error!,
+                onRetry: () {
+                  setState(() {
+                    _error = null;
+                    _loading = true;
+                  });
+                  unawaited(_load());
+                },
+              )
             : LayoutBuilder(
                 builder: (context, box) => box.maxWidth >= kPictureSplitWidth
                     ? PictureSplit(
