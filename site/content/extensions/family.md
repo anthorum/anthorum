@@ -22,7 +22,7 @@ Open More > Settings > Extensions and switch on **Family tree**.
 3. Open a card's menu for **Focus here**, **How are we related to …?** or **Add picture**.
 4. Use **Show as a table** or **Filters** to look at it another way.
 5. Use **Print or export PDF** to print it or save it.
-6. To share it, give the people the tag `family-tree`. Then open More > Settings > Devices and backup > Shares and choose **Share the family tree**.
+6. To share it, give the people the tag `family-tree`. Then open More > Settings > Devices and sync > Shares and choose **Share the family tree**.
 
 ## What it reads or sends
 

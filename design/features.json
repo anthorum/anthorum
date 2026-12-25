@@ -566,7 +566,7 @@
     "nextcloud": {
       "name": "Nextcloud and WebDAV sync",
       "group": "core",
-      "where": "Settings > Devices and backup",
+      "where": "Settings > Devices and sync",
       "guides": [
         "USER_MANUAL.md#Sync",
         "docs/sync-troubleshooting-android.md"
@@ -629,7 +629,7 @@
     "p2p": {
       "name": "Device-to-device sync and pairing",
       "group": "core",
-      "where": "Settings > Devices and backup",
+      "where": "Settings > Devices and sync",
       "surfaces": [
         "settingsSync"
       ],
@@ -1442,7 +1442,7 @@
     "lock_backup": {
       "name": "Password lock and encrypted backup",
       "group": "core",
-      "where": "Settings > Devices and backup",
+      "where": "Settings > Devices and sync",
       "guides": [
         "USER_MANUAL.md#Backup and troubleshooting",
         "docs/app-folders.md"
