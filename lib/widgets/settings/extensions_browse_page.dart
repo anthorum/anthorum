@@ -262,7 +262,7 @@ class _ExtensionDetailPageState extends State<ExtensionDetailPage> {
     try {
       await action();
     } catch (error) {
-      if (mounted) showSnack(context, '$error');
+      if (mounted) showSettingsError(context, 'Not changed', error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

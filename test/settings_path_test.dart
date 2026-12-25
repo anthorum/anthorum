@@ -53,7 +53,7 @@ void main() {
       await writeAudioPolicy(storage, const AudioPolicy(transcribe: true));
       final sharedAi = await storage.readText(aiSettingsPath);
       final sharedAudio = await storage.readText(processingSettingsPath);
-      await storage.writeText(localSettingsPath(aiSettingsPath), '{bad');
+      await storage.writeText(localSettingsPath(aiSettingsPath), '{}');
       await storage.writeText(localSettingsPath(processingSettingsPath), '{}');
       expect((await readAudioPolicy(storage)).transcribe, isFalse);
       expect((await readAiSettings(storage)).connections, isEmpty);

@@ -84,10 +84,20 @@ class _FolderLockPageState extends State<FolderLockPage> {
     while (mounted) {
       final password = await _ask(removeAnthorumPasswordDialog(wrong: wrong));
       if (password == null) return;
-      if (await FolderSecrets.turnOff(password)) {
+      try {
+        if (await FolderSecrets.turnOff(password)) {
+          if (mounted) {
+            setState(() {});
+            showSnack(context, 'Anthorum password removed');
+          }
+          return;
+        }
+      } catch (error) {
         if (mounted) {
-          setState(() {});
-          showSnack(context, 'Anthorum password removed');
+          showSnack(
+            context,
+            error is StateError ? error.message : 'Not removed: $error',
+          );
         }
         return;
       }

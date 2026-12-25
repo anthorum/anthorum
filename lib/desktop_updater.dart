@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'http_limits.dart';
 import 'widgets/app_version.dart';
 
 /// GitHub owner/repo the desktop build is released from.
@@ -166,6 +167,9 @@ UpdateInfo? parseLatestRelease(
   );
 }
 
+/// What the updater sends with every request.
+const updaterHeaders = {HttpHeaders.userAgentHeader: 'Anthorum-Updater'};
+
 /// Checks GitHub for a newer release of this platform's build (macOS, the
 /// Windows launcher, or the Android APK). `info` is the newer release (or null
 /// when already current / on another platform); `failed` is true only when the check
@@ -185,15 +189,18 @@ Future<({UpdateInfo? info, bool failed})> checkForUpdate({
   final http = client ?? HttpClient()
     ..connectionTimeout = const Duration(seconds: 15);
   try {
-    final request = await http.getUrl(Uri.parse(_latestApi));
-    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
-    request.headers.set(
-      HttpHeaders.acceptHeader,
-      'application/vnd.github+json',
+    final uri = Uri.parse(_latestApi);
+    final response = await sendWithin(
+      http,
+      'GET',
+      uri,
+      headers: {
+        ...updaterHeaders,
+        HttpHeaders.acceptHeader: 'application/vnd.github+json',
+      },
     );
-    final response = await request.close();
     if (response.statusCode != 200) return (info: null, failed: true);
-    final body = await response.transform(utf8.decoder).join();
+    final body = await textOf(response, uri);
     return (
       info: parseLatestRelease(
         body,
@@ -237,24 +244,13 @@ Future<void> downloadAndApply(
     final helperPath = windowsPath(temp, 'anthorum-update.cmd');
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
     try {
-      final request = await http.getUrl(Uri.parse(info.zipUrl));
-      request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
-      final response = await request.close();
-      if (response.statusCode != 200) {
-        throw HttpException(
-          'HTTP ${response.statusCode}',
-          uri: Uri.parse(info.zipUrl),
-        );
-      }
-      final total = response.contentLength;
-      final sink = File(newPath).openWrite();
-      var received = 0;
-      await for (final chunk in response) {
-        received += chunk.length;
-        sink.add(chunk);
-        if (total > 0) onProgress?.call(received / total);
-      }
-      await sink.close();
+      await downloadWithin(
+        http,
+        Uri.parse(info.zipUrl),
+        File(newPath),
+        headers: updaterHeaders,
+        onProgress: onProgress,
+      );
       await verifyDownloadedZip(File(newPath), info, http);
     } catch (_) {
       final downloaded = File(newPath);
@@ -304,24 +300,13 @@ Future<void> downloadAndApply(
   // Stream the zip to a temp file, reporting progress.
   final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
-    final request = await http.getUrl(Uri.parse(info.zipUrl));
-    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
-    final response = await request.close();
-    if (response.statusCode != 200) {
-      throw HttpException(
-        'HTTP ${response.statusCode}',
-        uri: Uri.parse(info.zipUrl),
-      );
-    }
-    final total = response.contentLength;
-    final sink = File(zipPath).openWrite();
-    var received = 0;
-    await for (final chunk in response) {
-      received += chunk.length;
-      sink.add(chunk);
-      if (total > 0) onProgress?.call(received / total);
-    }
-    await sink.close();
+    await downloadWithin(
+      http,
+      Uri.parse(info.zipUrl),
+      File(zipPath),
+      headers: updaterHeaders,
+      onProgress: onProgress,
+    );
     await verifyDownloadedZip(File(zipPath), info, http);
   } catch (_) {
     work.deleteSync(recursive: true);
@@ -439,11 +424,15 @@ Future<void> verifyDownloadedZip(
 /// `shasum -a 256 ... | awk '{print $1}'` in the release workflow.
 Future<String?> _fetchDigest(String url, HttpClient http) async {
   try {
-    final request = await http.getUrl(Uri.parse(url));
-    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
-    final response = await request.close();
+    final uri = Uri.parse(url);
+    final response = await sendWithin(
+      http,
+      'GET',
+      uri,
+      headers: updaterHeaders,
+    );
     if (response.statusCode != 200) return null;
-    final body = (await response.transform(utf8.decoder).join()).trim();
+    final body = (await textOf(response, uri)).trim();
     final digest = body.split(RegExp(r'\s+')).first.toLowerCase();
     return RegExp(r'^[0-9a-f]{64}$').hasMatch(digest) ? digest : null;
   } on Exception {

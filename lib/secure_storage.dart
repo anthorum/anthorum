@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -190,15 +190,19 @@ abstract final class KeychainFallback {
     final values = <String, String>{};
     try {
       final decoded = jsonDecode(await file.readAsString());
-      if (decoded is Map) {
-        for (final e in decoded.entries) {
-          if (e.key is String && e.value is String) {
-            values[e.key as String] = e.value as String;
-          }
+      if (decoded is! Map) throw const FormatException('Not a map');
+      for (final e in decoded.entries) {
+        if (e.key is String && e.value is String) {
+          values[e.key as String] = e.value as String;
         }
       }
-    } catch (_) {
-      // Missing or unreadable: nothing saved here.
+    } on PathNotFoundException {
+      // Nothing saved here yet.
+    } on FormatException catch (error) {
+      // The next save would write over it: keep it beside the new file.
+      final kept = corruptCopyOf(file);
+      await file.rename(kept.path);
+      debugPrint('Saved passwords unreadable, kept as ${kept.path}: $error');
     }
     return _cache = values;
   }
@@ -213,7 +217,19 @@ abstract final class KeychainFallback {
   static Future<String?> read(String key) async {
     final file = _file;
     if (file == null) return null;
-    return _serial(() async => (await _load(file))[keychainKey(key)]);
+    try {
+      return await _serial(() async => (await _load(file))[keychainKey(key)]);
+    } on FileSystemException catch (error) {
+      debugPrint('Reading "$key" outside the keychain failed: $error');
+      return null;
+    }
+  }
+
+  /// Everything saved here that this copy of the app may see.
+  static Future<Map<String, String>> readAll() async {
+    final file = _file;
+    if (file == null) return const {};
+    return _serial(() async => keychainEntries(await _load(file)));
   }
 
   /// Saves [value] for [key]; a null or empty value removes it.
@@ -221,16 +237,18 @@ abstract final class KeychainFallback {
     final file = _file;
     if (file == null) return;
     await _serial(() async {
-      final values = await _load(file);
-      final name = keychainKey(key);
-      if (value == null || value.isEmpty) {
-        if (values.remove(name) == null) return;
-      } else {
-        if (values[name] == value) return;
-        values[name] = value;
-      }
       try {
+        // A copy: what could not be written must not look saved.
+        final values = {...await _load(file)};
+        final name = keychainKey(key);
+        if (value == null || value.isEmpty) {
+          if (values.remove(name) == null) return;
+        } else {
+          if (values[name] == value) return;
+          values[name] = value;
+        }
         await _write(file, values);
+        _cache = values;
       } catch (error) {
         debugPrint('Saving "$key" outside the keychain failed: $error');
       }
@@ -241,11 +259,7 @@ abstract final class KeychainFallback {
     final file = _file;
     if (file == null) return;
     // Cheap when the file never held it: no write.
-    if (!(await _serial(
-      () async => (await _load(file)).containsKey(keychainKey(key)),
-    ))) {
-      return;
-    }
+    if (await read(key) == null) return;
     await put(key, null);
   }
 

@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../http_limits.dart';
 import '../secure_storage.dart';
 
 const _url = 'https://ukelqvkanfimiafnomex.supabase.co';
@@ -101,7 +104,8 @@ class OltClient {
     if (response.statusCode == 400 ||
         response.statusCode == 401 ||
         response.statusCode == 403) {
-      await signOut();
+      // The server ended the session: nothing is left there to end.
+      await _forget();
       throw OltSignInNeeded();
     }
     final result = (await _decode(response) as Map).cast<String, dynamic>();
@@ -189,9 +193,45 @@ class OltClient {
     await _store.write(jsonEncode(value.toJson()));
   }
 
-  Future<void> signOut() async {
+  Future<void> _forget() async {
     _session = null;
     await _store.delete();
+  }
+
+  /// Counts the sign-outs the person asked for, for whoever holds rows in
+  /// memory; use `signOutOfOlt` (olt_cache.dart), which drops the kept rows
+  /// too.
+  final signOuts = ValueNotifier<int>(0);
+
+  /// Forgets the session here, then ends it on the server, so that a copy of
+  /// its keys opens nothing. Without a network the server part is skipped.
+  Future<void> signOut() async {
+    final ended = await session;
+    await _forget();
+    signOuts.value++;
+    if (ended != null) unawaited(_endOnServer(ended));
+  }
+
+  Future<void> _endOnServer(OltSession ended) async {
+    try {
+      var access = ended.access;
+      if (!ended.expiresAt.isAfter(DateTime.now())) {
+        // The server takes a sign-out only with a key that still works.
+        final result = await _send(
+          'POST',
+          Uri.parse('$_url/auth/v1/token?grant_type=refresh_token'),
+          {'refresh_token': ended.refresh},
+        );
+        access = result['access_token'] as String;
+      }
+      // This session only: the person's other devices stay signed in.
+      await _request('POST', Uri.parse('$_url/auth/v1/logout?scope=local'), {
+        'apikey': _anonKey,
+        'Authorization': 'Bearer $access',
+      }, null);
+    } catch (error) {
+      debugPrint('OpenLabTwin: the server was not told of the sign-out');
+    }
   }
 }
 
@@ -223,15 +263,15 @@ Future<OltResponse> _httpRequest(
 ) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
   try {
-    final request = await client.openUrl(method, uri);
-    headers.forEach(request.headers.set);
-    if (body != null) request.write(body);
-    final response = await request.close();
-    return OltResponse(
-      response.statusCode,
-      await response.transform(utf8.decoder).join(),
+    final response = await sendWithin(
+      client,
+      method,
+      uri,
+      headers: headers,
+      body: body,
     );
+    return OltResponse(response.statusCode, await textOf(response, uri));
   } finally {
-    client.close();
+    client.close(force: true);
   }
 }

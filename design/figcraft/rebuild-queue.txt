@@ -68,6 +68,8 @@ sync_versions_page_dark.json	missing
 sync_versions_page_light.json	missing
 sync_waiting_page_dark.json	missing
 sync_waiting_page_light.json	missing
+vault_not_opened_dialog_dark.json	missing
+vault_not_opened_dialog_light.json	missing
 w64_family_life_lines_dark.json	stale
 w64_family_life_lines_light.json	stale
 w64_whiteboard_crop_dark.json	missing

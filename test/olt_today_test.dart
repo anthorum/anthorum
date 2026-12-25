@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/lab_results.dart';
+import 'package:anthorum/olt/olt_cache.dart';
 import 'package:anthorum/olt/olt_client.dart';
 import 'package:anthorum/connectors/olt_today.dart';
 
@@ -9,21 +10,23 @@ import 'support/temp_dir.dart';
 
 void main() {
   late Directory dir;
+  late OltClient client;
   var requests = 0;
   void Function()? onRequest;
 
   OltToday today() {
+    client = OltClient(
+      store: _Store(),
+      request: (_, _, _, _) async {
+        requests++;
+        onRequest?.call();
+        return const OltResponse(200, '[]');
+      },
+    );
     final olt = OltToday(
       onEntities: (_) {},
       directory: () async => dir,
-      client: OltClient(
-        store: _Store(),
-        request: (_, _, _, _) async {
-          requests++;
-          onRequest?.call();
-          return const OltResponse(200, '[]');
-        },
-      ),
+      client: client,
     );
     addTearDown(olt.dispose);
     return olt;
@@ -68,14 +71,41 @@ void main() {
     await olt.load();
     expect(olt.cache, isEmpty);
   });
+
+  test('signing out drops the rows here and on the disk', () async {
+    final olt = today();
+    olt.follow({'olt'});
+    await addDecidedOltId(dir, 'olt-idea-1');
+    await olt.load();
+    expect(olt.cache, isNotEmpty);
+
+    await signOutOfOlt(client, dir);
+    expect(olt.cache, isEmpty);
+    expect(await loadOltCache(dir), isEmpty);
+    expect(File('${dir.path}/meta.json').existsSync(), isFalse);
+    expect(await readDecidedOltIds(dir), {'olt-idea-1'});
+  });
+
+  test('signed out during a refresh, nothing is written back', () async {
+    final olt = today();
+    olt.follow({'olt'});
+    Future<void>? out;
+    onRequest = () => out ??= signOutOfOlt(client, dir);
+    await olt.load();
+    await out;
+    expect(olt.cache, isEmpty);
+    expect(await loadOltCache(dir), isEmpty);
+  });
 }
 
 class _Store implements OltSessionStore {
-  @override
-  Future<String?> read() async =>
+  String? _value =
       '{"email":"a@example.com","access":"a","refresh":"r","expiresAt":"2030-01-01T00:00:00Z"}';
+
   @override
-  Future<void> write(String value) async {}
+  Future<String?> read() async => _value;
   @override
-  Future<void> delete() async {}
+  Future<void> write(String value) async => _value = value;
+  @override
+  Future<void> delete() async => _value = null;
 }

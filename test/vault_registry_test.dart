@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
@@ -552,11 +553,117 @@ void main() {
       expect(registry.loadWarning, isNotNull);
       expect(registry.readingNightMode, isFalse);
       expect(registry.readingFontScale, 1);
-      expect(await corrupt.exists(), isTrue);
-      expect(await corrupt.readAsString(), contents);
+      expect(await corrupt.readAsString(), 'older corrupt registry');
+      final kept = [
+        for (final f in base.listSync().whereType<File>())
+          if (f.path.contains('.corrupt-')) await f.readAsString(),
+      ];
+      expect(kept, [contents]);
       expect(await file.exists(), isFalse);
     });
   }
+
+  Future<File> registryIn(String name) async {
+    final base = await Directory.systemTemp.createTemp(name);
+    addTearDown(() => deleteTempDir(base));
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          pathProvider,
+          (call) async => call.method == 'getApplicationDocumentsDirectory'
+              ? base.path
+              : null,
+        );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProvider, null),
+    );
+    return File('${base.path}/vaults.json');
+  }
+
+  List<String> keptCopies(File file) => [
+    for (final f in file.parent.listSync().whereType<File>())
+      if (f.path.contains('.corrupt')) f.readAsStringSync(),
+  ];
+
+  test('one bad value costs that value, not the vault list', () async {
+    final file = await registryIn('anthorum_bad_value_');
+    final text = jsonEncode({
+      'version': 3,
+      'active': 'good',
+      'deviceId': 'this-device',
+      'themeMode': 7,
+      'vaults': [
+        {
+          'id': 'good',
+          'name': 'Good',
+          'storage': {'kind': 'local-path', 'path': '/good'},
+          'recent': [
+            {'path': 'notes/a.typ', 'openedAt': 'yesterday'},
+            {'path': 'notes/b.typ', 'openedAt': '2026-12-01T10:00:00Z'},
+          ],
+        },
+        {'name': 'No id'},
+      ],
+    });
+    await file.writeAsString(text);
+
+    final registry = await VaultRegistry.load();
+    expect(registry.entries.single.id, 'good');
+    expect(registry.entries.single.recent.single.path, 'notes/b.typ');
+    expect(registry.deviceId, 'this-device');
+    expect(registry.themeMode, 'system');
+    // The vault that could not be read is not lost with the next save.
+    expect(registry.loadWarning, isNotNull);
+    await registry.save();
+    expect(keptCopies(file), contains(text));
+  });
+
+  test('a second unreadable vaults.json keeps the first copy', () async {
+    final file = await registryIn('anthorum_two_corrupt_');
+    for (final text in ['{first', '{second']) {
+      await file.writeAsString(text);
+      await VaultRegistry.load();
+    }
+    expect(keptCopies(file), unorderedEquals(['{first', '{second']));
+  });
+
+  test('a new vault gets a folder of its own beside the old one', () async {
+    final file = await registryIn('anthorum_beside_');
+    final path = '${file.parent.path}/mine';
+    await Directory('$path-2').create(recursive: true);
+    final old = VaultEntry(id: 'mine', name: 'Mine', path: path);
+    final registry = VaultRegistry(file, [old], old.id);
+    final made = await registry.addBeside(old);
+    expect(made.path, Directory('$path-3').absolute.path);
+    expect(await File('$path-3/${Vault.settingsPath}').exists(), isTrue);
+    expect(registry.entries, [old, made]);
+  });
+
+  test('with every vault forgotten the settings stay', () async {
+    final file = await registryIn('anthorum_no_vaults_');
+    await file.writeAsString(
+      jsonEncode({
+        'version': 3,
+        'deviceId': 'this-device',
+        'themeMode': 'dark',
+        'batteryMode': 'on',
+        'deviceTags': {
+          'node': ['family'],
+        },
+        'pausedDevices': ['node'],
+        'vaults': <Object>[],
+      }),
+    );
+    final registry = await VaultRegistry.load();
+    expect(registry.deviceId, 'this-device');
+    expect(registry.themeMode, 'dark');
+    expect(registry.batteryMode, 'on');
+    expect(registry.deviceTags, {
+      'node': ['family'],
+    });
+    expect(registry.pausedDevices, ['node']);
+  });
 
   test('reading preferences use legacy defaults and survive reload', () async {
     final base = await Directory.systemTemp.createTemp(

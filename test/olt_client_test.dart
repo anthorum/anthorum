@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/olt/olt_client.dart';
@@ -53,6 +54,36 @@ void main() {
       },
     );
     await expectLater(client.refresh(), throwsA(isA<OltSignInNeeded>()));
+    expect(store.value, isNull);
+    expect(await client.session, isNull);
+  });
+
+  test('signing out ends the session on the server too', () async {
+    final sent = <String>[];
+    final store = _Store()..value = _sessionJson;
+    final client = OltClient(
+      store: store,
+      request: (method, uri, headers, _) async {
+        sent.add(
+          '$method ${uri.path}?${uri.query} ${headers['Authorization']}',
+        );
+        return const OltResponse(204, '');
+      },
+    );
+    await client.signOut();
+    await pumpEventQueue();
+    expect(store.value, isNull);
+    expect(sent, ['POST /auth/v1/logout?scope=local Bearer access']);
+  });
+
+  test('without a network signing out still works', () async {
+    final store = _Store()..value = _sessionJson;
+    final client = OltClient(
+      store: store,
+      request: (_, _, _, _) async => throw const SocketException('off'),
+    );
+    await client.signOut();
+    await pumpEventQueue();
     expect(store.value, isNull);
     expect(await client.session, isNull);
   });

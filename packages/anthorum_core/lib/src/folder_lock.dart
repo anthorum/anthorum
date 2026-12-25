@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:archive/archive_io.dart';
 
 import 'age.dart';
+import 'storage.dart' show writeFileAtomic;
 
 /// Level 1 of the Anthorum folder lock (docs/app-folders.md → Passwords):
 /// saved passwords (sync, GitHub, AI keys, lab sign-in) travel inside the
@@ -27,6 +28,16 @@ class FolderLock {
   /// The Anthorum folder's `System` directory.
   final String system;
 
+  /// Reading, changing and writing the passwords is one step per folder: two
+  /// saves at once must both land.
+  static final _queues = <String, Future<void>>{};
+
+  Future<T> _serial<T>(Future<T> Function() body) {
+    final result = (_queues[system] ?? Future.value()).then((_) => body());
+    _queues[system] = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
   File get _recipient => File('$system${Platform.pathSeparator}lock.recipient');
   File get _key => File('$system${Platform.pathSeparator}lock.key.age');
   File get _passwords => File('$system${Platform.pathSeparator}passwords.age');
@@ -45,7 +56,7 @@ class FolderLock {
     if (password.isEmpty) throw ArgumentError('Empty password');
     final identity = await AgeIdentity.generate(random: random);
     await Directory(system).create(recursive: true);
-    await _writeAtomic(
+    await writeFileAtomic(
       _key,
       await ageEncrypt(
         utf8.encode(identity.encoded),
@@ -53,7 +64,7 @@ class FolderLock {
         random: random,
       ),
     );
-    await _writeAtomic(_recipient, utf8.encode('${identity.recipient}\n'));
+    await writeFileAtomic(_recipient, utf8.encode('${identity.recipient}\n'));
     await _save(identity.recipient, secrets, random: random);
     return identity.encoded;
   }
@@ -92,7 +103,7 @@ class FolderLock {
     if (!await opens(folderKey)) {
       throw const FormatException('The folder key does not match the folder');
     }
-    await _writeAtomic(
+    await writeFileAtomic(
       _key,
       await ageEncrypt(
         utf8.encode(folderKey),
@@ -124,7 +135,7 @@ class FolderLock {
     String name,
     String? value, {
     Random? random,
-  }) async {
+  }) => _serial(() async {
     final all = await readAll(folderKey);
     if (value == null || value.isEmpty) {
       if (all.remove(name) == null) return;
@@ -133,17 +144,20 @@ class FolderLock {
       all[name] = value;
     }
     await _save(await _readRecipient(), all, random: random);
-  }
+  });
 
-  /// Removes the lock and the saved-passwords file. Returns what was saved,
-  /// so the caller can keep it in the keychain.
-  Future<Map<String, String>> turnOff(String folderKey) async {
-    final all = await readAll(folderKey);
+  /// Hands every saved password to [keep], then removes the lock and the
+  /// saved-passwords file. When [keep] throws, both stay: this file can be the
+  /// only copy.
+  Future<void> turnOff(
+    String folderKey, {
+    required Future<void> Function(Map<String, String> passwords) keep,
+  }) => _serial(() async {
+    await keep(await readAll(folderKey));
     for (final file in [_passwords, _key, _recipient]) {
       if (await file.exists()) await file.delete();
     }
-    return all;
-  }
+  });
 
   Future<String> _readRecipient() async =>
       (await _recipient.readAsString()).trim();
@@ -155,7 +169,7 @@ class FolderLock {
   }) async {
     final keys = secrets.keys.toList()..sort();
     final json = jsonEncode({for (final k in keys) k: secrets[k]});
-    await _writeAtomic(
+    await writeFileAtomic(
       _passwords,
       await ageEncrypt(
         utf8.encode(json),
@@ -164,12 +178,6 @@ class FolderLock {
       ),
     );
   }
-}
-
-Future<void> _writeAtomic(File file, List<int> bytes) async {
-  final temp = File('${file.path}.tmp');
-  await temp.writeAsBytes(bytes, flush: true);
-  await temp.rename(file.path);
 }
 
 /// Level 2 (docs/app-folders.md → Encrypted backup): the whole Anthorum
