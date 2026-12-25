@@ -73,13 +73,13 @@ def test_plan_pages_creates_kinded_pages_that_compile(tmp_path):
     import shutil
     import subprocess
     index = {"notes": [{"id": "x", "title": "Existing Person", "aliases": [], "path": "notes/e.typ"}]}
-    groups = {"person": ["Casey Reas", "Ольга Оман", "Илья Бирман", "Existing Person"], "place": ['Parque "Poets"'],
-              "same_as": {"Оля Оман": "Ольга Оман"}, "topic": ["React Native"]}
+    groups = {"person": ["Casey Reas", "Ольга Тестова", "Илья Бирман", "Existing Person"], "place": ['Parque "Poets"'],
+              "same_as": {"Оля Тестова": "Ольга Тестова"}, "topic": ["React Native"]}
     stubs = pn.plan_pages(index, groups, str(tmp_path), "20261129-120000")
     assert [(s["title"], s["kind"]) for s in stubs] == [
-        ("Casey Reas", "person"), ("Ольга Оман", "person"), ("Илья Бирман", "person"), ('Parque "Poets"', "place")]
+        ("Casey Reas", "person"), ("Ольга Тестова", "person"), ("Илья Бирман", "person"), ('Parque "Poets"', "place")]
     assert len({s["id"] for s in stubs}) == 4 and len({s["path"] for s in stubs}) == 4
-    assert 'aliases: ("Оля Оман",)' in stubs[1]["text"]
+    assert 'aliases: ("Оля Тестова",)' in stubs[1]["text"]
     (tmp_path / "notes").mkdir()
     (tmp_path / "_system").mkdir()
     (tmp_path / "_system" / "tylog.typ").write_text("#let note(..args, body) = body\n", encoding="utf-8")

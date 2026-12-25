@@ -66,7 +66,7 @@ def test_to_portuguese_prompt_has_cyrillic_name_rule_and_known_people(tmp_path):
     vault = tmp_path
     index = vault / "_index/index.json"
     index.parent.mkdir(parents=True)
-    index.write_text(json.dumps({"notes": [{"kind": "person", "title": "Alexandre Pereira",
+    index.write_text(json.dumps({"notes": [{"kind": "person", "title": "Alexandre Pestana",
                                              "aliases": ["Алешандрэ"]}]}), encoding="utf-8")
     lines = ["Алешандрэ пришёл"]
     prompts = []

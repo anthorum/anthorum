@@ -248,7 +248,9 @@ void main() {
       expect(text, contains('Other body.'));
       expect(
         text,
-        contains('#anthorum.ref-note("20261113-105723-geometry-nodes")[geonode]'),
+        contains(
+          '#anthorum.ref-note("20261113-105723-geometry-nodes")[geonode]',
+        ),
       );
       expect(await storage.exists('notes/geonode.typ'), isFalse);
       final compile = Process.runSync('typst', [
@@ -430,7 +432,7 @@ void main() {
 
   test('a person page written before kinds became tags merges', () async {
     // Real vault 2026-11-29: "Алешандрэ" (kind person, tags: ()) refused to
-    // merge into "Alexandre Pereira" — the canonical header then wrote
+    // merge into "Alexandre Pestana" — the canonical header then wrote
     // tags: ("person",), so the app's own older header did not match.
     final root = await Directory.systemTemp.createTemp('merge-kind-tag-');
     final storage = LocalVaultStorage(root);
@@ -450,8 +452,8 @@ void main() {
         '  tags: $tags,\n  aliases: $aliases,\n  project: none,\n'
         '  properties: (:),\n)\n\n= $title\n\n';
     await storage.writeText(
-      'notes/AlexandrePereira.typ',
-      person('ap', 'Alexandre Pereira', '("person",)', '("AlexandrePereira",)'),
+      'notes/AlexandrePestana.typ',
+      person('ap', 'Alexandre Pestana', '("person",)', '("AlexandrePestana",)'),
     );
     await storage.writeText(
       'notes/Алешандрэ.typ',
@@ -467,7 +469,7 @@ void main() {
     workspace.index = await scanVaultStorage(storage);
     await workspace.mergeDuplicate(
       await workspace.previewDuplicateMerge(
-        'notes/AlexandrePereira.typ',
+        'notes/AlexandrePestana.typ',
         'notes/Алешандрэ.typ',
       ),
     );
@@ -476,7 +478,7 @@ void main() {
       await storage.readText('daily/d.typ'),
       contains('#anthorum.ref-note("ap")[Алешандрэ]'),
     );
-    final kept = await storage.readText('notes/AlexandrePereira.typ');
+    final kept = await storage.readText('notes/AlexandrePestana.typ');
     expect(kept, contains('"Алешандрэ"'));
     expect(kept, contains('kind: "person"'));
   });
@@ -1887,7 +1889,10 @@ void main() {
       final merged = await storage.readText('notes/a.typ');
       expect(merged, contains('== Merged from B'));
       // The link is repointed; the label the user wrote is kept.
-      expect(merged, contains('Important body with #anthorum.ref-note("a")[B].'));
+      expect(
+        merged,
+        contains('Important body with #anthorum.ref-note("a")[B].'),
+      );
       expect(await storage.exists('notes/b.typ'), isFalse);
       final compile = Process.runSync('typst', [
         'compile',

@@ -441,7 +441,7 @@ void main() {
               PkmsSearchResult(
                 id: 'alexandre',
                 path: 'people/alexandre.typ',
-                title: 'Alexandre Pereira',
+                title: 'Alexandre Pestana',
                 kind: 'person',
                 tags: [],
                 score: 0,
