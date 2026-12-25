@@ -8,12 +8,12 @@ import 'package:anthorum_core/scanner.dart';
 
 /// The real record that motivated this: on the A24 at 02:47,
 /// `daily/2026-08-21.typ` was local 184 bytes against remote 221 — the remote
-/// being local plus the appended line "today we will play concert with Flor".
+/// being local plus the appended line "today we will play concert with Luna".
 /// The dialog preselected keep-local unconditionally, so accepting the default
 /// would have silently deleted that line. Now everything is kept by default.
 void main() {
   const base = '#import "/_system/tylog.typ" as tylog\n\n= 2026-08-21\n';
-  const extended = '$base\ntoday we will play concert with Flor\n';
+  const extended = '$base\ntoday we will play concert with Luna\n';
 
   /// What saving does while nothing is unticked.
   SyncConflictResolution byDefault(String local, String remote) =>

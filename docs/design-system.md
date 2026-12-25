@@ -146,6 +146,22 @@ stays a one-line row, so the list does not jump when the section fills. A
 Write the title as what is missing ("No recordings yet") and the hint as what
 fills it ("Record or import audio to get started.").
 
+### When something can fail
+A failure is always said, in plain words, and the raw error is never the
+message: it goes to the app log and behind a Details button.
+
+| Case | Use |
+|---|---|
+| A button that writes, sends or opens | `guarded(context, 'save the note', () => ...)` (`lib/widgets/guarded.dart`). `false` from the action counts as failed. |
+| A failure caught by hand | `showError(ScaffoldMessenger.of(context), 'save the note', error, stack: stack)`; `errorText` (`lib/error_text.dart`) for a line that is not a snack |
+| Something that loads | `LoadView` (`lib/widgets/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
+| Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/widgets/progress_dialog.dart`): Back does not close it |
+| Typed values that Back would lose | `UnsavedGuard` (`lib/widgets/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
+
+The words after "Could not" are a verb with its object: 'save the note', not
+'Saving failed'. `python3 tool/ratchet.py` counts the places that still do it
+another way (`--list` names them); a pull request may only lower the counts.
+
 ### `AppSearchField`
 The one search field: outlined, dense, a search icon in front and a clear
 button once there is text. Used by `LibraryToolbar`, Search, Settings

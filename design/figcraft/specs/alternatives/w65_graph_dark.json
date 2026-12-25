@@ -1528,7 +1528,7 @@
             },
             {
               "t": "box",
-              "name": "Person · Andrey",
+              "name": "Person · Stepan",
               "w": 32,
               "h": 32,
               "circle": true,
@@ -1541,7 +1541,7 @@
             },
             {
               "t": "text",
-              "v": "Andrey · 20 notes",
+              "v": "Stepan · 20 notes",
               "style": "labelSmall",
               "color": "onSurface",
               "align": "center",

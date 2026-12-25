@@ -27,5 +27,5 @@
     "t24-e85095a"
   ],
   "arm_b_from": "calibration.jsonl",
-  "note": "All 24 tasks: the calibration kept none (B solved each task 0/3 or 3/3). Andre chose 2026-12-14 to run every task, with the calibration as arm B."
+  "note": "All 24 tasks: the calibration kept none (B solved each task 0/3 or 3/3). The owner chose 2026-12-14 to run every task, with the calibration as arm B."
 }

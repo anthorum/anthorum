@@ -6,7 +6,7 @@ import 'cosine_search.dart';
 import 'vector_index.dart';
 
 /// Holds the [CompactVectorIndex] in its own isolate, so building it (127k
-/// vectors in Andre's vault: seconds on a phone) and scanning it on every
+/// vectors in the owner's vault: seconds on a phone) and scanning it on every
 /// query (a corpus-sized loop) never run on the UI isolate.
 ///
 /// Double-buffered: [top] keeps answering from the last finished index while

@@ -4469,7 +4469,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ValueChanged<String>? onChanged,
     ValueChanged<String>? onSubmitted,
     // URLs, logins and paths: Gboard's autocorrect otherwise splits
-    // "soundingdoubts" and adds spaces after dots, even with a URL keyboard.
+    // "mycloudserver" and adds spaces after dots, even with a URL keyboard.
     bool plain = false,
   }) => TextField(
     controller: controller,

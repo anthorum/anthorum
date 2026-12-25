@@ -1,9 +1,0 @@
-id	executor	result	minutes	note
-P1	codex luna	pass-after-fix	3	test used place label "Shelf" instead of "S1 · Shelf"; Claude fixed
-P1c	codex luna	pass	2	cast person_id as int (Claude made it int?)
-P2+P3	codex luna	partial	4	CSV expectation miscounted commas; fixtures used from_place_id
-P2c+P3c	codex luna	partial	4	used from_place_id/to_place_id keys (real: from_place/to_place); Claude fixed
-P4	codex terra	pass	3	
-P7	codex terra	pass	3	sqltest applied live, 16 files green
-P5+P6	Sonnet	pass	1	duplicate item names would assert in DropdownButton; Claude deduped
-P8	Sonnet	pass	1	test 1 failed before change as required

@@ -18,6 +18,7 @@ import base64
 import contextlib
 import difflib
 import json
+import os
 import re
 import shutil
 import signal
@@ -31,7 +32,7 @@ import uuid
 from pathlib import Path
 import app_paths
 
-BASE = "http://desktop-vdsrh2e:8888"
+BASE = os.environ.get("STUDIO_URL", "http://studio-pc:8888")
 SOURCE = Path.home() / "Nextcloud/TyLogVault/assets/Friday at 21-17.aac"
 WORK_DIR = app_paths.dev_dir("asr-bakeoff")
 DOWNLOAD_CAP_S = 20 * 60

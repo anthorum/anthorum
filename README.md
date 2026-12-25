@@ -121,7 +121,7 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [Google Play: the bundle, what it leaves out, uploading](docs/google-play.md)
 - [Activity plan (live tracker)](docs/plans/activity-plan.md)
 - [Start here for agents](AGENTS.md)
-- [Account handoff 2026-12-13 (history)](docs/plans/2026-12-13-account-handoff.md)
+- [What is in `docs/`](docs/README.md)
 
 Vault generation remains `5`. Existing v5 vaults open without note rewrites,
 and their stable `/_system/tylog.typ` import continues to work. Anthorum does not
