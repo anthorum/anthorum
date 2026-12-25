@@ -115,7 +115,7 @@ Common container keys: `gap`, `pad` (n, [v,h] or [t,r,b,l]), `bg`, `border`, `bo
 | `chip` | `v`, `count`, `sel`, `icon` | LibraryFilterChip |
 | `pill` | `v`, `tone` (secondary, tertiary, primary, error, neutral) or `bg` and `color`, `icon` | select or relation value: small rounded tonal label (radius small) |
 | `badge` | `v`, `bg`, `color` | count badge |
-| `input` | `label` (above), `hint`, `v`, `icon`, `trail`, `state` | outlined text field, radius medium; `trail: arrow_drop_down` makes a dropdown |
+| `input` | `label` (above), `hint`, `v`, `icon`, `trail`, `state`, `radius` | outlined text field, radius medium unless set; `trail: arrow_drop_down` makes a dropdown |
 | `tile` | `lead`, `title`, `sub`, `trail` (icon, text, node or list), `selected`, `enabled`, `bg` | AppTile / ListTile |
 | `switchrow` | tile keys, `on` | tile with a switch |
 | `switch` / `checkbox` | `on` | controls |
