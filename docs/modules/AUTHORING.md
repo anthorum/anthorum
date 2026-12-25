@@ -12,13 +12,14 @@ The extension was `.tylogpack` before 0.49.1, and notes said `tylog.` for
 `anthorum.`; the app opens both. A pack with the new names needs
 `requires.app: ">=0.49.1"`.
 
-A `.anthorumpack` is a zip with three parts:
+A `.anthorumpack` is a zip with a manifest and these files:
 
 ```
 manifest.json
-notes/**.typ     TyLog format v1 notes (spec/tylog-format-v1.md)
+notes/**.typ     Anthorum Format v1 notes (spec/tylog-format-v1.md)
 assets/**        audio, images (anything)
 ontology.json    optional domain ontology (see docs/ontology/README.md)
+settings/ai.json optional AI setup, never keys (see docs/extension-packs.md)
 ```
 
 - `notes/` holds one `.typ` note per lesson/entry.
@@ -30,6 +31,9 @@ Install maps paths (inside a synced vault prefix only):
 
 - `notes/x` → `projects/<id>/x`
 - `assets/x` → `assets/modules/<id>/x`
+- `ontology.json` → `_system/settings/ontology/<id>.json`
+- `settings/ai.json` → merged into `_system/settings/ai.json`; replaced values are
+  kept in the record and come back at uninstall
 - a record → `_system/modules/<id>.json` holding the installed hashes.
 
 ## 10-minute quickstart
@@ -127,7 +131,8 @@ Rules:
 - Optional `unit` is a string used in progress, e.g. `0/72 lessons`; omitted
   values default to `tasks`. Optional `lang` and `description` are informational strings the app ignores.
 - `files[]`: every file except the manifest, each with a `path` and a `sha256`.
-  - `path` must start with `notes/` or `assets/`.
+  - `path` must start with `notes/` or `assets/`, or be `ontology.json` or
+    `settings/ai.json`. In a vault pack every path starts with `vault/`.
   - `sha256` is 64 lowercase hex characters.
 - Unlisted files, or paths with `..` / backslashes / absolute paths, reject the
   pack.
@@ -290,7 +295,7 @@ with full tooling lives at [course-pt-pt](https://github.com/anthorum/course-pt-
 - Adding a custom `#import` or layout macro in a note — the in-app compile has
   only `_system/anthorum.typ`, so notes must be self-contained.
 - Reusing an `id` across packs — pick one and never reuse it.
-- Referencing paths outside `notes/` and `assets/` — every listed path must
-  start with `notes/` or `assets/`.
+- Listing a file anywhere else — only `notes/`, `assets/`, `ontology.json` and
+  `settings/ai.json` are allowed (`vault/` in a vault pack).
 - Forgetting to list a file (including a `.peaks` sidecar) — every file except
   the manifest must be listed and hash-verified, or the pack is rejected.

@@ -1,6 +1,6 @@
 # Anthorum roadmap
 
-Status: draft for the owner. Dates are suggestions until the owner answers the questions at the end.
+Status: draft for the owner. Dates are suggestions until the owner answers the questions at the end. The state of each task is on the board, not here.
 Master copy: the owner's vault (note `20261220-anthorum-roadmap`); this file is the repo copy.
 The tasks themselves are on the roadmap board (One list, below); this file says what each goal means and when.
 
@@ -46,8 +46,8 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 
 | # | Goal | Window | Exit test | Depends on |
 |---|---|---|---|---|
-| G1 | **Sync works again** (Nextcloud + P2P, rename fallout fixed) | 21 Dec - 3 Jan | Phone, Mac and Linux sync one vault for 3 days with no "no server", no crash, no freeze; release 0.45 | - |
-| G2 | **Plan in the app**: Gantt view + roadmap level (Gantt view built 20 Dec, ships with G1's release) | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
+| G1 | **Sync works again** (Nextcloud + P2P, rename fallout fixed) | 21 Dec - 3 Jan | Phone, Mac and Linux sync one vault for 3 days with no "no server", no crash, no freeze; a release with these fixes | - |
+| G2 | **Plan in the app**: Gantt view + roadmap level (the Gantt view shipped in 0.45.0) | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
 | G3 | **Thesis proposal approved** (gap from literature, supervisor feedback) | 21 Dec - 15 Jan | The supervisor's written OK on the proposal | supervisor |
 | G4 | **Lab back**: device checks and PC jobs | 5 - 31 Jan | PC and Linux node restarted; the device-check backlog (about 46) is run once and closed or re-filed | campus opens 4 Jan |
 | G5 | **Sync and devices redesign** (dashboard, roles, jobs, pairing as devices only) | Jan - Feb | Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac | G1 |
@@ -71,7 +71,8 @@ Order until 10 January (campus closed until the 4th, remote only): G1 and G11, w
 | Nextcloud shows "no server" on the phone again | open, sync thread |
 | Mac app crashes after a Nextcloud sync; Linux freezes at sync end | open |
 | `@preview/anthorum` and `anthorum-diagram` on Typst Universe | ready 24 Dec, waiting for the Universe review (RN.2, TV.3) |
-| GitHub repo still named TypstSeq; sibling repos; vault rewrite | open, needs owner yes; the vault rewrite only after testing |
+| GitHub repository | moved to the `anthorum` organisation on 24 Dec |
+| Old helper name in the notes of existing vaults | `anthorum rename-helper` is in 0.49.1; run it per vault, after testing |
 
 ## Publications (article series, added 2026-12-21, parked)
 
