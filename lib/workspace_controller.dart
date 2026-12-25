@@ -30,6 +30,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         HealOutcome,
         PageFormatFinding,
         applyPageFix,
+        askForOutsideText,
         applyPageFixes,
         formatDetectorOf,
         formatDetectorTier,

@@ -17,13 +17,16 @@ extension _WorkspaceHeal on WorkspaceController {
     }).toList()..sort((a, b) => b.at.compareTo(a.at));
     List<HealRecord> records;
     try {
-      records = await detectHeal(
-        current,
-        opened.readText,
-        ledger,
-        now: clock,
-        device: deviceId ?? 'unknown',
-        redirects: await loadRedirects(opened.storage),
+      records = await askForOutsideText(
+        opened.storage,
+        await detectHeal(
+          current,
+          opened.readText,
+          ledger,
+          now: clock,
+          device: deviceId ?? 'unknown',
+          redirects: await loadRedirects(opened.storage),
+        ),
       );
     } on HealRefused catch (error) {
       return (cards: <HealCard>[], recent: recent, refused: error.reason);
@@ -229,15 +232,18 @@ extension _WorkspaceHeal on WorkspaceController {
 
     final List<HealRecord> records;
     try {
-      records = await detectHeal(
-        current,
-        opened.readText,
-        await loadHealLedger(opened.storage, now: clock),
-        now: clock,
-        device: deviceId ?? 'unknown',
-        redirects: await loadRedirects(opened.storage),
-        // The other checks walk the whole vault: too heavy for a phone.
-        levels: onPhone ? const {HealLevel.source} : null,
+      records = await askForOutsideText(
+        opened.storage,
+        await detectHeal(
+          current,
+          opened.readText,
+          await loadHealLedger(opened.storage, now: clock),
+          now: clock,
+          device: deviceId ?? 'unknown',
+          redirects: await loadRedirects(opened.storage),
+          // The other checks walk the whole vault: too heavy for a phone.
+          levels: onPhone ? const {HealLevel.source} : null,
+        ),
       );
     } on HealRefused catch (error) {
       await logRun(refused: error.reason);

@@ -40,6 +40,45 @@
        "c": [
         {
          "t": "text",
+         "v": "This device only",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Off: shared across your devices through the vault",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Settings row",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
          "v": "Servers",
          "style": "bodyLarge",
          "color": "onSurface",
@@ -218,6 +257,45 @@
        "t": "icon",
        "v": "chevron_right",
        "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Settings row",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Agents only suggest changes",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "You accept each one in Incoming",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "switch",
+       "on": false
       }
      ]
     },

@@ -1,0 +1,71 @@
+{
+ "name": "Incoming agent changes · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/agent_proposal_tile.dart",
+ "slot": 919,
+ "body": [
+  {
+   "t": "col",
+   "gap": 0,
+   "name": "Suggestions",
+   "c": [
+    {
+     "t": "tile",
+     "name": "Suggestion",
+     "title": "Garden",
+     "sub": "Change · claude-code · About 140.",
+     "trail": [
+      "check",
+      "close"
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Text",
+     "pad": [
+      0,
+      "s16",
+      "s8"
+     ],
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "About 120.",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "About 140.",
+       "style": "bodySmall",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Suggestion",
+     "title": "24 December",
+     "sub": "Add · codex · Buy putty",
+     "trail": [
+      "check",
+      "close"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Suggestion",
+     "title": "Order list",
+     "sub": "The page changed since · codex · Two panes",
+     "trail": [
+      "close"
+     ]
+    }
+   ]
+  }
+ ]
+}

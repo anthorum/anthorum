@@ -4,6 +4,7 @@ import '../constants.dart';
 import '../audio_processing_settings.dart';
 import '../screenshots_settings.dart';
 import '../settings_sheet.dart';
+import 'agent_writes_switch.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
 import '../../ai/ai_settings.dart';
@@ -102,6 +103,8 @@ class _AiPageState extends State<AiPage> {
                 ),
               ).then((_) => _refreshWriter()),
       ),
+      if (settings.storage case final storage?)
+        AgentWritesSwitch(storage: storage),
       if (settings.onShareAiSetup case final share?)
         ListTile(
           title: const Text('Share as setup'),

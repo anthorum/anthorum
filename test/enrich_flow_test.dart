@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/widgets/agent_proposal_tile.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -43,9 +44,20 @@ Future<(dynamic, _MemoryStorage)> _mount(
   WidgetTester tester, {
   String dayPath = _dayPath,
   String shown = '',
+  String? feedback,
+  bool groupSpace = false,
   String? health,
 }) async {
   final storage = _MemoryStorage();
+  if (groupSpace) {
+    await storage.writeText(
+      groupSpacePath,
+      '{"schema": 1, "id": "class", "name": "Class", "members": []}',
+    );
+  }
+  if (feedback != null) {
+    await storage.writeText('$enrichFeedbackDir/dev1.jsonl', feedback);
+  }
   // Fact decisions belong to Developer, suggestions to AI helpers (CX.3).
   await storage.writeText(
     '_system/settings/extensions.json',
@@ -599,7 +611,7 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    final fix = find.text('Fix 2 lines');
+    final fix = find.text('Fix 1 line');
     await _reveal(tester, fix);
     await tester.ensureVisible(fix);
     await tester.pump();
@@ -613,13 +625,20 @@ void main() {
     );
     expect(
       await storage.readText(path),
-      '$header== Plan\n- #tylog.task(id: "x-l3", text: "call", status: "done")\n',
+      // The task is a repair card's question, not part of this button.
+      '$header== Plan\n- DONE call\n',
     );
+    final log = [
+      for (final file in await storage.list(path: '_system/heal'))
+        if (file.path.endsWith('.jsonl')) await storage.readText(file.path),
+    ].join();
+    expect(log, contains('"detector":"markdown-heading"'));
+    expect(log, contains('"status":"accepted"'));
     // ignore: avoid_print
     print(
       'DEBUG snack=${find.textContaining('Fixed').evaluate().length} could=${find.textContaining('Could not').evaluate().length}',
     );
-    expect(find.text('Fix 2 lines'), findsNothing);
+    expect(find.text('Fix 1 line'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -659,6 +678,54 @@ void main() {
       },
     );
   }
+
+  testWidgets('an agent change waits in Incoming and is written on accept', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    const path = 'notes/iade.typ';
+    final before = storage.text(path);
+    for (final (title, words) in [
+      ('IADE', 'Agent wrote this.'),
+      ('Other title', 'And this.'),
+    ]) {
+      await saveAgentProposal(
+        storage,
+        tool: 'edit_note',
+        client: 'codex',
+        title: title,
+        edits: [AgentEdit.between(path, before, '$before$words\n')],
+      );
+    }
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    await _reveal(tester, find.textContaining('Add · codex · Agent wrote'));
+    expect(storage.text(path), before);
+    Finder on(String words, String tooltip) => find.descendant(
+      of: find.ancestor(
+        of: find.textContaining('codex · $words'),
+        matching: find.byType(AgentProposalTile),
+      ),
+      matching: find.byTooltip(tooltip),
+    );
+    await tester.tap(on('Agent wrote', 'Accept change'));
+    await _pump(tester, () => storage.text(path).contains('Agent wrote this.'));
+    await _pump(
+      tester,
+      () => find.textContaining('Agent wrote').evaluate().isEmpty,
+    );
+    await _reveal(tester, find.textContaining('codex · And this.'));
+    await tester.tap(on('And this.', 'Reject change'));
+    await _pump(
+      tester,
+      () => find.textContaining('And this.').evaluate().isEmpty,
+    );
+    expect(storage.text(path), isNot(contains('And this.')));
+    expect(await waitingAgentProposals(storage), isEmpty);
+    expect(home.workspace.source, _day);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('opening enrichment does not change the open note', (
     tester,
@@ -709,6 +776,62 @@ void main() {
       ]),
     );
     expect(day, _day);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('nothing is linked by itself in a folder shared with others', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester, groupSpace: true);
+    home.workspace.replaceNote(
+      'notes/iade.typ',
+      await storage.readText('notes/iade.typ'),
+    );
+    // A fixed wait: the test above links and tags the day at this point.
+    await _pump(tester);
+    await _pump(tester);
+    expect(await storage.readText(_dayPath), _day);
+    expect(await storage.exists('$enrichFeedbackDir/dev1.jsonl'), isFalse);
+    // The offers say whose text they came from.
+    final shown = EnrichFeedback.parseLedger(
+      await storage.readText('$enrichShownDir/dev1.jsonl'),
+    );
+    expect(shown, isNotEmpty);
+    expect(shown.every((e) => e.origin == shareOrigin), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('an offer left alone for a week is written down as ignored', (
+    tester,
+  ) async {
+    EnrichFeedback row(String surface, String entity, String at, bool shown) =>
+        EnrichFeedback(
+          surface: surface,
+          entity: entity,
+          accepted: false,
+          shown: shown,
+          onScreen: shown,
+          note: _dayPath,
+          at: at,
+        );
+    final (_, storage) = await _mount(
+      tester,
+      shown: '${jsonEncode(row('Катя', 'kz', '2026-10-22T10:00:00Z', true))}\n',
+      feedback:
+          '${jsonEncode(row('Zed', 'x', '2026-10-24T10:00:00Z', false))}\n',
+    );
+    await _pump(
+      tester,
+      () => storage
+          .text('$enrichFeedbackDir/dev1.jsonl')
+          .contains('"decision":"ignored"'),
+    );
+    final signals = EnrichFeedback.parseLedger(
+      await storage.readText('$enrichFeedbackDir/dev1.jsonl'),
+    ).where((e) => e.signal != null);
+    expect(signals.single.surface, 'Катя');
+    // Still offered: silence is no reject.
+    expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
@@ -896,6 +1019,8 @@ void main() {
     await _stamped(tester, storage, home);
     final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(jsonDecode(ledger.trim()), containsPair('decision', 'accept'));
+    expect(jsonDecode(ledger.trim()), containsPair('linked', true));
+    expect(jsonDecode(ledger.trim()), containsPair('origin', deviceOrigin));
     expect(storage.appended['$enrichFeedbackDir/dev1.jsonl'], [ledger]);
     expect(
       home.workspace.source,

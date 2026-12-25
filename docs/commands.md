@@ -218,6 +218,20 @@ Without an action it lists decisions, by default the proposed ones.
 
 `import` brings the proposals waiting in that folder into Incoming.
 
+### proposals
+
+```text
+anthorum proposals <vault>
+anthorum proposals <vault> accept|reject <id>
+anthorum proposals <vault> mode propose|direct [--allow save_conversation,owner:NAME | --allow none]
+```
+
+Lists the changes to notes that agents suggest and that wait for you, also shown in Incoming.
+
+`accept` writes one into its note; `reject` leaves the note as it is.
+
+`mode propose` makes the write tools of agents suggest only. `--allow` names who may still write: the work log (`save_conversation`, allowed at first) or the owner of records, such as a bot.
+
 ### recall
 
 ```text
@@ -320,7 +334,7 @@ Shares AI settings (server addresses and task routing, never keys) as a pack.
 anthorum learn-report <vault> [--json] [--weeks N]
 ```
 
-Reads weekly learning and repair counts, answers per repair check and dismissals in Incoming per source.
+Reads weekly learning and repair counts, answers per repair check and dismissals in Incoming per source. Asks to check a sample again when nearly every answer was a yes.
 
 ### doctor
 

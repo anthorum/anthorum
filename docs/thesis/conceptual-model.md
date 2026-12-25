@@ -55,7 +55,7 @@ erDiagram
 
 Every Item has an attention state: new, kept, acted, archived. This is separate from domain progress such as task todo/doing/done or article reading. Old values map on read: screenshot inbox maps to new, `idea` new maps to new, and `idea` approved maps to kept. Screenshot kept/acted/archived and `idea` archived map to themselves.
 
-One Decision row is `{at, device, item, source, action, target, context}`. Actions: seen, added-to-today, scheduled, accepted, rejected, dismissed, ignored. Rows live in `_system/decisions/<device>.jsonl`. Decisions in `_system/enrich/feedback` and `_system/enrich/shown` are read too.
+One Decision row is `{at, device, item, source, action, target, context, origin}`. Actions: seen, added-to-today, scheduled, accepted, rejected, dismissed, ignored. Rows live in `_system/decisions/<device>.jsonl`. Decisions in `_system/enrich/feedback` and `_system/enrich/shown` are read too.
 
 External Items (OLT, Microsoft) are cached outside the synced vault and become a note only when the user acts.
 
@@ -88,7 +88,7 @@ A Decision is the only step that moves a fact from the archive into the antholog
 
 - Accept rate of suggested Links over time (`anthorum learn-report <vault>`).
 - Decision latency per source.
-- Ignore rate per source.
-- Gold set: 100-200 hand-labelled mentions, resolver with and without the Decision ledger.
+- Ignore rate per source, and links taken out after an accept (`ignored`, `removed` in the weekly report).
+- Gold set: 100-200 hand-labelled mentions, resolver with and without the Decision ledger (`tool/label_links.py`, `anthorum eval-links`).
 - Coverage: share of Items per source that carry at least one confirmed Link.
 - Novelty claim to test: one personal graph that mixes sources and tracks provenance links better over time than per-source silos.

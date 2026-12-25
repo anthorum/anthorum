@@ -484,10 +484,18 @@ Memory: before working on a repository, call recall with the task and the reposi
 
 Long results come in pages; call again with the cursor given.''';
 
-Map<String, Object> _discoverResult() => {
+/// [mcpInstructions], with a line for vaults where agents only propose.
+Future<String> _instructions(Directory root) async =>
+    (await readAgentWrites(LocalVaultStorage(root))).propose
+    ? '$mcpInstructions\n\nIn this vault you only propose changes to notes: a '
+          'write tool answers with "proposed", and the user accepts or rejects '
+          'it in Incoming. Go on without the change and do not repeat the call.'
+    : mcpInstructions;
+
+Map<String, Object> _discoverResult(String instructions) => {
   'supportedVersions': [...mcpModernVersions, ...mcpLegacyVersions],
   'capabilities': {'tools': <String, Object>{}},
-  'instructions': mcpInstructions,
+  'instructions': instructions,
   'ttlMs': 3600000,
   'cacheScope': 'private',
 };
@@ -546,7 +554,7 @@ Future<void> serveMcp(
       final Map<String, Object> result;
       switch (method) {
         case 'server/discover':
-          result = _discoverResult();
+          result = _discoverResult(await _instructions(root));
         case 'initialize':
           final asked = params is Map ? params['protocolVersion'] : null;
           final info = params is Map ? params['clientInfo'] : null;
@@ -559,7 +567,7 @@ Future<void> serveMcp(
                 : mcpLegacyVersions.first,
             'capabilities': {'tools': <String, Object>{}},
             'serverInfo': _serverInfo,
-            'instructions': mcpInstructions,
+            'instructions': await _instructions(root),
           };
         case 'ping':
           result = <String, Object>{};
@@ -695,6 +703,27 @@ Future<Object> callMcpTool(
   }
   final name = params['name'];
   final args = params['arguments'] as Map;
+  // A decision record written by the user's own command is no agent edit.
+  final trusted = identical(params['trusted'], _factWrite);
+  final writes = _NoteWrites(
+    LocalVaultStorage(root),
+    '$name',
+    client: _clientLabel(client),
+    propose:
+        !trusted &&
+        _noteTools.contains(name) &&
+        (await readAgentWrites(LocalVaultStorage(root))).proposes(
+          name as String,
+          owner: args['owner'] is String ? args['owner'] as String : null,
+        ),
+  );
+  if (name == 'save_conversation' && writes.propose) {
+    return reply(
+      'Not saved: in this vault agents only propose changes, and the work log '
+      'is not allowed to write. The user can allow save_conversation.',
+      error: true,
+    );
+  }
   if (name == 'remember') {
     // A proposal only (ADR 0009 Revision 2026-12-21): a record with no
     // decision row; the user accepts it in Incoming or with anthorum facts.
@@ -717,12 +746,7 @@ Future<Object> callMcpTool(
         reason: reason as String?,
         cites: cites.cast<String>(),
         source: source,
-        // The client names itself: one short line, never trusted further.
-        agent: switch (client?.replaceAll(RegExp(r'\s+'), ' ').trim()) {
-          final String c when c.isNotEmpty =>
-            c.length > 60 ? c.substring(0, 60) : c,
-          _ => 'unknown',
-        },
+        agent: _clientLabel(client),
         validFrom: from as String?,
         validUntil: until as String?,
       );
@@ -830,7 +854,7 @@ Future<Object> callMcpTool(
   }
   if (name == 'upsert_record') {
     final kind = args['kind'], id = args['id'], title = args['title'];
-    if (kind == factKind && !identical(params['trusted'], _factWrite)) {
+    if (kind == factKind && !trusted) {
       return reply(
         'Fact records are written only by the user (anthorum facts add).',
         error: true,
@@ -921,7 +945,7 @@ Future<Object> callMcpTool(
           followLinks: false,
         );
         if (type == FileSystemEntityType.notFound) {
-          await directory.create();
+          if (!writes.propose) await directory.create();
         } else if (type != FileSystemEntityType.directory) {
           throw const FileSystemException('Unsafe record directory');
         }
@@ -934,10 +958,11 @@ Future<Object> callMcpTool(
       }
       final existing = type == FileSystemEntityType.file;
       final merged = <String, Object?>{};
+      String? before;
       if (existing) {
-        final source = await file.readAsString();
-        guardNoteWrite(path, utf8.encode(source));
-        final note = scanNote(path, source);
+        before = await file.readAsString();
+        guardNoteWrite(path, utf8.encode(before));
+        final note = scanNote(path, before);
         if (note.id != id || note.properties['owner'] != owner) {
           throw const FormatException('Record owner or ID does not match');
         }
@@ -951,6 +976,10 @@ Future<Object> callMcpTool(
       final source =
           '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n${escapeMarkup(body as String? ?? '')}\n';
       guardNoteWrite(path, utf8.encode(source));
+      if (writes.propose) {
+        await writes.note(path, before, source);
+        return reply(await writes.send(title));
+      }
       if (existing) {
         final random = Random.secure();
         final suffix = List.generate(
@@ -1147,7 +1176,8 @@ Future<Object> callMcpTool(
         throw const FormatException('The edit would change the note header');
       }
       guardNoteWrite(path, utf8.encode(updated));
-      await storage.writeText(path, updated);
+      await writes.note(path, source, updated);
+      if (writes.propose) return reply(await writes.send(before.title));
       await storage.appendBytes(
         '_system/decisions/mcp.jsonl',
         utf8.encode(
@@ -1210,12 +1240,15 @@ Future<Object> callMcpTool(
         if (change.startsClock) {
           stopped = [
             ..._runningIn(index, path, taskId),
-            ...await _stopRunningTasks(root, index, now, path),
+            ...await _stopRunningTasks(root, index, now, path, writes),
           ];
         }
       }
-      await storage.writeText(path, updated);
-      await _logTask(storage, taskId, 'accepted', path);
+      await writes.note(path, source, updated);
+      if (writes.propose) {
+        return reply(await writes.send(scanNote(path, source).title));
+      }
+      await _logTask(storage, taskId, 'added-task', path);
       return reply(
         jsonEncode({
           'path': path,
@@ -1278,11 +1311,22 @@ Future<Object> callMcpTool(
       final stopped = change.startsClock && task.properties['loan'] != true
           ? [
               ..._runningIn(index, task.notePath, id),
-              ...await _stopRunningTasks(root, index, now, task.notePath),
+              ...await _stopRunningTasks(
+                root,
+                index,
+                now,
+                task.notePath,
+                writes,
+              ),
             ]
           : const <String>[];
       if (updated != source) {
-        await storage.writeText(task.notePath, updated);
+        await writes.note(task.notePath, source, updated);
+      }
+      if (writes.propose && writes.edits.isNotEmpty) {
+        return reply(await writes.send(scanNote(task.notePath, source).title));
+      }
+      if (updated != source) {
         await _logTask(storage, id, 'changed-task', task.notePath);
       }
       return reply(
@@ -1604,7 +1648,8 @@ Future<Object> callMcpTool(
         source,
         '#text(${typstString(text)})',
       );
-      await storage.writeText(path, updated);
+      await writes.note(path, source, updated);
+      if (writes.propose) return reply(await writes.send(note.title));
       await storage.appendBytes(
         '_system/decisions/mcp.jsonl',
         utf8.encode(
@@ -1636,10 +1681,12 @@ Future<Object> callMcpTool(
     if (weeks != null && (weeks is! int || weeks < 1)) {
       return reply('Invalid arguments', error: true);
     }
+    final storage = LocalVaultStorage(root);
     return reply(
       jsonEncode({
         ...learnReportJson(
-          await learnReport(LocalVaultStorage(root), weeks: weeks as int?),
+          await learnReport(storage, weeks: weeks as int?),
+          recheck: await learnRecheck(storage),
         ),
         'checks': await learnCheckWeeks(LocalVaultStorage(root), weeks: weeks),
       }),
@@ -1845,6 +1892,67 @@ Future<Object> callMcpTool(
   }
 }
 
+/// The tools that write notes; which of them propose is the vault's rule.
+const _noteTools = {
+  'upsert_record',
+  'add_task',
+  'update_task',
+  'edit_note',
+  'daily_append',
+  'save_conversation',
+};
+
+/// The client names itself: one short line, never trusted further.
+String _clientLabel(String? client) => switch (client
+    ?.replaceAll(RegExp(r'\s+'), ' ')
+    .trim()) {
+  final String c when c.isNotEmpty => c.length > 60 ? c.substring(0, 60) : c,
+  _ => 'unknown',
+};
+
+/// Where a tool's note changes go: into the notes, or, when agents only
+/// propose here (SL.8), into one proposal for the user.
+class _NoteWrites {
+  _NoteWrites(
+    this.storage,
+    this.tool, {
+    required this.client,
+    required this.propose,
+  });
+
+  final LocalVaultStorage storage;
+  final String tool, client;
+  final bool propose;
+  final edits = <AgentEdit>[];
+
+  /// Changes the note at [path] from [before] (null: new) to [after].
+  Future<void> note(String path, String? before, String after) async {
+    if (propose) {
+      edits.add(AgentEdit.between(path, before, after));
+    } else {
+      await storage.writeText(path, after);
+    }
+  }
+
+  /// Saves the collected changes as one proposal; returns the tool's answer.
+  Future<String> send(String title) async {
+    final proposal = await saveAgentProposal(
+      storage,
+      tool: tool,
+      client: client,
+      title: title,
+      edits: edits,
+    );
+    return jsonEncode({
+      'proposed': proposal.id,
+      'path': proposal.path,
+      'state':
+          'Waiting for the user in Incoming. Nothing has changed yet, so do '
+          'not send it again.',
+    });
+  }
+}
+
 /// The vault path of the one note whose ID is [id], checked for links on
 /// every part of the path.
 Future<String> _uniqueNotePath(Directory root, String id) async {
@@ -1919,6 +2027,7 @@ Future<List<String>> _stopRunningTasks(
   VaultIndex index,
   DateTime now,
   String except,
+  _NoteWrites writes,
 ) async {
   final storage = LocalVaultStorage(root);
   final stopped = <String>[];
@@ -1930,11 +2039,14 @@ Future<List<String>> _stopRunningTasks(
     }
     await _checkNotePath(root, task.notePath);
     final source = await storage.readText(task.notePath);
-    await storage.writeText(
+    await writes.note(
       task.notePath,
+      source,
       applyTaskStatus(source, task.id, 'todo', now),
     );
-    await _logTask(storage, task.id, 'changed-task', task.notePath);
+    if (!writes.propose) {
+      await _logTask(storage, task.id, 'changed-task', task.notePath);
+    }
     stopped.add(task.id);
   }
   return stopped;

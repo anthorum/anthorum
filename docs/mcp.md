@@ -219,6 +219,17 @@ Without a vault (for example a cloud session) it does nothing.
 | `explore` | `what` (string, required), `depth` (integer), `relation` (string), `budget` (integer), `format` (string), `unsure` (boolean) | Read only: a node of the vault or code graph (note, repository, file, declaration) with its claims grouped by relation, proof markers and accepted decisions, in a token budget. Several matches list ids to choose from. |
 <!-- /tools -->
 
+### Agents only suggest changes
+
+By default the write tools change notes at once. Settings > AI > "Agents only suggest changes", or `anthorum proposals <vault> mode propose`, makes `edit_note`, `daily_append`, `add_task`, `update_task` and `upsert_record` write a proposal instead (`_system/proposals/<id>.json`). No note changes until the user accepts it in Incoming or with `anthorum proposals <vault> accept <id>`. There is no MCP tool that accepts.
+
+- The rule is in `_system/settings/agents.json`, so it goes to every device of the vault: `{"writes": "propose", "direct": ["save_conversation"]}`. A file that can't be read counts as `propose`. A server reads the rule at each call.
+- `direct` lists what may still write by itself: `save_conversation` (the work log; it only makes new notes) and `owner:<name>` for the records of one worker. Change it with `--allow save_conversation,owner:NAME` or `--allow none`.
+- A proposal keeps the text it was made against. When that place in the note has changed since, it can only be rejected: the user's text wins.
+- At most 50 proposals wait at a time; after that the tools say so and write nothing. The same change asked for twice waits once.
+- Each proposal carries `origin` (`agent`), `client` (the name the MCP client gave) and `tool`. Each decision is a row in the normal decision log with the source `agent-edit`.
+- It is a rule for these tools, not a lock: an agent that may also run commands or edit files can still change the vault's files. Give such an agent no access to the vault folder.
+
 ### Details
 
 `search`: `query`: non-empty string; optional `cursor`, `limit`. Case-insensitive search of note source text, sorted by vault-relative path, 25 a page; each match contains `id`, `title`, and `path`.

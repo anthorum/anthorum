@@ -162,6 +162,9 @@
       "Privacy policy": "settingsAbout",
       "Update automatically": "settingsAbout"
     },
+    "lib/widgets/settings/agent_writes_switch.dart": {
+      "Agents only suggest changes": "settingsAi"
+    },
     "lib/widgets/settings/ai_page.dart": {
       "Screenshots": "settingsAi",
       "Share as setup": "settingsAi"
@@ -207,8 +210,10 @@
       "Problems": "Problems",
       "Rebuild index": "settingsMaintenance",
       "Relink vault": "settingsMaintenance",
+      "Repairs": "settingsMaintenance",
       "Semantic search": "Semantic search"
     },
+    "lib/widgets/settings/repairs_page.dart": "settingsMaintenance",
     "lib/widgets/settings/settings_catalog.dart": {
       "AI": "settingsAi",
       "About": "settingsAbout",
@@ -316,6 +321,7 @@
     "PageCheckScreen": "moreDigitisation",
     "PdfReaderScreen": "PDF reader",
     "ProcessingScreen": "moreProcessing",
+    "RepairsPage": "settingsMaintenance",
     "ScanReviewScreen": "moreDigitisation",
     "SettingsSheet": "moreSettings",
     "SyncChangesPage": "settingsSync",

@@ -16,6 +16,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         LocalVaultStorage,
         NoteRef,
         VaultIndex,
+        VaultStorage,
         appendHealRecords,
         claimHealer,
         readHealer;
@@ -59,13 +60,21 @@ Set<String> _drift(String frame) =>
         .cast<String>()
         .toSet();
 
+/// A vault without any setting saved.
+class _NoFiles extends Fake implements VaultStorage {
+  @override
+  Future<bool> existsNow(String path) async => false;
+}
+
 SettingsSheet _settings({
   WorkspaceController? workspace,
   VoidCallback? onManageVaults,
   VoidCallback? onShareAiSetup,
   BatteryMode? batteryMode,
+  VaultStorage? storage,
 }) => SettingsSheet(
   workspace: workspace,
+  storage: storage,
   onShareAiSetup: onShareAiSetup,
   batteryMode: batteryMode,
   onExportCalendar: () async {},
@@ -343,7 +352,9 @@ void main() {
       await _pump(
         tester,
         brightness,
-        AiPage(settings: _settings(onShareAiSetup: () {})),
+        AiPage(
+          settings: _settings(onShareAiSetup: () {}, storage: _NoFiles()),
+        ),
       );
       _expectFrame(tester, 'settings_ai', brightness);
     });

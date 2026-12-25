@@ -37,7 +37,7 @@ LAYERS = [
     ("services", """
         ai android_updater.dart article_jobs.dart audio bibliography.dart board_pdf.dart bot_vault
         calendar_feeds.dart calendar_link.dart connectors controlled_editor.dart database
-        desktop_updater.dart due_phrase.dart editor_autocomplete.dart enrich_ledger_retry.dart
+        desktop_updater.dart due_phrase.dart editor_autocomplete.dart enrich_ledger_retry.dart enrich_support.dart
         favorites.dart github group_spaces.dart import import_error.dart lab_results.dart
         legacy_data.dart live login_start.dart markdown_article_import.dart metadata_lines.dart
         mobile_share_intake.dart module_pack_io.dart namespace_migration.dart nextcloud_sync
@@ -49,7 +49,7 @@ LAYERS = [
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
         usage_counter.dart vault.dart vault_registry.dart vault_watcher.dart web_article.dart
         web_clip_server.dart"""),
-    ("state", "screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
+    ("state", "incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
         atlas.dart atlas_views.dart graph.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         news pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart

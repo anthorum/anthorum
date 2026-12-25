@@ -1,32 +1,5 @@
 part of '../app_mobile.dart';
 
-String _enrichDayLabel(String path) {
-  final name = path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
-  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(name);
-  if (match == null) return name;
-  final year = int.parse(match[1]!);
-  final month = int.parse(match[2]!);
-  final day = int.parse(match[3]!);
-  final date = DateTime(year, month, day);
-  if (date.year != year || date.month != month || date.day != day) return name;
-  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${weekdays[date.weekday - 1]} $day ${months[month - 1]}';
-}
-
 /// What the Mentions strip shows for one day.
 typedef _EnrichView = ({
   List<EnrichDecision> decisions,
@@ -45,28 +18,6 @@ const _EnrichView _noEnrich = (
   articleTags: [],
   source: '',
 );
-
-EnrichMemory _buildEnrichMemory(
-  (VaultIndex, List<EnrichFeedback>, Ontology) input,
-) => EnrichMemory.build(input.$1, input.$2, input.$3);
-
-EnrichDayResolution _resolveEnrichDay(
-  (EnrichMentions, NoteRef, EnrichMemory, VaultIndex, String) input,
-) => resolveEnrichDay(input.$1, input.$2, input.$3, input.$4, input.$5);
-
-typedef _EnrichPageWork = ({
-  String path,
-  NoteRef ref,
-  String source,
-  EnrichMentions mentions,
-});
-
-List<EnrichDayResolution> _resolveEnrichPage(
-  (List<_EnrichPageWork>, EnrichMemory, VaultIndex) input,
-) => [
-  for (final work in input.$1)
-    resolveEnrichDay(work.mentions, work.ref, input.$2, input.$3, work.source),
-];
 
 /// Day-log enrichment in the app: reads the worker's mentions files,
 /// resolves them with [EnrichMemory], and records decisions in the ledger.
@@ -166,6 +117,8 @@ extension _EnrichFlow on _HomeScreenState {
     }
     final source = await v.storage.readText(path);
     if (enrichContentSha(source) != mentions.contentSha) return;
+    final origin = await mentionOrigin(v, path, mentions);
+    if (!mayAcceptAutomatically(origin)) return;
     final memory = await _enrichMemory(v, currentIndex);
     if (!identical(vault, v) ||
         note == path ||
@@ -173,7 +126,7 @@ extension _EnrichFlow on _HomeScreenState {
         workspace.indexRevision != navigation.$3) {
       return;
     }
-    final resolution = await compute(_resolveEnrichDay, (
+    final resolution = await compute(enrichDayWork, (
       mentions,
       ref,
       memory,
@@ -187,8 +140,11 @@ extension _EnrichFlow on _HomeScreenState {
     if (links.isEmpty && tags.isEmpty) return;
 
     var updated = source;
+    final written = <EnrichDecision>{};
     for (final decision in links) {
+      final before = updated;
       updated = linkMentionInline(updated, decision.mention, decision.target!);
+      if (updated != before) written.add(decision);
     }
     updated = updateNoteTags(updated, add: tags);
     if (updated == source) return;
@@ -216,6 +172,8 @@ extension _EnrichFlow on _HomeScreenState {
             note: path,
             at: at,
             proposedBy: 'auto',
+            linked: written.contains(decision),
+            origin: origin,
           ),
         for (final tag in tags)
           EnrichFeedback(
@@ -225,6 +183,7 @@ extension _EnrichFlow on _HomeScreenState {
             note: path,
             at: at,
             proposedBy: 'auto',
+            origin: origin,
           ),
       ]);
     }
@@ -241,6 +200,7 @@ extension _EnrichFlow on _HomeScreenState {
     await _loadEnrichSkipped(v);
     if (!mounted || !identical(vault, v)) return;
     unawaited(_refreshHealthFindings(v));
+    unawaited(_recordEnrichSignals(v, currentIndex));
     final path = note;
     final isDay = path != null;
     if (!isDay) {
@@ -276,6 +236,15 @@ extension _EnrichFlow on _HomeScreenState {
       // Enrichment is advisory: never break opening a note.
       _enrichTrace('$path error $error');
     }
+  }
+
+  Future<void> _recordEnrichSignals(Vault v, VaultIndex currentIndex) async {
+    final device = vaultRegistry?.deviceId;
+    if (device == null) return;
+    final signals = await dueEnrichSignals(v, currentIndex, device);
+    if (signals.isEmpty || !mounted || !identical(vault, v)) return;
+    await _appendEnrichLedger(v, enrichFeedbackDir, device, signals);
+    _enrichMemoryCache = _enrichMemo = null;
   }
 
   Future<void> _refreshHealthFindings(Vault v) async {
@@ -337,13 +306,16 @@ extension _EnrichFlow on _HomeScreenState {
         DateTime.now().difference(cached.$3) < const Duration(minutes: 10)) {
       return cached.$4;
     }
-    final events = await loadEnrichFeedback(v.storage);
+    final events = [
+      ...await loadEnrichFeedback(v.storage),
+      ...await loadEnrichSignals(v.storage),
+    ];
     _enrichShown.addAll(
       (await loadEnrichShown(
         v.storage,
-      )).map((e) => (v, e.note, e.surface, e.entity)),
+      )).where((e) => e.onScreen).map((e) => (v, e.note, e.surface, e.entity)),
     );
-    final memory = await compute(_buildEnrichMemory, (
+    final memory = await compute(buildEnrichMemory, (
       currentIndex,
       events,
       (await loadOntology(v.storage)).ontology,
@@ -407,7 +379,7 @@ extension _EnrichFlow on _HomeScreenState {
       _enrichTrace('$path edited-since-extraction');
       return none;
     }
-    final resolution = await compute(_resolveEnrichDay, (
+    final resolution = await compute(enrichDayWork, (
       mentions,
       ref,
       memory,
@@ -444,7 +416,7 @@ extension _EnrichFlow on _HomeScreenState {
     int currentIndexRevision,
   ) async {
     final results = <String, _EnrichView>{};
-    final pending = <_EnrichPageWork>[];
+    final pending = <EnrichPageWork>[];
     for (final path in paths) {
       try {
         final ref = currentIndex.notesByPath[path];
@@ -496,7 +468,7 @@ extension _EnrichFlow on _HomeScreenState {
     if (pending.isEmpty) return results;
     late final List<EnrichDayResolution> resolutions;
     try {
-      resolutions = await compute(_resolveEnrichPage, (
+      resolutions = await compute(resolveEnrichPage, (
         pending,
         memory,
         currentIndex,
@@ -565,6 +537,7 @@ extension _EnrichFlow on _HomeScreenState {
     String entity, {
     required String path,
     required bool accepted,
+    bool linked = false,
   }) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
@@ -583,6 +556,8 @@ extension _EnrichFlow on _HomeScreenState {
       at: DateTime.now().toUtc().toIso8601String(),
       proposedBy: mentions?.model == null ? 'llm' : 'llm:${mentions!.model}',
       reviewed: mentions?.requestSha,
+      linked: linked,
+      origin: await mentionOrigin(v, path, mentions),
       context: ref == null
           ? const []
           : enrichFeatures(ref, memory.entityIdByTarget).toList(),
@@ -608,27 +583,22 @@ extension _EnrichFlow on _HomeScreenState {
     if (device == null || currentIndex == null) return;
     final memory = await _enrichMemory(v, currentIndex);
     final ref = currentIndex.notesByPath[path];
-    final offers = [(surface, entity)];
-    final events = <EnrichFeedback>[];
-    for (final (surface, entity) in offers) {
-      if (!_enrichShown.add((v, path, surface, entity))) continue;
-      events.add(
-        EnrichFeedback(
-          surface: surface,
-          entity: entity,
-          accepted: false,
-          shown: true,
-          note: path,
-          at: DateTime.now().toUtc().toIso8601String(),
-          context: ref == null
-              ? const []
-              : enrichFeatures(ref, memory.entityIdByTarget).toList(),
-        ),
-      );
-    }
-    if (events.isNotEmpty) {
-      await _appendEnrichLedger(v, enrichShownDir, device, events);
-    }
+    if (!_enrichShown.add((v, path, surface, entity))) return;
+    await _appendEnrichLedger(v, enrichShownDir, device, [
+      EnrichFeedback(
+        surface: surface,
+        entity: entity,
+        accepted: false,
+        shown: true,
+        onScreen: true,
+        origin: await mentionOrigin(v, path, await _readMentions(v, path)),
+        note: path,
+        at: DateTime.now().toUtc().toIso8601String(),
+        context: ref == null
+            ? const []
+            : enrichFeatures(ref, memory.entityIdByTarget).toList(),
+      ),
+    ]);
   }
 
   Future<void> _appendEnrichLedger(
@@ -673,11 +643,20 @@ extension _EnrichFlow on _HomeScreenState {
     // The new or renamed page must be in the memory for the next pass. A batch
     // clears it once at the end: rebuilding it per mention cost ~1 s each.
     if (refresh) _enrichMemoryCache = null;
-    await _recordEnrichFeedback(mention, target.id, path: path, accepted: true);
     final mentions = await _readMentions(v, path);
     final source = path == note
         ? workspace.source
         : await v.storage.readText(path);
+    await _recordEnrichFeedback(
+      mention,
+      target.id,
+      path: path,
+      accepted: true,
+      linked:
+          mentions != null &&
+          enrichContentSha(source) == mentions.contentSha &&
+          linkMentionInline(source, mention, target) != source,
+    );
     if (mentions != null && enrichContentSha(source) == mentions.contentSha) {
       final lines = source.split('\n');
       final offset = mention.line < 1 || mention.line > lines.length
@@ -1379,6 +1358,7 @@ extension _EnrichIncoming on _HomeScreenState {
     );
     var slmCards = <ClassReadiness>[];
     var factCards = <({AgentFact fact, String status})>[];
+    var agentEdits = <AgentEditRow>[];
     Future<
       (
         Map<String, _EnrichView>,
@@ -1457,6 +1437,9 @@ extension _EnrichIncoming on _HomeScreenState {
         } catch (_) {
           factCards = [];
         }
+        agentEdits = await waitingAgentEdits(
+          v.storage,
+        ).catchError((Object _) => <AgentEditRow>[]);
         final queue = await Future.wait<Object>([
           loadOcrReviewRows(
             v.storage,
@@ -1727,6 +1710,13 @@ extension _EnrichIncoming on _HomeScreenState {
                                 );
                               }),
                             ),
+                          // What agents suggest to change in pages (SL.8).
+                          ...agentProposalTiles(
+                            agentEdits,
+                            (proposal, accept) => decide(
+                              () => _decideAgentProposal(proposal, accept),
+                            ),
+                          ),
                           if (loadError != null || snapshot.hasError)
                             ListTile(
                               title: const Text('Could not load suggestions'),
@@ -1750,6 +1740,7 @@ extension _EnrichIncoming on _HomeScreenState {
                               rows.isEmpty &&
                               audio.isEmpty &&
                               fills.isEmpty &&
+                              agentEdits.isEmpty &&
                               health.isEmpty &&
                               healCards.cards.isEmpty &&
                               healCards.recent.isEmpty &&
@@ -2037,7 +2028,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                       entity,
                                     ),
                                   ),
-                                  dayLabel: _enrichDayLabel(entry.key),
+                                  dayLabel: enrichDayLabel(entry.key),
                                   decisions: entry.value.decisions,
                                   source: entry.value.source,
                                   pages: currentIndex.notesByPath.values

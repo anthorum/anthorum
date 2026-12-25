@@ -100,6 +100,7 @@ class HealRecord {
   final Map<String, String> shaBefore, shaAfter;
   final Map<String, Object?> evidence;
   HealRecord copyWith({
+    int? tier,
     String? status,
     String? at,
     String? device,
@@ -109,7 +110,7 @@ class HealRecord {
   }) => HealRecord(
     id: id,
     detector: detector,
-    tier: tier,
+    tier: tier ?? this.tier,
     status: status ?? this.status,
     at: at ?? this.at,
     device: device ?? this.device,

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'heal_actions.dart';
 import 'heal_apply.dart';
 import 'heal_record.dart';
+import 'proposal_origin.dart';
 import 'storage.dart';
 import 'scanner.dart' show withAnthorumImport;
 
@@ -246,6 +247,25 @@ Future<String?> healApplyBlocker(
   if (claimed != host) return 'this host is not the healer host';
   if (appRunning()) return 'Anthorum is running';
   return null;
+}
+
+/// [records] with an automatic repair turned into a card where other people
+/// write: a shared or group space, a mounted folder, a review (SL.11).
+Future<List<HealRecord>> askForOutsideText(
+  VaultStorage storage,
+  List<HealRecord> records,
+) async {
+  final own = <String, bool>{};
+  return [
+    for (final record in records)
+      if (record.tier == 1 &&
+          !(own[record.subject] ??= mayAcceptAutomatically(
+            await proposalOrigin(storage, record.subject),
+          )))
+        record.copyWith(tier: 2)
+      else
+        record,
+  ];
 }
 
 class HealRunResult {

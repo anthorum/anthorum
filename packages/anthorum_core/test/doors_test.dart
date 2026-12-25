@@ -188,7 +188,9 @@ final List<Feature> features = [
       'enrich_alias.dart',
       'enrich_article_tags.dart',
       'enrich_cards.dart',
+      'enrich_signals.dart',
       'enrich_skipped.dart',
+      'proposal_origin.dart',
       'proposed_entities.dart',
     ],
     cli: 'migrate-mentions',
@@ -277,6 +279,12 @@ final List<Feature> features = [
     files: ['agent_facts.dart', 'fact_store.dart'],
     cli: 'recall',
     mcp: 'recall',
+  ),
+  _feature(
+    'agents propose changes to notes',
+    files: ['agent_edits.dart'],
+    cli: 'proposals',
+    noMcp: 'by design: the write tools propose, only a person accepts',
   ),
   _feature(
     'work log',

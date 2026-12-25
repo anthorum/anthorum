@@ -312,6 +312,20 @@ void main() {
     });
   });
 
+  test('asks first where other people write (SL.11)', () async {
+    const page = 'daily/2026-11-30.typ';
+    final f = await _fixture({page: '## Plan'});
+    addTearDown(f.close);
+    await _claim(f, 'mac-1');
+    await f.storage.writeText(groupSpacePath, '{}');
+    expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
+    expect(await f.storage.readText(page), endsWith('## Plan'));
+    final card = (await f.controller.loadHealCards(now: now)).cards.single;
+    expect(card.record.detector, 'markdown-heading');
+    expect(await f.controller.acceptHealCard(card, now: now), HealOutcome.done);
+    expect(await f.storage.readText(page), endsWith('== Plan'));
+  });
+
   test('formatting fixes chosen by the owner are logged', () async {
     const page = 'daily/2026-11-30.typ';
     final f = await _fixture({page: '## Plan\nx\n- [ ] call'});

@@ -846,6 +846,10 @@
       "status": "covered",
       "test": "test/design/incoming_fact_frames_test.dart"
     },
+    "incoming_agent_changes": {
+      "status": "covered",
+      "test": "test/design/agent_proposal_frames_test.dart"
+    },
     "repo_map_page": {
       "status": "covered",
       "test": "test/design/repo_map_frames_test.dart"
@@ -1532,7 +1536,7 @@
     }
   },
   "baseline": {
-    "covered": 203,
+    "covered": 204,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1585,6 +1589,7 @@
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
       "incoming_new_page_type": "c96d3ce7d3e17e0c0450d8194d9c6edfcf4c8d3458505c52ab0703198b2fe58e",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
+      "incoming_agent_changes": "79e92657312ec7e90eb9190f18acbaa56e673f54984795e2fe93e47a1920a8b0",
       "repo_map_page": "70b454786333fdd47bbe94875db542d3b912eabf29af72751ed8eb1074f418ab",
       "repo_map_page_code": "d9f5a82acf7dc40d15f82623c1de47b612098cd232dba67e8666224d5a0aff9d",
       "repo_map_page_note": "bcf04c9c9bdfb9753778a2104ed0594d0c4f1c43d44415828761438311cd5b94",
@@ -1597,7 +1602,7 @@
       "settings_home": "02102e5d5e2d7ba1711a756fea210ebdcf5c1e93dc976374cead98a35f8645ae",
       "settings_general": "b36e19412e8af147b30063460dcc1a49f251f55fc8c3065f06b47efc512a38ea",
       "settings_sync_storage": "15b8285382464e282ca1bc0c61dda7849563298d861083a4e159574b71294e2c",
-      "settings_ai": "8377597689c1f4587d17ad91fc8113835f880f92dec1336dc464f74c428d571a",
+      "settings_ai": "f6a0f67c427d1d77eed40ee9570f4fa80f1a02f6d5b69784d998370ea5d2e359",
       "settings_calendars": "d12c8ccec8c6be9022b1fa5f1c87e1e778727b593a8ddf5e5b01360a7b7d5623",
       "settings_about": "b11b2ff9a3169e4fdd0201f8580dcfc0bf69e2df18506a59186f529e4561d371",
       "settings_commands": "016985ff5a6297c8a0b6f89550c98902e6143c5bf188e28392fba619f8b063ed",

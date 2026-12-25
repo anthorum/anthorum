@@ -65,6 +65,7 @@ class Decision {
     required this.action,
     this.target,
     this.context,
+    this.origin,
   });
 
   final String at;
@@ -75,6 +76,9 @@ class Decision {
   final String? target;
   final String? context;
 
+  /// Where the suggestion came from (`proposal_origin.dart`).
+  final String? origin;
+
   Map<String, Object?> toJson() => {
     'at': at,
     'device': device,
@@ -83,6 +87,7 @@ class Decision {
     'action': action,
     if (target != null) 'target': target,
     if (context != null) 'context': context,
+    if (origin != null) 'origin': origin,
   };
 
   static List<Decision> parseLog(String text) => [
@@ -101,6 +106,7 @@ class Decision {
         action: json['action'] as String,
         target: json['target'] as String?,
         context: json['context'] as String?,
+        origin: json['origin'] as String?,
       );
     } catch (_) {
       return null;
@@ -134,6 +140,7 @@ Future<List<Decision>> loadDecisions(
           action: feedback.accepted ? 'accepted' : 'rejected',
           target: feedback.entity,
           context: feedback.surface,
+          origin: feedback.origin,
         ),
       );
     }

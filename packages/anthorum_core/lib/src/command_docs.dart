@@ -222,6 +222,23 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ],
     ),
     CliCommand(
+      'proposals',
+      [
+        'anthorum proposals <vault>',
+        'anthorum proposals <vault> accept|reject <id>',
+        'anthorum proposals <vault> mode propose|direct [--allow save_conversation,owner:NAME | --allow none]',
+      ],
+      [
+        'Lists the changes to notes that agents suggest and that wait for you, '
+            'also shown in Incoming.',
+        '`accept` writes one into its note; `reject` leaves the note as it is.',
+        '`mode propose` makes the write tools of agents suggest only. '
+            '`--allow` names who may still write: the work log '
+            '(`save_conversation`, allowed at first) or the owner of records, '
+            'such as a bot.',
+      ],
+    ),
+    CliCommand(
       'recall',
       [
         'anthorum recall <vault> [query] [--repo owner/name] [--budget CHARS] [--as-of YYYY-MM-DD]',
@@ -337,7 +354,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['anthorum learn-report <vault> [--json] [--weeks N]'],
       [
         'Reads weekly learning and repair counts, answers per repair check and '
-            'dismissals in Incoming per source.',
+            'dismissals in Incoming per source. Asks to check a sample again '
+            'when nearly every answer was a yes.',
       ],
     ),
     CliCommand(

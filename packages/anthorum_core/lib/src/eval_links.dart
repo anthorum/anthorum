@@ -56,7 +56,10 @@ Future<List<Map<String, Object?>>> sampleLinks(
   if (count <= 0) throw ArgumentError.value(count, 'count', 'must be positive');
   final records = await loadAllEnrichRecords(storage);
   final notes = records.keys.toList()..sort();
-  final memory = EnrichMemory.build(index, await loadEnrichFeedback(storage));
+  final memory = EnrichMemory.build(index, [
+    ...await loadEnrichFeedback(storage),
+    ...await loadEnrichSignals(storage),
+  ]);
   final rows = <Map<String, Object?>>[];
   final seen = <(String, String)>{};
   for (final notePath in notes) {
@@ -160,6 +163,11 @@ VaultIndex _withoutLedgerLinks(
 /// With an [ontology] the resolver sees domain classes and prefers candidates
 /// of the mention's type; without one it is the unconstrained resolver. Two
 /// runs give the with/without comparison.
+///
+/// Rows whose entity is still null are not labelled yet and are left out, so a
+/// part of the set can be measured. The rows on which the two arms differ say
+/// whether the ledger helps: [signTest] is the chance of a split this uneven
+/// if it did nothing.
 Future<String> evaluateLinks(
   VaultStorage storage,
   VaultIndex index,
@@ -168,7 +176,10 @@ Future<String> evaluateLinks(
   String? ledgerBefore,
   bool perSource = false,
 }) async {
-  final ledger = await loadEnrichFeedback(storage);
+  final ledger = [
+    ...await loadEnrichFeedback(storage),
+    ...await loadEnrichSignals(storage),
+  ];
   index = _withoutLedgerLinks(index, ledger);
   // Only feedback recorded before the cutoff may teach the held-out arm.
   final feedback = [
@@ -203,11 +214,19 @@ Future<String> evaluateLinks(
   final baseline = baselineOf(unified);
   final counts = [List<int>.filled(4, 0), List<int>.filled(4, 0)];
   var n = 0;
+  var unlabelled = 0;
+  var better = 0;
+  var worse = 0;
+  final baselineTop1 = [0, 0];
   var top1Rows = 0;
   var top1Hits = 0;
   for (final line in const LineSplitter().convert(goldJsonl)) {
     if (line.trim().isEmpty) continue;
     final row = jsonDecode(line);
+    if (row is Map && row.containsKey('entity') && row['entity'] == null) {
+      unlabelled++;
+      continue;
+    }
     if (row is! Map ||
         row['note'] is! String ||
         (row['note'] as String).isEmpty ||
@@ -249,11 +268,19 @@ Future<String> evaluateLinks(
       ),
       ontology,
     )..preferMentionType = ontology != null;
+    final first = <bool>[];
     for (final (i, memory) in [baselineOf(index), learned].indexed) {
       final decision = _resolve(extracted, mention, index, memory);
-      if (i == 1 && decision != null && decision.candidates.length >= 2) {
-        top1Rows++;
-        if (decision.candidates.first.note.id == entity) top1Hits++;
+      final hit = decision?.candidates.firstOrNull?.note.id == entity;
+      first.add(hit);
+      if (decision != null && decision.candidates.length >= 2) {
+        if (i == 0) {
+          baselineTop1[0]++;
+          if (hit) baselineTop1[1]++;
+        } else {
+          top1Rows++;
+          if (hit) top1Hits++;
+        }
       }
       final bucket = switch (decision?.status) {
         EnrichStatus.linked => decision!.target?.id == entity ? 0 : 1,
@@ -263,7 +290,12 @@ Future<String> evaluateLinks(
       };
       counts[i][bucket]++;
     }
+    if (first[1] && !first[0]) better++;
+    if (first[0] && !first[1]) worse++;
     n++;
+  }
+  if (n == 0 && unlabelled > 0) {
+    throw FormatException('None of the $unlabelled gold rows has a label');
   }
   String ratio(int numerator, int denominator) =>
       denominator == 0 ? 'n/a' : (numerator / denominator).toStringAsFixed(4);
@@ -276,9 +308,27 @@ Future<String> evaluateLinks(
       '| ${perSource ? 'Per-source ${i == 0 ? 'empty' : 'held-out'}' : (i == 0 ? 'Empty' : 'Held-out')} ledger | $n | ${c[0]} | ${c[1]} | ${c[2]} | ${c[3]} | ${ratio(c[0], c[0] + c[1])} | ${ratio(c[0] + c[1], n)} | ${ratio(c[0], n)} |',
     '',
     'Top-1 on rows with 2+ candidates (held-out ledger): $top1Hits/$top1Rows',
+    'Top-1 on rows with 2+ candidates (empty ledger): ${baselineTop1[1]}/${baselineTop1[0]}',
+    'First suggestion right only with the ledger: $better; only without it: $worse '
+        '(two-sided sign test p = ${signTest(better, worse).toStringAsFixed(4)})',
+    if (unlabelled > 0) 'Rows without a label, left out: $unlabelled',
     '',
     'Precision = correct / (correct + wrong); coverage = (correct + wrong) / n; accuracy = linked-correct / n.',
     'Gold "none" is never a correct link; review and propose count as abstentions for accuracy.',
     '',
   ].join('\n');
+}
+
+/// The exact two-sided sign test: how likely a split at least as uneven as
+/// [a] against [b] is when each side has the same chance.
+double signTest(int a, int b) {
+  final n = a + b;
+  if (n == 0) return 1;
+  var term = pow(0.5, n).toDouble();
+  var tail = 0.0;
+  for (var k = 0; k <= min(a, b); k++) {
+    tail += term;
+    term = term * (n - k) / (k + 1);
+  }
+  return min(1, 2 * tail);
 }

@@ -83,6 +83,7 @@ Future<int> runTylog(List<String> arguments) async {
     'disk-space' => _diskSpace(args),
     'recap' => _recap(args),
     'facts' => _facts(args),
+    'proposals' => _proposals(args),
     'graph' => _graph(args),
     'explore' => _explore(args),
     'recall' => _recallCli(args),
@@ -551,11 +552,14 @@ Future<int> _heal(List<String> args) async {
   var records = <HealRecord>[];
   try {
     broken = healContextFor(index, storage.readText).problems.length;
-    records = await detectHeal(
-      index,
-      storage.readText,
-      await loadHealLedger(storage),
-      only: only == null ? null : {only},
+    records = await askForOutsideText(
+      storage,
+      await detectHeal(
+        index,
+        storage.readText,
+        await loadHealLedger(storage),
+        only: only == null ? null : {only},
+      ),
     );
   } on HealRefused catch (error) {
     refused = error.reason;
@@ -3238,6 +3242,87 @@ Future<int> _graphExport(List<String> args) async {
   return 0;
 }
 
+/// `anthorum proposals`: what agents suggest to change in notes, the user's
+/// answers, and the rule that makes agents propose (SL.8). A person's command:
+/// no MCP tool accepts a proposal or changes the rule.
+Future<int> _proposals(List<String> args) async {
+  if (args.isEmpty || args.first.startsWith('--')) {
+    throw _UsageException('proposals requires <vault>');
+  }
+  final storage = LocalVaultStorage(Directory(args.first).absolute);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  switch (args.sublist(1)) {
+    case []:
+      final rule = await readAgentWrites(storage);
+      stdout.writeln(
+        rule.propose
+            ? 'Agents propose changes. Write directly: '
+                  '${rule.direct.isEmpty ? 'nobody' : (rule.direct.toList()..sort()).join(', ')}'
+            : 'Agents write directly.',
+      );
+      for (final proposal in await waitingAgentProposals(storage)) {
+        final open = await planAgentProposal(storage, proposal) != null;
+        stdout.writeln(
+          '${proposal.id}  ${proposal.title}  (${proposal.client}, '
+          '${proposal.tool}${open ? '' : ', the note changed since'})',
+        );
+        for (final edit in proposal.edits) {
+          stdout.writeln('  ${edit.kind} ${edit.path}');
+          for (final line in const LineSplitter().convert(edit.before)) {
+            stdout.writeln('  - $line');
+          }
+          for (final line in const LineSplitter().convert(edit.after)) {
+            stdout.writeln('  + $line');
+          }
+        }
+      }
+      return 0;
+    case [final action && ('accept' || 'reject'), final id]:
+      final proposal = (await waitingAgentProposals(
+        storage,
+      )).where((p) => p.id == id).firstOrNull;
+      if (proposal == null) {
+        stderr.writeln('proposals: no waiting proposal $id');
+        return 1;
+      }
+      if (action == 'reject') {
+        await decideAgentProposal(storage, proposal, 'rejected', device: 'cli');
+      } else if (!await acceptAgentProposal(storage, proposal, device: 'cli')) {
+        stderr.writeln(
+          'proposals: the note changed at that place since, nothing written',
+        );
+        return 1;
+      }
+      stdout.writeln('${action}ed $id');
+      return 0;
+    case ['mode', final mode && ('propose' || 'direct'), ...final allow]:
+      final rule = await readAgentWrites(storage);
+      await writeAgentWrites(
+        storage,
+        AgentWrites(
+          propose: mode == 'propose',
+          direct: switch (allow) {
+            [] => rule.direct,
+            ['--allow', 'none'] => const {},
+            ['--allow', final names] => {
+              for (final name in names.split(','))
+                if (name.trim().isNotEmpty) name.trim(),
+            },
+            _ => throw _UsageException('Invalid proposals option: $allow'),
+          },
+        ),
+      );
+      return 0;
+    default:
+      throw _UsageException(
+        'proposals takes nothing, accept|reject <id>, or mode propose|direct',
+      );
+  }
+}
+
 /// `anthorum facts`: list agent memory decisions, add one (the user's own,
 /// accepted at once), or accept, retract or supersede one. Every decision is
 /// a row in `_system/decisions/facts.jsonl` holding the hash of the exact
@@ -3685,19 +3770,18 @@ Future<int> _learnReport(List<String> args) async {
     }
   }
   if (vault == null) throw _UsageException('learn-report requires <vault>');
-  final report = await learnReport(
-    LocalVaultStorage(Directory(vault)),
-    weeks: weeks,
-  );
-  final checks = await learnCheckWeeks(
-    LocalVaultStorage(Directory(vault)),
-    weeks: weeks,
-  );
+  final storage = LocalVaultStorage(Directory(vault));
+  final report = await learnReport(storage, weeks: weeks);
+  final recheck = await learnRecheck(storage);
+  final checks = await learnCheckWeeks(storage, weeks: weeks);
   stdout.writeln(
     json
-        ? jsonEncode({...learnReportJson(report), 'checks': checks})
+        ? jsonEncode({
+            ...learnReportJson(report, recheck: recheck),
+            'checks': checks,
+          })
         : [
-            learnReportText(report),
+            learnReportText(report, recheck: recheck),
             if (checks.isNotEmpty) learnCheckText(checks),
           ].join('\n\n'),
   );

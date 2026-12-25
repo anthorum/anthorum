@@ -342,6 +342,10 @@ A note about a GitHub repository shows **Repo map · owner/name** above its text
 - Files are sorted by how many other files import them (↑). A tap opens the file on GitHub at the pinned commit.
 - The map is saved in the vault (`_system/derived/repo-map@1/`), so your other devices and agents (MCP `repo_map`) read it without downloading. Calls between functions are not traced yet.
 
+## Let agents only suggest changes
+
+Settings > AI > "Agents only suggest changes" stops connected agents from changing your pages. What they want to add or change waits in Incoming, with the agent's name. Tap a row to see the text, then accept or reject it. If you changed that place yourself in the meantime, the row says "The page changed since" and can only be rejected. The setting holds for all your devices. The work log still saves its own new pages.
+
 ## Save agent chats
 
 Anthorum's command-line tool has an MCP server: `anthorum mcp <vault>`. Without the source code, download `anthorum-cli-macos-arm64.tar.gz` from the latest release (install steps in docs/mcp.md). Its `save_conversation` tool saves a chat as a note in `notes/`, as the whole dialog or as a summary, and adds a linked line to today's daily page (or to the day given as `date`; `project` sets the note's project). It never overwrites a note, and creates the daily page if the day has none yet. When an agent connects, the server asks it to log its work this way by itself: a short entry with what was done, why, the decision and the pull request, without personal names. In this repository, a Claude Code session-end hook (`.claude/session-log.sh`) writes that entry from the session's commits and pull requests when the agent did not.
@@ -362,7 +366,7 @@ Your own text is never changed without you. What Anthorum is sure about goes int
 
 Marker pages file whole lines. With `"markers": ["fixit"]` in the Links task of `_system/settings/ai.json`, the model is shown your latest lines that start with `@fixit` and suggests "fixit? …" for lines that read the same way; a tap adds `@fixit` after the dash and time, x says "not this one" and becomes a counter-example.
 
-Each decision is kept in `_system/enrich/feedback/<device>.jsonl` and teaches Anthorum: a first name you confirmed once is linked next time, and who appears with which project or place tells two people with the same name apart. Phones show the strip and write only when you tap; the Mac writes the blocks.
+Each decision is kept in `_system/enrich/feedback/<device>.jsonl` and teaches Anthorum: a first name you confirmed once is linked next time, and who appears with which project or place tells two people with the same name apart. What you leave alone teaches it too: an offer you saw and did not answer for a week moves down behind other candidates but stays, and a link you took out of the text is offered again instead of being made by itself. In a shared or group space nothing is linked or tagged without your yes. Phones show the strip and write only when you tap; the Mac writes the blocks.
 
 ## Record from anywhere (Android)
 
