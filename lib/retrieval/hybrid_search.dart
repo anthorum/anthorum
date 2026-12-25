@@ -110,23 +110,23 @@ List<PkmsSearchResult> mergeHybridSearchResults({
   String query = '',
 }) {
   final results = [for (final result in keywordResults) result];
-  final byId = <String, PkmsSearchResult>{
-    for (final result in results) result.id: result,
+  final byKey = <String, PkmsSearchResult>{
+    for (final result in results) _hitKey(result): result,
   };
   // A vector hit is a page, never one of the tasks written on it.
-  final idByPath = <String, String>{
+  final pathById = <String, String>{
     for (final result in results)
-      if (result.kind != 'task') result.path: result.id,
+      if (result.kind != 'task') result.id: result.path,
   };
   final vectors = [
     for (final hit in vectorHits)
-      VectorHit(id: idByPath[hit.id] ?? hit.id, score: hit.score),
+      VectorHit(id: pathById[hit.id] ?? hit.id, score: hit.score),
   ];
   // Fuse everything and cut after the name grouping below: cutting first
   // dropped a page titled exactly like the query when fusion ranked it low.
   if (limit <= 0) return const [];
   final fused = fuseSearchHits(
-    keywordIds: results.map((result) => result.id),
+    keywordIds: results.map(_hitKey),
     vectorHits: vectors,
     limit: results.length + vectors.length,
   );
@@ -134,7 +134,7 @@ List<PkmsSearchResult> mergeHybridSearchResults({
   final merged = [
     for (final result
         in fused
-            .map((hit) => byId[hit.id] ?? resolveMissing?.call(hit.id))
+            .map((hit) => byKey[hit.id] ?? resolveMissing?.call(hit.id))
             .whereType<PkmsSearchResult>())
       if (seen.add(_hitKey(result))) result,
   ];
@@ -153,9 +153,9 @@ List<PkmsSearchResult> mergeHybridSearchResults({
 }
 
 /// One hit per page, and one for each task: tasks share the path of the page
-/// they are written on.
+/// they are written on, and two pages can hold a task with the same id.
 String _hitKey(PkmsSearchResult r) =>
-    r.kind == 'task' ? 'task:${r.id}' : r.path;
+    r.kind == 'task' ? 'task:${r.path}#${r.id}' : r.path;
 
 /// How well the name of [r] fits [needle] (lower case): 0 the name itself,
 /// 1 begins with it, 2 holds it or all its words, 3 found in the text only.
