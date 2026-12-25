@@ -2154,7 +2154,9 @@ CommunityMap communitiesFromSnapshotIsolate(
 
 /// True while a sync waits for the server's first answer.
 bool syncStageWaitsForServer(String? stage) =>
-    stage == 'probe-root' || stage == 'prepare-remote-folder';
+    stage == 'probe-root' ||
+    stage == 'prepare-remote-folder' ||
+    stage == 'push-first';
 
 /// Readable text for a sync engine stage id (`push-local`,
 /// `sync-file 3/9 · notes/a.typ`); unknown ids pass through.
@@ -2176,6 +2178,7 @@ String syncStageLabel(String stage) {
     'probe-root': 'Checking server',
     'prepare-remote-folder': 'Connecting to server',
     'list-remote': 'Reading server list',
+    'push-first': 'Uploading changes',
     'push-local': 'Uploading changes',
     'detect-renames': 'Matching renamed notes',
     'download-archive': 'Downloading vault',

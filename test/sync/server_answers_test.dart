@@ -7,6 +7,8 @@ import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/nextcloud_sync/login_flow.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart'
+    show syncStageWaitsForServer;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
@@ -100,6 +102,24 @@ void main() {
     for (var i = 0; i < 30; i++) {
       expect(saved, contains('notes/n$i.typ'));
     }
+  });
+
+  test('saved notes that wait for a silent server count as waiting', () async {
+    await vault.saveNote('notes/a.typ', '= A\n');
+    await NextcloudSync(config()).sync(vault, trigger: 'manual');
+    await vault.saveNote('notes/a.typ', '= A, changed\n');
+    var stage = '';
+    var waited = false;
+    server.before = (method, _) {
+      if (method == 'PUT') waited = syncStageWaitsForServer(stage);
+    };
+    final stages = <String>[];
+    await NextcloudSync(
+      config(),
+      onProgress: (next, _) => stages.add(stage = next),
+    ).sync(vault, trigger: 'autosave', pushOnly: true);
+    expect(waited, isTrue);
+    expect(stages.skipWhile((s) => s != 'push-first'), contains('push-local'));
   });
 
   test('the copies a sync makes on the way are gone after it', () async {

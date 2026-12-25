@@ -752,6 +752,7 @@ class NextcloudSync {
           // Reject NFC collisions before any upload can overwrite another note.
           scannedListing = await _localFiles(vault.storage);
         }
+        var answered = false;
         for (final path in coveredWrites.toList()) {
           checkCancellation();
           if (_isSyncInternal(path) || conflicted.contains(nfcPath(path))) {
@@ -770,6 +771,11 @@ class NextcloudSync {
               ? await vault.storage.hash(path)
               : sha256.convert(bytes).toString();
           if (hash != previous?.localSha256) {
+            // Until the server has answered once, a small file that hangs means
+            // no server. A large one can take that long by itself.
+            if (!answered && (stat.size ?? 0) <= 256 * 1024) {
+              progress('push-first');
+            }
             try {
               final etag = await _retryTransient(
                 () => _uploadStorage(
@@ -788,6 +794,8 @@ class NextcloudSync {
                         ),
                 ),
               );
+              if (!answered) progress('push-local');
+              answered = true;
               syncState[nfcPath(path)] = SyncCursor(
                 remoteConfirmed: false,
                 recordedAt: readAt,
@@ -804,6 +812,8 @@ class NextcloudSync {
               moved(path, SyncChangeKind.changed, incoming: false);
               if (!isDeviceScopedVaultPath(path)) upContent++;
             } on _RemoteChanged {
+              progress('push-local');
+              answered = true;
               pushRaced = true;
               continue; // Re-list and let the existing conflict path decide.
             }

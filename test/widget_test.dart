@@ -1350,7 +1350,7 @@ void main() {
               home.workspace.syncNow(trigger: 'autosave') as Future<bool>;
           await http.started.future.timeout(const Duration(seconds: 2));
           try {
-            expect(home.workspace.syncStage, 'push-local');
+            expect(home.workspace.syncStage, 'push-first');
             final text = '${home.richController.text}pause-probe';
             home.richController.value = TextEditingValue(
               text: text,
