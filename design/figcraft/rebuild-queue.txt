@@ -30,6 +30,8 @@ note_habits_dark.json	missing
 note_habits_light.json	missing
 recording_discard_dialog_dark.json	missing
 recording_discard_dialog_light.json	missing
+review_slm_card_dark.json	stale
+review_slm_card_light.json	stale
 row_edits_discard_dialog_dark.json	missing
 row_edits_discard_dialog_light.json	missing
 screenshots_scripts_dialog_dark.json	missing
