@@ -526,45 +526,6 @@ Future<bool> confirmLeavingUnsavedBoard(BuildContext context) =>
       destructive: true,
     );
 
-Future<void> openEntityWhiteboard(
-  BuildContext context, {
-  required VaultStorage storage,
-  required VaultIndex? index,
-  required String entityId,
-  required String title,
-  Future<Uint8List?> Function(String)? imageResolver,
-  ValueChanged<String>? onOpenPath,
-  String deviceId = 'unknown',
-}) async {
-  final id = '$entityId-wb';
-  final path = boardPath(id);
-  late Board board;
-  String? hash;
-  if (await storage.exists(path)) {
-    final text = await storage.readText(path);
-    board = parseBoard(text);
-    hash = sha256.convert(utf8.encode(text)).toString();
-  } else {
-    // Created in memory; the first real edit writes the file.
-    board = Board(id: id, title: title, layout: 'free', scopeEntity: entityId);
-    hash = null;
-  }
-  if (!context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => Whiteboard(
-        board: board,
-        initialHash: hash,
-        deviceId: deviceId,
-        storage: storage,
-        index: index,
-        imageResolver: imageResolver,
-        onOpenPath: onOpenPath,
-      ),
-    ),
-  );
-}
-
 /// The family tree of [board]'s scope entity as a free board (W67.A2-2).
 Board treeBoardFor(Board board, VaultIndex? index) {
   final layout = layoutTree(

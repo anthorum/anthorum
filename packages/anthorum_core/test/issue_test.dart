@@ -318,13 +318,5 @@ void main() {
       ],
     );
     expect(issuesForEntity('p', index).map((i) => i.line), [1, 2]);
-    expect(hasBoardItems('p', index), isTrue);
-    expect(
-      hasBoardItems(
-        'other',
-        const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
-      ),
-      isFalse,
-    );
   });
 }

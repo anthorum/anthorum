@@ -20,9 +20,6 @@ class OutlineLine {
   final String text;
   final bool isFoldable;
   final int? blockIndex;
-
-  TextRange get range => TextRange(start: start, end: end);
-  int get lineStart => start;
 }
 
 // ponytail: one-entry cache keyed by the visible text; the editor rebuilds

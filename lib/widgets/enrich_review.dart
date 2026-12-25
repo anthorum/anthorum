@@ -9,7 +9,6 @@ import 'ds/app_sheet.dart';
 import 'loading.dart';
 import 'on_shown.dart';
 import 'dialogs.dart';
-import 'proposed_entities.dart';
 
 export 'proposed_entities.dart' show ProposedMention;
 export 'package:anthorum_core/anthorum_core.dart'
@@ -47,10 +46,6 @@ class EnrichReview extends StatefulWidget {
     super.key,
     required this.decisions,
     this.pages = const [],
-    this.proposals = const [],
-    this.proposalMentions = const {},
-    this.onCreateProposal,
-    this.onRejectProposal,
     this.source = '',
     this.tags = const [],
     this.markers = const [],
@@ -80,10 +75,6 @@ class EnrichReview extends StatefulWidget {
   final void Function(String surface, String entity)? onShown;
   final List<EnrichDecision> decisions;
   final List<NoteRef> pages;
-  final List<ProposedEntity> proposals;
-  final Map<String, List<ProposedMention>> proposalMentions;
-  final Future<bool> Function(ProposedEntity, String)? onCreateProposal;
-  final Future<void> Function(ProposedEntity)? onRejectProposal;
   final String source;
   final List<String> tags;
   final List<EnrichMarkerOffer> markers;
@@ -115,51 +106,6 @@ class EnrichReview extends StatefulWidget {
 
 class _EnrichReviewState extends State<EnrichReview> {
   bool _busy = false;
-  final Set<String> _hiddenProposals = {};
-
-  Future<void> _createProposal(ProposedEntity entity, String type) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      if (await widget.onCreateProposal?.call(entity, type) == true &&
-          mounted) {
-        setState(() => _hiddenProposals.add(entity.key));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _rejectProposal(ProposedEntity entity) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await widget.onRejectProposal?.call(entity);
-      if (mounted) setState(() => _hiddenProposals.add(entity.key));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _changeProposalType(ProposedEntity entity) async {
-    await showAppSheet<void>(
-      context,
-      isScrollControlled: true,
-      builder: (sheetContext) => ProposedEntitySheet(
-        entity: entity,
-        mentions: widget.proposalMentions[entity.key] ?? const [],
-        onCreate: (type) {
-          Navigator.pop(sheetContext);
-          unawaited(_createProposal(entity, type));
-        },
-        onReject: () {
-          Navigator.pop(sheetContext);
-          unawaited(_rejectProposal(entity));
-        },
-      ),
-    );
-  }
-
   String? _busyCardKey;
   final Set<String> _skipped = {};
   final Set<EnrichDecision> _hidden = {};
@@ -658,11 +604,7 @@ class _EnrichReviewState extends State<EnrichReview> {
       for (final t in widget.articleTags)
         if (!_hiddenArticleTags.contains('${t.article.id}:${t.tag}')) t,
     ];
-    final proposals = widget.proposals
-        .where((p) => !_hiddenProposals.contains(p.key))
-        .toList();
     final empty =
-        proposals.isEmpty &&
         visible.isEmpty &&
         widget.tags.isEmpty &&
         widget.markers.isEmpty &&
@@ -682,24 +624,6 @@ class _EnrichReviewState extends State<EnrichReview> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (proposals.isNotEmpty) ...[
-                    const Text('New pages? · this week'),
-                    for (final entity in proposals)
-                      ProposedEntityCard(
-                        entity: entity,
-                        exampleLine:
-                            (widget.proposalMentions[entity.key] ??
-                                    const <ProposedMention>[])
-                                .firstOrNull
-                                ?.line ??
-                            '',
-                        onCreate: () =>
-                            unawaited(_createProposal(entity, entity.type)),
-                        onReject: () => unawaited(_rejectProposal(entity)),
-                        onChangeType: () =>
-                            unawaited(_changeProposalType(entity)),
-                      ),
-                  ],
                   if (visible.isNotEmpty ||
                       ((widget.tags.isNotEmpty || widget.markers.isNotEmpty) &&
                           widget.dayLabel != null))

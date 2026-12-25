@@ -194,12 +194,6 @@ class IndexBuiltEvent extends VaultWorkerEvent {
   final String? donorPublishError;
 }
 
-class CommunitiesBuiltEvent extends VaultWorkerEvent {
-  const CommunitiesBuiltEvent(this.communities);
-
-  final CommunityMap communities;
-}
-
 /// Validation results only. The search index deliberately stays in the worker and
 /// is queried with [SearchCommand]: shipping it cost ~71 ms of root-isolate time
 /// per rebuild on a P30 — ~40 ms to deserialize 1806 documents and ~1M term

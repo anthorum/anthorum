@@ -210,31 +210,6 @@ final Map<String, OpenPage> notePages = {
                 [EnrichCandidate(_ines, 1, strong: false)],
               ),
             ],
-            proposals: const [
-              ProposedEntity(
-                key: 'oskar',
-                name: 'Oskar',
-                type: 'person',
-                typeVotes: {'person': 2},
-                notes: {'notes/Plans.typ'},
-                sources: {'enrich'},
-                days: {'2026-12-15'},
-                surfaces: ['Oskar'],
-                score: 2,
-              ),
-            ],
-            proposalMentions: const {
-              'oskar': [
-                (
-                  path: 'notes/Plans.typ',
-                  title: 'Plans',
-                  subtitle: '15 December',
-                  line: 'Oskar brings seeds',
-                ),
-              ],
-            },
-            onCreateProposal: (_, _) async => true,
-            onRejectProposal: (_) async {},
             tags: const ['garden'],
             loans: const [
               EnrichLoanOffer(

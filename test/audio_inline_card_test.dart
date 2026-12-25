@@ -24,7 +24,7 @@ void main() {
             },
             extension: 'mp3',
             onExpand: (_) async {},
-            onPeaks: (_, _) => backfills++,
+            onPeaks: (_) => backfills++,
           ),
         ),
       ),

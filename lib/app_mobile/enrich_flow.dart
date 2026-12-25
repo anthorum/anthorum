@@ -2187,44 +2187,30 @@ extension _EnrichIncoming on _HomeScreenState {
                               for (final draft in fills)
                                 ListTile(
                                   key: ValueKey('fill-${draft.item}'),
-                                  title: Text(
-                                    draft.status == null
-                                        ? 'Info for ${draft.title}'
-                                        : 'Nothing reliable found for '
-                                              '${draft.title}',
-                                  ),
+                                  title: Text('Info for ${draft.title}'),
                                   subtitle: Text(
-                                    draft.status != null
-                                        ? (draft.status == 'mismatch'
-                                              ? 'Sources were about something else'
-                                              : 'No public sources found')
-                                        : [
-                                            for (final entry
-                                                in draft.properties.entries)
-                                              '${entry.key}: ${entry.value}',
-                                            for (final entry
-                                                in draft.sections.entries)
-                                              '${entry.key}: ${entry.value}',
-                                          ].join('\n'),
+                                    [
+                                      for (final entry
+                                          in draft.properties.entries)
+                                        '${entry.key}: ${entry.value}',
+                                      for (final entry
+                                          in draft.sections.entries)
+                                        '${entry.key}: ${entry.value}',
+                                    ].join('\n'),
                                     maxLines: 6,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   trailing: Wrap(
                                     children: [
-                                      if (draft.status == null)
-                                        TextButton(
-                                          onPressed: () =>
-                                              decide(() => fill(draft, true)),
-                                          child: const Text('Add to page'),
-                                        ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            decide(() => fill(draft, true)),
+                                        child: const Text('Add to page'),
+                                      ),
                                       TextButton(
                                         onPressed: () =>
                                             decide(() => fill(draft, false)),
-                                        child: Text(
-                                          draft.status == null
-                                              ? 'Reject'
-                                              : 'Dismiss',
-                                        ),
+                                        child: const Text('Reject'),
                                       ),
                                     ],
                                   ),

@@ -1,5 +1,4 @@
 // lib/mobile_share_intake.dart
-import 'package:anthorum_core/anthorum_core.dart';
 
 import 'audio_path.dart';
 
@@ -19,9 +18,6 @@ String? shareSourceApp(String? referrer) {
   }
   return referrer.replaceFirst(RegExp(r'\.(file)?provider$'), '');
 }
-
-String addSourceApp(String source, String app) =>
-    replaceNoteProperty(source, 'source_app', app);
 
 /// A shared file is audio by extension or by its MIME type: Telegram names a
 /// voice message by its bare numeric stem, so the path alone says nothing.

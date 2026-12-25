@@ -564,7 +564,7 @@ def _studio_request(root, key, method, path, body=None, *, seconds):
 
 
 class StudioSTT:
-    """Studio speech-to-text for the v2 passes (request shape from tool/asr_bakeoff.py).
+    """Studio speech-to-text for the v2 passes.
 
     One engine is resident at a time: asking for another unloads the first. close() unloads
     the resident one; the caller closes after each pass.

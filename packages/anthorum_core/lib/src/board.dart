@@ -632,10 +632,6 @@ Map<String, ({int tasks, int issues, int children})> boardCounts(
   };
 }
 
-bool hasBoardItems(String entityId, VaultIndex index) =>
-    tasksForEntity(entityId, index).isNotEmpty ||
-    issuesForEntity(entityId, index).isNotEmpty;
-
 Set<String> boardEntityIds(VaultIndex index) {
   final notes = index.notes;
   final ids = {for (final note in notes) note.id};

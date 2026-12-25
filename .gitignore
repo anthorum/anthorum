@@ -77,7 +77,6 @@ audit/
 *.npz
 
 # Standalone P05 ORT build output.
-/tool/p05_ort_spike/target/
 /tool/p05_ort_bench/target/
 
 # Reproducible synthetic scale data; commit the generator and manifest evidence.

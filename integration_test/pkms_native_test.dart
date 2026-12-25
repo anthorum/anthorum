@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:anthorum_core/cli_typst_inspector.dart';
+import 'package:anthorum_core/anthorum_core.dart' show CliTypstInspector;
 import 'package:anthorum/models.dart';
 import 'package:anthorum/report.dart';
 import 'package:anthorum/scanner.dart';

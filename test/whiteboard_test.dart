@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:cross_file/cross_file.dart';
+import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
@@ -698,7 +699,7 @@ Body
             body: EntityHeader(
               note: entity,
               onOpenUrl: (_) {},
-              onOpenBoard: () => openEntityWhiteboard(
+              onOpenBoard: () => _openEntityWhiteboard(
                 context,
                 storage: storage,
                 index: null,
@@ -773,7 +774,7 @@ Body
               body: EntityHeader(
                 note: root,
                 onOpenUrl: (_) {},
-                onOpenBoard: () => openEntityWhiteboard(
+                onOpenBoard: () => _openEntityWhiteboard(
                   context,
                   storage: storage,
                   index: index,
@@ -1744,4 +1745,45 @@ Body
     expect(state.selection.strokes, isEmpty);
     await tester.pump(const Duration(seconds: 2));
   });
+}
+
+/// Opens the board of an entity as the app does: made in memory, written on
+/// the first edit.
+Future<void> _openEntityWhiteboard(
+  BuildContext context, {
+  required VaultStorage storage,
+  required VaultIndex? index,
+  required String entityId,
+  required String title,
+  Future<Uint8List?> Function(String)? imageResolver,
+  ValueChanged<String>? onOpenPath,
+  String deviceId = 'unknown',
+}) async {
+  final id = '$entityId-wb';
+  final path = boardPath(id);
+  late Board board;
+  String? hash;
+  if (await storage.exists(path)) {
+    final text = await storage.readText(path);
+    board = parseBoard(text);
+    hash = sha256.convert(utf8.encode(text)).toString();
+  } else {
+    // Created in memory; the first real edit writes the file.
+    board = Board(id: id, title: title, layout: 'free', scopeEntity: entityId);
+    hash = null;
+  }
+  if (!context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Whiteboard(
+        board: board,
+        initialHash: hash,
+        deviceId: deviceId,
+        storage: storage,
+        index: index,
+        imageResolver: imageResolver,
+        onOpenPath: onOpenPath,
+      ),
+    ),
+  );
 }

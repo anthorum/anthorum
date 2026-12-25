@@ -239,8 +239,6 @@ extension _WorkspaceIndex on WorkspaceController {
           }
           notifyListeners();
           unawaited(_reconcileTasks(index.tasks));
-        case CommunitiesBuiltEvent():
-          break;
         case PkmsBuiltEvent(:final report):
           // No search index to copy — it stays in the worker and is reached
           // through [searchNotes].

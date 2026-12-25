@@ -266,13 +266,6 @@ class NodeSummaryPage {
   final bool complete;
 }
 
-class GraphNodeDistance {
-  const GraphNodeDistance({required this.id, required this.depth});
-
-  final String id;
-  final int depth;
-}
-
 typedef PendingRevisionUpload = ({
   RevisionData revision,
   NodeData? node,
@@ -528,100 +521,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         ),
     };
     return [for (final id in ids) ?byId[id]];
-  }
-
-  Future<List<GraphNodeDistance>> boundedNeighborhood(
-    String nodeId, {
-    int maxDepth = 3,
-    int maxNodes = 200,
-    int maxEdges = 500,
-  }) async {
-    if (maxDepth < 0 || maxDepth > 10) {
-      throw ArgumentError.value(
-        maxDepth,
-        'maxDepth',
-        'must be between 0 and 10',
-      );
-    }
-    if (maxNodes < 1 || maxNodes > 200) {
-      throw ArgumentError.value(
-        maxNodes,
-        'maxNodes',
-        'must be between 1 and 200',
-      );
-    }
-    if (maxEdges < 0 || maxEdges > 500) {
-      throw ArgumentError.value(
-        maxEdges,
-        'maxEdges',
-        'must be between 0 and 500',
-      );
-    }
-
-    final seed = await customSelect(
-      'SELECT id FROM nodes WHERE id = ? LIMIT 1',
-      variables: [Variable.withString(nodeId)],
-      readsFrom: {nodes},
-    ).get();
-    if (seed.isEmpty) return const [];
-
-    final distances = <String, int>{nodeId: 0};
-    var frontier = <String>[nodeId];
-    var examinedEdges = 0;
-    for (
-      var depth = 0;
-      depth < maxDepth &&
-          frontier.isNotEmpty &&
-          distances.length < maxNodes &&
-          examinedEdges < maxEdges;
-      depth++
-    ) {
-      final placeholders = List.filled(frontier.length, '?').join(', ');
-      final rows = await customSelect(
-        'SELECT DISTINCT id, from_node_id, to_node_id FROM edges '
-        'WHERE from_node_id IN ($placeholders) OR to_node_id IN ($placeholders) '
-        'ORDER BY id LIMIT ?',
-        variables: [
-          ...frontier.map(Variable.withString),
-          ...frontier.map(Variable.withString),
-          Variable.withInt(maxEdges - examinedEdges),
-        ],
-        readsFrom: {edges},
-      ).get();
-      examinedEdges += rows.length;
-
-      final next = <String>{};
-      for (final row in rows) {
-        final from = row.read<String>('from_node_id');
-        final to = row.read<String>('to_node_id');
-        if (frontier.contains(from)) {
-          next.add(to);
-        }
-        if (frontier.contains(to)) {
-          next.add(from);
-        }
-      }
-      final candidates = next.where((id) => !distances.containsKey(id)).toList()
-        ..sort();
-      final room = maxNodes - distances.length;
-      final accepted = candidates.take(room).toList(growable: false);
-      for (final id in accepted) {
-        distances[id] = depth + 1;
-      }
-      frontier = accepted;
-    }
-
-    return [
-      for (final entry in distances.entries)
-        GraphNodeDistance(id: entry.key, depth: entry.value),
-    ]..sort((a, b) {
-      final depth = a.depth.compareTo(b.depth);
-      return depth == 0 ? a.id.compareTo(b.id) : depth;
-    });
-  }
-
-  Future<void> deleteEdge(String edgeId) async {
-    await (delete(edges)..where((row) => row.id.equals(edgeId))).go();
   }
 
   Future<void> saveChunks(Iterable<TextChunk> values) async {
@@ -950,54 +849,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     });
   }
 
-  /// Reopens a resumable job and returns its next pending batch.
-  Future<List<ImportItemData>> resumeImportJob(
-    String jobId, {
-    int limit = 100,
-  }) async {
-    if (limit < 1 || limit > 1000) {
-      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 1000');
-    }
-    await transaction(() async {
-      final job = await (select(
-        importJobs,
-      )..where((table) => table.id.equals(jobId))).getSingleOrNull();
-      if (job == null) throw StateError('Import job does not exist');
-      if (job.status == 'completed') return;
-      await (update(
-        importJobs,
-      )..where((table) => table.id.equals(jobId))).write(
-        ImportJobsCompanion(
-          status: const Value('running'),
-          updatedAtMs: Value(DateTime.now().millisecondsSinceEpoch),
-        ),
-      );
-    });
-    return pendingImportItems(jobId, limit: limit);
-  }
-
-  Future<void> cancelImportJob(String jobId, {int? nowMs}) async {
-    final changed =
-        await (update(importJobs)..where(
-              (table) =>
-                  table.id.equals(jobId) & table.status.isNotIn(['completed']),
-            ))
-            .write(
-              ImportJobsCompanion(
-                status: const Value('cancelled'),
-                updatedAtMs: Value(
-                  nowMs ?? DateTime.now().millisecondsSinceEpoch,
-                ),
-              ),
-            );
-    if (changed == 0) {
-      final exists = await (select(
-        importJobs,
-      )..where((table) => table.id.equals(jobId))).getSingleOrNull();
-      if (exists == null) throw StateError('Import job does not exist');
-    }
-  }
-
   Future<void> checkpointImportItem({required ImportItemData item}) async {
     await (update(importItems)..where(
           (t) =>
@@ -1278,17 +1129,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     )
   ''');
 
-  Future<void> rebuildNodeSearch() async {
-    await transaction(() async {
-      await _ensureNodeSearch();
-      await customStatement('DELETE FROM node_search_fts');
-      await customStatement('''
-        INSERT INTO node_search_fts(node_id, title, content, attributes)
-        SELECT id, title, content, attributes_json FROM nodes
-      ''');
-    });
-  }
-
   Future<void> _upsertNodeSearch(NodeData node) async {
     await customStatement('DELETE FROM node_search_fts WHERE node_id = ?', [
       node.id,
@@ -1298,25 +1138,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       'VALUES (?, ?, ?, ?)',
       [node.id, node.title, node.content, node.attributesJson],
     );
-  }
-
-  /// Reindexes only the supplied IDs and returns the number inspected.
-  Future<int> refreshNodeSearch(Iterable<String> nodeIds) async {
-    final ids = nodeIds.toSet();
-    if (ids.isEmpty) return 0;
-    await transaction(() async {
-      await _ensureNodeSearch();
-      for (final id in ids) {
-        final node = await (select(
-          nodes,
-        )..where((t) => t.id.equals(id))).getSingleOrNull();
-        await customStatement('DELETE FROM node_search_fts WHERE node_id = ?', [
-          id,
-        ]);
-        if (node != null) await _upsertNodeSearch(node);
-      }
-    });
-    return ids.length;
   }
 
   Future<List<String>> searchNodeIds(String query, {int limit = 50}) async {

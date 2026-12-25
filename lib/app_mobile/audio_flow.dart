@@ -125,7 +125,7 @@ extension _AudioFlow on _HomeScreenState {
       },
       peaks: pending?.peaks ?? decodePeaks(note?.properties['peaks']),
       readPeaks: () => readPeakSidecar(assetPath, v.storage.readBytesNow),
-      onPeaks: (peaks, ms) =>
+      onPeaks: (peaks) =>
           unawaited(writePeakSidecar(assetPath, peaks, v.storage.writeBytes)),
       readBytes: () async =>
           _pendingAudio[assetPath]?.bytes ??

@@ -325,7 +325,6 @@ class ActionableSidecarSummary {
           final cached = await _read(
             storage,
             file,
-            () => <AudioProposal>[],
             parse: (text) =>
                 _parseAudio(text, source: source, notePrefix: prefix),
           );
@@ -371,7 +370,6 @@ class ActionableSidecarSummary {
         final cached = await _read(
           storage,
           file,
-          () => <OcrReviewRow>[],
           parse: (text) => _parseOcr(text, mount, template, created),
         );
         rows.addAll(cached.ocr);
@@ -396,9 +394,8 @@ class ActionableSidecarSummary {
 
   Future<_CachedSidecar> _read<T>(
     VaultStorage storage,
-    VaultStorageEntry file,
-    List<T> Function() empty, {
-    List<T> Function(String text)? parse,
+    VaultStorageEntry file, {
+    required List<T> Function(String text) parse,
   }) async {
     final key = (storage.syncIdentity, file.path);
     final old = _files[key];
@@ -410,9 +407,7 @@ class ActionableSidecarSummary {
       return old;
     }
     final text = await _readTextBounded(storage, file.path);
-    final parsed = parse == null
-        ? (file.path.endsWith('.json') ? _parseAudio(text) : empty())
-        : parse(text);
+    final Object parsed = parse(text);
     final value = _CachedSidecar(
       file.size,
       file.modified,
@@ -644,7 +639,6 @@ class FillDraft {
     this.properties = const {},
     this.sections = const {},
     this.sources = const [],
-    this.status,
   });
 
   /// Decision item: draft id plus its generation time, so a later request for
@@ -654,9 +648,6 @@ class FillDraft {
   final Map<String, String> properties;
   final Map<String, String> sections;
   final List<String> sources;
-
-  /// `not_found` or `mismatch` when there is nothing to add.
-  final String? status;
 }
 
 Future<List<FillDraft>> loadFillDrafts(
@@ -673,6 +664,7 @@ Future<List<FillDraft>> loadFillDrafts(
       if (file.isDirectory || !file.path.endsWith('.json')) continue;
       try {
         final data = jsonDecode(await storage.readText(file.path)) as Map;
+        // `not_found` or `mismatch`: there is nothing to add.
         if (data['status'] is String) continue;
         final note = data['note'];
         if (note is! String || !note.endsWith('.typ')) continue;
@@ -698,7 +690,6 @@ Future<List<FillDraft>> loadFillDrafts(
                 if (url is String && RegExp(r'^https?://\S+$').hasMatch(url))
                   url,
             ],
-            status: data['status'] is String ? data['status'] as String : null,
           ),
         );
       } catch (_) {}

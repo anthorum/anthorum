@@ -332,7 +332,6 @@ final List<Feature> features = [
       'diagram/mermaid/state.dart',
       'diagram/mermaid/timeline.dart',
       'diagram/mermaid/usecase.dart',
-      'diagram/sequence_board.dart',
       'diagram/uml.dart',
     ],
     maps: ['whiteboard'],

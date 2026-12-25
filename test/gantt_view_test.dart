@@ -65,11 +65,6 @@ void main() {
     });
   });
 
-  test('shiftTaskDate keeps a time and crosses months', () {
-    expect(shiftTaskDate('2026-12-30', 3), '2027-01-02');
-    expect(shiftTaskDate('2026-12-30T09:00', 1), '2026-12-31T09:00');
-  });
-
   group('planGanttMove', () {
     final a = task('a', scheduled: '2026-12-01', due: '2026-12-03');
     final b = task(

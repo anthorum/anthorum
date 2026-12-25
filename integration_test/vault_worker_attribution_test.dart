@@ -108,8 +108,6 @@ ${[for (var k = 0; k < 4; k++) '#tylog.task(id: "task-$i-$k", text: "Task $k of 
           resolver.start();
           LinkResolver(index.notes);
           resolver.stop();
-        case CommunitiesBuiltEvent():
-          closePhase('Communities->PkmsBuilt');
         case PkmsBuiltEvent():
           // PkmsBuiltEvent no longer carries the search index — that is the point
           // of the change this test measures. What used to happen here was a
@@ -149,7 +147,9 @@ ${[for (var k = 0; k < 4; k++) '#tylog.task(id: "task-$i-$k", text: "Task $k of 
     print('ATTRIBUTION notes=$notes');
     for (final entry in phases.entries) {
       // ignore: avoid_print
-      print('  waiting ${entry.key}: worst tick gap ${entry.value.inMilliseconds}ms');
+      print(
+        '  waiting ${entry.key}: worst tick gap ${entry.value.inMilliseconds}ms',
+      );
     }
     // ignore: avoid_print
     print('  sync _retainIndex copy:      ${retain.elapsedMilliseconds}ms');

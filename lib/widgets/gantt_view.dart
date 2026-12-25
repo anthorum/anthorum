@@ -38,12 +38,6 @@ DateTime? ganttDay(String? value) {
   return day == null ? null : DateTime.utc(day.year, day.month, day.day);
 }
 
-/// [value] moved by [days] whole days; a time after the date is kept.
-String shiftTaskDate(String value, int days) {
-  final day = ganttDay(value)!.add(Duration(days: days));
-  return '${_ymd(day)}${value.substring(10)}';
-}
-
 String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-'
     '${d.month.toString().padLeft(2, '0')}-'

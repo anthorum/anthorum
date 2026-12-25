@@ -44,7 +44,7 @@ class AudioInlineCard extends StatefulWidget {
   status;
 
   /// Called with peaks decoded from the file when [peaks] was empty.
-  final void Function(List<int> peaks, int durationMs)? onPeaks;
+  final ValueChanged<List<int>>? onPeaks;
 
   @override
   State<AudioInlineCard> createState() => _AudioInlineCardState();
@@ -116,7 +116,7 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
       final peaks = await peaksFromAudioFile(file);
       if (peaks.isEmpty || !mounted) return;
       setState(() => _peaks = peaks);
-      widget.onPeaks?.call(peaks, _duration.inMilliseconds);
+      widget.onPeaks?.call(peaks);
     } catch (_) {}
   }
 

@@ -66,7 +66,7 @@ class _LinkedReferencesState extends State<LinkedReferences> {
   final _sources = <String, Future<String>>{};
 
   /// Excerpts per (path, targets). The bytes were already cached, but the
-  /// *parse* was not: every row re-ran `mentionExcerpts`, which parses the
+  /// *parse* was not: every row re-ran `mentionParts`, which parses the
   /// whole referencing note, on every rebuild of this panel — so a hub note
   /// with 200 backlinks re-parsed 200 notes on every shell notify.
   final _excerpts = <String, Future<List<String>>>{};

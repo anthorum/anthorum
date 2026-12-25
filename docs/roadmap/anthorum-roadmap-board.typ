@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "38"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "34"),
 )
 
 #tylog.task(
@@ -3452,14 +3452,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.1",
   text: "Run the tests that exist",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "CON.2",
   text: "Remove the sure dead list (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md); done-when",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3613,7 +3613,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.13",
   text: "Release builds the Android native library once, not in both the release and the Play job (24 to 25 minutes...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3655,7 +3655,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.18",
   text: "Workflows, actions pinned in every workflow, write rights only in the publishing job, one place for the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

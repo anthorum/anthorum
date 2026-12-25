@@ -79,7 +79,6 @@ void main() {
       node: _node('same-node', 'secret page'),
       revision: _revision('first-revision', 'secret page'),
     );
-    await shared.rebuildNodeSearch();
     final own = await openDatabaseForVault('vault-b');
     await own.commitNodeEdit(
       node: _node('same-node', 'other'),

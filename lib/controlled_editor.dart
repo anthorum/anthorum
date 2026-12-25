@@ -191,14 +191,6 @@ String controlledBlockPreview(ControlledBlock block) {
   };
 }
 
-/// The display-text excerpts of every block in [source] that mentions one of
-/// [targets] (a page's lowercased id / title / aliases) — via a
-/// `#tylog.ref-note("id")`, a bare `@id`, or a `[[title]]` wiki-link. Used to
-/// show *where* a backlink references the current page (Logseq linked-references).
-List<String> mentionExcerpts(String source, Set<String> targets) => [
-  for (final mention in mentionParts(source, targets)) mention.text,
-];
-
 /// Each block of [source] that mentions one of [targets], with the section
 /// ([heading]) or passage ([label]) its first link there points at; both
 /// null for the whole page.

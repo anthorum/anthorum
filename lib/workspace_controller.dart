@@ -762,9 +762,8 @@ class WorkspaceController extends ChangeNotifier {
   List<SyncConflict> syncConflicts = const [];
   DateTime? lastSyncAt;
 
-  /// Per paired peer (node id): the last sync failure, and the last success.
+  /// Per paired peer (node id): the last sync failure.
   final peerSyncErrors = <String, String>{};
-  final peerLastSyncAt = <String, DateTime>{};
 
   /// Opens the way to a paired device so a conflict it took part in can be
   /// resolved: the device's sync config, or null when it is not reachable. A
