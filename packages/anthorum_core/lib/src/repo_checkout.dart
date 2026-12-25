@@ -2,16 +2,19 @@
 
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
 import 'repo_map.dart';
 
 /// A checkout of a mapped repository: its HEAD and the mapped files with
-/// uncommitted edits.
+/// uncommitted edits that the map does not have.
 /// [edited] is null when `git status` failed.
 typedef RepoCheckout = ({String head, List<String>? edited});
 
 /// Checkouts of the repositories in [maps] (keyed like [loadRepoMaps]) found
 /// among [dirs]: a directory inside a git work tree whose `origin` is that
-/// GitHub repository. Repositories with no such directory are absent; a
+/// GitHub repository, or `owner/name=directory` for a checkout whose `origin`
+/// says something else (a renamed repository, a fork). Repositories with no such directory are absent; a
 /// missing `git` finds none.
 Future<Map<String, RepoCheckout>> findRepoCheckouts(
   Map<String, RepoMap> maps,
@@ -27,18 +30,26 @@ Future<Map<String, RepoCheckout>> findRepoCheckouts(
   }
 
   final out = <String, RepoCheckout>{};
-  for (final dir in dirs.toSet()) {
+  for (final given in dirs.toSet()) {
+    final named = RegExp(r'^([\w.-]+/[\w.-]+)=(.+)$').firstMatch(given);
+    final dir = named?[2] ?? given;
     final top = await git(dir, ['rev-parse', '--show-toplevel']);
     final origin = await git(dir, ['remote', 'get-url', 'origin']);
-    if (top == null || origin == null) continue;
-    final repo = parseGitHubRepo(
-      origin.replaceFirst(RegExp(r'^git@github\.com:'), 'https://github.com/'),
-    )?.slug.toLowerCase();
+    if (top == null || origin == null && named == null) continue;
+    final repo =
+        (named?[1] ??
+                parseGitHubRepo(
+                  origin!.replaceFirst(
+                    RegExp(r'^git@github\.com:'),
+                    'https://github.com/',
+                  ),
+                )?.slug)
+            ?.toLowerCase();
     final map = maps[repo];
     if (repo == null || map == null || out.containsKey(repo)) continue;
     final head = await git(top, ['rev-parse', 'HEAD']);
     if (head == null) continue;
-    final mapped = {for (final f in map.files) f.path};
+    final mapped = {for (final f in map.files) f.path: f.sha};
     // -z: paths unquoted; a rename or copy is `XY new` then `old`.
     final status = await git(top, [
       'status',
@@ -58,11 +69,19 @@ Future<Map<String, RepoCheckout>> findRepoCheckouts(
         }
       }
     }
+    // An edit that was there when the map was made is in it.
+    bool differs(String path) {
+      final file = File('$top/$path');
+      return !file.existsSync() ||
+          '${sha1.convert(file.readAsBytesSync())}'.substring(0, 16) !=
+              mapped[path];
+    }
+
     out[repo] = (
       head: head,
       edited: status == null
           ? null
-          : (paths.where(mapped.contains).toList()..sort()),
+          : (paths.where(mapped.containsKey).where(differs).toList()..sort()),
     );
   }
   return out;
@@ -88,6 +107,6 @@ String repoCheckoutNote(RepoMap map, RepoCheckout? checkout) {
           '(${edited.take(3).join(', ')}${edited.length > 3 ? ', ...' : ''})',
   ];
   return notes.isEmpty && edited != null
-      ? 'fresh: checkout HEAD is the mapped commit, no uncommitted edits to mapped files'
+      ? 'fresh: checkout HEAD is the mapped commit, no edits since'
       : notes.join('; ');
 }

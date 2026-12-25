@@ -130,6 +130,17 @@ void main() {
       }
     });
 
+    test('a name that only contains the word is called a guess', () async {
+      final one = await explore('Merge');
+      expect(one, contains('No node is named "Merge". A guess'));
+      expect(one, contains('lib/sync.dart#SyncMerge  declaration'));
+      expect(
+        await explore('elper'),
+        startsWith('No node is named "elper"; these names contain it:'),
+      );
+      expect(await explore('retries'), isNot(contains('guess')));
+    });
+
     test('unknown name gives the three nearest names', () async {
       final out = (await explore('retriez')).trim();
       expect(out.split('\n'), hasLength(1));
@@ -187,6 +198,10 @@ void main() {
     expect(file, contains('part of\n- me/app'));
     expect(
       await explore('me/app:lib/util.dart'),
+      contains('used by app (1)\n- lib/sync.dart'),
+    );
+    expect(
+      await explore('me/app:lib/util.dart', relation: 'imports'),
       contains('imported by\n- lib/sync.dart'),
     );
 
@@ -213,6 +228,75 @@ void main() {
   test('a type lists who uses it, at the line of the use (GF.7b)', () async {
     final out = await explore('me/app:lib/sync.dart#SyncMerge');
     expect(out, contains('type used by\n- lib/sync.dart#last  line 12'));
+  });
+
+  test('a file lists its users through parts and exports (FAST.52)', () async {
+    final dir = await Directory.systemTemp.createTemp('explore_users_');
+    addTearDown(() => dir.delete(recursive: true));
+    final vault = LocalVaultStorage(dir);
+    await vault.writeText('.anthorum/settings.json', '{"version":5}');
+    final map = buildRepoMap({
+      for (final e in {
+        'lib/app.dart':
+            "import 'core.dart';\n\npart 'app_flow.dart';\n\n"
+            'class App {\n  void go() {\n    openBook();\n    trim();\n  }\n}\n',
+        'lib/app_flow.dart':
+            "part of 'app.dart';\n\nextension Flow on App {\n  void openBook() {}\n}\n",
+        'lib/core.dart': "export 'words.dart';\n",
+        'lib/words.dart': 'void trim() {}\n',
+        'tool/count.dart':
+            "import '../lib/core.dart';\n\nvoid main() {\n  trim();\n}\n",
+        'test/words_test.dart':
+            "import '../lib/core.dart';\n\nvoid main() {\n  trim();\n}\n",
+      }.entries)
+        e.key: utf8.encode(e.value),
+    }, repo: 'me/app')..at = '2026-12-20';
+    await vault.writeText(
+      repoMapPath(const GitHubRepoRef('me', 'app')),
+      map.encode(),
+    );
+    await writeRepoMapClaims(vault, map, at: '2026-12-20');
+    final part = await exploreGraph(vault, what: 'lib/app_flow.dart');
+    expect(part, contains('used by app (1)\n- lib/app.dart\n'));
+    expect(part, contains('part of the library\n- lib/app.dart'));
+    final words = await exploreGraph(vault, what: 'lib/words.dart');
+    expect(words, contains('tests that reach it: 1'));
+    expect(words, contains('used by app (1)\n- lib/app.dart\n'));
+    expect(words, contains('used by tools (1)\n- tool/count.dart\n'));
+    expect(words, contains('used by tests (1)\n- test/words_test.dart\n'));
+    expect(words, contains('exported by\n- lib/core.dart'));
+  });
+
+  test('a member by its bare name, with who uses it (FAST.51)', () async {
+    final dir = await Directory.systemTemp.createTemp('explore_members_');
+    addTearDown(() => dir.delete(recursive: true));
+    final vault = LocalVaultStorage(dir);
+    await vault.writeText('.anthorum/settings.json', '{"version":5}');
+    final map = buildRepoMap({
+      'lib/a.dart': utf8.encode(
+        "import 'b.dart';\n\nvoid go() {\n  Peers().syncAll();\n  print(limit);\n}\n",
+      ),
+      'lib/b.dart': utf8.encode(
+        'const limit = 2;\n\nclass Peers {\n  void syncAll() {}\n}\n',
+      ),
+    }, repo: 'me/app')..at = '2026-12-20';
+    await vault.writeText(
+      repoMapPath(const GitHubRepoRef('me', 'app')),
+      map.encode(),
+    );
+    await writeRepoMapClaims(vault, map, at: '2026-12-20');
+    final member = await exploreGraph(vault, what: 'syncAll');
+    expect(member, contains('method Peers.syncAll'));
+    expect(member, contains('called by'));
+    expect(member, contains('lib/a.dart#go  line 4'));
+    expect(
+      await exploreGraph(vault, what: 'limit'),
+      allOf(contains('read by'), contains('lib/a.dart#go  line 5')),
+    );
+    expect(
+      await exploreGraph(vault, what: 'Peers'),
+      contains('members: syncAll'),
+    );
   });
 
   test('free text: word matches, marked as not graph facts (GF.7b)', () async {
