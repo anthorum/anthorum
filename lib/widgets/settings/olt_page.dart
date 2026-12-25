@@ -69,7 +69,10 @@ class _OltSectionState extends State<OltSection> {
                       onPressed: _busy
                           ? null
                           : () => _run(() async {
-                              await _client.signOut();
+                              await signOutOfOlt(
+                                _client,
+                                await oltCacheDirectory(),
+                              );
                               setState(() {});
                             }),
                       child: const Text('Sign out'),

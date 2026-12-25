@@ -26,8 +26,22 @@ abstract final class FolderSecrets {
   static String? _key;
   static Map<String, String> _saved = {};
 
-  static FolderLock? get _lock =>
-      AnthorumHome.active ? FolderLock(AppPaths.current().support) : null;
+  /// The folder's `System` directory in a test, which has no Anthorum folder.
+  @visibleForTesting
+  static String? system;
+
+  static FolderLock? get _lock => switch (system) {
+    final system? => FolderLock(system),
+    null when AnthorumHome.active => FolderLock(AppPaths.current().support),
+    null => null,
+  };
+
+  /// Forgets the unlocked key, as after a restart (tests).
+  @visibleForTesting
+  static void reset() {
+    _key = null;
+    _saved = {};
+  }
 
   /// The folder has an Anthorum password.
   static bool get isOn => _lock?.isOn ?? false;
@@ -72,6 +86,8 @@ abstract final class FolderSecrets {
     } catch (error) {
       debugPrint('Secure storage readAll failed: $error');
     }
+    // What the keychain refused is in the fallback file, the only copy there.
+    kept.addAll(await KeychainFallback.readAll());
     kept.removeWhere((name, _) => deviceOnly.contains(name));
     final key = await lock.turnOn(password, kept);
     await _write(keychainName, key);
@@ -93,25 +109,39 @@ abstract final class FolderSecrets {
     }
   }
 
-  /// Removes the password: saved passwords stay in this computer's keychain
-  /// only. False when [current] is wrong.
+  /// Removes the password: saved passwords stay on this computer only. False
+  /// when [current] is wrong. Throws, and leaves the lock as it was, when a
+  /// password can't be kept here: the folder may hold its only copy.
   static Future<bool> turnOff(String current) async {
     final lock = _lock;
     if (lock == null || !lock.isOn) return false;
     try {
       final key = await lock.unlock(current);
-      final all = await lock.turnOff(key);
-      for (final entry in all.entries) {
-        await _write(entry.key, entry.value);
-      }
-      await _keychain.delete(key: keychainKey(keychainName));
+      await lock.turnOff(
+        key,
+        keep: (all) async {
+          for (final entry in all.entries) {
+            await _write(entry.key, entry.value);
+            if (await _read(entry.key) != entry.value) {
+              throw StateError(
+                'This computer could not keep the saved password '
+                '"${entry.key}", so the Anthorum password stays on.',
+              );
+            }
+          }
+        },
+      );
     } on AgeNoMatch {
       return false;
-    } catch (error) {
-      debugPrint('Folder lock turn off: $error');
     }
     _key = null;
     _saved = {};
+    try {
+      await _keychain.delete(key: keychainKey(keychainName));
+    } catch (error) {
+      debugPrint('Folder key not removed from the keychain: $error');
+    }
+    await KeychainFallback.forget(keychainName);
     return true;
   }
 
@@ -141,12 +171,16 @@ abstract final class FolderSecrets {
     }
   }
 
+  /// What this computer itself keeps: the keychain, or the file for what the
+  /// keychain refuses (every write on the Mac build).
   static Future<String?> _read(String name) async {
+    String? value;
     try {
-      return await _keychain.read(key: keychainKey(name));
+      value = await _keychain.read(key: keychainKey(name));
     } catch (_) {
-      return null;
+      // The file below may have it.
     }
+    return value ?? await KeychainFallback.read(name);
   }
 
   static Future<void> _write(String name, String value) async {
@@ -154,6 +188,9 @@ abstract final class FolderSecrets {
       await _keychain.write(key: keychainKey(name), value: value);
     } catch (error) {
       debugPrint('Secure storage write "$name" failed: $error');
+      await KeychainFallback.put(name, value);
+      return;
     }
+    await KeychainFallback.forget(name);
   }
 }

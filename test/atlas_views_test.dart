@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
@@ -39,17 +40,21 @@ void main() {
   );
   const simple = AtlasView(name: 'Local', state: AtlasState());
 
-  test('missing, malformed and unsupported files read as empty', () async {
-    expect(await readAtlasViews(storage), isEmpty);
-    for (final text in [
-      'not JSON',
-      '{"schema":2,"views":[]}',
-      '{"schema":1}',
-    ]) {
-      await put(text);
+  test(
+    'a missing file reads as empty, a damaged or newer one is told',
+    () async {
       expect(await readAtlasViews(storage), isEmpty);
-    }
-  });
+      for (final text in ['not JSON', '{"schema":2,"views":[]}']) {
+        await put(text);
+        await expectLater(
+          readAtlasViews(storage),
+          throwsA(isA<UnreadableSettings>()),
+        );
+      }
+      await put('{"schema":1}');
+      expect(await readAtlasViews(storage), isEmpty);
+    },
+  );
 
   test('round trip preserves fields and view order', () async {
     await writeAtlasViews(storage, [detailed, simple]);

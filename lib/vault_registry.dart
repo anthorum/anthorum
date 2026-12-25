@@ -6,7 +6,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
-import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
 import 'package:path_provider/path_provider.dart';
 
 import 'anthorum_home.dart';
@@ -53,11 +53,20 @@ class RecentNote {
     if (progress > 0) 'progress': progress,
   };
 
-  factory RecentNote.fromJson(Map<String, Object?> json) => RecentNote(
-    path: json['path'] as String,
-    openedAt: DateTime.parse(json['openedAt'] as String),
-    progress: (json['progress'] as num?)?.toDouble() ?? 0,
-  );
+  /// Null for an entry that can't be read: a list of recent notes must never
+  /// cost the vault it belongs to.
+  static RecentNote? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final path = json['path'];
+    final openedAt = DateTime.tryParse('${json['openedAt']}');
+    if (path is! String || openedAt == null) return null;
+    final progress = json['progress'];
+    return RecentNote(
+      path: path,
+      openedAt: openedAt,
+      progress: progress is num ? progress.toDouble() : 0,
+    );
+  }
 }
 
 class VaultEntry {
@@ -179,13 +188,7 @@ class VaultEntry {
           : const [],
       shareSource: PeerEntry.fromJson(json['shareSource']),
       recent: json['recent'] is List
-          ? (json['recent'] as List)
-                .map(
-                  (item) => RecentNote.fromJson(
-                    (item as Map).cast<String, Object?>(),
-                  ),
-                )
-                .toList()
+          ? (json['recent'] as List).map(RecentNote.tryParse).nonNulls.toList()
           : const [],
       seenArticles: json['seenArticles'] is List
           ? [for (final x in json['seenArticles'] as List) '$x']
@@ -322,204 +325,177 @@ class VaultRegistry {
       return await _load(file, documents);
     } catch (error) {
       if (error is! FormatException && error is! TypeError) rethrow;
-      await file.rename('${file.path}.corrupt');
+      final kept = corruptCopyOf(file);
+      await file.rename(kept.path);
       return VaultRegistry(
         file,
         [],
         '',
         onboardingComplete: false,
         loadWarning:
-            'Could not read vaults.json; saved as vaults.json.corrupt: $error',
+            'Could not read vaults.json; saved as '
+            '${kept.uri.pathSegments.last}: $error',
       );
     }
   }
 
   static Future<VaultRegistry> _load(File file, Directory documents) async {
-    var readingFontScale = 1.0;
-    var readingNightMode = false;
-    var themeMode = 'system';
-    var pdfPaper = 'a4';
-    var batteryMode = 'auto';
-    var autoUpdate = true;
-    DateTime? updateCheckedAt;
-    if (await file.exists()) {
-      final json =
-          jsonDecode(await file.readAsString()) as Map<String, Object?>;
-      readingFontScale = _readingFontScale(json['readingFontScale']);
-      readingNightMode = json['readingNightMode'] as bool? ?? false;
-      themeMode = json['themeMode'] as String? ?? 'system';
-      autoUpdate = json['autoUpdate'] as bool? ?? true;
-      updateCheckedAt = DateTime.tryParse(
-        json['updateCheckedAt'] as String? ?? '',
-      );
-      final storedPaper = json['pdfPaper'];
-      if (const ['a4', 'us-letter', 'a5', 'us-legal'].contains(storedPaper)) {
-        pdfPaper = storedPaper as String;
+    // One odd value costs that value: a setting falls back to its default, a
+    // vault that can't be read is left out and the file is kept as a copy.
+    final json = await file.exists()
+        ? jsonDecode(await file.readAsString()) as Map<String, Object?>
+        : const <String, Object?>{'vaults': <Object?>[]};
+    final parsed = <VaultEntry>[];
+    var unreadable = 0;
+    for (final item in json['vaults'] as List) {
+      try {
+        parsed.add(VaultEntry.fromJson((item as Map).cast<String, Object?>()));
+      } on TypeError {
+        unreadable++;
       }
-      final storedBattery = json['batteryMode'];
-      if (const ['auto', 'on', 'off'].contains(storedBattery)) {
-        batteryMode = storedBattery as String;
-      }
-      final parsed = (json['vaults'] as List)
-          .map(
-            (item) =>
-                VaultEntry.fromJson((item as Map).cast<String, Object?>()),
-          )
-          .toList();
-      // Hydrate each cloud password from the OS keystore (migrating any legacy
-      // inline password out of vaults.json on first load after upgrade).
-      final entries = <VaultEntry>[];
-      var migrated = false;
-      for (var entry in parsed) {
-        // Older builds could register a vault's old folder again under the
-        // id of its app-storage copy; give the later entry its own id.
-        if (entries.any((item) => item.id == entry.id)) {
-          entry = entry.copyWith(
-            id: _uniqueId(entry.treeUri ?? entry.path, entries),
-          );
-          migrated = true;
-        }
-        final rebasedPath = rebaseIosVaultPath(entry.path, documents.path);
-        if (rebasedPath != entry.path &&
-            await Directory(rebasedPath).exists()) {
-          entry = entry.copyWith(path: rebasedPath);
-          migrated = true;
-        }
-        final cloud = entry.cloud;
-        if (cloud == null) {
-          entries.add(entry);
-          continue;
-        }
-        // Keystore access can fail (e.g. macOS keychain entitlement/signature
-        // mismatch on dev runs). A local vault must still open, so fall back
-        // to whatever the entry already carries instead of aborting startup.
-        try {
-          final secret = await NextcloudConfig.readSecret(
-            vaultId: entry.id,
-          ).timeout(const Duration(seconds: 5));
-          if (secret != null) {
-            entries.add(entry.copyWith(cloud: cloud.withPassword(secret)));
-          } else {
-            if (cloud.password.isNotEmpty) {
-              await cloud.saveSecret(vaultId: entry.id);
-              migrated = true;
-            }
-            entries.add(entry);
-          }
-        } on Exception {
-          entries.add(entry);
-        }
-      }
-      if (entries.isNotEmpty) {
-        final active = json['active'] as String?;
-        final storedDeviceId = json['deviceId'] as String?;
-        if (storedDeviceId == null || storedDeviceId.isEmpty) migrated = true;
-        final registry = VaultRegistry(
-          file,
-          entries,
-          entries.any((entry) => entry.id == active)
-              ? active!
-              : entries.first.id,
-          onboardingComplete: json['onboardingComplete'] as bool? ?? true,
-          readingFontScale: readingFontScale,
-          readingNightMode: readingNightMode,
-          themeMode: themeMode,
-          pdfPaper: pdfPaper,
-          batteryMode: batteryMode,
-          autoUpdate: autoUpdate,
-          updateCheckedAt: updateCheckedAt,
-          screenshotsMode:
-              [
-                'off',
-                'watch',
-                'schedule',
-                'both',
-              ].contains(json['screenshotsMode'])
-              ? json['screenshotsMode'] as String
-              : 'off',
-          screenshotsTime: _screenshotsTime(json['screenshotsTime']),
-          screenshotsFolder: json['screenshotsFolder'] is String
-              ? json['screenshotsFolder'] as String
-              : null,
-          sendScreenshots: switch (json['sendScreenshots']) {
-            final bool on => on,
-            _ => null,
-          },
-          sendScreenshotsFrom: switch (json['sendScreenshotsFrom']) {
-            final String at => DateTime.tryParse(at),
-            _ => null,
-          },
-          screenshotScripts: switch (json['screenshotScripts']) {
-            final String hash => hash,
-            _ => null,
-          },
-          shelfPrefs:
-              (json['shelfPrefs'] as Map?)?.map(
-                (k, v) => MapEntry('$k', '$v'),
-              ) ??
-              const {},
-          deviceTags: _deviceTags(json['deviceTags']),
-          keepSyncingAsked: json['keepSyncingAsked'] == true,
-          pausedDevices: _strings(json['pausedDevices']),
-          pausedVaults: _strings(json['pausedVaults']),
-          vaultOffers: json['vaultOffers'] is List
-              ? (json['vaultOffers'] as List)
-                    .map(PendingVaultOffer.fromJson)
-                    .nonNulls
-                    .toList()
-              : const [],
-          deviceId: storedDeviceId == null || storedDeviceId.isEmpty
-              ? null
-              : storedDeviceId,
+    }
+    if (parsed.isEmpty && unreadable > 0) {
+      throw const FormatException('No vault in it can be read');
+    }
+    String? loadWarning;
+    if (unreadable > 0) {
+      final kept = corruptCopyOf(file);
+      await file.copy(kept.path);
+      loadWarning =
+          '$unreadable of ${parsed.length + unreadable} vaults could not be '
+          'read. The list is kept as ${kept.uri.pathSegments.last}; add the '
+          'folder again under Vaults.';
+    }
+    var migrated = unreadable > 0;
+    // Hydrate each cloud password from the OS keystore (migrating any legacy
+    // inline password out of vaults.json on first load after upgrade).
+    final entries = <VaultEntry>[];
+    for (var entry in parsed) {
+      // Older builds could register a vault's old folder again under the
+      // id of its app-storage copy; give the later entry its own id.
+      if (entries.any((item) => item.id == entry.id)) {
+        entry = entry.copyWith(
+          id: _uniqueId(entry.treeUri ?? entry.path, entries),
         );
-        // Rewrite vaults.json without the now-migrated inline passwords
-        // (and persist a freshly generated deviceId).
-        if (migrated) await registry.save();
-        return registry;
+        migrated = true;
+      }
+      final rebasedPath = rebaseIosVaultPath(entry.path, documents.path);
+      if (rebasedPath != entry.path && await Directory(rebasedPath).exists()) {
+        entry = entry.copyWith(path: rebasedPath);
+        migrated = true;
+      }
+      final cloud = entry.cloud;
+      if (cloud == null) {
+        entries.add(entry);
+        continue;
+      }
+      // Keystore access can fail (e.g. macOS keychain entitlement/signature
+      // mismatch on dev runs). A local vault must still open, so fall back
+      // to whatever the entry already carries instead of aborting startup.
+      try {
+        final secret = await NextcloudConfig.readSecret(
+          vaultId: entry.id,
+        ).timeout(const Duration(seconds: 5));
+        if (secret != null) {
+          entries.add(entry.copyWith(cloud: cloud.withPassword(secret)));
+        } else {
+          if (cloud.password.isNotEmpty) {
+            await cloud.saveSecret(vaultId: entry.id);
+            migrated = true;
+          }
+          entries.add(entry);
+        }
+      } on Exception {
+        entries.add(entry);
       }
     }
-
-    if (Platform.isAndroid) {
-      final registry = VaultRegistry(
-        file,
-        [],
-        '',
-        onboardingComplete: false,
-        readingFontScale: readingFontScale,
-        readingNightMode: readingNightMode,
-        pdfPaper: pdfPaper,
-        autoUpdate: autoUpdate,
-        updateCheckedAt: updateCheckedAt,
-      );
-      await registry.save();
-      return registry;
-    }
-
-    final firstVault = Platform.environment['ANTHORUM_VAULT_DIR']?.trim();
-    final root =
-        AnthorumHome.active && (firstVault == null || firstVault.isEmpty)
-        ? AppPaths.current().firstVault
-        : defaultVaultDirectory(documents).absolute.path;
-    final legacyCloud = await NextcloudConfig.load();
-    final entry = VaultEntry(
-      id: _id(root),
-      name: _name(root),
-      path: root,
-      cloud: legacyCloud,
-    );
-    // Key the legacy single-vault password under this entry's id.
-    if (legacyCloud != null) await legacyCloud.saveSecret(vaultId: entry.id);
+    String? text(String key) => switch (json[key]) {
+      final String value when value.isNotEmpty => value,
+      _ => null,
+    };
+    String oneOf(String key, List<String> allowed, String other) =>
+        allowed.contains(json[key]) ? json[key] as String : other;
+    final active = text('active');
+    final storedDeviceId = text('deviceId');
+    // Every setting is kept, also when no vault is left: a new device id would
+    // make this device a stranger to the others.
     final registry = VaultRegistry(
       file,
-      [entry],
-      entry.id,
-      onboardingComplete: false,
-      readingFontScale: readingFontScale,
-      readingNightMode: readingNightMode,
-      pdfPaper: pdfPaper,
-      autoUpdate: autoUpdate,
-      updateCheckedAt: updateCheckedAt,
+      entries,
+      entries.isEmpty
+          ? ''
+          : entries.any((entry) => entry.id == active)
+          ? active!
+          : entries.first.id,
+      onboardingComplete:
+          entries.isNotEmpty && json['onboardingComplete'] != false,
+      readingFontScale: _readingFontScale(json['readingFontScale']),
+      readingNightMode: json['readingNightMode'] == true,
+      themeMode: text('themeMode') ?? 'system',
+      pdfPaper: oneOf('pdfPaper', const [
+        'a4',
+        'us-letter',
+        'a5',
+        'us-legal',
+      ], 'a4'),
+      batteryMode: oneOf('batteryMode', const ['auto', 'on', 'off'], 'auto'),
+      autoUpdate: json['autoUpdate'] != false,
+      updateCheckedAt: DateTime.tryParse(text('updateCheckedAt') ?? ''),
+      screenshotsMode: oneOf('screenshotsMode', const [
+        'off',
+        'watch',
+        'schedule',
+        'both',
+      ], 'off'),
+      screenshotsTime: _screenshotsTime(json['screenshotsTime']),
+      screenshotsFolder: text('screenshotsFolder'),
+      sendScreenshots: switch (json['sendScreenshots']) {
+        final bool on => on,
+        _ => null,
+      },
+      sendScreenshotsFrom: DateTime.tryParse(text('sendScreenshotsFrom') ?? ''),
+      screenshotScripts: text('screenshotScripts'),
+      shelfPrefs: switch (json['shelfPrefs']) {
+        final Map prefs => prefs.map((k, v) => MapEntry('$k', '$v')),
+        _ => const {},
+      },
+      deviceTags: _deviceTags(json['deviceTags']),
+      keepSyncingAsked: json['keepSyncingAsked'] == true,
+      pausedDevices: _strings(json['pausedDevices']),
+      pausedVaults: _strings(json['pausedVaults']),
+      vaultOffers: json['vaultOffers'] is List
+          ? (json['vaultOffers'] as List)
+                .map(PendingVaultOffer.fromJson)
+                .nonNulls
+                .toList()
+          : const [],
+      loadWarning: loadWarning,
+      deviceId: storedDeviceId,
     );
+    if (entries.isNotEmpty) {
+      // Rewrite vaults.json without the now-migrated inline passwords
+      // (and persist a freshly generated deviceId).
+      if (migrated || storedDeviceId == null) await registry.save();
+      return registry;
+    }
+    if (!Platform.isAndroid) {
+      final firstVault = Platform.environment['ANTHORUM_VAULT_DIR']?.trim();
+      final root =
+          AnthorumHome.active && (firstVault == null || firstVault.isEmpty)
+          ? AppPaths.current().firstVault
+          : defaultVaultDirectory(documents).absolute.path;
+      final legacyCloud = await NextcloudConfig.load();
+      final entry = VaultEntry(
+        id: _id(root),
+        name: _name(root),
+        path: root,
+        cloud: legacyCloud,
+      );
+      // Key the legacy single-vault password under this entry's id.
+      if (legacyCloud != null) await legacyCloud.saveSecret(vaultId: entry.id);
+      registry.entries.add(entry);
+      registry.activeId = entry.id;
+    }
     await registry.save();
     return registry;
   }
@@ -543,6 +519,32 @@ class VaultRegistry {
     entries.add(entry);
     await save();
     return entry;
+  }
+
+  /// Throws when the folder of a vault that was in use is not there, such as
+  /// on a disk that is not connected: opening it would make an empty vault in
+  /// its place.
+  Future<void> checkFolder(VaultEntry entry) async {
+    if (!onboardingComplete ||
+        entry.storageKind == 'android-tree' ||
+        await Directory(entry.path).exists()) {
+      return;
+    }
+    throw StateError(
+      'Its folder is not there. It may be on a disk that is not connected.',
+    );
+  }
+
+  /// A new, empty vault in a folder of its own beside [entry]'s.
+  Future<VaultEntry> addBeside(VaultEntry entry) async {
+    var suffix = 2;
+    while (await FileSystemEntity.type('${entry.path}-$suffix') !=
+        FileSystemEntityType.notFound) {
+      suffix++;
+    }
+    final path = '${entry.path}-$suffix';
+    await Vault(Directory(path)).ensureCreated();
+    return add(path);
   }
 
   Future<Directory> _newAppDirectory(String name, Directory? support) async {

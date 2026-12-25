@@ -246,6 +246,7 @@ void main() {
       ),
       onChanged: (next) => saved = next,
     );
+    await writeApiKey('studio', 'sk-1');
     await tap(tester, find.text('Studio'));
     await tap(tester, find.text('Delete'));
     expect(find.text('Delete server?'), findsOneWidget);
@@ -261,6 +262,8 @@ void main() {
       ),
     );
     expect(saved!.connections, isEmpty);
+    // The next server with this id must not open with the old key.
+    expect(await readApiKey('studio'), isNull);
     expect(saved!.translate.connection, isNull);
     expect(saved!.translate.model, isNull);
     expect(find.text('Studio'), findsNothing);

@@ -257,7 +257,7 @@ Tap **Make task** when Anthorum offers it: a line that names a deadline in plain
 
 Write a loan the way you'd say it, with `/loan` before the items: `- 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor`. The person goes before `/loan` (or after the items as `to <person>`), add `due friday` for a return date, and separate several items with commas. Type `/lo` to pick `/loan` from the slash menu. `/loan` belongs to OpenLabTwin, which is off until you switch it on in Settings > Extensions (a device signed in to OpenLabTwin turns it on by itself). The review card turns the line into a loan task; items that aren't in the inventory are listed as a warning. `/loan return <items>` closes the loan.
 
-OpenLabTwin's own page in Settings signs you in with a code sent by email (**Send code**, then **Sign in**) and has **Refresh OpenLabTwin** and **Sign out**. Bookings appear in Incoming, and open loans show under today's page as **Out now**.
+OpenLabTwin's own page in Settings signs you in with a code sent by email (**Send code**, then **Sign in**) and has **Refresh OpenLabTwin** and **Sign out**, which also removes the bookings and ideas kept on this device. Bookings appear in Incoming, and open loans show under today's page as **Out now**.
 
 ### Short commands from extensions
 
@@ -511,6 +511,8 @@ A server with the `notify_push` app tells Anthorum about changes at once; withou
 Back up the complete vault, including durable `_system/revisions` envelopes. Note content remains authoritative in Typst files; private SQLite also stores annotations, revisions, and projections. Use portable export for database-owned records. `_index` can be deleted and rebuilt.
 
 If text looks lost, back up the vault and `.anthorum/undo` before further edits or sync. Check the note in Source, then inspect the local undo copies and Sync dashboard conflicts. Sync copies keep the original vault path under `.anthorum/undo/sync-…`; to get one back, open Settings > Devices and backup > Devices, tap the vault, then Older versions, and tap Restore. Headerless journal pages are repaired with their text kept and an undo copy taken first. These copies are a safety net, not a complete version history.
+
+If a settings file in the vault is damaged (a sync that stopped halfway, a hand edit), the app says which one and changes nothing in it. **Start again** keeps the damaged file as a copy and begins a new one; to repair it instead, fix the file or bring back an older version. If a vault does not open, or its folder is not there (a disk that is not connected), the app says why and asks before it makes a new, empty vault: **Cancel** leaves everything as it is.
 
 A failed database/index save leaves your note file on disk and reports an error; retry the save or rebuild the index. If metadata, search, or backlinks appear stale, choose Rebuild index. A damaged search index file in `_index` is detected, deleted and rebuilt on its own. If Preview fails, switch to Source and fix the reported Typst range. If folder permission is revoked, reselect the vault when prompted. If sync fails, open the Sync dashboard, inspect the failed stage, and verify HTTPS, credentials, and remote folder permissions.
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_settings.dart';
@@ -408,13 +409,23 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
         leading: const Icon(Icons.error_outline),
         title: const Text('AI settings unavailable'),
         subtitle: Text('Could not read them: $_aiError'),
-        trailing: TextButton(
-          onPressed: () {
-            setState(() => _aiError = null);
-            unawaited(_loadAi());
-          },
-          child: const Text('Retry'),
-        ),
+        trailing: switch (_aiError) {
+          // A damaged file stays damaged however often it is read.
+          final UnreadableSettings damaged when !damaged.newer => TextButton(
+            onPressed: () async {
+              await startSettingsAgain(context, damaged);
+              await _loadAi();
+            },
+            child: const Text('Start again'),
+          ),
+          _ => TextButton(
+            onPressed: () {
+              setState(() => _aiError = null);
+              unawaited(_loadAi());
+            },
+            child: const Text('Retry'),
+          ),
+        },
       );
     }
     if (p == null || (_aiEnabled && _ai == null)) {

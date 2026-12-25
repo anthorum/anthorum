@@ -419,33 +419,27 @@ void main() {
     );
   });
 
-  test(
-    'missing and corrupt settings mean best quality with no overrides',
-    () async {
-      expect((await readAiSettings(storage)).toJson(), {
-        'schema': 1,
-        'connections': [],
-        'tasks': {
-          'transcribe': {'quality': 'best'},
-          'translate': {'quality': 'best'},
-          'articles': {},
-          'screenshots': {},
-          'enrich': {},
-        },
-      });
-      await storage.createDirectory('_system/settings');
-      await storage.writeText(aiSettingsPath, '{bad');
-      expect(
-        (await readAiSettings(storage)).toJson(),
-        const AiSettings().toJson(),
+  test('missing settings mean best quality; a damaged file is told', () async {
+    expect((await readAiSettings(storage)).toJson(), {
+      'schema': 1,
+      'connections': [],
+      'tasks': {
+        'transcribe': {'quality': 'best'},
+        'translate': {'quality': 'best'},
+        'articles': {},
+        'screenshots': {},
+        'enrich': {},
+      },
+    });
+    await storage.createDirectory('_system/settings');
+    for (final text in ['{bad', '[]']) {
+      await storage.writeText(aiSettingsPath, text);
+      await expectLater(
+        readAiSettings(storage),
+        throwsA(isA<UnreadableSettings>()),
       );
-      await storage.writeText(aiSettingsPath, '[]');
-      expect(
-        (await readAiSettings(storage)).toJson(),
-        const AiSettings().toJson(),
-      );
-    },
-  );
+    }
+  });
 
   test('a read error propagates instead of becoming defaults', () async {
     await writeAiSettings(
@@ -474,7 +468,7 @@ void main() {
     expect(read.copyWith(mode: 'off').time, '02:30');
   });
 
-  test('AI settings use priority reads and tolerate corrupt data', () async {
+  test('AI settings use priority reads and tell a damaged file', () async {
     final priority = _PriorityOnlyStorage(dir);
     expect(
       (await readAiSettings(priority)).toJson(),
@@ -489,9 +483,9 @@ void main() {
     await writeAiSettings(storage, settings);
     expect((await readAiSettings(priority)).toJson(), settings.toJson());
     await storage.writeText(aiSettingsPath, '{bad');
-    expect(
-      (await readAiSettings(priority)).toJson(),
-      const AiSettings().toJson(),
+    await expectLater(
+      readAiSettings(priority),
+      throwsA(isA<UnreadableSettings>()),
     );
   });
 
@@ -744,8 +738,12 @@ void main() {
       await storage.createDirectory('_system/workers/nested.json');
       // Recent: readWorkers drops heartbeats older than 7 days (W67.G-4).
       final today = DateTime.now().toUtc();
-      final seen = DateTime.utc(today.year, today.month, today.day, 12)
-          .subtract(const Duration(days: 1));
+      final seen = DateTime.utc(
+        today.year,
+        today.month,
+        today.day,
+        12,
+      ).subtract(const Duration(days: 1));
       for (final host in ['desktop', 'laptop']) {
         await storage.writeText(
           '_system/workers/$host.json',

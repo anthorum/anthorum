@@ -53,6 +53,7 @@ Future<Directory> oltCacheDirectory() async =>
     Directory('${(await getApplicationSupportDirectory()).path}/olt');
 
 Future<void> syncOltCache(OltClient client, Directory dir) async {
+  final signOuts = client.signOuts.value;
   await dir.create(recursive: true);
   final today = DateTime.now().subtract(const Duration(days: 7));
   final from = DateTime(today.year, today.month, today.day).toUtc();
@@ -82,15 +83,30 @@ Future<void> syncOltCache(OltClient client, Directory dir) async {
     }
     fetched[entry.key] = rows;
   }
+  // Signed out while the last answer was on its way: keep nothing of it.
+  if (client.signOuts.value != signOuts) throw OltSignInNeeded();
   for (final entry in fetched.entries) {
     final rows = entry.value;
     await File('${dir.path}/${entry.key}.json').writeAsString(jsonEncode(rows));
   }
 }
 
+/// Signs out and deletes the rows kept on this device: bookings and ideas
+/// carry names of other people. What the person already decided stays (ids
+/// only), so nothing they answered comes back at the next sign-in.
+Future<void> signOutOfOlt(OltClient client, Directory dir) async {
+  await client.signOut();
+  for (final name in [..._oltTables, 'meta']) {
+    final file = File('${dir.path}/$name.json');
+    if (await file.exists()) await file.delete();
+  }
+}
+
+const _oltTables = ['activities', 'ideas', 'places'];
+
 Future<Map<String, List>> loadOltCache(Directory dir) async {
   final result = <String, List>{};
-  for (final table in ['activities', 'ideas', 'places']) {
+  for (final table in _oltTables) {
     final file = File('${dir.path}/$table.json');
     if (!await file.exists()) continue;
     final rows = jsonDecode(await file.readAsString());
@@ -139,12 +155,17 @@ refreshOltCache(OltClient client, Directory dir) async {
   if (!openLabTwinOn.value || await client.session == null) {
     return (cache: cache, meta: meta, signedOut: true);
   }
+  final signOuts = client.signOuts.value;
   var signedOut = false;
   try {
     await syncOltCache(client, dir);
     cache = await loadOltCache(dir);
     meta = OltCacheMeta(lastSuccess: DateTime.now());
   } catch (error) {
+    // Signing out deleted the rows: a refresh under way writes nothing back.
+    if (client.signOuts.value != signOuts) {
+      return (cache: await loadOltCache(dir), meta: meta, signedOut: true);
+    }
     signedOut = error is OltSignInNeeded;
     meta = OltCacheMeta(
       lastSuccess: meta.lastSuccess,

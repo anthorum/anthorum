@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show readSettingsMap;
 import 'package:anthorum_core/storage.dart';
 
 import '../settings_path.dart';
@@ -210,9 +211,19 @@ class SlmBinding {
     if (connection is! String || connection.trim().isEmpty) return null;
     return SlmBinding(
       connection: connection,
-      model: json['model'] as String?,
-      kept: json['kept'] as bool?,
-      checked: json['checked'] as String?,
+      // One odd value costs that value, not every server in the file.
+      model: switch (json['model']) {
+        final String model => model,
+        _ => null,
+      },
+      kept: switch (json['kept']) {
+        final bool kept => kept,
+        _ => null,
+      },
+      checked: switch (json['checked']) {
+        final String checked => checked,
+        _ => null,
+      },
     );
   }
 }
@@ -464,18 +475,12 @@ String aiDeviceName() {
   return Platform.localHostname;
 }
 
-/// Absent or corrupt file means defaults; a read error propagates, because
-/// defaults loaded after a transient failure would overwrite stored values
-/// on the next save.
+/// An absent file means defaults. A file that can't be read or used throws,
+/// because defaults in its place would overwrite every server on the next
+/// save.
 Future<AiSettings> readAiSettings(VaultStorage storage) async {
   final path = await settingsPathFor(storage, aiSettingsPath);
-  if (!await storage.existsNow(path)) return const AiSettings();
-  final bytes = await storage.readBytesNow(path);
-  try {
-    return AiSettings.fromJson(jsonDecode(utf8.decode(bytes)));
-  } catch (_) {
-    return const AiSettings();
-  }
+  return AiSettings.fromJson(await readSettingsMap(storage, path, now: true));
 }
 
 Future<({String device, String? name, DateTime at})?> readAiSettingsWriter(
@@ -507,16 +512,7 @@ Future<void> writeAiSettings(
   String? deviceName,
 }) async {
   final path = await settingsPathFor(storage, aiSettingsPath);
-  Map<String, Object?> all = {};
-  try {
-    if (await storage.exists(path)) {
-      final data = jsonDecode(await storage.readText(path));
-      if (data is Map) all = data.cast<String, Object?>();
-    }
-  } on FormatException {
-    // Corrupt JSON is replaced; an IO error must propagate, or a transient
-    // read failure would rewrite the file from {} and drop the other keys.
-  }
+  final all = await readSettingsMap(storage, path) ?? {};
   final tasks = all['tasks'];
   Map<String, Object?> mergeServerTask(String name, AiServerTask task) {
     final existing = tasks is Map ? tasks[name] : null;

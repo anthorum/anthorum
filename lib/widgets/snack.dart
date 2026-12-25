@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:material_ui/material_ui.dart';
 
 import 'constants.dart';
@@ -56,6 +59,40 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
     duration: duration,
     bottomInset: bottomInset,
   );
+}
+
+/// Says that [what] failed, such as "Could not save views". For a damaged
+/// settings file it offers the way out, [startSettingsAgain].
+void showSettingsError(BuildContext context, String what, Object error) {
+  final damaged = error is UnreadableSettings && !error.newer ? error : null;
+  showSnack(
+    context,
+    '$what: $error',
+    duration: damaged == null ? null : const Duration(seconds: 10),
+    action: damaged == null
+        ? null
+        : SnackBarAction(
+            label: 'Start again',
+            onPressed: () => unawaited(startSettingsAgain(context, damaged)),
+          ),
+  );
+}
+
+/// Keeps the damaged settings file as a copy, so that the next save makes a
+/// new one, and says where the copy is.
+Future<void> startSettingsAgain(
+  BuildContext context,
+  UnreadableSettings damaged,
+) async {
+  String message;
+  try {
+    message =
+        'Started again. The damaged file is kept as '
+        '${await damaged.startAgain()}';
+  } catch (error) {
+    message = 'Could not start again: $error';
+  }
+  if (context.mounted) showSnack(context, message);
 }
 
 /// Tells the user once, after the next frame, that a settings file was
