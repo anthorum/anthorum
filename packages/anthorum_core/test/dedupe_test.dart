@@ -6,6 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Decision, redirectDecisionSource;
 
 void main() {
+  tearDownAll(() => _app.delete(recursive: true));
   test(
     'dedupe reports dry-run and safely applies supported duplicate fixes',
     () async {
@@ -25,7 +26,7 @@ void main() {
           'A descriptive article',
           'article',
           'same-hash',
-          'descriptive body',
+          'home body',
         ),
       );
       await _write(
@@ -246,4 +247,10 @@ Future<ProcessResult> _cli(List<String> arguments) => Process.run(
   Platform.resolvedExecutable,
   ['--suppress-analytics', 'run', 'bin/anthorum.dart', ...arguments],
   workingDirectory: Directory.current.path,
+  environment: {
+    'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
+    'ANTHORUM_APP_DIR': _app.path,
+  },
 );
+
+final _app = Directory.systemTemp.createTempSync('anthorum_dedupe_app_');

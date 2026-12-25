@@ -543,6 +543,7 @@ const helpers = <String, String>{
   'command_docs.dart': 'the help text and the pages made from it',
   'file_types.dart': 'names of the own file types, new and old',
   'helper_name.dart': 'the helper name in notes, new and old',
+  'note_files.dart': 'reads the notes of a vault on disk and backs pages up',
   'models.dart': 'shared data types',
   'settings_file.dart': 'reads a settings file without losing a damaged one',
   'storage.dart': 'file access',

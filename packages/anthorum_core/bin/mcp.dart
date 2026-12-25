@@ -530,15 +530,21 @@ Future<void> serveMcp(
       );
   await for (final line
       in input.transform(utf8.decoder).transform(const LineSplitter())) {
-    Object? id;
+    final Object? request;
     try {
-      final request = jsonDecode(line);
-      if (request is! Map ||
-          request['jsonrpc'] != '2.0' ||
-          request['method'] is! String) {
-        throw const FormatException('Invalid request');
-      }
-      id = request['id'];
+      request = jsonDecode(line);
+    } on FormatException {
+      error(null, -32700, 'Parse error');
+      continue;
+    }
+    if (request is! Map ||
+        request['jsonrpc'] != '2.0' ||
+        request['method'] is! String) {
+      error(request is Map ? request['id'] : null, -32600, 'Invalid request');
+      continue;
+    }
+    final id = request['id'];
+    try {
       if (!request.containsKey('id')) continue;
       final method = request['method'];
       final params = request['params'];
@@ -620,8 +626,10 @@ Future<void> serveMcp(
       output.writeln(
         jsonEncode({'jsonrpc': '2.0', 'id': id, 'result': result}),
       );
-    } catch (_) {
-      error(id, -32600, 'Invalid request');
+    } catch (failure, stack) {
+      // stdout is the protocol; the client shows or logs stderr.
+      stderr.writeln('anthorum mcp: ${request['method']}: $failure\n$stack');
+      error(id, -32603, 'Internal error: $failure');
     }
   }
   await output.flush();
@@ -933,31 +941,9 @@ Future<Object> callMcpTool(
           throw const FileSystemException('Unsafe path');
         }
       }
-      for (final dir in [
-        'daily',
-        'notes',
-        'projects',
-        'articles',
-        'screenshots',
-        'ext',
-      ]) {
-        final folder = Directory('${root.path}/$dir');
-        if (await FileSystemEntity.type(folder.path, followLinks: false) !=
-            FileSystemEntityType.directory) {
-          continue;
-        }
-        await for (final entry in folder.list(
-          recursive: true,
-          followLinks: false,
-        )) {
-          if (entry is! File || !entry.path.endsWith('.typ')) continue;
-          final otherPath = entry.path
-              .substring(root.path.length + 1)
-              .replaceAll(Platform.pathSeparator, '/');
-          if (otherPath != path &&
-              scanNote(otherPath, await entry.readAsString()).id == id) {
-            throw const FormatException('Note ID already exists');
-          }
+      await for (final other in readNoteFiles(root)) {
+        if (other.path != path && scanNote(other.path, other.source).id == id) {
+          throw const FormatException('Note ID already exists');
         }
       }
       for (final part in ['notes/records', 'notes/records/$kind']) {
@@ -1034,8 +1020,7 @@ Future<Object> callMcpTool(
       if (existing) {
         await writes.note(path, before, source);
       } else {
-        await file.create(exclusive: true);
-        await file.writeAsString(source);
+        await _createNote(root, path, source);
       }
       await LocalVaultStorage(root).appendBytes(
         '_system/decisions/mcp.jsonl',
@@ -1270,20 +1255,18 @@ Future<Object> callMcpTool(
         source,
         '#${helperNameIn(source)}.task(id: ${typstString(taskId)}, text: ${typstString(text)})',
       );
-      var stopped = const <String>[];
+      VaultIndex? clock;
+      final now = DateTime.now().toUtc();
       if (args.keys.any(TaskChange.names.contains)) {
         final index = await scanVaultStorage(ReadOnlyVaultStorage(storage));
         final change = TaskChange.read(args, index, await readBoards(storage));
-        final now = DateTime.now().toUtc();
         updated = change.apply(updated, taskId, now);
-        if (change.startsClock) {
-          stopped = [
-            ..._runningIn(index, path, taskId),
-            ...await _stopRunningTasks(root, index, now, path, writes),
-          ];
-        }
+        if (change.startsClock) clock = index;
       }
       await writes.note(path, source, updated);
+      final others = clock == null
+          ? _noneStopped
+          : await _stopRunningTasks(root, clock, now, path, taskId, writes);
       if (writes.propose) {
         return reply(await writes.send(scanNote(path, source).title));
       }
@@ -1292,7 +1275,8 @@ Future<Object> callMcpTool(
         jsonEncode({
           'path': path,
           'id': taskId,
-          if (stopped.isNotEmpty) 'stopped': stopped,
+          if (others.stopped.isNotEmpty) 'stopped': others.stopped,
+          if (others.failed.isNotEmpty) 'still_running': others.failed,
         }),
       );
     } catch (error) {
@@ -1346,22 +1330,13 @@ Future<Object> callMcpTool(
       guardNoteWrite(task.notePath, utf8.encode(source));
       final now = DateTime.now().toUtc();
       final updated = change.apply(source, id, now);
-      // As in the app, a loan has no clock.
-      final stopped = change.startsClock && task.properties['loan'] != true
-          ? [
-              ..._runningIn(index, task.notePath, id),
-              ...await _stopRunningTasks(
-                root,
-                index,
-                now,
-                task.notePath,
-                writes,
-              ),
-            ]
-          : const <String>[];
       if (updated != source) {
         await writes.note(task.notePath, source, updated);
       }
+      // As in the app, a loan has no clock.
+      final others = change.startsClock && task.properties['loan'] != true
+          ? await _stopRunningTasks(root, index, now, task.notePath, id, writes)
+          : _noneStopped;
       if (writes.propose && writes.edits.isNotEmpty) {
         return reply(await writes.send(scanNote(task.notePath, source).title));
       }
@@ -1373,7 +1348,8 @@ Future<Object> callMcpTool(
           'path': task.notePath,
           'id': id,
           if (updated == source) 'unchanged': true,
-          if (stopped.isNotEmpty) 'stopped': stopped,
+          if (others.stopped.isNotEmpty) 'stopped': others.stopped,
+          if (others.failed.isNotEmpty) 'still_running': others.failed,
         }),
       );
     } on FormatException catch (error) {
@@ -1570,9 +1546,7 @@ Future<Object> callMcpTool(
           '#import "/_system/$helperName.typ" as $helperName\n\n$header\n\n$body';
       guardNoteWrite(path, utf8.encode(source));
       // Exclusive creation avoids replacing a file created after the collision check.
-      final file = File('${root.path}/$path');
-      await file.create(exclusive: true);
-      await file.writeAsString(source);
+      await _createNote(root, path, source);
       final dailyLine =
           // A past day gets no clock time: the time of saving is not when the work happened.
           '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#${helperNameIn(dailySource ?? '')}.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
@@ -1591,9 +1565,7 @@ Future<Object> callMcpTool(
         // The app's own starter page, so the day reads as if Anthorum opened it.
         final created = '${emptyDailyTemplate(dailyPath)!}$dailyLine\n';
         guardNoteWrite(dailyPath, utf8.encode(created));
-        final daily = File('${root.path}/$dailyPath');
-        await daily.create(exclusive: true);
-        await daily.writeAsString(created);
+        await _createNote(root, dailyPath, created);
       }
       await storage.appendBytes(
         '_system/decisions/mcp.jsonl',
@@ -1883,41 +1855,25 @@ Future<Object> callMcpTool(
   }
   try {
     final matches = <({NoteRef note, String source})>[];
-    for (final dir in [
-      'daily',
-      'notes',
-      'projects',
-      'articles',
-      'screenshots',
-      'ext',
-    ]) {
-      final folder = Directory('${root.path}/$dir');
-      if (!await folder.exists() ||
-          await FileSystemEntity.type(folder.path, followLinks: false) !=
-              FileSystemEntityType.directory) {
-        continue;
-      }
-      await for (final entry in folder.list(
-        recursive: true,
-        followLinks: false,
-      )) {
-        if (entry is! File || !entry.path.endsWith('.typ')) continue;
-        final source = await entry.readAsString();
-        final path = entry.path
-            .substring(root.path.length + 1)
-            .replaceAll(Platform.pathSeparator, '/');
-        final note = scanNote(path, source);
-        if (name == 'search'
-            ? source.toLowerCase().contains(value.toLowerCase())
-            : note.id == value) {
-          matches.add((note: note, source: source));
-        }
+    final unreadable = <String>[];
+    await for (final (:path, :source) in readNoteFiles(
+      root,
+      unreadable: unreadable,
+    )) {
+      final note = scanNote(path, source);
+      if (name == 'search'
+          ? source.toLowerCase().contains(value.toLowerCase())
+          : note.id == value) {
+        matches.add((note: note, source: source));
       }
     }
+    final leftOut = unreadableNotesLine(unreadable);
     if (name == 'get_note') {
       if (matches.length != 1) {
         return reply(
-          matches.isEmpty ? 'Note not found' : 'Note ID is ambiguous',
+          matches.isEmpty
+              ? ['Note not found', ?leftOut].join('. ')
+              : 'Note ID is ambiguous',
           error: true,
         );
       }
@@ -1925,7 +1881,7 @@ Future<Object> callMcpTool(
       return _textPage(matches.single.source, offset, 'Note');
     }
     matches.sort((a, b) => a.note.path.compareTo(b.note.path));
-    return _listPage(
+    final page = _listPage(
       [
         for (final match in matches)
           {
@@ -1937,6 +1893,10 @@ Future<Object> callMcpTool(
       offset,
       limit,
     );
+    if (leftOut != null) {
+      (page['content'] as List).add({'type': 'text', 'text': leftOut});
+    }
+    return page;
   } catch (error) {
     return reply('Unable to read vault: $error', error: true);
   }
@@ -2004,39 +1964,28 @@ class _NoteWrites {
   }
 }
 
+/// Makes the note at [path]. Exclusive: never over a file that another program
+/// made since the caller looked. The text goes in as one atomic write.
+Future<void> _createNote(Directory root, String path, String source) async {
+  await File('${root.path}/$path').create(exclusive: true);
+  await LocalVaultStorage(root).writeText(path, source);
+}
+
 /// The vault path of the one note whose ID is [id], checked for links on
 /// every part of the path.
 Future<String> _uniqueNotePath(Directory root, String id) async {
-  final matches = <String>[];
-  for (final dir in [
-    'daily',
-    'notes',
-    'projects',
-    'articles',
-    'screenshots',
-    'ext',
-  ]) {
-    final folder = Directory('${root.path}/$dir');
-    if (await FileSystemEntity.type(folder.path, followLinks: false) !=
-        FileSystemEntityType.directory) {
-      continue;
-    }
-    await for (final entry in folder.list(
-      recursive: true,
-      followLinks: false,
-    )) {
-      if (entry is! File || !entry.path.endsWith('.typ')) continue;
-      final path = entry.path
-          .substring(root.path.length + 1)
-          .replaceAll(Platform.pathSeparator, '/');
-      if (scanNote(path, await entry.readAsString()).id == id) {
-        matches.add(path);
-      }
-    }
+  final matches = <String>[], unreadable = <String>[];
+  await for (final (:path, :source) in readNoteFiles(
+    root,
+    unreadable: unreadable,
+  )) {
+    if (scanNote(path, source).id == id) matches.add(path);
   }
   if (matches.length != 1) {
     throw FormatException(
-      matches.isEmpty ? 'Note not found' : 'Note ID is ambiguous',
+      matches.isEmpty
+          ? ['Note not found', ?unreadableNotesLine(unreadable)].join('. ')
+          : 'Note ID is ambiguous',
     );
   }
   await _checkNotePath(root, matches.single);
@@ -2071,36 +2020,49 @@ List<String> _runningIn(VaultIndex index, String path, String id) => [
       other.id,
 ];
 
-/// Stops the tasks whose clock runs in notes other than [except], as the app
-/// does when another task starts, and returns their ids.
-Future<List<String>> _stopRunningTasks(
+const _noneStopped = (stopped: <String>[], failed: <String>[]);
+
+/// Stops every other task whose clock runs, as the app does when the task
+/// [id] of the note at [path] starts, and returns their ids. Called after
+/// that note is written, which also stopped the tasks in it: when the write
+/// fails, no clock has changed. A task that can't be stopped is in `failed`:
+/// the new clock is saved by then, so it is no reason to fail the call.
+Future<({List<String> stopped, List<String> failed})> _stopRunningTasks(
   Directory root,
   VaultIndex index,
   DateTime now,
-  String except,
+  String path,
+  String id,
   _NoteWrites writes,
 ) async {
   final storage = LocalVaultStorage(root);
-  final stopped = <String>[];
+  final stopped = _runningIn(index, path, id), failed = <String>[];
   for (final task in index.tasks) {
-    if (task.notePath == except ||
+    if (task.notePath == path ||
         task.runningClock == null ||
         task.properties['loan'] == true) {
       continue;
     }
-    await _checkNotePath(root, task.notePath);
-    final source = await storage.readText(task.notePath);
-    await writes.note(
-      task.notePath,
-      source,
-      applyTaskStatus(source, task.id, 'todo', now),
-    );
+    try {
+      await _checkNotePath(root, task.notePath);
+      final source = await storage.readText(task.notePath);
+      await writes.note(
+        task.notePath,
+        source,
+        applyTaskStatus(source, task.id, 'todo', now),
+      );
+    } catch (error) {
+      if (writes.propose) rethrow;
+      stderr.writeln('anthorum: could not stop ${task.id}: $error');
+      failed.add(task.id);
+      continue;
+    }
     if (!writes.propose) {
       await _logTask(storage, task.id, 'changed-task', task.notePath);
     }
     stopped.add(task.id);
   }
-  return stopped;
+  return (stopped: stopped, failed: failed);
 }
 
 Future<void> _logTask(
@@ -2405,37 +2367,19 @@ Future<Object> _recall(
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .toList();
-    for (final dir in [
-      'daily',
-      'notes',
-      'projects',
-      'articles',
-      'screenshots',
-      'ext',
-    ]) {
-      final folder = Directory('${root.path}/$dir');
-      if (await FileSystemEntity.type(folder.path, followLinks: false) !=
-          FileSystemEntityType.directory) {
+    final unreadable = <String>[];
+    await for (final (:path, :source) in readNoteFiles(
+      root,
+      unreadable: unreadable,
+    )) {
+      final note = scanNote(path, source);
+      ids.add(note.id);
+      if (words.isEmpty || path.startsWith('notes/records/$factKind/')) {
         continue;
       }
-      await for (final entry in folder.list(
-        recursive: true,
-        followLinks: false,
-      )) {
-        if (entry is! File || !entry.path.endsWith('.typ')) continue;
-        final path = entry.path
-            .substring(root.path.length + 1)
-            .replaceAll(Platform.pathSeparator, '/');
-        final source = await entry.readAsString();
-        final note = scanNote(path, source);
-        ids.add(note.id);
-        if (words.isEmpty || path.startsWith('notes/records/$factKind/')) {
-          continue;
-        }
-        final lower = source.toLowerCase();
-        if (words.every(lower.contains)) {
-          hits.add((id: note.id, title: note.title, path: path));
-        }
+      final lower = source.toLowerCase();
+      if (words.every(lower.contains)) {
+        hits.add((id: note.id, title: note.title, path: path));
       }
     }
     // An exported copy (`facts export`) holds no notes, so it can't say that
@@ -2581,6 +2525,7 @@ Future<Object> _recall(
       }
       if (hits.length > 20) add('- … ${hits.length - 20} more (use search)');
     }
+    if (unreadableNotesLine(unreadable) case final line?) add(line);
     if (repoKey != null && !full) {
       if (map == null) {
         add('No repo map for $repo.');

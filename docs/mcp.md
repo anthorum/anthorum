@@ -135,7 +135,7 @@ the app: `done` moves a repeating task on and ends its own clock, and a column
 such as `backlog` parks a todo task. One rule differs, to keep the user's time
 log right: `doing` starts no clock and leaves the running one alone. With
 `"clock": true` (`--clock`) it does as in the app: the task's clock starts and
-the running task stops (the answer names it under `stopped`). People must have a person note. The
+the running task stops (the answer names it under `stopped`, or under `still_running` when it could not be stopped). People must have a person note. The
 note is read back before it is saved, and every change is logged in
 `_system/decisions/mcp.jsonl`. In the terminal:
 

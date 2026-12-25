@@ -134,6 +134,14 @@ Future<int> _lsp(List<String> args) async {
 
 /// `anthorum preview <file.typ>`: live preview in the browser, redrawn when a
 /// file in the project changes. A click on a page prints `path:line:column`.
+/// Whether the preview of a project at [root] follows a change at [path]:
+/// files in dot folders inside the project don't count. Only the part below
+/// [root] is looked at, because a project can itself be in a dot folder.
+bool previewWatches(String root, String path) {
+  final inside = path.startsWith(root) ? path.substring(root.length) : path;
+  return !inside.contains('${Platform.pathSeparator}.');
+}
+
 Future<int> _preview(List<String> args) async {
   String? target;
   var port = 0;
@@ -222,11 +230,15 @@ Future<int> _preview(List<String> args) async {
   }
   Timer? pending;
   await for (final change in changes) {
-    if (change.path.contains('${Platform.pathSeparator}.')) continue;
+    if (!previewWatches(root.path, change.path)) continue;
     pending?.cancel();
     pending = Timer(const Duration(milliseconds: 150), () async {
-      await preview.refresh();
-      report();
+      try {
+        await preview.refresh();
+        report();
+      } catch (error) {
+        stderr.writeln('anthorum: preview not refreshed: $error');
+      }
     });
   }
   return 0;
@@ -1096,16 +1108,13 @@ Future<String> generateHealthReport(Directory root) async {
   final repairLine = await healRunLine(LocalVaultStorage(root), now: now);
   final date =
       '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-  final directory = Directory('${root.path}/_system/health');
-  await directory.create(recursive: true);
-  final report = File('${directory.path}/$date.json');
-  final temporary = File('${report.path}.tmp');
-  await temporary.writeAsString(
-    '${const JsonEncoder.withIndent('  ').convert({'date': date, 'scanned': scanned, 'typstCompile': typstCompile, 'lastRepairRun': ?repairLine, 'issues': issues})}\n',
-    flush: true,
+  final report =
+      '${const JsonEncoder.withIndent('  ').convert({'date': date, 'scanned': scanned, 'typstCompile': typstCompile, 'lastRepairRun': ?repairLine, 'issues': issues})}\n';
+  await writeFileAtomic(
+    File('${root.path}/_system/health/$date.json'),
+    utf8.encode(report),
   );
-  await temporary.rename(report.path);
-  return report.readAsString();
+  return report;
 }
 
 final _plaintextCredential = RegExp(
@@ -1231,10 +1240,11 @@ Future<Map<String, Object>> _checkTypstBatch(
     await output.delete(recursive: true);
   }
   final next = batch.last;
-  await cursor.parent.create(recursive: true);
-  await cursor.writeAsString(
-    jsonEncode({'lastPath': next, 'checkedAt': startedAt.toIso8601String()}),
-    flush: true,
+  await writeFileAtomic(
+    cursor,
+    utf8.encode(
+      jsonEncode({'lastPath': next, 'checkedAt': startedAt.toIso8601String()}),
+    ),
   );
   return {
     'checked': checked,
@@ -1244,6 +1254,8 @@ Future<Map<String, Object>> _checkTypstBatch(
   };
 }
 
+/// `--apply` needs the app closed and copies each page it changes to
+/// `<app folder>/backups/mentions-<stamp>/` first.
 Future<int> _migrateMentions(List<String> args) async {
   final apply = args.remove('--apply');
   if (args.length != 1 || args.single.startsWith('--')) {
@@ -1255,6 +1267,8 @@ Future<int> _migrateMentions(List<String> args) async {
       VaultStorageKind.validVault) {
     throw StateError('Anthorum vault marker is missing or invalid');
   }
+  if (apply && _appIsOpen('migrate-mentions')) return 1;
+  final backup = NoteBackup('mentions');
   final files = await root
       .list(recursive: true, followLinks: false)
       .where((e) {
@@ -1267,13 +1281,17 @@ Future<int> _migrateMentions(List<String> args) async {
       .cast<File>()
       .toList();
   files.sort((a, b) => a.path.compareTo(b.path));
-  final stamp = DateTime.now().toIso8601String().replaceAll(
-    RegExp(r'[^0-9]'),
-    '',
-  );
   for (final file in files) {
-    final relative = file.path.substring(root.path.length + 1);
-    final source = await file.readAsString();
+    final relative = file.path
+        .substring(root.path.length + 1)
+        .replaceAll(Platform.pathSeparator, '/');
+    final String source;
+    try {
+      source = utf8.decode(await file.readAsBytes());
+    } on FormatException {
+      stderr.writeln('$relative | skipped: not readable as text');
+      continue;
+    }
     final marker = RegExp(
       r'^// tylog:auto-entities\r?\n== Mentions\r?\n',
       multiLine: true,
@@ -1347,24 +1365,22 @@ Future<int> _migrateMentions(List<String> args) async {
       '$relative | links to add inline: ${added.join(', ')} | links dropped as already inline: ${dropped.join(', ')} | tags moved to header: ${moved.join(', ')} | retained: ${remaining.join('; ')}',
     );
     if (apply && result != source) {
-      final backup = File(
-        '${root.path}/_system/backups/mentions-$stamp/$relative',
-      );
-      await backup.parent.create(recursive: true);
-      if (await backup.exists()) {
-        throw StateError('Backup already exists: ${backup.path}');
-      }
-      if (await file.readAsString() != source) {
-        throw StateError('File changed during migration: $relative');
-      }
-      await backup.writeAsBytes(utf8.encode(source), flush: true);
-      if (await file.readAsString() != source) {
-        throw StateError('File changed during migration: $relative');
-      }
-      await file.writeAsString(result, flush: true);
+      await backup.keep(relative, source);
+      await replaceNoteIfUnchanged(storage, relative, source, result);
     }
   }
+  if (await backup.folder.exists()) {
+    stdout.writeln('Backup: ${backup.folder.path}');
+  }
   return 0;
+}
+
+/// Says to quit Anthorum when it runs: it may hold a page open and save it
+/// over what [command] writes.
+bool _appIsOpen(String command) {
+  if (!anthorumAppRunning()) return false;
+  stderr.writeln('$command: quit Anthorum first (it may hold a page open)');
+  return true;
 }
 
 /// Repairs pages damaged by the 2026-11-13 bulk merge and Logseq property
@@ -1394,19 +1410,8 @@ Future<int> _repairMerges(List<String> args) async {
       VaultStorageKind.validVault) {
     throw StateError('Anthorum vault marker is missing or invalid');
   }
-  if (apply && anthorumAppRunning()) {
-    stderr.writeln(
-      'repair-merges: quit Anthorum first (it may hold a page open)',
-    );
-    return 1;
-  }
-  final stamp = DateTime.now().toIso8601String().replaceAll(
-    RegExp(r'[^0-9]'),
-    '',
-  );
-  final backupDir = Directory(
-    '${AppPaths.current().backups}/repair-merges-$stamp',
-  );
+  if (apply && _appIsOpen('repair-merges')) return 1;
+  final backup = NoteBackup('repair-merges');
   var pages = 0, markers = 0, headings = 0, properties = 0, reverted = 0;
   for (final folder in const [
     'daily',
@@ -1449,15 +1454,10 @@ Future<int> _repairMerges(List<String> args) async {
       );
       if (!apply) continue;
       final compiledBefore = await typstCompiles(root, relative);
-      final backup = File('${backupDir.path}/$relative');
-      await backup.parent.create(recursive: true);
-      await backup.writeAsString(source, flush: true);
-      if (await file.readAsString() != source) {
-        throw StateError('File changed during repair: $relative');
-      }
-      await file.writeAsString(repair.source, flush: true);
+      await backup.keep(relative, source);
+      await replaceNoteIfUnchanged(storage, relative, source, repair.source);
       if (compiledBefore && !await typstCompiles(root, relative)) {
-        await file.writeAsString(source, flush: true);
+        await replaceNoteIfUnchanged(storage, relative, repair.source, source);
         reverted++;
         stdout.writeln('$relative | put back: did not compile after repair');
       }
@@ -1466,7 +1466,7 @@ Future<int> _repairMerges(List<String> args) async {
   stdout.writeln(
     'repair-merges ${apply ? 'applied' : 'dry-run'}: $pages pages, '
     '$markers merge notes, $headings repeated titles, $properties property lines'
-    '${apply ? ', $reverted put back, backup ${backupDir.path}' : ''}',
+    '${apply ? ', $reverted put back, backup ${backup.folder.path}' : ''}',
   );
   return 0;
 }
@@ -1852,6 +1852,20 @@ Future<int> _shareBuild(List<String> args) async {
     jsonDecode(await storage.readText(shareRecordPath(id)))
         as Map<String, Object?>,
   );
+  if (recipients.isNotEmpty && passphrase != null) {
+    throw _UsageException(
+      'Give --recipient or --passphrase, not both: a share file is locked '
+      'one way',
+    );
+  }
+  if (!record.password && (recipients.isNotEmpty || passphrase != null)) {
+    throw _UsageException(
+      'The share $id is set to be sent without a password, so the file would '
+      'not be locked. Turn its password on in the app, or leave out '
+      '--recipient and --passphrase',
+    );
+  }
+  passphrase = _passphrase(passphrase);
   final index = await loadVaultIndex(storage);
   if (index == null) {
     throw StateError('No readable vault index; run anthorum index first');
@@ -1889,7 +1903,7 @@ Future<int> _shareBuild(List<String> args) async {
     }
     bytes = await lockSharePackage(
       bytes,
-      recipients: passphrase == null ? recipients : const [],
+      recipients: recipients,
       passphrase: passphrase,
     );
   }
@@ -1902,6 +1916,15 @@ Future<int> _shareBuild(List<String> args) async {
     ),
   );
   return 0;
+}
+
+/// The passphrase given on the command line; `-` reads it from the first line
+/// of standard input, so that it is not in the shell's history.
+String? _passphrase(String? given) {
+  if (given != '-') return given;
+  final line = stdin.readLineSync() ?? '';
+  if (line.isEmpty) throw _UsageException('No passphrase on standard input');
+  return line;
 }
 
 /// Opens a `.anthorumshare` into a shared-space folder (created when missing).
@@ -1927,6 +1950,7 @@ Future<int> _shareOpen(List<String> args) async {
       throw _UsageException('Unknown share-open option: ${rest[i]}');
     }
   }
+  passphrase = _passphrase(passphrase);
   final SharePackageContents contents;
   try {
     contents = await readShareFile(
@@ -2320,10 +2344,7 @@ Future<int> _cluster(List<String> args) async {
   final result = await runClusterStep(storage, index, now: DateTime.now());
   if (requestedRun) state['last_run_request'] = requested;
   if (scheduledRun) state['last_scheduled_date'] = date;
-  await stateFile.parent.create(recursive: true);
-  final stateTmp = File('${stateFile.path}.tmp');
-  await stateTmp.writeAsString(jsonEncode(state), flush: true);
-  await stateTmp.rename(stateFile.path);
+  await writeFileAtomic(stateFile, utf8.encode(jsonEncode(state)));
   stdout.writeln(
     'Wrote ${result.clusterCount} clusters and ${result.proposalCount} proposal(s)',
   );
@@ -2377,6 +2398,8 @@ Future<int> _doctor(List<String> args) async {
       : 0;
 }
 
+/// Finds notes that share an id. `--apply` needs the app closed and first
+/// copies each page it changes or deletes to `<app folder>/backups/dedupe-<stamp>/`.
 Future<int> _dedupe(List<String> args) async {
   final apply = args.remove('--apply');
   if (args.length != 1 || args.any((arg) => arg.startsWith('--'))) {
@@ -2387,6 +2410,8 @@ Future<int> _dedupe(List<String> args) async {
       VaultStorageKind.validVault) {
     throw StateError('Anthorum vault marker is missing or invalid');
   }
+  if (apply && _appIsOpen('dedupe')) return 1;
+  final backup = NoteBackup('dedupe');
   // With an inspector, like index and doctor. Without one every note falls to
   // the source parser, and this command decides which files to *delete* from
   // `id` and `import_sha256` — reading those from a fallback parse and then
@@ -2407,8 +2432,43 @@ Future<int> _dedupe(List<String> args) async {
   var merges = 0;
   var reassigned = 0;
   var skipped = 0;
+  var failed = 0;
 
-  for (final group in duplicates) {
+  /// Moves what only [copies] say into [keep], then deletes them. Every page
+  /// is backed up first, and one that changed meanwhile is left alone.
+  Future<void> mergeInto(
+    NoteRef keep,
+    List<NoteRef> copies,
+    Map<String, String> sources, {
+    List<String> bodies = const [],
+  }) async {
+    for (final note in [keep, ...copies]) {
+      await backup.keep(note.path, sources[note.path]!);
+    }
+    final source = sources[keep.path]!;
+    var merged = _withHeaderOf(keep, source, copies);
+    for (final body in bodies) {
+      merged = appendAboveAutoBlock(
+        merged,
+        '\n== Merged from duplicate\n\n$body',
+      );
+    }
+    if (merged != source) {
+      await replaceNoteIfUnchanged(storage, keep.path, source, merged);
+    }
+    for (final copy in copies) {
+      if (await storage.readText(copy.path) != sources[copy.path]) {
+        throw FormatException('${copy.path} changed meanwhile; kept');
+      }
+      await storage.delete(copy.path);
+    }
+  }
+
+  Future<Map<String, String>> read(List<NoteRef> notes) async => {
+    for (final note in notes) note.path: await storage.readText(note.path),
+  };
+
+  Future<void> handle(MapEntry<String, List<NoteRef>> group) async {
     final id = group.key;
     final owners = group.value..sort((a, b) => a.path.compareTo(b.path));
     final hashes = owners
@@ -2427,16 +2487,28 @@ Future<int> _dedupe(List<String> args) async {
       owners.sort((a, b) => _compareArticleOwners(a, b, modified));
       final keep = owners.first.path;
       final remove = owners.skip(1).map((note) => note.path).toList();
+      // The hash is of the imported file, so it says nothing about what was
+      // written in the page since.
+      final sources = await read(owners);
+      final texts = {
+        for (final note in owners) _textBelowHeader(note, sources[note.path]!),
+      };
+      if (texts.length > 1 || texts.contains(null)) {
+        stdout.writeln(
+          '$id | skipped: same import but the text differs, merge by hand: '
+          '${owners.map((note) => note.path).join(', ')}',
+        );
+        skipped++;
+        return;
+      }
       if (apply) {
-        for (final path in remove) {
-          await storage.delete(path);
-        }
+        await mergeInto(owners.first, owners.skip(1).toList(), sources);
       }
       deletions += remove.length;
       stdout.writeln(
         '$id | ${apply ? 'applied' : 'dry-run'}: keep $keep, delete ${remove.join(', ')}',
       );
-      continue;
+      return;
     }
 
     final canonical = _dailyCanonicalPath(id);
@@ -2454,37 +2526,36 @@ Future<int> _dedupe(List<String> args) async {
     if (canonicalNotes.length == 1 &&
         twins.isNotEmpty &&
         canonicalNotes.length + twins.length == owners.length) {
+      final sources = await read(owners);
       final bodies = <String>[];
       String? bodyError;
       for (final twin in twins) {
-        final body = _dailyBody(await storage.readText(twin.path));
+        final body = _textBelowHeader(twin, sources[twin.path]!);
         if (body == null) {
-          bodyError = '${twin.path} has no title heading';
+          bodyError = '${twin.path} has no note header';
           break;
         }
-        bodies.add(body);
+        if (body.isNotEmpty) bodies.add(body);
       }
       if (bodyError == null) {
         if (apply) {
-          var source = await storage.readText(canonical!);
-          for (final body in bodies) {
-            source += '\n== Merged from duplicate\n\n$body\n';
-          }
-          await storage.writeText(canonical, source);
-          for (final twin in twins) {
-            await storage.delete(twin.path);
-          }
+          await mergeInto(
+            canonicalNotes.single,
+            twins,
+            sources,
+            bodies: bodies,
+          );
         }
         deletions += twins.length;
         merges += twins.length;
         stdout.writeln(
           '$id | ${apply ? 'applied' : 'dry-run'}: merge ${twins.map((note) => note.path).join(', ')} into $canonical',
         );
-        continue;
+        return;
       }
       stdout.writeln('$id | skipped: $bodyError');
       skipped++;
-      continue;
+      return;
     }
 
     // Id collision: different articles that derived the same id (weak id
@@ -2510,7 +2581,9 @@ Future<int> _dedupe(List<String> args) async {
             '.anthorum/cli-device-id',
           )).trim();
           if (existing.isNotEmpty) decisionDevice = existing;
-        } catch (_) {}
+        } on FileSystemException {
+          // This computer has no id yet: the rows go to `cli`.
+        }
       }
       var counter = 2;
       for (final note in owners.skip(1)) {
@@ -2522,8 +2595,11 @@ Future<int> _dedupe(List<String> args) async {
         if (apply) {
           final source = await storage.readText(note.path);
           final draft = NoteMetadataDraft.fromNote(note);
-          await storage.writeText(
+          await backup.keep(note.path, source);
+          await replaceNoteIfUnchanged(
+            storage,
             note.path,
+            source,
             replaceNoteHeader(
               source,
               NoteMetadataDraft(
@@ -2559,13 +2635,19 @@ Future<int> _dedupe(List<String> args) async {
             '$decisionsDir/${redirectRows.first.device}.jsonl',
             utf8.encode(encodeDecisions(redirectRows)),
           );
-        } catch (_) {}
+        } catch (error) {
+          failed++;
+          stderr.writeln(
+            '$id | the new ids are set, but not recorded, so links to $id all '
+            'open ${owners.first.path}: $error',
+          );
+        }
       }
       reassigned += renames.length;
       stdout.writeln(
         '$id | ${apply ? 'applied' : 'dry-run'}: reassign ${renames.join('; ')}',
       );
-      continue;
+      return;
     }
 
     final reason = owners.every((note) => note.path.startsWith('articles/'))
@@ -2576,17 +2658,29 @@ Future<int> _dedupe(List<String> args) async {
     stdout.writeln('$id | skipped: $reason');
     skipped++;
   }
+
+  for (final group in duplicates) {
+    try {
+      await handle(group);
+    } on Exception catch (error) {
+      failed++;
+      stderr.writeln('${group.key} | failed: $error');
+    }
+  }
   stdout.writeln(
-    'Summary: groups=${duplicates.length} deletions=$deletions merges=$merges reassigned=$reassigned skipped=$skipped',
+    'Summary: groups=${duplicates.length} deletions=$deletions merges=$merges reassigned=$reassigned skipped=$skipped'
+    '${failed > 0 ? ' failed=$failed' : ''}',
   );
-  if (apply && (deletions > 0 || merges > 0 || reassigned > 0)) {
+  final changed = await backup.folder.exists();
+  if (changed) stdout.writeln('Backup: ${backup.folder.path}');
+  if (changed) {
     // The index and this machine's donor now describe files that are gone or
     // ids that moved — and the donor *syncs*, so leaving them stale propagates
     // the lie to every phone. Every other mutating path in the app reindexes
     // after writing; this one returned straight to the shell.
     await _republishIndexArtifacts(storage, Directory(args.single).absolute);
   }
-  return 0;
+  return failed > 0 ? 1 : 0;
 }
 
 /// Rebuilds and republishes everything derived from the notes on disk.
@@ -2658,15 +2752,44 @@ String? _dailyCanonicalPath(String id) {
   return 'daily/${id.substring(0, 4)}/${id.substring(5, 7)}/$id.typ';
 }
 
-String? _dailyBody(String source) {
-  final heading = RegExp(
-    r'^= [^\r\n]*(?:\r?\n|$)',
-    multiLine: true,
-  ).firstMatch(source);
-  if (heading == null) return null;
-  return source
-      .substring(heading.end)
-      .replaceFirst(RegExp(r'^(?:[ \t]*\r?\n)+'), '');
+/// What stands below the header of [note], without the heading that repeats
+/// its title; null when [source] has no header.
+String? _textBelowHeader(NoteRef note, String source) {
+  final String head;
+  try {
+    head = replaceNoteBody(source, '');
+  } on StateError {
+    return null;
+  }
+  final text = source.substring(head.length - 2);
+  final title = RegExp(r'^= ([^\r\n]*)\r?$', multiLine: true).firstMatch(text);
+  return (title != null && {note.title, note.id}.contains(title[1]!.trim())
+          ? text.replaceRange(title.start, title.end, '')
+          : text)
+      .replaceAll('\r\n', '\n')
+      .trim();
+}
+
+/// [source], the page of [keep], with the tags, other names, project, date and
+/// properties that only [copies] have. Where both say something else, [keep]
+/// wins and the copy's word is in the backup.
+String _withHeaderOf(NoteRef keep, String source, List<NoteRef> copies) {
+  final own = NoteMetadataDraft.fromNote(scanNote(keep.path, source));
+  final drafts = [for (final copy in copies) NoteMetadataDraft.fromNote(copy)];
+  final merged = NoteMetadataDraft(
+    id: own.id,
+    title: own.title,
+    kind: own.kind,
+    project: [own, ...drafts].map((d) => d.project).nonNulls.firstOrNull,
+    date: [own, ...drafts].map((d) => d.date).nonNulls.firstOrNull,
+    tags: {...own.tags, for (final d in drafts) ...d.tags}.toList(),
+    aliases: {...own.aliases, for (final d in drafts) ...d.aliases}.toList(),
+    properties: {
+      for (final d in drafts.reversed) ...d.properties,
+      ...own.properties,
+    },
+  );
+  return changeNoteHeader(source, own, merged);
 }
 
 Future<int> _export(List<String> args) async {
