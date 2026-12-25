@@ -58,6 +58,8 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 | G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition; plan `docs/plans/2026-12-21-local-ai-benchmark-plan.md`) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
 | G11 | **Faster development**: plan, repo map, memory and tests work as one path (plan `docs/plans/2026-12-22-faster-development-plan.md`; owner 22 Dec: main focus) | 23 Dec - 10 Jan | Checks under 15 minutes; a new cloud session has map, tests and decisions; the next task in one command | small projects test (RC.77): next release |
 
+The core of the app and the thesis is how it learns from decisions and repairs notes (tasks SL.1 to SL.12, goal G8, done before the first testers): [How Anthorum learns and repairs](learning-and-repair.md).
+
 Order until 10 January (campus closed until the 4th, remote only): G1 and G11, with G3 in parallel; what is left of G2 is a phone check.
 
 ## Rename fallout (part of G1)

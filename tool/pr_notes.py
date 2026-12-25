@@ -61,6 +61,16 @@ GUIDES = {
         "lib/folder_secrets.dart",
         "packages/anthorum_engine/src/thumbnail.rs",
     ),
+    "docs/learning-and-repair.md": (
+        CORE + "enrich_signals.dart",
+        CORE + "proposal_origin.dart",
+        CORE + "learn_report.dart",
+        CORE + "heal_*.dart",
+        CORE + "corrections.dart",
+        CORE + "agent_edits.dart",
+        "lib/workspace_heal.dart",
+        "lib/widgets/settings/repairs_page.dart",
+    ),
     "docs/editors.md": (CORE + "language_server.dart", CORE + "preview_server.dart"),
     "docs/vault-format.md": (
         CORE + "page_format.dart",
