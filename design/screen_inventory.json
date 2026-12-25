@@ -119,6 +119,10 @@
     "MaintenancePage": [
       "settings_maintenance"
     ],
+    "LearnedPage": [
+      "settings_learned",
+      "settings_learned_forgotten"
+    ],
     "RepairsPage": [
       "settings_repairs"
     ],

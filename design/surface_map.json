@@ -213,6 +213,7 @@
       "Repairs": "settingsMaintenance",
       "Semantic search": "Semantic search"
     },
+    "lib/widgets/settings/learned_page.dart": "settingsMaintenance",
     "lib/widgets/settings/repairs_page.dart": "settingsMaintenance",
     "lib/widgets/settings/settings_catalog.dart": {
       "AI": "settingsAi",
@@ -321,6 +322,7 @@
     "PageCheckScreen": "moreDigitisation",
     "PdfReaderScreen": "PDF reader",
     "ProcessingScreen": "moreProcessing",
+    "LearnedPage": "settingsMaintenance",
     "RepairsPage": "settingsMaintenance",
     "ScanReviewScreen": "moreDigitisation",
     "SettingsSheet": "moreSettings",

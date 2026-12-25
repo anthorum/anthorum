@@ -7,7 +7,7 @@ Future<void> main(List<String> args) async {
   final storage = LocalVaultStorage(Directory(args[0]));
   final index = (await loadVaultIndex(storage))!;
   final sw = Stopwatch()..start();
-  final memory = EnrichMemory.build(index, await loadEnrichFeedback(storage));
+  final memory = EnrichMemory.build(index, await loadEnrichLessons(storage));
   final built = sw.elapsedMilliseconds;
   var n = 0;
   for (final f in Directory(

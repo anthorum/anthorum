@@ -9,12 +9,7 @@ extension _WorkspaceHeal on WorkspaceController {
     if (opened == null || current == null) return empty;
     final clock = now ?? DateTime.now();
     final ledger = await loadHealLedger(opened.storage, now: clock);
-    final recent = ledger.latest.values.where((r) {
-      final at = DateTime.tryParse(r.at);
-      return r.status == 'applied' &&
-          at != null &&
-          clock.difference(at) <= const Duration(days: 30);
-    }).toList()..sort((a, b) => b.at.compareTo(a.at));
+    final recent = recentHeals(ledger, clock);
     List<HealRecord> records;
     try {
       records = await askForOutsideText(

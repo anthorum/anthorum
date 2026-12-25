@@ -926,6 +926,14 @@
       "status": "covered",
       "test": "test/design/disk_space_frames_test.dart"
     },
+    "settings_learned": {
+      "status": "covered",
+      "test": "test/design/learned_frames_test.dart"
+    },
+    "settings_learned_forgotten": {
+      "status": "covered",
+      "test": "test/design/learned_frames_test.dart"
+    },
     "settings_repairs": {
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
@@ -1540,7 +1548,7 @@
     }
   },
   "baseline": {
-    "covered": 206,
+    "covered": 208,
     "manual": 14,
     "drift": 259,
     "hashes": {
@@ -1613,8 +1621,10 @@
       "settings_commands": "016985ff5a6297c8a0b6f89550c98902e6143c5bf188e28392fba619f8b063ed",
       "vaults_sheet": "49402bc59233f23928313db7680dae7313934372fd63fac50e639f48c87ea0f3",
       "disk_space": "01352b02ccd3c6ae7c88c97e7995b8bec226517dcfae2ac43e5b0767e1fda13e",
+      "settings_learned": "a205df714e26e335f784273f843987d468a63b28427394def4ba3391b70a33b9",
+      "settings_learned_forgotten": "1e62c4fff50da69631ca7eee1cfab16df56d0c6d03d327cdad79b86bf85f341c",
       "settings_repairs": "5c96ee785c934366cc24f4fa72f11728d3499b82367ad61f8a8cc549ecf6bf8f",
-      "settings_maintenance": "10c6d660f68bbbf6d9913cba64c71e7ac4a3f0a06a72c9d138113bf7e2e84883",
+      "settings_maintenance": "09a8ce10269654fdf6fc8fd87a5473a300755a14128115e1c91152dc2cc1ba1b",
       "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",

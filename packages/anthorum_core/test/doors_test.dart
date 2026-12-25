@@ -190,6 +190,7 @@ final List<Feature> features = [
       'enrich_cards.dart',
       'enrich_signals.dart',
       'enrich_skipped.dart',
+      'lessons.dart',
       'proposal_origin.dart',
       'proposed_entities.dart',
     ],

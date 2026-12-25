@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'enrich.dart';
+import 'lessons.dart';
 import 'models.dart';
 import 'ontology.dart';
 import 'origin.dart';
@@ -56,10 +57,7 @@ Future<List<Map<String, Object?>>> sampleLinks(
   if (count <= 0) throw ArgumentError.value(count, 'count', 'must be positive');
   final records = await loadAllEnrichRecords(storage);
   final notes = records.keys.toList()..sort();
-  final memory = EnrichMemory.build(index, [
-    ...await loadEnrichFeedback(storage),
-    ...await loadEnrichSignals(storage),
-  ]);
+  final memory = EnrichMemory.build(index, await loadEnrichLessons(storage));
   final rows = <Map<String, Object?>>[];
   final seen = <(String, String)>{};
   for (final notePath in notes) {
@@ -176,10 +174,7 @@ Future<String> evaluateLinks(
   String? ledgerBefore,
   bool perSource = false,
 }) async {
-  final ledger = [
-    ...await loadEnrichFeedback(storage),
-    ...await loadEnrichSignals(storage),
-  ];
+  final ledger = await loadEnrichLessons(storage);
   index = _withoutLedgerLinks(index, ledger);
   // Only feedback recorded before the cutoff may teach the held-out arm.
   final feedback = [

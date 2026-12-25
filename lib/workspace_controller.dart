@@ -36,6 +36,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         formatDetectorTier,
         formatEdit,
         healChecks,
+        recentHeals,
         healSha,
         loadDecisions,
         phoneMayHeal,
@@ -1297,6 +1298,14 @@ class WorkspaceController extends ChangeNotifier {
       _declineHealCard(card, 'rejected', now);
   Future<void> laterHealCard(HealCard card, {DateTime? now}) =>
       _declineHealCard(card, 'ignored', now);
+
+  /// Something learned was forgotten or put back: every suggestion that was
+  /// worked out for the current index is worked out again.
+  void lessonsChanged() {
+    indexRevision++;
+    notifyListeners();
+  }
+
   Future<HealOutcome> undoHealFix(HealRecord record, {DateTime? now}) =>
       _undoHealFix(record, now);
 

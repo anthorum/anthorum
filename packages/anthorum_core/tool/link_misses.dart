@@ -7,7 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 Future<void> main(List<String> args) async {
   final storage = LocalVaultStorage(Directory(args[0]));
   final index = (await loadVaultIndex(storage))!;
-  final memory = EnrichMemory.build(index, await loadEnrichFeedback(storage));
+  final memory = EnrichMemory.build(index, await loadEnrichLessons(storage));
   final byId = {for (final n in index.notes) n.id: n};
   final counts = <String, int>{};
   final examples = <String, List<String>>{};

@@ -1,0 +1,171 @@
+{
+ "name": "Settings What Anthorum learned \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/learned_page.dart",
+ "slot": 942,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "What Anthorum learned",
+   "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Search",
+   "w": "fill",
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "searchfield",
+     "hint": "Filter what was learned",
+     "w": "fill"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Groups",
+   "gap": "s8",
+   "clip": true,
+   "w": "fill",
+   "pad": [
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "chip",
+     "v": "All",
+     "sel": true
+    },
+    {
+     "t": "chip",
+     "v": "Names"
+    },
+    {
+     "t": "chip",
+     "v": "Said no"
+    },
+    {
+     "t": "chip",
+     "v": "Decisions"
+    },
+    {
+     "t": "chip",
+     "v": "Repairs"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    0,
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "section",
+     "v": "Names \u00b7 2",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "lead": "link_outlined",
+     "title": "\u201cKit\u201d is Katherine Sample",
+     "sub": "Accepted 4 times \u00b7 20 Dec",
+     "trail": {
+      "t": "button",
+      "v": "Forget",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "tile",
+     "lead": "link_outlined",
+     "title": "\u201cthe shed\u201d is Garden workshop",
+     "sub": "Linked by itself 2 times \u00b7 18 Dec",
+     "trail": {
+      "t": "button",
+      "v": "Forget",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "section",
+     "v": "Said no \u00b7 3"
+    },
+    {
+     "t": "tile",
+     "lead": "link_off",
+     "title": "\u201cRose\u201d is not Rose Example",
+     "sub": "You said no \u00b7 19 Dec",
+     "trail": {
+      "t": "button",
+      "v": "Forget",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "tile",
+     "lead": "link_off",
+     "title": "No tag \u201ctravel\u201d",
+     "sub": "You said no \u00b7 17 Dec",
+     "trail": {
+      "t": "button",
+      "v": "Forget",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "tile",
+     "lead": "link_off",
+     "title": "\u201cMax\u201d may not be Max Example",
+     "sub": "You took the link out, so it asks first \u00b7 16 Dec",
+     "trail": {
+      "t": "button",
+      "v": "Forget",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "section",
+     "v": "Decisions \u00b7 1"
+    },
+    {
+     "t": "tile",
+     "lead": "fact_check_outlined",
+     "title": "The garden plan is kept in metres",
+     "sub": "Agents use it \u00b7 10 Dec",
+     "trail": {
+      "t": "button",
+      "v": "Forget",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "section",
+     "v": "Repairs \u00b7 1"
+    },
+    {
+     "t": "tile",
+     "lead": "healing",
+     "title": "Fix heading in Garden plan",
+     "sub": "Fixed by itself \u00b7 20 Dec\n# Beds -> = Beds",
+     "trail": {
+      "t": "button",
+      "v": "Undo",
+      "kind": "text"
+     }
+    }
+   ]
+  }
+ ]
+}

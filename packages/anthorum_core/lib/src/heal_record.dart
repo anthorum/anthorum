@@ -212,6 +212,19 @@ class HealLedger {
       _terminal.contains(statusOf(id)) || statusOf(id) == 'ignored';
 }
 
+/// The repairs made by themselves in the last 30 days and still in place,
+/// newest first; with [accepted] also those the owner said yes to.
+List<HealRecord> recentHeals(
+  HealLedger ledger,
+  DateTime now, {
+  bool accepted = false,
+}) => ledger.latest.values.where((r) {
+  final at = DateTime.tryParse(r.at);
+  return (r.status == 'applied' || accepted && r.status == 'accepted') &&
+      at != null &&
+      now.difference(at) <= const Duration(days: 30);
+}).toList()..sort((a, b) => b.at.compareTo(a.at));
+
 Future<HealLedger> loadHealLedger(VaultStorage storage, {DateTime? now}) async {
   if (!await storage.exists(healDir)) return HealLedger([], now: now);
   final rows = <HealRecord>[];

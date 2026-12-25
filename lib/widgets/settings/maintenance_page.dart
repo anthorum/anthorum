@@ -20,6 +20,7 @@ import '../app_icons.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart';
+import 'learned_page.dart';
 import 'repairs_page.dart';
 import 'settings_page.dart';
 import '../constants.dart';
@@ -69,6 +70,25 @@ class MaintenancePage extends StatelessWidget {
                       name: '$kSettingsRoute/repairs',
                     ),
                     builder: (_) => RepairsPage(workspace: settings.workspace!),
+                  ),
+                ),
+        ),
+        AppTile(
+          key: const Key('maintenance-learned'),
+          icon: Icons.school_outlined,
+          title: 'What Anthorum learned',
+          subtitle: 'Names, answers and repairs. Forget or undo any of them',
+          onTap: settings.workspace?.vault == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(
+                      name: '$kSettingsRoute/learned',
+                    ),
+                    builder: (_) => LearnedPage(
+                      workspace: settings.workspace!,
+                      onOpenPath: settings.onOpenPath,
+                    ),
                   ),
                 ),
         ),
