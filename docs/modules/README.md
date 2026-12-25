@@ -2,8 +2,7 @@
 
 Anthorum keeps a small core (Journal, pages, people, tasks, calendar, audio,
 screenshots, boards and tables, search, graph, sync, sharing) and adds the
-rest as extensions (decision 0057, plan
-[../plans/2026-12-15-core-extensions-plan.md](../plans/2026-12-15-core-extensions-plan.md)).
+rest as extensions (decision 0057).
 An extension is a package: nothing in it runs inside the app. This page says
 which kind to write and where the details are.
 

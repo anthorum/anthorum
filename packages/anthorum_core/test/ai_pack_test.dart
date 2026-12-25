@@ -14,14 +14,14 @@ ModulePack _parse(List<int> zip) => ModulePack.parse({
 const _pcScreenshots = {
   'connections': [
     {
-      'id': 'andre-pc',
-      'label': 'Andre PC (unsloth)',
-      'url': 'http://desktop-vdsrh2e:8888/v1',
+      'id': 'teo-pc',
+      'label': 'Teo PC (unsloth)',
+      'url': 'http://studio-pc:8888/v1',
     },
   ],
   'tasks': {
     'screenshots': {
-      'connection': 'andre-pc',
+      'connection': 'teo-pc',
       'model': 'qwen3-vl',
       'host': 'DESKTOP-VDSRH2E',
     },
@@ -122,8 +122,8 @@ void main() {
     );
     final pack = _parse(
       buildAiSettingsPack(
-        id: 'screenshots-andre-pc',
-        name: 'Screenshots on Andre PC',
+        id: 'screenshots-teo-pc',
+        name: 'Screenshots on Teo PC',
         piece: _pcScreenshots,
       ),
     );
@@ -131,14 +131,14 @@ void main() {
     await installModule(storage, pack, DateTime(2026, 12, 15));
     var s = await settings();
     expect(s['tasks']['screenshots'], {
-      'connection': 'andre-pc',
+      'connection': 'teo-pc',
       'mode': 'watch',
       'model': 'qwen3-vl',
       'host': 'DESKTOP-VDSRH2E',
     });
-    expect([for (final c in s['connections']) c['id']], ['mac', 'andre-pc']);
+    expect([for (final c in s['connections']) c['id']], ['mac', 'teo-pc']);
     expect(s['other'], 1);
-    expect(await storage.exists('projects/screenshots-andre-pc'), isFalse);
+    expect(await storage.exists('projects/screenshots-teo-pc'), isFalse);
     expect(await extensionEnabled(storage, 'ai'), isTrue);
 
     await uninstallModule(storage, pack.id);

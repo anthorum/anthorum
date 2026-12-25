@@ -1,2 +1,0 @@
-id	worker	files	brief	gate	expect
-W54.1	luna	tool/championship/lang_bench/bench.py	docs/plans/w54/briefs/W54.1.md	bash docs/plans/w54/w54_1_gate.sh	pass

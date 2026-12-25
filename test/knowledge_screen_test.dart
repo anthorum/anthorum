@@ -963,7 +963,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).first, 'dyakov');
+      await tester.enterText(find.byType(TextField).first, 'orlov');
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       final save = find.byTooltip('Save search');

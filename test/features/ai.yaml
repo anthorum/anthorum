@@ -58,7 +58,7 @@ flows:
   - id: AI-SHARE-VIEW
     verb: view
     why: "before sending, you check which machine each task lands on"
-    expect: "Screenshots on Andre's PC"
+    expect: "Screenshots on Teo's PC"
     on: [ai_setup_share_sheet]
   - id: AI-SHARE-NAME
     verb: edit

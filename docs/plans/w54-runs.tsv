@@ -1,2 +1,0 @@
-task	model	start	minutes	files	out_of_scope	gate	attempt
-W54.1	gpt-6-luna	08:26	0	tool/championship/lang_bench/bench.py	0	pass	1

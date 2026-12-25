@@ -5,7 +5,7 @@
 
 ## Context
 
-Incoming's New pages? suggested Nextcloud and TikTok as organizations. Andre: "Nextcloud is an organisation and software". The vault holds many apps, tools and services (Nextcloud, TikTok, Ollama, Unsloth), but the core kinds were person, organization, place, website, event and project, so the local model and the card could only call them organizations, and Change type offered no better kind.
+Incoming's New pages? suggested Nextcloud and TikTok as organizations. The owner: "Nextcloud is an organisation and software". The vault holds many apps, tools and services (Nextcloud, TikTok, Ollama, Unsloth), but the core kinds were person, organization, place, website, event and project, so the local model and the card could only call them organizations, and Change type offered no better kind.
 
 ## Decision
 

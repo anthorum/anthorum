@@ -12,14 +12,13 @@ the paths below.
 import sys
 
 TEXT = (
-    "docs/articles/",
     "docs/audits/",
     "docs/dev/",
-    "docs/incident-notes/",
     "docs/plans/",
     "docs/research/",
     "docs/roadmap/",
     "docs/thesis/",
+    "docs/README.md",
     "docs/ROADMAP.md",
     "site/",
     "AGENTS.md",
