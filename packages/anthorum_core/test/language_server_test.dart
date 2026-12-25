@@ -493,6 +493,82 @@ void main() {
     expect(completion.map((i) => (i as Map)['label']), contains('text'));
     await real.dispose();
   });
+
+  group('files changed outside the editor', () {
+    Future<void> open(String path) async =>
+        server.handle('textDocument/didOpen', {
+          'textDocument': {
+            'uri': uri(path),
+            'text': await File('${root.path}/$path').readAsString(),
+          },
+        });
+
+    List<String> broken(String path) => [
+      for (final d
+          in sent.lastWhere((s) => s.$2['uri'] == uri(path)).$2['diagnostics']
+              as List)
+        (d as Map)['message'] as String,
+    ];
+
+    test('a new note heals the link, a deleted one breaks it', () async {
+      await open('notes/today.typ');
+      await File(
+        '${root.path}/notes/nowhere.typ',
+      ).writeAsString(_note('nowhere', 'Nowhere', ''));
+      await File('${root.path}/notes/ada.typ').delete();
+      await server.handle('workspace/didChangeWatchedFiles', {
+        'changes': [
+          {'uri': uri('notes/nowhere.typ'), 'type': 1},
+          {'uri': uri('notes/ada.typ'), 'type': 3},
+        ],
+      });
+      expect(broken('notes/today.typ'), [contains('"ada"')]);
+    });
+
+    test('a renamed folder moves its notes', () async {
+      await Directory('${root.path}/notes').rename('${root.path}/pages');
+      await server.handle('workspace/didRenameFiles', {
+        'files': [
+          {'oldUri': uri('notes'), 'newUri': uri('pages')},
+        ],
+      });
+      final found =
+          await server.handle('workspace/symbol', {'query': 'Lighting'})
+              as List;
+      expect(
+        {for (final s in found) ((s as Map)['location'] as Map)['uri']},
+        {uri('pages/lighting.typ')},
+      );
+    });
+
+    test('an editor that can not watch: a save looks', () async {
+      await open('notes/today.typ');
+      await File('${root.path}/notes/ada.typ').delete();
+      await server.handle('textDocument/didSave', {
+        'textDocument': {'uri': uri('notes/today.typ')},
+      });
+      expect(broken('notes/today.typ'), hasLength(2));
+    });
+
+    test('an editor that can watch is asked to', () async {
+      final asked = <String>[];
+      final watching = AnthorumLanguageServer(
+        notify: (_, _) {},
+        requestClient: (method, _) => asked.add(method),
+        startEngine: (_) async => null,
+      );
+      await watching.handle('initialize', {
+        'rootUri': root.uri.toString(),
+        'capabilities': {
+          'workspace': {
+            'didChangeWatchedFiles': {'dynamicRegistration': true},
+          },
+        },
+      });
+      await watching.handle('initialized', {});
+      expect(asked, ['client/registerCapability']);
+    });
+  });
 }
 
 class _FakeEngine implements TypstEngine {
