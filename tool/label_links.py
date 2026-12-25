@@ -187,7 +187,8 @@ function show() {
     list.append(button);
   };
   const choose = (id) => Object.assign(() => answer(id), {id});
-  q.choices.slice(0, SHOWN).forEach((c, i) => add(String(i + 1), label(c), choose(c.id), c.about));
+  q.choices.slice(0, SHOWN).forEach((c, i) => add(String(i + 1), label(c), choose(c.id),
+    c.about === "" ? "No text on this page yet" : c.about));
   add("0", "None of these pages", choose("none"));
   app.append(list);
   if (q.choices.length > SHOWN) {

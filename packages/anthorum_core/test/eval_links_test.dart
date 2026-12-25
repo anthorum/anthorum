@@ -459,7 +459,7 @@ void main() {
   );
 
   test('a question shows its text and names its pages', () async {
-    await storage.writeText(notePath, 'Lunch in town\nSaw them\nAt noon\n');
+    await storage.writeText(notePath, 'Lunch with André\nSaw them\nAt noon\n');
     await storage.writeText('notes/costa.typ', '= André Costa\nThe baker\n');
     await storage.writeText(
       '$enrichFeedbackDir/device.jsonl',
@@ -475,7 +475,7 @@ void main() {
     final (:rows, :leftOut) = await linkQuestions(storage, index, gold);
     expect(leftOut, isEmpty);
     final row = rows.single;
-    expect(row['context'], 'Lunch in town');
+    expect(row['context'], 'Lunch with André');
     expect(row['after'], 'Saw them\nAt noon');
     expect(row['entity'], isNull);
     expect(row['candidates'], ['costa', 'silva']);
@@ -486,6 +486,27 @@ void main() {
       'path': 'notes/costa.typ',
       'about': 'The baker',
     });
+  });
+
+  test('a name that the text does not show is not asked about', () async {
+    await storage.writeText(
+      notePath,
+      '#show: tylog.note.with(id: "day", title: "André")\n\nLunch in town\n',
+    );
+    await storage.writeText(
+      '$enrichFeedbackDir/device.jsonl',
+      jsonEncode({
+        'note': 'daily/other.typ',
+        'surface': 'André',
+        'entity': 'costa',
+        'decision': 'accept',
+        'at': '2026-10-01',
+        'context': [],
+      }),
+    );
+    final (:rows, :leftOut) = await linkQuestions(storage, index, gold);
+    expect(rows, isEmpty);
+    expect(leftOut, {'the name is not in the text shown': 1});
   });
 
   test('samples carry mention line and plain line context', () async {

@@ -211,6 +211,8 @@ linkQuestions(
   index = _withoutLedgerLinks(index, ledger);
   final feedback = _before(ledger, ledgerBefore);
   final baseline = EnrichMemory.build(index, const []);
+  // Most rows have no feedback of their own to hold back: they share this one.
+  final everything = EnrichMemory.build(index, feedback);
   final byId = {for (final note in index.notesByPath.values) note.id: note};
   final rows = <Map<String, Object?>>[];
   final leftOut = <String, int>{};
@@ -220,7 +222,7 @@ linkQuestions(
     try {
       return const LineSplitter().convert(await storage.readText(path));
     } catch (_) {
-      return const [];
+      return [];
     }
   }
 
@@ -248,10 +250,10 @@ linkQuestions(
       leave('no longer in the vault');
       continue;
     }
-    final learned = EnrichMemory.build(
-      index,
-      _notItsOwn(feedback, note, surface),
-    );
+    final others = _notItsOwn(feedback, note, surface).toList();
+    final learned = others.length == feedback.length
+        ? everything
+        : EnrichMemory.build(index, others);
     final arms = [
       for (final memory in [baseline, learned])
         [
@@ -267,9 +269,16 @@ linkQuestions(
       leave('same first suggestion with and without learning');
       continue;
     }
-    final around = _surroundings(await linesOf(note), mention.line, 3);
-    if (!around.values.any(_hasWords)) {
-      leave('no text to judge by');
+    final lines = await linesOf(note);
+    final header = noteHeaderEnd(lines.join('\n'));
+    if (header != null) {
+      // The settings at the top of a note say nothing about a name in it.
+      final end = '\n'.allMatches(lines.join('\n').substring(0, header)).length;
+      lines.fillRange(0, end + 1, '');
+    }
+    final around = _surroundings(lines, mention.line, 3);
+    if (!enrichKey(around['context'] ?? '').contains(enrichKey(surface))) {
+      leave('the name is not in the text shown');
       continue;
     }
     // Both first suggestions are always among the buttons; the order is by
