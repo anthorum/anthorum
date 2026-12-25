@@ -20,21 +20,29 @@ const factDecisionsPath = '_system/decisions/facts.jsonl';
 const factDecisions = ['accepted', 'retracted', 'superseded'];
 
 /// One citation: `owner/name[@commit]:path[#declaration]` for code, or
-/// `note:<id>` for a vault note.
+/// `note:<id>` for a vault note. A new citation of a note may name the passage
+/// it rests on, `note:<id> "exact words"`; the record keeps only the
+/// passage's fingerprint, so words the person deletes are not left here.
 class FactCitation {
   const FactCitation.code({
     required String this.repo,
     required String this.path,
     this.decl,
     this.commit,
-  }) : note = null;
-  const FactCitation.note(String this.note)
+  }) : note = null,
+       words = null;
+  const FactCitation.note(String this.note, {this.words})
     : repo = null,
       path = null,
       decl = null,
       commit = null;
 
   final String? repo, path, decl, commit, note;
+
+  /// Exact words of the cited passage, only in a citation being written.
+  final String? words;
+
+  static final _note = RegExp(r'^note:\s*(\S+)(?:\s+"(.+)")?$', dotAll: true);
 
   static final _code = RegExp(
     r'^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:@([0-9a-fA-F]{7,40}))?:([^#\s][^#]*?)(?:#([^\s#]+))?$',
@@ -44,10 +52,10 @@ class FactCitation {
   static FactCitation? parse(String text) {
     final value = text.trim();
     if (value.startsWith('note:')) {
-      final id = value.substring(5).trim();
-      return id.isEmpty || id.contains(RegExp(r'\s'))
+      final match = _note.firstMatch(value);
+      return match == null
           ? null
-          : FactCitation.note(id);
+          : FactCitation.note(match[1]!, words: match[2]);
     }
     final match = _code.firstMatch(value);
     if (match == null) return null;
@@ -78,7 +86,8 @@ class FactCitation {
 ///
 /// `same` only says the cited source is byte-identical to when the fact was
 /// written; `changed` says re-check the decision against the code, not that
-/// it no longer holds.
+/// it no longer holds. For a note it is about the cited passage: `unknown`
+/// when the citation has no fingerprint of one (decided before SL.9).
 enum FactCheck { same, unknown, changed, missing }
 
 /// Checks a code citation against the repository's saved map (null when the
@@ -344,11 +353,18 @@ String factStatus(AgentFact fact, List<FactDecision> decisions) {
 
 /// How a recalled fact's sources stand right now.
 class FactVerdict {
-  const FactVerdict(this.label, this.checks);
+  const FactVerdict(this.label, this.checks, {this.heldBy = const []});
 
   /// `same`, `changed`, `missing`, or `unchecked` (nothing could be checked).
   final String label;
   final Map<String, FactCheck> checks;
+
+  /// Ids of cited notes whose passage the person changed or removed. Such a
+  /// decision is not given to an agent, not even with a label: showing an old
+  /// text with a warning does not stop it from being used (SL.9). Code
+  /// changes all the time and is no correction, so it only labels.
+  final List<String> heldBy;
+  bool get held => heldBy.isNotEmpty;
 
   /// Sort key: same first, then unchecked, changed, missing.
   int get rank =>
@@ -356,24 +372,20 @@ class FactVerdict {
 }
 
 /// Checks [fact]'s citations. [maps] holds the saved map per lower-case
-/// `owner/name` (missing = not mapped); [noteExists] says whether a cited
-/// note id exists; null means that nothing here can tell. Age never changes
-/// the verdict.
+/// `owner/name` (missing = not mapped); [passages] the passage fingerprints
+/// of each cited note (missing = no such note here), or null when nothing here
+/// can tell. Age never changes the verdict.
 FactVerdict verifyFact(
   AgentFact fact, {
   required Map<String, RepoMap> maps,
-  required bool Function(String id)? noteExists,
+  required Map<String, Set<String>>? passages,
 }) {
   final checks = <String, FactCheck>{
     for (final bad in fact.badCites) bad: FactCheck.missing,
   };
   for (final cite in fact.cites) {
     checks['$cite'] = cite.isNote
-        ? switch (noteExists?.call(cite.note!)) {
-            null => FactCheck.unknown,
-            true => FactCheck.same,
-            false => FactCheck.missing,
-          }
+        ? _checkNote(passages, cite.note!, fact.shas['$cite'])
         : checkCodeCitation(
             cite,
             maps[cite.repo!.toLowerCase()],
@@ -392,8 +404,41 @@ FactVerdict verifyFact(
           FactCheck.changed => 'changed',
           _ => 'same',
         };
-  return FactVerdict(label, checks);
+  return FactVerdict(
+    label,
+    checks,
+    heldBy: [
+      for (final cite in fact.cites)
+        if (cite.isNote &&
+            (checks['$cite'] == FactCheck.changed ||
+                checks['$cite'] == FactCheck.missing))
+          cite.note!,
+    ],
+  );
 }
+
+FactCheck _checkNote(
+  Map<String, Set<String>>? passages,
+  String id,
+  String? sha,
+) {
+  if (passages == null) return FactCheck.unknown;
+  final now = passages[id];
+  if (now == null) return FactCheck.missing;
+  if (sha == null) return FactCheck.unknown;
+  return now.contains(sha) ? FactCheck.same : FactCheck.changed;
+}
+
+/// What an agent reads in place of [count] decisions held back.
+String heldBackLine(int count) =>
+    'Held back: $count ${count == 1 ? 'decision rests' : 'decisions rest'} '
+    'on text the user changed or removed.';
+
+/// Ids of the notes [facts] cite.
+Set<String> citedNotes(Iterable<AgentFact> facts) => {
+  for (final fact in facts)
+    for (final cite in fact.cites) ?cite.note,
+};
 
 /// A record id for a new fact: `fact-<yyyymmdd-hhmmss>-<slug>`, at most 80
 /// characters and valid for owned records.

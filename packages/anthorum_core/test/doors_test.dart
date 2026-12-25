@@ -266,7 +266,7 @@ final List<Feature> features = [
   ),
   _feature(
     'agent memory',
-    files: ['agent_facts.dart', 'fact_store.dart'],
+    files: ['agent_facts.dart', 'fact_store.dart', 'passages.dart'],
     cli: 'recall',
     mcp: 'recall',
   ),

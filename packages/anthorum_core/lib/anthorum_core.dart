@@ -121,6 +121,7 @@ export 'src/repo_map.dart';
 export 'src/repo_checkout.dart';
 export 'src/agent_edits.dart';
 export 'src/agent_facts.dart';
+export 'src/passages.dart';
 export 'src/graph_claims.dart';
 export 'src/graph_note_claims.dart';
 export 'src/graph_explore.dart';

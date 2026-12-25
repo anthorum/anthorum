@@ -49,7 +49,14 @@ void main() {
       'me/app:lib/a.dart',
       decision: 'accepted',
     );
+    await vault.createDirectory('notes');
+    await vault.writeText(
+      'notes/plan.typ',
+      '#show: tylog.note.with(id: "plan", title: "Plan", kind: "note")\n',
+    );
     await fact(vault, 'fact-b', 'note:plan', decision: 'accepted');
+    // It rests on a note the person deleted.
+    await fact(vault, 'fact-gone', 'note:gone', decision: 'accepted');
     await fact(vault, 'fact-c', 'you/other:x.dart', decision: 'accepted');
     await fact(
       vault,
@@ -106,10 +113,7 @@ void main() {
 
   test('a cited note the copy cannot see is unchecked, not missing', () async {
     final note = await fact(copy, 'fact-b', 'note:plan');
-    expect(verifyFact(note, maps: {}, noteExists: null).label, 'unchecked');
-    expect(
-      verifyFact(note, maps: {}, noteExists: (_) => false).label,
-      'missing',
-    );
+    expect(verifyFact(note, maps: {}, passages: null).label, 'unchecked');
+    expect(verifyFact(note, maps: {}, passages: {}).label, 'missing');
   });
 }
