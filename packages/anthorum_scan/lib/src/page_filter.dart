@@ -19,7 +19,7 @@ class ViewFilter {
   /// CLAHE clip limit; 0 turns local contrast off.
   final double contrast;
 
-  /// Below 1 darkens the mid tones (faint ink), above 1 lightens them.
+  /// Below 1 lightens the mid tones, above 1 darkens them (faint ink).
   final double gamma;
 
   /// Tiles across and down for the local contrast.

@@ -16,7 +16,7 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 
 ## 2. Where claims live
 
-1. **Written by a person: in the note.** A link (`#tylog.ref-note`), a mention, or an ontology slot of type `entity` in a note header is a claim with maker `human`. It is read from the note and is not copied anywhere.
+1. **Written by a person: in the note.** A link (`#anthorum.ref-note`, or `#tylog.ref-note` in older notes), a mention, or an ontology slot of type `entity` in a note header is a claim with maker `human`. It is read from the note and is not copied anywhere.
 2. **Derived by a machine: claim files.** `_system/derived/graph@1/<file-key>.jsonl`, one claim per line, lines sorted, UTF-8, `\n`. A note source has its own file (file key = `sourceKey(<note id>)`). Code sources are grouped, one file per repository area (file key = `sourceKey('<owner>/<name>:<area id>')`, the area as in the saved repo map), because thousands of small files are slow to write on Android: the TypstSeq map gives about 25 200 claims in 29 files. Each claim still names its own exact `src.id`. A changed source rewrites only its own file (a code file: its area's file); a file whose bytes would not change is not written. The folder can be deleted; the next scan rebuilds it from sources, except lines whose maker is a model (those are kept in `_system/graph/model/<source-key>.jsonl`, because re-running a model costs time and does not give the same answer twice).
 3. **Decided by a person: decision rows.** As today (ADR 0009): `{at, fact, decision, hash, by: human}` in `_system/decisions/facts.jsonl`, and the mention decisions beside it. No tool an agent can call writes these files.
 
@@ -26,7 +26,7 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 
 | Index data | Relation | Object |
 |---|---|---|
-| `NoteRef.outgoingLinks`: `#tylog.ref-note`, `[[wiki]]`, legacy `source::` (targets with `://` are skipped, as in the scanner) | `links_to` | the target note, or `?target` |
+| `NoteRef.outgoingLinks`: `#anthorum.ref-note` (older: `#tylog.ref-note`), `[[wiki]]`, legacy `source::` (targets with `://` are skipped, as in the scanner) | `links_to` | the target note, or `?target` |
 | An accepted mention: the last row for (note, entity) in `_system/enrich/feedback/*.jsonl` is `accept` (`at` = that row's day). Proposed but undecided mentions (`_system/enrich/by-folder/`, with legacy records in `_system/enrich/mentions/`) and rejected ones are not claims | `mentions` | the entity note |
 | An ontology slot of type `entity` for the note's kind (`slotFor`), from `NoteRef.properties` and `NoteRef.partOf` | the slot name (`part_of`, `location`, ...) | the target note, or `?target` |
 | `NoteRef.citations` (`@key`, `#cite(<key>)`) | `cites` | `cite:<key>` |
@@ -198,7 +198,7 @@ No new screen: each kind waits where its kind already lives.
 
 | Kind | Where | Row | Action |
 |---|---|---|---|
-| A note's link that fits several notes (`ambiguous`) | Problems, `ambiguous-link` | note, `ambiguous link: <target>` | Pick: a sheet lists the notes it may mean; the pick rewrites that note's `#tylog.ref-note("<target>")` calls and `[[<target>]]` links to the id (label kept, `[[id|target]]`) as a heal record (`pickTargetRecords`, detector `pick-target`, tier 2) through the heal ledger, with Undo on the snack bar |
+| A note's link that fits several notes (`ambiguous`) | Problems, `ambiguous-link` | note, `ambiguous link: <target>` | Pick: a sheet lists the notes it may mean; the pick rewrites that note's `#anthorum.ref-note("<target>")` calls and `[[<target>]]` links to the id (label kept, `[[id|target]]`) as a heal record (`pickTargetRecords`, detector `pick-target`, tier 2) through the heal ledger, with Undo on the snack bar |
 | A link to no note (`?name`) | Problems, `broken-link` | note, `unresolved link: <target>` | tap opens the note; Triage creates pages |
 | A model or agent claim `held`, or `ambiguous` with `maybe` | Problems, `unsure-claim` (info) | the note it comes from, `s r o`, then `Held` or `Could be a, b`, who made it, why, the quote, the line | tap opens the note; deciding waits for GF.5 (none exist yet) |
 | A proposed memory | Incoming, decision tiles | statement; `New decision · agent · source · from/until · cites` | Accept, Retract (existing) |

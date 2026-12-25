@@ -326,21 +326,29 @@ Future<List<InstalledModule>> listInstalledModules(VaultStorage storage) async {
     if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
     final id = entry.path.split('/').last.replaceFirst(RegExp(r'\.json$'), '');
     if (!ModulePack._idPattern.hasMatch(id)) continue;
-    final record = jsonDecode(await storage.readText(entry.path)) as Map;
+    // One damaged record must not hide the others: it is listed by its id.
+    Map record = const {};
+    try {
+      final json = jsonDecode(await storage.readText(entry.path));
+      if (json is Map) record = json;
+    } on FormatException {
+      // Listed below.
+    }
+    String? text(Object? value) => value is String ? value : null;
     modules.add(
       InstalledModule(
         id: id,
-        name: (record['name'] as String?) ?? id,
-        version: (record['version'] as String?) ?? '0',
+        name: text(record['name']) ?? id,
+        version: text(record['version']) ?? '0',
         github: record['source'] is Map
-            ? (record['source'] as Map)['github'] as String?
+            ? text((record['source'] as Map)['github'])
             : null,
-        updateAvailableVersion: record['updateAvailableVersion'] as String?,
+        updateAvailableVersion: text(record['updateAvailableVersion']),
         updateCheckedAt: DateTime.tryParse(
-          (record['updateCheckedAt'] as String?) ?? '',
+          text(record['updateCheckedAt']) ?? '',
         ),
-        unit: (record['unit'] as String?) ?? 'tasks',
-        start: DateTime.tryParse((record['start'] as String?) ?? ''),
+        unit: text(record['unit']) ?? 'tasks',
+        start: DateTime.tryParse(text(record['start']) ?? ''),
       ),
     );
   }

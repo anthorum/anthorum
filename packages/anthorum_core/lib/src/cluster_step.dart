@@ -31,8 +31,7 @@ Future<ClusterStepResult> runClusterStep(
   try {
     if (await storage.exists('_system/clusters/snapshot.json')) {
       final snapshot = ClusterSnapshot.fromJson(
-        jsonDecode(await storage.readText('_system/clusters/snapshot.json'))
-            as Map,
+        _object(await storage.readText('_system/clusters/snapshot.json')),
       );
       // Made by another grouping rule: start over without cards.
       if (snapshot.grouping == kClusterGrouping) previous = snapshot.clusters;
@@ -127,6 +126,11 @@ Future<ClusterStepResult> runClusterStep(
   );
 }
 
+Map _object(String text) => switch (jsonDecode(text)) {
+  final Map json => json,
+  _ => throw const FormatException('Unsupported cluster snapshot'),
+};
+
 /// Whether [change] is worth asking about. A merge counts only when at least
 /// two of the topics it joins had two or more tags, and a split only when at
 /// least two of its parts do: one tag joining or leaving a topic is the
@@ -203,9 +207,7 @@ Future<String> clusterDiffReport(
     if (!await storage.exists(path)) {
       throw ArgumentError('Missing snapshot: $date');
     }
-    return ClusterSnapshot.fromJson(
-      jsonDecode(await storage.readText(path)) as Map,
-    );
+    return ClusterSnapshot.fromJson(_object(await storage.readText(path)));
   }
 
   final previous = await load(from);
