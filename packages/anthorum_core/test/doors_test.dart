@@ -271,6 +271,12 @@ final List<Feature> features = [
     mcp: 'recall',
   ),
   _feature(
+    'agents propose changes to notes',
+    files: ['agent_edits.dart'],
+    cli: 'proposals',
+    noMcp: 'by design: the write tools propose, only a person accepts',
+  ),
+  _feature(
     'work log',
     files: ['session_log.dart'],
     cli: 'session-log',

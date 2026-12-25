@@ -1,6 +1,17 @@
 part of '../app_mobile.dart';
 
 extension _IncomingFlow on _HomeScreenState {
+  /// Writes an agent's suggestion into its pages, or drops it (SL.8).
+  Future<void> _decideAgentProposal(AgentProposal proposal, bool accept) async {
+    final v = vault;
+    final device = vaultRegistry?.deviceId;
+    if (v == null || device == null) return;
+    final done = await decideAgentEdit(v, workspace, device, proposal, accept);
+    if (!done && mounted) {
+      showSnack(context, 'Could not change ${proposal.title}');
+    }
+  }
+
   /// Accept adds the draft to its page (missing properties, new sections and
   /// sources); either way the decision goes to the ledger.
   Future<void> _decideFill(FillDraft draft, bool accept) async {
@@ -18,12 +29,11 @@ extension _IncomingFlow on _HomeScreenState {
     await _appendIncomingDecision(
       v,
       device,
-      Decision(
-        at: DateTime.now().toIso8601String(),
-        device: device,
-        item: draft.item,
+      incomingDecision(
+        device,
+        draft.item,
         source: 'fill',
-        action: accept ? 'accepted' : 'rejected',
+        accept: accept,
         target: draft.note,
       ),
     );
@@ -60,68 +70,38 @@ extension _IncomingFlow on _HomeScreenState {
         (proposal.kind == 'alias' || proposal.kind == 'tags')) {
       // An accepted card writes the header through the guarded writer; the
       // title and the file name are never touched.
-      final written = await workspace.mutateNote(proposal.note, (source) {
-        if (proposal.kind == 'tags') {
-          return addEnrichHeaderTags(source, proposal.note, [
-            for (final tag in proposal.text.split(','))
-              if (tag.trim().isNotEmpty) tag.trim(),
-          ]);
-        }
-        final m = scanNote(proposal.note, source);
-        if (m.aliases.isNotEmpty) return source;
-        return replaceNoteHeader(
-          source,
-          NoteMetadataDraft(
-            id: m.id,
-            title: m.title,
-            kind: m.kind,
-            project: m.project,
-            date: m.date,
-            tags: m.tags,
-            aliases: [proposal.text.trim()],
-            properties: m.properties,
-          ),
-        );
-      });
+      final written = await workspace.mutateNote(
+        proposal.note,
+        (source) => withProposedNames(source, proposal),
+      );
       if (!written) {
         if (mounted) showSnack(context, 'Could not update that note.');
         return;
       }
     } else if (accept) {
-      await workspace.mutateNote(proposal.note, (source) {
-        final id = proposal.id
-            .replaceFirst('audio:', 'audio-')
-            .replaceAll(':', '-');
-        if (source.contains('id: ${typstString(id)}')) return source;
-        final marker = source.indexOf('// tylog:auto-entities');
-        final offset = marker < 0 ? source.length : marker;
-        final before = source.substring(0, offset);
-        final separator = before.isEmpty || before.endsWith('\n') ? '' : '\n';
-        String? sender;
-        final fromLinks = RegExp(
-          r'^From:[ \t]*#(?:tylog|anthorum)\.ref-note\([ \t]*("(?:\\["\\/bfnrt]|\\u[0-9a-fA-F]{4}|[^"\\\r\n])*")[ \t]*\)',
-          multiLine: true,
-        ).allMatches(before);
-        for (final match in fromLinks) {
-          final id = jsonDecode(match[1]!) as String;
-          final person = index?.notes.where(
-            (note) =>
-                note.id == id && (note.kind == 'person' || note.kind == 'note'),
-          );
-          if (person != null && person.isNotEmpty) sender = id;
-        }
-        return '$before$separator${taskSnippet(id: id, text: proposal.text, due: proposal.date, assignee: sender)}\n${source.substring(offset)}';
-      });
+      await workspace.mutateNote(
+        proposal.note,
+        (source) => withProposedTask(
+          source,
+          proposal,
+          isPerson: (id) =>
+              index?.notes.any(
+                (note) =>
+                    note.id == id &&
+                    (note.kind == 'person' || note.kind == 'note'),
+              ) ??
+              false,
+        ),
+      );
     }
     await _appendIncomingDecision(
       v,
       device,
-      Decision(
-        at: DateTime.now().toIso8601String(),
-        device: device,
-        item: proposal.id,
+      incomingDecision(
+        device,
+        proposal.id,
         source: proposal.source,
-        action: accept ? 'accepted' : 'rejected',
+        accept: accept,
         target: proposal.note,
       ),
     );

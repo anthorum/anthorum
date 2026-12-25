@@ -53,7 +53,10 @@ outbox/decisions.jsonl    written by the app only, one line per decision
 1. **Records are the worker's.** A worker writes its own records with MCP
    `upsert_record` ([../mcp.md](../mcp.md)), with `owner` set to the worker's
    name. Record files live under `notes/records/<kind>/<id>.typ`. Anthorum shows
-   them but never writes into an owned record file.
+   them but never writes into an owned record file. In a vault where agents
+   only suggest changes, the user first allows the worker:
+   `anthorum proposals <vault> mode propose --allow save_conversation,owner:<name>`.
+   Without that, each upsert waits in Incoming.
 2. **Decisions go through the outbox.** A user's change (approve, skip, edit
    a field) is a new JSON file, created once and never rewritten:
    `_system/outbox/<owner>/<yyyyMMddTHHmmss>-<id>.json`, with at least

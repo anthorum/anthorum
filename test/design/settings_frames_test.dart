@@ -9,7 +9,8 @@ import 'package:anthorum/calendar_link.dart';
 import 'package:anthorum/nextcloud_sync.dart' show NextcloudConfig;
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/workspace_controller.dart';
-import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
+import 'package:anthorum_core/anthorum_core.dart'
+    show NoteRef, VaultIndex, VaultStorage;
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
@@ -47,13 +48,21 @@ Set<String> _drift(String frame) =>
         .cast<String>()
         .toSet();
 
+/// A vault without any setting saved.
+class _NoFiles extends Fake implements VaultStorage {
+  @override
+  Future<bool> existsNow(String path) async => false;
+}
+
 SettingsSheet _settings({
   WorkspaceController? workspace,
   VoidCallback? onManageVaults,
   VoidCallback? onShareAiSetup,
   BatteryMode? batteryMode,
+  VaultStorage? storage,
 }) => SettingsSheet(
   workspace: workspace,
+  storage: storage,
   onShareAiSetup: onShareAiSetup,
   batteryMode: batteryMode,
   onExportCalendar: () async {},
@@ -242,7 +251,9 @@ void main() {
       await _pump(
         tester,
         brightness,
-        AiPage(settings: _settings(onShareAiSetup: () {})),
+        AiPage(
+          settings: _settings(onShareAiSetup: () {}, storage: _NoFiles()),
+        ),
       );
       _expectFrame(tester, 'settings_ai', brightness);
     });

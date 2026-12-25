@@ -162,6 +162,9 @@
       "Privacy policy": "settingsAbout",
       "Update automatically": "settingsAbout"
     },
+    "lib/widgets/settings/agent_writes_switch.dart": {
+      "Agents only suggest changes": "settingsAi"
+    },
     "lib/widgets/settings/ai_page.dart": {
       "Screenshots": "settingsAi",
       "Share as setup": "settingsAi"

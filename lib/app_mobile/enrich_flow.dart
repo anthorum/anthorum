@@ -1389,6 +1389,7 @@ extension _EnrichIncoming on _HomeScreenState {
     );
     var slmCards = <ClassReadiness>[];
     var factCards = <({AgentFact fact, String status})>[];
+    var agentEdits = <AgentEditRow>[];
     Future<
       (
         Map<String, _EnrichView>,
@@ -1467,6 +1468,9 @@ extension _EnrichIncoming on _HomeScreenState {
         } catch (_) {
           factCards = [];
         }
+        agentEdits = await waitingAgentEdits(
+          v.storage,
+        ).catchError((Object _) => <AgentEditRow>[]);
         final queue = await Future.wait<Object>([
           loadOcrReviewRows(
             v.storage,
@@ -1735,6 +1739,13 @@ extension _EnrichIncoming on _HomeScreenState {
                                 );
                               }),
                             ),
+                          // What agents suggest to change in pages (SL.8).
+                          ...agentProposalTiles(
+                            agentEdits,
+                            (proposal, accept) => decide(
+                              () => _decideAgentProposal(proposal, accept),
+                            ),
+                          ),
                           if (loadError != null || snapshot.hasError)
                             ListTile(
                               title: const Text('Could not load suggestions'),
@@ -1758,6 +1769,7 @@ extension _EnrichIncoming on _HomeScreenState {
                               rows.isEmpty &&
                               audio.isEmpty &&
                               fills.isEmpty &&
+                              agentEdits.isEmpty &&
                               health.isEmpty &&
                               healCards.cards.isEmpty &&
                               healCards.recent.isEmpty &&

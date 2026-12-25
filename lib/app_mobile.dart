@@ -13,6 +13,7 @@ import 'widgets/document_sheet.dart';
 import 'widgets/group_sheet.dart';
 import 'group_spaces.dart';
 import 'widgets/heal_cards.dart';
+import 'widgets/agent_proposal_tile.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/flashcards_screen.dart';
 import 'widgets/topic_change_tile.dart';
@@ -199,11 +200,13 @@ import 'pdf/pdf_convert.dart';
 import 'pdf/pdf_reader_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
+import 'incoming_writes.dart';
 import 'repo_map_service.dart';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
         AgentFact,
+        AgentProposal,
         GitHubRepoRef,
         RepoFileMention,
         tasksNamingFiles,
