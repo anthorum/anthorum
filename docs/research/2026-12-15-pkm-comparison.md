@@ -1,6 +1,8 @@
-# TyLog vs InkyCap, Logseq, Obsidian and Zettlr (2026-12-15)
+# Anthorum vs InkyCap, Logseq, Obsidian and Zettlr (2026-12-15)
 
-Full comparison with sources: Claude Doc https://claude.ai/artifact/KodmwEKLx1R8znukG1uZYw. This file keeps the findings that steer the product and the articles. It updates `docs/audit-pkms-comparison.md` (August 2026), which compared Logseq and Tine.
+A dated comparison, written when the app was still called TyLog. The other apps were not checked again.
+
+Full comparison with sources: Claude Doc https://claude.ai/artifact/KodmwEKLx1R8znukG1uZYw. This file keeps the findings that steer the product and the articles. It replaces an older comparison (August 2026) with Logseq and Tine.
 
 ## Findings
 
@@ -9,13 +11,13 @@ Full comparison with sources: Claude Doc https://claude.ai/artifact/KodmwEKLx1R8
 - **Obsidian:** 1.16.1 early access (9 Dec 2026); CLI since 1.12; Bases; Sync $4/user/month, Publish $8/site/month, app free incl. work use. [pricing](https://obsidian.md/pricing)
 - **Zettlr:** 4.8.0 (Sep 2026), GPL, desktop only, Zotero/Pandoc/PDF viewer, no daily log. [4.0](https://www.zettlr.com/post/zettlr-400-released)
 
-## TyLog's position
+## Anthorum's position
 
-Only TyLog carries one format from phone capture through linked research notes to a typeset thesis PDF, and only TyLog keeps machine link proposals as recorded human decisions. See the chapter "From day log to research output" in the doc.
+Only Anthorum carries one format from phone capture through linked research notes to a typeset thesis PDF, and only Anthorum keeps machine link proposals as recorded human decisions. See the chapter "From day log to research output" in the doc.
 
 ## Actions (ranked)
 
-1. Done: MIT licence file at the repo root (the Typst package was already MIT). JOSS still needs six months of public development history.
+1. Done: a licence. The app is AGPL-3.0, the Typst packages are MIT. JOSS still needs six months of public development history.
 2. Zotero bridge: read a Better BibTeX auto-exported `.bib` and create paper pages.
 3. Contact InkyCap about a shared Typst note-metadata convention or importer.
 4. PDF/A export for thesis submission.

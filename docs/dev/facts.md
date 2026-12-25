@@ -19,6 +19,6 @@ Collected on 13 December 2026, corrected on 25 December. Check a fact before you
 
 ## Decisions worth knowing
 
-- Search is part of Library (ADR 0007). Short commands write readable words (ADR 0005). Students from loan lines go to OpenLabTwin, never to person pages.
+- Search is a place of its own beside Journal, Library and More (ADR 0011). Short commands write readable words (ADR 0005). Students from loan lines go to OpenLabTwin, never to person pages.
 - Clipped GitHub articles are notes: don't map their repositories in bulk.
 - A real vault holds about 14,000 notes: measure speed at that size.

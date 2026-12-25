@@ -21,9 +21,8 @@ All paths below are vault-relative paths.
 | `finished_at` | Optional completion time as a UTC ISO 8601 string. |
 | `error` | Optional error text; required when the worker reports failure. |
 
-The app creates jobs with `status: queued`. Re-requesting a queued, claimed
-(`processing`), or completed (`done`) job leaves it unchanged. A failed job is
-re-queued by the app with a new `requested_at`; optional fields are not retained.
+The app creates jobs with `status: queued`. What happens when a job is
+asked for again: [Sync and failures](#sync-and-failures).
 
 ## Worker lifecycle
 
@@ -378,7 +377,7 @@ On any error, set `status: failed` with descriptive `error` text. Every claimed
 job must finish as `done` or `failed`; never leave it in `processing` without
 finishing. A claim older than 2 hours counts as abandoned and is taken over.
 Re-requesting a queued or claimed (`processing`) job leaves it unchanged. A failed
-job is queued again with a new `requested_at`. A `done` transcript job is queued
+job is queued again with a new `requested_at`; optional fields are not kept. A `done` transcript job is queued
 again only by Re-process (also used when a transcript came back empty).
 
 ## Running the worker (macOS)
