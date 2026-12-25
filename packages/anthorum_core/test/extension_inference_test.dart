@@ -83,4 +83,8 @@ void main() {
     await File('${dir.path}/$extensionSettingsPath').writeAsString('{}');
     expect(await vaultIsFresh(storage), isFalse);
   });
+
+  test('a page tagged flashcards needs Flashcards', () {
+    expect(inferExtensions(notes: [], hasFlashcards: true), {'flashcards'});
+  });
 }

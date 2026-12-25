@@ -454,6 +454,14 @@ class Ontology {
   ];
   static final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}');
 
+  /// A day that exists: [DateTime.tryParse] turns 2026-02-31 into 3 March.
+  static bool _isDate(String value) {
+    final day = _isoDate.stringMatch(value);
+    return day != null &&
+        DateTime.tryParse(value) != null &&
+        DateTime.parse('${day}T00:00:00Z').toIso8601String().startsWith(day);
+  }
+
   /// A year or a month alone (ISO 8601 reduced precision): often all that is
   /// known of a birth, a death or an old document.
   static final _partialDate = RegExp(r'^\d{4}(-(0[1-9]|1[0-2]))?$');
@@ -487,7 +495,7 @@ class Ontology {
           violations.add('"$key": "$value" is not a number');
         } else if (type == 'date' &&
             !_partialDate.hasMatch(value) &&
-            !(_isoDate.hasMatch(value) && DateTime.tryParse(value) != null)) {
+            !_isDate(value)) {
           violations.add('"$key": "$value" is not a date (YYYY-MM-DD)');
         } else if (type == 'entity' && range is String) {
           // An unresolved reference cannot be judged; broken links are
@@ -541,6 +549,19 @@ loadOntology(VaultStorage storage) async {
             subject: path,
             message: 'This ontology file could not be read.',
             detail: error.message,
+          ),
+        );
+      } catch (error) {
+        // Gone since it was listed, or not allowed to be read. Each storage
+        // throws its own type for that.
+        problems.add(
+          PkmsProblem(
+            code: 'ontology-file',
+            severity: PkmsSeverity.warning,
+            subject: path,
+            message: 'This ontology file could not be read.',
+            detail:
+                'The file is gone or can not be opened (${error.runtimeType}).',
           ),
         );
       }
@@ -727,9 +748,14 @@ Future<Map<String, String>> exportDomain(
       'rdfs:label ${jsonEncode(note.title)} .',
     );
     final links = {...note.properties, 'part_of': note.partOf};
-    slots.forEach((name, slot) {
-      if (slot['type'] != 'entity') return;
-      for (final value in Ontology.slotValues(links[name], entity: true)) {
+    links.forEach((key, raw) {
+      // A class's own slot (`equipment.location`) goes before the plain one.
+      final name = [
+        for (final kind in ontology.lineage(note.kind)) '$kind.$key',
+        key,
+      ].where(slots.containsKey).firstOrNull;
+      if (name == null || slots[name]!['type'] != 'entity') return;
+      for (final value in Ontology.slotValues(raw, entity: true)) {
         final resolved = resolver.resolve(value);
         final target = resolved.status == LinkResolutionStatus.resolved
             ? index.notesByPath[resolved.path]

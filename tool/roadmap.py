@@ -215,6 +215,18 @@ def unplanned(board):
             and status_of(m[0]) not in ("done", "cancelled")]
 
 
+def keep_counts(board, old):
+    """The board with the `open-items` that `old` has stored."""
+    count = r'open-items: "\d*"'
+    stored = {field(m[0], "id"): re.search(count, m[0]) for m in TASK.finditer(old)}
+
+    def fix(m):
+        was = stored.get(field(m[0], "id"))
+        return re.sub(count, was[0], m[0]) if was else m[0]
+
+    return TASK.sub(fix, board)
+
+
 def count_open(board):
     """The number of open tasks of each goal, in its `open-items` property."""
     n = {}
@@ -437,9 +449,15 @@ def main(argv):
     new_board, new_tracker, unknown = merge(board, tracker)
     new_copy = public(new_board, new_tracker)
     if argv[0] == "check":
-        if (new_copy, new_tracker) != (copy, tracker):
+        # Not the stored counts: they may be behind, see below.
+        if (new_copy, new_tracker) != (count_open(copy), tracker):
             sys.exit("The roadmap board and the tracker differ. Run: python3 tool/roadmap.py sync")
         return
+    if not vault:
+        # A pull request leaves the counts alone: every one that closes a task
+        # would change the same line, and conflict with the others. The Mac's
+        # sync job (roadmap_sync.py) writes them.
+        new_copy = keep_counts(new_copy, copy)
     if vault and new_board != board:
         vault_files.write_text(vault, helper_name.like(page, new_board))
     vault_files.write_text(TRACKER, new_tracker)

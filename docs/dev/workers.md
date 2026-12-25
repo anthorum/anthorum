@@ -10,7 +10,7 @@ One command does all of it, on the Mac: `python3 tool/worker.py`.
 
 ## From a cloud thread
 
-Cloud threads can't reach the Mac's programs. Start a Remote Control session on the TypstSeq folder (or give the running one a next step) and send only this:
+Cloud threads can't reach the Mac's programs. Start a Remote Control session on the repository folder (or give the running one a next step) and send only this:
 
 > In a clean work tree of origin/main, run these lines in one step. Don't do the tasks yourself, don't open a pull request, and send back only what they print:
 > `python3 tool/worker.py ID --branch <the Mac session's own branch> --title "..." --check "<command that proves it>"; python3 tool/worker.py "a question"`

@@ -32,7 +32,7 @@ On 2026-12-13 the owner chose the smaller verify-first slice over keeping the ni
 - Agents get a checked memory in one small step, on every platform, with no LLM in the write path.
 - The memo's research, security review (reader sets, origin trust) and gates still apply when phase G returns; the fact record keeps `agent` and `source` so those labels can be added later.
 - Facts that cite notes, not code, are only checked for existence of the note.
-- The repo map keeps no per-file content hash, so `changed` is coarse: it can flag a fact whose file changed in a way that does not touch the fact.
+- (Replaced by the revision below, change 2: the map now has a hash per file.) The repo map keeps no per-file content hash, so `changed` is coarse: it can flag a fact whose file changed in a way that does not touch the fact.
 
 ## Revision 2026-12-13: decisions, human-signed, checked by content
 

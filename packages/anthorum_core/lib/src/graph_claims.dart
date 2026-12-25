@@ -20,6 +20,8 @@ const coreGraphRelations = [
   'mentions',
   'declares',
   'imports',
+  'runs',
+  'names',
   'calls',
   'uses_type',
   'cites',

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:anthorum_core/anthorum_core.dart' show Mount;
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:crypto/crypto.dart';
 
 import 'github_client.dart';
@@ -88,9 +89,7 @@ class GitHubOutbox {
   }
 
   Future<void> _save(GitHubOutboxEntry entry) async {
-    final file = _entryFile(entry);
-    await file.parent.create(recursive: true);
-    await file.writeAsString(jsonEncode(entry.toJson()), flush: true);
+    await _writeJson(_entryFile(entry), entry.toJson());
   }
 
   Future<List<GitHubOutboxEntry>> entriesFor(String mountId) async {
@@ -147,7 +146,7 @@ class GitHubOutbox {
     final local = _localFile(cacheMeta, entry.path);
     final remote = _remoteFile(local);
     final bytes = await remote.readAsBytes();
-    await local.writeAsBytes(bytes, flush: true);
+    await writeFileAtomic(local, bytes);
     final meta =
         jsonDecode(await cacheMeta.readAsString()) as Map<String, dynamic>;
     final blobs = Map<String, dynamic>.from(meta['blobs'] as Map);
@@ -156,7 +155,7 @@ class GitHubOutbox {
       ...bytes,
     ]).toString();
     meta['blobs'] = blobs;
-    await cacheMeta.writeAsString(jsonEncode(meta), flush: true);
+    await _writeJson(cacheMeta, meta);
     await _entryFile(entry).delete();
     await remote.delete();
   }
@@ -184,7 +183,7 @@ class GitHubOutbox {
       final blobs = Map<String, dynamic>.from(meta['blobs'] as Map);
       blobs[entry.path] = newSha;
       meta['blobs'] = blobs;
-      await cacheMeta.writeAsString(jsonEncode(meta), flush: true);
+      await _writeJson(cacheMeta, meta);
       await _entryFile(entry).delete();
       final remote = _remoteFile(local);
       if (await remote.exists()) await remote.delete();
@@ -195,7 +194,7 @@ class GitHubOutbox {
         remotePath,
         mount.source.ref!,
       );
-      await _remoteFile(local).writeAsBytes(remote.bytes, flush: true);
+      await writeFileAtomic(_remoteFile(local), remote.bytes);
       final json = entry.toJson()..['state'] = 'conflict';
       await _save(GitHubOutboxEntry.fromJson(json));
       return false;
@@ -228,6 +227,11 @@ class GitHubOutbox {
     return '$prefix/$path';
   }
 }
+
+/// Whole or not at all: a cut-off entry or `.tylog-mount.json` would stop every
+/// later push and refresh of the mount.
+Future<void> _writeJson(File file, Map<String, dynamic> json) =>
+    writeFileAtomic(file, utf8.encode(jsonEncode(json)));
 
 void _validatePath(String path) {
   if (path.isEmpty ||

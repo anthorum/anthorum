@@ -150,6 +150,9 @@ case "$(uname -s)" in
   mark_source_built ios
   ;;
   *)
+  if [ -n "${ANTHORUM_SKIP_HOST:-}" ]; then
+    echo "ANTHORUM_SKIP_HOST set; no Linux library."
+  else
   # The desktop host we can actually build for here. Bundled and dlopen'd by name
   # (packages/typst_flutter/linux/CMakeLists.txt), not linked, so a plain cdylib
   # build in place is enough.
@@ -162,6 +165,7 @@ case "$(uname -s)" in
   cp "$package/.native-build-$toolchain-rustup-linux/release/libtypst_flutter.so" \
     "$prebuilt/linux/libtypst_flutter.so"
   mark_source_built linux
+  fi
   ;;
 esac
 
@@ -192,13 +196,19 @@ if [ -z "${ANTHORUM_SKIP_ANDROID:-}" ]; then
     echo "Set ANDROID_NDK_HOME, or ANTHORUM_SKIP_ANDROID=1 to skip." >&2
     exit 1
   fi
+  # Every ABI a debug build may run on; android-native.yml builds only the one
+  # that ships.
+  abis=""
+  for abi in ${ANTHORUM_ANDROID_ABIS:-arm64-v8a armeabi-v7a x86_64 x86}; do
+    abis="$abis -t $abi"
+  done
   echo "Building typst_flutter for Android with $(basename "$android_ndk")..."
   PATH="$HOME/.cargo/bin:$PATH" \
     ANDROID_NDK_HOME="$android_ndk" \
     CARGO_TARGET_DIR="$package/.native-build-$toolchain-rustup-android" \
     RUSTC="$rustc_bin" \
     "$cargo_bin" ndk \
-      -t arm64-v8a -t armeabi-v7a -t x86_64 -t x86 \
+      $abis \
       -o "$prebuilt/android" \
       build --release
   # cargo-ndk -o copies every cdylib in the target dir, and iroh and
