@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "20"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "21"),
 )
 
 #tylog.task(
@@ -810,6 +810,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "AUD.25",
   text: "Nobody loses this",
   status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.26",
+  text: "An app version never writes to a vault in a newer format than it knows (found 25 Dec 2026",
+  status: "todo",
   tags: ("g1",),
 )
 
