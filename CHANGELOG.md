@@ -51,6 +51,15 @@ their history is in the commit log and the GitHub release notes.
 - Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
 - On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.
 - A page you deleted is named to your other devices also when the first try to write that down fails. "Fill info" for two pages with names in another script keeps both requests.
+- Incoming: when an answer could not be saved, the card stays and the sheet says so. A tap during a save no longer disappears without a word, and an answer for one day no longer gets lost while another day is being saved.
+- Incoming: a formatting problem without a repair card (rejected, put off, or not loaded) is listed under Vault health again. A repair card shows the text before and after once.
+- One answer log that cannot be read no longer brings back everything you decided on your other devices.
+- What Anthorum learned names the decisions that agents do not get now, because the text under them changed.
+- Settings > AI: Save no longer removes a server's stored key that was not loaded yet, and Test model waits up to two minutes for a model that has to load first.
+- A setup pack that brings a server with a name you already use adds it as a server of its own.
+- Search by meaning goes past text it cannot read instead of stopping there, and says how many passages it left out.
+- An open news story shows the new draft when the bot writes it again.
+- The small models card in Incoming says that an answer is only noted: nothing switches.
 - A new vault after the last one was deleted goes into the Anthorum folder you chose.
 - Audio notes and screenshots offer the languages you chose, and Translate and Retry are full buttons that a screen reader names.
 - Importing a Logseq or Obsidian vault again no longer adds the same journal to a day twice. Pictures and files with the same name in different folders each keep their own place, and what could not be found is listed.

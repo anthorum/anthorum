@@ -579,7 +579,7 @@ void main() {
   testWidgets('Incoming fixes a daily format finding after review', (
     tester,
   ) async {
-    final (_, storage) = await _mount(tester);
+    final (home, storage) = await _mount(tester);
     const path = 'daily/2026/10/2026-10-21.typ';
     const header =
         '#import "/_system/tylog.typ" as tylog\n\n'
@@ -611,6 +611,10 @@ void main() {
     );
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
+    // Indexed, so that the task gets its repair card.
+    home.workspace.index = await tester.runAsync(
+      () => scanVaultStorage(storage),
+    );
     await _openIncoming(tester);
     final fix = find.text('Fix 1 line');
     await _reveal(tester, fix);

@@ -534,9 +534,15 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     return [for (final id in ids) ?byId[id]];
   }
 
-  Future<List<ChunkData>> pendingChunks({int limit = 100}) =>
+  /// Chunks without an embedding, in id order, starting [after] an id.
+  Future<List<ChunkData>> pendingChunks({int limit = 100, String? after}) =>
       (select(chunks)
-            ..where((row) => row.status.equals('pending'))
+            ..where(
+              (row) => after == null
+                  ? row.status.equals('pending')
+                  : row.status.equals('pending') &
+                        row.id.isBiggerThanValue(after),
+            )
             ..orderBy([(row) => OrderingTerm.asc(row.id)])
             ..limit(limit))
           .get();

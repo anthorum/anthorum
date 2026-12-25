@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart';
 
+import 'diagnostics/app_log.dart';
 import 'vault.dart';
 
 /// `Thu 22 Oct` for a day page, else the file's name.
@@ -91,5 +95,44 @@ Future<List<EnrichFeedback>> dueEnrichSignals(
     // Advisory, like the suggestions: it never stops opening a note.
     debugPrint('Could not look for ignored suggestions: $error');
     return [];
+  }
+}
+
+/// Asks the worker for new suggestions; false when the request was not saved.
+Future<bool> requestSuggestions(VaultStorage storage) async {
+  try {
+    await storage.writeText(
+      '_system/enrich/run-request.json',
+      '${jsonEncode({'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
+    );
+    return true;
+  } catch (error, stack) {
+    AppLog.instance?.record('ask for suggestions', error, stack);
+    return false;
+  }
+}
+
+/// Writes the answers in Incoming one at a time: a second tap while the first
+/// is still writing recorded the same accept twice.
+class OneAnswerAtATime {
+  Completer<void>? _writing;
+
+  /// Runs [action], or calls [onBusy] when another answer is being written.
+  /// Without [onBusy] the action takes its turn.
+  Future<void> run(
+    Future<void> Function() action, {
+    void Function()? onBusy,
+  }) async {
+    while (_writing != null) {
+      if (onBusy != null) return onBusy();
+      await _writing!.future;
+    }
+    final writing = _writing = Completer<void>();
+    try {
+      await action();
+    } finally {
+      _writing = null;
+      writing.complete();
+    }
   }
 }

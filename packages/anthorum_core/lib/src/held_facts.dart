@@ -70,6 +70,19 @@ Future<List<WaitingFact>> waitingFacts(VaultStorage storage) async {
   return out;
 }
 
+/// Ids of [facts] that agents don't get, though they were accepted: the text
+/// they cite changed or is gone (SL.9).
+Future<Set<String>> heldFactIds(
+  VaultStorage storage,
+  Iterable<AgentFact> facts,
+) async {
+  final passages = await readPassageShas(storage, citedNotes(facts));
+  return {
+    for (final fact in facts)
+      if (verifyFact(fact, maps: const {}, passages: passages).held) fact.id,
+  };
+}
+
 /// The person says that a decision holds. One held back is tied to what its
 /// note says now ("Still holds"); false when nothing stands there any more.
 Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {

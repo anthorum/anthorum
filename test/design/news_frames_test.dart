@@ -398,4 +398,46 @@ void main() {
       ('edit', 'A draft with a typo in it.\n#city', 'queue'),
     );
   });
+
+  testWidgets('an open story follows what the bot writes', (tester) async {
+    final dir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('news-follow'),
+    );
+    addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
+    final storage = LocalVaultStorage(dir!);
+    Future<void> write(String draft) async => tester.runAsync(
+      () => storage.writeText(
+        'r.typ',
+        '#show: tylog.note.with(\n  id: "r",\n)\n\n$draft\n'
+            '== Source\nThe copied article.\n',
+      ),
+    );
+    Future<void> show(Map<String, Object?> properties) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewsDeskActions(
+            storage: storage,
+            record: 'r',
+            path: 'r.typ',
+            kind: newsItemKind,
+            owner: 'amadora-news',
+            properties: properties,
+          ),
+        ),
+      ),
+    );
+    await write('The first draft.');
+    await show({'status': 'pending'});
+    await settleUntil(
+      tester,
+      () => find.text('The first draft.').evaluate().isNotEmpty,
+    );
+    await write('The second draft.');
+    await show({'status': 'pending'});
+    await settleUntil(
+      tester,
+      () => find.text('The second draft.').evaluate().isNotEmpty,
+    );
+    expect(find.text('The first draft.'), findsNothing);
+  });
 }

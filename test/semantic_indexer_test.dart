@@ -80,8 +80,33 @@ void main() {
         throw StateError('model unavailable');
       },
     );
-    await indexer.runUntilIdle().timeout(const Duration(seconds: 5));
-    expect(calls, 1);
+    await expectLater(
+      indexer.runUntilIdle().timeout(const Duration(seconds: 5)),
+      throwsStateError,
+    );
+    // The chunk, then one try to see that it is the model and not the text.
+    expect(calls, 2);
     expect(indexer.progress.value, (done: 0, pending: 1, running: false));
+  });
+
+  test('text that cannot be embedded does not hold up the rest', () async {
+    final db = AnthorumDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await syncNoteChunks(db, {
+      for (var i = 0; i < 20; i++) 'n$i.md': (title: 'N$i', text: 'note $i'),
+    });
+    final all = await db.pendingChunks();
+    // The first in line, a whole batch and more.
+    final bad = {for (final chunk in all.take(5)) chunk.content};
+    final indexer = SemanticIndexer(
+      db: db,
+      batch: 2,
+      embed: (text) async =>
+          bad.contains(text) ? throw StateError('too long') : [1, 2],
+    );
+    addTearDown(indexer.progress.dispose);
+    await indexer.runUntilIdle().timeout(const Duration(seconds: 5));
+    expect((await db.pendingChunks()).map((c) => c.content).toSet(), bad);
+    expect(indexer.failed, 5);
   });
 }

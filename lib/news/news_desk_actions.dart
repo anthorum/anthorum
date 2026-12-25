@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../diagnostics/app_log.dart';
 import '../table/record_peek.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
@@ -82,6 +83,8 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
   String _draft = '';
   String _draftBody = '';
   bool _busy = false;
+  bool _unread = false;
+  int _loads = 0;
 
   /// The correction being typed; null when not editing.
   TextEditingController? _editing;
@@ -98,9 +101,25 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
     unawaited(_load());
   }
 
+  /// The bot wrote the record again: its new draft takes the old one's place.
+  /// A correction being typed stays.
+  @override
+  void didUpdateWidget(NewsDeskActions old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.properties, widget.properties)) unawaited(_load());
+  }
+
   Future<void> _load() async {
-    final decisions = await readNewsDecisions(widget.storage, widget.owner);
-    final mode = await newsPublishMode(widget.storage);
+    final load = ++_loads;
+    var decisions = const <NewsDecision>[];
+    var mode = _publishMode, unread = false;
+    try {
+      decisions = await readNewsDecisions(widget.storage, widget.owner);
+      mode = await newsPublishMode(widget.storage);
+    } on Object catch (error, stack) {
+      AppLog.instance?.record('read the news outbox', error, stack);
+      unread = true;
+    }
     var draft = '', body = '';
     if (widget.path case final path? when widget.kind == newsItemKind) {
       try {
@@ -111,8 +130,9 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         // The decision still works without the text; Open page shows the error.
       }
     }
-    if (!mounted) return;
+    if (!mounted || load != _loads) return;
     setState(() {
+      _unread = unread;
       // Keep a decision sent while the outbox was still being read.
       final read = {for (final d in decisions) d.id};
       _decisions = [
@@ -278,6 +298,19 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
               _draft,
               key: const Key('news-draft'),
               style: theme.textTheme.bodyLarge,
+            ),
+          if (_unread)
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Could not read what was sent to the bot.'),
+                ),
+                TextButton(
+                  key: const Key('news-reload'),
+                  onPressed: () => unawaited(_load()),
+                  child: const Text('Try again'),
+                ),
+              ],
             ),
           if (_editing == null) ...children,
         ],

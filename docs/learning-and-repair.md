@@ -45,7 +45,7 @@ A weak no forbids nothing. An ignored page only moves down the list; a link you 
 
 **One device repairs, all devices ask.** Settings > Maintenance > Repairs says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job. The page also shows the last run, even when nothing needed fixing.
 
-**What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. In text from someone else every repair is a card.
+**What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. A formatting problem whose card you rejected or put off stays in the list Vault health. In text from someone else every repair is a card.
 
 **Safety.** The repair is logged before the file changes. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming.
 
@@ -68,7 +68,7 @@ Agents can be limited to suggestions with the switch in Settings > AI; then you 
 
 ## What Anthorum learned
 
-Settings > Maintenance > What Anthorum learned is one list in four groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page), **Decisions** (what agents may use) and **Repairs** (of the last 30 days). A tap on a line opens its page.
+Settings > Maintenance > What Anthorum learned is one list in four groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page), **Decisions** (what you accepted for agents; one that they do not get now says why) and **Repairs** (of the last 30 days). A tap on a line opens its page.
 
 **Forget** makes the next suggestion as if you had never answered; a forgotten decision is no longer given to agents. Links already in your pages stay, and you can take the forgetting back at once. Nothing is deleted: a line is added to the log that cancels your earlier answers, so it reaches your other devices too. **Undo** puts back the text from before a repair, unless the page changed there since.
 

@@ -3,7 +3,8 @@ import 'package:anthorum_core/anthorum_core.dart' show ClassReadiness;
 
 import 'constants.dart';
 
-/// Review-queue card offering to move one entity class to a small model.
+/// Review-queue card: one entity class has enough decisions for a small model.
+/// An answer is only written down; training one is a step outside the app.
 /// [onAnswer] gets `accepted`, `seen` (not now) or `rejected`.
 class SlmCard extends StatelessWidget {
   const SlmCard({super.key, required this.readiness, required this.onAnswer});
@@ -35,7 +36,7 @@ class SlmCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '$plural can move to a small model',
+              '$plural are ready for a small model',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: scheme.onSurface,
               ),
@@ -51,8 +52,8 @@ class SlmCard extends StatelessWidget {
             ),
             const SizedBox(height: kSpace8),
             Text(
-              'The general model keeps working until the small one matches it '
-              'on held-out decisions.',
+              'Nothing switches now. Your answer is noted, and the general '
+              'model keeps working until a small one is trained and matches it.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurface,
               ),
@@ -65,7 +66,7 @@ class SlmCard extends StatelessWidget {
                   key: const ValueKey('slm-accept'),
                   style: size,
                   onPressed: () => onAnswer('accepted'),
-                  child: const Text('Try it'),
+                  child: const Text('Mark as ready'),
                 ),
                 TextButton(
                   key: const ValueKey('slm-later'),

@@ -20,6 +20,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         enrichRemoved,
         loadEnrichLessons,
         loadHealLedger,
+        passageSha,
         readFactDecisions,
         readFactRecords,
         recordFactDecision;
@@ -296,6 +297,31 @@ void main() {
     );
     final ledger = await tester.runAsync(() => loadHealLedger(storage));
     expect(ledger!.latest.values.single.status, 'reverted');
+  });
+
+  testWidgets('a decision held back from agents says so', (tester) async {
+    final workspace = (await tester.runAsync(_vault))!;
+    final storage = workspace.vault!.storage;
+    await tester.runAsync(() async {
+      const path = 'notes/records/fact/metres.typ';
+      final record = await storage.readText(path);
+      await storage.writeText(
+        path,
+        record.replaceFirst(
+          'cites: ("note:plan",),',
+          'cites: ("note:plan",),\n'
+              '    cite_shas: ("${passageSha('Three rows.')}",),',
+        ),
+      );
+      await recordFactDecision(
+        storage,
+        (await readFactRecords(storage)).single,
+        'accepted',
+      );
+    });
+    await _show(tester, workspace);
+    expect(find.textContaining('Held back from agents'), findsOneWidget);
+    expect(find.textContaining('Agents use it'), findsNothing);
   });
 
   testWidgets('a repair stays when its page changed since', (tester) async {
