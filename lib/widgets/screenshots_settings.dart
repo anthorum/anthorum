@@ -22,6 +22,8 @@ class ScreenshotsSettings extends StatefulWidget {
     this.folder,
     this.onFolderChanged,
     this.readWanted,
+    this.sendOwn,
+    this.onSendOwnChanged,
   });
   final String mode;
   final String time;
@@ -35,6 +37,11 @@ class ScreenshotsSettings extends StatefulWidget {
   /// The mode/time wanted in the synced settings, so a phone shows (and
   /// changes) what the Mac runs.
   final Future<(String, String)?> Function()? readWanted;
+
+  /// Computers only: whether this one sends its own new screenshots to
+  /// Nextcloud. Null [onSendOwnChanged] hides the switch.
+  final bool? sendOwn;
+  final Future<void> Function(bool)? onSendOwnChanged;
   @override
   State<ScreenshotsSettings> createState() => _ScreenshotsSettingsState();
 }
@@ -42,6 +49,7 @@ class ScreenshotsSettings extends StatefulWidget {
 class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
   late String mode = widget.mode;
   late String time = widget.time;
+  late bool sendOwn = widget.sendOwn ?? false;
   String status = 'Loading status…';
   String? health;
   bool busy = false;
@@ -171,6 +179,28 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
           },
           onProcessNow: () => unawaited(perform(widget.onProcessNow)),
         ),
+        if (widget.onSendOwnChanged case final change?)
+          SwitchListTile(
+            title: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Send my screenshots'),
+                ScopeNote('This computer'),
+              ],
+            ),
+            subtitle: const Text(
+              'New ones go to InstantUpload/Screenshots on your Nextcloud',
+            ),
+            value: sendOwn,
+            onChanged: busy
+                ? null
+                : (on) => unawaited(
+                    perform(() async {
+                      await change(on);
+                      if (mounted) setState(() => sendOwn = on);
+                    }),
+                  ),
+          ),
         if (editable && widget.onFolderChanged != null)
           ListTile(
             title: const Column(

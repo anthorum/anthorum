@@ -178,6 +178,47 @@ void main() {
     expect(saved!.defaultConnection?.id, 'studio');
   });
 
+  testWidgets('a typed public address is a cloud server', (tester) async {
+    AiSettings? saved;
+    await pumpSection(tester, onChanged: (next) => saved = next);
+    await tap(tester, find.text('Add server'));
+    await tap(tester, find.text('Other server…'));
+    await tester.enterText(field('Name'), 'Mine');
+    await tester.enterText(field('Server URL'), 'http://studio:8888');
+    await tester.pump();
+    SwitchListTile cloud() =>
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(cloud().value, isFalse);
+    await tester.enterText(field('Server URL'), 'https://llm.example.com');
+    await tester.pump();
+    expect(cloud().value, isTrue);
+    // A public address cannot be called local.
+    expect(cloud().onChanged, isNull);
+    await tap(tester, find.text('Save'));
+    expect(saved!.connections.single.cloud, isTrue);
+    expect(saved!.defaultConnection, isNull);
+    expect(find.text('Cloud (sends your text off-device)'), findsOneWidget);
+  });
+
+  testWidgets('a local server that passes text on can be marked cloud', (
+    tester,
+  ) async {
+    AiSettings? saved;
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [studio]),
+      onChanged: (next) => saved = next,
+    );
+    await tap(tester, find.text('Studio'));
+    await tap(tester, find.byType(SwitchListTile));
+    await tap(tester, find.text('Save'));
+    expect(saved!.connections.single.cloud, isTrue);
+    await tap(tester, find.text('Studio'));
+    await tap(tester, find.byType(SwitchListTile));
+    await tap(tester, find.text('Save'));
+    expect(saved!.connections.single.cloud, isFalse);
+  });
+
   testWidgets('Test failures are visible', (tester) async {
     await pumpSection(
       tester,

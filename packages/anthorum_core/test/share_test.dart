@@ -255,6 +255,78 @@ void main() {
     },
   );
 
+  test('a photo of a removed field or body stays out of the file', () async {
+    final (storage, _) = await _vault();
+    await storage.writeText('assets/people/cousin.jpg', 'cousin');
+    await storage.writeText('assets/photos/garden 1.jpg', 'garden');
+    await storage.writeText(
+      'notes/records/person/family-uncle.typ',
+      _person(
+        'family-uncle',
+        'Uncle Example',
+        props: '"died": "1999",',
+        body:
+            '#tylog.attachment("/assets/photos/garden 1.jpg", kind: "image")[Garden]\n',
+      ),
+    );
+    await storage.writeText(
+      'notes/records/person/family-aunt.typ',
+      _person(
+        'family-aunt',
+        'Aunt Example',
+        body:
+            '#tylog.attachment("assets/people/cousin.jpg", kind: "image")[Photo]\n',
+      ),
+    );
+    final index = await scanVaultStorage(storage);
+    final record = ShareRecord.fromJson({
+      ..._record.toJson(),
+      'living': 'limited',
+      'fields': {
+        'drop': ['pictures'],
+      },
+    });
+    final package = await _build(storage, index, record);
+    final names = _texts(package.zip).keys;
+    expect(names, contains('assets/photos/grandma.jpg'));
+    expect(names, isNot(contains('assets/people/grandpa.jpg')));
+    expect(names, isNot(contains('assets/people/cousin.jpg')));
+    // The preview counts what is in the file.
+    expect(package.plan.assetPaths, [
+      'assets/photos/garden 1.jpg',
+      'assets/photos/grandma.jpg',
+    ]);
+  });
+
+  test('a removed field goes from the body too', () async {
+    final (storage, _) = await _vault();
+    const path = 'notes/records/person/family-aunt.typ';
+    await storage.writeText(
+      path,
+      _person(
+        'family-aunt',
+        'Aunt Example',
+        body:
+            '\n- Email:: aunt\\@example.org\nWork phone:: 555\n\nText.\n'
+            'work-phone:: 556\nLikes:: tea\n',
+      ),
+    );
+    final index = await scanVaultStorage(storage);
+    final record = ShareRecord.fromJson({
+      ..._record.toJson(),
+      'fields': {
+        'drop': ['email', 'work_phone'],
+      },
+    });
+    final package = await _build(storage, index, record);
+    final text = _texts(package.zip)[path]!;
+    expect(text, isNot(contains('example.org')));
+    expect(text, isNot(contains('555')));
+    expect(text, isNot(contains('556')));
+    expect(text, contains('Text.\nLikes:: tea'));
+    expect(package.droppedFields, {'email': 3, 'work_phone': 1});
+  });
+
   test(
     'warns, never blocks, when person notes go without a password',
     () async {

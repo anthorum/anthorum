@@ -23,6 +23,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A computer sends its own screenshots to Nextcloud only after you said yes on that computer. It asks once, also where it sent them before; Settings > AI > Screenshots changes the answer. When reading screenshots is off, nothing is sent.
+- The PC that reads screenshots downloads pictures only. It asks before it runs the scripts in its folder, and again when one of them changed.
+- An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
+- A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
+- Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.
 - A damaged settings file no longer costs you what is in it. AI servers, saved views, saved searches, the list of documents and the extension choices are not saved over any more when their file can't be read. The app says so and offers Start again, which keeps the damaged file as a copy.
 - One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
 - Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.

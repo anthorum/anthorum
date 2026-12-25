@@ -231,6 +231,9 @@ class VaultRegistry {
     this.screenshotsMode = 'off',
     this.screenshotsTime = '03:00',
     this.screenshotsFolder,
+    this.sendScreenshots,
+    this.sendScreenshotsFrom,
+    this.screenshotScripts,
     this.shelfPrefs = const {},
     this.deviceTags = const {},
     this.vaultOffers = const [],
@@ -268,6 +271,16 @@ class VaultRegistry {
 
   /// This Mac's screenshot scripts folder; null = the default under ~/Nextcloud.
   String? screenshotsFolder;
+
+  /// Whether this device sends its own screenshots to Nextcloud. Null: not
+  /// asked yet, so nothing is sent.
+  bool? sendScreenshots;
+
+  /// Older screenshots stay here: when the first yes was given.
+  DateTime? sendScreenshotsFrom;
+
+  /// The screenshot scripts this device may run (`screenshotScriptsHash`).
+  String? screenshotScripts;
 
   /// Article-shelf filter/sort/group choices, persisted so they survive an app
   /// restart (e.g. `{'status': 'unread', 'sort': 'relevance'}`).
@@ -436,6 +449,12 @@ class VaultRegistry {
       ], 'off'),
       screenshotsTime: _screenshotsTime(json['screenshotsTime']),
       screenshotsFolder: text('screenshotsFolder'),
+      sendScreenshots: switch (json['sendScreenshots']) {
+        final bool on => on,
+        _ => null,
+      },
+      sendScreenshotsFrom: DateTime.tryParse(text('sendScreenshotsFrom') ?? ''),
+      screenshotScripts: text('screenshotScripts'),
       shelfPrefs: switch (json['shelfPrefs']) {
         final Map prefs => prefs.map((k, v) => MapEntry('$k', '$v')),
         _ => const {},
@@ -756,6 +775,18 @@ class VaultRegistry {
     return save();
   }
 
+  /// [from]: screenshots taken before it are not sent.
+  Future<void> setSendScreenshots(bool on, {DateTime? from}) {
+    sendScreenshots = on;
+    if (on && from != null) sendScreenshotsFrom = from;
+    return save();
+  }
+
+  Future<void> allowScreenshotScripts(String scripts) {
+    screenshotScripts = scripts;
+    return save();
+  }
+
   Future<void> setPdfPaper(String paper) {
     pdfPaper = paper;
     return save();
@@ -1011,6 +1042,9 @@ class VaultRegistry {
         'screenshotsMode': screenshotsMode,
         'screenshotsTime': screenshotsTime,
         if (screenshotsFolder != null) 'screenshotsFolder': screenshotsFolder,
+        'sendScreenshots': ?sendScreenshots,
+        'sendScreenshotsFrom': ?sendScreenshotsFrom?.toUtc().toIso8601String(),
+        'screenshotScripts': ?screenshotScripts,
         'shelfPrefs': shelfPrefs,
         if (deviceTags.isNotEmpty) 'deviceTags': deviceTags,
         if (keepSyncingAsked) 'keepSyncingAsked': true,
