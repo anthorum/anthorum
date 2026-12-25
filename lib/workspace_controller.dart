@@ -59,6 +59,7 @@ import 'github/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'olt/olt_client.dart';
+import 'play_build.dart';
 import 'retrieval/recent_writes.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show ShareSpaceRecord, isSharedPath, readShareSpace;
@@ -1007,16 +1008,13 @@ class WorkspaceController extends ChangeNotifier {
       // big vault take seconds to read.
       final choices = await readExtensionChoices(opened.storage);
       if (!_owns(opened, generation)) return;
-      enabledExtensions.value = {
-        for (final entry in choices.entries)
-          if (entry.value) entry.key,
-      };
+      enabledExtensions.value = extensionsOn(choices);
       final domains = (await loadOntology(opened.storage)).domains;
       final registry = await readKindsWithOntology(
         opened.storage,
         domains: domains,
       );
-      if (!choices.containsKey('olt')) {
+      if (extensionOffered('olt') && !choices.containsKey('olt')) {
         // In the background: a keychain read must not hold up the registry.
         unawaited(_adoptOltSignIn(opened, generation));
       }

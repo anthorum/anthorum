@@ -11,6 +11,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
 
 ## 0.50.1+237
