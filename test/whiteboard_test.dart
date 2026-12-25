@@ -9,7 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/lab_results.dart';
 import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/whiteboard_names.dart';
+import 'package:anthorum/widgets/whiteboard_pictures.dart';
 import 'package:anthorum/widgets/whiteboard_selection.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/vault.dart';
@@ -105,6 +108,11 @@ void main() {
   }
 
   setUp(() async {
+    // The clipboard plugin never answers in a widget test.
+    BoardPictureSource.current = BoardPictureSource(
+      image: () async => null,
+      files: () async => const [],
+    );
     dir = await Directory.systemTemp.createTemp('whiteboard-test');
     storage = LocalVaultStorage(dir);
   });
@@ -272,7 +280,7 @@ Body
       () => find.text('Research map').evaluate().isNotEmpty,
     );
     expect(find.text('Research map'), findsOneWidget);
-    expect(find.text('free · 2 cards'), findsOneWidget);
+    expect(find.text('2 cards'), findsOneWidget);
   });
 
   testWidgets('Library Boards leaves family trees out (J-007)', (tester) async {
@@ -858,7 +866,7 @@ Body
       await tester.pump(const Duration(milliseconds: 400));
     }
 
-    await menu('Note/entity');
+    await menu('Note, person or place');
     await tester.tap(find.text('Chosen note'));
     await tester.pump(const Duration(milliseconds: 400));
     await menu('Task');
@@ -951,7 +959,7 @@ Body
     expect(find.bySemanticsLabel('Link from A to B'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('edge-${saved!.edges.single.id}')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Delete edge'));
+    await tester.tap(find.byTooltip('Delete arrow'));
     await tester.pump(const Duration(milliseconds: 600));
     await settleUntilAsync(tester, () async {
       saved = await readBoard(storage, 'edges');

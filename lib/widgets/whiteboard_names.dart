@@ -49,3 +49,63 @@ String boardRefTitle(String ref, VaultIndex? index) {
   final names = BoardNames.of(index);
   return names?.note(ref)?.title ?? names?.task(ref)?.text ?? ref;
 }
+
+/// The first words of a page for its card, without Typst markup. [title] is
+/// on the card already.
+String boardNotePreview(String source, {String? title}) {
+  final text = source.trimLeft();
+  final header = RegExp(
+    r'^#show: (?:tylog|anthorum)\.note',
+    multiLine: true,
+  ).firstMatch(text);
+  var body = 0;
+  if (header != null) {
+    // Skip the whole header call, which usually spans several lines; quoted
+    // values may contain parentheses.
+    var depth = 0;
+    var quoted = false;
+    for (
+      var i = text.indexOf('(', header.start);
+      i >= 0 && i < text.length;
+      i++
+    ) {
+      final c = text[i];
+      if (quoted) {
+        if (c == '\\') {
+          i++;
+        } else if (c == '"') {
+          quoted = false;
+        }
+      } else if (c == '"') {
+        quoted = true;
+      } else if (c == '(') {
+        depth++;
+      } else if (c == ')' && --depth == 0) {
+        body = i + 1;
+        break;
+      }
+    }
+  }
+  return text
+      .substring(body)
+      .split('\n')
+      .skipWhile((line) => line.trim().isEmpty || line.startsWith('#import '))
+      // A card shows its title already: drop heading markers and a first heading that repeats it.
+      .map((line) => line.replaceFirst(RegExp(r'^=+\s+'), ''))
+      .skipWhile((line) => line.trim().isEmpty || line.trim() == title)
+      .map(_plainLine)
+      .join('\n')
+      .trimLeft();
+}
+
+/// A preview line without Typst markup: `#tylog.ref-note("id")[Card]` shows
+/// as `Card`, other calls without content go, and list markers are dropped.
+String _plainLine(String line) {
+  const call = r'#[A-Za-z_][\w.-]*\((?:"(?:[^"\\]|\\.)*"|[^()"])*\)';
+  return line
+      .replaceAllMapped(RegExp('$call\\[([^\\]]*)\\]'), (m) => m[1]!)
+      .replaceAll(RegExp(call), '')
+      .replaceFirst(RegExp(r'^\s*[-+]\s+'), '')
+      .replaceAll(RegExp(r'\s{2,}'), ' ')
+      .trimRight();
+}

@@ -19,7 +19,7 @@ void main() {
   });
   tearDown(() => deleteTempDir(dir));
 
-  testWidgets('Delete selected card offers Undo', (tester) async {
+  testWidgets('Delete selected offers Undo', (tester) async {
     tester.view.physicalSize = const Size(900, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -43,7 +43,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Beta'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Delete selected card'));
+    await tester.tap(find.byTooltip('Delete selected'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Beta'), findsNothing);
@@ -56,7 +56,7 @@ void main() {
     // Work done after the removal stays.
     await tester.tap(find.text('Beta'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Delete selected card'));
+    await tester.tap(find.byTooltip('Delete selected'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final state = tester.state(find.byType(Whiteboard)) as dynamic;

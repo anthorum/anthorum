@@ -29,6 +29,7 @@ class UnifiedBoard extends StatefulWidget {
     required this.refreshIndex,
     this.sourceBoardId,
     this.githubClient,
+    this.githubTools = true,
     this.onOpenUrl,
     this.onOpenPath,
     this.onOpenRepoFiles,
@@ -54,6 +55,9 @@ class UnifiedBoard extends StatefulWidget {
   final Future<bool> Function(String, String Function(String)) mutateNote;
   final Future<VaultIndex?> Function() refreshIndex;
   final Future<GitHubClient> Function()? githubClient;
+
+  /// See [EntityBoard.githubTools].
+  final bool githubTools;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
   final void Function(GitHubRepoRef, List<RepoFileMention>, NoteRef)?
@@ -131,6 +135,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
   Future<bool> _writeViews(
     List<DatabaseView> Function(List<DatabaseView> views) change,
   ) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final storage = widget.vault.storage;
       final current =
@@ -151,8 +156,8 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
       );
       if (mounted) setState(() => board = boardWithViews(board!, views));
       return true;
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not save the view: $e');
+    } catch (error, stack) {
+      showError(messenger, 'save the view', error, stack: stack);
       return false;
     }
   }
@@ -295,6 +300,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
 
   Future<void> select(String value) async {
     if (busy || value == layout) return;
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => busy = true);
     try {
       await flush?.call();
@@ -332,10 +338,8 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
           board = shown;
         });
       }
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not update board: $e');
-      }
+    } catch (error, stack) {
+      showError(messenger, 'change the view', error, stack: stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -348,39 +352,13 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
             .isEmpty) {
       return base;
     }
-    final tree = _treeBoardFor(base, widget.index);
+    final tree = treeBoardFor(base, widget.index);
     return Board.fromJson({
       ...base.toJson(),
       'schema': 2,
       'cards': [for (final c in tree.cards) c.toJson()],
       'edges': [for (final e in tree.edges) e.toJson()],
     });
-  }
-
-  Board _treeBoardFor(Board base, VaultIndex index) {
-    final layout = layoutTree(base.scopeEntity!, childrenByParent(index.notes));
-    return Board(
-      id: base.id,
-      title: base.title,
-      cards: [
-        for (final entry in layout.positions.entries)
-          BoardCard(
-            id: entry.key,
-            type: 'entity',
-            ref: entry.key,
-            x: entry.value.x,
-            y: entry.value.y,
-          ),
-      ],
-      edges: [
-        for (var i = 0; i < layout.edges.length; i++)
-          BoardEdge(
-            id: 'tree-$i',
-            from: layout.edges[i].from,
-            to: layout.edges[i].to,
-          ),
-      ],
-    );
   }
 
   static const _views = [
@@ -520,6 +498,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         mutateNote: widget.mutateNote,
                         refreshIndex: widget.refreshIndex,
                         githubClient: widget.githubClient,
+                        githubTools: widget.githubTools,
                         onOpenUrl: widget.onOpenUrl,
                         onOpenPath: widget.onOpenPath,
                         onOpenRepoFiles: widget.onOpenRepoFiles,

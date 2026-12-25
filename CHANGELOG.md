@@ -28,6 +28,10 @@ their history is in the commit log and the GitHub release notes.
 - Whiteboards opened from Library > Boards have your saved pens, and save new ones.
 - Task boards: a card moved up or down inside Backlog, Review or a column of your own stays where you drop it, and its task is no longer given a status that does not exist. Two tasks with the same id in two notes both show.
 - A board that can't be opened says so and has Retry, instead of loading for ever. A save that failed is tried again when you change the view or leave.
+- Library > Boards: a board whose file is damaged keeps a row that says so, instead of being gone, and the list follows a change in the vault at once.
+- Whiteboards with many cards and pen strokes move more smoothly. Words you add at the moment a board comes in from another device go into the saved copy too.
+- A picture on the clipboard that cannot be read, a link that does not open and a board that cannot be made now say so, in plain words with the technical text behind Details. The same goes for every message of the boards.
+- GitHub task boards: one issue that cannot be read no longer stops the others, and a card of a GitHub project moves from its own menu, without dragging. In a database shown as a board, a screen reader can move a card to another column.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
@@ -64,6 +68,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- The GitHub buttons of a task board, and New GitHub project board, show only with the Developer extension on, or on a board that already works with GitHub.
+- Whiteboard words: "Note, person or place", "Delete selected" and "Delete arrow". Tidy by name and by order added are under Tidy. A board in Library > Boards shows its number of cards. An exported picture of a board can be shared from the message, like a PDF.
 - Nothing is linked, tagged or added to the calendar by itself from text of other people: in a shared or group space and in added folders, suggestions wait for your yes.
 - A suggested link counts as shown only when it is really on screen, not when its page is loaded. Earlier shown counts are too high.
 - The version from Google Play no longer has the OpenLabTwin extension. Lab staff use the version from GitHub.

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/widgets/unified_board.dart';
+import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -360,7 +360,9 @@ class Board {
     List<BoardCard>? cards,
     List<BoardStroke>? strokes,
     int? schema,
-  }) => _copy(cards: cards, strokes: strokes, schema: schema);
+    BoardViewport? viewport,
+  }) =>
+      _copy(cards: cards, strokes: strokes, schema: schema, viewport: viewport);
 
   Board _copy({
     List<BoardStroke>? strokes,
@@ -369,6 +371,7 @@ class Board {
     List<BoardEdge>? edges,
     Map<String, List<String>>? order,
     int? schema,
+    BoardViewport? viewport,
   }) => Board(
     id: id,
     title: title,
@@ -382,7 +385,7 @@ class Board {
     cards: cards ?? this.cards,
     frames: frames ?? this.frames,
     edges: edges ?? this.edges,
-    viewport: viewport,
+    viewport: viewport ?? this.viewport,
     strokes: strokes ?? this.strokes,
   );
 

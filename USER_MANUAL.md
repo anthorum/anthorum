@@ -133,7 +133,7 @@ The four main places are Journal, Library, Search and More: a bar at the bottom 
 | Tasks | **New task** adds a task to today’s page | |
 | Calendar | **New event** starts on the selected day | |
 | Audio | **Record** starts a recording | Import file |
-| Boards | **New board** opens a whiteboard | New GitHub project board when available |
+| Boards | **New board** opens a whiteboard | New GitHub project board, with the Developer extension on |
 
 Every list works the same way. The row above it holds a view menu (Cards, Table or Board), search, quick filter chips and **Filter and group**, where you combine filters, sort, group and keep the result with **Save as view**. The chosen view is kept on this device; saved views sync. One quick chip is on at a time. Hold a card or a row for its actions, or use its menu button (in a table, a right click on a row also works).
 
@@ -251,7 +251,7 @@ Tap **Make task** when Anthorum offers it: a line that names a deadline in plain
 
 **Habits.** A repeating task is a habit. An empty code block with the language `habits` draws every repeating task of the same note as a year of days; tick today with the box beside it, or tap the year to pick another day.
 
-**Boards of tasks.** A board of tasks can be shown as Kanban, Gantt or Table. Gantt draws one bar per task from its scheduled to its due date; drag a bar to move it (hold first on a phone), drag an end to change its length, and choose Week, Month or Quarter zoom.
+**Boards of tasks.** A board of tasks can be shown as Kanban, Gantt or Table. Gantt draws one bar per task from its scheduled to its due date; drag a bar to move it (hold first on a phone), drag an end to change its length, and choose Week, Month or Quarter zoom. The buttons **GitHub repository** and **Sync with GitHub** show when the Developer extension is on, or when the board already has a GitHub repository or issue.
 
 ### Lab loans
 

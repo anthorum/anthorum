@@ -3,24 +3,22 @@
 library;
 
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'constants.dart';
 import 'edge_marks.dart';
 import 'family_marks.dart';
 import 'family_tree_view.dart' show isFamilyBoard;
+import 'save_or_share.dart';
 import 'snack.dart';
-import 'whiteboard.dart' show cardOutline, cardTint, isPlainText, textMargin;
+import 'whiteboard_card_look.dart';
 import 'whiteboard_find.dart';
 import 'whiteboard_ink.dart' show highlightPaint;
 import 'whiteboard_names.dart';
@@ -64,11 +62,6 @@ class BoardLook {
   final Map<String, ShapeBorder> shapes;
   final Map<String, Color> fills;
 }
-
-Color? _hex(Object? value) =>
-    value is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value)
-    ? Color(int.parse(value.substring(1), radix: 16) | 0xFF000000)
-    : null;
 
 Rect _rect(num x, num y, num w, num h) =>
     Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble());
@@ -199,7 +192,7 @@ void paintBoard(
       rect,
       const Radius.circular(kRadiusMedium),
     );
-    final colour = _hex(frame.extra['color']);
+    final colour = boardHexColor(frame.extra['color']);
     canvas.drawRRect(
       box,
       Paint()
@@ -398,7 +391,7 @@ void _shape(
     canvas.drawPath(
       path,
       Paint()
-        ..color = _hex(card.extra['stroke']) ?? colors.outline
+        ..color = boardHexColor(card.extra['stroke']) ?? colors.outline
         ..style = PaintingStyle.stroke
         ..strokeWidth = line,
     );
@@ -505,7 +498,8 @@ void _stroke(Canvas canvas, BoardStroke stroke, ColorScheme colors) {
   if (stroke.points.isEmpty) return;
   final highlight = stroke.tool == 'highlighter';
   final color =
-      _hex(stroke.color) ?? (highlight ? _hex('#fbc02d')! : colors.onSurface);
+      boardHexColor(stroke.color) ??
+      (highlight ? boardHexColor('#fbc02d')! : colors.onSurface);
   final width = stroke.width.toDouble();
   final paint = highlight
       ? highlightPaint(color, dark: colors.brightness == Brightness.dark)
@@ -625,6 +619,7 @@ Future<void> exportBoardPicture(
   required String Function(String id) titleOf,
   Future<Uint8List?> Function(String path)? readPicture,
 }) async {
+  final messenger = ScaffoldMessenger.of(context);
   try {
     final png = await boardPngBytes(
       board,
@@ -633,32 +628,14 @@ Future<void> exportBoardPicture(
       readPicture: readPicture,
     );
     if (png == null || !context.mounted) return;
-    final filename = '${exportFileStem(board.title)}.png';
-    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
-      final saved = await FilePicker.saveFile(
-        fileName: filename,
-        bytes: png,
-        mimeType: 'image/png',
-        allowedExtensions: const ['png'],
-        type: FileType.custom,
-      );
-      if (context.mounted) {
-        showSnack(context, saved == null ? 'Not saved' : 'Saved $filename');
-      }
-      return;
-    }
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile.fromData(png, mimeType: 'image/png', name: filename)],
-        fileNameOverrides: [filename],
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
+    await saveOrShareFile(
+      context,
+      '${exportFileStem(board.title)}.png',
+      png,
+      mimeType: 'image/png',
     );
-  } catch (e) {
-    if (context.mounted) showSnack(context, 'Could not export: $e');
+  } catch (error, stack) {
+    showError(messenger, 'export the board', error, stack: stack);
   }
 }
 

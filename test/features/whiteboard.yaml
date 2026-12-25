@@ -68,7 +68,7 @@ flows:
   - id: WB-REMOVE-NODE
     verb: remove
     why: "a stray node or edge must be removable wherever it is shown"
-    expect: "Delete selected card"
+    expect: "Delete selected"
     on: [w64_whiteboard, diagram_flowchart]
   - id: WB-UNDO-REMOVE
     verb: undo

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_shapes.dart';
@@ -265,7 +266,7 @@ List<BoardSelectionAction> boardArrangeActions(
         'colour-$id',
         label,
         () => colourBoardItems(board, items, hex),
-        colour: Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000),
+        colour: boardHexColor(hex),
       ),
   ]);
   final many = cards.length > 1;
@@ -291,12 +292,12 @@ List<BoardSelectionAction> boardArrangeActions(
   return [
     if (many) ...[
       menu('align', 'Align', Icons.align_horizontal_left, align),
-      menu('distribute', 'Distribute', Icons.horizontal_distribute, [
-        ...distribute,
+      menu('distribute', 'Distribute', Icons.horizontal_distribute, distribute),
+      menu('size', 'Same size', Icons.aspect_ratio, size),
+      menu('tidy-menu', 'Tidy', Icons.auto_awesome_mosaic_outlined, [
+        tidy,
         ...by,
       ]),
-      menu('size', 'Same size', Icons.aspect_ratio, size),
-      tidy,
     ],
     if (group.isNotEmpty)
       menu('group', 'Group and ungroup', Icons.layers_outlined, group),

@@ -409,7 +409,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         writeShareRecord;
 
 import 'widgets/work_surface.dart';
-import 'widgets/whiteboard.dart' show BoardsTabController;
+import 'widgets/boards_tab.dart' show BoardsTabController;
 import 'widgets/whiteboard_export.dart' show BoardPreview;
 import 'widgets/today_dock.dart';
 import 'widgets/today_sheet.dart';

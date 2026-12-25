@@ -8,7 +8,7 @@ class GitHubConflict implements Exception {}
 
 class GitHubManualMoveRequired extends StateError {
   GitHubManualMoveRequired()
-    : super('Move this issue on GitHub, then refresh the board');
+    : super('Move this issue on GitHub, then press Sync with GitHub');
 }
 
 class GitHubRateLimit implements Exception {

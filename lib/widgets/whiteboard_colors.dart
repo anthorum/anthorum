@@ -18,6 +18,7 @@ import 'constants.dart';
 import 'ds/app_sheet.dart';
 import 'loading.dart';
 import 'snack.dart';
+import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_ink.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart' show colourBoardItems;
@@ -27,9 +28,6 @@ const boardPickIcon = Icons.colorize_outlined;
 
 /// How many colours a picture's palette can have.
 const boardPaletteCounts = [3, 4, 5, 6, 8];
-
-Color _color(String hex) =>
-    Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 
 /// The colour drawn at [at] inside [boundary], over [background] where
 /// nothing or something half clear is drawn; null outside it. Reads a picture
@@ -376,7 +374,7 @@ class BoardSwatch extends StatelessWidget {
     width: width ?? size,
     height: size,
     decoration: BoxDecoration(
-      color: _color(hex),
+      color: boardHexColor(hex),
       shape: width == null ? BoxShape.circle : BoxShape.rectangle,
       borderRadius: width == null ? null : BorderRadius.circular(kRadiusSmall),
       border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
