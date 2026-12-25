@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../diagnostics/app_log.dart';
 import '../table/record_peek.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
@@ -115,7 +116,8 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
     try {
       decisions = await readNewsDecisions(widget.storage, widget.owner);
       mode = await newsPublishMode(widget.storage);
-    } on Object {
+    } on Object catch (error, stack) {
+      AppLog.instance?.record('read the news outbox', error, stack);
       unread = true;
     }
     var draft = '', body = '';

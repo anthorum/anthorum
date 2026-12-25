@@ -284,11 +284,12 @@ class _EnrichReviewState extends State<EnrichReview> {
       _busyCardKey = card.key;
     });
     await _batch(() async {
+      var saved = false;
       try {
         await widget.onReject(row.decision!.mention, row.target!);
-      } catch (_) {
-        if (mounted) setState(() => _hidden.remove(row.decision));
-        rethrow;
+        saved = true;
+      } finally {
+        if (!saved && mounted) setState(() => _hidden.remove(row.decision));
       }
     });
   }

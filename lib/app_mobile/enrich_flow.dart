@@ -1519,7 +1519,9 @@ extension _EnrichIncoming on _HomeScreenState {
                   try {
                     final Future<Object?> done = action();
                     notSaved = await done == false;
-                  } catch (_) {}
+                  } catch (error, stack) {
+                    AppLog.instance?.record('incoming', error, stack);
+                  }
                   if (notSaved) problem = _notSaved;
                   if (decision case final row?
                       when !notSaved && row.device.isNotEmpty) {
@@ -2089,7 +2091,12 @@ extension _EnrichIncoming on _HomeScreenState {
                                         problem = null;
                                         try {
                                           await body();
-                                        } catch (_) {
+                                        } catch (error, stack) {
+                                          AppLog.instance?.record(
+                                            'incoming',
+                                            error,
+                                            stack,
+                                          );
                                           problem = _notSaved;
                                         }
                                         if (context.mounted) {

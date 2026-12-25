@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../database/anthorum_database.dart';
+import '../diagnostics/app_log.dart';
 import 'embedding_jobs.dart';
 import 'semantic_model.dart';
 
@@ -74,7 +75,8 @@ class SemanticIndexer {
         if (result.completed == 0) {
           try {
             await embed('test');
-          } catch (_) {
+          } catch (error, stack) {
+            AppLog.instance?.record('semantic index', error, stack);
             throw result.error!;
           }
         }

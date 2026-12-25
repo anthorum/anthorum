@@ -8,6 +8,7 @@ import '../ai/api_keys.dart';
 import '../ai/connection_probe.dart' as connection_probe;
 import '../ai/provider_presets.dart';
 import '../ai/server_reach.dart';
+import '../diagnostics/app_log.dart';
 import 'ds/app_sheet.dart';
 import 'constants.dart';
 import 'remove_asks.dart';
@@ -116,7 +117,8 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
     if (saved.apiKey case final key?) {
       try {
         await writeApiKey(next.id, key);
-      } catch (_) {
+      } catch (error, stack) {
+        AppLog.instance?.record('save the API key', error, stack);
         if (mounted) {
           showSnack(
             context,

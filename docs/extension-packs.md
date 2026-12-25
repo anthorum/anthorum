@@ -103,6 +103,9 @@ that looks like a key, token or password, rejects the pack. Install merges
 the piece into `_system/settings/ai.json` (or `ai.local.json` when the device
 keeps its own) and stores every replaced value in the install record under
 `aiSettings`; uninstall restores them unless they were changed by hand since.
+A server `id` stays with its address: when the vault already has that id for
+another `url`, or had it from a pack that left (`_gone_servers`), the pack's
+server gets its own id (`mac-2`) and its tasks follow.
 A damaged settings file stops the install or uninstall before any file is
 written; it is never replaced by the piece.
 `anthorum ai-pack <vault> <id> <name> <out.anthorumpack> [--connections a,b]

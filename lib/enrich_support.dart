@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart';
 
+import 'diagnostics/app_log.dart';
 import 'vault.dart';
 
 /// `Thu 22 Oct` for a day page, else the file's name.
@@ -105,7 +106,8 @@ Future<bool> requestSuggestions(VaultStorage storage) async {
       '${jsonEncode({'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
     );
     return true;
-  } catch (_) {
+  } catch (error, stack) {
+    AppLog.instance?.record('ask for suggestions', error, stack);
     return false;
   }
 }
