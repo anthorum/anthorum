@@ -225,7 +225,8 @@ extension _ShareFlow on _HomeScreenState {
   Future<void> _sharePdfBytes(String name, Uint8List pdf) =>
       _shareFileBytes(name, pdf, extension: 'pdf', mimeType: 'application/pdf');
 
-  Future<void> _shareFileBytes(
+  /// Whether the file left the app: saved, or given to another app.
+  Future<bool> _shareFileBytes(
     String name,
     Uint8List bytes, {
     required String extension,
@@ -243,12 +244,12 @@ extension _ShareFlow on _HomeScreenState {
         type: FileType.custom,
       );
       if (saved != null && mounted) _magicFeedback('Saved $filename');
-      return;
+      return saved != null;
     }
     // iPad and macOS anchor the share popover to a rect; without one they throw
     // or place it arbitrarily.
     final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
+    final result = await SharePlus.instance.share(
       ShareParams(
         files: [
           XFile.fromData(
@@ -265,6 +266,7 @@ extension _ShareFlow on _HomeScreenState {
             : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
+    return result.status == ShareResultStatus.success;
   }
 
   /// Shares the graph as drawn: its layout, lens colours, edge colours and

@@ -462,7 +462,7 @@
       "_rowMenu: Link to …": "lib/widgets/enrich_review.dart",
       "_runMagic: Highlight": "lib/app_mobile/magic_flow.dart",
       "_saveCurrentSearch: Save search": "lib/knowledge_screen.dart",
-      "_settleGroupCopy": "lib/app_mobile/group_flow.dart",
+      "askGroupCopy": "lib/widgets/group_sheet.dart",
       "_showBotItems": "lib/widgets/settings/extensions_page.dart",
       "_showBotItems: Could not read item": "lib/widgets/settings/extensions_page.dart",
       "_showBotItems: Could not read item (2)": "lib/widgets/settings/extensions_page.dart",

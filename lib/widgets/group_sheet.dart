@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupCopy, GroupSpace;
 
+import '../group_spaces.dart' show GroupFile;
 import 'ds/app_section.dart';
 import 'ds/app_sheet.dart';
 import 'ds/app_tile.dart';
@@ -15,8 +16,8 @@ class GroupSheet extends StatelessWidget {
     required this.me,
     required this.pending,
     required this.copies,
+    this.sentBefore = false,
     required this.onSend,
-    required this.onInvite,
     required this.onCopy,
   });
 
@@ -28,7 +29,10 @@ class GroupSheet extends StatelessWidget {
   /// Changes not sent yet.
   final int pending;
   final List<GroupCopy> copies;
-  final VoidCallback onSend, onInvite;
+
+  /// Whether there are last changes to send again.
+  final bool sentBefore;
+  final ValueChanged<GroupFile> onSend;
   final ValueChanged<GroupCopy> onCopy;
 
   static const _transportNames = {
@@ -69,13 +73,20 @@ class GroupSheet extends StatelessWidget {
         title: 'Send changes',
         subtitle: changes(pending),
         enabled: pending > 0,
-        onTap: pending > 0 ? onSend : null,
+        onTap: pending > 0 ? () => onSend(GroupFile.changes) : null,
       ),
+      if (sentBefore)
+        AppTile(
+          icon: Icons.history,
+          title: 'Send last changes again',
+          subtitle: 'The same file, for a member who did not get it',
+          onTap: () => onSend(GroupFile.lastChanges),
+        ),
       AppTile(
         icon: Icons.person_add_alt,
         title: 'Invite',
         subtitle: 'The whole space, as a file for a new member',
-        onTap: onInvite,
+        onTap: () => onSend(GroupFile.invite),
       ),
       AppSection(
         title: 'Members',
@@ -104,3 +115,26 @@ class GroupSheet extends StatelessWidget {
     ],
   );
 }
+
+/// Keep mine (false) or take theirs (true) for a keep-both [copy]; null when
+/// the question is left open.
+Future<bool?> askGroupCopy(BuildContext context, GroupCopy copy) =>
+    showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(copy.of.split('/').last),
+        content: const Text(
+          'Both of you changed this file. Keep your version, or take theirs?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep mine'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Take theirs'),
+          ),
+        ],
+      ),
+    );
