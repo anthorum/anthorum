@@ -358,7 +358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "16"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "34"),
 )
 
 #tylog.task(
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "31"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "37"),
 )
 
 #tylog.task(
@@ -824,6 +824,132 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "AUD.27",
   text: "Privacy fix number 27 of the private audit list, about this public repository's own files",
   status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.28",
+  text: "Editor and reading, the 44 findings of the total audit in this area are closed (with RC.2) (total audit of...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.29",
+  text: "Vault, index, rename and merge in the app, the 39 findings of the total audit in this area are closed...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.30",
+  text: "Core library, the 31 findings of the total audit in this area are closed (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.31",
+  text: "Sync and paired devices, the 51 findings of the total audit in this area are closed (with RC.3 and AU.7)...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.32",
+  text: "Sharing, groups and passwords, the 29 findings of the total audit in this area are closed (total audit of...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.33",
+  text: "Import and web pages, the 36 findings of the total audit in this area are closed (total audit of 25 Dec...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.34",
+  text: "Tables and data, the 30 findings of the total audit in this area are closed (total audit of 25 Dec 2026,...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.35",
+  text: "Whiteboard, task boards and diagrams, the 57 findings of the total audit in this area are closed (total...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.36",
+  text: "Calendar and tasks, the 23 findings of the total audit in this area are closed (total audit of 25 Dec...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.37",
+  text: "Audio, scan and screenshots, the 60 findings of the total audit in this area are closed (total audit of 25...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.38",
+  text: "AI, suggestions and search, the 62 findings of the total audit in this area are closed (total audit of 25...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.39",
+  text: "Graph, GitHub, extensions and lab, the 43 findings of the total audit in this area are closed (total audit...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.40",
+  text: "App shell, settings and updates, the 86 findings of the total audit in this area are closed, and the...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.41",
+  text: "Command line and agent server, the 28 findings of the total audit in this area are closed (total audit of...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.42",
+  text: "Platforms and engine, the 51 findings of the total audit in this area are closed (total audit of 25 Dec...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.43",
+  text: "Developer tools and workers, the 121 findings of the total audit in this area are closed, first the...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.44",
+  text: "Closing check of the total audit, every finding (about 1,006) is fixed, gone, or has a task and a written...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45",
+  text: "The fixes are tried on a real phone and Mac with the test build, the losses of AUD.1 to 25 and every row...",
+  status: "todo",
   tags: ("g1",),
 )
 
@@ -3494,6 +3620,48 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.59",
   text: "tool/roadmap.py keeps a task title that holds a colon (the public board showed 17 tasks as \"Nobody loses...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.14",
+  text: "Shared helpers and a ratchet, one error text for the user, one guarded action, one loading widget with an...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.15",
+  text: "The smaller duplicates (conflict dialogs, sync status, enrichment views, OCR rows, Mermaid labels and the...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.16",
+  text: "Documents at the current state, the corrections of the document parts of the audit, about 30 gaps in...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.17",
+  text: "Design files, unused renders and old alternatives removed, old name gone, the saved FigCraft file rebuilt...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.18",
+  text: "Workflows, actions pinned in every workflow, write rights only in the publishing job, one place for the...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.19",
+  text: "Finished experiments under tool/ (about 23,000 lines) move to a private archive where they can still be...",
   status: "todo",
   tags: ("g11",),
 )
