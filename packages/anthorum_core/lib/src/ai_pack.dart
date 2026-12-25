@@ -372,6 +372,87 @@ Future<void> _writeSettings(
   await storage.writeText(path, jsonEncode(settings));
 }
 
+/// Where `ai.json` keeps `{id: url}` of servers that left with a pack: a
+/// device may still hold a key under that id.
+const _goneServers = '_gone_servers';
+
+void _rememberGone(Map<String, Object?> settings, Object? before) {
+  final left = {
+    if (settings['connections'] case final List list)
+      for (final server in list)
+        if (server is Map) server['id'],
+  };
+  final gone = {
+    if (settings[_goneServers] case final Map known) ...known,
+    if (before is List)
+      for (final server in before)
+        if (server is Map && !left.contains(server['id']))
+          '${server['id']}': '${server['url']}',
+  };
+  if (gone.isNotEmpty) settings[_goneServers] = gone;
+}
+
+/// [piece] with a new id for each server whose id is taken in [known] by
+/// another address. Each device keeps its API key under the server's id, so
+/// the id never moves to another address.
+Map<String, Object?> _withOwnServerIds(
+  Map<String, Object?> piece,
+  List<Object?> known,
+) {
+  final urls = <String, Set<String>>{};
+  for (final server in known) {
+    if (server is! Map || server['id'] is! String) continue;
+    urls.putIfAbsent(server['id'] as String, () => {}).add('${server['url']}');
+  }
+  final servers = [
+    for (final server in (piece['connections'] as List?) ?? const [])
+      server as Map,
+  ];
+  final ids = {for (final server in servers) server['id'] as String};
+  final renamed = <String, String>{};
+  for (final server in servers) {
+    final id = server['id'] as String;
+    bool free(String id) =>
+        urls[id]?.every((url) => url == '${server['url']}') ?? true;
+    if (free(id)) continue;
+    var n = 2;
+    while (!free('$id-$n') || ids.contains('$id-$n')) {
+      n++;
+    }
+    ids.add(renamed[id] = '$id-$n');
+  }
+  if (renamed.isEmpty) return piece;
+  Object? own(Object? id) => renamed[id] ?? id;
+  Object? task(String field, Object? value) => switch ((field, value)) {
+    ('connection' || 'fallback_connection', _) => own(value),
+    ('priority', final List order) => [for (final id in order) own(id)],
+    ('slm', final Map kinds) => {
+      for (final kind in kinds.entries)
+        kind.key: kind.value is Map
+            ? {
+                ...kind.value as Map,
+                'connection': own((kind.value as Map)['connection']),
+              }
+            : kind.value,
+    },
+    _ => value,
+  };
+  return {
+    ...piece,
+    'connections': [
+      for (final server in servers) {...server, 'id': own(server['id'])},
+    ],
+    if (piece['tasks'] case final Map tasks)
+      'tasks': {
+        for (final MapEntry(:key, :value) in tasks.entries)
+          key: {
+            for (final field in (value as Map).entries)
+              field.key: task(field.key as String, field.value),
+          },
+      },
+  };
+}
+
 /// Applies [piece] for pack [packId], first undoing [earlier] (the changes
 /// an older version of the pack made). Returns the changes to record.
 Future<List<AiPieceChange>> installAiSettingsPiece(
@@ -382,8 +463,18 @@ Future<List<AiPieceChange>> installAiSettingsPiece(
 }) async {
   final path = await _settingsFile(storage);
   final settings = await _readSettings(storage, path);
+  final before = settings['connections'];
   revertAiSettingsPiece(settings, earlier);
-  final changes = applyAiSettingsPiece(settings, piece);
+  _rememberGone(settings, before);
+  final changes = applyAiSettingsPiece(
+    settings,
+    _withOwnServerIds(piece, [
+      if (before is List) ...before,
+      if (settings['connections'] case final List list) ...list,
+      if (settings[_goneServers] case final Map gone)
+        for (final e in gone.entries) {'id': e.key, 'url': e.value},
+    ]),
+  );
   if (changes.isNotEmpty || earlier.isNotEmpty) {
     await _writeSettings(storage, path, settings, packId);
   }
@@ -400,7 +491,9 @@ Future<List<List<String>>> uninstallAiSettingsPiece(
   if (changes.isEmpty) return const [];
   final path = await _settingsFile(storage);
   final settings = await _readSettings(storage, path);
+  final before = settings['connections'];
   final kept = revertAiSettingsPiece(settings, changes);
+  _rememberGone(settings, before);
   await _writeSettings(storage, path, settings, packId);
   return kept;
 }

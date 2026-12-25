@@ -1,4 +1,5 @@
 // ignore_for_file: depend_on_referenced_packages
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -386,6 +387,40 @@ void main() {
     });
   }
 
+  testWidgets('a tap during a save says so, and closing the sheet is safe', (
+    tester,
+  ) async {
+    final (home, storage) = await _repairFixture(tester);
+    final cards = await home.workspace.loadHealCards();
+    final id = cards.cards.single.record.id as String;
+    final later = find.byKey(Key('heal-later-$id'));
+    await _reveal(tester, later);
+    final gate = Completer<void>();
+    storage.gate = gate.future;
+    await tester.tap(later);
+    await tester.pump();
+    await tester.tap(later);
+    await tester.pump();
+    await tester.drag(
+      find.byKey(const ValueKey('enrich-sheet-scroll')),
+      const Offset(0, 3000),
+    );
+    await tester.pump();
+    expect(
+      find.text('Your last answer was still being saved. Tap again.'),
+      findsOneWidget,
+    );
+    Navigator.of(
+      tester.element(find.byKey(const ValueKey('enrich-sheet-scroll'))),
+    ).pop();
+    await _pump(tester);
+    gate.complete();
+    await _pump(tester, () => storage.healStatus == 'ignored');
+    expect(tester.takeException(), isNull);
+    // The second tap wrote nothing.
+    expect(storage.appended['_system/heal/dev1.jsonl'], hasLength(1));
+  });
+
   testWidgets('recent auto-fix can be undone', (tester) async {
     final record = HealRecord(
       id: 'recent-fix',
@@ -488,8 +523,12 @@ class _MemoryStorage extends VaultStorage {
   String? get healStatus =>
       parseHealLog(text('_system/heal/dev1.jsonl')).lastOrNull?.status;
 
+  /// Writes to the repair log and the suggestion request wait for this.
+  Future<void>? gate;
+
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {
+    if (path.startsWith('_system/heal/')) await gate;
     appended.putIfAbsent(path, () => []).add(utf8.decode(bytes));
     await super.appendBytes(path, bytes);
   }

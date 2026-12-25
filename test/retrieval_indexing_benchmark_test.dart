@@ -49,10 +49,13 @@ class _TimedDatabase extends AnthorumDatabase {
   final complete = Stopwatch();
 
   @override
-  Future<List<ChunkData>> pendingChunks({int limit = 100}) async {
+  Future<List<ChunkData>> pendingChunks({
+    int limit = 100,
+    String? after,
+  }) async {
     pending.start();
     try {
-      return await super.pendingChunks(limit: limit);
+      return await super.pendingChunks(limit: limit, after: after);
     } finally {
       pending.stop();
     }

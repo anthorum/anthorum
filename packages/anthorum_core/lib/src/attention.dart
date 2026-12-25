@@ -118,17 +118,20 @@ String encodeDecisions(List<Decision> rows) =>
     rows.map((row) => jsonEncode(row.toJson())).join('\n') +
     (rows.isEmpty ? '' : '\n');
 
+/// The decisions of all devices. A log that can't be read costs only its own
+/// rows and is named to [onUnreadable].
 Future<List<Decision>> loadDecisions(
   VaultStorage storage, {
   bool includeEnrichment = true,
+  void Function(String path)? onUnreadable,
 }) async {
   final decisions = <Decision>[];
-  try {
-    for (final file in await storage.list(path: decisionsDir)) {
-      if (file.isDirectory || !file.path.endsWith('.jsonl')) continue;
-      decisions.addAll(Decision.parseLog(await storage.readText(file.path)));
-    }
-  } catch (_) {}
+  await readLedgers(
+    storage,
+    decisionsDir,
+    (text) => decisions.addAll(Decision.parseLog(text)),
+    onUnreadable: onUnreadable,
+  );
   if (includeEnrichment) {
     for (final feedback in await loadEnrichFeedback(storage)) {
       decisions.add(

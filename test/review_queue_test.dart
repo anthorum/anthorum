@@ -514,4 +514,44 @@ void main() {
       expect(result.exitCode, 0, reason: result.stderr.toString());
     },
   );
+
+  test('only a formatting problem that a card asks about leaves the list', () {
+    PageFormatFinding table(String text) => PageFormatFinding.fromJson({
+      'code': 'markdown-table',
+      'line': 1,
+      'original': text,
+      'fix': '#table()',
+      'message': 'A Markdown table',
+    });
+    final asked = HealthFinding(
+      'notes/a.typ',
+      'markdown-table',
+      format: table('| a |'),
+    );
+    final other = HealthFinding(
+      'notes/b.typ',
+      'markdown-table',
+      format: table('| a |'),
+    );
+    const plain = HealthFinding('notes/a.typ', 'broken-link');
+    final all = [asked, other, plain];
+    final card = HealRecord.proposed(
+      detector: 'markdown-table',
+      tier: 2,
+      at: '2026-12-25T10:00:00Z',
+      device: 'mac',
+      subject: 'notes/a.typ',
+      edits: const [
+        HealEdit(
+          path: 'notes/a.typ',
+          start: 0,
+          before: '| a |',
+          after: '#table()',
+        ),
+      ],
+    );
+    expect(withoutRepairCards(all, [card]), [other, plain]);
+    // No card: not loaded, rejected, or put off with Later.
+    expect(withoutRepairCards(all, const []), all);
+  });
 }

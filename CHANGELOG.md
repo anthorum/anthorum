@@ -23,6 +23,15 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Incoming: when an answer could not be saved, the card stays and the sheet says so. A tap during a save no longer disappears without a word, and an answer for one day no longer gets lost while another day is being saved.
+- Incoming: a formatting problem without a repair card (rejected, put off, or not loaded) is listed under Vault health again. A repair card shows the text before and after once.
+- One answer log that cannot be read no longer brings back everything you decided on your other devices.
+- What Anthorum learned names the decisions that agents do not get now, because the text under them changed.
+- Settings > AI: Save no longer removes a server's stored key that was not loaded yet, and Test model waits up to two minutes for a model that has to load first.
+- A setup pack that brings a server with a name you already use adds it as a server of its own.
+- Search by meaning goes past text it cannot read instead of stopping there, and says how many passages it left out.
+- An open news story shows the new draft when the bot writes it again.
+- The small models card in Incoming says that an answer is only noted: nothing switches.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
 - A scanned page stays on the phone until it is stored, also when storing fails or the app closes, and corrections you typed in a form are still there when you open it again.
 - A value typed in a table or a record stays on screen when it could not be saved, also when you close the record or another device changed the table. It goes only when you choose Discard.

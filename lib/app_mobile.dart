@@ -1439,7 +1439,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<HealthFinding> _healthFindings = const [];
   Object? _healthFindingsVault;
   DateTime? _healthFindingsAt;
-  bool _enrichBusy = false;
+  final _enrichAnswers = OneAnswerAtATime();
   final _enrichShown = <(Vault, String, String, String)>{};
   EnrichSkipped _enrichSkipped = EnrichSkipped();
   Vault? _enrichSkippedVault;
@@ -3602,7 +3602,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   'Downloading ${(progress * 100).round()}%',
                 SemanticIndexing(:final done, :final pending) =>
                   'Indexing: $done done, $pending pending',
-                SemanticReady() => 'Ready',
+                SemanticReady(:final skipped) =>
+                  skipped == 0 ? 'Ready' : 'Ready, without $skipped passages',
                 SemanticError(:final message) => 'Error: $message',
               }),
               const SizedBox(height: kSpace12),

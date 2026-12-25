@@ -50,23 +50,43 @@ const kProtectedHealthReason = 'Protected folder (thesis): fix in Hermes';
   return (open: open, protected: protected);
 }
 
-/// [findings] without the ones Repairs asks about on a card, so nothing is
-/// listed twice. All of them when the cards were [refused].
+/// [findings] without the ones that a repair card among [cards] asks about, so
+/// nothing is listed twice. One without a card (the cards did not load, or it
+/// was answered with Reject or Later) stays in the list.
 List<HealthFinding> withoutRepairCards(
   List<HealthFinding> findings,
-  String? refused,
-) => refused != null
-    ? findings
-    : [
-        for (final finding in findings)
-          if (finding.format case final format?
-              when format.fix != null &&
-                  !isHealProtectedPath(finding.path) &&
-                  formatDetectorTier[formatDetectorOf(format)] == 2)
-            ...const <HealthFinding>[]
-          else
-            finding,
-      ];
+  Iterable<HealRecord> cards,
+) {
+  final asked = {
+    for (final card in cards)
+      for (final edit in card.edits) (edit.path, edit.before),
+  };
+  return [
+    for (final finding in findings)
+      if (!asked.contains((finding.path, finding.format?.original))) finding,
+  ];
+}
+
+/// One line per distinct label, with a count when it repeats.
+String healthLabels(List<HealthFinding> findings) {
+  final counts = <String, int>{};
+  for (final f in findings) {
+    counts[f.label] = (counts[f.label] ?? 0) + 1;
+  }
+  return [
+    for (final e in counts.entries)
+      e.value == 1 ? e.key : '${e.key} (\u00d7${e.value})',
+  ].join('\n');
+}
+
+/// Health findings grouped by page, in report order.
+List<(String, List<HealthFinding>)> healthByPage(List<HealthFinding> health) {
+  final byPage = <String, List<HealthFinding>>{};
+  for (final finding in health) {
+    byPage.putIfAbsent(finding.path, () => []).add(finding);
+  }
+  return [for (final entry in byPage.entries) (entry.key, entry.value)];
+}
 
 const _articlesOffMarker = '_system/enrich/articles-off.json';
 

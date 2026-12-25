@@ -103,6 +103,8 @@ class EnrichReview extends StatefulWidget {
   final String? dayLabel;
   final Set<String> skipped;
   final ValueChanged<String>? onSkipLine;
+
+  /// Runs one answer. It waits while another day's answer is being written.
   final Future<void> Function(Future<void> Function()) batch;
 
   final List<EnrichArticleTag> articleTags;
@@ -282,7 +284,12 @@ class _EnrichReviewState extends State<EnrichReview> {
       _busyCardKey = card.key;
     });
     await _batch(() async {
-      await widget.onReject(row.decision!.mention, row.target!);
+      try {
+        await widget.onReject(row.decision!.mention, row.target!);
+      } catch (_) {
+        if (mounted) setState(() => _hidden.remove(row.decision));
+        rethrow;
+      }
     });
   }
 
