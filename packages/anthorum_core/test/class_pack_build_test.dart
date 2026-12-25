@@ -66,7 +66,7 @@ void main() {
   test('builds a self-contained pack with rewritten links and attachments', () async {
     final dir = await _vault();
     final storage = LocalVaultStorage(dir);
-    final a = _source('''#tylog.link("b1.typ", text: "Glossary")
+    final a = _source('''#tylog.link("b1.typ", text: "Glossary #1")
 #tylog.link("b2.typ")
 #tylog.link("a2.typ", text: "Inside")
 #tylog.attachment("assets/obsidian/vault-A/f.pdf")
@@ -87,7 +87,7 @@ void main() {
       ]),
       _note('a2', 'notes/a2.typ', title: 'Second'),
       _note('b1', 'notes/b1.typ', title: 'Glossary title'),
-      _note('b2', 'notes/b2.typ', title: 'Title from index'),
+      _note('b2', 'notes/b2.typ', title: 'C# [draft] @home *'),
     ]);
     final before = await _listing(storage);
 
@@ -105,8 +105,8 @@ void main() {
     ]));
     final packedA = utf8.decode(entries['notes/a1.typ']!);
     expect(packedA, contains('#tylog.link("a2.typ", text: "Inside")'));
-    expect(packedA, contains('Glossary'));
-    expect(packedA, contains('Title from index'));
+    expect(packedA, contains(r'Glossary \#1'));
+    expect(packedA, contains(r'C\# \[draft\] \@home \*'));
     expect(packedA, contains('assets/modules/{{id}}/obsidian/vault-A/f.pdf'));
     expect(packedA, contains('assets/modules/{{id}}/obsidian/vault-A/g.pdf'));
     expect(result.rewrittenLinks, containsAll([
