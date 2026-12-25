@@ -20,6 +20,7 @@ import '../anthorum_assets.dart';
 import '../diagnostics/app_log.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
+import '../lab_results.dart';
 import '../table/database_controller.dart';
 import '../table/database_view_store.dart';
 import 'constants.dart';
@@ -2524,7 +2525,7 @@ class _WhiteboardState extends State<Whiteboard>
           onSelected: add,
           itemBuilder: (_) => [
             for (final item in [
-              'Add from OpenLabTwin',
+              if (openLabTwinOn.value) 'Add from OpenLabTwin',
               'Note/entity',
               'Task',
               'Text',

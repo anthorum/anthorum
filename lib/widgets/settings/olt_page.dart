@@ -11,7 +11,7 @@ class OltSection extends StatefulWidget {
 }
 
 class _OltSectionState extends State<OltSection> {
-  final _client = OltClient();
+  final _client = oltClient;
   final _email = TextEditingController();
   final _code = TextEditingController();
   String? _message;

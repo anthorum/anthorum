@@ -39,6 +39,24 @@ void main() {
     expect(await client.get('places', 'select=*'), isEmpty);
   });
 
+  test('signing out during a token refresh stays signed out', () async {
+    final store = _Store()..value = _sessionJson;
+    late final OltClient client;
+    client = OltClient(
+      store: store,
+      request: (_, _, _, _) async {
+        await client.signOut();
+        return const OltResponse(
+          200,
+          '{"access_token":"new","refresh_token":"new-r","expires_in":3600}',
+        );
+      },
+    );
+    await expectLater(client.refresh(), throwsA(isA<OltSignInNeeded>()));
+    expect(store.value, isNull);
+    expect(await client.session, isNull);
+  });
+
   test('401 refreshes once then retries', () async {
     var gets = 0;
     final store = _Store()..value = _sessionJson;

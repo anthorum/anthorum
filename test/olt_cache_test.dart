@@ -1,11 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:anthorum/lab_results.dart';
 import 'package:anthorum/olt/olt_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/olt/olt_cache.dart';
 import 'support/temp_dir.dart';
 
 void main() {
+  setUp(() => openLabTwinOn.value = true);
+  tearDown(() => openLabTwinOn.value = false);
+
   test('pages every cached table until a short page', () async {
     final dir = await Directory.systemTemp.createTemp('olt_pages');
     addTearDown(() => deleteTempDir(dir));
@@ -40,6 +44,19 @@ void main() {
     final snapshot = await refreshOltCache(client, dir);
     expect(snapshot.cache['places'], hasLength(1));
     expect(snapshot.signedOut, isTrue);
+  });
+
+  test('switched off makes no request, also with a session', () async {
+    openLabTwinOn.value = false;
+    final dir = await Directory.systemTemp.createTemp('olt_off');
+    addTearDown(() => deleteTempDir(dir));
+    final client = OltClient(
+      store: _Store(),
+      request: (_, _, _, _) async => throw StateError('unexpected request'),
+    );
+    final snapshot = await refreshOltCache(client, dir);
+    expect(snapshot.meta.error, isNull);
+    expect(snapshot.cache.values.every((rows) => rows.isEmpty), isTrue);
   });
 
   test(
@@ -234,7 +251,8 @@ void main() {
   });
 
   test('cached OLT entities become external notes in table and cache order', () {
-    final ideaBody = 'A very long idea that continues beyond sixty characters for fallback title.';
+    final ideaBody =
+        'A very long idea that continues beyond sixty characters for fallback title.';
     final cache = <String, List>{
       'places': [
         {'id': 7, 'name': 'Main lab'},
@@ -271,10 +289,7 @@ void main() {
       'Workshop',
       ideaBody.substring(0, 60),
     ]);
-    expect(
-      oltIncomingOnDay(cache, {}, '2026-12-05').single.id,
-      notes[1].id,
-    );
+    expect(oltIncomingOnDay(cache, {}, '2026-12-05').single.id, notes[1].id);
     for (final note in notes) {
       expect(note.properties['source'], 'openlabtwin');
       expect(note.outgoingLinks, isEmpty);
