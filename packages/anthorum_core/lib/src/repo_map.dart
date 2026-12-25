@@ -11,6 +11,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'call_sites.dart';
+import 'dart_members.dart';
 import 'dead_code.dart';
 
 const repoMapExtractor = 'repo-map';
@@ -26,7 +27,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
 /// 6: unused code ([RepoMap.dead]). 7: call sites in Python and Rust, and
 /// unused code with scripts nobody calls, without data tables and fixtures.
-const repoMapRules = 7;
+/// 8: members of Dart types, and uses that are not plain calls (reads).
+const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -161,6 +163,8 @@ class RepoFile {
     this.uses = const [],
     this.exports = const [],
     this.parts = const [],
+    this.members = const [],
+    this.reads = const [],
     this.importedBy = 0,
     this.sha,
   });
@@ -185,6 +189,13 @@ class RepoFile {
   /// `is`/`as`), one per (declaration, type) at its first line (rules 5).
   List<RepoCall> uses;
   final List<String> exports, parts;
+
+  /// Members of the Dart types in [defs], named `Type.member` (rules 8).
+  List<RepoDef> members;
+
+  /// Uses that are neither in [calls] nor in [uses] (rules 8), see
+  /// [dartReads]; a member of an object is named `.member`.
+  List<RepoCall> reads;
   int importedBy;
 
   /// Declarations worth naming first: public names (no leading `_`) before
@@ -209,6 +220,8 @@ class RepoFile {
     if (uses.isNotEmpty) 'uses': [for (final c in uses) c.toJson()],
     if (exports.isNotEmpty) 'exports': exports,
     if (parts.isNotEmpty) 'parts': parts,
+    if (members.isNotEmpty) 'members': [for (final d in members) d.toJson()],
+    if (reads.isNotEmpty) 'reads': [for (final c in reads) c.toJson()],
     if (importedBy > 0) 'importedBy': importedBy,
     'sha': ?sha,
   };
@@ -234,6 +247,14 @@ class RepoFile {
     ],
     exports: [...(json['exports'] as List? ?? const []).cast<String>()],
     parts: [...(json['parts'] as List? ?? const []).cast<String>()],
+    members: [
+      for (final d in (json['members'] as List? ?? const []))
+        RepoDef.fromJson(d as List),
+    ],
+    reads: [
+      for (final c in (json['reads'] as List? ?? const []))
+        RepoCall.fromJson(c as List),
+    ],
     importedBy: json['importedBy'] as int? ?? 0,
     sha: json['sha'] as String?,
   );
@@ -889,12 +910,58 @@ RepoMap buildRepoMap(
       for (final d in f.defs)
         if ({'class', 'enum', 'extension', 'type'}.contains(d.kind)) d.name,
   };
+  final masked = <String, String>{};
   for (final f in dartFiles) {
     final text = texts[f.path];
     if (text != null && text.length <= _maxParseBytes) {
-      f.calls = dartCallSites(text, f.defs, names: names, types: types);
-      f.uses = dartTypeUses(text, f.defs, types: types);
+      final code = masked[f.path] = dartCodeAndStrings(text, StringBuffer());
+      f.calls = dartCallSites(
+        text,
+        f.defs,
+        names: names,
+        types: types,
+        code: code,
+      );
+      f.uses = dartTypeUses(text, f.defs, types: types, code: code);
+      f.members = [for (final m in dartMembers(code, f.defs)) m.def];
     }
+  }
+  final members = {
+    for (final f in dartFiles)
+      for (final m in f.members) m.name.split('.').last,
+  };
+  final values = {
+    for (final f in dartFiles)
+      for (final d in f.defs)
+        if (const {'function', 'constant', 'variable'}.contains(d.kind)) d.name,
+  };
+  // A part file has the imports of its library.
+  final libraryOf = {
+    for (final f in dartFiles)
+      for (final part in f.parts) part: f.path,
+  };
+  final prefixes = <String, Set<String>>{};
+  for (final f in dartFiles) {
+    final code = masked[f.path];
+    if (code == null) continue;
+    final library = libraryOf[f.path] ?? f.path;
+    final calls = <RepoCall>[];
+    f.reads = dartReads(
+      code,
+      f.defs,
+      f.members,
+      values: values,
+      types: types,
+      members: members,
+      prefixes: prefixes[library] ??= dartPrefixes(texts[library] ?? ''),
+      calls: calls,
+    );
+    final known = {for (final c in f.calls) (c.from, c.name)};
+    f.calls = [
+      ...f.calls,
+      for (final c in calls)
+        if (known.add((c.from, c.name))) c,
+    ];
   }
   for (final lang in const ['python', 'rust']) {
     final own = files.where((f) => f.lang == lang).toList();
@@ -1117,7 +1184,7 @@ final _defRules = <String, List<(RegExp, String)>>{
     // One-line arrow functions: `int f(int x) => x;`.
     (
       RegExp(
-        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?:async\s*)?=>',
+        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\((?:[^()]|\([^()]*\))*\)\s*(?:async\s*)?=>',
       ),
       'function',
     ),
@@ -2244,13 +2311,15 @@ class RepoPathIndex {
 /// Calls from each top-level declaration of the Dart source [text] to names
 /// in [names], one per (from, name) at its first line. `X.y(` counts as a
 /// call to X only when X is in [types] (a constructor or static member).
+/// [code] is the text without comments and strings, when it is at hand.
 List<RepoCall> dartCallSites(
   String text,
   List<RepoDef> defs, {
   required Set<String> names,
   required Set<String> types,
+  String? code,
 }) {
-  final lines = _dartCode(text).split('\n');
+  final lines = (code ?? _dartCode(text)).split('\n');
   final starts = {
     for (final d in defs.reversed)
       if (d.kind != 'heading') d.line: d,
@@ -2360,8 +2429,9 @@ List<RepoCall> dartTypeUses(
   String text,
   List<RepoDef> defs, {
   required Set<String> types,
+  String? code,
 }) {
-  final lines = _dartCode(text).split('\n');
+  final lines = (code ?? _dartCode(text)).split('\n');
   final starts = {
     for (final d in defs.reversed)
       if (d.kind != 'heading') d.line: d,

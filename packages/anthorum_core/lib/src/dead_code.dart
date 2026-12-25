@@ -8,6 +8,7 @@
 import 'dart:convert';
 
 import 'call_sites.dart';
+import 'dead_members.dart';
 import 'repo_map.dart';
 import 'size_tree.dart';
 
@@ -99,6 +100,7 @@ class DeadCodeReport {
     this.files, {
     this.dataDeclarations = const [],
     this.dataFiles = const [],
+    this.members = const [],
   });
   final List<DeadDecl> declarations;
   final List<DeadFile> files;
@@ -108,11 +110,14 @@ class DeadCodeReport {
   final List<DeadDecl> dataDeclarations;
   final List<DeadFile> dataFiles;
 
-  /// Only what is at or below [path].
-  DeadCodeReport under(String path) {
-    final clean = _cleanPath(path);
+  /// Members of Dart types, by the words alone: not part of [certain].
+  final List<DeadDecl> members;
+
+  /// Only what is at or below one of [paths].
+  DeadCodeReport under(Iterable<String> paths) {
+    final clean = {for (final p in paths) _cleanPath(p)};
     bool inside(String p) =>
-        clean.isEmpty || p == clean || p.startsWith('$clean/');
+        clean.any((c) => c.isEmpty || p == c || p.startsWith('$c/'));
     return DeadCodeReport(
       [
         for (final d in declarations)
@@ -129,6 +134,10 @@ class DeadCodeReport {
       dataFiles: [
         for (final f in dataFiles)
           if (inside(f.path)) f,
+      ],
+      members: [
+        for (final d in members)
+          if (inside(d.path)) d,
       ],
     );
   }
@@ -163,6 +172,10 @@ class DeadCodeReport {
       for (final f in json['dataFiles'] as List? ?? const [])
         DeadFile.fromJson(f as Map<String, dynamic>),
     ],
+    members: [
+      for (final d in json['members'] as List? ?? const [])
+        DeadDecl.fromJson(d as Map<String, dynamic>),
+    ],
   );
 
   /// [limit] caps each list; the counts stay exact.
@@ -184,6 +197,10 @@ class DeadCodeReport {
         ]),
       if (dataFiles.isNotEmpty)
         'dataFiles': capped([for (final f in dataFiles) f.toJson()]),
+      if (members.isNotEmpty) ...{
+        'memberCount': members.length,
+        'members': capped([for (final d in members) d.toJson()]),
+      },
     };
   }
 
@@ -211,6 +228,7 @@ class DeadCodeReport {
         for (final f in files)
           if (f.group == 'script') file(f),
       ],
+      [for (final d in members) decl(d)],
       [
         for (final f in dataFiles) file(f, '${f.group}: '),
         for (final d in dataDeclarations) decl(d, '${d.group}: '),
@@ -220,6 +238,7 @@ class DeadCodeReport {
       '${declarations.length} declarations, ${files.length - scripts} files: '
           'unused or used only by tests'
           '${scripts == 0 ? '' : '; $scripts scripts that nothing, or only a test, calls'}'
+          '${members.isEmpty ? '' : '; ${members.length} members of classes'}'
           '${data == 0 ? '' : '; apart from those, $data data tables and test fixtures'}',
     ];
     final all = sections.fold(0, (sum, s) => sum + s.length);
@@ -642,6 +661,14 @@ String _nameOf(RepoDef def) {
       : last;
 }
 
+/// Methods that Python's own base classes call: `HTMLParser`, the servers of
+/// `http.server` and `socketserver`, `ast.NodeVisitor`, `Thread`, `Handler`,
+/// `Formatter`, `JSONEncoder`, `ArgumentParser`, `Action`.
+final _pythonCallback = RegExp(
+  r'^(?:handle(?:_\w+)?|do_[A-Z]+|log_(?:message|request|error)|visit(?:_\w+)?|'
+  r'generic_visit|unknown_\w+|run|emit|format|filter|default|error)$',
+);
+
 bool _isDunder(String name) => name.startsWith('__') && name.endsWith('__');
 
 /// A top-level line that is not the end of a block.
@@ -846,6 +873,7 @@ DeadCodeReport findDeadCode(
   final units = <_Unit>[];
   final code = <_File>[];
   final strings = StringBuffer();
+  final dart = <String, String>{};
   final nonCodeText = StringBuffer();
   final word = RegExp(r'[A-Za-z_$][\w$-]*');
   // Settings and documents: path to text.
@@ -879,6 +907,7 @@ DeadCodeReport findDeadCode(
     final own = StringBuffer();
     final masked = _code(lang, text, own, renamed);
     strings.write(own);
+    if (lang == 'dart') dart[f.path] = masked;
     file.says = const {'shell', 'powershell'}.contains(lang)
         ? '$own\n$masked'
         : own.toString();
@@ -964,6 +993,10 @@ DeadCodeReport findDeadCode(
       final name = _nameOf(def);
       root =
           root ||
+          (file.lang == 'python' &&
+              def.kind == 'method' &&
+              u.inherits &&
+              _pythonCallback.hasMatch(name)) ||
           name == 'main' ||
           named.contains(def.name) ||
           def.kind == 'export' ||
@@ -1169,6 +1202,24 @@ DeadCodeReport findDeadCode(
     final first = order(a.sure, a.lines, b.sure, b.lines);
     return first != 0 ? first : a.path.compareTo(b.path);
   });
+  final generated = {
+    for (final f in code)
+      if (f.generated || f.named) f.map.path,
+  };
+  final members = [
+    for (final m in deadDartMembers(
+      map,
+      dart,
+      isTest: isTestPath,
+      skip: generated.contains,
+      dead: {for (final d in declarations) '${d.path}#${d.name}'},
+    ))
+      DeadDecl(m.status, m.path, m.def.line, m.def.kind, m.def.name, m.lines, [
+        ...m.why,
+        if (m.def.kind != 'parameter' && stringWords.contains(m.name))
+          'named in a string',
+      ]),
+  ]..sort((a, b) => order(a.sure, a.lines, b.sure, b.lines));
   bool isData(String group) => group == 'data' || group == 'fixture';
   return DeadCodeReport(
     [
@@ -1187,6 +1238,7 @@ DeadCodeReport findDeadCode(
       for (final f in dead)
         if (isData(f.group)) f,
     ],
+    members: members,
   );
 }
 
@@ -1229,10 +1281,18 @@ List<DeadFile> _uncalledScripts(
     for (final f in code)
       if (!f.test && !f.script) ...calls[f]!,
   });
-  final tested = walk({
-    for (final f in code)
-      if (f.test) ...calls[f]!,
-  });
+  final tests = code.where((f) => f.test);
+  final tested = walk({for (final f in tests) ...calls[f]!});
+  // A check such as a lint: its test is how CI runs it. A name that several
+  // files have (`run.sh`) does not tell which one the test means.
+  String? runner(_File f) =>
+      paths._byName[f.map.path.split('/').last]!.length > 1
+      ? null
+      : tests
+            .where((t) => calls[t]!.contains(f.map.path))
+            .firstOrNull
+            ?.map
+            .path;
   final guides = <String, String>{};
   for (final e in documents.entries) {
     for (final path in paths.namedIn(e.value, e.key)) {
@@ -1248,7 +1308,10 @@ List<DeadFile> _uncalledScripts(
           f.map.path,
           f.map.lines,
           [
-            if (guides[f.map.path] case final guide?) 'named in $guide',
+            if (guides[f.map.path] case final guide?) ...[
+              'named in $guide',
+              if (runner(f) case final test?) 'run in CI by $test',
+            ],
             if (names.contains(_stem(f))) 'named in a string',
           ],
           group: 'script',

@@ -7,6 +7,7 @@ import 'agent_facts.dart';
 import 'enrich.dart' show enrichFeedbackDir;
 import 'fact_store.dart';
 import 'graph_claims.dart';
+import 'graph_repo_claims.dart';
 import 'maintenance.dart';
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
@@ -39,7 +40,7 @@ class ExploreData {
     for (final map in maps.values) {
       for (final file in map.files) {
         files['${map.repo}:${file.path}'] = file;
-        for (final def in file.defs) {
+        for (final def in [...file.defs, ...file.members]) {
           if (def.kind == 'heading') continue;
           final id = '${map.repo}:${file.path}#${def.name}';
           defs.putIfAbsent(id, () => def);
@@ -89,12 +90,15 @@ Future<ExploreData> loadExploreData(VaultStorage storage) async {
   final data = ExploreData(
     index: index,
     indexDate: indexFile == null ? null : _day(indexFile.modified),
-    claims: index == null
-        ? await standingClaims(
-            storage,
-            (await readVaultClaims(storage)).map((e) => e.claim),
-          )
-        : await allClaims(storage, index),
+    claims: [
+      ...index == null
+          ? await standingClaims(
+              storage,
+              (await readVaultClaims(storage)).map((e) => e.claim),
+            )
+          : await allClaims(storage, index),
+      for (final map in maps.values) ...repoMapUseClaims(map, at: map.at ?? ''),
+    ],
     maps: maps,
     mapDates: mapDates,
     facts: await readFactRecords(storage),
@@ -158,6 +162,7 @@ const _headings = {
   'mentions': ('mentions', 'mentioned in'),
   'calls': ('calls', 'called by'),
   'uses_type': ('uses type', 'type used by'),
+  'reads': ('reads', 'read by'),
   'imports': ('imports', 'imported by'),
   'declares': ('declares', 'declared in'),
   'part_of': ('part of', 'has parts'),
@@ -264,8 +269,11 @@ String exploreText(
     ].join('\n');
   }
   final id = candidates.single;
+  // A type that uses its own members says nothing new about the type.
+  bool ownMember(Claim c) => c.s == id && c.o.startsWith('$id.');
   final around = {
-    for (final c in [...?data.outgoing[id], ...?data.incoming[id]]) c.key: c,
+    for (final c in [...?data.outgoing[id], ...?data.incoming[id]])
+      if (!ownMember(c)) c.key: c,
   }.values.toList();
   final (inside, show) = _shortIds([
     id,
@@ -302,6 +310,18 @@ String exploreText(
     out.add('${note.title} - ${note.path}');
   } else if (data.defs[id] case final def?) {
     out.add('${def.kind} ${def.name} - ${placeOf(id)}');
+    final members = [
+      for (final d
+          in data.files[id.split('#').first]?.members ?? const <RepoDef>[])
+        if (d.name.startsWith('${def.name}.'))
+          d.name.substring(def.name.length + 1),
+    ];
+    if (members.isNotEmpty) {
+      out.add(
+        'members: ${members.take(12).join(', ')}'
+        '${members.length > 12 ? ', +${members.length - 12}' : ''}',
+      );
+    }
   } else if (data.files[id] case final file?) {
     out.add('${file.lang}, ${file.lines} lines, area ${file.area}');
   } else if (map != null && m![2] == null) {
@@ -383,7 +403,8 @@ String exploreText(
     // A declaration's id already names its file: only the line is new. A
     // caller is shown at its call, not at the declaration holding it.
     final def = data.defs[other];
-    final callLine = !outgoing && (c.r == 'calls' || c.r == 'uses_type')
+    final callLine =
+        !outgoing && const {'calls', 'uses_type', 'reads'}.contains(c.r)
         ? c.src.line
         : null;
     final place = callLine != null
@@ -404,7 +425,7 @@ String exploreText(
   }
 
   for (final c in data.outgoing[id] ?? const <Claim>[]) {
-    addItem(c, true);
+    if (!ownMember(c)) addItem(c, true);
   }
   for (final c in data.incoming[id] ?? const <Claim>[]) {
     addItem(c, false);
@@ -598,6 +619,12 @@ List<String> _resolve(ExploreData data, String what) {
       if (e.value.path == what || e.value.path.split('/').last == what) e.key,
   };
   if (code.isNotEmpty) return code.toList();
+  // A member by its own name: `save` for `Store.save`.
+  final members = [
+    for (final id in data.defs.keys)
+      if (id.endsWith('.$what') && id.contains('#')) id,
+  ];
+  if (members.isNotEmpty) return members;
   final words = lower.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
   if (words.isEmpty) return const [];
   bool hit(String text) => words.every(text.toLowerCase().contains);

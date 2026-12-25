@@ -5,9 +5,9 @@
 #   tool/explore.sh <name | path | path#decl | words> [--depth 2] [--relation calls] [--budget 1500]
 #   tool/explore.sh --tests [FILE...]   the tests a change reaches, or `all`
 #   tool/explore.sh --recall [words]    the accepted decisions that match
-#   tool/explore.sh --dead [PATH] [--limit N]
-#                                       code and scripts that nothing, or only
-#                                       tests, use
+#   tool/explore.sh --dead [PATH...] [--limit N]
+#                                       code, class members and scripts that
+#                                       nothing, or only tests, use
 #   tool/explore.sh --cycles            import cycles, imports against the layers, biggest libraries
 #   tool/explore.sh --audit start|slice|read|status NAME ...
 #                                       a total audit: every tracked file, what is read, what is not
@@ -95,10 +95,14 @@ fi
 
 if [ "$1" = --dead ]; then
   shift
-  case "${1:-}" in
-    '' | --*) ;;
-    *) set -- --under "$@" ;;
-  esac
+  under=()
+  while [ $# -gt 0 ]; do
+    case "$1" in --*) break ;; esac
+    under+=(--under "$1")
+    shift
+  done
+  # bash 3.2 calls an empty array unset.
+  [ ${#under[@]} -eq 0 ] || set -- "${under[@]}" "$@"
   exec "${cli[@]}" dead-code "$root" "$@"
 fi
 
@@ -124,7 +128,7 @@ case "$repo" in
   *) repo="local/$(basename "$root")" ;;
 esac
 head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
-stamp="$head $(git -C "$root" status --porcelain -z --untracked-files=no 2>/dev/null | shasum | cut -c1-16)"
+stamp="$head $({ git -C "$root" status --porcelain -z --untracked-files=no; git -C "$root" diff HEAD; } 2>/dev/null | shasum | cut -c1-16)"
 derived=_system/derived
 map="$vault/$derived/repo-map@1/$(printf '%s' "$repo" | sed 's#/#__#').json"
 
@@ -135,7 +139,7 @@ current() { [ -f "$cache/stamp" ] && [ "$(cat "$cache/stamp")" = "$stamp" ] && [
 find "$cache" -maxdepth 1 -name 'call.*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
 take_lock
 work=$(mktemp -d "$cache/call.XXXXXX")
-# --tests always builds: the stamp does not see a second edit of the same file.
+# --tests always builds: the stamp does not see new files that are not added yet.
 if [ "$1" = --tests ] || ! current; then
   new="$cache/vault.new"
   rm -rf "$new"

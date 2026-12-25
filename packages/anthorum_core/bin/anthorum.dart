@@ -13,7 +13,18 @@ import 'package:anthorum_core/src/learn_report.dart';
 
 import 'mcp.dart';
 
-Future<void> main(List<String> arguments) async {
+void main(List<String> arguments) =>
+    runZonedGuarded(() => _main(arguments), (error, stack) {
+      // Whoever read the output has seen enough (`| head`).
+      if (error is FileSystemException &&
+          const {32, 109, 232}.contains(error.osError?.errorCode)) {
+        exit(0);
+      }
+      stderr.writeln('Unhandled exception:\n$error\n$stack');
+      exit(255);
+    });
+
+Future<void> _main(List<String> arguments) async {
   try {
     exitCode = await runTylog(arguments);
   } on _UsageException catch (error) {
@@ -370,9 +381,9 @@ Future<int> _repoMap(List<String> args) async {
 /// `anthorum dead-code <dir>`: [findDeadCode] over a checkout; reads only.
 Future<int> _deadCode(List<String> args) async {
   const usage =
-      'Expected dead-code <dir> [--under <path>] [--entry <path>]... [--json] [--limit <n>]';
-  String? dir, under;
-  final entries = <String>[];
+      'Expected dead-code <dir> [--under <path>]... [--entry <path>]... [--json] [--limit <n>]';
+  String? dir;
+  final under = <String>[], entries = <String>[];
   var json = false;
   int? limit;
   for (var i = 0; i < args.length; i++) {
@@ -384,7 +395,7 @@ Future<int> _deadCode(List<String> args) async {
       final value = args[++i];
       switch (arg) {
         case '--under':
-          under = value;
+          under.add(value);
         case '--entry':
           entries.add(value);
         case '--limit' when (int.tryParse(value) ?? 0) > 0:
@@ -421,7 +432,7 @@ Future<int> _deadCode(List<String> args) async {
   }
   final map = buildRepoMap(files, repo: dir, skipped: tooBig);
   var report = findDeadCode(files, map, entries: entries);
-  if (under != null) report = report.under(under);
+  if (under.isNotEmpty) report = report.under(under);
   stdout.writeln(
     json
         ? jsonEncode(report.toJson(limit: limit))

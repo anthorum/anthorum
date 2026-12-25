@@ -265,7 +265,7 @@ Maps the source files of a folder and prints an overview; `--out` saves the map.
 ### dead-code
 
 ```text
-anthorum dead-code <dir> [--under PATH] [--entry PATH]... [--json] [--limit N]
+anthorum dead-code <dir> [--under PATH]... [--entry PATH]... [--json] [--limit N]
 ```
 
 Lists declarations and files of a checkout that nothing uses, or only tests use; reads only.

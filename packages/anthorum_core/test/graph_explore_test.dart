@@ -215,6 +215,38 @@ void main() {
     expect(out, contains('type used by\n- lib/sync.dart#last  line 12'));
   });
 
+  test('a member by its bare name, with who uses it (FAST.51)', () async {
+    final dir = await Directory.systemTemp.createTemp('explore_members_');
+    addTearDown(() => dir.delete(recursive: true));
+    final vault = LocalVaultStorage(dir);
+    await vault.writeText('.anthorum/settings.json', '{"version":5}');
+    final map = buildRepoMap({
+      'lib/a.dart': utf8.encode(
+        "import 'b.dart';\n\nvoid go() {\n  Peers().syncAll();\n  print(limit);\n}\n",
+      ),
+      'lib/b.dart': utf8.encode(
+        'const limit = 2;\n\nclass Peers {\n  void syncAll() {}\n}\n',
+      ),
+    }, repo: 'me/app')..at = '2026-12-20';
+    await vault.writeText(
+      repoMapPath(const GitHubRepoRef('me', 'app')),
+      map.encode(),
+    );
+    await writeRepoMapClaims(vault, map, at: '2026-12-20');
+    final member = await exploreGraph(vault, what: 'syncAll');
+    expect(member, contains('method Peers.syncAll'));
+    expect(member, contains('called by'));
+    expect(member, contains('lib/a.dart#go  line 4'));
+    expect(
+      await exploreGraph(vault, what: 'limit'),
+      allOf(contains('read by'), contains('lib/a.dart#go  line 5')),
+    );
+    expect(
+      await exploreGraph(vault, what: 'Peers'),
+      contains('members: syncAll'),
+    );
+  });
+
   test('free text: word matches, marked as not graph facts (GF.7b)', () async {
     final out = await explore('how many retries does sync do');
     expect(out, startsWith('No node is named'));
