@@ -69,14 +69,11 @@ The synced settings file is `<vault>/_system/settings/processing.json`:
 }
 ```
 
-`transcribe` enables automatic transcription jobs. `translate` independently
-enables automatic translation jobs when `translate_to` is non-empty. If
-`translate` is missing, it defaults to `bool(translate_to)`. Missing settings
-disable both features. Already queued jobs still run regardless of these flags.
-`translate_to` contains ISO language codes. With `transcribe: false` and
-`translate: true`, existing transcripts (including ones written by hand) can
-still be translated, provided their transcription job records the source
-language metadata described below.
+`transcribe` enables automatic transcription jobs. The processing `translate`
+flag is ignored: every recording is translated into `ru`, `en` and `pt`, plus any
+extra ISO language codes in `translate_to`; a language that is the transcript's
+only language is skipped. Translation needs a configured model. Already queued
+jobs still run regardless of these settings.
 
 Each worker invocation starts with a sweep. Its gate opens when `on_the_fly`
 is true, or when `scheduled` is true and the current local time has reached
@@ -97,7 +94,7 @@ For manual **process now**, write `<vault>/_system/jobs/process-now.json`:
 A `requested_at` different from state `last_process_now` forces the sweep gate
 open once, then records that value. The worker leaves the request file in
 place; use a new timestamp for a new request. This bypasses the time gate but
-still respects the independent `audio.transcribe` and `audio.translate` flags.
+still respects the `audio.transcribe` flag.
 
 Local worker state is JSON at `workers/transcribe-state.json` in the app folder by default ([app folders](app-folders.md)).
 Override it with `--state <path>` (or `run_once(..., state_path=...)`). Missing
@@ -106,7 +103,8 @@ and `last_process_now`; keep it local and use a separate file per vault.
 
 The sweep scans `notes/Audio *.typ`, requiring `kind: "audio"` in the note
 header and an audio attachment of the form
-`#tylog.attachment("<path>", kind: "audio")`. It unescapes backslash-prefixed
+`#anthorum.attachment("<path>", kind: "audio")` (or `#tylog.attachment` in older
+notes). It unescapes backslash-prefixed
 characters, strips leading slashes, and skips missing audio files or paths
 outside the vault.
 
@@ -114,7 +112,7 @@ outside the vault.
   job only when `transcribe` is true, unless its SHA-1 job file already exists
   in any status.
 - A non-empty Transcript section plus `lang` in its transcription job permits
-  translation jobs when `translate` is true, using `langs` as the source
+  translation jobs, using `langs` as the source
   language list. Missing `langs` falls back to `[lang]` for older jobs.
   A monolingual transcript with `langs: [L]` is already the complete version
   in L, so it skips target L and translates into the other selected languages.
@@ -143,7 +141,7 @@ This synced file contains no credentials:
   "schema": 1,
   "connections": [
     {"id": "studio", "kind": "openai-compatible", "label": "Studio PC",
-     "url": "http://desktop-vdsrh2e:8888/v1"}
+     "url": "http://studio-pc:8888/v1"}
   ],
   "tasks": {
     "transcribe": {"quality": "best", "model": null},
@@ -214,7 +212,7 @@ reachable without probing. The AI > Servers page has a Connection order block fo
 (text and audio) becomes a practice note in the personal module "Meu português" (`my-portuguese`). The worker
 never edits the daily note.
 
-- Tag forms: `#tylog.tag("pt")` or the typed hashtag the editor keeps as text (`\#pt`).
+- Tag forms: `#anthorum.tag("pt")`, `#tylog.tag("pt")` or the typed hashtag the editor keeps as text (`\#pt`).
 - Block: the tagged line and the more-indented lines under it; a tag alone on a line belongs to the lines above
   it. A dialogue is one line per speaker written `Name: text`; two names get two voices, and an unnamed reply
   goes to the other speaker. A tagged voice recording stands for its transcript (from `notes/Audio <name>.typ`)
@@ -253,7 +251,7 @@ The filename uses a sanitized `socket.gethostname()`; `host` retains the
 original hostname. `last_seen` is UTC. `whisper_models` lists directory names
 found under `~/.cache/huggingface/hub/models--Systran--faster-whisper-*`,
 with the cache prefix removed. Each configured connection is probed via
-`GET <url>/models` with a three-second timeout. Entries marked `loaded: false`
+`GET <url>/models` with a 15-second socket timeout and a 30-second deadline. Entries marked `loaded: false`
 are excluded; endpoints without a `loaded` flag list their returned model IDs.
 A failed probe records `reachable: false` and an empty list.
 Probe times and results are cached in `connection_probes` in the existing
@@ -281,7 +279,8 @@ Write one line per segment, using the segment's start time:
 Each segment line is `- mm:ss text`: minutes range from 00 to 999 (at least two
 digits), and seconds from 00 to 59 (exactly two digits). Keep segment text on
 one line. Escape each literal `\`, `#`, `[`, `]`, `$`, `*`, `_`, and `@` in the
-text by prefixing it with a backslash; a literal backslash becomes `\\`.
+text by prefixing it with a backslash (a literal backslash becomes `\\`); backticks,
+`<`, `>` and `~` are escaped the same way.
 
 Never touch `== Comments` or any line outside the transcript section. Preserve
 the file's existing header bytes exactly; do not regenerate or reformat the
@@ -310,6 +309,10 @@ There is one file per (audio, target) pair.
 language codes. `source_lang` is the dominant language; `source_langs` lists
 the transcript's languages and defaults to `[source_lang]` when missing.
 Sweep jobs copy these from the transcription job's `lang` and `langs`.
+A screenshot note's recognised text is translated with the same kind of job:
+`note` is the note path and `"screenshot": true`. The sweep creates these by
+itself only for screenshots dated in the last 7 days.
+
 Translation jobs use the same `queued` → `processing` →
 `done`/`failed` lifecycle, with optional `finished_at` and `error` fields.
 On success the worker adds `finished_at`, records the model actually used in
@@ -347,7 +350,7 @@ Automatic selection first uses a loaded model whose ID exactly matches the
 preferred ID, then a loaded model whose ID contains `ornith` (case-insensitive).
 If neither is loaded, the worker resolves the preferred model's Studio reference
 ID through `GET <root>/api/models/local` and sends `POST <root>/load` with
-`model_path` and `max_seq_length: 65536`, without `force_cancel_active`.
+`model_path`, `max_seq_length: 65536` and `force_cancel_active: true`.
 Here `<root>` is the base URL with its `/v1` suffix removed. It polls
 `GET <base>/models` for up to 15 minutes until the preferred model is loaded.
 Loading errors or timeout fail the job with an error naming the preferred model;
@@ -355,14 +358,16 @@ the worker never silently falls back to an unrelated loaded model such as Qwen.
 
 Without a selected AI connection, unset URL/key values fall back individually to `providers.studio.baseUrl` and
 `providers.studio.apiKey` in `~/.pi/agent/models.json`. A URL is required; a
-keyless local endpoint is supported. The worker sends batches of at most 40
-strings to `<base>/chat/completions` at temperature 0, requesting faithful
-translation into the target, preserved names, and no commentary. The prompt
-lists `source_langs` as potentially mixed source languages and requires
-segments already in the target language to be returned unchanged. This
-produces a complete target-language version while preserving those segments.
-Replies must be JSON arrays
-of strings with the same length; surrounding code fences are accepted.
+keyless local endpoint is supported. The worker sends lines to
+`<base>/chat/completions` in windows of 40, with a few earlier pairs as context.
+The prompt lists `source_langs` as potentially mixed source languages and requires
+segments already in the target language to be returned unchanged. The reply is a
+JSON object of line id to translation. A failed window is split and retried line by
+line; a line that still fails shows `[sem tradução]`.
+
+The newer transcript pass (`tool/audio_v2.py`) also writes `== Summary`,
+`== Scenes` and `== References` sections per language, keeps its working data in a
+sidecar, and marks a doubtful line with `(?)` and a gap with `[—]`.
 
 ## Sync and failures
 
@@ -371,7 +376,10 @@ vault can run the worker. Read the audio from that same vault.
 
 On any error, set `status: failed` with descriptive `error` text. Every claimed
 job must finish as `done` or `failed`; never leave it in `processing` without
-finishing. The app can re-queue a failed job on a later request.
+finishing. A claim older than 2 hours counts as abandoned and is taken over.
+Re-requesting a queued or claimed (`processing`) job leaves it unchanged. A failed
+job is queued again with a new `requested_at`. A `done` transcript job is queued
+again only by Re-process (also used when a transcript came back empty).
 
 ## Running the worker (macOS)
 
@@ -380,7 +388,7 @@ argument 'metadata_errors'`); pin `av==17.0.1`:
 
 ```
 uv run --with faster-whisper --with av==17.0.1 python tool/transcribe_worker.py \
-  --vault ~/Nextcloud/TyLogVault --once --model small
+  --vault <vault folder> --once --model small
 ```
 
 Optional speaker diarization (no Hugging Face token required):
@@ -388,7 +396,7 @@ Optional speaker diarization (no Hugging Face token required):
 ```
 uv run --with faster-whisper --with av==17.0.1 --with speechbrain --with torchaudio \
   --with scikit-learn python tool/transcribe_worker.py \
-  --vault ~/Nextcloud/TyLogVault --once --model small --diarize
+  --vault <vault folder> --once --model small --diarize
 ```
 
 Use these extra dependencies in the launchd command for diarization. Omit
@@ -408,7 +416,7 @@ Clustering tests inject embeddings and never download a model; they skip when
 scikit-learn is absent.
 
 A launchd agent (`~/Library/LaunchAgents/org.anthorum.transcribe.plist`, every
-60 s) runs this; its log is `/tmp/tylog-transcribe.log`.
+60 s) runs this. The plist is made by hand: `tool/launchd` has no template for it.
 
 The launchd jobs run the copy in `workers/` in the app folder (`~/Library/Application Support/org.anthorum.app/workers/`), not the repository: run `tool/install_worker.sh` after
 changing worker code (transcribe and enrich; it copies the modules and reloads both jobs). The repository

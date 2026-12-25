@@ -32,7 +32,7 @@ Code without a folder is in `packages/anthorum_core/lib/src/`.
 |---|---|
 | Accept a link | Yes |
 | Reject a link | No: this pair is not offered again |
-| Leave a suggestion that was on your screen for 7 days | A weak no |
+| Leave a suggestion that was on your screen for 7 days while you answered others | A weak no |
 | Take an accepted link out of the text again, a day or more later | A weak no |
 
 A weak no forbids nothing. An ignored page only moves down the list; a link you took out is not made automatically again until you accept it once more. Only suggestions that were really on the screen count as ignored.

@@ -39,7 +39,7 @@ Production: `packages/typst_flutter/rust/src/api/embedding.rs` and
 | ORT dependency | `2.0.0-rc.13`, `ndarray`, `download-binaries` | Same version/features |
 | Session builder | Defaults, then `commit_from_file` | Same in `default-b1`; extra Level3/perf-thread variants |
 | Thread counts | ORT defaults; no explicit 1-thread setting | ORT defaults; perf variant overrides intra threads |
-| Lifetime | One global cached session/tokenizer; reload only when paths differ | One session per variant; one tokenizer per process |
+| Lifetime | One global cached session/tokenizer; reload when paths differ, and unload after 60 s without use | One session per variant; one tokenizer per process |
 | Lock | Global mutex covers tokenization, inference and pooling | No mutex |
 | Tokenizer | Lean Unigram flat-map prefix search, no stock Unigram cache | Stock Unigram trie/cache |
 | Prefix/truncation | `passage: `, 512 including special tokens | Same |

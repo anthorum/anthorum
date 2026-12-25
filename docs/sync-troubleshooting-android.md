@@ -2,11 +2,12 @@
 
 The single entry point for "sync is stuck / slow / lost something" reports on
 Android. Written for the person holding the phone; no source code needed.
-Parent issue: #23. Last checked against Anthorum 0.33.0 (2026-12-04).
+Parent issue: #23. Parts were last checked in full against Anthorum 0.33.0 (2026-12-04).
 
 ## Overview: how sync works on the phone
 
-Anthorum syncs the vault with a folder on Nextcloud over WebDAV.
+Anthorum syncs the vault over WebDAV (Nextcloud or any server) and directly with
+paired devices. Much of this page is about the server route.
 
 | When | What runs | Typical delay |
 |---|---|---|

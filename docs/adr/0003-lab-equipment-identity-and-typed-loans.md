@@ -27,6 +27,6 @@ One shelf or console could therefore appear twice, and only the first path worke
 
 _Update 2026-12-11 (ADR 0005, SC.1): `/loan` may appear anywhere in a line, the borrower may be written before it (`student Petya 20262033 /loan esp32, ultrasonic sensor`), and several comma-separated items make one loan._
 
-_Update 2026-12-12 (SC.7): the bridge runs on its own every 30 minutes on the Mac (`org.tylog.lab`, installed by `tool/install_lab.sh --staff-id N`, apply mode). Accepted loan tasks reach OLT without a manual step._
+_Update 2026-12-12 (SC.7): the bridge runs on its own every 30 minutes on the Mac (`org.anthorum.lab`, installed by `tool/install_lab.sh --staff-id N`, apply mode). Accepted loan tasks reach OLT without a manual step._
 
 _Update 2026-12-12 (SC.9): the bridge matches the borrower by the student number written on the line first, and adds a student it does not know (name, number, kind student) to OLT people. Students never become TyLog person pages._
