@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
 - A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
 - Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.

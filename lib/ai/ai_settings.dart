@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anthorum_core/storage.dart';
 
 import '../settings_path.dart';
+import 'server_reach.dart';
 
 class AiConnection {
   const AiConnection({
@@ -11,14 +12,20 @@ class AiConnection {
     this.kind = 'openai-compatible',
     this.label = '',
     this.url = '',
-    this.cloud = false,
-  });
+    bool cloud = false,
+  }) : markedCloud = cloud;
 
   final String id;
   final String kind;
   final String label;
   final String url;
-  final bool cloud;
+
+  /// Set by hand or by a preset; [cloud] is what counts.
+  final bool markedCloud;
+
+  /// Text sent here leaves the device's own networks: marked so, or the
+  /// address is public, whatever the file says.
+  bool get cloud => markedCloud || isPublicServer(url);
 
   AiConnection copyWith({
     String? id,
@@ -31,7 +38,7 @@ class AiConnection {
     kind: kind ?? this.kind,
     label: label ?? this.label,
     url: url ?? this.url,
-    cloud: cloud ?? this.cloud,
+    cloud: cloud ?? markedCloud,
   );
 
   Map<String, Object?> toJson() => {
