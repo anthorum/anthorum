@@ -1,5 +1,0 @@
-task	model	start	minutes	files	out_of_scope	gate	attempt
-W69.1	gpt-6.1-terra	23:30	2	packages/tylog_core/test/mcp_cli_test.dart	0	pass	1
-W69.2	gpt-6.1-terra	23:33	2	packages/tylog_core/bin/mcp.dart	0	pass	1
-W69.3	gpt-6-luna	23:35	1	docs/mcp.md,docs/vault-format.md	0	pass	1
-W69.4	gpt-6.1-terra	23:36	1	test/w69/mcp_record_table_test.dart	0	pass	1

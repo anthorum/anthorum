@@ -8,11 +8,11 @@
 TyLog has several ways to type an action into a line:
 
 - Task commands in the editor's slash menu (`/todo`, `/doing`, `/done`, `/due`, `/repeat`, ...).
-- Typed loan lines (`/loan out <item> to <person> [due <date>]`, `/loan return <item>`, ADR 0003). The pattern needs `/loan` at the start of the line and one item. Lines as Andre writes them (`- 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor`) are not picked up, and `/loan` is not in the slash menu.
+- Typed loan lines (`/loan out <item> to <person> [due <date>]`, `/loan return <item>`, ADR 0003). The pattern needs `/loan` at the start of the line and one item. Lines as the owner writes them (`- 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor`) are not picked up, and `/loan` is not in the slash menu.
 - Issue lines `@TyLog @fixit ...`: they become a board card, and "Send to GitHub" uses the project's `github:` property.
 - Portuguese phrase tags `#pt`, `#pt-audio`, `#pt-ask`, `#pt-ask-audio` (`tool/phrase_notes.py`). They have no menu entry and no help.
 
-Andre wants extension commands (OLT, PT, GitHub `/bug`, `/featurerequest`, `/done`) to be listed and documented, like MCP tools.
+The owner wants extension commands (OLT, PT, GitHub `/bug`, `/featurerequest`, `/done`) to be listed and documented, like MCP tools.
 
 Other tools use the same conventions (checked 2026-12-11). In Notion and Logseq, `/` opens a menu and the slash is not kept in the text, `@` points to a person, page or date, and `#` is a tag. GitHub ("fixes #12") and Obsidian Tasks (📅 date) read plain readable text. VS Code (`contributes.commands`), Slack app manifests (command, description, usage hint) and MCP (`tools/list`) let an extension declare its commands as data, and the host shows them before any extension code runs.
 

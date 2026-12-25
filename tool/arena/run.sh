@@ -3,7 +3,8 @@
 # argue the Tylog-Agent-Memo in 3 rounds. Read-only agents; outputs are markdown files.
 # Usage: tool/arena/run.sh [date]   (rounds already written are skipped, so a rerun resumes)
 set -uo pipefail
-REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+# The memo and the research left the repository on 25 Dec 2026: point this at a checkout of an older commit.
+REPO="${ARENA_REPO:?set ARENA_REPO to a checkout from before 25 December 2026}"
 DAY="${1:-$(date +%F)}"
 OUT="$REPO/docs/research/arena/$DAY"
 MEMO="docs/plans/2026-12-09-tylog-agent-memo/README.md"

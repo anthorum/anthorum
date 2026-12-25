@@ -1,12 +1,12 @@
 # Agent memory pilot: stage 1 results (2026-12-13)
 
-Pre-registration: `PREREGISTRATION.md` (stop rules unchanged). Raw data stays on Andre's Mac in `~/Documents/tylog-memory-pilot-2026-12-13/` (runs.jsonl and runs.csv with 137 rows, validity.jsonl, the original Codex file with the 14 limit-cut rows, every run log). The logs are not in the repo because they hold whole agent transcripts.
+Pre-registration: `PREREGISTRATION.md` (stop rules unchanged). Raw data stays on the owner's Mac in `~/Documents/tylog-memory-pilot-2026-12-13/` (runs.jsonl and runs.csv with 137 rows, validity.jsonl, the original Codex file with the 14 limit-cut rows, every run log). The logs are not in the repo because they hold whole agent transcripts.
 
 ## Scope
 - 24 valid tasks (base fails, solution passes, all 24).
 - Arms B (repo map), C (+ 7 unchecked decisions), D (+ the same decisions with source checks). Arm A and stage 2 were not run.
 - Codex `gpt-6.1-terra`: 72 of 72 runs. 14 runs first failed to start because the Codex usage limit ran out; they were rerun after the reset.
-- Claude Code `opus` (`claude -p`, `--permission-mode acceptEdits`, tools Bash Edit Write Read Glob Grep): 65 of 72 runs. Andre stopped the work at 22:11 Lisbon. t01-t21 have all three arms, t22 has B and C, t23-t24 have none. Only the 21 complete tasks are scored.
+- Claude Code `opus` (`claude -p`, `--permission-mode acceptEdits`, tools Bash Edit Write Read Glob Grep): 65 of 72 runs. The owner stopped the work at 22:11 Lisbon. t01-t21 have all three arms, t22 has B and C, t23-t24 have none. Only the 21 complete tasks are scored.
 
 ## Scores (`score.py`, per model)
 

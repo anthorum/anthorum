@@ -38,7 +38,7 @@ void main() {
         page,
         isScrollControlled: true,
         builder: (_) => const AiSetupShareSheet(
-          initialName: "Screenshots on Andre's PC",
+          initialName: "Screenshots on Teo's PC",
           servers: [('pc', 'Studio PC', 'desktop-pc')],
           tasks: ['screenshots', 'transcribe'],
         ),
