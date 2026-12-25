@@ -16,6 +16,7 @@ import 'whiteboard.dart';
 import 'snack.dart';
 import 'loading.dart';
 import 'constants.dart';
+import 'ds/app_empty_state.dart';
 
 class UnifiedBoard extends StatefulWidget {
   const UnifiedBoard({
@@ -79,6 +80,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
   String? hash;
   String layout = 'columns';
   bool busy = true;
+  Object? loadError;
   Future<void> Function()? flush;
   late VaultIndex _index = widget.index;
   late final _tasks = BoardTaskSource(
@@ -245,9 +247,9 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
           : {'columns', 'gantt', 'table', 'free'}.contains(saved.layout)
           ? saved.layout
           : 'columns';
-      board = await canvasBoard(saved);
-      if (!identical(board, saved)) {
-        await writeBoard(storage, board!);
+      var shown = await canvasBoard(saved);
+      if (!identical(shown, saved)) {
+        await writeBoard(storage, shown);
         widget.vault.restoreWriteMarkers(
           boardPath(saved.id),
           stale: false,
@@ -255,12 +257,15 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
         );
         hash = await storage.hash(boardPath(saved.id));
       }
-      if (!hadFile) board = _seeded(board!);
+      if (!hadFile) shown = _seeded(shown);
+      board = shown;
       if (mounted) setState(() => busy = false);
     } catch (e) {
       if (mounted) {
-        setState(() => busy = false);
-        showSnack(context, 'Could not load board: $e');
+        setState(() {
+          busy = false;
+          loadError = e;
+        });
       }
     }
   }
@@ -474,7 +479,26 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
           ),
       ],
     ),
-    body: board == null
+    body: loadError != null && board == null
+        ? AppEmptyState.error(
+            title: 'This board could not be opened',
+            hint:
+                'Its file may be damaged or not reachable now. '
+                'Your notes and tasks are not changed.',
+            details: '$loadError',
+            primaryAction: FilledButton(
+              key: const ValueKey('board-retry'),
+              onPressed: () {
+                setState(() {
+                  busy = true;
+                  loadError = null;
+                });
+                load();
+              },
+              child: const Text('Retry'),
+            ),
+          )
+        : board == null
         ? const Center(child: LoadingIndicator())
         : Column(
             children: [

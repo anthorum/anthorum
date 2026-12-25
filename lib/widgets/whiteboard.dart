@@ -47,6 +47,7 @@ import 'whiteboard_frames.dart';
 import 'whiteboard_history.dart';
 import 'whiteboard_colors.dart';
 import 'whiteboard_ink.dart';
+import 'whiteboard_names.dart';
 import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
@@ -127,8 +128,14 @@ class BoardsTab extends StatefulWidget {
     this.githubClient,
     this.deviceId = 'unknown',
     this.controller,
+    this.prefs = const {},
+    this.onPrefs,
   });
   final BoardsTabController? controller;
+
+  /// See [Whiteboard.prefs].
+  final Map<String, String> prefs;
+  final ValueChanged<Map<String, String>>? onPrefs;
   final Future<GitHubClient> Function()? githubClient;
   final void Function(BuildContext, Board)? onOpenColumns;
   final String deviceId;
@@ -388,6 +395,8 @@ class _BoardsTabState extends State<BoardsTab> {
           index: widget.index,
           imageResolver: widget.imageResolver,
           onOpenPath: widget.onOpenPath,
+          prefs: widget.prefs,
+          onPrefs: widget.onPrefs,
         ),
       ),
     );
@@ -1164,7 +1173,9 @@ class _WhiteboardState extends State<Whiteboard>
   void initState() {
     super.initState();
     widget.registerFlush?.call(() async {
-      if (timer != null) save();
+      _keepView();
+      // A save that failed is tried again: the cause may be gone by now.
+      if (timer != null || saveFailed) save();
       await writes;
       if (saveFailed) throw StateError('Whiteboard could not be saved');
     });
@@ -1174,9 +1185,10 @@ class _WhiteboardState extends State<Whiteboard>
           await widget.storage.exists(boardPath(board.id))) {
         savedHash = await widget.storage.hash(boardPath(board.id));
       }
-      fileExists = savedHash != null;
     }();
-    final v = readableViewport(board.viewport);
+    final v = readableViewport(
+      boardViewFrom(widget.prefs[boardLookPref(board.id)]) ?? board.viewport,
+    );
     transform = TransformationController(
       Matrix4.identity()
         ..translateByDouble(
@@ -1185,7 +1197,12 @@ class _WhiteboardState extends State<Whiteboard>
           0,
           1,
         )
-        ..scaleByDouble(v.zoom.toDouble(), v.zoom.toDouble(), 1, 1),
+        ..scaleByDouble(
+          v.zoom.toDouble(),
+          v.zoom.toDouble(),
+          v.zoom.toDouble(),
+          1,
+        ),
     );
     transform.addListener(viewportChanged);
     final neverViewed = v.x == 0 && v.y == 0 && v.zoom == 1;
@@ -1326,11 +1343,31 @@ class _WhiteboardState extends State<Whiteboard>
     );
     board = Board.fromJson({...board.toJson(), 'viewport': v.toJson()});
     if (mounted) setState(() {});
-    // A viewport-only change never creates the board file.
-    if (fileExists) scheduleSave();
+    // Looking around is no change of the board: written to its file it made
+    // conflict copies on two devices that only looked. The view is kept on
+    // this device, and goes into the file with the next change. A drawn family
+    // view is not the saved board.
+    if (widget.onPrefs == null || !familyView.isDefault) return;
+    _view = v;
+    _viewTimer?.cancel();
+    _viewTimer = Timer(const Duration(seconds: 2), _keepView);
   }
 
-  bool fileExists = false;
+  bool get fileExists => savedHash != null;
+
+  Timer? _viewTimer;
+  BoardViewport? _view;
+
+  /// Keeps the view last left on this device, when it changed.
+  void _keepView() {
+    final view = _view;
+    _viewTimer?.cancel();
+    _viewTimer = null;
+    _view = null;
+    if (view != null) {
+      widget.onPrefs?.call({boardLookPref(board.id): boardViewText(view)});
+    }
+  }
 
   void scheduleSave() {
     // A drawn family view is not the saved board.
@@ -1367,6 +1404,7 @@ class _WhiteboardState extends State<Whiteboard>
             final synced = parseBoard(text);
             savedHash = sha256.convert(utf8.encode(text)).toString();
             generation++;
+            saveFailed = false;
             if (mounted) {
               setState(() {
                 board = _drawn(synced);
@@ -1382,7 +1420,12 @@ class _WhiteboardState extends State<Whiteboard>
                   0,
                   1,
                 )
-                ..scaleByDouble(v.zoom.toDouble(), v.zoom.toDouble(), 1, 1);
+                ..scaleByDouble(
+                  v.zoom.toDouble(),
+                  v.zoom.toDouble(),
+                  v.zoom.toDouble(),
+                  1,
+                );
               transform.addListener(viewportChanged);
               showSnack(
                 context,
@@ -1393,7 +1436,6 @@ class _WhiteboardState extends State<Whiteboard>
           }
           await writeBoard(widget.storage, snapshot);
           saveFailed = false;
-          fileExists = true;
           savedHash = await widget.storage.hash(path);
         })
         .catchError((Object e) {
@@ -1408,7 +1450,8 @@ class _WhiteboardState extends State<Whiteboard>
     if (leaving) return;
     leaving = true;
     pen.finishStroke?.call();
-    if (timer != null) save();
+    _keepView();
+    if (timer != null || saveFailed) save();
     try {
       await writes;
       if (!mounted) return;
@@ -1426,6 +1469,13 @@ class _WhiteboardState extends State<Whiteboard>
 
   @override
   void dispose() {
+    // The app redraws when a setting is kept, which it can't in the middle of
+    // taking a page away.
+    if ((_view, widget.onPrefs) case (final view?, final keep?)) {
+      final kept = {boardLookPref(board.id): boardViewText(view)};
+      scheduleMicrotask(() => keep(kept));
+    }
+    _viewTimer?.cancel();
     if (timer != null) {
       save();
       unawaited(writes.catchError((Object _) {}));
@@ -1489,15 +1539,12 @@ class _WhiteboardState extends State<Whiteboard>
     );
     if (picked == null || !mounted) return;
     try {
-      final notes = {
-        for (final n in widget.index?.notes ?? <NoteRef>[]) n.id: n.title,
-      };
       final pdf = await boardPdfBytes(
         shownBoard,
         files:
             await (widget.printFiles ??
                 () async => (await AnthorumAssets.load()).managedVaultFiles)(),
-        titleOf: (ref) => notes[ref] ?? ref,
+        titleOf: (ref) => boardRefTitle(ref, widget.index),
         readPicture: imageContent,
         compile: widget.printCompile,
         fit: picked.$1,
@@ -1968,20 +2015,12 @@ class _WhiteboardState extends State<Whiteboard>
   bool isCorner(String id) =>
       board.cards.where((c) => c.id == id).firstOrNull?.type == 'point';
 
-  /// What a card is called. Never its id (a number) nor the path a picture
-  /// is stored under: a picture has its file name, and a card with no words
-  /// is [unnamed].
-  String cardTitle(String id, {String unnamed = 'Untitled'}) {
-    final card = board.cards.where((c) => c.id == id).firstOrNull;
-    if (card == null) return unnamed;
-    final note = widget.index?.notes.where((n) => n.id == card.ref).firstOrNull;
-    final title =
-        note?.title ??
-        card.text ??
-        (card.type == 'asset' ? pictureName(card) : card.ref) ??
-        '';
-    return title.trim().isEmpty ? unnamed : title;
-  }
+  /// What a card is called ([boardCardTitle]).
+  String cardTitle(String id, {String unnamed = 'Untitled'}) => boardCardTitle(
+    board.cards.where((c) => c.id == id).firstOrNull,
+    widget.index,
+    unnamed: unnamed,
+  );
 
   String _cardWords(String id) => cardTitle(id, unnamed: '');
 
@@ -2413,11 +2452,11 @@ class _WhiteboardState extends State<Whiteboard>
       return Text(card.text!, maxLines: 6, overflow: TextOverflow.ellipsis);
     }
     if (card.type == 'person') {
-      final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
+      final note = BoardNames.of(widget.index)?.note(ref);
       if (note != null) return _personCard(note, card);
     }
     if (card.type == 'note' || card.type == 'entity' || card.type == 'person') {
-      final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
+      final note = BoardNames.of(widget.index)?.note(ref);
       if (note != null) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2484,7 +2523,7 @@ class _WhiteboardState extends State<Whiteboard>
       }
     }
     if (card.type == 'task') {
-      final task = widget.index?.tasks.where((t) => t.id == ref).firstOrNull;
+      final task = BoardNames.of(widget.index)?.task(ref);
       if (task != null) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3413,42 +3452,21 @@ class _EdgePainter extends CustomPainter {
           surface: colors.surface,
         );
       }
-      final sign = edge.extra['sign'] as String?;
-      if (sign != null) {
-        final (mx, my) = routeMidpoint(route, at: edgeLabelAt(edge));
-        final mid = Offset(mx, my) + o;
-        final text = TextPainter(
-          text: TextSpan(
-            text: edge.label,
-            style: labelStyle?.copyWith(color: colors.onSurface),
+      if (edge.extra['sign'] case final String sign) {
+        labels.add(
+          familySignLabel(
+            canvas,
+            sign: sign,
+            label: edge.label,
+            style: labelStyle ?? const TextStyle(),
+            middle: switch (routeMidpoint(route, at: edgeLabelAt(edge))) {
+              (final x, final y) => Offset(x, y) + o,
+            },
+            from: tail,
+            to: tip,
+            colors: colors,
           ),
-          textDirection: TextDirection.ltr,
-          maxLines: 1,
-        )..layout();
-        final rings = familySignSize(sign);
-        // On a level line the years stand under the sign, else beside it.
-        final level = (tip.dx - tail.dx).abs() >= (tip.dy - tail.dy).abs();
-        final gap = edge.label.isEmpty ? 0.0 : kSpace4;
-        final at = level ? mid : mid.translate(-(gap + text.width) / 2, 0);
-        final words = level
-            ? Offset(mid.dx - text.width / 2, mid.dy + rings.height / 2 + 1)
-            : Offset(at.dx + rings.width / 2 + gap, mid.dy - text.height / 2);
-        labels.add(() {
-          final fill = Paint()..color = colors.surface;
-          canvas.drawRect(
-            Rect.fromCenter(
-              center: at,
-              width: rings.width + 4,
-              height: rings.height,
-            ),
-            fill,
-          );
-          paintFamilySign(canvas, at, sign, colors.onSurfaceVariant);
-          if (edge.label.isNotEmpty) {
-            canvas.drawRect(words & text.size, fill);
-            text.paint(canvas, words);
-          }
-        });
+        );
       } else if (edge.label.isNotEmpty) {
         final text = TextPainter(
           text: TextSpan(
@@ -3495,8 +3513,6 @@ double textMargin(BoardCard card) {
   return ((card.h - margin - 20 * lines) / 2).clamp(0, 10).toDouble();
 }
 
-/// A card's own colour (`#rrggbb`, e.g. a journey step's score) as a light
-/// tint of the card surface, so text keeps its contrast in both themes.
 /// A saved view the board can be shown with: a zoom outside 0.1 to 4 (a
 /// damaged file may say 0, which no view can be made from) is brought inside.
 BoardViewport readableViewport(BoardViewport v) {
@@ -3506,6 +3522,21 @@ BoardViewport readableViewport(BoardViewport v) {
   return BoardViewport(x: x, y: y, zoom: zoom, extra: v.extra);
 }
 
+/// The setting that keeps where this device last looked at a board.
+String boardLookPref(String id) => 'whiteboard.$id.look';
+
+String boardViewText(BoardViewport v) => '${v.x} ${v.y} ${v.zoom}';
+
+/// The view [boardViewText] wrote; null when there is none to read.
+BoardViewport? boardViewFrom(String? text) => switch ([
+  for (final part in (text ?? '').split(' ')) num.tryParse(part),
+]) {
+  [final x?, final y?, final zoom?] => BoardViewport(x: x, y: y, zoom: zoom),
+  _ => null,
+};
+
+/// A card's own colour (`#rrggbb`, e.g. a journey step's score) as a light
+/// tint of the card surface, so text keeps its contrast in both themes.
 Color? cardTint(BuildContext context, BoardCard card) {
   if (isPlainText(card)) return Colors.transparent;
   final hex = card.color;

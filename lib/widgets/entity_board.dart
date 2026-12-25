@@ -326,6 +326,21 @@ class _EntityBoardState extends State<EntityBoard> {
     await write;
   }
 
+  /// [cards] by their key in the board's saved order: the task's id, and with
+  /// the note's path for another task of the same id (two notes may use one).
+  static Map<String, TaskRef> _cardsByKey(Iterable<TaskRef> cards) {
+    final byKey = <String, TaskRef>{};
+    for (final task in cards) {
+      var key = task.id;
+      if (byKey.containsKey(key)) key = '${task.notePath}#$key';
+      while (byKey.containsKey(key)) {
+        key = '$key+';
+      }
+      byKey[key] = task;
+    }
+    return byKey;
+  }
+
   Future<void> _drop(
     TaskRef task,
     String column,
@@ -339,51 +354,32 @@ class _EntityBoardState extends State<EntityBoard> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      if (task.status != column) {
-        final stopped =
-            column == 'doing' &&
-            task.properties['loan'] != true &&
-            index.tasks.any(
-              (other) =>
-                  (other.id != task.id || other.notePath != task.notePath) &&
-                  other.properties['loan'] != true &&
-                  other.runningClock != null,
+      if (loadFailed) throw StateError('Board file could not be read');
+      final ordered = _cardsByKey(cards).keys.toList();
+      // Not the same object when the index was read again during the drag.
+      final same = cards.indexOf(task);
+      final old = same >= 0
+          ? same
+          : cards.indexWhere(
+              (t) => t.id == task.id && t.notePath == task.notePath,
             );
-        await widget.setStatus(task, column);
-        final updated = await widget.refreshIndex();
-        if (!mounted) return;
-        if (updated != null) index = updated;
-        if (stopped &&
-            index.tasks.any(
-              (t) =>
-                  t.id == task.id &&
-                  t.notePath == task.notePath &&
-                  t.runningClock != null,
-            )) {
-          showSnack(context, 'Stopped the other running timer');
-        }
-      } else {
-        if (loadFailed) throw StateError('Board file could not be read');
-        final ordered = cards.map((t) => t.id).toList();
-        final old = ordered.indexOf(task.id);
-        if (old < 0) return;
-        ordered.removeAt(old);
-        if (old < position) position--;
-        ordered.insert(position.clamp(0, ordered.length), task.id);
-        final current = await readBoard(widget.vault.storage, id) ?? board;
-        final next = Board.fromJson({
-          ...current.toJson(),
-          'schema': 2,
-          'order': {...current.order, column: ordered},
-        });
-        await writeBoard(widget.vault.storage, next);
-        widget.vault.restoreWriteMarkers(
-          boardPath(id),
-          stale: false,
-          pendingSync: true,
-        );
-        board = next;
-      }
+      if (old < 0) return;
+      final key = ordered.removeAt(old);
+      if (old < position) position--;
+      ordered.insert(position.clamp(0, ordered.length), key);
+      final current = await readBoard(widget.vault.storage, id) ?? board;
+      final next = Board.fromJson({
+        ...current.toJson(),
+        'schema': 2,
+        'order': {...current.order, column: ordered},
+      });
+      await writeBoard(widget.vault.storage, next);
+      widget.vault.restoreWriteMarkers(
+        boardPath(id),
+        stale: false,
+        pendingSync: true,
+      );
+      board = next;
     } catch (e) {
       if (mounted) {
         showSnack(context, 'Could not update board: $e');
@@ -1702,15 +1698,14 @@ class _EntityBoardState extends State<EntityBoard> {
                     Builder(
                       builder: (context) {
                         final matching = tasksByStatus[column] ?? <TaskRef>[];
-                        final orderedIds = board.orderCards(
-                          column,
-                          matching.map((t) => t.id),
-                        );
-                        final byId = <String, TaskRef>{};
-                        for (final task in matching) {
-                          byId.putIfAbsent(task.id, () => task);
-                        }
-                        final cards = [for (final id in orderedIds) byId[id]!];
+                        final byKey = _cardsByKey(matching);
+                        final cards = [
+                          for (final key in board.orderCards(
+                            column,
+                            byKey.keys,
+                          ))
+                            byKey[key]!,
+                        ];
                         // An int is the drop place before that card of the
                         // whole column, a String a group's heading.
                         final entries = shown.columnEntries(cards);

@@ -691,6 +691,8 @@ class LibraryView extends StatelessWidget {
       onOpenPath: onOpenPath,
       imageResolver: imageResolver,
       controller: boardsController,
+      prefs: shelfPrefs,
+      onPrefs: onShelfPrefsChanged,
     ),
   };
 }

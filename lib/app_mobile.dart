@@ -410,6 +410,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'widgets/work_surface.dart';
 import 'widgets/whiteboard.dart' show BoardsTabController;
+import 'widgets/whiteboard_export.dart' show BoardPreview;
 import 'widgets/today_dock.dart';
 import 'widgets/today_sheet.dart';
 import 'widgets/task_clock.dart';
@@ -1476,6 +1477,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? Future.value(null)
         : openDatabase();
     AnthorumEditingController.audioBuilder = _audioCard;
+    BoardPreview.index = () => index;
     HardwareKeyboard.instance.addHandler(_searchKey);
     _batteryMode
       ?..addListener(_batteryModeChanged)
@@ -2054,9 +2056,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// resolution-status sentinel; null when the index or resolver is absent.
   String? _resolveKind(String target) {
     final ix = index;
-    // The retained resolver, never a fresh one: this runs once per mention chip
-    // per span rebuild, and constructing a LinkResolver is O(vault). It is built
-    // wherever the index is published, so it is non-null whenever `ix` is.
+    // The retained resolver: a new one is O(vault), and this runs for each chip.
     final resolved = workspace.linkResolver?.resolve(target);
     if (ix == null || resolved == null) return null;
     return switch (resolved.status) {

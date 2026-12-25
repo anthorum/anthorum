@@ -281,21 +281,9 @@ void main() {
   ) async {
     await open(tester, Brightness.light);
     await wholeTree(tester);
-    // The whole tree's own zoom is saved; a drawn view is not.
+    // Neither the whole tree's zoom nor a drawn view changes the file.
     final path = boardPath('family-ann');
-    var before = '';
-    // The save's write can land late on a busy machine.
-    await settleUntilAsync(tester, () async {
-      before = await storage.readText(path);
-      return Board.fromJson(
-            jsonDecode(before) as Map<String, dynamic>,
-          ).viewport.zoom !=
-          1;
-    }, pump: const Duration(milliseconds: 50));
-    expect(
-      Board.fromJson(jsonDecode(before) as Map<String, dynamic>).viewport.zoom,
-      lessThan(0.7),
-    );
+    final before = (await tester.runAsync(() => storage.readText(path)))!;
     await layout(tester, 'family-layout-right');
     // Nothing must be saved, so there is no state to wait for: give a wrong
     // save its file steps and time.

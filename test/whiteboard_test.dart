@@ -479,6 +479,11 @@ Body
     await tester.pumpAndSettle();
     expect(find.byType(Whiteboard), findsOneWidget);
     await tester.binding.handlePopRoute();
+    // It tries to save once more before it asks.
+    await settleUntil(
+      tester,
+      () => find.text('Leave without saving').evaluate().isNotEmpty,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave without saving'));
     await tester.pumpAndSettle();

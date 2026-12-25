@@ -17,10 +17,13 @@ import 'package:share_plus/share_plus.dart';
 
 import 'constants.dart';
 import 'edge_marks.dart';
+import 'family_marks.dart';
+import 'family_tree_view.dart' show isFamilyBoard;
 import 'snack.dart';
 import 'whiteboard.dart' show cardOutline, cardTint, isPlainText, textMargin;
 import 'whiteboard_find.dart';
 import 'whiteboard_ink.dart' show highlightPaint;
+import 'whiteboard_names.dart';
 import 'whiteboard_pictures.dart';
 import 'whiteboard_shapes.dart';
 
@@ -37,6 +40,7 @@ class BoardLook {
   BoardLook.of(BuildContext context, Board board)
     : colors = Theme.of(context).colorScheme,
       text = Theme.of(context).textTheme.bodyMedium ?? const TextStyle(),
+      small = Theme.of(context).textTheme.bodySmall ?? const TextStyle(),
       shapes = {
         for (final c in board.cards)
           c.id:
@@ -56,7 +60,7 @@ class BoardLook {
       };
 
   final ColorScheme colors;
-  final TextStyle text;
+  final TextStyle text, small;
   final Map<String, ShapeBorder> shapes;
   final Map<String, Color> fills;
 }
@@ -69,14 +73,15 @@ Color? _hex(Object? value) =>
 Rect _rect(num x, num y, num w, num h) =>
     Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble());
 
-void _words(
+/// Draws [words] at the top of [room]; gives the height they took.
+double _words(
   Canvas canvas,
   String words,
   TextStyle style,
   Rect room, {
   int lines = 6,
 }) {
-  if (room.width <= 0 || room.height <= 0) return;
+  if (room.width <= 0 || room.height <= 0) return 0;
   final painter = TextPainter(
     text: TextSpan(text: words, style: style),
     textDirection: TextDirection.ltr,
@@ -87,7 +92,95 @@ void _words(
   canvas.clipRect(room);
   painter.paint(canvas, room.topLeft);
   canvas.restore();
+  final height = painter.height;
   painter.dispose();
+  return height;
+}
+
+const _rowHeight = 20.0;
+
+// A record as on the board: its name on a band, then a row of 20 each, with a
+// line where a section starts.
+void _record(
+  Canvas canvas,
+  BoardCard card,
+  Rect rect,
+  TextStyle style,
+  BoardLook look,
+) {
+  Rect row(int i) => Rect.fromLTWH(
+    rect.left + kSpace8,
+    rect.top + i * _rowHeight,
+    rect.width - 2 * kSpace8,
+    _rowHeight,
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(rect.left, rect.top, rect.width, _rowHeight),
+    Paint()..color = look.colors.surfaceContainerHighest,
+  );
+  _words(
+    canvas,
+    card.text ?? '',
+    style.copyWith(fontWeight: FontWeight.bold),
+    row(0),
+    lines: 1,
+  );
+  final rows = card.extra['rows'], sections = card.extra['sections'];
+  final small = look.small.copyWith(color: style.color);
+  for (final (i, text) in (rows is List ? rows : const []).indexed) {
+    final room = row(i + 1);
+    if (sections is List && sections.contains(i)) {
+      canvas.drawLine(
+        Offset(rect.left, room.top),
+        Offset(rect.right, room.top),
+        Paint()..color = look.colors.outlineVariant,
+      );
+    }
+    _words(canvas, '$text', small, room.translate(0, 2), lines: 1);
+  }
+}
+
+// A person of a family tree: the shape for their sex, the name, then the
+// birth line and the dates.
+void _person(
+  Canvas canvas,
+  BoardCard card,
+  Rect rect,
+  String name,
+  TextStyle style,
+  BoardLook look,
+) {
+  final room = rect.deflate(kSpace12);
+  var left = room.left;
+  if (card.extra['sex'] case final String sex) {
+    paintFamilySex(
+      canvas,
+      Rect.fromLTWH(left, room.top + kSpace4, 10, 10),
+      sex,
+      look.colors.onSurfaceVariant,
+    );
+    left += 10 + kSpace4;
+  }
+  var top =
+      room.top +
+      _words(
+        canvas,
+        name,
+        style,
+        Rect.fromLTRB(left, room.top, room.right, room.bottom),
+        lines: 2,
+      );
+  final small = look.small.copyWith(color: look.colors.onSurfaceVariant);
+  final lines = card.extra['lines'];
+  for (final line in lines is List ? lines : const []) {
+    top += _words(
+      canvas,
+      '$line',
+      small,
+      Rect.fromLTRB(room.left, top, room.right, rect.bottom),
+      lines: 1,
+    );
+  }
 }
 
 /// Draws [board] in board units: frames, links, cards, then pen strokes.
@@ -159,8 +252,21 @@ void paintBoard(
         surface: colors.surface,
       );
     }
-    if (edge.label.isNotEmpty) {
-      final (x, y) = routeMidpoint(route, at: edgeLabelAt(edge));
+    final (x, y) = routeMidpoint(route, at: edgeLabelAt(edge));
+    if (edge.extra['sign'] case final String sign) {
+      labels.add(
+        familySignLabel(
+          canvas,
+          sign: sign,
+          label: edge.label,
+          style: look.small,
+          middle: Offset(x, y),
+          from: points.first,
+          to: points.last,
+          colors: colors,
+        ),
+      );
+    } else if (edge.label.isNotEmpty) {
       labels.add(() => _label(canvas, edge.label, ink, Offset(x, y), colors));
     }
   }
@@ -185,6 +291,10 @@ void paintBoard(
     canvas.clipPath(path);
     if (pictures[card.id] case final picture?) {
       paintBoardPicture(canvas, card, picture);
+    } else if (card.type == 'record') {
+      _record(canvas, card, rect, words, look);
+    } else if (card.type == 'person') {
+      _person(canvas, card, rect, titleOf(card.id), words, look);
     } else {
       final text = card.type == 'text' ? card.text ?? '' : titleOf(card.id);
       if (cardShape(card) == 'diamond') {
@@ -205,6 +315,12 @@ void paintBoard(
     }
     canvas.restore();
     shape.paint(canvas, rect, textDirection: TextDirection.ltr);
+    if (card.extra['adopted'] == true) {
+      canvas.save();
+      canvas.translate(rect.left, rect.top);
+      FamilyBracketsPainter(colors.tertiary).paint(canvas, rect.size);
+      canvas.restore();
+    }
   }
   for (final label in labels) {
     label();
@@ -562,6 +678,10 @@ class BoardPreview extends StatefulWidget {
     this.onTap,
   });
 
+  /// The vault index the open app has, so that a preview deep in a note's text
+  /// names the pages, people and tasks on the board.
+  static VaultIndex? Function()? index;
+
   final String id;
   final String title;
   final Future<Uint8List?> Function(String path) load;
@@ -582,6 +702,23 @@ class _BoardPreviewState extends State<BoardPreview> {
   Board? board;
   Map<String, ui.Image> pictures = const {};
   int _reading = 0;
+
+  /// [board] with what the vault knows of a family tree's people on its cards;
+  /// made again for another board or index only.
+  Board? _shown;
+  (Board, VaultIndex?)? _shownFrom;
+  Board? get shown {
+    final board = this.board, index = BoardPreview.index?.call();
+    if (board == null) return null;
+    if (_shownFrom != (board, index)) {
+      final person = board.scopeEntity;
+      _shownFrom = (board, index);
+      _shown = index == null || person == null || !isFamilyBoard(board)
+          ? board
+          : familyDecorated(board, familyOf(person, index.notes));
+    }
+    return _shown;
+  }
 
   @override
   void dispose() {
@@ -670,7 +807,7 @@ class _BoardPreviewState extends State<BoardPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = board;
+    final shown = this.shown;
     if (shown == null || boardBounds(shown) == null) return widget.fallback;
     return Semantics(
       button: true,
@@ -693,6 +830,7 @@ class _BoardPreviewState extends State<BoardPreview> {
                       shown,
                       BoardLook.of(context, shown),
                       pictures,
+                      BoardPreview.index?.call(),
                     ),
                   ),
                 ),
@@ -714,8 +852,23 @@ class _BoardPreviewState extends State<BoardPreview> {
 }
 
 class _PreviewPainter extends CustomPainter {
-  _PreviewPainter(this.board, this.look, this.pictures);
+  _PreviewPainter(this.board, this.look, this.pictures, this.index);
 
+  late final _cards = {for (final c in board.cards) c.id: c};
+
+  /// Empty for a page this vault does not have, never its id.
+  String titleOf(String id) {
+    final card = _cards[id]!;
+    final names = BoardNames.of(index);
+    final known =
+        card.text != null ||
+        isPicture(card) ||
+        names?.note(card.ref) != null ||
+        names?.task(card.ref) != null;
+    return known ? boardCardTitle(card, index, unnamed: '') : '';
+  }
+
+  final VaultIndex? index;
   final Board board;
   final BoardLook look;
   final Map<String, ui.Image> pictures;
@@ -733,17 +886,7 @@ class _PreviewPainter extends CustomPainter {
       ..translate(size.width / 2, size.height / 2)
       ..scale(zoom)
       ..translate(-bounds.center.dx, -bounds.center.dy);
-    paintBoard(
-      canvas,
-      board,
-      look,
-      // Never a card's id or the path of its file.
-      titleOf: (id) {
-        final card = board.cards.firstWhere((c) => c.id == id);
-        return card.text ?? (isPicture(card) ? pictureName(card) : '');
-      },
-      pictures: pictures,
-    );
+    paintBoard(canvas, board, look, titleOf: titleOf, pictures: pictures);
   }
 
   @override
