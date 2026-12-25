@@ -68,7 +68,9 @@ Agents can be limited to suggestions with the switch in Settings > AI; then you 
 
 ## What Anthorum learned
 
-A screen that lists learned names, declined pairs, accepted decisions and recent repairs, each with Forget or Undo, is being built (task SL.10). This section will describe it.
+Settings > Maintenance > What Anthorum learned is one list in four groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page), **Decisions** (what agents may use) and **Repairs** (of the last 30 days). A tap on a line opens its page.
+
+**Forget** makes the next suggestion as if you had never answered; a forgotten decision is no longer given to agents. Links already in your pages stay, and you can take the forgetting back at once. Nothing is deleted: a line is added to the log that cancels your earlier answers, so it reaches your other devices too. **Undo** puts back the text from before a repair, unless the page changed there since.
 
 ## The four steps
 

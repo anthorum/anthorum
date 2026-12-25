@@ -245,14 +245,28 @@ def load_markers(vault, task, index):
     if not ids:
         return []
     rejected = defaultdict(list)
+    answers = []
     for ledger in (vault / "_system/enrich/feedback").glob("*.jsonl"):
         for row in ledger.read_text(encoding="utf-8").splitlines():
             try:
                 event = json.loads(row)
             except ValueError:
                 continue
-            if event.get("decision") == "reject" and str(event.get("entity", "")).startswith("marker:"):
-                rejected[event["entity"][7:]].append(event.get("surface", ""))
+            if (event.get("decision") in ("reject", "forgotten", "recalled")
+                    and str(event.get("entity", "")).startswith("marker:")):
+                answers.append(event)
+    # What the owner forgot in the app teaches nothing (lessons.dart).
+    stashed = {}
+    for event in sorted(answers, key=lambda e: str(e.get("at", ""))):
+        id, surface = event["entity"][7:], event.get("surface", "")
+        if event["decision"] == "reject":
+            rejected[id].append(surface)
+        elif event["decision"] == "forgotten":
+            if surface in rejected[id]:
+                rejected[id].remove(surface)
+                stashed[id, surface] = True
+        elif stashed.pop((id, surface), None):
+            rejected[id].append(surface)
     titles = {note["id"]: note["title"] for note in by_name.values()}
     # Fewer examples each when there are many markers: the prompt stays small.
     per = 8 if len(ids) <= 2 else 4

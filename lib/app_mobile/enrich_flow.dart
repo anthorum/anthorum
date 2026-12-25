@@ -306,10 +306,7 @@ extension _EnrichFlow on _HomeScreenState {
         DateTime.now().difference(cached.$3) < const Duration(minutes: 10)) {
       return cached.$4;
     }
-    final events = [
-      ...await loadEnrichFeedback(v.storage),
-      ...await loadEnrichSignals(v.storage),
-    ];
+    final events = await loadEnrichLessons(v.storage);
     _enrichShown.addAll(
       (await loadEnrichShown(
         v.storage,
@@ -1057,7 +1054,8 @@ extension _EnrichIncoming on _HomeScreenState {
     final future = () async {
       final mentions = await loadAllEnrichMentions(v.storage);
       final ledger = [
-        ...await loadEnrichFeedback(v.storage),
+        for (final row in await loadEnrichLessons(v.storage))
+          if (row.signal == null) row,
         ...await loadEnrichShown(v.storage),
       ];
       final all = proposedEntities(mentions, currentIndex, ledger);

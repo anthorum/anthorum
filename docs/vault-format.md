@@ -311,7 +311,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
 | `_system/flashcards/<device>.jsonl` | Append-only flashcard answers, one file per device ([Flashcards](#flashcards)). |
 | `_system/enrich/by-folder/<note folder>/mentions.json` | Derived mention and keyword suggestions, one file per note folder (note file name -> record). The old `_system/enrich/mentions/<note-path-without-.typ>.json` files are still read and are moved into these bundles. |
-| `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. |
+| `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. In feedback, a row with `decision: forgotten` cancels every earlier answer on the same `surface` and `entity`, from any device; `recalled` takes that back. Nothing is deleted. Older apps skip both. |
 | `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. A computer with the Developer extension on and GitHub signed in updates an existing map when the default branch moves, checking at most every 6 hours; it never makes the first one. |
 | `_system/health/YYYY-MM-DD.json` | Dated vault-health report. |
 | `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
@@ -363,7 +363,7 @@ every 5 minutes; an app-storage vault changes only through the app's own sync.
 
 ## Maintenance actions rewrite many notes
 
-Settings → Maintenance has these tiles: Problems, Repairs, Duplicates, Rebuild index,
+Settings → Maintenance has these tiles: Problems, Repairs, What Anthorum learned, Duplicates, Rebuild index,
 Relink vault, Migrate entity types, Migrate namespace titles, Clean up imported
 notes, Import vault, Modules, Semantic search (plus a Latest health report tile
 when a report exists). Some of them can rewrite many notes in one pass.

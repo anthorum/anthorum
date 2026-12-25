@@ -211,7 +211,8 @@
       "Rebuild index": "settingsMaintenance",
       "Relink vault": "settingsMaintenance",
       "Repairs": "settingsMaintenance",
-      "Semantic search": "Semantic search"
+      "Semantic search": "Semantic search",
+      "What Anthorum learned": "settingsMaintenance"
     },
     "lib/widgets/settings/repairs_page.dart": "settingsMaintenance",
     "lib/widgets/settings/settings_catalog.dart": {
@@ -321,6 +322,7 @@
     "PageCheckScreen": "moreDigitisation",
     "PdfReaderScreen": "PDF reader",
     "ProcessingScreen": "moreProcessing",
+    "LearnedPage": "settingsMaintenance",
     "RepairsPage": "settingsMaintenance",
     "ScanReviewScreen": "moreDigitisation",
     "SettingsSheet": "moreSettings",

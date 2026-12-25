@@ -211,6 +211,25 @@ def test_markers_learn_from_tagged_lines_and_are_validated(tmp_path):
     assert "MARKERS" in system
 
 
+def test_a_forgotten_no_is_no_example(tmp_path):
+    vault, note = vault_with(tmp_path)
+    (vault / "_index").mkdir()
+    (vault / "_index/index.json").write_text(json.dumps({"notes": [
+        {"id": "fx", "title": "fixit", "kind": "note", "aliases": []}]}))
+    ledger = vault / "_system/enrich/feedback"
+    ledger.mkdir(parents=True)
+
+    def rejected(*decisions):
+        (ledger / "dev.jsonl").write_text("".join(json.dumps(
+            {"decision": d, "surface": "a line", "entity": "marker:fx", "at": f"2026-10-0{i + 1}"}) + "\n"
+            for i, d in enumerate(decisions)), encoding="utf-8")
+        return enrich.load_markers(vault, {"markers": ["fixit"]}, enrich.read_index(vault))[0]["not"]
+
+    assert rejected("reject") == ["a line"]
+    assert rejected("reject", "forgotten") == []
+    assert rejected("reject", "forgotten", "recalled") == ["a line"]
+
+
 def test_old_prompt_version_is_read_again(tmp_path):
     vault, note = vault_with(tmp_path)
     calls = []

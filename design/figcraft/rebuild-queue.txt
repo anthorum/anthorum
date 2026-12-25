@@ -30,6 +30,10 @@ settings_calendars_removed_dark.json	stale
 settings_calendars_removed_light.json	stale
 settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
+settings_learned_dark.json	missing
+settings_learned_forgotten_dark.json	missing
+settings_learned_forgotten_light.json	missing
+settings_learned_light.json	missing
 settings_maintenance_dark.json	stale
 settings_maintenance_light.json	stale
 settings_repairs_dark.json	missing

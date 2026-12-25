@@ -48,6 +48,17 @@ const enrichIgnored = 'ignored';
 /// the words are still there.
 const enrichRemoved = 'removed';
 
+/// [EnrichFeedback.signal]: the owner forgot what was learned about this name
+/// and page (`lessons.dart`), and took that back.
+const enrichForgotten = 'forgotten';
+const enrichRecalled = 'recalled';
+const _signals = {
+  enrichIgnored,
+  enrichRemoved,
+  enrichForgotten,
+  enrichRecalled,
+};
+
 /// Ledger `entity` for a decision about an auto-added tag.
 String enrichTagEntity(String tag) => 'tag:$tag';
 
@@ -487,7 +498,8 @@ class EnrichFeedback {
   final bool shown;
 
   /// [enrichIgnored] or [enrichRemoved]: noticed by the app, not answered by
-  /// the user, so weaker than a reject. Null for a decision or a display.
+  /// the user, so weaker than a reject. [enrichForgotten] and
+  /// [enrichRecalled] cancel answers. Null for a decision or a display.
   final String? signal;
 
   /// A display that was really on the screen. Rows without it, from before
@@ -537,9 +549,7 @@ class EnrichFeedback {
     try {
       final json = jsonDecode(line) as Map;
       final decision = json['decision'];
-      final signal = decision == enrichIgnored || decision == enrichRemoved
-          ? decision as String
-          : null;
+      final signal = _signals.contains(decision) ? decision as String : null;
       if (signal == null && !['accept', 'reject', 'shown'].contains(decision)) {
         return null;
       }
@@ -611,7 +621,16 @@ Future<List<EnrichFeedback>> loadEnrichSignals(VaultStorage storage) =>
     _loadEnrichLedger(
       storage,
       enrichFeedbackDir,
-      (event) => event.signal != null,
+      (event) => event.signal == enrichIgnored || event.signal == enrichRemoved,
+    );
+
+/// The rows that cancel or restore answers; `loadEnrichLessons` applies them.
+Future<List<EnrichFeedback>> loadEnrichForgotten(VaultStorage storage) =>
+    _loadEnrichLedger(
+      storage,
+      enrichFeedbackDir,
+      (event) =>
+          event.signal == enrichForgotten || event.signal == enrichRecalled,
     );
 
 /// Reads displays separately so older apps only see decisions in feedback.
@@ -796,7 +815,11 @@ class EnrichMemory {
 
   /// Applies one newly persisted decision without rebuilding vault-wide priors.
   void addFeedback(EnrichFeedback event) {
-    if (event.shown) return;
+    if (event.shown ||
+        event.signal == enrichForgotten ||
+        event.signal == enrichRecalled) {
+      return;
+    }
     final surface = enrichKey(event.surface);
     final key = '$surface\n${event.entity}';
     if (event.signal == enrichIgnored) {
@@ -882,7 +905,7 @@ class EnrichMemory {
     return _rejected.any((pair) {
       final split = pair.indexOf('\n');
       return pair.substring(split + 1) == entity &&
-          _sameStem(pair.substring(0, split), key);
+          enrichSameStem(pair.substring(0, split), key);
     });
   }
 
@@ -984,7 +1007,7 @@ List<(NoteRef, bool)> _candidates(EnrichMention mention, EnrichMemory memory) {
     for (final key in keys) ...?memory._nameIndex['w$key'],
     ...?memory._accepted[surfaceKey]?.keys,
     for (final entry in memory._accepted.entries)
-      if (_sameStem(entry.key, surfaceKey))
+      if (enrichSameStem(entry.key, surfaceKey))
         for (final id in entry.value.keys)
           if (memory.entities[id]?.kind == 'person') id,
   };
@@ -1083,7 +1106,7 @@ bool? _match(
         (name) => keys.any(
           (key) =>
               (!whole && prefixOk && key.length >= 4 && name.startsWith(key)) ||
-              _sameStem(name, key),
+              enrichSameStem(name, key),
         ),
       );
   final learned =
@@ -1091,7 +1114,7 @@ bool? _match(
       memory._accepted.entries.any(
         (entry) =>
             entry.value.containsKey(entity.id) &&
-            _sameStem(entry.key, surfaceKey),
+            enrichSameStem(entry.key, surfaceKey),
       );
   return prefix ||
           learned ||
@@ -1102,7 +1125,7 @@ bool? _match(
 
 /// Russian case forms of one name: "Настей", "Насте" ~ "Настя". Only finds
 /// a candidate (review), never proves one.
-bool _sameStem(String a, String b) {
+bool enrichSameStem(String a, String b) {
   if (a.length < 3 || b.length < 3) return false;
   var i = 0;
   while (i < a.length && i < b.length && a[i] == b[i]) {

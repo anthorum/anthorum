@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Settings > Maintenance > What Anthorum learned: one list of the names it links for you, what you said no to, the decisions agents use, and the repairs of the last 30 days. Each has Forget or Undo. A forgotten name or answer no longer counts on any of your devices once they all have this version; links already in your pages stay.
 - Settings > Maintenance > Repairs: choose the device that repairs notes by itself, or turn automatic repairs off. No command line is needed any more. When nobody was chosen, a phone takes the job and does the checks that read one note at a time.
 - Formatting mistakes on daily pages are now repairs like broken links. Sure ones (Markdown headings, bold, links, * bullets) are fixed by the repair device and can be undone in Incoming; tables, tasks and guessed links ask first, one card per page.
 - A repair check that you reject three times in a row stops asking. Settings > Maintenance > Repairs shows it and turns it on again.

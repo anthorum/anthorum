@@ -43,7 +43,11 @@ void main() {
     Future<void> openGroup(String title, List<String> labels) async {
       await tester.tap(find.text(title).first);
       await tester.pumpAndSettle();
+      // In the order of the page: a long page builds its end on scrolling.
       for (final label in labels) {
+        if (find.text(label).evaluate().isEmpty) {
+          await tester.scrollUntilVisible(find.text(label), 200);
+        }
         expect(
           find.text(label),
           findsWidgets,
@@ -64,13 +68,14 @@ void main() {
     await openGroup('Devices and backup', ['Local folder', 'Vaults', 'Sync']);
     await openGroup('Maintenance', [
       'Problems',
+      'What Anthorum learned',
       'Duplicates',
+      'Import vault',
+      'Modules',
+      'Clean up imported notes',
       'Rebuild index',
       'Relink vault',
       'Migrate entity types',
-      'Clean up imported notes',
-      'Import vault',
-      'Modules',
     ]);
     await tester.tap(find.text('Maintenance'));
     await tester.pumpAndSettle();

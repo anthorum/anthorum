@@ -46,6 +46,7 @@ export 'src/enrich_article_tags.dart';
 export 'src/enrich_cards.dart';
 export 'src/enrich_signals.dart';
 export 'src/enrich_skipped.dart';
+export 'src/lessons.dart';
 export 'src/proposal_origin.dart';
 export 'src/link_status.dart';
 export 'src/loan.dart';

@@ -62,6 +62,7 @@
         "lib/review_queue.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/maintenance_page.dart",
+        "lib/widgets/settings/learned_page.dart",
         "lib/widgets/settings/repairs_page.dart"
       ],
       "Make a note readable for the index again": [

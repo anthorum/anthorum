@@ -5,6 +5,7 @@ library;
 
 import 'enrich.dart';
 import 'helper_name.dart';
+import 'lessons.dart';
 import 'loan.dart' show enrichLoanEntity;
 import 'models.dart';
 import 'scanner.dart';
@@ -93,7 +94,8 @@ Future<List<EnrichFeedback>> findEnrichSignals(
 
   // The latest word on each link, from any device.
   final latest = <(String, String), EnrichFeedback>{};
-  for (final row in [...decisions, ...await loadEnrichSignals(storage)]) {
+  // A forgotten accept says nothing any more, so its missing link doesn't.
+  for (final row in await loadEnrichLessons(storage)) {
     if (row.signal == enrichIgnored) continue;
     final key = (row.note, row.entity);
     final seen = latest[key];

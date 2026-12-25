@@ -220,6 +220,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         repoOfProperties,
         WaitingFact,
         acceptWaitingFact,
+        loadEnrichLessons,
         waitingFacts,
         recordFactDecision,
         withMermaidDrawings;
