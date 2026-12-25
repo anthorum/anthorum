@@ -50,9 +50,9 @@ void _replaceInBlock(
   final inherited =
       insertionStyle ??
       (from > 0 && from <= units.length
-          ? units[from - 1].style
+          ? units[from - 1].style.seen
           : from < units.length
-          ? units[from].style
+          ? units[from].style.seen
           : const AnthorumInlineStyle());
   units.replaceRange(
     from,
@@ -87,7 +87,7 @@ void _styleBlock(
   for (var i = start; i < end && i < units.length; i++) {
     if (units[i].atom != null) continue;
     final style = reset
-        ? const AnthorumInlineStyle()
+        ? AnthorumInlineStyle(written: units[i].style.written)
         : units[i].style.copyWith(
             bold: bold,
             italic: italic,
@@ -217,7 +217,7 @@ String _escapeParagraphMarkers(String content) =>
 
 String _serializeBlock(AnthorumBlock block) {
   if (block.isProtected) return block.originalSource;
-  final content = block.parts.map(_serializePart).join();
+  final content = _serializeParts(block.parts);
   return switch (block.style) {
     AnthorumBlockStyle.heading => '${'=' * block.headingLevel} $content',
     // One mapper for both list styles: the *glyph* decides the marker, not the
@@ -240,6 +240,78 @@ String _serializeBlock(AnthorumBlock block) {
   };
 }
 
+String _serializeParts(List<AnthorumInline> parts) {
+  final out = StringBuffer();
+  for (var i = 0; i < parts.length;) {
+    if (parts[i].isAtom) {
+      out.write(parts[i++].source!);
+      continue;
+    }
+    // One run for the reader, also where a character has a writing of its own.
+    final from = i;
+    final style = parts[i].style.seen;
+    while (i < parts.length &&
+        !parts[i].isAtom &&
+        parts[i].style.seen == style) {
+      i++;
+    }
+    out.write(
+      _serializeRun(parts.sublist(from, i), style, last: i == parts.length),
+    );
+  }
+  return out.toString();
+}
+
+/// The text of one run as markup that reads back as the same characters.
+/// [last] when nothing follows it in the block.
+String _runMarkup(List<AnthorumInline> run, {required bool last}) {
+  final text = run.map((part) => part.text).join();
+  final written = List<String?>.filled(text.length, null);
+  var at = 0;
+  for (final part in run) {
+    final own = part.style.written;
+    final stands = own == null ? null : _keptWriting(own, 0)?.$1 ?? own;
+    for (final rune in part.text.runes) {
+      final character = String.fromCharCode(rune);
+      if (character == stands) written[at] = own;
+      at += character.length;
+    }
+  }
+  final out = StringBuffer();
+  for (var i = 0; i < text.length;) {
+    final own = written[i];
+    if (own == '<') {
+      if (_labelPattern.matchAsPrefix(text, i) case final label?) {
+        out.write(label[0]);
+        i = label.end;
+        continue;
+      }
+    } else if (own == r'\') {
+      // Before another character it would escape that one.
+      if (last && i + 1 == text.length) {
+        out.write(own);
+        break;
+      }
+    } else if (own != null) {
+      out.write(own);
+      i += _keptWriting(own, 0)!.$1.length;
+      continue;
+    }
+    if (_urlEnd(text, i) case var end?) {
+      // An escape in it ends the address for Typst.
+      final escape = written.indexWhere((own) => own != null, i);
+      if (escape >= 0 && escape < end) end = escape;
+      if (_urlEnd(text.substring(i, end), 0) != null) {
+        out.write(text.substring(i, end));
+        i = end;
+        continue;
+      }
+    }
+    out.write(escapeMarkup(text[i++]));
+  }
+  return out.toString();
+}
+
 /// Nesting order is innermost → outermost: raw backticks (mono) first —
 /// Typst raw content can't contain other markup, so it must sit closest to
 /// the text — then #emph/#strong/#strike/#underline, with #highlight
@@ -248,27 +320,31 @@ String _serializeBlock(AnthorumBlock block) {
 /// Known limitation: mono text containing a literal backtick cannot
 /// round-trip (there is no escape for it in single-backtick raw); `toSource`
 /// validation reverts the edit rather than emit broken Typst.
-String _serializePart(AnthorumInline part) {
-  if (part.isAtom) return part.source!;
-  final fence = '`' * part.style.fence;
+String _serializeRun(
+  List<AnthorumInline> run,
+  AnthorumInlineStyle style, {
+  required bool last,
+}) {
+  final text = run.map((part) => part.text).join();
+  final fence = '`' * style.fence;
   // Typst reads the first word after ``` as the language: code whose first
   // line is more than a bare tag (Backspace removed the line break) gets the
   // break back, so `Ты работаешь` stays code and is not a language `Ты`.
-  final firstLine = part.text.split('\n').first;
+  final firstLine = text.split('\n').first;
   final lineBreak =
-      part.style.fence >= 3 &&
-          part.text.contains('\n') &&
+      style.fence >= 3 &&
+          text.contains('\n') &&
           !RegExp(r'^[\p{L}\p{N}_-]*$', unicode: true).hasMatch(firstLine)
       ? '\n'
       : '';
-  var value = part.style.mono
-      ? '$fence$lineBreak${part.text}$fence'
-      : escapeMarkup(part.text);
-  if (part.style.italic) value = '#emph[$value]';
-  if (part.style.bold) value = '#strong[$value]';
-  if (part.style.strike) value = '#strike[$value]';
-  if (part.style.underline) value = '#underline[$value]';
-  final highlight = part.style.highlight;
+  var value = style.mono
+      ? '$fence$lineBreak$text$fence'
+      : _runMarkup(run, last: last && style == const AnthorumInlineStyle());
+  if (style.italic) value = '#emph[$value]';
+  if (style.bold) value = '#strong[$value]';
+  if (style.strike) value = '#strike[$value]';
+  if (style.underline) value = '#underline[$value]';
+  final highlight = style.highlight;
   if (highlight != null) {
     value = highlight.isEmpty
         ? '#highlight[$value]'

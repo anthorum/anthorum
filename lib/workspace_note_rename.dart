@@ -86,6 +86,7 @@ extension _NoteRename on WorkspaceController {
         String current;
         String updated;
         do {
+          if (note == path) flushEditor?.call();
           current = note == path ? source : await opened.readText(path);
           if (!_owns(opened, generation)) return false;
           final metadata = scanNote(path, current);
@@ -105,6 +106,7 @@ extension _NoteRename on WorkspaceController {
           // Preserve edits typed while the durable write was in flight.
           await _persistNote(opened, newPath, updated);
           if (!_owns(opened, generation)) return false;
+          if (note == path) flushEditor?.call();
         } while (note == path && source != current);
         if (note == path) {
           note = newPath;

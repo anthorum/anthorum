@@ -130,6 +130,34 @@ About 120.
     'explore': {'what': 'garden'},
   };
 
+  test('a note that changed since it was read is not written over', () async {
+    const path = 'notes/garden.typ';
+    final before = await storage.readText(path);
+    await storage.writeText(path, '$before\nTyped by the person.\n');
+    await expectLater(
+      replaceNoteIfUnchanged(storage, path, before, '$before\nAgent.\n'),
+      throwsFormatException,
+    );
+    await expectLater(
+      replaceNoteIfUnchanged(storage, path, null, 'Agent.\n'),
+      throwsFormatException,
+    );
+    expect(await storage.readText(path), endsWith('Typed by the person.\n'));
+  });
+
+  test('two agents at once: no accepted change is lost', () async {
+    final answers = await Future.wait([
+      for (final text in ['Buy putty', 'Buy paint'])
+        call('add_task', {'id': 'garden', 'text': text}),
+    ]);
+    final note = read('notes/garden.typ');
+    for (final (i, text) in ['Buy putty', 'Buy paint'].indexed) {
+      final (_, error) = answers[i];
+      expect(note.contains(text), !error, reason: text);
+    }
+    expect(answers.where((answer) => !answer.$2), isNotEmpty);
+  });
+
   test('no tool changes a note until the person accepts', () async {
     await propose();
     expect(calls.keys.toSet(), {for (final tool in mcpTools) tool['name']});

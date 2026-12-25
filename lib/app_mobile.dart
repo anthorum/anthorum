@@ -1,3 +1,5 @@
+import 'metadata_lines.dart';
+import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
 import 'widgets/primary_nav.dart';
@@ -149,7 +151,6 @@ import 'editor_autocomplete.dart'
 import 'entity_kinds.dart';
 import 'enrich_ledger_retry.dart';
 import 'enrich_support.dart';
-import 'metadata_lines.dart';
 import 'graph.dart';
 import 'atlas_views.dart';
 import 'knowledge_screen.dart';
@@ -1691,6 +1692,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Future<AppExitResponse> didRequestAppExit() async {
+    // The app closes after three seconds, also when the vault is slower.
+    if (_shutdownFuture == null) _keepUnsaved();
     try {
       await (_shutdownFuture ??= _shutdown()).timeout(
         const Duration(seconds: 3),
