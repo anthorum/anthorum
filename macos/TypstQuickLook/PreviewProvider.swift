@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 import QuickLookUI
 import UniformTypeIdentifiers
 
@@ -12,15 +13,14 @@ final class PreviewProvider: QLPreviewProvider, QLPreviewingController {
             return errorReply(title: "Could not read file", message: sourceURL.path)
         }
 
-        let files = VaultLookup.readAllFiles(root: root)
-
         do {
-            let pdf = try TypstCompile.pdf(markup: markup, files: files)
-            let pdfURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension("pdf")
-            try pdf.write(to: pdfURL)
-            return QLPreviewReply(fileURL: pdfURL)
+            let pdf = try TypstCompile.pdf(markup: markup, root: root)
+            // Handed over in memory: a copy of the note never stays on disk.
+            let page = PDFDocument(data: pdf)?.page(at: 0)?.bounds(for: .mediaBox).size
+            return QLPreviewReply(
+                dataOfContentType: .pdf,
+                contentSize: page ?? CGSize(width: 595, height: 842)
+            ) { _ in pdf }
         } catch let error as TypstCompile.Failure {
             return errorReply(title: "Typst compilation failed", message: error.message)
         }

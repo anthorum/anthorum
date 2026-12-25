@@ -15,12 +15,9 @@ class AppDelegate: FlutterAppDelegate {
     sender.reply(toOpenOrPrint: .success)
   }
 
-  // Flutter 3.47 routes this through System.requestAppExit and retries after
-  // Dart returns exit. Keep its asynchronous .terminateCancel mechanism;
-  // .terminateLater enters a modal run loop that can block channel replies.
-  override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    return super.applicationShouldTerminate(sender)
-  }
+  // applicationShouldTerminate stays Flutter's own: it asks Dart first
+  // (System.requestAppExit). Never answer .terminateLater here, its modal run
+  // loop can block channel replies.
 
   // Closing the window keeps the process alive so the worker isolate and the
   // 25 s sync poll keep running; the status item is the way back in.

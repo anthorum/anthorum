@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
+import android.widget.Toast
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -73,6 +74,14 @@ class MainActivity : FlutterActivity() {
         enqueueShare(mapOf("action" to "record"))
     }
 
+    /// Only a file another app hands over is read: no `file:` address and none
+    /// of this app's own files, which another app could name but not open.
+    private fun fromAnotherApp(uri: Uri): Boolean {
+        val authority = uri.authority?.substringAfterLast('@') ?: return false
+        return uri.scheme == "content" &&
+            packageManager.resolveContentProvider(authority, 0)?.packageName != packageName
+    }
+
     @Suppress("DEPRECATION")
     private fun receiveShare(intent: Intent?) {
         if (intent == null || (intent.action != Intent.ACTION_SEND &&
@@ -101,6 +110,7 @@ class MainActivity : FlutterActivity() {
             for (uri in streams) {
                 val directory = File(root, UUID.randomUUID().toString())
                 try {
+                    require(fromAnotherApp(uri)) { "Not a file from another app" }
                     val mime = contentResolver.getType(uri) ?: intentMime ?: "application/octet-stream"
                     val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
                     val fallback = "shared" + (extension?.let { ".$it" } ?: "")
@@ -128,12 +138,14 @@ class MainActivity : FlutterActivity() {
                     val from = referrerPackage?.takeUnless {
                         it == "android" || it.startsWith("com.huawei.android.internal")
                     } ?: uri.authority
-                    Log.i("Anthorum", "share referrer=$referrerPackage authority=${uri.authority}")
                     from?.let { payload["referrer"] = it }
                     runOnUiThread { enqueueShare(payload) }
                 } catch (error: Exception) {
                     directory.deleteRecursively()
                     Log.w("Anthorum", "Could not copy shared file", error)
+                    runOnUiThread {
+                        Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }

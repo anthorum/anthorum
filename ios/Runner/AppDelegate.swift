@@ -126,7 +126,7 @@ import UIKit
     channel.setMethodCallHandler { call, result in
       if call.method == "backgroundDone" {
         result(nil)
-        finish(true)
+        finish(call.arguments as? Bool ?? false)
       } else {
         result(FlutterMethodNotImplemented)
       }

@@ -2,10 +2,10 @@ import Foundation
 
 enum VaultLookup {
     /// The vault root containing `fileURL`: the nearest folder at or above
-    /// it that has `.anthorum`, `.tylog` or `_system` (the same rule as
-    /// `anthorum-engine thumbnail`). Falls back to the file's own folder
-    /// (single-file preview: sibling `#include`/`#image` references outside
-    /// it won't resolve). The registry `vaults.json` is not read: it moved
+    /// it that has `.anthorum`, `.tylog` (its old name) or `_system`, the same
+    /// rule as `vault_root` in packages/anthorum_engine/src/thumbnail.rs.
+    /// Falls back to the file's own folder (single-file preview: sibling
+    /// `#include`/`#image` references outside it won't resolve). The registry `vaults.json` is not read: it moved
     /// into the Anthorum folder's `System`, which an extension can't locate.
     static func resolveRoot(for fileURL: URL) -> URL {
         let start = fileURL.resolvingSymlinksInPath().deletingLastPathComponent()
@@ -25,57 +25,17 @@ enum VaultLookup {
         return start
     }
 
-    /// Reads every file under `root` into `[relativePath: bytes]`, mirroring
-    /// `lib/report.dart`'s `exportReportPdfStorage`: skip `_index/`,
-    /// `.anthorum/` and `.tmp` files, brute-force include everything else
-    /// (vendored `@preview/...` packages under `_system/packages/` come along
-    /// for free — no separate package resolution needed).
-    ///
-    /// `include` narrows it by relative path (the thumbnail reads only
-    /// `_system/` and the note's own folder, so Finder stays quick).
-    static func readAllFiles(
-        root: URL, include: (String) -> Bool = { _ in true }
-    ) -> [(path: String, bytes: Data)] {
-        let enumerator = FileManager.default.enumerator(
-            at: root,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles]
-        )
-
+    /// The app's own copies of the note helper and the packages, by the path
+    /// they have in a vault: a vault that lacks one still gets a preview.
+    static func bundledFiles() -> [(path: String, bytes: Data)] {
         var files: [(path: String, bytes: Data)] = []
-        let rootPath = root.path
-
-        if let enumerator {
-            for case let url as URL in enumerator {
-                guard
-                    let isDirectory = try? url.resourceValues(forKeys: [.isDirectoryKey])
-                        .isDirectory,
-                    !isDirectory
-                else { continue }
-    
-                var relative = url.path
-                if relative.hasPrefix(rootPath + "/") {
-                    relative = String(relative.dropFirst(rootPath.count + 1))
-                }
-                // "_system/index/" is AnthorumVaultPaths.indexDonors: per-device index
-                // caches, megabytes each, never a compile input.
-                if relative.hasPrefix("_index/") || relative.hasPrefix("_system/index/")
-                    || relative.hasPrefix(".anthorum/") || relative.hasPrefix(".tylog/") || relative.hasSuffix(".tmp")
-                {
-                    continue
-                }
-                guard include(relative), let bytes = try? Data(contentsOf: url) else { continue }
-                files.append((path: relative, bytes: bytes))
-            }
-        }
-
         if let assets = Bundle.main.resourceURL?.appendingPathComponent("typst"),
             let helper = try? String(contentsOf: assets.appendingPathComponent("vault/tylog.typ"), encoding: .utf8),
             let version = helper.components(separatedBy: "\n")
                 .first(where: { $0.hasPrefix("// tylog-package: ") })?
                 .replacingOccurrences(of: "// tylog-package: ", with: "")
         {
-            var existing = Set(files.map { $0.path })
+            var existing = Set<String>()
             for (directory, prefix) in [
                 ("vault", "_system"),
                 ("tylog", "_system/packages/tylog/\(version)"),
