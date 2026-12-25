@@ -383,8 +383,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         readGroupMe,
         pendingGroupChanges,
         groupCopies,
-        buildGroupInvite,
-        buildGroupBundle,
+        groupLastSentPath,
         resolveGroupCopy,
         peekGroupBundle,
         mountsSettingsPath,
@@ -4000,7 +3999,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ? ViewLayout.table
               : null,
           diagram: DatabaseDiagram(
-            storage: v!.storage,
+            storage: v!.markedStorage,
             index: index,
             ontology: kindOntology,
             entityId: _databaseTarget!.partOfId,

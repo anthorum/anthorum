@@ -1981,13 +1981,15 @@ Future<int> _groupSyncBuild(List<String> args) async {
       'group-sync-build <space-dir> <member-id> <out.anthorumsync>',
     );
   }
+  final storage = LocalVaultStorage(Directory(args[0]).absolute);
   try {
     final bundle = await buildGroupBundle(
-      LocalVaultStorage(Directory(args[0]).absolute),
+      storage,
       memberId: args[1],
       now: DateTime.now(),
     );
-    await File(args[2]).writeAsBytes(bundle.zip);
+    await File(args[2]).writeAsBytes(bundle.zip, flush: true);
+    await markGroupBundleSent(storage, bundle);
     stdout.writeln('${bundle.changes.length} changes -> ${args[2]}');
     return 0;
   } on StateError catch (error) {

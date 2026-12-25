@@ -69,6 +69,11 @@ flows:
     why: "pushing your file to the others; the screen must say what goes out"
     expect: "Send changes"
     on: [group_sheet]
+  - id: GROUP-SEND-AGAIN
+    verb: act
+    why: "a member who did not get the file needs the same one, and a share can fail in the other app"
+    expect: "Send last changes again"
+    on: [group_sheet]
   - id: GROUP-INVITE
     verb: add
     why: "a person brings someone into the space and decides what they get"

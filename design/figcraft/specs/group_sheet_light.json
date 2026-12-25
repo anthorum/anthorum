@@ -55,6 +55,12 @@
          },
          {
           "t": "tile",
+          "lead": "history",
+          "title": "Send last changes again",
+          "sub": "The same file, for a member who did not get it"
+         },
+         {
+          "t": "tile",
           "lead": "person_add_alt",
           "title": "Invite",
           "sub": "The whole space, as a file for a new member"
