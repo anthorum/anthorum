@@ -4,7 +4,7 @@
 # ornith tasks go to Ornith 1.5 35b on Studio via pi-run.sh; if one fails it is
 # retried ONCE with codex. A task only lands (one commit) when its verify
 # command passes and nothing outside its allow list changed. Every attempt
-# appends one row to docs/plans/audio-plan-results.jsonl. Resumable.
+# appends one row to tool/audio_plan/results.jsonl. Resumable.
 set -uo pipefail  # no -e: loops record failures and keep going
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 PLAN="$REPO/tool/audio_plan"
@@ -12,7 +12,7 @@ WT="${AUDIO_WT:-$REPO/../TypstSeq-audio}"
 BRANCH=plan/audio-learning
 PI="$HOME/.claude/skills/pi-delegate/scripts/pi-run.sh"
 MODEL=ollama/ornith-1.5:35b
-OUT="$REPO/docs/plans/audio-plan-results.jsonl"; LOGS="$PLAN/logs"; mkdir -p "$LOGS"
+OUT="$REPO/tool/audio_plan/results.jsonl"; LOGS="$PLAN/logs"; mkdir -p "$LOGS"
 tasks=("$@"); [ ${#tasks[@]} -eq 0 ] && tasks=($(ls "$PLAN/tasks"))
 
 if [ ! -d "$WT" ]; then
@@ -21,7 +21,7 @@ if [ ! -d "$WT" ]; then
 fi
 
 studio_ok=false
-if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 http://desktop-vdsrh2e:8888/v1/models)" = 401 ] \
+if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 ${STUDIO_URL:-http://studio-pc:8888}/v1/models)" = 401 ] \
    && "$REPO/tool/championship/model_bench/studio_load.py" "$MODEL" 65536 >/dev/null 2>&1; then studio_ok=true; fi
 echo "studio_ok=$studio_ok"
 

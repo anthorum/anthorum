@@ -1,7 +1,7 @@
 # Agent memory pilot: pre-registration
 
 - Committed: 2026-12-13, before any agent run. Changes after the first run are listed under "Deviations" with a date and reason.
-- Design: ADR 0009, Revision 5 (Andre's review, 2026-12-13). This is a pilot, not proof of an effect, and it does not test the thesis research question.
+- Design: ADR 0009, Revision 5 (the owner's review, 2026-12-13). This is a pilot, not proof of an effect, and it does not test the thesis research question.
 
 ## Question
 Do accepted decisions with source checks (arm D) help a coding agent on real TyLog tasks more than they harm it, compared with the repo map alone (B) and with the same decisions unchecked (C)?
@@ -23,7 +23,7 @@ Candidate decisions (`decisions.json`) are fixed per task: lib-touching commits 
 Same agent command, model, timeout (25 min), and checks for every arm. Budget order: stage 1 = arms B, C, D, one run each, model `terra`. Stage 2 (only if stage 1 says continue) = the same with model `luna`, then arm A.
 
 ## Measures
-Per task and arm: resolved; rescued and harmed against B (solved only with the arm / solved only by B); input and output tokens and steps from the agent log; agent seconds. Repeats are combined per task (resolved when at least half of its runs resolved). Human minutes are zero here: decisions were drawn from history, not written by Andre, so the cost of recording decisions is not measured.
+Per task and arm: resolved; rescued and harmed against B (solved only with the arm / solved only by B); input and output tokens and steps from the agent log; agent seconds. Repeats are combined per task (resolved when at least half of its runs resolved). Human minutes are zero here: decisions were drawn from history, not written by the owner, so the cost of recording decisions is not measured.
 
 ## Stop rules (score.py prints the verdict)
 - S1: D resolves fewer tasks than B → checked memory lowers success; stop memory feature work.
@@ -36,14 +36,14 @@ Per task and arm: resolved; rescued and harmed against B (solved only with the a
 
 ## Deviations
 - 2026-12-13: validation found all 24 tasks valid; no task dropped.
-- 2026-12-13: Codex on a ChatGPT account has no plain `terra`/`luna`; stage 1 uses `gpt-6.1-terra`, stage 2 `gpt-6-luna` (Andre confirmed). Same command for every arm.
+- 2026-12-13: Codex on a ChatGPT account has no plain `terra`/`luna`; stage 1 uses `gpt-6.1-terra`, stage 2 `gpt-6-luna` (the owner confirmed). Same command for every arm.
 - 2026-12-13: the Codex usage limit ran out at task t20 in stage 1; 14 runs ended in seconds with 0 tokens and were set aside (raw file kept) and rerun after the limit reset. They are agent failures to start, not task results.
-- 2026-12-13: Andre asked to continue on Claude instead of waiting. A full stage 1 block (arms B, C, D, all 24 tasks) runs with Claude Code (`claude -p --model opus`). `score.py` scores each model on its own; arms are never compared across models. Claude's input tokens count cached prompt tokens, like Codex's, but token numbers are compared only within a model.
-- 2026-12-13: on Andre's Mac, Claude Code child agents ran with `--permission-mode acceptEdits --allowedTools "Bash Edit Write Read Glob Grep"` rather than `--dangerously-skip-permissions`.
-- 2026-12-13 22:11: Andre stopped the work. Claude block at 65 of 72 runs; only the 21 tasks with all three arms are scored. Results: `RESULTS-stage1.md`.
+- 2026-12-13: The owner asked to continue on Claude instead of waiting. A full stage 1 block (arms B, C, D, all 24 tasks) runs with Claude Code (`claude -p --model opus`). `score.py` scores each model on its own; arms are never compared across models. Claude's input tokens count cached prompt tokens, like Codex's, but token numbers are compared only within a model.
+- 2026-12-13: on the owner's Mac, Claude Code child agents ran with `--permission-mode acceptEdits --allowedTools "Bash Edit Write Read Glob Grep"` rather than `--dangerously-skip-permissions`.
+- 2026-12-13 22:11: The owner stopped the work. Claude block at 65 of 72 runs; only the 21 tasks with all three arms are scored. Results: `RESULTS-stage1.md`.
 - 2026-12-14: stage 2 changes the task form (tests hidden, signatures given) and adds a calibration step and 3 repeats, because stage 1 hit the ceiling. See "Stage 2" below; written before any stage 2 run.
-- 2026-12-14 13:57: the calibration (72 valid runs, gpt-6.1-terra; 22 runs cut by the Codex usage limit were set aside and rerun) kept no task: arm B solved 9 tasks in all 3 runs (t03, t04, t08, t15, t16, t18, t21, t22, t23) and failed the other 15 in all 3, each failing task mostly on the same hidden checks every time. Rule V2 would add tasks, but tasks built the same way would likely split the same way. Andre chose to run all 24 tasks with arms C and D, 3 repeats each, and to use the 72 calibration runs as arm B. Since no task was selected on them, reusing them adds no selection bias. Rescues can only show on the 15 tasks B fails and harm only on the 9 it solves. `results/stage2_tasks.json` records this (`arm_b_from`), and `score.py --stage 2` reads it. Stop rules unchanged.
-- 2026-12-15: four C and D runs of stage 2 were cut partway by the Codex usage limit (not only at the start, as in stage 1); they were set aside unscored and rerun from a fresh tree. The last 10 runs (repeat 3 of t20-t24) were started task by task after Andre reset the quota, with the same command and settings. Results: `RESULTS-stage2.md`.
+- 2026-12-14 13:57: the calibration (72 valid runs, gpt-6.1-terra; 22 runs cut by the Codex usage limit were set aside and rerun) kept no task: arm B solved 9 tasks in all 3 runs (t03, t04, t08, t15, t16, t18, t21, t22, t23) and failed the other 15 in all 3, each failing task mostly on the same hidden checks every time. Rule V2 would add tasks, but tasks built the same way would likely split the same way. The owner chose to run all 24 tasks with arms C and D, 3 repeats each, and to use the 72 calibration runs as arm B. Since no task was selected on them, reusing them adds no selection bias. Rescues can only show on the 15 tasks B fails and harm only on the 9 it solves. `results/stage2_tasks.json` records this (`arm_b_from`), and `score.py --stage 2` reads it. Stop rules unchanged.
+- 2026-12-15: four C and D runs of stage 2 were cut partway by the Codex usage limit (not only at the start, as in stage 1); they were set aside unscored and rerun from a fresh tree. The last 10 runs (repeat 3 of t20-t24) were started task by task after the owner reset the quota, with the same command and settings. Results: `RESULTS-stage2.md`.
 
 ## Stage 2: hidden tests (amendment 2026-12-14, before any stage 2 run)
 

@@ -1944,7 +1944,7 @@ Loans need an equipment catalogue in the vault: notes of kind `equipment`. The a
 ### Added
 
 - **AI quality settings.** Settings > Audio shows which computer is processing
-  ("Berlogas-MBP online") and a Fast / Balanced / Best choice for transcription
+  ("Anas-MBP online") and a Fast / Balanced / Best choice for transcription
   and translation, with the model it maps to. Stored in
   `_system/settings/ai.json`; the worker obeys it and writes a heartbeat to
   `_system/workers/`.

@@ -58,7 +58,7 @@ void main() {
           ),
         ),
       );
-      // Andre: Nextcloud is software too; the sheet offers it.
+      // the owner: Nextcloud is software too; the sheet offers it.
       await tester.tap(find.byKey(const ValueKey('proposed-chip-software')));
       await tester.pumpAndSettle();
       final result = compareScreen(

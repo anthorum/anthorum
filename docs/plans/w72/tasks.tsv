@@ -1,7 +1,0 @@
-id	worker	files	brief	gate	expect
-W72.1	luna	test/w72/create_page_batch_test.dart	docs/plans/w72/briefs/W72.1.md	bash tool/w67_gate.sh tf test/w72/create_page_batch_test.dart	pass
-W72.2	terra	lib/app_mobile/enrich_flow.dart	docs/plans/w72/briefs/W72.2.md	bash tool/w67_gate.sh check test/w72/create_page_batch_test.dart test/w65 test/enrich_flow_test.dart	pass
-W72.3	luna	test/w72/proposal_line_test.dart,lib/widgets/proposed_entities.dart	docs/plans/w72/briefs/W72.3.md	bash tool/w67_gate.sh tf test/w72/proposal_line_test.dart	pass
-W72.4	luna	lib/widgets/proposed_entities.dart,lib/app_mobile/enrich_flow.dart	docs/plans/w72/briefs/W72.4.md	bash tool/w67_gate.sh check test/w72/proposal_line_test.dart test/w65	pass
-W72.5	luna	tool/test_proposal_metrics.py,tool/proposal_metrics.py	docs/plans/w72/briefs/W72.5.md	bash tool/w67_gate.sh tf-py uv run --with pytest python -m pytest -q tool/test_proposal_metrics.py	pass
-W72.6	luna	tool/proposal_metrics.py	docs/plans/w72/briefs/W72.6.md	bash tool/w67_gate.sh py uv run --with pytest python -m pytest -q tool/test_proposal_metrics.py	pass

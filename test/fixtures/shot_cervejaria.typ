@@ -8,7 +8,7 @@
   tags: ("food-restaurant", "drink-bar", "advertising", ),
   aliases: (),
   project: none,
-  properties: ("status": "inbox", "source_app": "Instagram", "keywords": ("cervejaria-liberdade", "bolo-de-bolacha", "cake", "dessert", "restaurant", "lisbon", ), "captured_at": "2026-02-12T01:24:32", "original": "/Users/berloga/Nextcloud/InstantUpload/Screenshots/processed/Screenshot_20260212-012432.png", "duplicates": (), "category": "food-restaurant", "secondary": ("drink-bar", ), "tag_candidates": ("dessert", "cake", "biscuit", "coffee", "advertising", ), "city": "Lisbon", "place_name": "Cervejaria Liberdade", "dish": "Bolo de Bolacha", ),
+  properties: ("status": "inbox", "source_app": "Instagram", "keywords": ("cervejaria-liberdade", "bolo-de-bolacha", "cake", "dessert", "restaurant", "lisbon", ), "captured_at": "2026-02-12T01:24:32", "original": "~/Nextcloud/InstantUpload/Screenshots/processed/Screenshot_20260212-012432.png", "duplicates": (), "category": "food-restaurant", "secondary": ("drink-bar", ), "tag_candidates": ("dessert", "cake", "biscuit", "coffee", "advertising", ), "city": "Lisbon", "place_name": "Cervejaria Liberdade", "dish": "Bolo de Bolacha", ),
 )
 
 #image("/assets/screenshots/2026/02/shot-d9d430f7beea5c47.webp", width: 100%)
