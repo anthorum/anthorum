@@ -281,8 +281,9 @@ out. Other readers show the block as an empty code block.
 ## Issue lines
 
 Issues are lines under `daily/`, `notes/`, `projects/`, `ideas/`, or `events/`
-that name both a project and an issue marker. Either can be a note link or the
-page's name in the text. Markers come from `tasks.enrich.markers` in `ai.json`
+that name both a project and an issue marker. A line with only one of them is no
+issue. Either can be a note link or the page's name in the text; `fixit` and
+`featurerequest` are written as plain words. Markers come from `tasks.enrich.markers` in `ai.json`
 (or, when it is not set, from the links that start many recent daily lines), plus
 the built-in GitHub markers `fixit` and `featurerequest`; an explicitly empty
 marker list turns issues off. Optional Typst metadata on the line stores the
