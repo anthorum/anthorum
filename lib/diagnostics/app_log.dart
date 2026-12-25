@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:flutter/foundation.dart';
 
 /// Uncaught errors from anywhere in the app, as JSON lines in the app support
@@ -49,12 +50,10 @@ class AppLog {
       while (start < bytes.length && bytes[start] != 10) {
         start++;
       }
-      final shorter = File('${file.path}.new');
-      await shorter.writeAsBytes(
+      await writeFileAtomic(
+        file,
         bytes.sublist(start < bytes.length ? start + 1 : bytes.length),
-        flush: true,
       );
-      await shorter.rename(file.path);
     }
     await file.writeAsBytes(
       utf8.encode('$line\n'),

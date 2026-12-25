@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:crypto/crypto.dart';
 
 const kSemanticModelId = 'multilingual-e5-small@ccc66d3/O4';
@@ -106,7 +108,10 @@ class SemanticModelStore {
         await part.rename(target.path);
         doneBytes += item.bytes;
       }
-      await File('${root.path}/$_marker').writeAsString('verified\n');
+      await writeFileAtomic(
+        File('${root.path}/$_marker'),
+        utf8.encode('verified\n'),
+      );
     } catch (_) {
       for (final item in manifest) {
         await _delete(File('${root.path}/${item.name}'));

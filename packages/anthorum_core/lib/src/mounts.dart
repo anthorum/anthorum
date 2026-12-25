@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'settings_file.dart';
+import 'storage.dart';
+
 const mountsSettingsPath = '_system/settings/mounts.json';
 const mountPrefix = 'ext/';
 final _mountId = RegExp(r'^[a-z0-9][a-z0-9-]{0,40}$');
@@ -80,5 +83,26 @@ class Mount {
 List<Mount> parseMounts(String json) => (jsonDecode(json) as List)
     .map((item) => Mount.fromJson(item as Map<String, dynamic>))
     .toList();
+
+/// The mounts in the settings file [path]; empty when there is no file.
+/// Throws [UnreadableSettings] when the list can't be used.
+Future<List<Mount>> readMounts(
+  VaultStorage storage, [
+  String path = mountsSettingsPath,
+]) async {
+  final json = await readSettingsJson(storage, path);
+  if (json == null) return [];
+  try {
+    return [
+      for (final item in json as List)
+        Mount.fromJson(item as Map<String, dynamic>),
+    ];
+  } on FormatException {
+    throw UnreadableSettings(storage, path);
+  } on TypeError {
+    throw UnreadableSettings(storage, path);
+  }
+}
+
 String encodeMounts(List<Mount> mounts) =>
     jsonEncode(mounts.map((mount) => mount.toJson()).toList());

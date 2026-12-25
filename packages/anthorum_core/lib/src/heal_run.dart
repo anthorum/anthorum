@@ -346,8 +346,7 @@ Future<HealRunResult> runHealApply({
     final before = await compiles(path);
     final backup = File('${backupDir.path}/$path');
     final bytes = await storage.readBytes(path);
-    await backup.parent.create(recursive: true);
-    await backup.writeAsBytes(bytes);
+    await writeFileAtomic(backup, bytes);
     final applied = <HealRecord>[];
     entry.value.sort(
       (a, b) => b.edits.first.start.compareTo(a.edits.first.start),

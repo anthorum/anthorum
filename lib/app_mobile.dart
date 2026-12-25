@@ -129,7 +129,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show aiSettingsPieceFrom, buildAiSettingsPack;
 
 import 'import_error.dart';
-import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
 import 'widgets/ai_setup_share_sheet.dart';
 import 'article_jobs.dart';
@@ -391,8 +390,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupLastSentPath,
         resolveGroupCopy,
         peekGroupBundle,
-        mountsSettingsPath,
-        parseMounts,
+        readMounts,
         createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,

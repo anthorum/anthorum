@@ -70,6 +70,12 @@ def matches(pattern):
     return lambda text: [m.start() for m in compiled.finditer(text)]
 
 
+def direct_writes(text):
+    """Offsets of the writes that replace a file in place; a line added to a log is not one."""
+    return [m.start() for m in re.finditer(r"\.writeAsString(?:Sync)?\(", text)
+            if "FileMode.append" not in text[m.end():end_of(text, m.end(), "")]]
+
+
 # name: (files, finder, what to do instead)
 RULES = {
     "Raw errors on screen": (
@@ -80,7 +86,7 @@ RULES = {
         IN_CORE, matches(r"(?<!\w )\bcatch \(_|\bcatchError\(\(_|\bon Object \{"),
         "Name what you expect (on FileSystemException catch (_)), or log it: AppLog.instance?.record(...)."),
     "Direct file writes": (
-        IN_CORE, matches(r"\.writeAsString(?:Sync)?\("),
+        IN_CORE, direct_writes,
         "A crash halfway leaves half a file: use the vault's storage, or writeFileAtomic (anthorum_core, storage.dart)."),
     "Bare network clients": (
         re.compile(r"(?!lib/http_limits\.dart)(?:lib/|packages/anthorum_\w+/(?:lib|bin)/)"),

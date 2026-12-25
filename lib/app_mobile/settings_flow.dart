@@ -751,16 +751,7 @@ extension _SettingsFlow on _HomeScreenState {
   Future<void> _shareAiSetup(BuildContext sheetContext) async {
     final v = vault;
     if (v == null) return;
-    final path = await settingsPathFor(v.storage, aiSettingsPath);
-    Map<String, Object?> all = {};
-    if (await v.storage.exists(path)) {
-      try {
-        final data = jsonDecode(await v.storage.readText(path));
-        if (data is Map) all = data.cast<String, Object?>();
-      } on FormatException {
-        // An unreadable file shares nothing.
-      }
-    }
+    final all = await readAiSettingsToShare(v.storage);
     final full = aiSettingsPieceFrom(all);
     final servers = [
       for (final c in (full['connections'] as List?) ?? const [])

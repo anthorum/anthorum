@@ -407,16 +407,13 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   /// in sync with the snapshot. Malformed or unreadable data falls back to {}.
   Future<Map<String, String>> _readClusterNames(Vault opened) async {
     try {
-      if (!await opened.storage.exists('_system/clusters/names.json')) {
-        return const {};
-      }
-      final json =
-          jsonDecode(
-                await opened.storage.readText('_system/clusters/names.json'),
-              )
-              as Map;
-      final raw = json['names'];
-      if (json['schema'] == 1 && raw is Map) {
+      final json = await readSettingsMap(
+        opened.storage,
+        '_system/clusters/names.json',
+        schema: 1,
+      );
+      final raw = json?['names'];
+      if (raw is Map) {
         return {
           for (final e in raw.entries)
             if (e.key is String && e.value is String)

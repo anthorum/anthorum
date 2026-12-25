@@ -11,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import 'agent_facts.dart' show factKind;
 import 'attention.dart';
 import 'enrich.dart' show appendAboveAutoBlock, autoEntitiesMarker;
+import 'settings_file.dart';
 import 'storage.dart';
 
 Future<void> _noteReplacements = Future.value();
@@ -83,11 +84,9 @@ class AgentWrites {
 /// SL.8. A file that can't be read means propose: a damaged setting must not
 /// open the notes.
 Future<AgentWrites> readAgentWrites(VaultStorage storage) async {
-  if (!await storage.existsNow(agentWritesPath)) return const AgentWrites();
   try {
-    final json =
-        jsonDecode(utf8.decode(await storage.readBytesNow(agentWritesPath)))
-            as Map;
+    final json = await readSettingsMap(storage, agentWritesPath, now: true);
+    if (json == null) return const AgentWrites();
     final direct = json['direct'];
     return AgentWrites(
       propose: json['writes'] != 'direct',
@@ -100,11 +99,14 @@ Future<AgentWrites> readAgentWrites(VaultStorage storage) async {
   }
 }
 
+/// Keeps what else the file holds. Throws [UnreadableSettings] and writes
+/// nothing when the file is damaged.
 Future<void> writeAgentWrites(VaultStorage storage, AgentWrites rule) async {
+  final all = await readSettingsMap(storage, agentWritesPath) ?? {};
   await storage.createDirectory('_system/settings');
   await storage.writeText(
     agentWritesPath,
-    '${const JsonEncoder.withIndent('  ').convert(rule.toJson())}\n',
+    '${const JsonEncoder.withIndent('  ').convert({...all, ...rule.toJson()})}\n',
   );
 }
 

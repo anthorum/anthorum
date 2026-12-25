@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:crypto/crypto.dart';
 
 /// A synthetic fixture: this experiment never reads an existing vault.
@@ -33,9 +34,11 @@ Future<Directory> createScratchFolder(Directory root) async {
   final source = await root.createTemp('p2p-source-');
   for (var i = 0; i < 200; i++) {
     final file = File('${source.path}/notes/note-$i.typ');
-    await file.parent.create(recursive: true);
-    await file.writeAsString(
-      '= Scratch note $i\n${'Synthetic content for transfer measurement.\n' * 20}',
+    await writeFileAtomic(
+      file,
+      utf8.encode(
+        '= Scratch note $i\n${'Synthetic content for transfer measurement.\n' * 20}',
+      ),
     );
   }
   final asset = File('${source.path}/assets/payload.bin');

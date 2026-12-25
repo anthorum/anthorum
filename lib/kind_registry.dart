@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 import 'package:anthorum_core/storage.dart';
-import 'package:anthorum_core/anthorum_core.dart' show loadOntology;
+import 'package:anthorum_core/anthorum_core.dart'
+    show loadOntology, readSettingsMap;
 
 import 'settings_path.dart';
 
@@ -10,12 +11,7 @@ typedef KindRegistry = Map<String, dynamic>;
 
 Future<KindRegistry> readKindRegistry(VaultStorage storage) async {
   final path = await settingsPathFor(storage, kindsSyncPath);
-  if (!await storage.existsNow(path)) return {};
-  final decoded = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
-  if (decoded is! Map<String, dynamic>) {
-    throw const FormatException('Kind registry must be a JSON object');
-  }
-  return decoded;
+  return await readSettingsMap(storage, path, now: true) ?? {};
 }
 
 /// kinds.json over the domain ontologies' classes, for display: a domain kind

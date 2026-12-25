@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show readSettingsMap;
+import 'package:anthorum_core/anthorum_core.dart'
+    show UnreadableSettings, readSettingsMap;
 import 'package:anthorum_core/storage.dart';
 
 import '../settings_path.dart';
@@ -483,14 +484,24 @@ Future<AiSettings> readAiSettings(VaultStorage storage) async {
   return AiSettings.fromJson(await readSettingsMap(storage, path, now: true));
 }
 
+/// Everything in the AI settings file, to cut a setup pack from. A damaged
+/// file shares nothing.
+Future<Map<String, Object?>> readAiSettingsToShare(VaultStorage storage) async {
+  final path = await settingsPathFor(storage, aiSettingsPath);
+  try {
+    return await readSettingsMap(storage, path) ?? {};
+  } on UnreadableSettings {
+    return {};
+  }
+}
+
 Future<({String device, String? name, DateTime at})?> readAiSettingsWriter(
   VaultStorage storage,
 ) async {
   try {
     final path = await settingsPathFor(storage, aiSettingsPath);
-    if (!await storage.existsNow(path)) return null;
-    final data = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
-    if (data is! Map || data['_written_by'] is! Map) return null;
+    final data = await readSettingsMap(storage, path, now: true);
+    if (data == null || data['_written_by'] is! Map) return null;
     final writer = data['_written_by'] as Map;
     final device = writer['device'];
     final at = writer['at'];
