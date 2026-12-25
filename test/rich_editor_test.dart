@@ -762,7 +762,7 @@ void main() {
 
   test('a bare email parses as a mailto link atom and round-trips', () {
     final document = AnthorumDocument.parse(
-      'Email: andre.berloga@gmail.com now',
+      'Email: ana.lopes@example.org now',
     );
     final atoms = document.blocks
         .expand((block) => block.parts)
@@ -771,11 +771,11 @@ void main() {
     expect(atoms.length, 1);
     expect(
       atoms.single.source,
-      '#link("mailto:andre.berloga@gmail.com")[andre.berloga\\@gmail.com]',
+      '#link("mailto:ana.lopes@example.org")[ana.lopes\\@example.org]',
     );
-    expect(atoms.single.label, 'andre.berloga@gmail.com');
+    expect(atoms.single.label, 'ana.lopes@example.org');
     // Untouched, the bare source is preserved verbatim (no bulk rewrite)...
-    expect(document.toSource(), 'Email: andre.berloga@gmail.com now');
+    expect(document.toSource(), 'Email: ana.lopes@example.org now');
     expect(
       AnthorumDocument.parse(document.toSource()).visibleText,
       document.visibleText,
