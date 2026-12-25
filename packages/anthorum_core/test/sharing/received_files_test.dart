@@ -1,0 +1,234 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:test/test.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+
+/// Files that come from other people: they install whole or not at all, and
+/// they can't ask for more than a phone has.
+class _FailsOn extends LocalVaultStorage {
+  _FailsOn(super.root);
+  bool Function(String path) fails = (_) => false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) {
+    if (fails(path)) throw FileSystemException('disk full', path);
+    return super.writeBytes(path, bytes);
+  }
+}
+
+Future<Directory> _dir(String name) async {
+  final dir = await Directory.systemTemp.createTemp(name);
+  addTearDown(() => dir.delete(recursive: true));
+  return dir;
+}
+
+ReviewPackageContents _review(
+  Map<String, String> notes, {
+  String share = 'thesis',
+  String builtAt = '2026-12-16T00:00:00.000Z',
+}) => ReviewPackageContents(
+  share: share,
+  ownerId: 'owner1',
+  reviewer: 'P',
+  reviewerId: 'p',
+  builtAt: builtAt,
+  files: {
+    for (final e in notes.entries)
+      'mine/reviews/${e.key}.typ': utf8.encode(e.value),
+  },
+);
+
+String _note(String target, String comment) => renderReviewNote(
+  target: target,
+  targetTitle: target,
+  annotations: [
+    Annotation(
+      id: 'a-1',
+      target: target,
+      kind: AnnotationKind.comment,
+      quote: 'archive',
+      comment: comment,
+    ),
+  ],
+);
+
+/// [package] with [change] made to its manifest.
+Uint8List _withManifest(
+  Uint8List package,
+  void Function(Map<String, Object?> manifest) change,
+) {
+  final archive = Archive();
+  for (final file in ZipDecoder().decodeBytes(package).files) {
+    List<int> bytes = file.content;
+    if (file.name == 'manifest.json') {
+      final json = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+      change(json);
+      bytes = utf8.encode(jsonEncode(json));
+    }
+    archive.addFile(ArchiveFile(file.name, bytes.length, bytes));
+  }
+  return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
+void main() {
+  const folder = 'notes/reviews/from-p-thesis';
+
+  group('a review that cannot be written whole', () {
+    for (final (what, blocked) in [
+      ('a note', '$folder/b.typ'),
+      ('the record', '_system/reviews/from-p-thesis.json'),
+    ]) {
+      test('leaves the earlier one: $what', () async {
+        final vault = _FailsOn(await _dir('review-owner-'));
+        await installReview(
+          vault,
+          _review({'a': _note('a', 'old'), 'dropped': _note('d', 'old')}),
+          ownerId: 'owner1',
+        );
+        final next = _review({
+          'a': _note('a', 'new'),
+          'b': _note('b', 'new'),
+        }, builtAt: '2026-12-17T00:00:00.000Z');
+
+        vault.fails = (path) => path == blocked;
+        await expectLater(
+          installReview(vault, next, ownerId: 'owner1'),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(await vault.readText('$folder/a.typ'), contains('old'));
+        expect(await vault.exists('$folder/dropped.typ'), isTrue);
+        expect(await vault.exists('$folder/b.typ'), isFalse);
+
+        vault.fails = (_) => false;
+        await installReview(vault, next, ownerId: 'owner1');
+        expect(await vault.readText('$folder/a.typ'), contains('new'));
+        expect(await vault.exists('$folder/dropped.typ'), isFalse);
+      });
+    }
+  });
+
+  group('review times', () {
+    Future<LocalVaultStorage> installed(String builtAt) async {
+      final vault = LocalVaultStorage(await _dir('review-owner-'));
+      await installReview(
+        vault,
+        _review({'a': _note('a', 'old')}, builtAt: builtAt),
+        ownerId: 'owner1',
+      );
+      return vault;
+    }
+
+    test('are compared as times, not as text', () async {
+      final vault = await installed('2026-12-16T10:00:00.000Z');
+      await installReview(
+        vault,
+        _review({
+          'a': _note('a', 'new'),
+        }, builtAt: '2026-12-16T10:00:00.000001Z'),
+        ownerId: 'owner1',
+      );
+      expect(await vault.readText('$folder/a.typ'), contains('new'));
+    });
+
+    test('one that cannot be read does not block the next', () async {
+      final vault = await installed('2026-12-16T10:00:00.000Z');
+      const record = '_system/reviews/from-p-thesis.json';
+      await vault.writeText(
+        record,
+        (await vault.readText(record)).replaceFirst('2026-12-16T', 'zzz'),
+      );
+      await installReview(
+        vault,
+        _review({'a': _note('a', 'new')}, builtAt: '2026-12-17T00:00:00.000Z'),
+        ownerId: 'owner1',
+      );
+      expect(await vault.readText('$folder/a.typ'), contains('new'));
+    });
+  });
+
+  test(
+    'a review with a bad time or a note that is not text is refused',
+    () async {
+      final root = await _dir('review-space-');
+      final space = LocalVaultStorage(root);
+      await space.writeText(
+        '_system/share.json',
+        jsonEncode(
+          const ShareSpaceRecord(
+            id: 'thesis',
+            name: 'Thesis',
+            owner: 'Ana',
+            ownerId: 'owner1',
+            version: 1,
+            builtAt: '2026-12-15T00:00:00.000Z',
+            files: {},
+          ).toJson(),
+        ),
+      );
+      await space.writeText('mine/reviews/a.typ', _note('a', 'x'));
+      Future<Uint8List> build() async => (await buildReviewPackage(
+        space,
+        reviewer: 'P',
+        reviewerId: 'p',
+        builtAt: DateTime.utc(2026, 12, 16),
+      )).zip;
+      final good = await build();
+      expect(parseReviewPackage(good).files, hasLength(1));
+      expect(
+        () => parseReviewPackage(
+          _withManifest(good, (m) => m['builtAt'] = 'zzzz'),
+        ),
+        throwsFormatException,
+      );
+      await File(
+        '${root.path}/mine/reviews/a.typ',
+      ).writeAsBytes([0xff, 0xfe, 0x41]);
+      final bad = await build();
+      expect(() => parseReviewPackage(bad), throwsFormatException);
+    },
+  );
+
+  test('one reviewer, one note, two shares: two note ids', () async {
+    final vault = LocalVaultStorage(await _dir('review-owner-'));
+    final ids = <String>{};
+    for (final share in ['thesis', 'draft']) {
+      final result = await installReview(
+        vault,
+        _review({'a': _note('a', 'x')}, share: share),
+        ownerId: 'owner1',
+      );
+      ids.add(
+        RegExp(
+          r'^  id: "([^"]*)"',
+          multiLine: true,
+        ).firstMatch(await vault.readText(result.written.single))![1]!,
+      );
+    }
+    expect(ids, {'review-a-from-p-thesis', 'review-a-from-p-draft'});
+  });
+
+  test('a share may not ask for a gigabyte of memory', () async {
+    final locked = await ageEncrypt(
+      utf8.encode('x'),
+      passphrase: 'p',
+      scryptLogN: 10,
+    );
+    // Same length, so only the number changes.
+    final greedy = Uint8List.fromList(
+      latin1.encode(latin1.decode(locked).replaceFirst(' 10\n', ' 19\n')),
+    );
+    await expectLater(
+      readShareFile(greedy, passphrase: 'p'),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('memory'),
+        ),
+      ),
+    );
+  });
+}
