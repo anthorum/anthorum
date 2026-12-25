@@ -82,6 +82,23 @@ Future<bool> confirmDiscardRecording(
   destructive: true,
 );
 
+/// Values typed in a table record that could not be saved. Anything but
+/// Discard goes back to them.
+Future<bool> confirmDiscardRowEdits(
+  BuildContext context, {
+  bool gone = false,
+}) => showConfirmDialog(
+  context,
+  title: 'Discard your changes?',
+  message: gone
+      ? 'This record is not in the table any more. Keep editing puts your '
+            'changes in a new row.'
+      : 'They could not be saved.',
+  confirmLabel: 'Discard',
+  cancelLabel: 'Keep editing',
+  destructive: true,
+);
+
 /// The first of two asks before a vault and its files are deleted for good.
 Future<bool> confirmDeleteVault(BuildContext context, String name) =>
     showConfirmDialog(

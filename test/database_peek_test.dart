@@ -10,6 +10,7 @@ class _Source implements TableSource {
 
   final Map<int, String> lockedRows;
   SaveResult result = SaveResult.saved;
+  List<List<String>>? next;
   final saves = <TableChanges>[];
   static const columns = [
     TableColumn('Name', ColumnType.text),
@@ -27,8 +28,8 @@ class _Source implements TableSource {
   Future<TableData> load() async => TableData(
     title: 'People',
     columns: columns,
-    rows: rows,
-    rowPaths: const ['notes/mara.typ', 'notes/teo.typ', 'notes/ines.typ'],
+    rows: next ?? rows,
+    rowPaths: [for (final row in next ?? rows) 'notes/${row.first.toLowerCase()}.typ'],
     lockedRows: lockedRows,
     fixedColumns: true,
   );
@@ -287,5 +288,93 @@ void main() {
   testWidgets('T56 no open button without an opener', (tester) async {
     await _open(tester);
     expect(find.byKey(const Key('property-open-Email')), findsNothing);
+  });
+
+  Future<void> typeEmail(WidgetTester tester, String text) async {
+    await tester.tap(find.text('mara@x.org'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('property-edit')), text);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a failed save on closing brings the typed value back', (tester) async {
+    final state = await _open(tester);
+    state.source.result = SaveResult.failed;
+    await typeEmail(tester, 'typed@x.org');
+    await close(tester);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('typed@x.org'), findsOneWidget);
+    state.source.result = SaveResult.saved;
+    await close(tester);
+    expect(state.source.saves.last.edited[0]![1], 'typed@x.org');
+    expect(find.text('Discard your changes?'), findsNothing);
+    expect(state.controller.data!.rows[0][1], 'typed@x.org');
+  });
+
+  testWidgets('Discard after a failed save ends it', (tester) async {
+    final state = await _open(tester);
+    state.source.result = SaveResult.failed;
+    await typeEmail(tester, 'typed@x.org');
+    await close(tester);
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(state.controller.data!.rows[0][1], 'mara@x.org');
+  });
+
+  testWidgets('Next stays on a record that could not be saved', (tester) async {
+    final state = await _open(tester);
+    state.source.result = SaveResult.failed;
+    await typeEmail(tester, 'typed@x.org');
+    await tester.tap(find.byTooltip('Next record'));
+    await tester.pumpAndSettle();
+    expect(find.text('typed@x.org'), findsOneWidget);
+    expect(find.textContaining('Your changes are still here'), findsOneWidget);
+    state.source.result = SaveResult.saved;
+    await tester.tap(find.byTooltip('Next record'));
+    await tester.pumpAndSettle();
+    expect(find.text('Teo'), findsOneWidget);
+    expect(state.source.saves.last.edited[0]![1], 'typed@x.org');
+  });
+
+  testWidgets('a reload keeps the typed value and takes the other cells', (tester) async {
+    final state = await _open(tester);
+    await typeEmail(tester, 'typed@x.org');
+    // A new record above it, and another role from another device.
+    state.source.next = const [
+      ['Bea', 'bea@x.org', 'Engineer', 'Team A'],
+      ['Mara', 'mara@x.org', 'Designer', 'Team A'],
+    ];
+    await state.controller.reload();
+    await tester.pumpAndSettle();
+    expect(find.text('typed@x.org'), findsOneWidget);
+    expect(find.text('Designer'), findsOneWidget);
+    await close(tester);
+    expect(state.source.saves.single.edited, {
+      1: ['Mara', 'typed@x.org', 'Designer', 'Team A'],
+    });
+  });
+
+  testWidgets('a record that is gone asks before the typed value goes', (tester) async {
+    final state = await _open(tester);
+    await typeEmail(tester, 'typed@x.org');
+    state.source.next = const [
+      ['Teo', 'teo@x.org', 'Designer', 'Team B'],
+    ];
+    await state.controller.reload();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not in the table any more'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('typed@x.org'), findsOneWidget);
+    await close(tester);
+    expect(state.source.saves.single.added.single[1], 'typed@x.org');
   });
 }

@@ -165,6 +165,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   // The side panel: the record it opened on (null while closed), and whether
   // the screen is wide enough for it (set while building).
   int? _panelRow;
+  bool _editingRich = false;
   bool _wide = false;
   bool _panelClosing = false;
   final _panel = GlobalKey<RecordSidePanelState>();
@@ -222,11 +223,66 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       _conflictShownFor = null;
     } else if (_c.hasConflict && !identical(pending, _conflictShownFor)) {
       _conflictShownFor = pending;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _conflict());
+      final before = _c.data!;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _conflict(pending, before),
+      );
     }
   }
 
-  Future<void> _conflict() async {
+  /// The typed values of a refused save go back on screen: the table is read
+  /// again, and the record opens with them.
+  Future<void> _keepEditing(TableChanges refused, TableData before) async {
+    // A cell's own dialog still holds its text.
+    if (_editingRich) return _c.clearConflict();
+    // So does a record that is still open.
+    final open = _c.openRecords.isNotEmpty;
+    await _c.reload();
+    final data = _c.data;
+    if (open || !mounted || data == null) return;
+    int row = -1;
+    List<String>? draft;
+    String? notice;
+    if (refused.edited.entries.firstOrNull case final edit?) {
+      final typed = _c.typedAfter(before, edit.key, edit.value);
+      row = typed.row ?? -1;
+      draft = typed.values;
+      if (typed.theirs.isNotEmpty) {
+        notice = [
+          'Changed on the other device too:',
+          for (final i in typed.theirs)
+            '${data.columns[i].label ?? data.columns[i].name} is '
+                '"${data.rows[row][i]}"',
+        ].join(' ');
+      }
+    } else if (refused.added.firstOrNull case final added?) {
+      draft = _c.typedAfter(before, -1, added).values;
+    }
+    if (draft == null) return;
+    await showRecordPeek(
+      context,
+      controller: _c,
+      row: row,
+      draft: draft,
+      notice: notice,
+      onOpenPath: widget.onOpenPath,
+      onOpenUrl: widget.onOpenUrl,
+      pickRelation: widget.pickRelation,
+      recordActions: widget.recordActions,
+    );
+  }
+
+  Future<void> _keepUnsaved(UnsavedRow unsaved) => keepUnsavedRow(
+    context,
+    _c,
+    unsaved,
+    onOpenPath: widget.onOpenPath,
+    onOpenUrl: widget.onOpenUrl,
+    pickRelation: widget.pickRelation,
+    recordActions: widget.recordActions,
+  );
+
+  Future<void> _conflict(TableChanges refused, TableData before) async {
     if (!mounted) return;
     final choice = await showConflictDialog(
       context,
@@ -235,7 +291,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (!mounted) return;
     switch (choice) {
       case ConflictChoice.reload:
-        await _c.reload();
+        await _c.discardEdits();
       case ConflictChoice.copy:
         final path = await _c.saveCopy();
         if (!mounted) return;
@@ -245,7 +301,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           widget.onCopySaved?.call(path);
         }
       case null:
-        _c.clearConflict();
+        await _keepEditing(refused, before);
     }
   }
 
@@ -296,6 +352,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final old = column < data.rows[row].length ? data.rows[row][column] : '';
     final rich = data.richSources[row]?[column];
     if (rich != null) {
+      _editingRich = true;
       final saved = await editRichCell(
         context,
         source: rich,
@@ -310,7 +367,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
               ? null
               : _c.refusal ?? 'Could not save.';
         },
-      );
+      ).whenComplete(() => _editingRich = false);
       if (saved && mounted) await _c.reload();
       return;
     }
@@ -347,7 +404,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       for (var i = data.rows[row].length; i < data.columns.length; i++) '',
     ];
     values[column] = next;
-    await commitRowWithSnack(context, _c, row, values, count: 1);
+    final result = await commitRowWithSnack(context, _c, row, values, count: 1);
+    if (result == SaveResult.failed && mounted) {
+      await _keepUnsaved((row: row, values: values));
+    }
   }
 
   /// Commits the shown record, removes the panel, then opens [path].
@@ -361,10 +421,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   Future<void> _closePanel(String? path) async {
     if (_panelRow == null || _panelClosing) return;
     _panelClosing = true;
-    await _panel.currentState?.close();
+    final unsaved = await _panel.currentState?.close();
     _panelClosing = false;
     if (!mounted) return;
     setState(() => _panelRow = null);
+    if (unsaved != null) return _keepUnsaved(unsaved);
     if (path != null) widget.onOpenPath?.call(path);
   }
 
