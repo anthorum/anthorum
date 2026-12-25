@@ -16,6 +16,7 @@ import 'scanner.dart'
     show
         locateTypstCalls,
         noteHeaderEnd,
+        parsePropertyLine,
         removeNoteProperty,
         replaceNoteProperty;
 import 'storage.dart';
@@ -309,6 +310,15 @@ class SharePlan {
   final List<String> limitedPeople;
 
   List<String> get notePaths => [for (final n in notes) n.path];
+  SharePlan withAssets(List<String> assetPaths) => SharePlan(
+    notes: notes,
+    assetPaths: assetPaths,
+    boardPaths: boardPaths,
+    ontologyPaths: ontologyPaths,
+    missing: missing,
+    limitedPeople: limitedPeople,
+  );
+
   int get fileCount =>
       notes.length +
       assetPaths.length +
@@ -323,6 +333,22 @@ bool _isLiving(NoteRef note) {
   return _isPerson(note) && (died == null || '$died'.trim().isEmpty);
 }
 
+/// The files under `assets/` that each of [notes] uses, by note path.
+Map<String, Set<String>> _noteAssets(VaultIndex index, List<NoteRef> notes) {
+  final used = {
+    for (final note in notes)
+      note.path: {
+        for (final a in note.attachments)
+          if (a.path.startsWith('assets/') && isSafeVaultPath(a.path)) a.path,
+        ...picturePaths(note.properties[picturesField]),
+      },
+  };
+  for (final task in index.tasks) {
+    used[task.notePath]?.addAll(taskPictures(task));
+  }
+  return used;
+}
+
 Future<SharePlan> planShare(
   VaultStorage storage,
   VaultIndex index,
@@ -332,14 +358,8 @@ Future<SharePlan> planShare(
       ? <NoteRef>[]
       : (index.notes.where(record.select.matches).toList()
           ..sort((a, b) => a.path.compareTo(b.path)));
-  final notePaths = {for (final note in notes) note.path};
-  final assets = <String>{
-    for (final note in notes)
-      for (final a in note.attachments)
-        if (a.path.startsWith('assets/') && isSafeVaultPath(a.path)) a.path,
-    for (final note in notes) ...picturePaths(note.properties[picturesField]),
-    for (final task in index.tasks)
-      if (notePaths.contains(task.notePath)) ...taskPictures(task),
+  final assets = {
+    for (final used in _noteAssets(index, notes).values) ...used,
   }.toList()..sort();
   final missing = <String>[];
   final boards = <String>[];
@@ -464,6 +484,33 @@ Object? _yearsOnly(Object? value) => switch (value) {
   _ => value,
 };
 
+/// [text] without the body's `key:: value` lines of [key]: such a line is the
+/// same field as a header property. Lines anywhere in the body go, also those
+/// below the page's first run that the index does not read.
+String _removeBodyField(String text, String key) {
+  String name(String key) =>
+      key.trim().toLowerCase().replaceAll(RegExp(r'[ -]+'), '_');
+  final start = noteHeaderEnd(text) ?? 0;
+  final wanted = name(key);
+  final lines = text.substring(start).split('\n');
+  final kept = [
+    for (final line in lines)
+      if (parsePropertyLine(line)?.key != wanted) line,
+  ];
+  if (kept.length == lines.length) return text;
+  return '${text.substring(0, start)}${kept.join('\n')}';
+}
+
+/// Whether [text] still names [path], also as `/assets/…` or `../assets/…`,
+/// and not just a longer path that starts or ends with it.
+bool _names(String text, String path) {
+  final written = path.replaceAllMapped(RegExp(r'["\\]'), (m) => '\\${m[0]}');
+  return RegExp(
+    '(?<![\\w-]|[\\w-]/)(?:${RegExp.escape(path)}|${RegExp.escape(written)})'
+    r'(?![\w/-]|\.\w)',
+  ).hasMatch(text);
+}
+
 /// Builds the package. [builtAt] becomes the manifest time and every ZIP
 /// entry's time, so equal input gives equal bytes.
 Future<SharePackage> buildSharePackage(
@@ -475,17 +522,19 @@ Future<SharePackage> buildSharePackage(
   required DateTime builtAt,
   int? version,
 }) async {
-  final plan = await planShare(storage, index, record);
-  final shared = {for (final n in plan.notes) n.id: n};
-  final sharedPaths = plan.notePaths.toSet();
+  final wanted = await planShare(storage, index, record);
+  final shared = {for (final n in wanted.notes) n.id: n};
+  final sharedPaths = wanted.notePaths.toSet();
   final byId = {for (final n in index.notes) n.id: n};
   final byPath = {for (final n in index.notes) n.path: n};
-  final limited = plan.limitedPeople.toSet();
+  final limited = wanted.limitedPeople.toSet();
   final files = <String, List<int>>{};
+  final noteAssets = _noteAssets(index, wanted.notes);
+  final assets = <String>{};
   final cut = <String>[];
   final dropped = <String, int>{};
 
-  for (final note in plan.notes) {
+  for (final note in wanted.notes) {
     var text = await storage.readText(note.path);
     // First, so that the links below are still cut out of these fields.
     if (limited.contains(note.path)) {
@@ -522,10 +571,10 @@ Future<SharePackage> buildSharePackage(
     }
     cut.addAll(links.reversed);
     for (final key in record.dropFields) {
-      if (note.properties.containsKey(key)) {
-        text = removeNoteProperty(text, key);
-        dropped[key] = (dropped[key] ?? 0) + 1;
-      }
+      final before = text;
+      text = _removeBodyField(text, key);
+      if (noteHeaderEnd(text) != null) text = removeNoteProperty(text, key);
+      if (text != before) dropped[key] = (dropped[key] ?? 0) + 1;
     }
     if (limited.contains(note.path)) {
       for (final key in note.properties.keys) {
@@ -548,7 +597,11 @@ Future<SharePackage> buildSharePackage(
       if (end != null) text = '${text.substring(0, end)}\n';
     }
     files[note.path] = utf8.encode(text);
+    // Only what the sent text still names: a photo of a removed field or body
+    // must not travel without it.
+    assets.addAll(noteAssets[note.path]!.where((path) => _names(text, path)));
   }
+  final plan = wanted.withAssets(assets.toList()..sort());
 
   var droppedCards = 0;
   for (final path in plan.boardPaths) {

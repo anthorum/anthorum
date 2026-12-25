@@ -23,6 +23,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
+- Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
 

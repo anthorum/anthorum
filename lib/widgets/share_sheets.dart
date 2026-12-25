@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -201,6 +204,11 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
   late bool _livingFull = !widget.initial.limitsLiving;
   late bool _readsScreenshots = shareReadsScreenshots(widget.initial.extra);
   SharePreview? _preview;
+
+  /// The choices [_preview] was made for. Nothing leaves while they differ
+  /// from what the sheet shows now.
+  String? _previewOf;
+  Timer? _typing;
   int _request = 0;
 
   @override
@@ -211,6 +219,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
 
   @override
   void dispose() {
+    _typing?.cancel();
     _name.dispose();
     _from.dispose();
     _tags.dispose();
@@ -247,16 +256,33 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
     });
   }
 
+  /// The choices that decide what leaves; the names do not.
+  static String _choices(ShareRecord record) =>
+      jsonEncode([record.select.toJson(), record.living, record.password]);
+
   Future<void> _refresh() async {
+    _typing?.cancel();
+    final record = _record;
     final request = ++_request;
-    final preview = await widget.preview(_record);
-    if (mounted && request == _request) setState(() => _preview = preview);
+    final preview = await widget.preview(record);
+    if (mounted && request == _request) {
+      setState(() {
+        _preview = preview;
+        _previewOf = _choices(record);
+      });
+    }
+  }
+
+  void _tagsChanged(String _) {
+    setState(() {});
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 400), _refresh);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final preview = _preview;
+    final preview = _previewOf == _choices(_record) ? _preview : null;
     return AppSheet(
       title: 'Share',
       // Both actions stay on the title row, above the fold on a phone.
@@ -264,10 +290,13 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           TextButton(
-            onPressed: () => Navigator.pop(context, (
-              record: _record,
-              action: ShareEditAction.save,
-            )),
+            // Devices on live updates get what is saved.
+            onPressed: preview == null && widget.liveDevices > 0
+                ? null
+                : () => Navigator.pop(context, (
+                    record: _record,
+                    action: ShareEditAction.save,
+                  )),
             child: const Text('Save'),
           ),
           const SizedBox(width: kSpace8),
@@ -306,6 +335,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
             labelText: 'Notes tagged',
             border: kFieldBorder,
           ),
+          onChanged: _tagsChanged,
           onSubmitted: (_) => _refresh(),
           onEditingComplete: _refresh,
         ),

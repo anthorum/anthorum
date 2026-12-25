@@ -44,10 +44,10 @@ A **share** is a named selection of vault content that other people open in Anth
 The exporter reads the vault and never writes it. For every selected note:
 
 1. Links (`#anthorum.ref-note`, `#anthorum.link`) to a note outside the share become their label text, so a recipient never sees a private title.
-2. `fields.drop` properties and, under `limited`, the living-person rule are applied to the header.
-3. Attachments under `assets/` that the notes use travel with them; nothing else from `assets/` does.
+2. `fields.drop` properties and, under `limited`, the living-person rule are applied to the header; the body's `key:: value` lines of a dropped property go too.
+3. Attachments under `assets/` that the notes still name after steps 1 and 2 travel with them; nothing else from `assets/` does. A photo of a removed property or body stays home.
 
-The preview lists every file, the counts removed by each rule, and the warnings above; check that list before you send. The package is deterministic for the same vault content, record, owner identity, version and build time.
+The preview is made from the package itself, and Send file and Live updates wait until it shows the tags and switches as they are now. It lists every file, the counts removed by each rule, and the warnings above; check that list before you send. The package is deterministic for the same vault content, record, owner identity, version and build time.
 
 ## Package format
 
