@@ -1,5 +1,5 @@
 // Draws the five screens of the relations release with real fonts and saves
-// PNGs, for a look next to the approved frames in design/render. Skipped
+// PNGs, for a look next to the frames of design/figcraft/specs. Skipped
 // unless RENDER_DIR names a folder:
 //
 //   RENDER_DIR=/tmp/render flutter test test/w56/relations_render_test.dart
