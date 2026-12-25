@@ -5241,6 +5241,38 @@ void main() {
       friendlySyncError(const HttpException('PROPFIND 401'), peer: true),
       'The other device does not share this vault yet. Accept it there.',
     );
+    // The digits of a status code in a path or an id are no status code.
+    for (final digits in ['401', '404', '507']) {
+      final said = friendlySyncError(
+        StateError('Could not write notes/room-$digits.typ'),
+      );
+      expect(
+        said,
+        'Sync stopped before completion: '
+        'Could not write notes/room-$digits.typ',
+      );
+    }
+    expect(
+      friendlySyncError(WebDavStatusException('PUT notes/a.typ 507', 507)),
+      'Nextcloud is out of storage space.',
+    );
+    // A paired device is no server: its errors never name Nextcloud.
+    for (final error in <Object>[
+      const SocketException('offline'),
+      TimeoutException('late'),
+      const HandshakeException('bad'),
+      WebDavStatusException('PUT 503', 503),
+      const HttpException('PROPFIND 401'),
+      const HttpException('PROPFIND 404'),
+      const HttpException('PROPFIND invalid file metadata: size'),
+      const HttpException('PUT 507'),
+    ]) {
+      expect(
+        friendlySyncError(error, peer: true),
+        isNot(contains('Nextcloud')),
+        reason: '$error',
+      );
+    }
     // resolveConflict's etag-mismatch guard throws a StateError whose own
     // message tells the user what to do; friendlySyncError must not swallow
     // that into a generic message, since the fallback path is the only thing

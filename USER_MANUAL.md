@@ -1,61 +1,20 @@
 # Anthorum user handbook
 
-## Vault format
+## First steps
 
-Anthorum stores research content as valid Typst:
+1. Start Anthorum and choose **Start writing**. Today's page opens. Tap it and write; it saves by itself.
+2. Type `/` at the start of a line, or tap **Add to note**, for a menu of things to add: a task, a picture, a table. Tap a task's box when it is done.
+3. To connect two pages, type `@` and the name of a page. Tap a link to a page that does not exist yet and Anthorum offers to create it. Each page lists the pages that mention it.
+4. Find things again with **Search**, or look in **Library**, where notes, tasks, pictures and recordings each have a list.
+5. The next day a new page is ready in the **Journal**. The older days stand below it.
+6. To have your notes on a second device, open Settings > Devices and backup > Devices on both and tap the + button. One shows a code, the other scans it.
+7. Need more, for example book pages, flashcards or a family tree? Switch it on in Settings > Extensions. Nothing there is needed for writing.
 
-```text
-daily/YYYY/MM/YYYY-MM-DD.typ
-notes/
-projects/
-articles/
-assets/
-outputs/
-screenshots/
-events/
-_system/anthorum.typ
-_system/tylog.typ
-_system/theme.typ
-_system/export.typ
-_system/bibliography.yml
-_index/index.json
-_index/search-index.json.gz
-.anthorum/settings.json
-.anthorum/sync_state.json
-```
-
-`_index` is rebuildable. `.anthorum` contains operational state (it was `.tylog` before the rename; the app moves it once). Do not move an old vault into this layout: v5 refuses old schemas without modifying them. Create a new vault and preferably a new empty Nextcloud remote folder.
-
-## Typst interface
-
-Notes written before version 0.49.1 say `tylog` where the lines below say `anthorum`. Both work, also in one vault, and `_system/tylog.typ` stays for them. `anthorum rename-helper <vault> --backup <folder>` changes a whole vault at once and keeps the old notes in the backup folder; run it when every device has 0.49.1 or later, because older versions cannot read the new name. The migration visits `.typ` notes inside content folders; hidden, system, generated and top-level files are skipped.
-
-```typst
-#import "/_system/anthorum.typ" as anthorum
-
-#show: anthorum.note.with(
-  id: "note-id",
-  title: "Example",
-  kind: "note",
-  date: none,
-  tags: ("research",),
-  aliases: (),
-  project: none,
-  properties: (:),
-)
-
-#anthorum.ref-note("other-id")[Visible title]
-#anthorum.tag("delivery")
-#anthorum.task(id: "task-id", text: "Write report", due: none, project: none)
-#anthorum.date-ref("2026-07-13")[13 July]
-#anthorum.attachment("/assets/file.pdf")[File]
-```
-
-Projects and articles are ordinary notes with `kind: "project"` or `kind: "article"`.
+To see everything with example notes first, open the [tutorial](#tutorial). The rest of this handbook is for looking things up: each part stands alone. What the files look like is at the end, under [Vault format](#vault-format).
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Flashcards, Save from the web, Books and PDFs and Book highlights are not switched on this way: turn them on in Settings if their entry is missing.
+A new vault shows the core: Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Flashcards, Save from the web, Books and PDFs and Book highlights are not switched on this way: turn them on in Settings if their entry is missing. The Google Play version has no OpenLabTwin and no Book highlights yet.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your notes: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
@@ -334,7 +293,7 @@ Write a diagram as [Mermaid](https://mermaid.js.org) text between a line that is
 |---|---|
 | `flowchart` (also for activity diagrams), `mindmap`, `erDiagram`, `journey`, `classDiagram`, `stateDiagram-v2`, `sequenceDiagram`, `usecase`, `gantt`, `timeline` | `pie`, `xychart-beta` |
 
-A diagram that can't be drawn stays as text, with a line under it that says why.
+A diagram that can't be drawn stays as text, with a line under it that says why. The [list of what is understood](docs/modules/mermaid.md) says which parts of Mermaid are left out.
 
 Reports filter project, date range, kind, tags, article status, and task status. Their reproducible source is stored under `outputs/`; PDF export writes a sibling `.pdf`. Both are syncable.
 
@@ -504,11 +463,64 @@ Settings > Devices and sync > Devices is the sync dashboard. The card on top say
 
 When two paired devices have the same note open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It is off until you turn it on on each device: open Sync and switch on Typing together (the row shows when the vault has a paired device). Both devices need the same text to start: if they differ, Anthorum syncs them first (notes over 100,000 characters only sync).
 
-A server with the `notify_push` app tells Anthorum about changes at once; without it Anthorum checks about every 20 seconds (see [sync troubleshooting](docs/sync-troubleshooting-android.md)). On Android, a notice may ask to let Anthorum keep syncing in the background.
+A server with the `notify_push` app tells Anthorum about changes at once; without it Anthorum checks about every 20 seconds (see [sync troubleshooting](docs/sync-troubleshooting-android.md)). On Android, a notice may ask to let Anthorum keep syncing in the background. A computer shows a notification when a sync brings changes (at most every 10 minutes for a vault), finds a conflict or fails.
+
+## Vault format
+
+Anthorum stores research content as valid Typst:
+
+```text
+daily/YYYY/MM/YYYY-MM-DD.typ
+notes/
+projects/
+articles/
+assets/
+outputs/
+screenshots/
+events/
+_system/anthorum.typ
+_system/tylog.typ
+_system/theme.typ
+_system/export.typ
+_system/bibliography.yml
+_index/index.json
+_index/search-index.json.gz
+.anthorum/settings.json
+.anthorum/sync_state.json
+```
+
+`_index` is rebuildable. `.anthorum` contains operational state (it was `.tylog` before the rename; the app moves it once). Do not move an old vault into this layout: v5 refuses old schemas without modifying them. Create a new vault and preferably a new empty Nextcloud remote folder.
+
+## Typst interface
+
+Notes written before version 0.49.1 say `tylog` where the lines below say `anthorum`. Both work, also in one vault, and `_system/tylog.typ` stays for them. `anthorum rename-helper <vault> --backup <folder>` changes a whole vault at once and keeps the old notes in the backup folder; run it when every device has 0.49.1 or later, because older versions cannot read the new name. The migration visits `.typ` notes inside content folders; hidden, system, generated and top-level files are skipped.
+
+```typst
+#import "/_system/anthorum.typ" as anthorum
+
+#show: anthorum.note.with(
+  id: "note-id",
+  title: "Example",
+  kind: "note",
+  date: none,
+  tags: ("research",),
+  aliases: (),
+  project: none,
+  properties: (:),
+)
+
+#anthorum.ref-note("other-id")[Visible title]
+#anthorum.tag("delivery")
+#anthorum.task(id: "task-id", text: "Write report", due: none, project: none)
+#anthorum.date-ref("2026-07-13")[13 July]
+#anthorum.attachment("/assets/file.pdf")[File]
+```
+
+Projects and articles are ordinary notes with `kind: "project"` or `kind: "article"`.
 
 ## Backup and troubleshooting
 
-Back up the complete vault, including durable `_system/revisions` envelopes. Note content remains authoritative in Typst files; private SQLite also stores annotations, revisions, and projections. Use portable export for database-owned records. `_index` can be deleted and rebuilt.
+Back up the complete vault, including durable `_system/revisions` envelopes. Note content remains authoritative in Typst files; private SQLite also stores annotations, revisions, and projections. There is no separate database export: annotations travel in the revision files, so keep `_system/revisions` in the backup. `_index` can be deleted and rebuilt.
 
 If text looks lost, back up the vault and `.anthorum/undo` before further edits or sync. Check the note in Source, then inspect the local undo copies and Sync dashboard conflicts. Sync copies keep the original vault path under `.anthorum/undo/sync-…`; to get one back, open Settings > Devices and sync > Devices, tap the vault, then Older versions, and tap Restore. Headerless journal pages are repaired with their text kept and an undo copy taken first. These copies are a safety net, not a complete version history.
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://typseq.local/manifest.schema.json",
-  "title": "TyLog Module Pack manifest",
-  "description": "Schema for manifest.json inside a .anthorumpack (TyLog Module Pack v1). See docs/modules/README.md and docs/extension-packs.md.",
+  "$id": "https://github.com/anthorum/anthorum/blob/main/docs/modules/manifest.schema.json",
+  "title": "Anthorum Module Pack manifest",
+  "description": "Schema for manifest.json inside a .anthorumpack (Anthorum Module Pack v1). See docs/modules/README.md and docs/extension-packs.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -65,6 +65,10 @@
               "news",
               "family",
               "research",
+              "flashcards",
+              "web",
+              "books",
+              "highlights",
               "ai",
               "dev"
             ]

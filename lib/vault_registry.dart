@@ -215,6 +215,17 @@ String rebaseIosVaultPath(String path, String documentsPath, {bool? ios}) {
   return match == null ? path : '$documentsPath/${match.group(1)}';
 }
 
+/// Where a computer's first vault goes, and the one made after the last was
+/// deleted: in the chosen Anthorum folder, unless ANTHORUM_VAULT_DIR names one.
+Future<String> firstVaultPath([Directory? documents]) async {
+  final named = Platform.environment['ANTHORUM_VAULT_DIR']?.trim() ?? '';
+  return AnthorumHome.active && named.isEmpty
+      ? AppPaths.current().firstVault
+      : defaultVaultDirectory(
+          documents ?? await getApplicationDocumentsDirectory(),
+        ).absolute.path;
+}
+
 class VaultRegistry {
   VaultRegistry(
     this.file,
@@ -479,11 +490,7 @@ class VaultRegistry {
       return registry;
     }
     if (!Platform.isAndroid) {
-      final firstVault = Platform.environment['ANTHORUM_VAULT_DIR']?.trim();
-      final root =
-          AnthorumHome.active && (firstVault == null || firstVault.isEmpty)
-          ? AppPaths.current().firstVault
-          : defaultVaultDirectory(documents).absolute.path;
+      final root = await firstVaultPath(documents);
       final legacyCloud = await NextcloudConfig.load();
       final entry = VaultEntry(
         id: _id(root),

@@ -6,7 +6,7 @@ core builds deterministic indexes in the mobile app and repository CLI.
 
 ```mermaid
 flowchart TD
-  V["TyLog v5 vault (.typ files)"] --> P["TyLog Typst package 0.1.0"]
+  V["Anthorum v5 vault (.typ files)"] --> P["Vendored Typst package 0.3.0"]
   V --> C["anthorum_core"]
   P --> M["Format v1 metadata"]
   M --> I["TypstInspector"]
@@ -19,11 +19,14 @@ flowchart TD
 
 ## Compatibility contract
 
-Vault generation remains `5`. Existing notes retain this import:
+Vault generation remains `5`. New notes import the helper by its new name:
 
 ```typst
-#import "/_system/tylog.typ" as tylog
+#import "/_system/anthorum.typ" as anthorum
 ```
+
+Notes from before 0.49.1 say `#import "/_system/tylog.typ" as tylog`. That file
+stays in every vault, and both names work side by side.
 
 The six labels—`<tylog-note>`, `<tylog-link>`, `<tylog-tag>`,
 `<tylog-date>`, `<tylog-attachment>`, and `<tylog-task>`—also remain stable.
@@ -35,8 +38,8 @@ metadata encoding details remain in
 [the Typst format specification](../spec/tylog-format-v1.md).
 
 A fresh vault receives the facade, theme, export helper, and vendored package
-from application assets. The facade pins
-`_system/packages/tylog/0.1.0/lib.typ`, so the official Typst CLI can compile a
+from application assets. Both helpers (`anthorum.typ`, `tylog.typ`) pin
+`_system/packages/tylog/0.3.0/lib.typ`, so the official Typst CLI can compile a
 vault offline. Initialization upgrades only the exact known legacy helper.
 Custom helpers and themes are preserved; validation reports a compatibility
 warning instead of overwriting them. Versioned package files are managed and
@@ -50,7 +53,7 @@ may be repaired from bundled assets.
 small default visual layer. `note` emits metadata and its body, with an
 optional body transform. `document` owns page, font, and heading styling.
 Task and tag views can change without altering metadata. The canonical task
-form is `tylog.task(text: "...")` because the metadata contract requires a
+form is `anthorum.task(text: "...")` because the metadata contract requires a
 plain string.
 
 Vaults use this vendored package and do not depend on `@preview` or network
@@ -166,7 +169,7 @@ official CLI and embedded runtime, then verifies fallback indexing on
 intentionally malformed source. `make verify` runs the full local gate,
 including both release builds.
 
-Private SQLite projections, annotations, and durable revision envelopes already ship; note-file authority and projection retry are described in the status page of November 2026.
+Private SQLite projections, annotations, and durable revision envelopes already ship; the [database guide](dev/database.md) describes them, note-file authority and projection retry.
 
 Code plugins are deliberately left out; extensions are data packs
 ([extension packs](extension-packs.md)). (A scoped Rust core does ship today:
