@@ -8,7 +8,7 @@ the file you edit, which a Typst language server cannot:
 | Go to definition | On `#anthorum.ref-note("…")`, jump to the note (by id, alias, title or file name) |
 | References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
 | Hover | Title, kind, backlink count and the first lines of the linked note |
-| Diagnostics | Dead links (warning) and links that match more than one note (information), checked as you type. Saving a note opened through this server updates diagnostics in other open notes. Changes made to files outside the editor need a server restart |
+| Diagnostics | Dead links (warning) and links that match more than one note (information), checked as you type. Notes made, changed, moved or deleted outside the editor count at once in an editor that watches files, else at the next save |
 | Quick fixes | On a dead link, the vault's self-healing fixes (the same as `anthorum heal` and the app's Fix): fix the letter case, link to the renamed note, create the missing note, and more |
 | Completion | Inside `ref-note("` the note ids; after `[[` a full `#anthorum.ref-note("id")[Title]` link |
 | Outline | Headings as a nested outline (code samples skipped) |

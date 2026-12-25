@@ -50,6 +50,17 @@ their history is in the commit log and the GitHub release notes.
 - A damaged settings file no longer costs you what is in it. AI servers, saved views, saved searches, the list of documents and the extension choices are not saved over any more when their file can't be read. The app says so and offers Start again, which keeps the damaged file as a copy.
 - One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
 - Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.
+- Search follows a page's name, other names, tags and fields when they are read anew without a change to its text. Tasks with the same id on two pages are both found.
+- A Document named in Cyrillic or another script gets a folder of that name, so a second one can be made. Citations after a web address on the same line are checked too.
+- A photo that differs on the server in its orientation, date or colours is no longer skipped as the same picture: the app asks which one to keep.
+- When this computer can't remember the Anthorum folder you chose, the app says so. Moving old app files to another disk never leaves half a file.
+- Adding the `anthorum` command on Windows keeps entries such as `%USERPROFILE%` in your Path as they are.
+- A link you took out of a page, or a name you told Anthorum to forget, no longer reaches agents as a mention.
+- A link shown as an example in code is not repaired. Agents replace the right section of a page that has code blocks of one line or with longer fences.
+- An editor preview shows a message when Typst stops or gives no answer for two minutes, instead of waiting for ever.
+- A coding session is written to the work log when the agent's own entry failed.
+- The word count of a Document leaves out tag names, picture paths and sizes. `anthorum show` prints when a task is due.
+- Importing many pages with names such as `A/B/C` no longer stops the app for seconds. An update of the `anthorum` command that fails keeps the old one.
 - A vault that does not open, or whose folder is not there, is no longer replaced by an empty one without a word: the app says what is wrong and asks before it makes a new vault.
 - Deleting an AI server also removes its saved key. Signing out of OpenLabTwin also ends the session on its server and removes the rows kept on this device.
 - An update or an OpenLabTwin call gives up after 30 seconds without an answer, instead of waiting for ever.
@@ -70,17 +81,12 @@ their history is in the commit log and the GitHub release notes.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
-- Search follows a page's name, other names, tags and fields when they are read anew without a change to its text. Tasks with the same id on two pages are both found.
-- A Document named in Cyrillic or another script gets a folder of that name, so a second one can be made. Citations after a web address on the same line are checked too.
-- A photo that differs on the server in its orientation, date or colours is no longer skipped as the same picture: the app asks which one to keep.
-- When this computer can't remember the Anthorum folder you chose, the app says so. Moving old app files to another disk never leaves half a file.
-- Adding the `anthorum` command on Windows keeps entries such as `%USERPROFILE%` in your Path as they are.
-- A link you took out of a page, or a name you told Anthorum to forget, no longer reaches agents as a mention.
-- A link shown as an example in code is not repaired. Agents replace the right section of a page that has code blocks of one line or with longer fences.
-- An editor preview shows a message when Typst stops or gives no answer for two minutes, instead of waiting for ever.
-- A coding session is written to the work log when the agent's own entry failed.
-- The word count of a Document leaves out tag names, picture paths and sizes. `anthorum show` prints when a task is due.
-- Importing many pages with names such as `A/B/C` no longer stops the app for seconds. An update of the `anthorum` command that fails keeps the old one.
+- One damaged pack record no longer empties the list of installed extensions: that pack is listed by its id and the others stay.
+- Notes from GitHub and the lab's rows are written whole or not at all, so a stop in the middle no longer blocks their next update. A damaged lab file is fetched again.
+- A vault from before extensions that has a page tagged `flashcards` starts with Flashcards on.
+- Topics group again when the file of the last grouping is damaged.
+- A date that does not exist, like 2026-02-31, is reported in fields of type date, and a field-definition file that can't be opened is reported instead of stopping the check. The Turtle export holds the links of fields that belong to one kind.
+- `anthorum lsp` follows notes made, moved or deleted outside the editor without a restart.
 
 ### Changed
 
