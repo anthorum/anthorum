@@ -87,7 +87,7 @@ void main() {
       ['rename-helper', root.path],
       ['init', root.path],
     ]) {
-      await expectLater(cli.runTylog(args), refused());
+      await expectLater(cli.runAnthorum(args), refused());
     }
     expect(files(), before);
   });

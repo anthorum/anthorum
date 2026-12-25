@@ -4,7 +4,6 @@ import 'package:anthorum_core/storage.dart';
 import '../../settings_path.dart';
 import '../guarded.dart';
 import '../dialogs.dart';
-import '../snack.dart';
 
 class DeviceOnlySwitch extends StatefulWidget {
   const DeviceOnlySwitch({

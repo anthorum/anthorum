@@ -117,8 +117,6 @@ import 'vault_lock.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'vault_watcher.dart';
-import 'diagnostics/app_log.dart';
-import 'error_text.dart';
 import 'typst_body_check.dart';
 import 'vault_worker.dart';
 import 'write_turns.dart';
