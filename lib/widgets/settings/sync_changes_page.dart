@@ -9,6 +9,7 @@ import '../../table/content_list.dart';
 import '../../table/filter_ops.dart';
 import '../app_icons.dart';
 import '../date_format.dart';
+import '../ds/app_empty_state.dart';
 import '../ds/app_tile.dart';
 import '../snack.dart';
 import 'sync_overview_page.dart' show shortDeviceId;
@@ -79,6 +80,7 @@ class SyncChangesPage extends StatefulWidget {
 class _SyncChangesPageState extends State<SyncChangesPage> {
   List<SyncChangeEntry> _entries = const [];
   bool _loading = true;
+  Object? _error;
 
   @override
   void initState() {
@@ -87,16 +89,18 @@ class _SyncChangesPageState extends State<SyncChangesPage> {
   }
 
   Future<void> _load() async {
-    List<SyncChangeEntry> entries;
+    var entries = const <SyncChangeEntry>[];
+    Object? failed;
     try {
       entries = [...await widget.load()]
         ..sort((a, b) => b.change.at.compareTo(a.change.at));
-    } catch (_) {
-      entries = const [];
+    } catch (error) {
+      failed = error;
     }
     if (!mounted) return;
     setState(() {
       _entries = entries;
+      _error = failed;
       _loading = false;
     });
   }
@@ -151,64 +155,77 @@ class _SyncChangesPageState extends State<SyncChangesPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Activity')),
-    body: ContentList<SyncChangeEntry>(
-      name: 'sync-changes',
-      title: 'Activity',
-      icon: Icons.history,
-      items: _entries,
-      fields: [
-        ContentField(
-          const TableColumn(
-            'name',
-            ColumnType.text,
-            label: 'Name',
-            readOnly: true,
+    body: _error != null
+        ? AppEmptyState.error(
+            title: 'Could not read the activity',
+            hint: 'It may still be there. Try again.',
+            details: '$_error',
+            primaryAction: FilledButton(
+              onPressed: () => unawaited(_load()),
+              child: const Text('Retry'),
+            ),
+          )
+        : ContentList<SyncChangeEntry>(
+            name: 'sync-changes',
+            title: 'Activity',
+            icon: Icons.history,
+            items: _entries,
+            fields: [
+              ContentField(
+                const TableColumn(
+                  'name',
+                  ColumnType.text,
+                  label: 'Name',
+                  readOnly: true,
+                ),
+                _name,
+              ),
+              ContentField(
+                _select('device', 'Device', [
+                  for (final entry in _entries) _device(entry.change.remote),
+                ]),
+                (entry) => _device(entry.change.remote),
+              ),
+              ContentField(
+                _select('vault', 'Vault', _entries.map(_vault)),
+                _vault,
+              ),
+              ContentField(
+                _select('what', 'What', [
+                  for (final entry in _entries) syncChangeLabel(entry.change),
+                ]),
+                (entry) => syncChangeLabel(entry.change),
+              ),
+              ContentField(
+                const TableColumn(
+                  'time',
+                  ColumnType.text,
+                  label: 'Time',
+                  readOnly: true,
+                ),
+                _time,
+              ),
+            ],
+            pathOf: (entry) =>
+                '${entry.vaultId}/${identityHashCode(entry)}/${entry.change.path}',
+            modifiedOf: (entry) => entry.change.at.millisecondsSinceEpoch,
+            onOpen: (entry) => unawaited(_open(entry)),
+            chipFields: const ['device', 'what'],
+            prefs: _startPrefs(),
+            cardOf: (context, entry) => AppTile(
+              icon: _changeIcon(entry.change),
+              title: _name(entry),
+              subtitle: [
+                syncChangeLabel(entry.change),
+                _device(entry.change.remote),
+                _vault(entry),
+                _time(entry),
+              ].join(' · '),
+              onTap: () => unawaited(_open(entry)),
+            ),
+            emptyTitle: 'No changes yet',
+            emptyHint: 'History starts with this version of the app.',
+            loading: _loading,
           ),
-          _name,
-        ),
-        ContentField(
-          _select('device', 'Device', [
-            for (final entry in _entries) _device(entry.change.remote),
-          ]),
-          (entry) => _device(entry.change.remote),
-        ),
-        ContentField(_select('vault', 'Vault', _entries.map(_vault)), _vault),
-        ContentField(
-          _select('what', 'What', [
-            for (final entry in _entries) syncChangeLabel(entry.change),
-          ]),
-          (entry) => syncChangeLabel(entry.change),
-        ),
-        ContentField(
-          const TableColumn(
-            'time',
-            ColumnType.text,
-            label: 'Time',
-            readOnly: true,
-          ),
-          _time,
-        ),
-      ],
-      pathOf: (entry) =>
-          '${entry.vaultId}/${identityHashCode(entry)}/${entry.change.path}',
-      modifiedOf: (entry) => entry.change.at.millisecondsSinceEpoch,
-      onOpen: (entry) => unawaited(_open(entry)),
-      chipFields: const ['device', 'what'],
-      prefs: _startPrefs(),
-      cardOf: (context, entry) => AppTile(
-        icon: _changeIcon(entry.change),
-        title: _name(entry),
-        subtitle: [
-          syncChangeLabel(entry.change),
-          _device(entry.change.remote),
-          _vault(entry),
-          _time(entry),
-        ].join(' · '),
-        onTap: () => unawaited(_open(entry)),
-      ),
-      emptyTitle: 'No changes yet',
-      emptyHint: 'History starts with this version of the app.',
-      loading: _loading,
-    ),
   );
 }
