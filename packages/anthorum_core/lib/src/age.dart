@@ -23,6 +23,10 @@ const _chunk = 64 * 1024;
 const ageDefaultScryptLogN = 15;
 const ageMaxScryptLogN = 20;
 
+/// The most a file from someone else may ask for: 256 MiB, what the age tool
+/// itself uses. 20 takes 1 GiB, which ends the app on a phone.
+const ageMaxReceivedScryptLogN = 18;
+
 final _x25519 = X25519();
 final _aead = Chacha20.poly1305Aead();
 final _hmac = Hmac.sha256();
@@ -384,8 +388,14 @@ Future<Uint8List> ageDecrypt(
   List<int> bytes, {
   List<AgeIdentity> identities = const [],
   String? passphrase,
+  int maxScryptLogN = ageMaxScryptLogN,
 }) async {
-  final (payloadKey, start) = await _openHeader(bytes, identities, passphrase);
+  final (payloadKey, start) = await _openHeader(
+    bytes,
+    identities,
+    passphrase,
+    maxScryptLogN,
+  );
   final out = BytesBuilder(copy: false);
   var offset = start;
   var counter = 0;
@@ -423,7 +433,12 @@ Future<void> ageDecryptFile(
     final length = await reader.length();
     // The header is a few hundred bytes; 64 KiB covers any sane one.
     final head = await reader.read(min(length, _chunk));
-    final (payloadKey, start) = await _openHeader(head, identities, passphrase);
+    final (payloadKey, start) = await _openHeader(
+      head,
+      identities,
+      passphrase,
+      ageMaxScryptLogN,
+    );
     writer = await temp.open(mode: FileMode.write);
     await reader.setPosition(start);
     var offset = start;
@@ -463,6 +478,7 @@ Future<(Uint8List, int)> _openHeader(
   List<int> bytes,
   List<AgeIdentity> identities,
   String? passphrase,
+  int maxScryptLogN,
 ) async {
   final (stanzas, headerEnd, macText, macStart) = _parseHeader(bytes);
   final hasScrypt = stanzas.any((s) => s.args.first == 'scrypt');
@@ -479,12 +495,13 @@ Future<(Uint8List, int)> _openHeader(
       }
       final salt = _unb64(args[1]);
       final logN = int.tryParse(args[2]);
-      if (salt.length != 16 ||
-          logN == null ||
-          logN < 1 ||
-          logN > ageMaxScryptLogN ||
-          args[2] != '$logN') {
-        throw const FormatException('Unsupported scrypt work factor');
+      if (salt.length != 16 || logN == null || logN < 1 || args[2] != '$logN') {
+        throw const FormatException('Malformed scrypt stanza');
+      }
+      if (logN > maxScryptLogN) {
+        throw const FormatException(
+          'Opening it needs more memory than Anthorum allows',
+        );
       }
       fileKey = await _open(
         _scrypt(passphrase, salt, logN),

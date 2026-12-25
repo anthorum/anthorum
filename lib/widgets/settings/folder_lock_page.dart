@@ -35,24 +35,38 @@ class _FolderLockPageState extends State<FolderLockPage> {
   Future<String?> _ask(AnthorumPasswordDialog dialog) =>
       showDialog<String>(context: context, builder: (_) => dialog);
 
-  Future<void> _run(Future<String> Function() work) async {
+  /// The result of [work], with the page busy meanwhile; null once its error
+  /// was told.
+  Future<T?> _busyWhile<T>(Future<T> Function() work) async {
     setState(() => _busy = true);
     try {
-      final message = await work();
-      if (mounted) showSnack(context, message);
+      return await work();
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not finish: $error');
+      if (mounted) {
+        showSnack(
+          context,
+          error is StateError ? error.message : 'Could not finish: $error',
+        );
+      }
+      return null;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _run(Future<String> Function() work) async {
+    final message = await _busyWhile(work);
+    if (message != null && mounted) showSnack(context, message);
   }
 
   Future<void> _setPassword() async {
     final password = await _ask(setAnthorumPasswordDialog());
     if (password == null) return;
     await _run(() async {
-      await FolderSecrets.turnOn(password);
-      return 'Saved passwords are locked in the Anthorum folder';
+      return await FolderSecrets.turnOn(password)
+          ? 'Saved passwords are locked in the Anthorum folder'
+          : 'The Anthorum password is on. This computer\'s password store did '
+                'not answer: passwords only it holds are not in the folder yet';
     });
   }
 
@@ -71,8 +85,12 @@ class _FolderLockPageState extends State<FolderLockPage> {
       );
       if (both == null) return;
       final [current, next] = both.split('\u0000');
-      if (await FolderSecrets.changePassword(current, next)) {
-        if (mounted) showSnack(context, 'Anthorum password changed');
+      final changed = await _busyWhile(
+        () => FolderSecrets.changePassword(current, next),
+      );
+      if (changed == null || !mounted) return;
+      if (changed) {
+        showSnack(context, 'Anthorum password changed');
         return;
       }
       wrong = true;
@@ -84,21 +102,10 @@ class _FolderLockPageState extends State<FolderLockPage> {
     while (mounted) {
       final password = await _ask(removeAnthorumPasswordDialog(wrong: wrong));
       if (password == null) return;
-      try {
-        if (await FolderSecrets.turnOff(password)) {
-          if (mounted) {
-            setState(() {});
-            showSnack(context, 'Anthorum password removed');
-          }
-          return;
-        }
-      } catch (error) {
-        if (mounted) {
-          showSnack(
-            context,
-            error is StateError ? error.message : 'Not removed: $error',
-          );
-        }
+      final removed = await _busyWhile(() => FolderSecrets.turnOff(password));
+      if (removed == null || !mounted) return;
+      if (removed) {
+        showSnack(context, 'Anthorum password removed');
         return;
       }
       wrong = true;
