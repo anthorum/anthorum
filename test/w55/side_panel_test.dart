@@ -284,20 +284,23 @@ void main() {
     ]);
   });
 
-  testWidgets('a refused save keeps the new value and says so; the next one saves it', (tester) async {
-    final source = await _open(tester);
-    source.result = SaveResult.failed;
-    await _tapCard(tester, 0);
-    await _setRole(tester, 'Engineer', 'Designer');
-    expect(find.text('Could not save.'), findsOneWidget);
-    expect(_in('Designer'), findsOneWidget);
-    expect(
-      _in('Could not save. Your changes are still here.'),
-      findsOneWidget,
-    );
-    source.result = SaveResult.saved;
-    await _typeEmail(tester, 'mara@x.org', 'm@x.org');
-    expect(source.saves.last.edited[0], containsAll(['m@x.org', 'Designer']));
-    expect(_in('Could not save. Your changes are still here.'), findsNothing);
-  });
+  testWidgets(
+    'a refused save keeps the new value and says so; the next one saves it',
+    (tester) async {
+      final source = await _open(tester);
+      source.result = SaveResult.failed;
+      await _tapCard(tester, 0);
+      await _setRole(tester, 'Engineer', 'Designer');
+      expect(find.text('Could not save.'), findsOneWidget);
+      expect(_in('Designer'), findsOneWidget);
+      expect(
+        _in('Could not save. Your changes are still here.'),
+        findsOneWidget,
+      );
+      source.result = SaveResult.saved;
+      await _typeEmail(tester, 'mara@x.org', 'm@x.org');
+      expect(source.saves.last.edited[0], containsAll(['m@x.org', 'Designer']));
+      expect(_in('Could not save. Your changes are still here.'), findsNothing);
+    },
+  );
 }

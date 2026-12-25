@@ -29,7 +29,9 @@ class _Source implements TableSource {
     title: 'People',
     columns: columns,
     rows: next ?? rows,
-    rowPaths: [for (final row in next ?? rows) 'notes/${row.first.toLowerCase()}.typ'],
+    rowPaths: [
+      for (final row in next ?? rows) 'notes/${row.first.toLowerCase()}.typ',
+    ],
     lockedRows: lockedRows,
     fixedColumns: true,
   );
@@ -49,33 +51,49 @@ class _Source implements TableSource {
 }
 
 Future<({WidgetTester tester, _Source source, DatabaseController controller})>
-    _open(WidgetTester tester, {Map<int, String> lockedRows = const {}, void Function(String)? onOpenUrl, int row = 0}) async {
+_open(
+  WidgetTester tester, {
+  Map<int, String> lockedRows = const {},
+  void Function(String)? onOpenUrl,
+  int row = 0,
+}) async {
   final source = _Source(lockedRows: lockedRows);
   final controller = DatabaseController(source);
   await controller.load();
-  await tester.pumpWidget(MaterialApp(
-    home: Scaffold(
-      body: Builder(builder: (context) => TextButton(
-        onPressed: () => showRecordPeek(
-          context,
-          controller: controller,
-          row: row,
-          onOpenUrl: onOpenUrl,
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showRecordPeek(
+              context,
+              controller: controller,
+              row: row,
+              onOpenUrl: onOpenUrl,
+            ),
+            child: const Text('Peek'),
+          ),
         ),
-        child: const Text('Peek'),
-      )),
+      ),
     ),
-  ));
+  );
   await tester.tap(find.text('Peek'));
   await tester.pumpAndSettle();
   return (tester: tester, source: source, controller: controller);
 }
 
-IconButton _button(WidgetTester tester, String tooltip) => tester.widget<IconButton>(
-    find.ancestor(of: find.byTooltip(tooltip), matching: find.byType(IconButton)));
+IconButton _button(WidgetTester tester, String tooltip) =>
+    tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byTooltip(tooltip),
+        matching: find.byType(IconButton),
+      ),
+    );
 
 void main() {
-  testWidgets('shows title, properties and navigation controls', (tester) async {
+  testWidgets('shows title, properties and navigation controls', (
+    tester,
+  ) async {
     await _open(tester);
     expect(find.text('Mara'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
@@ -97,7 +115,12 @@ void main() {
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(state.source.saves, hasLength(1));
-    expect(state.source.saves.single.edited[0], ['Mara', 'm@x.org', 'Engineer', 'Team A']);
+    expect(state.source.saves.single.edited[0], [
+      'Mara',
+      'm@x.org',
+      'Engineer',
+      'Team A',
+    ]);
     expect(find.text('Saved 1 change'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
   });
@@ -114,7 +137,12 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     await tester.pump();
     await tester.pump();
-    expect(state.source.saves.single.edited[0], ['Mara', 'm@x.org', 'Engineer', 'Team A']);
+    expect(state.source.saves.single.edited[0], [
+      'Mara',
+      'm@x.org',
+      'Engineer',
+      'Team A',
+    ]);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
@@ -124,28 +152,38 @@ void main() {
     expect(state.source.saves, hasLength(1));
   });
 
-  testWidgets('no change does not save and action snack expires', (tester) async {
+  testWidgets('no change does not save and action snack expires', (
+    tester,
+  ) async {
     final state = await _open(tester);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(state.source.saves, isEmpty);
 
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
-      builder: (context) => TextButton(
-        onPressed: () => showSnack(
-          context,
-          'Saved 1 change',
-          persist: false,
-          action: SnackBarAction(label: 'Undo', onPressed: () {}),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showSnack(
+                context,
+                'Saved 1 change',
+                persist: false,
+                action: SnackBarAction(label: 'Undo', onPressed: () {}),
+              ),
+              child: const Text('Show snack'),
+            ),
+          ),
         ),
-        child: const Text('Show snack'),
       ),
-    ))));
+    );
     await tester.tap(find.text('Show snack'));
     await tester.pump();
     expect(find.text('Saved 1 change'), findsOneWidget);
     await tester.pump(const Duration(seconds: 7));
-    await tester.pump(const Duration(seconds: 7)); // timer starts once the entry animation ends
+    await tester.pump(
+      const Duration(seconds: 7),
+    ); // timer starts once the entry animation ends
     await tester.pumpAndSettle();
     expect(find.text('Saved 1 change'), findsNothing);
   });
@@ -163,11 +201,18 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    expect(state.source.saves.single.edited[0], ['Mara', 'm@x.org', 'Designer', 'Team A']);
+    expect(state.source.saves.single.edited[0], [
+      'Mara',
+      'm@x.org',
+      'Designer',
+      'Team A',
+    ]);
     expect(find.text('Saved 2 changes'), findsOneWidget);
   });
 
-  testWidgets('next commits edits and moves to the next visible row', (tester) async {
+  testWidgets('next commits edits and moves to the next visible row', (
+    tester,
+  ) async {
     await _open(tester);
     await tester.tap(find.text('mara@x.org'));
     await tester.pumpAndSettle();
@@ -188,17 +233,23 @@ void main() {
     final controller = DatabaseController(source);
     await controller.load();
     String? opened;
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
-      builder: (context) => TextButton(
-        onPressed: () => showRecordPeek(
-          context,
-          controller: controller,
-          row: 0,
-          onOpenPath: (path) => opened = path,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showRecordPeek(
+                context,
+                controller: controller,
+                row: 0,
+                onOpenPath: (path) => opened = path,
+              ),
+              child: const Text('Peek'),
+            ),
+          ),
         ),
-        child: const Text('Peek'),
       ),
-    ))));
+    );
     await tester.tap(find.text('Peek'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('mara@x.org'));
@@ -213,7 +264,9 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing);
   });
 
-  testWidgets('search constrains navigation to controller rows', (tester) async {
+  testWidgets('search constrains navigation to controller rows', (
+    tester,
+  ) async {
     final state = await _open(tester);
     state.controller.setSearch('Ines');
     await tester.pumpAndSettle();
@@ -226,12 +279,31 @@ void main() {
     final state = await _open(tester);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    await state.controller.commitRow(0, ['Mara', 'changed', 'Engineer', 'Team A']);
-    showSnack(tester.element(find.text('Peek')), 'Saved 1 change', action: SnackBarAction(label: 'Undo', onPressed: () async { await state.controller.undo(); }));
+    await state.controller.commitRow(0, [
+      'Mara',
+      'changed',
+      'Engineer',
+      'Team A',
+    ]);
+    showSnack(
+      tester.element(find.text('Peek')),
+      'Saved 1 change',
+      action: SnackBarAction(
+        label: 'Undo',
+        onPressed: () async {
+          await state.controller.undo();
+        },
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
-    expect(state.source.saves.last.edited[0], ['Mara', 'mara@x.org', 'Engineer', 'Team A']);
+    expect(state.source.saves.last.edited[0], [
+      'Mara',
+      'mara@x.org',
+      'Engineer',
+      'Team A',
+    ]);
     expect(state.controller.canUndo, isFalse);
   });
 
@@ -239,7 +311,19 @@ void main() {
     final source = _Source(lockedRows: const {1: 'pack'});
     final controller = DatabaseController(source);
     await controller.load();
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(builder: (context) => TextButton(onPressed: () => showRecordPeek(context, controller: controller, row: 1), child: const Text('Peek'))))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showRecordPeek(context, controller: controller, row: 1),
+              child: const Text('Peek'),
+            ),
+          ),
+        ),
+      ),
+    );
     await tester.tap(find.text('Peek'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Installed pack'), findsWidgets);
@@ -278,7 +362,9 @@ void main() {
     expect(find.text('Could not save.'), findsOneWidget);
   });
 
-  testWidgets('T56 open button opens an email, also on a locked row', (tester) async {
+  testWidgets('T56 open button opens an email, also on a locked row', (
+    tester,
+  ) async {
     final opened = <String>[];
     await _open(tester, lockedRows: {0: 'ext'}, onOpenUrl: opened.add);
     await tester.tap(find.byKey(const Key('property-open-Email')));
@@ -303,7 +389,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a failed save on closing brings the typed value back', (tester) async {
+  testWidgets('a failed save on closing brings the typed value back', (
+    tester,
+  ) async {
     final state = await _open(tester);
     state.source.result = SaveResult.failed;
     await typeEmail(tester, 'typed@x.org');
@@ -344,7 +432,9 @@ void main() {
     expect(state.source.saves.last.edited[0]![1], 'typed@x.org');
   });
 
-  testWidgets('a reload keeps the typed value and takes the other cells', (tester) async {
+  testWidgets('a reload keeps the typed value and takes the other cells', (
+    tester,
+  ) async {
     final state = await _open(tester);
     await typeEmail(tester, 'typed@x.org');
     // A new record above it, and another role from another device.
@@ -362,7 +452,9 @@ void main() {
     });
   });
 
-  testWidgets('a record that is gone asks before the typed value goes', (tester) async {
+  testWidgets('a record that is gone asks before the typed value goes', (
+    tester,
+  ) async {
     final state = await _open(tester);
     await typeEmail(tester, 'typed@x.org');
     state.source.next = const [
