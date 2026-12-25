@@ -7,6 +7,36 @@ extension _SyncConflicts on NextcloudSync {
     }
   }
 
+  /// Writes [bytes] over the file this pass compared, or deletes it when they
+  /// are null. [replaces] is the hash of what the pass saw there, null when
+  /// there was no file: text saved since then stays, and the next pass looks
+  /// at it again.
+  Future<void> _replaceLocal(
+    VaultStorage storage,
+    String path,
+    List<int>? bytes, {
+    required String? replaces,
+    SyncCursor? previous,
+  }) => inWriteTurn(storage, path, () async {
+    _requireLocalReplacementAllowed(path);
+    // The app writes its own files all the time; they have no text to lose.
+    if (!isMachineRevisionPath(path) && !path.startsWith('_system/')) {
+      final now = await storage.exists(path) ? await storage.hash(path) : null;
+      if (now != replaces) {
+        // A cursor can hold this version's time and size: hash it next time.
+        _recordLocalContentChange(path);
+        throw const SyncDeferred();
+      }
+    }
+    await _snapshotBeforeReplacement(storage, path, previous: previous);
+    if (bytes == null) {
+      await storage.delete(path);
+    } else {
+      await storage.writeBytes(path, bytes);
+    }
+    _recordLocalContentChange(path);
+  });
+
   Future<void> _snapshotBeforeReplacement(
     VaultStorage storage,
     String path, {

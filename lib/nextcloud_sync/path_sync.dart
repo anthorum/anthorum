@@ -582,17 +582,13 @@ extension _PathSync on NextcloudSync {
           reason = 'auto-resolved-local-extends-remote';
         } else {
           // Do not fetch again: a peer could have replaced the proven descendant.
-          _requireLocalReplacementAllowed(path);
-          if (await vault.storage.hash(path) != localHash) {
-            throw const SyncDeferred();
-          }
-          await _snapshotBeforeReplacement(
+          await _replaceLocal(
             vault.storage,
             path,
+            revisionRemoteBytes!,
+            replaces: localHash,
             previous: previous,
           );
-          await vault.storage.writeBytes(path, revisionRemoteBytes!);
-          _recordLocalContentChange(path);
           action = SyncAction.download;
           observedRemoteEtag = revisionRemoteEtag;
           downloadedHash = sha256.convert(revisionRemoteBytes).toString();
@@ -659,6 +655,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           protectNonEmpty: true,
           archive: archive,
@@ -698,6 +695,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           remoteFile: remoteFile,
           archive: archive,
@@ -821,6 +819,7 @@ extension _PathSync on NextcloudSync {
           final download = await _downloadStorage(
             path,
             vault.storage,
+            replaces: localHash,
             previous: previous,
             protectNonEmpty: true,
             archive: archive,
@@ -862,6 +861,7 @@ extension _PathSync on NextcloudSync {
             final download = await _downloadStorage(
               path,
               vault.storage,
+              replaces: localHash,
               previous: previous,
               protectNonEmpty:
                   emptyDailyTemplate(path) == null ||
@@ -922,17 +922,13 @@ extension _PathSync on NextcloudSync {
           // conflict on the next pass instead of being overwritten.
           final mergedFromEtag = captured.etag;
           await captured.file.delete();
-          _requireLocalReplacementAllowed(path);
-          if (await vault.storage.hash(path) != localHash) {
-            throw const SyncDeferred();
-          }
-          await _snapshotBeforeReplacement(
+          await _replaceLocal(
             vault.storage,
             path,
+            merged,
+            replaces: localHash,
             previous: previous,
           );
-          await vault.storage.writeBytes(path, merged);
-          _recordLocalContentChange(path);
           localBytes = merged;
           localHash = sha256.convert(merged).toString();
           localStat = await vault.storage.stat(path) ?? localStat;
@@ -981,6 +977,7 @@ extension _PathSync on NextcloudSync {
       final download = await _downloadStorage(
         path,
         vault.storage,
+        replaces: localHash,
         archive: archive,
         remoteFile: remoteFile,
       );
@@ -999,6 +996,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           protectNonEmpty: true,
           archive: archive,
@@ -1032,6 +1030,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           protectNonEmpty: true,
           archive: archive,
@@ -1112,6 +1111,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: settledByServer ? null : previous,
           protectNonEmpty: true,
           archive: archive,
@@ -1152,23 +1152,19 @@ extension _PathSync on NextcloudSync {
       // here resurrected every vault deletion — and the PUT into the deleted
       // parent collection 404-failed the whole run (2026-08-19). Local edits
       // since the last sync still win: localChanged falls through to upload.
-      _requireLocalReplacementAllowed(path);
-      if (await vault.storage.hash(path) != localHash) {
-        throw const SyncDeferred();
-      }
       action = SyncAction.deleteLocal;
       // The other device may have dropped text it never showed anyone (0.49.1
       // renaming a note with an open conflict), and then this is the last copy:
       // keep it although the server had it once. Large files are not read
       // into memory for that.
       final keepCopy = (localStat?.size ?? keptOnDelete + 1) <= keptOnDelete;
-      await _snapshotBeforeReplacement(
+      await _replaceLocal(
         vault.storage,
         path,
+        null,
+        replaces: localHash,
         previous: keepCopy ? null : previous,
       );
-      await vault.storage.delete(path);
-      _recordLocalContentChange(path);
       deletedLocal++;
       reason = 'remote-deleted';
     } else if ((localExists && !remoteExists) ||
@@ -1503,9 +1499,12 @@ extension _PathSync on NextcloudSync {
           final bytes = source == null
               ? await vault.storage.readBytes(oldStat!.path)
               : await source.readAsBytes();
-          await _snapshotBeforeReplacement(vault.storage, replacement);
-          await vault.storage.writeBytes(replacement, bytes);
-          _recordLocalContentChange(replacement);
+          await _replaceLocal(
+            vault.storage,
+            replacement,
+            bytes,
+            replaces: null,
+          );
           if (await vault.storage.hash(replacement) != group.key) {
             await _snapshotBeforeReplacement(vault.storage, replacement);
             await vault.storage.delete(replacement);
@@ -1513,13 +1512,13 @@ extension _PathSync on NextcloudSync {
           }
         }
         if (oldStat != null) {
-          await _snapshotBeforeReplacement(
+          await _replaceLocal(
             vault.storage,
             oldStat.path,
+            null,
+            replaces: group.key,
             previous: old.value,
           );
-          await vault.storage.delete(oldStat.path);
-          _recordLocalContentChange(oldStat.path);
         }
         final nextStat = await vault.storage.stat(
           replacementStat?.path ?? replacement,

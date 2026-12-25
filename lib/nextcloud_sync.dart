@@ -27,6 +27,7 @@ import 'p2p/sync_history.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
 import 'vault_storage.dart';
+import 'write_turns.dart';
 
 export 'package:anthorum_core/maintenance.dart'
     show
@@ -1086,8 +1087,18 @@ class NextcloudSync {
       if (archiveSnapshot != null) progress('extract-archive');
       for (final path in pristineStarterPaths) {
         final actualPath = localEntries[path]?.path ?? path;
-        await _snapshotBeforeReplacement(vault.storage, actualPath);
-        await vault.storage.delete(actualPath);
+        await inWriteTurn(vault.storage, actualPath, () async {
+          if (!await vault.storage.exists(actualPath)) return;
+          // Something was written on it since: it goes up like any note.
+          if (!isPristineStarterNote(
+            actualPath,
+            await vault.storage.readText(actualPath),
+          )) {
+            throw const SyncDeferred();
+          }
+          await _snapshotBeforeReplacement(vault.storage, actualPath);
+          await vault.storage.delete(actualPath);
+        });
         _recordLocalContentChange(actualPath);
         localEntries.remove(path);
       }
@@ -1509,12 +1520,14 @@ class NextcloudSync {
       if (resolution == SyncConflictResolution.keepRemote) {
         // Always a copy: a pass that ran while the conflict waited recorded this
         // text as synced, though the other side never took it.
-        await _snapshotBeforeReplacement(vault.storage, conflict.path);
         if (conflict.remoteExists) {
           final bytes = await vault.storage.readBytes(conflict.remoteSnapshot!);
           resolvedHash = sha256.convert(bytes).toString();
-          _requireLocalReplacementAllowed(conflict.path);
-          await vault.storage.writeBytes(conflict.path, bytes);
+          final path = conflict.path;
+          await inWriteTurn(vault.storage, path, () async {
+            await _snapshotBeforeReplacement(vault.storage, path);
+            await vault.storage.writeBytes(path, bytes);
+          });
           if (sendsTaken) {
             resolvedStat = await vault.storage.stat(conflict.path);
             remoteEtag = await _uploadStorage(
@@ -1531,15 +1544,22 @@ class NextcloudSync {
           if (sendsTaken) {
             await _deleteRemote(conflict.path, currentRemote.etag);
           }
-          await vault.storage.delete(conflict.path);
+          final path = conflict.path;
+          await inWriteTurn(vault.storage, path, () async {
+            await _snapshotBeforeReplacement(vault.storage, path);
+            await vault.storage.delete(path);
+          });
         }
       } else {
         if (resolution == SyncConflictResolution.merge) {
           if (mergedText == null || mergedText.trim().isEmpty) {
             throw ArgumentError('Merged text cannot be empty');
           }
-          await _snapshotBeforeReplacement(vault.storage, conflict.path);
-          await vault.storage.writeText(conflict.path, mergedText);
+          final path = conflict.path;
+          await inWriteTurn(vault.storage, path, () async {
+            await _snapshotBeforeReplacement(vault.storage, path);
+            await vault.storage.writeText(path, mergedText);
+          });
         }
         if (await vault.storage.exists(conflict.path)) {
           resolvedStat = await vault.storage.stat(conflict.path);

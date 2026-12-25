@@ -4565,7 +4565,7 @@ Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improv
 - [x] `G5` DD.4 Device and vault pages: files waiting, number and size of files, device ID, last seen
 - [x] `G5` DD.5 Older versions: see and restore the copies sync keeps for 30 days
 - [x] `G5` DD.6 Dashboard together: wiring, frames, manual, check on phone and Mac
-- [ ] `G5` DD.16 Text saved in the same instant in which sync deletes or renames that file away is lost (next version, first of the sync tasks; found by random tests 2026-12-24, seeds 70038 and 70015); done-when: first it is shown whether typing in the app itself can hit it, not only another program; then the text is kept and the random rounds pass with typing at the moment of a delete
+- [x] `G5` DD.16 Text saved in the same instant in which sync deletes or renames that file away is lost (next version, first of the sync tasks; found by random tests 2026-12-24, seeds 70038 and 70015); done-when: first it is shown whether typing in the app itself can hit it, not only another program; then the text is kept and the random rounds pass with typing at the moment of a delete
 - [ ] `G5` DD.7 Direction per vault and device: both ways, only send, only receive (after RC.1)
 - [ ] `G5` DD.8 Choose what a device keeps: whole vault, no large files, or picked folders (after RC.1)
 - [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1)

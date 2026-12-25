@@ -423,7 +423,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "35"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "34"),
 )
 
 #tylog.task(
@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "29"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "28"),
 )
 
 #tylog.task(
@@ -1749,7 +1749,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.16",
   text: "Text saved in the same instant in which sync deletes or renames that file away is lost (next version,...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )

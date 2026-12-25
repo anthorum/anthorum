@@ -13,6 +13,7 @@ import 'package:anthorum_core/sync_paths.dart';
 import '../nextcloud_sync.dart' show isSyncInternalPath;
 import '../nextcloud_sync/nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;
+import '../write_turns.dart';
 import 'sync_history.dart';
 
 /// Serves one vault as a minimal WebDAV server on loopback, for a paired P2P
@@ -280,7 +281,8 @@ class VaultDavServer {
         case 'PUT':
           await _put(request, path);
         case 'DELETE':
-          await _delete(request, path);
+          await request.drain<void>();
+          await inWriteTurn(storage, path, () => _delete(request, path));
         case 'MKCOL':
           await _mkcol(request, path);
         case 'MOVE':
@@ -626,6 +628,20 @@ class VaultDavServer {
       response.statusCode = HttpStatus.badRequest;
       return;
     }
+    await inWriteTurn(
+      storage,
+      path,
+      () => _writeBody(request, path, bytes, digest),
+    );
+  }
+
+  Future<void> _writeBody(
+    HttpRequest request,
+    String path,
+    Uint8List bytes,
+    String digest,
+  ) async {
+    final response = request.response;
     final current = await _file(path);
     if (_preconditionFailure(request, current) != null) {
       response.statusCode = HttpStatus.preconditionFailed;
@@ -658,7 +674,6 @@ class VaultDavServer {
   }
 
   Future<void> _delete(HttpRequest request, String path) async {
-    await request.drain<void>();
     final response = request.response;
     final current = await _file(path);
     if (current == null) {
@@ -702,7 +717,6 @@ class VaultDavServer {
     final destination = destinationHeader == null
         ? null
         : _vaultPath(Uri.parse(destinationHeader).path);
-    final current = await _file(path);
     if (destination == null ||
         destination.isEmpty ||
         destination.endsWith('/') ||
@@ -710,6 +724,26 @@ class VaultDavServer {
       response.statusCode = HttpStatus.forbidden;
       return;
     }
+    // Always in the same order, so two moves never wait for each other. Two
+    // spellings of one name are one file and one turn.
+    final files = [path, destination]..sort();
+    Future<void> move() => _moveTo(request, path, destination);
+    await inWriteTurn(
+      storage,
+      files.first,
+      () => nfcPath(files.first) == nfcPath(files.last)
+          ? move()
+          : inWriteTurn(storage, files.last, move),
+    );
+  }
+
+  Future<void> _moveTo(
+    HttpRequest request,
+    String path,
+    String destination,
+  ) async {
+    final response = request.response;
+    final current = await _file(path);
     if (current == null) {
       response.statusCode = HttpStatus.notFound;
       return;
