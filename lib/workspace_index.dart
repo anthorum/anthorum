@@ -161,7 +161,8 @@ extension _WorkspaceIndex on WorkspaceController {
   }) async {
     scanPasses++;
     final revision = savedRevision;
-    final worker = _worker;
+    final worker = await _livingWorker();
+    if (!_owns(opened, generation)) return;
     if (worker == null) {
       await _scanInProcess(
         opened,

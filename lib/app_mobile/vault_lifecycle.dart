@@ -51,8 +51,6 @@ extension _VaultLifecycle on _HomeScreenState {
         start = await _askStart();
         if (start == null) return;
       }
-      // Error reports of a test version are asked about here (GP.2):
-      // askErrorReports in widgets/start_page.dart.
       var active = registry.active;
       try {
         final storage = active.storage;

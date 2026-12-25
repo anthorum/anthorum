@@ -628,7 +628,12 @@ class _VaultWorker {
 // ── UI-side handle ───────────────────────────────────────────────────────────
 
 class VaultWorkerClient {
-  VaultWorkerClient._(this._commands, this._events, this._errors);
+  VaultWorkerClient._(
+    this._isolate,
+    this._commands,
+    this._events,
+    this._errors,
+  );
 
   /// How long the worker keeps the search index in memory after the last
   /// query. Reloading it took about 2 s on a 14,000-note vault, so desktops,
@@ -637,6 +642,17 @@ class VaultWorkerClient {
       Platform.isMacOS || Platform.isWindows || Platform.isLinux
       ? const Duration(minutes: 10)
       : const Duration(seconds: 60);
+
+  final Isolate _isolate;
+
+  /// The isolate ended or [dispose] was called: [run] can't be used again.
+  bool get stopped => _disposed || _exited.isCompleted;
+
+  @visibleForTesting
+  Future<void> kill() {
+    _isolate.kill(priority: Isolate.immediate);
+    return _exited.future;
+  }
 
   final SendPort _commands;
   final ReceivePort _events;
@@ -679,7 +695,7 @@ class VaultWorkerClient {
     final events = ReceivePort('anthorum-vault-worker-events');
     final errors = ReceivePort('anthorum-vault-worker-errors');
     final handshake = ReceivePort('anthorum-vault-worker-handshake');
-    await Isolate.spawn(
+    final isolate = await Isolate.spawn(
       vaultWorkerMain,
       VaultWorkerBoot(
         entry: entry,
@@ -696,7 +712,8 @@ class VaultWorkerClient {
     );
     final commands = await handshake.first as SendPort;
     handshake.close();
-    return VaultWorkerClient._(commands, events, errors).._startRelay();
+    return VaultWorkerClient._(isolate, commands, events, errors)
+      .._startRelay();
   }
 
   @visibleForTesting
@@ -734,7 +751,7 @@ class VaultWorkerClient {
   /// events and both mis-report. Throwing here turns that into an obvious bug at
   /// the call site instead of silent cross-talk.
   Stream<VaultWorkerEvent> run(VaultWorkerCommand command) {
-    if (_disposed) {
+    if (stopped) {
       throw StateError('VaultWorkerClient.run called after disposal');
     }
     if (_running) {

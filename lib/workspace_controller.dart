@@ -115,6 +115,7 @@ import 'vault_lock.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'vault_watcher.dart';
+import 'diagnostics/app_log.dart';
 import 'vault_worker.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
@@ -388,6 +389,8 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> _calendarLinkTail = Future.value();
   Map<String, dynamic> calendarSettings = {};
   Timer? _feedTimer;
+  @visibleForTesting
+  bool get feedsRefreshHourly => _feedTimer?.isActive ?? false;
   Future<void>? _feedFlight;
   Future<void> _settingsWriteTail = Future<void>.value();
   final Map<String, Future<String>> _eventCreates = {};
@@ -563,6 +566,10 @@ class WorkspaceController extends ChangeNotifier {
   // a vault switch; only the epoch that started it may publish its result.
   int _vaultGeneration = 0;
   bool _autoClusterStarted = false;
+  @visibleForTesting
+  bool autoCluster =
+      !Platform.environment.containsKey('FLUTTER_TEST') &&
+      (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
   // Read at vault open and after a recluster, never per edit: refreshDerived
   // runs on every change and must not do file I/O.
   Map<String, List<String>>? _clusterSnapshot;
@@ -790,6 +797,9 @@ class WorkspaceController extends ChangeNotifier {
   /// open, and null for the whole lifetime of a controller built with an
   /// explicit [inspector] — see [_useWorker].
   VaultWorkerClient? _worker;
+  Future<VaultWorkerClient?>? _workerRestart;
+  @visibleForTesting
+  VaultWorkerClient? get worker => _worker;
 
   /// Tests supply a fake [inspector], which cannot cross an isolate boundary,
   /// and some also override the storage in [openVault]; both keep the original
@@ -926,7 +936,6 @@ class WorkspaceController extends ChangeNotifier {
     final becameDirty = !dirty;
     _setDirty(true);
     if (becameDirty) status = 'Autosave pending...';
-    _feedTimer?.cancel();
     _autosave?.cancel();
     _autosave = Timer(const Duration(milliseconds: 400), save);
     if (_live case final session? when session.note == note) {
@@ -1246,7 +1255,11 @@ class WorkspaceController extends ChangeNotifier {
     if (opened == null) return Future<bool>.value(false);
     _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
     return _queueNoteMutation(path, () async {
-      if (!_owns(opened, generation) || note == path) return false;
+      if (!_owns(opened, generation) ||
+          note == path ||
+          path.startsWith('ext/')) {
+        return false;
+      }
       var id = index?.notesByPath[path]?.id;
       String? source;
       try {
@@ -2006,7 +2019,7 @@ class WorkspaceController extends ChangeNotifier {
     String? status,
     int limit = 50,
   }) async {
-    final worker = _worker;
+    final worker = await _livingWorker();
     if (worker == null) {
       return searchIndex.search(query, tag: tag, status: status, limit: limit);
     }
@@ -2056,6 +2069,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> shutdown() async {
     livePeers = null;
     _cancelTimers();
+    _feedTimer?.cancel();
     // Flush the debounce before invalidating ownership or closing SQLite.
     final pendingSave = dirty ? save(syncAfter: false) : Future.value(false);
     _disposed = true;
@@ -2081,6 +2095,7 @@ class WorkspaceController extends ChangeNotifier {
     flushEditor = null;
     livePeers = null;
     _disposed = true;
+    _feedTimer?.cancel();
     _calendarLinkTimer?.cancel();
     _stopVaultWatch();
     if (_foregroundGeneration != null) {
@@ -2112,14 +2127,18 @@ String friendlySyncError(Object error, {bool peer = false}) {
   if (error is WebDavStatusException &&
       (const {502, 503, 504}.contains(error.statusCode) ||
           error.statusCode >= 520 && error.statusCode <= 530)) {
-    return 'Nextcloud server is unreachable (${error.statusCode}). '
+    return '${peer ? 'The other device' : 'Nextcloud server'} is unreachable '
+        '(${error.statusCode}). '
         'Your notes are saved on this device; sync will retry.';
   }
   if (error is SocketException || error is TimeoutException) {
-    return 'Nextcloud connection was interrupted. Progress was saved; Retry resumes.';
+    return '${peer ? 'The connection to the other device' : 'Nextcloud connection'} '
+        'was interrupted. Progress was saved; Retry resumes.';
   }
   if (error is HandshakeException) {
-    return 'Nextcloud security certificate could not be verified.';
+    return peer
+        ? 'The other device could not be verified.'
+        : 'Nextcloud security certificate could not be verified.';
   }
   if (error is FileSystemException) {
     return 'Anthorum could not update the local vault: '
@@ -2133,12 +2152,17 @@ String friendlySyncError(Object error, {bool peer = false}) {
         : 'Nextcloud rejected the login. Re-enter the app password.';
   }
   if (text.contains('404')) {
-    return 'The configured Nextcloud folder was not found.';
+    return peer
+        ? 'The vault was not found on the other device.'
+        : 'The configured Nextcloud folder was not found.';
   }
   if (text.contains('PROPFIND invalid file metadata')) {
-    return 'Nextcloud returned invalid file metadata.';
+    return '${peer ? 'The other device' : 'Nextcloud'} returned invalid file '
+        'metadata.';
   }
-  if (text.contains('507')) return 'Nextcloud is out of storage space.';
+  if (text.contains('507')) {
+    return '${peer ? 'The other device' : 'Nextcloud'} is out of storage space.';
+  }
   return 'Sync stopped before completion: $text';
 }
 

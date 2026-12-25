@@ -23,6 +23,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Calendars you follow refresh every hour again; the first typed letter used to stop it.
+- When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
+- A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
+- A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
+- After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
+- Sync messages about a paired device no longer speak of Nextcloud.
+- A news bot's decision list that was cut off by a crash takes new decisions again.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.

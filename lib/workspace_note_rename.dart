@@ -25,6 +25,13 @@ extension _NoteRename on WorkspaceController {
         'Use a non-empty title without / or \\.',
       );
     }
+    // Its old file could not be deleted: two pages with one id would stay.
+    if (path.startsWith('ext/')) {
+      return const RenameNoteResult.failure(
+        RenameNoteFailure.unavailable,
+        'This page belongs to an extension and keeps its name.',
+      );
+    }
     final opened = vault;
     final generation = _vaultGeneration;
     final currentIndex = index;
@@ -35,7 +42,10 @@ extension _NoteRename on WorkspaceController {
       );
     }
     final safe = safeNoteFileName(title);
-    final newPath = '${path.substring(0, path.lastIndexOf('/') + 1)}$safe.typ';
+    var newPath = '${path.substring(0, path.lastIndexOf('/') + 1)}$safe.typ';
+    // Most disks hold `idea.typ` and `Idea.typ` as one file. Only the title
+    // changes then, so the page has one file name on every device.
+    if (newPath.toLowerCase() == path.toLowerCase()) newPath = path;
     final resolver = linkResolver ?? LinkResolver(currentIndex.notes);
     final referrers = <String>{
       ...currentIndex.backlinksByTarget[path] ?? const <String>[],

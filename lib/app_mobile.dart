@@ -1802,6 +1802,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final revision = (vault, workspace.indexRevision);
     if (_labResultsRevision != revision) {
       _labResultsRevision = revision;
+      _databaseController?.notesChanged();
       final storage = vault?.storage;
       if (storage != null && workspace.shows(Surface.todayLabRefusals)) {
         unawaited(refreshLabResults(storage));
