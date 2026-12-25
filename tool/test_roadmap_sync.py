@@ -47,6 +47,7 @@ def test_equal_boards_stay_equal():
 def test_the_real_board_is_stable_and_survives_a_rewrite():
     root = Path(__file__).resolve().parents[1]
     copy, tracker = (root / sync.COPY).read_text(), (root / sync.TRACKER).read_text()
+    copy = sync.roadmap.count_open(copy)  # a merge can leave the stored counts behind
     r = sync.compare(copy, copy, tracker, copy)
     assert (r.vault, r.copy, r.tracker) == (copy, copy, tracker)
     for tid, block in sync.blocks(copy, "x").items():
