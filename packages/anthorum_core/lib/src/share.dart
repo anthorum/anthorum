@@ -21,6 +21,7 @@ import 'scanner.dart'
         replaceNoteProperty;
 import 'storage.dart';
 import 'validation.dart' show isSafeVaultPath;
+import 'values.dart' show escapeMarkup;
 
 /// Shares: vault content other people open in Anthorum (docs/sharing.md).
 ///
@@ -564,8 +565,7 @@ Future<SharePackage> buildSharePackage(
       if (inside) continue;
       final label =
           _callLabel(call.source) ??
-          (byId[target] ?? byPath[target])?.title ??
-          target;
+          escapeMarkup((byId[target] ?? byPath[target])?.title ?? target);
       text = text.replaceRange(call.start, call.end, label);
       links.add('${note.path} -> $target');
     }
@@ -1003,13 +1003,20 @@ Future<Uint8List> lockSharePackage(
 
 /// Reads a `.anthorumshare` file, unlocking it first when it is an age file.
 /// Throws [AgeNoMatch] when the identities or passphrase do not open it.
+/// The file comes from someone else, so it may not ask for more memory than a
+/// phone has ([ageMaxReceivedScryptLogN]).
 Future<SharePackageContents> readShareFile(
   Uint8List bytes, {
   List<AgeIdentity> identities = const [],
   String? passphrase,
 }) async => parseSharePackage(
   isAgeFile(bytes)
-      ? await ageDecrypt(bytes, identities: identities, passphrase: passphrase)
+      ? await ageDecrypt(
+          bytes,
+          identities: identities,
+          passphrase: passphrase,
+          maxScryptLogN: ageMaxReceivedScryptLogN,
+        )
       : bytes,
 );
 
