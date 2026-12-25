@@ -59,7 +59,7 @@ extension _WebDavClient on NextcloudSync {
     final listed = await _readPropfindText(
       await compute(_parsePropfindText, (
         body: body,
-        rootPath: config.rootUri.path,
+        rootPath: _rootPath,
         includeNonSyncable: includeNonSyncable,
       )),
     );
@@ -266,7 +266,11 @@ extension _WebDavClient on NextcloudSync {
     }
   }
 
-  bool _isRootHref(String href) => _isRootHrefFor(href, config.rootUri.path);
+  /// The vault's folder as hrefs name it once decoded: "My Vault", where the
+  /// address itself has "My%20Vault".
+  String get _rootPath => Uri.decodeComponent(config.rootUri.path);
+
+  bool _isRootHref(String href) => _isRootHrefFor(href, _rootPath);
 
   /// Depth:0 probe of just the root collection's etag — the cheap
   /// "has anything at all changed" check used by the no-change shortcut in
@@ -363,7 +367,7 @@ extension _WebDavClient on NextcloudSync {
   }
 
   String? _relativeRemotePath(String href) =>
-      _relativeRemotePathFor(href, config.rootUri.path);
+      _relativeRemotePathFor(href, _rootPath);
 
   // Nextcloud quotes the etag in PROPFIND (getetag) but not in the PUT `oc-etag`
   // header, so a stored upload etag never string-matches the next PROPFIND and
@@ -656,7 +660,9 @@ extension _WebDavClient on NextcloudSync {
     final parts = nfcPath(path).split('/')..removeLast();
     var uri = config.rootUri;
     for (final part in parts) {
-      uri = uri.resolve('$part/');
+      // As segments, like _remoteUri: resolving the bare name would read the
+      // `#`, `?` or `:` in it as part of the address.
+      uri = uri.resolveUri(Uri(pathSegments: [part, '']));
       final key = uri.toString();
       try {
         await (_ensuredParents[key] ??= _mkcol(uri));

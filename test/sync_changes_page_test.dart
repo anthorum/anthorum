@@ -124,6 +124,30 @@ void main() {
     expect(find.text('Open the vault Shed to see seeds.pdf.'), findsOneWidget);
   });
 
+  testWidgets('a history that cannot be read says so and tries again', (
+    tester,
+  ) async {
+    var broken = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncChangesPage(
+          load: () async => broken ? throw StateError('gone') : _entries,
+          deviceNames: const {},
+          vaultNames: const {},
+          onOpen: (_) async => null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No changes yet'), findsNothing);
+    expect(find.text('Could not read the activity'), findsOneWidget);
+
+    broken = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Garden plan'), findsOneWidget);
+  });
+
   testWidgets('empty history says where it starts', (tester) async {
     await tester.pumpWidget(_page(entries: const []));
     await tester.pumpAndSettle();

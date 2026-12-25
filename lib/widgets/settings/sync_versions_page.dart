@@ -11,6 +11,7 @@ import '../../table/content_list.dart';
 import '../../vault.dart';
 import '../constants.dart';
 import '../date_format.dart';
+import '../ds/app_empty_state.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
 import '../snack.dart';
@@ -35,6 +36,7 @@ class SyncVersionsPage extends StatefulWidget {
 class _SyncVersionsPageState extends State<SyncVersionsPage> {
   List<SyncVersion> _versions = const [];
   bool _loading = true;
+  Object? _error;
 
   @override
   void initState() {
@@ -43,15 +45,17 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
   }
 
   Future<void> _load() async {
-    List<SyncVersion> versions;
+    var versions = const <SyncVersion>[];
+    Object? failed;
     try {
       versions = await listSyncVersions(widget.vault.storage);
-    } catch (_) {
-      versions = const [];
+    } catch (error) {
+      failed = error;
     }
     if (!mounted) return;
     setState(() {
       _versions = versions;
+      _error = failed;
       _loading = false;
     });
   }
@@ -152,7 +156,19 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
               ),
             ),
           ),
-          Expanded(child: _list()),
+          Expanded(
+            child: _error == null
+                ? _list()
+                : AppEmptyState.error(
+                    title: 'Could not read the older versions',
+                    hint: 'They may still be there. Try again.',
+                    details: '$_error',
+                    primaryAction: FilledButton(
+                      onPressed: () => unawaited(_load()),
+                      child: const Text('Retry'),
+                    ),
+                  ),
+          ),
         ],
       ),
     );
