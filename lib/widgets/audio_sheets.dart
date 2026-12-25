@@ -13,20 +13,7 @@ import 'ds/app_sheet.dart';
 import 'constants.dart';
 import 'remove_asks.dart';
 
-const _audioExtensions = [
-  '.mp3',
-  '.m4a',
-  '.aac',
-  '.wav',
-  '.ogg',
-  '.oga',
-  '.opus',
-];
-
-bool isAudioPath(String path) {
-  final lower = path.toLowerCase();
-  return _audioExtensions.any(lower.endsWith);
-}
+export '../audio_path.dart';
 
 /// A long take is cut into parts of this length (~5 MB at the speech preset's
 /// ~4 kB/s), each saved as its own audio note while recording continues: sync

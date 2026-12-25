@@ -52,13 +52,11 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
-import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, compute, defaultTargetPlatform, listEquals, setEquals;
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -130,6 +128,7 @@ import 'ai/ai_settings.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show aiSettingsPieceFrom, buildAiSettingsPack;
 
+import 'error_text.dart';
 import 'import_error.dart';
 import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
@@ -272,8 +271,7 @@ import 'table/database_view_store.dart';
 import 'task_scheduler.dart';
 import 'database/anthorum_database.dart';
 import 'database/paged_notes.dart';
-import 'import/legacy_import_plan.dart';
-import 'import/legacy_import_runner.dart';
+import 'import/vault_import.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
 import 'sync_notices.dart';
@@ -355,6 +353,8 @@ import 'widgets/link_part_sheet.dart';
 import 'widgets/slm_card.dart';
 import 'widgets/ds/app_tile.dart';
 import 'widgets/nextcloud_connect_dialog.dart';
+import 'widgets/guarded.dart';
+import 'widgets/progress_dialog.dart';
 import 'widgets/snack.dart';
 import 'desktop_updater.dart' as updater;
 import 'android_updater.dart' as apk_updater;
@@ -943,6 +943,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @visibleForTesting
   Future<void> saveLinksAsArticlesForTesting() => _saveLinksAsArticles();
+
+  @visibleForTesting
+  Future<void> relinkVaultForTesting() => _relinkVault();
+
+  @visibleForTesting
+  Future<void> importMarkdownForTesting() => _importMarkdownArticles();
+
+  /// Stands in for the native converter, which tests don't have.
+  @visibleForTesting
+  MarkdownBodyConverter? markdownConverterForTesting;
 
   @visibleForTesting
   Future<int> relinkArticlesForTesting() => _relinkArticles(vault!);

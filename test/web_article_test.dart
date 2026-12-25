@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -116,6 +117,28 @@ void main() {
         ..close();
     };
     expect((await fetchWebPage(at('/short'))).url, at('/long/moss'));
+  });
+
+  test('a page that comes in drops is given up', () async {
+    answer = (request) async {
+      request.response
+        ..headers.set('content-type', 'text/html')
+        ..bufferOutput = false;
+      try {
+        for (var i = 0; i < 100; i++) {
+          request.response.write('<p>');
+          await request.response.flush();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        await request.response.close();
+      } catch (_) {
+        // The reader went away.
+      }
+    };
+    await expectLater(
+      fetchWebPage(at('/a'), total: const Duration(milliseconds: 200)),
+      throwsA(isA<TimeoutException>()),
+    );
   });
 
   test('a missing page and a file are final, a broken site is not', () async {
