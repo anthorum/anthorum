@@ -309,6 +309,7 @@ extension _VaultLifecycle on _HomeScreenState {
     // often comes before the vault is found and this runs.
     final destination = _vaultOpening ? 0 : _destinationGeneration;
     await workspace.openVault(entry, trigger: trigger);
+    unawaited(_saveLeftTakes());
     // A shared space on live updates asks the owner's device once on open;
     // the download happens only when a newer version is there.
     // Closed vaults first, so the open one's service takes over its own

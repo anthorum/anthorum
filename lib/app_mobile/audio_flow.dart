@@ -10,19 +10,56 @@ extension _AudioFlow on _HomeScreenState {
   );
 
   Future<void> _recordAudioNote({bool inline = false}) async {
-    // Mid-recording parts save quietly; only the last one opens its note.
-    Future<void> save(AudioTake take, {bool open = false}) => _createAudioNote(
-      take.bytes,
-      take.extension,
-      peaks: take.peaks,
-      durationMs: take.durationMs,
-      inline: inline,
-      at: take.startedAt,
-      open: open,
+    final spool = readyTakeSpool;
+    final id = workspace.entry?.id;
+    final take = await showAudioRecorder(
+      context,
+      // Mid-recording parts save quietly; only the last one opens its note.
+      onPart: (part) => _saveTake(part, inline: inline, open: false),
+      beginPart: spool == null || id == null
+          ? null
+          : (at) => spool.begin(id, at),
     );
-    final take = await showAudioRecorder(context, onPart: save);
     if (take == null || !mounted) return;
-    await save(take, open: true);
+    await _saveTake(take, inline: inline);
+  }
+
+  Future<bool> _saveTake(
+    AudioTake take, {
+    bool inline = false,
+    bool open = true,
+  }) => _createAudioNote(
+    take.bytes,
+    take.extension,
+    peaks: take.peaks,
+    durationMs: take.durationMs,
+    inline: inline,
+    at: take.startedAt,
+    open: open,
+    spooled: take.spooled,
+  );
+
+  /// Saves the recordings the app was closed on before the vault had them.
+  Future<void> _saveLeftTakes() async {
+    final id = workspace.entry?.id;
+    if (id == null) return;
+    var saved = 0;
+    for (final left in await (await appTakeSpool())?.left(id) ?? const []) {
+      if (!mounted || workspace.entry?.id != id) return;
+      final raw = await left.file.readAsBytes();
+      if (audioDurationMs(raw) == null) {
+        left.drop();
+        continue;
+      }
+      final take = finishTake(raw, const [], left.startedAt, left);
+      if (await _saveTake(take, open: false)) saved++;
+    }
+    if (mounted && saved > 0) {
+      showSnack(
+        context,
+        'Saved $saved unfinished recording${saved == 1 ? '' : 's'}',
+      );
+    }
   }
 
   /// Magic > Audio: record or import, then drop the player card into the open
@@ -100,7 +137,12 @@ extension _AudioFlow on _HomeScreenState {
 
   /// Tells the user a background save started and how it ended, and keeps
   /// the pending bytes servable until the copy lands.
-  void _trackSave(String label, String path, Future<void> work) {
+  void _trackSave(
+    String label,
+    String path,
+    Future<void> work, {
+    VoidCallback? retry,
+  }) {
     if (mounted) showSnack(context, 'Saving $label…');
     _attachTasks[path] = work
         .then<void>(
@@ -108,7 +150,7 @@ extension _AudioFlow on _HomeScreenState {
             if (mounted) showSnack(context, 'Saved $label');
           },
           onError: (Object error) {
-            if (mounted) showSnack(context, 'Could not save $label: $error');
+            _saveFailed('Could not save $label: $error', retry);
           },
         )
         .whenComplete(() {
@@ -116,6 +158,19 @@ extension _AudioFlow on _HomeScreenState {
           _pendingAttach.remove(path);
           if (mounted) _refreshNoteAssets(_currentSource());
         });
+  }
+
+  /// With [retry] the message stays until it is answered.
+  void _saveFailed(String message, VoidCallback? retry) {
+    if (!mounted) return;
+    showSnack(
+      context,
+      message,
+      action: retry == null
+          ? null
+          : SnackBarAction(label: 'Try again', onPressed: retry),
+      persist: retry != null,
+    );
   }
 
   /// A file shared from another app (voice recorder, call recording).
@@ -148,8 +203,10 @@ extension _AudioFlow on _HomeScreenState {
   }
 
   /// One recording = file under assets/audio + a `kind: audio` note whose id,
-  /// title and file name all carry the same timestamp stamp.
-  Future<void> _createAudioNote(
+  /// title and file name all carry the same timestamp stamp. False when it was
+  /// not saved: the sound stays in memory for Try again, and in [spooled] for
+  /// the next start.
+  Future<bool> _createAudioNote(
     Uint8List? bytes,
     String extension, {
     File? source,
@@ -160,92 +217,83 @@ extension _AudioFlow on _HomeScreenState {
     bool open = true,
     bool shared = false,
     String? sourceApp,
+    SpooledTake? spooled,
   }) async {
     final v = vault;
-    if (v == null) return;
+    if (v == null) return false;
     final now = at ?? DateTime.now();
-    final month = now.month.toString().padLeft(2, '0');
-    String relative(String stamp) =>
-        'assets/audio/${now.year}/$month/$stamp.$extension';
-    var stamp = audioStamp(now);
+    var place = audioNotePlace(now, extension);
     // The inline path must not wait on SAF (an `exists` call queues behind
     // the index), so it avoids collisions from what this session has used.
     if (inline
-        ? _pendingAudio.containsKey(relative(stamp)) ||
-              _audioNoteTasks.containsKey(relative(stamp))
-        : await v.storage.exists(relative(stamp))) {
-      stamp = audioStamp(now, withMillis: true);
+        ? _pendingAudio.containsKey(place.asset) ||
+              _audioNoteTasks.containsKey(place.asset)
+        : await v.storage.exists(place.asset) &&
+              // The same sound: a save that was cut short.
+              (bytes == null ||
+                  !listEquals(await v.storage.readBytes(place.asset), bytes))) {
+      place = audioNotePlace(now, extension, withMillis: true);
     }
-    final asset = relative(stamp);
-    final title = audioTitle(stamp);
-    final id = 'audio-$stamp';
+    final asset = place.asset;
     Future<String> persist() async {
-      // A shared file is copied from disk (natively on Android) so a long
-      // call never sits in memory; duration and peaks are filled in on open.
-      if (source != null) {
-        await importPlatformFile(v.storage, asset, source);
-      } else {
-        await v.storage.writeBytes(asset, bytes!);
-      }
-      final path = await workspace.createPage(
-        title,
-        kind: 'audio',
-        id: id,
-        exclusive: true,
+      final path = await writeAudioNote(
+        workspace,
+        v,
+        place,
+        bytes: bytes,
+        source: source,
+        peaks: peaks,
+        durationMs: durationMs,
+        sourceApp: sourceApp,
       );
-      await workspace.mutateNote(path, (current) {
-        final header = replaceNoteHeader(
-          current,
-          NoteMetadataDraft(
-            id: id,
-            title: title,
-            kind: 'audio',
-            properties: {
-              'duration_ms': ?durationMs,
-              'source_app': ?sourceApp,
-              if (peaks.isNotEmpty) 'peaks': encodePeaks(peaks),
-            },
-          ),
-        );
-        return header + audioNoteBody(asset, '$stamp.$extension');
-      });
+      spooled?.drop();
       // Not awaited: a full refresh can take minutes on a big vault, and the
       // note opens from its own source below.
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       return path;
     }
 
-    try {
-      if (inline) {
-        // Chip first: the user sees the take land at once, the slow writes
-        // follow in the background.
-        _pendingAudio[asset] = (bytes: bytes!, peaks: peaks);
-        _applyMagic(
-          MagicRequest(
-            action: MagicAction.attachment,
-            value: '/$asset',
-            kind: 'audio',
-          ),
+    if (inline) {
+      // Chip first: the user sees the take land at once, the slow writes
+      // follow in the background.
+      _pendingAudio[asset] = (bytes: bytes!, peaks: peaks);
+      _applyMagic(
+        MagicRequest(
+          action: MagicAction.attachment,
+          value: '/$asset',
+          kind: 'audio',
+        ),
+      );
+      void start() {
+        final work = persist().then((_) => _pendingAudio.remove(asset));
+        _trackSave('recording', asset, work, retry: start);
+        _audioNoteTasks[asset] = _attachTasks[asset]!.whenComplete(
+          () => _audioNoteTasks.remove(asset),
         );
-        _trackSave('recording', asset, persist());
-        _audioNoteTasks[asset] = _attachTasks[asset]!.whenComplete(() {
-          _pendingAudio.remove(asset);
-          _audioNoteTasks.remove(asset);
-        });
-        return;
       }
-      final path = await persist();
-      if (!open || !mounted) return;
-      final note =
-          index?.notesByPath[path] ??
-          scanNote(path, await workspace.readNote(path));
-      if (mounted) await _openAudioNote(note);
-      if (shared && mounted) {
-        unawaited(_askShareSender(path, v, app: sourceApp));
-      }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not save recording: $error');
+
+      start();
+      return true;
     }
+    Future<bool> run() async {
+      try {
+        final path = await persist();
+        if (!open || !mounted) return true;
+        final note =
+            index?.notesByPath[path] ??
+            scanNote(path, await workspace.readNote(path));
+        if (mounted) await _openAudioNote(note);
+        if (shared && mounted) {
+          unawaited(_askShareSender(path, v, app: sourceApp));
+        }
+        return true;
+      } catch (error) {
+        _saveFailed('Could not save recording: $error', () => unawaited(run()));
+        return false;
+      }
+    }
+
+    return run();
   }
 
   Future<void> _openAudioNote(

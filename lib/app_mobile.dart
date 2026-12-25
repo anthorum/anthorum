@@ -205,6 +205,7 @@ import 'pdf/pdf_convert.dart';
 import 'pdf/pdf_reader_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
+import 'audio_note_writes.dart';
 import 'incoming_writes.dart';
 import 'repo_map_service.dart';
 
@@ -323,6 +324,7 @@ import 'widgets/screenshot_view.dart';
 import 'audio/audio_note_doc.dart';
 import 'audio/audio_note_actions.dart';
 import 'audio/processing_policy.dart';
+import 'audio/take_spool.dart';
 import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 import 'github/module_updates.dart';
@@ -919,6 +921,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @visibleForTesting
   Future<void> openReferenceForTesting(String source) =>
       _handleAtomSource(source, allowEdit: false);
+
+  @visibleForTesting
+  Future<void> insertAudioForTesting() => _insertAudio();
 
   @visibleForTesting
   Future<NoteRef?> createEntityForTesting() => _createEntity();
