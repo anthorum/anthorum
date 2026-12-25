@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/metadata_lines.dart';
 import 'package:anthorum/models.dart';
-import 'package:anthorum_core/anthorum_core.dart' show partOfWritesLinks;
+import 'package:anthorum_core/anthorum_core.dart' show partOfWritesLinks, scanNote;
 
 const _iade = NoteRef(
   id: '20260715-001621-iade',
@@ -80,5 +80,89 @@ void main() {
       _iade,
     ]);
     expect(draft.properties['part_of'], ['20260715-001621-iade']);
+  });
+
+  group('Edit details changes only what the person changed', () {
+    const source =
+        '#import "/_system/tylog.typ" as tylog\n'
+        '#show: tylog.note.with(\n'
+        '  id: "a",\n'
+        '  title: "Page",\n'
+        '  kind: "note",\n'
+        '  cover: image("/assets/a.png"),\n'
+        '  aliases: ("Lisbon, Portugal",),\n'
+        '  properties: (\n'
+        '    "og:title": "Web title",\n'
+        '    "Reading status": "new",\n'
+        '    born: datetime(year: 2026, month: 1, day: 1),\n'
+        '    summary: "first\nsecond",\n'
+        '    empty: "",\n'
+        '    url: "https://example.org",\n'
+        '  ),\n'
+        ')\n\n'
+        'mood:: good\n\nText\n';
+    final note = scanNote('notes/a.typ', source);
+
+    test('saved unchanged, the page has the same bytes', () {
+      expect(
+        editMetadataLines(source, note, metadataLines(note, []), []),
+        source,
+      );
+    });
+
+    test('the lines leave out what they cannot hold, and say so', () {
+      final lines = metadataLines(note, []);
+      expect(lines, contains('Reading status:: new'));
+      expect(lines, isNot(contains('og:title')));
+      expect(metadataNotInLines(note), ['og:title', 'summary']);
+    });
+
+    test('one changed line changes one property', () {
+      final lines = metadataLines(
+        note,
+        [],
+      ).replaceFirst('Reading status:: new', 'reading status:: done');
+      expect(
+        editMetadataLines(source, note, lines, []),
+        source.replaceFirst(
+          '"Reading status": "new"',
+          '"Reading status": "done"',
+        ),
+      );
+    });
+
+    test('a removed line removes its property, a new one adds it', () {
+      final lines = metadataLines(
+        note,
+        [],
+      ).replaceFirst('url:: https://example.org', 'phone:: 12');
+      final after = scanNote(
+        'notes/a.typ',
+        editMetadataLines(source, note, lines, [], title: 'New'),
+      );
+      expect(after.title, 'New');
+      expect(after.properties.containsKey('url'), isFalse);
+      expect(after.properties['phone'], '12');
+      expect(after.properties['og:title'], 'Web title');
+      expect(after.properties['summary'], 'first\nsecond');
+      expect(after.aliases, ['Lisbon, Portugal']);
+    });
+
+    test('a page without a header gets one', () {
+      const bare = NoteRef(
+        id: 'b',
+        path: 'notes/b.typ',
+        title: 'Bare',
+        outgoingLinks: [],
+      );
+      final after = editMetadataLines('Text\n', bare, 'mood:: good', []);
+      expect(scanNote('notes/b.typ', after).properties['mood'], 'good');
+      expect(after, endsWith('Text\n'));
+    });
+
+    test('a line that is not name:: value is reported', () {
+      expect(unreadableMetadataLine('a:: 1\n\n b '), 'b');
+      expect(unreadableMetadataLine('a:: 1\nb::\n'), isNull);
+    });
   });
 }

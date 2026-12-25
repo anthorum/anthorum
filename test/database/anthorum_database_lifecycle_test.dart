@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/unsaved_text.dart';
+import 'package:anthorum/vault_registry.dart';
+import '../w80/open_page.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {
@@ -125,6 +129,29 @@ void main() {
     expect(response, AppExitResponse.exit);
     allowClose.complete();
     await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('desktop exit first puts the last typing in a safe place', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('anthorum-exit-');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final home = await openPage(tester, title: 'Page');
+    home.workspace.entry = const VaultEntry(id: 'v', name: 'V', path: '/v');
+    home.workspace.unsavedStore = UnsavedTextStore(folder);
+    home.richController.value = const TextEditingValue(
+      text: 'Some words. The last one',
+      selection: TextSelection.collapsed(offset: 24),
+    );
+    final exit = (home as WidgetsBindingObserver).didRequestAppExit();
+    // Before anything is awaited: the vault may be slower than the app's end.
+    expect(
+      folder.listSync().whereType<File>().single.readAsStringSync(),
+      contains('The last one'),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(await exit, AppExitResponse.exit);
     await tester.pumpWidget(const SizedBox());
   });
 }

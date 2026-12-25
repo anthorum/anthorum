@@ -1021,85 +1021,23 @@ extension _NavigationFlow on _HomeScreenState {
     final path = n;
     final current = ix.notesByPath[path];
     if (current == null) return;
-    if (current.metadataSource != 'typst-query') {
+    if (!hasNoteHeader(_currentSource())) {
       final convert = await showConfirmDialog(
         context,
         title: 'Convert metadata header?',
         message:
-            'Anthorum could not fully read the details at the top of this page. '
-            'Saving writes those details again in the standard form. The text '
-            'of the page does not change.',
+            'This page has no details at the top that Anthorum can read. '
+            'Saving writes them there in the standard form. The text of the '
+            'page does not change.',
         confirmLabel: 'Convert',
       );
       if (!convert) return;
       if (!mounted) return;
     }
-    final title = TextEditingController(text: current.title);
-    final kindField = TextEditingController(text: current.kind);
-    final details = TextEditingController(
-      text: metadataLines(current, ix.notes),
-    );
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Edit details'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SelectableText('ID: ${current.id}'),
-              const SizedBox(height: kSpace12),
-              _dialogField(title, label: 'Title'),
-              const SizedBox(height: kSpace12),
-              _dialogField(
-                kindField,
-                label: 'Kind',
-                hint: 'note, project, person, place…',
-              ),
-              TextField(
-                key: const Key('metadata-details'),
-                controller: details,
-                minLines: 4,
-                maxLines: 12,
-                decoration: const InputDecoration(
-                  border: kFieldBorder,
-                  labelText: 'Details',
-                  helperText:
-                      'One detail per line, written name:: value. For alias, '
-                      'tags and part of, put commas between several values.',
-                  helperMaxLines: 5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    if (saved == true) {
-      final kind = kindField.text.trim();
-      final updated = replaceNoteHeader(
-        _currentSource(),
-        applyMetadataLines(
-          current,
-          details.text,
-          ix.notes,
-          title: title.text.trim().isEmpty ? null : title.text.trim(),
-          kind: kind.isEmpty ? null : kind,
-        ),
-      );
-      _loadSource(updated);
-      _queueAutosave();
-      await _save();
-    }
+    final edited = await showEditDetailsDialog(context, current, ix.notes);
+    if (edited == null) return;
+    _loadSource(edited(_currentSource()));
+    _queueAutosave();
+    await _save();
   }
 }

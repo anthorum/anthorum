@@ -28,6 +28,11 @@ their history is in the commit log and the GitHub release notes.
 - An AI server you add by its address is listed as cloud when that address is on the internet, and no task picks it by itself. Servers added earlier are sorted anew too.
 - A share holds only the photos its notes still show after fields and texts were taken out. A removed field also goes from the lines at the top of a page.
 - Send file and Live updates wait until "What leaves" shows the tags and switches you chose last.
+- An edit no longer drops characters from the line: `_` and `*` inside a word (`file_name`, `2*3`) or a web address, `~`, `//`, a forced line break and codes like `\u{2014}` stay as they were written.
+- Renaming a page or saving Edit details changes only what you changed. Computed values, fields and names the app doesn't know, and values of several lines stay. Edit details names what it can't show, and asks you to correct a line that is not `name:: value` instead of dropping it.
+- What you typed in the last moment is kept when a newer text of the page arrives from a sync, another program or the app itself.
+- An agent that updates a record keeps your tags, other names, project and text. An agent no longer writes over a note that changed since it read it.
+- Closing the app on a computer keeps the last typing also when the vault is slow: the next start brings it back.
 - Delete board says what goes with it (text cards, pictures, pen strokes) and has Undo. Older versions keeps a copy of the deleted board.
 - When a board changed on another device while you drew on it, your version stands in Library > Boards as "(conflict copy)", also for the board of a page and for a family tree. Before, such a copy could not be found, and Delete board took it along.
 - Every change to a board is marked for sync, so a card moved in the same second as a sync is not missed.

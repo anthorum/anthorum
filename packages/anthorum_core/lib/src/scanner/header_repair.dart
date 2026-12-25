@@ -71,18 +71,88 @@ String replaceNotePartOf(
   propertyKeys: const {'part_of'},
 );
 
+/// Gives [source] the metadata of [draft]. A page that has a header keeps it:
+/// only the fields and properties that differ from what the page says now are
+/// written, so a computed value (`datetime(…)`), an unknown field and a comment
+/// stay as they are. [propertyKeys] limits the change to these properties.
 String replaceNoteHeader(
   String source,
   NoteMetadataDraft draft, {
   Set<String>? propertyKeys,
 }) {
-  // Narrow metadata edits must preserve unknown Typst values and header fields.
-  if (propertyKeys != null && _noteHeader(source) != null) {
+  if (_noteHeader(source) == null) return rewriteNoteHeader(source, draft);
+  if (propertyKeys != null) {
     for (final key in propertyKeys) {
       source = replaceNoteProperty(source, key, draft.properties[key]);
     }
     return source;
   }
+  return withHelperImport(
+    changeNoteHeader(
+      source,
+      NoteMetadataDraft.fromNote(scanNote('', source)),
+      draft,
+    ),
+  );
+}
+
+/// [source] with only what differs between [before] and [after] changed in its
+/// header.
+String changeNoteHeader(
+  String source,
+  NoteMetadataDraft before,
+  NoteMetadataDraft after,
+) {
+  List<String> ownTags(NoteMetadataDraft draft) {
+    final derived = _kindTag(draft.kind).map(normalizeTag).toSet();
+    return [
+      for (final tag in draft.tags)
+        if (!derived.contains(normalizeTag(tag))) tag,
+    ];
+  }
+
+  String text(String? value) =>
+      value == null || value.isEmpty ? 'none' : typstString(value);
+  final fields = <String, String>{
+    if (after.id != before.id) 'id': typstString(after.id),
+    if (after.title != before.title) 'title': typstString(after.title),
+    if (after.kind != before.kind) 'kind': typstString(after.kind),
+    if (text(after.date) != text(before.date)) 'date': text(after.date),
+    if (!_sameValue(ownTags(after), ownTags(before)))
+      'tags': _typstList(ownTags(after)),
+    if (!_sameValue(after.aliases, before.aliases))
+      'aliases': _typstList(after.aliases),
+    if (text(after.project) != text(before.project))
+      'project': text(after.project),
+  };
+  if (fields.isNotEmpty) source = replaceNoteFields(source, fields);
+  for (final key in before.properties.keys) {
+    if (!after.properties.containsKey(key)) {
+      source = removeNoteProperty(source, key);
+    }
+  }
+  for (final MapEntry(:key, :value) in after.properties.entries) {
+    if (!before.properties.containsKey(key) ||
+        !_sameValue(value, before.properties[key])) {
+      source = replaceNoteProperty(source, key, value);
+    }
+  }
+  return source;
+}
+
+/// [source] with everything after its header replaced by [body].
+String replaceNoteBody(String source, String body) {
+  final call = _noteHeader(source);
+  if (call == null) throw StateError('No tylog.note header found');
+  return '${source.substring(0, call.end)}\n\n$body';
+}
+
+bool _sameValue(Object? a, Object? b) => _typstValue(a) == _typstValue(b);
+
+/// Writes the whole header again from [draft], in the app's own form. What the
+/// draft does not hold is gone: for a page without a header, and to compare a
+/// page with what the app would write.
+String rewriteNoteHeader(String source, NoteMetadataDraft draft) {
   final header = serializeNoteHeader(draft);
   final call = _noteHeader(source);
   final String withHeader;
@@ -557,7 +627,19 @@ Object? _parsePropertyValue(String raw) {
   if (quoted != null) {
     return quoted
         .group(1)!
-        .replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!);
+        .replaceAllMapped(
+          RegExp(r'\\(?:u\{([0-9a-fA-F]{1,6})\}|(.))'),
+          (m) => switch (m[2]) {
+            'n' => '\n',
+            't' => '\t',
+            'r' => '\r',
+            null => switch (int.parse(m[1]!, radix: 16)) {
+              final code when code <= 0x10FFFF => String.fromCharCode(code),
+              _ => m[0]!,
+            },
+            final character => character,
+          },
+        );
   }
   final number = num.tryParse(trimmed);
   if (number != null) return number;

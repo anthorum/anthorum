@@ -84,6 +84,30 @@ void main() {
     workspace.linkResolver = LinkResolver(workspace.index!.notes);
   }
 
+  test('rename keeps computed values, unknown fields and escapes', () async {
+    const header =
+        '#import "/_system/tylog.typ" as tylog\n'
+        '#show: tylog.note.with(\n'
+        '  id: "stable-id", // mine\n'
+        '  title: "Old",\n'
+        '  cover: image("/assets/a.png"),\n'
+        '  properties: (\n'
+        '    born: datetime(year: 2026, month: 1, day: 1),\n'
+        '    "og:title": "first\\nsecond",\n'
+        '  ),\n'
+        ')\n\n'
+        'mood:: good\n\nBody\n';
+    await storage.writeText('notes/Old.typ', header);
+    workspace.index = await scanVaultStorage(storage);
+    workspace.linkResolver = LinkResolver(workspace.index!.notes);
+    final result = await workspace.renameNote('notes/Old.typ', 'New');
+    expect(result.succeeded, isTrue, reason: result.message);
+    expect(
+      await storage.readText(result.path!),
+      header.replaceFirst('title: "Old"', 'title: "New"'),
+    );
+  });
+
   test(
     'rename preserves identity and surgically rewrites indexed backlinks',
     () async {
