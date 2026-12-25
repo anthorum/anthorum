@@ -502,7 +502,7 @@ Future<List<HealRecord>> detectJournalDate(HealContext context) async {
   return records;
 }
 
-/// ISO date a journal-title link means, or null (port of `_date`, plain_names.py:24-31).
+/// ISO date a journal-title link means, or null.
 String? journalDate(String name) {
   final match = RegExp(
     r'^(?:(\d{4})[-_](\d{1,2})[-_](\d{1,2})(?: (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)?|(\d{4})(\d{2})(\d{2}))$',
@@ -574,7 +574,7 @@ Future<List<HealRecord>> detectLiteralCode(HealContext context) async {
   return records;
 }
 
-/// 'damaged', 'iade_assets', 'journal_date', 'code', 'junk' or 'other' (port of plain_names.py `kind`, without the `similar` cases).
+/// 'damaged', 'iade_assets', 'journal_date', 'code', 'junk' or 'other'.
 String plainNameKind(String name) {
   if (name.contains('\n') ||
       name.contains('[[') ||

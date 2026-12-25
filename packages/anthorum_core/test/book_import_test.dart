@@ -462,4 +462,53 @@ void main() {
     expect(pages.isChapter('$page\nMy own words.\n', 0), isTrue);
     expect(pages.isChapter(page, 1), isFalse);
   });
+
+  test('a JPEG that is cut in its data is left out', () {
+    // Start, frame header, start of the data.
+    final head = [
+      0xFF, 0xD8, 0xFF, 0xC0, 0, 11, 8, 0, 1, 0, 1, 1, 1, 0x11, 0, //
+      0xFF, 0xDA, 0, 8, 1, 1, 0, 0, 0x3F, 0,
+    ];
+    BookPages book(List<int> bytes) => bookPages(
+      BookSource(
+        title: 'Tides',
+        docs: [
+          (
+            name: 'a',
+            body: BookNode(
+              'body',
+              children: [
+                BookNode('p', children: [BookNode.text('x')]),
+                BookNode('img', attrs: {'src': 'a.jpg'}),
+              ],
+            ),
+          ),
+        ],
+        pictures: {'a.jpg': Uint8List.fromList(bytes)},
+      ),
+    );
+    expect(book(head).pictures, isEmpty);
+    expect(book([...head, 1, 2, 3]).pictures, isEmpty);
+    expect(book([...head, 1, 2, 0xFF, 0xD9, 0]).pictures, hasLength(1));
+  });
+
+  test('one endless paragraph or code block is cut in parts', () {
+    final words = 'lamp ' * 30000;
+    for (final body in [
+      '<p>$words</p>',
+      '<p><i>$words</i> end</p>',
+      '<pre>${'lamp\n' * 30000}</pre>',
+      '<pre>${'l' * 150000}</pre>',
+    ]) {
+      final pages = one(body);
+      expect(pages.chapters.length, greaterThan(2));
+      for (final chapter in pages.chapters) {
+        expect(chapter.body.length, lessThan(70000));
+      }
+      expect(
+        RegExp('l').allMatches(pages.chapters.map((c) => c.body).join()).length,
+        body.contains('lamp') ? 30000 : 150000,
+      );
+    }
+  });
 }
