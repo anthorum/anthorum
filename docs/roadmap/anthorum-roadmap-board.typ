@@ -501,7 +501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "37"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "34"),
 )
 
 #tylog.task(
@@ -3536,14 +3536,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.50",
   text: "The repo map counts a use that is not a plain call",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.51",
   text: "Dart class and extension members are in the repo map, with callers, and --dead reports unused and...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3592,7 +3592,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.58",
   text: "--dead is exact and quick enough for an audit",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
