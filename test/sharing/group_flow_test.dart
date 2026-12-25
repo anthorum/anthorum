@@ -113,7 +113,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Devices and backup'));
+      await tester.tap(find.text('Devices and sync'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Shares'));
       await tester.tap(find.text('Shares'));

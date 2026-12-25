@@ -7,7 +7,7 @@
 3. To connect two pages, type `@` and the name of a page. Tap a link to a page that does not exist yet and Anthorum offers to create it. Each page lists the pages that mention it.
 4. Find things again with **Search**, or look in **Library**, where notes, tasks, pictures and recordings each have a list.
 5. The next day a new page is ready in the **Journal**. The older days stand below it.
-6. To have your notes on a second device, open Settings > Devices and backup > Devices on both and tap the + button. One shows a code, the other scans it.
+6. To have your notes on a second device, open Settings > Devices and sync > Devices on both and tap the + button. One shows a code, the other scans it.
 7. Need more, for example book pages, flashcards or a family tree? Switch it on in Settings > Extensions. Nothing there is needed for writing.
 
 To see everything with example notes first, open the [tutorial](#tutorial). The rest of this handbook is for looking things up: each part stands alone. What the files look like is at the end, under [Vault format](#vault-format).

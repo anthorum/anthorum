@@ -75,6 +75,8 @@ class PreviewServer {
       try {
         result = await _engine.request({'op': 'render', 'path': path});
       } on StateError catch (error) {
+        // The first render: nothing to keep, so start fails.
+        if (_version == 0) rethrow;
         // Stopped or silent: the last good pages stay, the banner says why.
         _diagnostics = [
           {'severity': 'error', 'message': error.message},
