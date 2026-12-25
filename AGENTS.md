@@ -27,7 +27,7 @@ Never install, uninstall, clear or launch `org.anthorum.app` or `org.tylog.tylog
 ## Roadmap: one list
 
 The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/activity-plan.md` holds the detail under the same ids. Read `docs/ROADMAP.md` (One list, Ideas, Working rules) before you add, plan or sync work.
-- `python3 tool/roadmap.py next` lists what can start, `show ID` prints one task. Never read the tracker whole.
+- `python3 tool/roadmap.py next` lists what can start, `show ID` prints one task. `merged` names open tasks that merged work already names. Never read the tracker whole.
 - Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`. The vault board follows by itself after the merge (`docs/dev/roadmap-sync.md`): never copy it by hand.
 - Ideas and questions with no order to act now (not urgent): ``- [ ] `idea` ID.n text`` in the section Ideas. Do not build them.
 - Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync.
@@ -40,9 +40,11 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Before you change things
 
+- A script in `tool/` needs a caller (code, CI, a guide in `docs/`) or goes; a one-off is deleted once it has run.
 - New feature or tool: first compare GitHub tools that do it, check licences before copying, record what we took and left (`docs/research/`, vault note). Not for bug fixes.
 - Screen, sheet or dialog: the same change updates its frame (light and dark, `design/figcraft/specs/`), `design/screens.json`, its test and `design/screen_inventory.json`. Never save the `.figcraft` file from a worktree; commit `build.py audit --queue` output.
 - Any UI: read `docs/design-system.md` first; new persona findings fail CI (`tool/persona_audit/README.md`).
+- A text with "board" or "review" in a new place: another word, or a rule in `tool/glossary.json` (`python3 tool/glossary.py`).
 - A list of content (files, notes, people, tasks) is a `ContentList` (`lib/table/content_list.dart`), never its own list.
 - Startup, indexing, editor layout, sync, release tooling: read `CONTEXT.md`, Engineering rules.
 - Machines, releases, cloud work log: read "Facts a new session..." in `docs/plans/2026-12-13-account-handoff.md` (old, check it).

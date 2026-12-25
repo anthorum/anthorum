@@ -11,8 +11,9 @@ copy of the board (the website reads it).
     python3 tool/roadmap.py check                # CI: is there anything left to sync?
     python3 tool/roadmap.py next [GOAL] [-n 10] [BOARD_NOTE.typ]  # what can start now
     python3 tool/roadmap.py show ID [BOARD_NOTE.typ]              # one task and its section
+    python3 tool/roadmap.py merged                # open tasks whose id is on merged work
 
-`next` and `show` only read. Use them instead of reading the tracker whole.
+`next`, `show` and `merged` only read. Use them instead of reading the tracker whole.
 
 The board decides the title, goal, column, dates and order. An item closed on
 either side is closed on both, and an open tracker item that the board lacks is
@@ -22,9 +23,14 @@ so somebody gives it one, unless it is tagged `private`.
 What the owner raises without asking for it now is an idea: tag `idea`, first
 column of the board. A planning session gives it a goal tag, links it to a
 feature or cancels it; until then nobody works on it.
+
+`merged` names, it does not tick: a merged change can be one part of a task, or
+wait for a check on a device. Read `show ID`, then close the task or say in its
+line what is left.
 """
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -317,6 +323,68 @@ def show(board, tracker, tid):
     return "\n".join(out)
 
 
+ID_IN_TEXT = re.compile(r"(?<![\w.-])[A-Z][\w-]*(?:[.-][\w-]+)+")
+
+
+def is_work(path):
+    """Not a plan, a report, a changelog line or the roadmap itself."""
+    return not path.startswith("docs/") and not path.endswith(".md")
+
+
+def title_of(message):
+    """The first line; of a merged pull request, its title."""
+    lines = [line for line in message.strip().split("\n") if line.strip()] or [""]
+    return lines[1] if lines[0].startswith("Merge pull request") and len(lines) > 1 else lines[0]
+
+
+def merged(tracker, commits):
+    """Open tasks named by merged work: in a title, and only further down in a message.
+
+    `commits` are (hash, date, message, files), the newest first. Returns two
+    dicts, id -> [(hash, date, title)].
+    """
+    opened = {tid for tid, _, closed, _ in tracker_items(tracker).values() if not closed}
+    titled, mentioned = {}, {}
+    for commit, date, message, files in commits:
+        if not any(map(is_work, files)):
+            continue
+        title = title_of(message)
+        in_title = set(ID_IN_TEXT.findall(title))
+        for tid in opened & set(ID_IN_TEXT.findall(message)):
+            (titled if tid in in_title else mentioned).setdefault(tid, []).append((commit, date, title))
+    return titled, {tid: at for tid, at in mentioned.items() if tid not in titled}
+
+
+def history():
+    """The commits of main, each merge with what it brought in."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True,
+                              encoding="utf-8", errors="replace").stdout
+
+    if git("rev-parse", "--is-shallow-repository").strip() == "true":
+        sys.exit("This checkout has only the newest commits. First: git fetch --unshallow origin main")
+    try:
+        git("rev-parse", "--verify", "--quiet", "origin/main")
+    except subprocess.CalledProcessError:
+        sys.exit("There is no origin/main here. First: git fetch origin main")
+    log = git("log", "--diff-merges=first-parent", "--name-only", "--format=%x00%h%x1f%cs%x1f%B%x1f", "origin/main")
+    for record in log.split("\0")[1:]:
+        commit, date, message, files = record.split("\x1f")
+        yield commit, date, message, files.split()
+
+
+def merged_report(tracker, commits):
+    titled, mentioned = merged(tracker, commits)
+    out = [f"{len(titled)} open tasks are named in the title of merged work. Done, or what is left?"]
+    for tid, at in titled.items():
+        commit, date, title = at[0]
+        more = f" (+{len(at) - 1} more)" if len(at) > 1 else ""
+        out.append(f"{tid}  {date} {commit}{more}  {title}")
+    if mentioned:
+        out.append(f"{len(mentioned)} more only in the text below a title: {', '.join(mentioned)}")
+    return "\n".join(out)
+
+
 def read(argv):
     """`next` and `show`."""
     parser = argparse.ArgumentParser(prog=f"roadmap.py {argv[0]}")
@@ -336,6 +404,8 @@ def read(argv):
 
 
 def main(argv):
+    if argv == ["merged"]:
+        return print(merged_report(TRACKER.read_text(encoding="utf-8"), history()))
     if argv and argv[0] in ("next", "show"):
         return read(argv)
     if not argv or argv[0] not in ("sync", "check"):

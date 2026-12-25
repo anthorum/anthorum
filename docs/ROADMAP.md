@@ -18,6 +18,8 @@ Owner, 2026-12-22: the roadmap must be one source of truth for planning and work
 
 To pick work, `python3 tool/roadmap.py next [goal]` lists the open tasks that can start now and `python3 tool/roadmap.py show ID` prints one task with its section of the tracker, so nobody reads the tracker whole.
 
+`python3 tool/roadmap.py merged` names open tasks whose id is on merged work. It ticks nothing: such a task may be done, may have parts left or may wait for a check on a device. Go through its list in the weekly review: close the task, or write in its line what is left.
+
 ## Ideas
 
 Owner, 2026-12-22: everything I bring up without a direct instruction to do it now is stored first, and we think about it when we plan.
@@ -35,7 +37,7 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 
 1. **Three goals at a time.** A new idea goes to Ideas (below), not into the current goals.
 2. **Each goal has an exit test** (what is true when it is done) and an end date.
-3. **Weekly review, Monday 09:00 Lisbon:** done, late, next week's three goals. Ten minutes, one vault note.
+3. **Weekly review, Monday 09:00 Lisbon:** done, late, next week's three goals. Start with `tool/roadmap.py merged`. Ten minutes, one vault note.
 4. **Stabilise before new features:** a goal that adds features does not start while a sync or data-loss bug is open.
 5. **Release per goal, not per fix** (owner rules of 15 and 17 Dec).
 6. **The Gantt view shows this file** once it exists; until then the table below is the plan.

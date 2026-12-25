@@ -1,0 +1,57 @@
+{
+  "board": {
+    "match": "boards?",
+    "ignore": ["lib/github/github_projects.dart :: ^query ", "lib/widgets/whiteboard_ink.dart :: ^board pointer$"],
+    "meanings": {
+      "GitHub project board": [
+        "lib/github/*",
+        "lib/widgets/entity_board.dart :: GitHub|reconciled",
+        "lib/widgets/work_surface.dart :: GitHub"
+      ],
+      "Board layout of a list or table": ["lib/table/*"],
+      "Board of a page: its tasks as cards, table or Gantt": [
+        "lib/surfaces.dart :: ^Board$",
+        "lib/widgets/board_filter.dart",
+        "lib/widgets/entity_board.dart",
+        "lib/widgets/entity_header.dart",
+        "lib/widgets/unified_board.dart"
+      ],
+      "Whiteboard": [
+        "lib/app_mobile/navigation_flow.dart",
+        "lib/rich_editor/editor_widgets.dart",
+        "lib/share_spaces.dart",
+        "lib/surfaces.dart :: ^Boards$",
+        "lib/widgets/whiteboard*.dart",
+        "lib/widgets/work_surface.dart"
+      ]
+    }
+  },
+  "review": {
+    "match": "review(?:s|ed|er|ers|ing)?",
+    "meanings": {
+      "Accept or reject what AI suggests": [
+        "lib/app_mobile.dart",
+        "lib/app_mobile/enrich_flow.dart",
+        "lib/app_mobile/home_panes.dart",
+        "lib/surfaces.dart",
+        "lib/widgets/enrich_review.dart",
+        "lib/widgets/proposed_entities.dart"
+      ],
+      "Comments and highlights on a text, own or sent by a reader": [
+        "lib/app_mobile/shares_flow.dart",
+        "lib/widgets/reading_mode.dart",
+        "lib/widgets/review_sheet.dart",
+        "lib/widgets/share_sheets.dart",
+        "lib/widgets/vaults_sheet.dart"
+      ],
+      "Settle a sync conflict": [
+        "lib/app_mobile/sync_flow.dart",
+        "lib/widgets/sync_dashboard.dart",
+        "lib/widgets/sync_status.dart"
+      ],
+      "Check a scanned form": ["lib/scan/*"],
+      "Find the place of a PDF highlight again": ["lib/pdf/*"],
+      "Go through duplicates": ["lib/widgets/settings/maintenance_page.dart"]
+    }
+  }
+}

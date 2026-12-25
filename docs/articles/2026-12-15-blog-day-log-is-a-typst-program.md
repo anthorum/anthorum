@@ -81,7 +81,7 @@ A daily log only works if it is on the phone. TyLog's release platform is Androi
 
 ## Try it
 
-TyLog is open source under the MIT licence. Releases for Android, macOS, Windows and Linux are on GitHub: <https://github.com/berlogabob/TypstSeq/releases>. Logseq and Obsidian vaults can be imported from Settings > Import.
+TyLog is open source under the MIT licence. Releases for Android, macOS, Windows and Linux are on GitHub: <https://github.com/anthorum/anthorum/releases>. Logseq and Obsidian vaults can be imported from Settings > Import.
 
 If you use InkyCap or write your thesis in Typst, I would like to hear how you keep your log. A shared convention for Typst note metadata would let both tools read the same vault.
 

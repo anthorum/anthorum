@@ -195,3 +195,26 @@ def test_next_and_show_read_a_board_note_and_write_nothing(tmp_path, capsys):
     roadmap.main(["show", "z.2", str(note)])
     assert "Z.2  Title Z.2" in capsys.readouterr().out
     assert [p.read_bytes() for p in (roadmap.TRACKER, roadmap.COPY, note)] == before
+
+
+def commit(message, *files, date="2026-12-10"):
+    return ("abc1234", date, message, list(files))
+
+
+def test_merged_names_open_tasks_and_closes_nothing():
+    titled, mentioned = roadmap.merged(TRACKER, [
+        commit("Second part (A.2)", "lib/a.dart", date="2026-12-11"),
+        commit("Two things (A.1, A.2)\n\nLeft for later: A.4", "lib/a.dart", "docs/plan.md"),
+        commit("Merge pull request #7 from x/y\n\nParked thing (A.3)", "tool/a.py"),
+    ])
+    assert {tid: len(at) for tid, at in titled.items()} == {"A.2": 2, "A.3": 1}  # A.1 is closed
+    assert titled["A.2"][0][1] == "2026-12-11"
+    assert titled["A.3"][0][2] == "Parked thing (A.3)"
+    assert list(mentioned) == ["A.4"]
+
+
+def test_merged_skips_plans_and_ids_that_only_look_alike():
+    assert roadmap.merged(TRACKER, [
+        commit("Plan: A.2", "docs/plans/activity-plan.md", "CHANGELOG.md"),
+        commit("A.2b and A.2.1 and BA.2", "lib/a.dart"),
+    ]) == ({}, {})

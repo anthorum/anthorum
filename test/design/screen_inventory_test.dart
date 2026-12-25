@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/app_code.dart';
+
 /// What makes a widget class a screen, sheet or dialog: its build (or its
 /// State's build) puts up one of these.
 const _screenMarkers = [
@@ -89,4 +91,89 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\n'));
     expect(baseline, unframed.length, reason: 'lower baseline.unframed to ${unframed.length} now that a screen got its frame');
   });
+
+  test('every dialog and sheet built in a function is listed (FAST.46)', () {
+    final inventory =
+        (jsonDecode(File('design/screen_inventory.json').readAsStringSync())
+                as Map)
+            .cast<String, Object?>();
+    final frames =
+        (jsonDecode(File('design/screens.json').readAsStringSync())
+                as Map)['frames']
+            as Map;
+    final problems = dialogProblems(
+      AppCode.read(Directory('lib')),
+      inventory,
+      frames.keys.cast<String>().toSet(),
+    );
+    expect(problems, isEmpty, reason: problems.join('\n'));
+  });
+
+  test('a new dialog in a function fails, one of a listed class does not', () {
+    final inventory = {
+      'framed': {'GoodSheet': <String>[]},
+      'unframed': <String, String>{},
+      'dialogs': {
+        'framed': <String, List<String>>{},
+        'parts': <String, String>{},
+        'unframed': <String, String>{},
+      },
+      'baseline': {'unframed': 0, 'dialogs': 0},
+    };
+    final code = AppCode([], [], [])
+      ..add('lib/a.dart', '''
+Future<void> ask(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => AlertDialog(title: const Text('Sure?')),
+);
+Future<void> good(BuildContext context) =>
+    showAppSheet<void>(context, builder: (_) => const GoodSheet());
+''');
+    expect(dialogProblems(code, inventory, {}), [
+      contains('ask: Sure? (lib/a.dart:1)'),
+    ]);
+  });
+}
+
+/// What is wrong between the dialogs in the code and the inventory's
+/// "dialogs", one line per fault.
+List<String> dialogProblems(
+  AppCode code,
+  Map<String, Object?> inventory,
+  Set<String> frames,
+) {
+  final dialogs = (inventory['dialogs'] as Map).cast<String, Object?>();
+  final framed = (dialogs['framed'] as Map).cast<String, List<Object?>>();
+  final parts = (dialogs['parts'] as Map).cast<String, String>();
+  final unframed = (dialogs['unframed'] as Map).cast<String, String>();
+  final baseline = ((inventory['baseline'] as Map)['dialogs'] as num).toInt();
+  final found = code.functionDialogs({
+    for (final list in ['framed', 'unframed'])
+      ...(inventory[list] as Map).keys.cast<String>(),
+  });
+  final lists = [framed.keys, parts.keys, unframed.keys];
+  return [
+    for (final MapEntry(key: name, value: where) in found.entries)
+      switch (lists.where((l) => l.contains(name)).length) {
+        0 =>
+          '$name ($where) is a new dialog or sheet with no FigCraft frame. Draw '
+              'it (docs/design-system.md, "Design pipeline"), then list it under '
+              'dialogs.framed in design/screen_inventory.json.',
+        1 => null,
+        _ => '$name is listed twice under "dialogs"',
+      },
+    for (final name in lists.expand((l) => l))
+      if (!found.containsKey(name))
+        '$name is listed under "dialogs" in design/screen_inventory.json but is '
+            'no longer built in lib/: remove or rename it',
+    for (final MapEntry(key: name, value: named) in framed.entries)
+      for (final frame in named)
+        if (!frames.contains(frame))
+          '$name names frame $frame, which design/screens.json does not have',
+    if (unframed.length > baseline)
+      'dialogs.unframed has ${unframed.length} entries, above its baseline '
+          '$baseline: a new dialog needs a frame',
+    if (unframed.length < baseline)
+      'lower baseline.dialogs to ${unframed.length}',
+  ].nonNulls.toList();
 }
