@@ -60,7 +60,13 @@ def decided(files):
     if not folder or os.environ.get("CI"):
         return []
     found = [(name, said) for name, said, cites in accepted(folder) if set(cites) & set(files)]
-    return [f"- {said}" for name, said in found if new(name)][:MOST]
+    told = []
+    for name, said in found:
+        if len(told) == MOST:
+            break  # the others are not marked: they come the next time
+        if new(name):
+            told.append(f"- {said}")
+    return told
 
 
 def changed():
@@ -84,8 +90,11 @@ def mapped(name, root=ROOT):
         return ""
 
     def ask(what):
-        return subprocess.run([cache / "anthorum", "explore", cache / "vault", what, "--budget", "250"],
-                              capture_output=True, text=True, timeout=5).stdout
+        try:
+            return subprocess.run([cache / "anthorum", "explore", cache / "vault", what, "--budget", "250"],
+                                  capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return ""  # a slow map must not stop the call this hook runs beside
     out = ask(name)
     if out.startswith("Several nodes"):
         ids = re.findall(r"^- (\S+#\S+)", out, re.M)

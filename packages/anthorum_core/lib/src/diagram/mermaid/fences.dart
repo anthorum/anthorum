@@ -12,13 +12,34 @@ import 'chart.dart';
 import 'parse.dart';
 
 typedef MermaidFence = ({int index, String body, int endOffset});
-List<MermaidFence> mermaidFences(String text) {
-  final fences = <MermaidFence>[];
+List<MermaidFence> mermaidFences(String text) => [
+  for (final (index, fence) in _fences(
+    text,
+  ).where((f) => f.word == 'mermaid').indexed)
+    (index: index, body: fence.body, endOffset: fence.endOffset),
+];
+
+/// A closed ```mermaid or ```family fence. [start] is at the opening
+/// backticks, [end] after the closing ones, [endOffset] on the next line;
+/// [prefix] is what stands before [start] on its line.
+typedef _Fence = ({
+  String word,
+  String body,
+  String prefix,
+  int start,
+  int end,
+  int endOffset,
+});
+
+List<_Fence> _fences(String text) {
+  final fences = <_Fence>[];
   // Logseq imports put fences inside list items: `- ```mermaid` ... `  ````.
-  final fenceLine = RegExp(r'^[ \t]*(?:[-+*][ \t]+)?(`{3,})([^`]*)$');
+  final fenceLine = RegExp(r'^([ \t]*(?:[-+*][ \t]+)?)(`{3,})([^`]*)$');
   int? outerLength;
   int? innerLength;
-  var isMermaid = false;
+  String? word;
+  var prefix = '';
+  var start = 0;
   var bodyStart = 0;
   var lineStart = 0;
 
@@ -31,16 +52,19 @@ List<MermaidFence> mermaidFences(String text) {
         : lineEnd;
     final match = fenceLine.firstMatch(text.substring(lineStart, contentEnd));
     if (match != null) {
-      final length = match.group(1)!.length;
-      final info = match.group(2)!;
+      final length = match.group(2)!.length;
+      final info = match.group(3)!;
+      final bare = info.trim().isEmpty;
       if (outerLength == null) {
         outerLength = length;
-        isMermaid = RegExp(r'^mermaid[ \t]*$').hasMatch(info);
+        word = RegExp(r'^(mermaid|family)[ \t]*$').firstMatch(info)?.group(1);
+        prefix = match.group(1)!;
+        start = lineStart + prefix.length;
         bodyStart = nextLine;
       } else if (innerLength != null) {
-        if (info.isEmpty && length >= innerLength) innerLength = null;
-      } else if (info.isEmpty && length >= outerLength) {
-        if (isMermaid) {
+        if (bare && length >= innerLength) innerLength = null;
+      } else if (bare && length >= outerLength) {
+        if (word != null) {
           var bodyEnd = lineStart;
           if (bodyEnd > bodyStart && text.codeUnitAt(bodyEnd - 1) == 10) {
             bodyEnd--;
@@ -49,13 +73,16 @@ List<MermaidFence> mermaidFences(String text) {
             }
           }
           fences.add((
-            index: fences.length,
+            word: word,
             body: text.substring(bodyStart, bodyEnd),
+            prefix: prefix,
+            start: start,
+            end: contentEnd,
             endOffset: nextLine,
           ));
         }
         outerLength = null;
-      } else if (isMermaid && info.isNotEmpty) {
+      } else if (word != null && !bare) {
         innerLength = length;
       }
     }
@@ -140,31 +167,23 @@ String mermaidProblem(MermaidParseError error) => switch (error.message) {
 /// why; a family fence that names no known person stays as it is. An empty
 /// ```habits fence becomes year charts of the note's repeating tasks.
 String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
-  final fence = RegExp(
-    r'^```(mermaid|family)[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$',
-    multiLine: true,
-  );
   var usesPackage = false;
   String draw(Map<String, Object?> data) {
     usesPackage = true;
     return '#tylog-board(json(bytes(${typstStringLiteral(jsonEncode(data))})), page: none)';
   }
 
-  final transformed = withHabitCharts(source).replaceAllMapped(fence, (match) {
-    final body = match.group(2)!;
-    if (match.group(1) == 'family') {
-      if (notes == null) return match.group(0)!;
+  /// What replaces the fence written as [written], holding [body].
+  String drawn(String word, String body, String written) {
+    if (word == 'family') {
+      if (notes == null) return written;
       final id =
           RegExp(r'\[\[([^\[\]|]+)').firstMatch(body)?.group(1)?.trim() ??
           body.trim();
-      if (id.isEmpty || !notes.any((n) => n.id == id)) return match.group(0)!;
+      if (id.isEmpty || !notes.any((n) => n.id == id)) return written;
       final family = familyOf(id, notes);
       String title(String ref) => family.titles[ref] ?? ref;
-      final board = familyBoard(
-        family.people,
-        titleOf: title,
-        extras: family.extras,
-      );
+      final board = familyBoard(family.people, extras: family.extras);
       final data = boardDiagramData(board, titleOf: title);
       return draw({...data, 'title': '${title(id)} family tree'});
     }
@@ -184,11 +203,39 @@ String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
           ? '$heading${_scaled(board, drawing)}'
           : '$heading$drawing';
     } on MermaidParseError catch (error) {
-      return '${match.group(0)!}\n'
+      return '$written\n'
           '#text(size: 0.8em, fill: luma(110), '
           '${typstStringLiteral(mermaidProblem(error))})';
     }
-  });
+  }
+
+  final text = withHabitCharts(source);
+  final out = StringBuffer();
+  var done = 0;
+  for (final fence in _fences(text)) {
+    // The body loses the fence's own indent, and what replaces the fence gets
+    // it, so a drawing in a list item stays in that item.
+    final indent = fence.prefix.replaceAll(RegExp(r'[^\t]'), ' ');
+    final body = fence.body.replaceAll(
+      RegExp('^[ \\t]{0,${indent.length}}', multiLine: true),
+      '',
+    );
+    final written = text.substring(fence.start, fence.end);
+    final result = drawn(fence.word, body, written);
+    out.write(text.substring(done, fence.start));
+    if (result == written) {
+      out.write(written);
+    } else if (result.startsWith(written)) {
+      // Only the added line moves in; the note's own text stays as it is.
+      out.write(written);
+      out.write(result.substring(written.length).replaceAll('\n', '\n$indent'));
+    } else {
+      out.write(result.replaceAll('\n', '\n$indent'));
+    }
+    done = fence.end;
+  }
+  out.write(text.substring(done));
+  final transformed = out.toString();
   if (!usesPackage) return transformed;
   return '#import "@preview/anthorum-diagram:0.1.0": board as tylog-board\n$transformed';
 }

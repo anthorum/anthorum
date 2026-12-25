@@ -27,8 +27,13 @@ String passageSource(Passage p) =>
     'comment: ${p.comment == null ? 'none' : _passageString(p.comment!)})';
 
 /// Parses well-formed `tylog.passage` calls and ignores malformed calls.
-List<Passage> parsePassages(String source) {
-  final result = <Passage>[];
+List<Passage> parsePassages(String source) => [
+  for (final (_, passage) in _locatePassages(source)) passage,
+];
+
+/// The passages of [source] with where each call starts.
+List<(int, Passage)> _locatePassages(String source) {
+  final result = <(int, Passage)>[];
   for (final call in locateTypstCalls(source, names: const {'tylog.passage'})) {
     final id = _passageStringField(call.source, 'id');
     final quote = _passageStringField(call.source, 'quote');
@@ -38,7 +43,8 @@ List<Passage> parsePassages(String source) {
       call.source.substring(pageField.valueStart, pageField.valueEnd).trim(),
     );
     if (page == null) continue;
-    result.add(
+    result.add((
+      call.start,
       Passage(
         id: id,
         page: page,
@@ -47,7 +53,7 @@ List<Passage> parsePassages(String source) {
         suffix: _passageStringField(call.source, 'suffix') ?? '',
         comment: _passageCommentField(call.source),
       ),
-    );
+    ));
   }
   return result;
 }
@@ -62,24 +68,28 @@ class PagePart {
   final Passage? passage;
 }
 
-/// Headings (outside raw blocks, label suffix dropped) and passages of
+final _headingLine = RegExp(
+  r'(=+)[ \t]+(.*?)[ \t]*(?:<[^<>\n]*>)?[ \t\r]*$',
+  multiLine: true,
+);
+
+/// Headings (outside raw text and comments, label suffix dropped) and passages of
 /// [source], in page order.
 List<PagePart> pageParts(String source) {
   final found = <(int, PagePart)>[];
-  var offset = 0;
-  var inRaw = false;
-  for (final line in source.split('\n')) {
-    if (line.trimLeft().startsWith('```')) inRaw = !inRaw;
-    final match = inRaw
-        ? null
-        : RegExp(r'^(=+)\s+(.*?)\s*(?:<[^<>]*>)?\s*$').firstMatch(line);
-    if (match != null && match[2]!.isNotEmpty) {
-      found.add((offset, PagePart.heading(match[2]!, match[1]!.length)));
+  _visitLive(source, (at, inCode) {
+    if (inCode ||
+        source.codeUnitAt(at) != 61 ||
+        (at > 0 && source.codeUnitAt(at - 1) != 10)) {
+      return null;
     }
-    offset += line.length + 1;
-  }
-  for (final passage in parsePassages(source)) {
-    final at = source.indexOf('id: ${_passageString(passage.id)}');
+    final match = _headingLine.matchAsPrefix(source, at);
+    if (match != null && match[2]!.isNotEmpty) {
+      found.add((at, PagePart.heading(match[2]!, match[1]!.length)));
+    }
+    return null;
+  });
+  for (final (at, passage) in _locatePassages(source)) {
     found.add((at, PagePart.passage(passage)));
   }
   found.sort((a, b) => a.$1.compareTo(b.$1));

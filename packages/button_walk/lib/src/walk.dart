@@ -5,7 +5,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/rendering.dart';
@@ -1088,7 +1088,8 @@ class ButtonWalk {
           value.copyWith(
             selection: TextSelection(
               baseOffset: start,
-              extentOffset: start + 3,
+              // The text can be shorter: "12" in a field for numbers.
+              extentOffset: start + min(3, text.length),
             ),
             composing: TextRange.empty,
           ),

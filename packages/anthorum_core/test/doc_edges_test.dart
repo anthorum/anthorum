@@ -49,6 +49,42 @@ void main() {
     expect(historyFile.hasMatch('docs/guide.md'), isFalse);
   });
 
+  test('links between website pages, examples and vault packages', () {
+    final docs = DocPaths([
+      'web/hugo.toml',
+      'web/content/_index.md',
+      'web/content/packs/_index.md',
+      'web/content/packs/make.md',
+      'docs/commands.md',
+      'assets/audio/real.mp3',
+      'vault/main.typ',
+      'packages/core/lib.dart',
+    ]);
+    List<String> said(String from, String text) => [
+      for (final p in docs.of(from, text)) '${p.written} > ${p.files.join()}',
+    ];
+    expect(
+      said(
+        'web/content/packs/_index.md',
+        '[a](make/) [b](index.xml) [c](gone/)',
+      ),
+      ['make > web/content/packs/make.md', 'gone > '],
+    );
+    expect(
+      said('web/content/packs/make.md', '[a](../../commands/) [b](../gone/)'),
+      ['../../commands > docs/commands.md', '../gone > '],
+    );
+    expect(said('docs/pack.md', '`assets/audio/a.mp3.peaks`'), isEmpty);
+    expect(said('docs/pack.md', '`assets/audio/gone.mp3`'), [
+      'assets/audio/gone.mp3 > ',
+    ]);
+    const package = '#import "packages/x/0.3.0/lib.typ"';
+    expect(said('vault/main.typ', package), isEmpty);
+    expect(said('vault/main.typ', '#import "packages/x/lib.typ"'), [
+      'packages/x/lib.typ > ',
+    ]);
+  });
+
   test('the map links documents, and Typst imports are imports', () {
     final map = RepoMap.decode(
       buildRepoMap({

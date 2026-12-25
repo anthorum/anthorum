@@ -43,7 +43,7 @@ flows:
   - id: NC-VIEW-PATH
     verb: view
     why: "a person wants to see which folder and whether it can be written to"
-    expect: "Permission and safe writes verified"
+    expect: "Anthorum can read and save files here."
     on: [sync_dashboard_page]
   - id: NC-OFFLINE-STILL-LOCAL
     verb: view

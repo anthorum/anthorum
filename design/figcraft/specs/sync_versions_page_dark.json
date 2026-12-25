@@ -12,7 +12,7 @@
   },
   {
    "t": "text",
-   "v": "Copies taken before sync replaced a file. They stay 30 days, only on this device.",
+   "v": "Copies taken before sync replaced or deleted a file. They stay 30 days, only on this device. Files over 10 MB have none.",
    "style": "bodyMedium",
    "color": "onSurfaceVariant",
    "pad": [

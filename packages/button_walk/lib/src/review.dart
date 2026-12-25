@@ -550,12 +550,19 @@ Map<String, Object?> summarize({
     final checks = perRole['${f['role']}'] ??= {};
     checks['${f['check']}'] = (checks['${f['check']}'] ?? 0) + 1;
   }
-  final stopped = [
+  final missed = {for (final part in parts) ...part.missed};
+  final stops = [
     for (final part in parts)
       if (part.asked.stopped case final why?)
         parts.length == 1 ? why : '${part.model}: $why',
+  ];
+  // A page nobody looked at makes the run no finished one: the next day would
+  // compare with it.
+  final stopped = [
+    ...stops,
+    if (stops.isEmpty && missed.isNotEmpty)
+      '${missed.length} of ${shots.length} pages have no usable answer',
   ].join('; ');
-  final missed = {for (final part in parts) ...part.missed};
   final fromMemory = shots.where((shot) {
     final id = '${shot['id']}';
     final of = parts.where((part) => part.pages.contains(id));

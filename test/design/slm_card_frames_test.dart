@@ -79,14 +79,14 @@ void main() {
       ),
     );
 
-    expect(find.text('People can move to a small model'), findsOneWidget);
+    expect(find.text('People are ready for a small model'), findsOneWidget);
     expect(find.byKey(const ValueKey('slm-card-person')), findsOneWidget);
     expect(
       find.text('Based on 104 decisions about 21 people; 3 were rejections.'),
       findsOneWidget,
     );
     for (final entry in [
-      ('slm-accept', 'Try it', 'accepted'),
+      ('slm-accept', 'Mark as ready', 'accepted'),
       ('slm-later', 'Not now', 'seen'),
       ('slm-no', 'No', 'rejected'),
     ]) {

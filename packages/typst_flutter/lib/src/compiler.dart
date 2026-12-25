@@ -62,7 +62,7 @@ class TypstCompiler implements Finalizable {
 
   PlatformInt64? _dateTimeToSysTime(DateTime? date) {
     if (date == null) return null;
-    return PlatformInt64Util.from((date.millisecondsSinceEpoch / 1000).round());
+    return PlatformInt64Util.from((date.millisecondsSinceEpoch / 1000).floor());
   }
 
   /// Compiles Typst [source] markup into a lightweight document handle.
@@ -121,9 +121,13 @@ class TypstCompiler implements Finalizable {
     }
 
     for (final e in files.entries) {
+      // A file that does not fit starts a message of its own, so only a single
+      // file larger than the limit ever makes a larger message.
+      if (batch.isNotEmpty && batchSize + e.value.length > chunkBytes) {
+        await flush(last: false);
+      }
       batch.add(api.VirtualFile(path: e.key, bytes: e.value));
       batchSize += e.value.length;
-      if (batchSize >= chunkBytes) await flush(last: false);
     }
     await flush(last: true); // Also clears the layer for an empty map.
   }

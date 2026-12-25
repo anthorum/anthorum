@@ -32,9 +32,6 @@ String readingLogLine(
   return line;
 }
 
-String addedLogLine(String safeTitle) =>
-    readingLogLine(safeTitle, verb: 'Added');
-
 const kAddedBulkLimit = 10;
 
 /// Returns titles for newly seen article notes and the updated device-local set.

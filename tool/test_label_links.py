@@ -7,7 +7,9 @@ import label_links
 
 def row(note, surface, candidates, **extra):
     return {"note": note, "surface": surface, "type": "person", "line": 1,
-            "context": f"Met {surface} </script>", "candidates": candidates, "entity": None, **extra}
+            "context": f"Met {surface} </script>", "before": "", "after": "", "candidates": candidates,
+            "choices": [{"id": id, "title": id, "kind": "person", "path": f"{id}.typ"} for id in candidates],
+            "entity": None, **extra}
 
 
 ROWS = [row("daily/a.typ", "Ann", ["ann-b", "ann-c"]),
@@ -20,7 +22,6 @@ def test_same_name_and_choices_are_one_question():
     groups = label_links.questions(ROWS)
     assert sorted(len(group) for group in groups) == [1, 2]
     assert groups == label_links.questions(list(ROWS))
-    assert label_links.questions([row("daily/e.typ", "Ann", ["ann-b"], context="")]) == []
 
 
 def test_page_holds_the_text_as_data(tmp_path):

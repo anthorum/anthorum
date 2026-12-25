@@ -4,15 +4,18 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show dropMaxBytes, encodeDropResults;
+    show DropsFull, dropMaxBytes, encodeDropResults;
 import 'package:anthorum_core/sync_paths.dart';
 
+import '../diagnostics/app_log.dart';
 import '../nextcloud_sync.dart' show isSyncInternalPath;
 import '../nextcloud_sync/nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;
+import '../write_turns.dart';
 import 'sync_history.dart';
 
 /// Serves one vault as a minimal WebDAV server on loopback, for a paired P2P
@@ -43,7 +46,6 @@ class VaultDavServer {
     this.onNotify,
     this.onOffer,
     this.onUnpair,
-    this.readOnly,
     this.shareAccess,
     this.sharePackage,
     this.onDrop,
@@ -128,10 +130,6 @@ class VaultDavServer {
   /// Path of [onUnpair].
   static const unpairPath = '/tylog-unpair';
 
-  /// Users that may only read (a live share's recipients, docs/sharing.md):
-  /// PUT, DELETE, MKCOL, MOVE and PROPPATCH answer 403 and change nothing.
-  final bool Function(String user)? readOnly;
-
   /// The share ids a live-share recipient may fetch, or null for a device
   /// paired with the vault. A recipient reaches nothing else: not the vault,
   /// not the notify hook (docs/sharing.md).
@@ -156,7 +154,13 @@ class VaultDavServer {
   final Future<Map<String, String>> Function(String share, String user)?
   dropResults;
 
-  static const _writeMethods = {'PUT', 'DELETE', 'MKCOL', 'MOVE', 'PROPPATCH'};
+  /// The largest file a paired device may write: it is held in memory until its
+  /// checksum is known.
+  @visibleForTesting
+  static int maxFileBytes = 1024 * 1024 * 1024;
+
+  /// The largest message (an offer, a count) a paired device may send.
+  static const _maxMessageBytes = 64 * 1024;
 
   HttpServer? _server;
 
@@ -218,8 +222,7 @@ class VaultDavServer {
         return;
       }
       if (request.method == 'POST' && request.uri.path == offerPath) {
-        final body = await utf8.decodeStream(request);
-        final offer = jsonDecode(body);
+        final offer = await _message(request);
         final handler = onOffer;
         if (offer is! Map || handler == null) {
           response.statusCode = HttpStatus.badRequest;
@@ -242,7 +245,7 @@ class VaultDavServer {
         return;
       }
       if (request.method == 'POST' && request.uri.path == conflictsPath) {
-        final body = jsonDecode(await utf8.decodeStream(request));
+        final body = await _message(request);
         final count = body is Map ? body['count'] : null;
         final from = _user(request) ?? '';
         if (count is! int || count < 0 || onConflicts == null || from.isEmpty) {
@@ -257,12 +260,6 @@ class VaultDavServer {
         await request.drain<void>();
         onNotify?.call();
         response.statusCode = HttpStatus.noContent;
-        return;
-      }
-      if (_writeMethods.contains(request.method) &&
-          (readOnly?.call(_user(request) ?? '') ?? false)) {
-        await request.drain<void>();
-        response.statusCode = HttpStatus.forbidden;
         return;
       }
       final path = _vaultPath(request.uri.path);
@@ -280,19 +277,23 @@ class VaultDavServer {
         case 'PUT':
           await _put(request, path);
         case 'DELETE':
-          await _delete(request, path);
+          await request.drain<void>();
+          await inWriteTurn(storage, path, () => _delete(request, path));
         case 'MKCOL':
           await _mkcol(request, path);
         case 'MOVE':
+          await request.drain<void>();
           await _move(request, path);
         default:
           await request.drain<void>();
           response.statusCode = HttpStatus.methodNotAllowed;
       }
-    } catch (error) {
+    } catch (error, stack) {
+      // The reason stays in this device's log: it can name folders and files.
+      unawaited(AppLog.instance?.record('dav-server', error, stack));
       try {
         response.statusCode = HttpStatus.internalServerError;
-        response.write('$error');
+        response.write('This device could not answer.');
       } catch (_) {
         // Headers already sent; closing below still ends the response.
       }
@@ -303,6 +304,28 @@ class VaultDavServer {
         } catch (_) {}
       }
     }
+  }
+
+  /// The JSON a device sent, or null when it is none or far too long.
+  static Future<Object?> _message(HttpRequest request) async {
+    final body = await _bytes(request, _maxMessageBytes);
+    if (body == null) return null;
+    try {
+      return jsonDecode(utf8.decode(body));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// The request's body, or null once it is longer than [limit].
+  static Future<Uint8List?> _bytes(HttpRequest request, int limit) async {
+    if (request.contentLength > limit) return null;
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in request) {
+      builder.add(chunk);
+      if (builder.length > limit) return null;
+    }
+    return builder.takeBytes();
   }
 
   Future<void> _share(HttpRequest request, Set<String>? allowed) async {
@@ -362,22 +385,17 @@ class VaultDavServer {
       response.statusCode = HttpStatus.methodNotAllowed;
       return;
     }
-    final declared = request.contentLength;
-    if (declared > dropMaxBytes) {
-      await request.drain<void>();
+    final bytes = await _bytes(request, dropMaxBytes);
+    if (bytes == null) {
       response.statusCode = HttpStatus.requestEntityTooLarge;
       return;
     }
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in request) {
-      builder.add(chunk);
-      if (builder.length > dropMaxBytes) {
-        response.statusCode = HttpStatus.requestEntityTooLarge;
-        return;
-      }
+    try {
+      final stored = await onDrop!(share, user, parts[2], bytes);
+      response.statusCode = stored ? HttpStatus.created : HttpStatus.forbidden;
+    } on DropsFull {
+      response.statusCode = HttpStatus.insufficientStorage;
     }
-    final stored = await onDrop!(share, user, parts[2], builder.takeBytes());
-    response.statusCode = stored ? HttpStatus.created : HttpStatus.forbidden;
   }
 
   /// The Basic auth user name, already checked by [accepts].
@@ -613,11 +631,11 @@ class VaultDavServer {
       response.statusCode = HttpStatus.forbidden;
       return;
     }
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in request) {
-      builder.add(chunk);
+    final bytes = await _bytes(request, maxFileBytes);
+    if (bytes == null) {
+      response.statusCode = HttpStatus.requestEntityTooLarge;
+      return;
     }
-    final bytes = builder.takeBytes();
     final digest = sha256.convert(bytes).toString();
     final checksum = request.headers.value('OC-Checksum');
     if (checksum != null &&
@@ -626,6 +644,20 @@ class VaultDavServer {
       response.statusCode = HttpStatus.badRequest;
       return;
     }
+    await inWriteTurn(
+      storage,
+      path,
+      () => _writeBody(request, path, bytes, digest),
+    );
+  }
+
+  Future<void> _writeBody(
+    HttpRequest request,
+    String path,
+    Uint8List bytes,
+    String digest,
+  ) async {
+    final response = request.response;
     final current = await _file(path);
     if (_preconditionFailure(request, current) != null) {
       response.statusCode = HttpStatus.preconditionFailed;
@@ -658,7 +690,6 @@ class VaultDavServer {
   }
 
   Future<void> _delete(HttpRequest request, String path) async {
-    await request.drain<void>();
     final response = request.response;
     final current = await _file(path);
     if (current == null) {
@@ -696,13 +727,11 @@ class VaultDavServer {
   }
 
   Future<void> _move(HttpRequest request, String path) async {
-    await request.drain<void>();
     final response = request.response;
     final destinationHeader = request.headers.value('Destination');
     final destination = destinationHeader == null
         ? null
         : _vaultPath(Uri.parse(destinationHeader).path);
-    final current = await _file(path);
     if (destination == null ||
         destination.isEmpty ||
         destination.endsWith('/') ||
@@ -710,6 +739,26 @@ class VaultDavServer {
       response.statusCode = HttpStatus.forbidden;
       return;
     }
+    // Always in the same order, so two moves never wait for each other. Two
+    // spellings of one name are one file and one turn.
+    final files = [path, destination]..sort();
+    Future<void> move() => _moveTo(request, path, destination);
+    await inWriteTurn(
+      storage,
+      files.first,
+      () => nfcPath(files.first) == nfcPath(files.last)
+          ? move()
+          : inWriteTurn(storage, files.last, move),
+    );
+  }
+
+  Future<void> _moveTo(
+    HttpRequest request,
+    String path,
+    String destination,
+  ) async {
+    final response = request.response;
+    final current = await _file(path);
     if (current == null) {
       response.statusCode = HttpStatus.notFound;
       return;

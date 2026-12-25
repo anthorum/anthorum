@@ -67,7 +67,7 @@ void main() {
     ];
 
     for (final kind in kinds) {
-      if (labelForKind(kind, registry: const {}) == 'Entity') continue;
+      if (labelForKind(kind, registry: const {}) == 'Item') continue;
       expect(
         pluralLabelForKind(kind, registry: const {}).trim(),
         isNotEmpty,
@@ -81,10 +81,7 @@ void main() {
       'storage': {'label': 'Storage', 'plural': 'Storage units'},
     };
 
-    expect(
-      pluralLabelForKind('storage', registry: registry),
-      'Storage units',
-    );
+    expect(pluralLabelForKind('storage', registry: registry), 'Storage units');
   });
 
   test('registry label without plural is used as is', () {
@@ -104,15 +101,21 @@ void main() {
     );
   });
 
-  test('a registry label that only repeats the built-in name keeps the plural', () {
-    // Real vaults carry {"person": {"label": "Person"}} in kinds.json (W56.T23).
-    const registry = <String, dynamic>{
-      'person': {'label': 'Person'},
-      'organization': {'label': 'organization'},
-      'place': {'label': ' Place '},
-    };
-    expect(pluralLabelForKind('person', registry: registry), 'People');
-    expect(pluralLabelForKind('organization', registry: registry), 'Organizations');
-    expect(pluralLabelForKind('place', registry: registry), 'Places');
-  });
+  test(
+    'a registry label that only repeats the built-in name keeps the plural',
+    () {
+      // Real vaults carry {"person": {"label": "Person"}} in kinds.json (W56.T23).
+      const registry = <String, dynamic>{
+        'person': {'label': 'Person'},
+        'organization': {'label': 'organization'},
+        'place': {'label': ' Place '},
+      };
+      expect(pluralLabelForKind('person', registry: registry), 'People');
+      expect(
+        pluralLabelForKind('organization', registry: registry),
+        'Organizations',
+      );
+      expect(pluralLabelForKind('place', registry: registry), 'Places');
+    },
+  );
 }

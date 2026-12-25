@@ -2,9 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:anthorum_core/mounts.dart';
-import 'package:anthorum_core/scanner.dart';
-import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
   test('registry preserves unknown properties and rejects invalid ids', () {

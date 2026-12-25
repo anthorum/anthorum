@@ -9,7 +9,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         ShortCommand,
         Mount,
         MountSource,
-        UnreadableSettings,
         RegistryEntry,
         InstalledModule,
         listInstalledModules,
@@ -19,7 +18,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         setNewsPublishMode;
 
 import '../../bot_vault/decisions.dart';
-import '../../github/github_client.dart' show GitHubAuthError, GitHubHttpError;
+import '../../diagnostics/app_log.dart';
 import '../../play_build.dart';
 import '../../short_command_registry.dart';
 import '../../surfaces.dart' show Surface;
@@ -28,6 +27,7 @@ import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart' show kSettingsRoute;
 import '../date_format.dart' show shortStamp;
+import 'bot_items_dialog.dart';
 import 'settings_page.dart';
 import 'github_sign_in.dart';
 import 'olt_page.dart';
@@ -35,27 +35,27 @@ import 'commands_page.dart';
 import 'extensions_browse_page.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../snack.dart';
+import '../extension_error.dart';
 import '../dialogs.dart';
+
+export '../extension_error.dart' show extensionErrorText, showExtensionError;
 
 /// How to add the browser button (Save from the web).
 const kBrowserButtonGuide =
     'https://github.com/anthorum/anthorum/blob/main/browser/README.md';
 
-/// What went wrong on this page, in words: never an exception's class name.
-String extensionErrorText(Object error) => switch (error) {
-  FormatException(message: 'Enter owner/repo') =>
-    'Type the repository as owner/name, for example octocat/hello-world.',
-  FormatException(:final message) => message,
-  StateError(:final message) => message,
-  GitHubAuthError() => 'Sign in with GitHub again.',
-  GitHubHttpError(statusCode: 404) =>
-    'GitHub did not find it. Check the name, and sign in if it is private.',
-  GitHubHttpError() => 'GitHub did not accept the request. Try again later.',
-  IOException() ||
-  TimeoutException() => 'Could not reach the folder or the network. Try again.',
-  _ => 'Try again.',
-};
+/// An id for a new source called [name] that none of [taken] has.
+String mountIdFor(String name, Iterable<Mount> taken) {
+  String trimmed(String text) => text.replaceAll(RegExp(r'^-+|-+$'), '');
+  var base = trimmed(name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-'));
+  if (base.length > 35) base = trimmed(base.substring(0, 35));
+  if (base.isEmpty) base = 'extension';
+  var id = base;
+  for (var n = 2; taken.any((mount) => mount.id == id); n++) {
+    id = '$base-$n';
+  }
+  return id;
+}
 
 class ExtensionsPage extends StatefulWidget {
   const ExtensionsPage({
@@ -99,9 +99,19 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   List<InstalledModule> _modules = [];
   bool _publishNow = false;
 
+  /// What of the packs could not be read or checked, as a verb.
+  String? _failed;
+
+  @override
+  void dispose() {
+    widget.workspace?.removeListener(_summaries.clear);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.workspace?.addListener(_summaries.clear);
     unawaited(_loadModules());
     final storage = widget.workspace?.vault?.storage;
     if (storage != null) {
@@ -122,47 +132,60 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       if (mounted) setState(() => _modules = modules);
     }
 
+    var doing = 'read the installed packs';
+    if (_failed != null) setState(() => _failed = null);
     try {
       await load();
+      doing = 'check for updates';
       await workspace.checkModuleUpdates(automatic: true);
       await load();
-    } catch (_) {
-      // Extensions remain usable when a pack record cannot be read.
+    } catch (error, stack) {
+      // Extensions remain usable; the row says what is missing.
+      unawaited(AppLog.instance?.record(doing, error, stack));
+      if (mounted) setState(() => _failed = doing);
     }
   }
 
   DateTime? _lastRefresh;
   bool _busy = false;
   final Map<String, Future<bool>> _permissions = {};
+  final Map<String, DateTime> _permissionFailed = {};
 
-  Future<bool> _canPush(String repo) =>
-      _permissions.putIfAbsent(repo, () async {
-        try {
-          return (await (await widget.workspace!.githubClient())
-                  .repoPermissions(repo))['push'] ==
-              true;
-        } catch (_) {
-          return false;
-        }
-      });
+  /// The lines of [_githubSummary], read once until the workspace changes.
+  final Map<String, Future<String>> _summaries = {};
+
+  /// A failed answer counts for ten seconds: long enough not to ask at every
+  /// frame, short enough that one offline moment does not stay.
+  Future<bool> _canPush(String repo) {
+    final failed = _permissionFailed[repo];
+    if (failed != null &&
+        DateTime.now().difference(failed) > const Duration(seconds: 10)) {
+      _permissionFailed.remove(repo);
+      _permissions.remove(repo);
+    }
+    return _permissions.putIfAbsent(repo, () async {
+      try {
+        final client = await widget.workspace!.githubClient();
+        return (await client.repoPermissions(repo))['push'] == true;
+      } catch (error) {
+        debugPrint('Permission of a repository not read: $error');
+        _permissionFailed[repo] = DateTime.now();
+        return false;
+      }
+    });
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       await action();
-    } catch (error) {
+    } catch (error, stack) {
       if (mounted) {
-        if (error is UnreadableSettings) {
-          showSettingsError(context, 'Could not update extensions', error);
-        } else {
-          showSnack(
-            context,
-            'Could not update extensions. ${extensionErrorText(error)}',
-          );
-        }
+        showExtensionError(context, 'update extensions', error, stack);
       }
     } finally {
+      _summaries.clear();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -177,20 +200,9 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       path,
     ).uri.pathSegments.where((s) => s.isNotEmpty);
     final name = segments.isEmpty ? path : segments.last;
-    var base = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-');
-    base = base.replaceAll(RegExp(r'^-+|-+$'), '');
-    if (base.isEmpty) base = 'extension';
-    if (base.length > 35) {
-      base = base.substring(0, 35).replaceAll(RegExp(r'-+$'), '');
-    }
-    var id = base;
-    var suffix = 2;
-    while (workspace.mounts.any((mount) => mount.id == id)) {
-      id = '$base-${suffix++}';
-    }
     await workspace.addMount(
       Mount(
-        id: id,
+        id: mountIdFor(name, workspace.mounts),
         name: name,
         source: MountSource(
           kind: 'folder',
@@ -198,162 +210,6 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           extra: bot ? {'botVault': true} : const {},
         ),
         push: false,
-      ),
-    );
-  });
-
-  Future<void> _showBotItems(Mount mount) => _run(() async {
-    await checkBotManifest(mount.source.path!);
-    if (!mounted) return;
-    final workspace = widget.workspace!;
-    final decisions = BotVaultDecisions(Directory(mount.source.path!));
-    final decided = await decisions.decidedItems();
-    if (!mounted) return;
-    final notes =
-        workspace.index?.notes
-            .where(
-              (note) =>
-                  note.path.startsWith('ext/${mount.id}/') &&
-                  (!note.path.startsWith('ext/${mount.id}/items/') ||
-                      !decided.contains(
-                        note.path
-                            .split('/')
-                            .last
-                            .replaceFirst(RegExp(r'\.typ$'), ''),
-                      )),
-            )
-            .toList() ??
-        [];
-    await showDialog<void>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(mount.name),
-          content: SizedBox(
-            width: 500,
-            child: notes.isEmpty
-                ? const Text('No items found')
-                : ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final note in notes)
-                        ListTile(
-                          title: Text(note.title),
-                          onTap: () async {
-                            try {
-                              await checkBotManifest(mount.source.path!);
-                              final text = await workspace.vault!.storage
-                                  .readText(note.path);
-                              if (!context.mounted) return;
-                              await showDialog<void>(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: Text(note.title),
-                                  content: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Flexible(
-                                        child: SingleChildScrollView(
-                                          child: SelectableText(text),
-                                        ),
-                                      ),
-                                      if (RegExp(
-                                        r'^ext/[^/]+/items/item-[a-zA-Z0-9_-]+\.typ$',
-                                      ).hasMatch(note.path))
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: kSpace16,
-                                          ),
-                                          child: Wrap(
-                                            spacing: kSpace8,
-                                            runSpacing: kSpace8,
-                                            children: [
-                                              for (final decision in {
-                                                'Accept': 'accepted',
-                                                'Reject': 'rejected',
-                                                'Dismiss': 'dismissed',
-                                              }.entries)
-                                                OutlinedButton(
-                                                  onPressed: () async {
-                                                    try {
-                                                      final itemId = note.path
-                                                          .split('/')
-                                                          .last
-                                                          .replaceFirst(
-                                                            RegExp(r'\.typ$'),
-                                                            '',
-                                                          );
-                                                      await BotVaultDecisions(
-                                                        Directory(
-                                                          mount.source.path!,
-                                                        ),
-                                                      ).record(
-                                                        itemId,
-                                                        decision.value,
-                                                      );
-                                                      if (context.mounted) {
-                                                        setDialogState(
-                                                          () => notes.remove(
-                                                            note,
-                                                          ),
-                                                        );
-                                                        Navigator.pop(context);
-                                                      }
-                                                    } catch (error) {
-                                                      if (context.mounted) {
-                                                        showSnack(
-                                                          context,
-                                                          'Could not send decision: $error',
-                                                        );
-                                                      }
-                                                    }
-                                                  },
-                                                  child: Text(decision.key),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: const Text('Close'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            } catch (error) {
-                              if (context.mounted) {
-                                await showDialog<void>(
-                                  context: context,
-                                  builder: (context) => AlertDialog(
-                                    title: const Text('Could not read item'),
-                                    content: Text('$error'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(context),
-                                        child: const Text('Close'),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                        ),
-                    ],
-                  ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
       ),
     );
   });
@@ -373,7 +229,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
               controller: repo,
               decoration: const InputDecoration(
                 border: kFieldBorder,
-                labelText: 'owner/repo',
+                labelText: 'GitHub address, for example name/project',
               ),
             ),
             TextField(
@@ -425,21 +281,8 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       }
       final branch = await (await widget.workspace!.githubClient())
           .defaultBranch(name);
-      var base = name
-          .toLowerCase()
-          .replaceAll(RegExp('[^a-z0-9]+'), '-')
-          .replaceAll(RegExp(r'^-+|-+$'), '');
-      if (base.isEmpty) base = 'extension';
-      if (base.length > 35) {
-        base = base.substring(0, 35).replaceAll(RegExp(r'-+$'), '');
-      }
-      var id = base;
-      var suffix = 2;
-      while (widget.workspace!.mounts.any((m) => m.id == id)) {
-        id = '$base-${suffix++}';
-      }
       final mount = Mount(
-        id: id,
+        id: mountIdFor(name, widget.workspace!.mounts),
         name: name,
         source: MountSource(
           kind: 'github',
@@ -486,6 +329,9 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         if (meta?['fetchedAt'] case final String fetched) {
           parts.add(shortStamp(fetched));
         }
+        if (meta?['tooLarge'] case final List left when left.isNotEmpty) {
+          parts.add('${left.length} over 20 MB left out');
+        }
       }
       final entries = await (await workspace.githubOutbox).entriesFor(mount.id);
       final conflicts = entries.where((e) => e.state == 'conflict').length;
@@ -499,7 +345,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
 
   Widget _githubMount(WorkspaceController workspace, Mount mount) =>
       FutureBuilder<String>(
-        future: _githubSummary(workspace, mount),
+        future: _summaries[mount.id] ??= _githubSummary(workspace, mount),
         builder: (context, summary) => AppTile(
           icon: Icons.extension_outlined,
           title: mount.source.repo ?? mount.name,
@@ -517,7 +363,10 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                 icon: const Icon(Icons.refresh),
                 onPressed: _busy
                     ? null
-                    : () => _run(() => workspace.refreshMount(mount)),
+                    : () => _run(() {
+                        _permissions.remove(mount.source.repo);
+                        return workspace.refreshMount(mount);
+                      }),
               ),
               FutureBuilder<bool>(
                 future: _canPush(mount.source.repo!),
@@ -631,6 +480,14 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                         ),
                       ),
                     ),
+                if (_failed case final failed?)
+                  AppTile(
+                    key: const ValueKey('extensions-packs-failed'),
+                    icon: AppIcons.warning,
+                    title: 'Could not $failed',
+                    subtitle: 'Tap to try again',
+                    onTap: () => unawaited(_loadModules()),
+                  ),
                 // Every installed pack: from GitHub, or made on this vault
                 // (Meu português has no GitHub source; EXT.1). Its row opens
                 // the pack's short commands.
@@ -832,7 +689,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     icon: Icons.extension_outlined,
     title: mount.name,
     onTap: mount.source.extra['botVault'] == true && !_busy
-        ? () => _showBotItems(mount)
+        ? () => _run(() => showBotItems(context, workspace, mount))
         : null,
     subtitle:
         '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '

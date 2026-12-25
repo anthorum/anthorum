@@ -79,6 +79,12 @@
      "t": "tile",
      "lead": "privacy_tip_outlined",
      "title": "Privacy policy"
+    },
+    {
+     "t": "tile",
+     "lead": "description_outlined",
+     "title": "Licences",
+     "sub": "Of the app, its libraries and fonts"
     }
    ]
   }

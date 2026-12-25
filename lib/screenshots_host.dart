@@ -6,10 +6,75 @@ import 'package:anthorum_core/storage.dart';
 
 import 'ai/ai_settings.dart';
 import 'nextcloud_sync.dart' show NextcloudConfig;
-import 'screenshots_ocr.dart' show defaultScreenshotsFolder;
+import 'screenshots_ocr.dart';
 import 'screenshots_pull.dart';
 import 'vault_registry.dart' show VaultRegistry;
 import 'vault_storage.dart' show userHome;
+
+/// Gives this Mac's agents the mode and time the synced settings want, and
+/// tells the settings what it runs when they want nothing yet.
+Future<void> applyWantedScreenshots(
+  VaultStorage storage,
+  VaultRegistry registry,
+  String vaultPath, {
+  String? home,
+  Future<void> Function(
+        String vault,
+        String mode,
+        String time, {
+        String? scriptsDir,
+      })
+      configure =
+      configureScreenshotsOcr,
+}) async {
+  final ai = await readAiSettings(storage);
+  final task = ai.screenshots;
+  Future<void> apply(String mode, String time) async {
+    await configure(
+      vaultPath,
+      mode,
+      time,
+      scriptsDir: registry.screenshotsFolder,
+    );
+    await registry.setScreenshotsOcr(mode, time);
+  }
+
+  if (task.host != null &&
+      task.host!.trim().toLowerCase() != aiDeviceName().toLowerCase()) {
+    // Another device processes screenshots: stop this Mac's agents.
+    if (registry.screenshotsMode != 'off') {
+      await apply('off', registry.screenshotsTime);
+    }
+    return;
+  }
+  final publish = screenshotsToPublish(
+    task.mode,
+    await installedScreenshotMode(home: home),
+    registry.screenshotsTime,
+  );
+  if (publish != null) {
+    await writeAiSettings(
+      storage,
+      ai.copyWith(
+        screenshots: task.copyWith(mode: publish.$1, time: publish.$2),
+      ),
+      device: registry.deviceId,
+      deviceName: aiDeviceName(),
+    );
+    return;
+  }
+  final time = task.time ?? registry.screenshotsTime;
+  if (screenshotsNeedApply(
+        task.mode,
+        task.time,
+        registry.screenshotsMode,
+        registry.screenshotsTime,
+      ) ||
+      task.mode == registry.screenshotsMode &&
+          await screenshotAgentsOutdated(home: home)) {
+    await apply(task.mode!, time);
+  }
+}
 
 /// A desktop's part in reading screenshots: sends its own new ones to the
 /// inbox (`InstantUpload/Screenshots`) and, as the host named in `ai.json`,

@@ -28,6 +28,10 @@ class MathPainter {
   final _done = <String, MathPicture?>{};
   final _running = <String, Future<MathPicture?>>{};
   Future<TypstCompiler>? _compiler;
+
+  /// Until when nothing is drawn after the engine did not start or hung.
+  DateTime? _restUntil;
+  static const _rest = Duration(seconds: 30);
   Future<void>? _last;
 
   static String _key(String source, String rules, double size, Color color) =>
@@ -48,14 +52,29 @@ class MathPainter {
   ) {
     final key = _key(source, rules, size, color);
     if (_done.containsKey(key)) return Future.value(_done[key]);
+    if (_restUntil case final until? when DateTime.now().isBefore(until)) {
+      return Future.value();
+    }
     return _running[key] ??= () async {
       final before = _last;
       final turn = Completer<void>();
       _last = turn.future;
       if (before != null) await before;
       MathPicture? picture;
+      var keep = true;
       try {
-        picture = await compile(source, rules, size, color);
+        picture = await compile(
+          source,
+          rules,
+          size,
+          color,
+        ).timeout(const Duration(seconds: 20));
+      } on _NoEngine catch (error) {
+        keep = false;
+        debugPrint('Formulas are not drawn: ${error.cause}');
+      } on TimeoutException {
+        keep = false;
+        debugPrint('A formula took too long to draw');
       } on Object catch (error) {
         // The formula has an error, or this build has no Typst engine: the
         // editor shows its source instead.
@@ -63,7 +82,13 @@ class MathPainter {
       } finally {
         turn.complete();
       }
-      _done[key] = picture;
+      if (keep) {
+        _done[key] = picture;
+      } else {
+        // Not the fault of the formula: a later look tries a new engine.
+        _compiler = null;
+        _restUntil = DateTime.now().add(_rest);
+      }
       if (_done.length > _kept) _done.remove(_done.keys.first);
       unawaited(_running.remove(key));
       return picture;
@@ -96,7 +121,12 @@ class MathPainter {
     double size,
     Color color,
   ) async {
-    final compiler = await (_compiler ??= TypstCompiler.create());
+    final TypstCompiler compiler;
+    try {
+      compiler = await (_compiler ??= TypstCompiler.create());
+    } on Object catch (error) {
+      throw _NoEngine(error);
+    }
     final document = await compiler.compile(
       source: page(source, rules, size, color),
     );
@@ -114,6 +144,11 @@ class MathPainter {
       document.dispose();
     }
   }
+}
+
+class _NoEngine implements Exception {
+  const _NoEngine(this.cause);
+  final Object cause;
 }
 
 /// A formula of a note: drawn, or its source while it can't be.

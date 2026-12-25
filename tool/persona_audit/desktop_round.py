@@ -27,13 +27,14 @@ from pathlib import Path
 import yaml
 
 import role_files
+from extensions import app_extensions
 
 ROOT = Path(__file__).resolve().parents[2]
 exe, out = sys.argv[1], Path(sys.argv[2]).resolve()
 opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d  # noqa: E731
 minutes = opt("--explore-minutes", "30")
 skip = set(opt("--skip", "").split(","))
-EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
+EXTENSIONS = app_extensions()
 py = [sys.executable]
 ex = out / "explore"
 
@@ -56,6 +57,7 @@ if "explore" not in skip:
     shutil.rmtree(vault, ignore_errors=True)
     home.mkdir()
     shutil.copytree(ROOT / "test/personas/seed", vault)
+    (vault / ".test-copy").touch()  # explorer.py empties only a folder with this mark
     (vault / "_system/settings").mkdir(parents=True, exist_ok=True)
     (vault / "_system/settings/extensions.json").write_text(
         json.dumps({"enabled": {e: True for e in EXTENSIONS}, "inferred": 1}), encoding="utf-8")

@@ -3,7 +3,7 @@
  "page": "Main pages",
  "mode": "light",
  "size": "desktop-tall",
- "source": "lib/scan/scan_screens.dart",
+ "source": "lib/scan/scan_review.dart",
  "slot": 88,
  "top": [
   {

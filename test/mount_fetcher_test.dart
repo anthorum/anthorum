@@ -239,4 +239,24 @@ void main() {
     );
     expect(calls, 1);
   });
+
+  test('a file over 20 MB is left out and named', () async {
+    client.zip = Uint8List.fromList(
+      ZipEncoder().encodeBytes(
+        Archive()
+          ..add(ArchiveFile.string('root/typst/note.typ', 'new'))
+          ..add(
+            ArchiveFile.bytes(
+              'root/typst/big.bin',
+              Uint8List(21 * 1024 * 1024),
+            ),
+          ),
+      ),
+    );
+    await fetcher.refresh(mount);
+    final folder = '${dir.path}/${mountCacheName(mount)}';
+    expect(File('$folder/note.typ').existsSync(), isTrue);
+    expect(File('$folder/big.bin').existsSync(), isFalse);
+    expect((await fetcher.metadata(mount))!['tooLarge'], ['big.bin']);
+  });
 }

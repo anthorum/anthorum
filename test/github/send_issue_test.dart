@@ -115,6 +115,8 @@ void main() {
     failWrite = true;
     await expectLater(send(), throwsStateError);
     expect(client.body, contains(client.marker));
+    // The repository can be public.
+    expect(client.body, isNot(contains('log.typ')));
     failWrite = false;
     await send();
     expect(source, contains('"tylog-issue-gh": 123'));
@@ -126,7 +128,7 @@ void main() {
       {'number': 42},
     ];
     await send();
-    expect(client.marker, startsWith('tylog-issue: log.typ#'));
+    expect(client.marker, startsWith('anthorum-issue: '));
     expect(source, contains('"tylog-issue-gh": 42'));
     expect(client.creates, 0);
   });

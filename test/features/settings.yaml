@@ -93,7 +93,7 @@ flows:
     on: [settings_maintenance]
   - id: SET-MIGRATE-TYPES
     verb: edit
-    expect: "Migrate entity types"
+    expect: "Update old kinds"
     on: [settings_maintenance]
   - id: SET-SEMANTIC
     verb: edit

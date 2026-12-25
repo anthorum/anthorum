@@ -308,7 +308,7 @@ void main() {
         '#import "/_system/tylog.typ" as tylog\n\n'
         '#let custom = 1\n\nDaily text';
     final document = AnthorumDocument.parse(source);
-    expect(document.blocks.first.protectedLabel, 'Custom Typst');
+    expect(document.blocks.first.protectedLabel, 'Special block (code)');
     expect(document.visibleText, contains('\uFFFC'));
     expect(document.toSource(), source);
   });
@@ -3491,7 +3491,7 @@ void main() {
 
   // A `#` inside a raw backtick span is not a call — _parseInline never parses
   // markup in there. The editability gate did not know that, so a password
-  // like `uW!w9AfvTQU3SS#77` collapsed the whole note into one "Custom Typst"
+  // like `uW!w9AfvTQU3SS#77` collapsed the whole note into one special
   // box, hiding an entire day's journal.
   test('a # inside backticks keeps the block editable', () {
     final document = AnthorumDocument.parse(r'pswrd `uW!w9AfvTQU3SS#77` end');

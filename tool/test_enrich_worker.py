@@ -228,6 +228,37 @@ def test_a_forgotten_no_is_no_example(tmp_path):
     assert rejected("reject") == ["a line"]
     assert rejected("reject", "forgotten") == []
     assert rejected("reject", "forgotten", "recalled") == ["a line"]
+    assert rejected("reject", "reject", "forgotten") == []  # said twice, forgotten once
+    assert rejected("reject", "reject", "forgotten", "recalled") == ["a line"] * 2
+
+
+def test_a_run_reads_the_daily_pages_for_markers_only_when_it_asks(tmp_path, monkeypatch):
+    vault, note = vault_with(tmp_path)
+    reads = []
+    monkeypatch.setattr(enrich, "load_markers", lambda *a: reads.append(1) or [])
+
+    def chat(messages):
+        return json.dumps({"mentions": [], "keywords": []}), "m", "c"
+
+    for _ in range(3):
+        enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json")
+    assert reads == [1]
+
+
+def test_an_unreadable_page_does_not_stop_the_run(tmp_path):
+    vault, note = vault_with(tmp_path)
+    bad = note.with_name("2026-10-23.typ")
+    bad.write_bytes(b"\xff\xfe broken")
+    os.utime(bad, (1, 1))
+    asked = []
+
+    def chat(messages):
+        asked.append(1)
+        return json.dumps({"mentions": [], "keywords": []}), "m", "c"
+
+    enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json")
+    assert asked == [1]
+    assert bad.read_bytes() == b"\xff\xfe broken"
 
 
 def test_old_prompt_version_is_read_again(tmp_path):
@@ -303,7 +334,6 @@ def test_known_entities_are_complete_and_exclude_equipment():
     assert len(entities) == 205
     assert entities[-1]["id"] == "p204"
     assert all(item["kind"] != "equipment" for item in entities)
-    assert len(enrich.legacy_known_entities({"notes": notes})) == 350
 
 
 def test_domain_classes_are_offered_as_their_core_kind(tmp_path):

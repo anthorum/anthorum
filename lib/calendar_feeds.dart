@@ -6,7 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:rrule/rrule.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'editor_autocomplete.dart' show foldAccents;
+import 'text_fold.dart' show foldAccents;
 import 'models.dart';
 import 'windows_time_zones.dart';
 

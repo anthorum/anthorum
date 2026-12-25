@@ -65,8 +65,6 @@ SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
   },
   vaultPath:
       'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FJournal',
-  cloud: null,
-  syncing: false,
   syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
   onNextcloud: onNextcloud ?? () {},
   onDevices: () {},

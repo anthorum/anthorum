@@ -120,6 +120,42 @@ String projectFileKind(String path, TypstProject project) {
   return segments.contains('chapters') ? 'chapter' : 'typst-file';
 }
 
+/// Where the arguments of a call end whose `(` stands just before [start]:
+/// the offset of its `)`, or [start] when the call is not closed. A bracket in
+/// a string, a comment or `[content]` closes nothing.
+int callArgumentsEnd(String source, int start) {
+  final open = ['('];
+  for (var i = start; i < source.length; i++) {
+    final c = source[i];
+    if (c == r'\') {
+      i++;
+    } else if (c == '[') {
+      open.add(c);
+    } else if (open.last == '[') {
+      if (c == ']') open.removeLast();
+    } else if (c == '"') {
+      i++;
+      while (i < source.length && source[i] != '"') {
+        i += source[i] == r'\' ? 2 : 1;
+      }
+    } else if (source.startsWith('//', i)) {
+      final newline = source.indexOf('\n', i);
+      if (newline < 0) return start;
+      i = newline;
+    } else if (source.startsWith('/*', i)) {
+      final close = source.indexOf('*/', i + 2);
+      if (close < 0) return start;
+      i = close + 1;
+    } else if (c == '(') {
+      open.add(c);
+    } else if (c == ')') {
+      open.removeLast();
+      if (open.isEmpty) return i;
+    }
+  }
+  return start;
+}
+
 /// Returns the first level-1 heading in [source] with any trailing `<label>`
 /// removed, falling back to [stem] when there is none or it is empty.
 String projectFileTitle(String source, String stem) {
@@ -140,11 +176,12 @@ String projectFileTitle(String source, String stem) {
   final showCall = RegExp(r'#show\s*:\s*[\w.-]+\.with\s*\(').firstMatch(source);
   if (showCall != null) {
     // Only this call's arguments: a later `#outline(title: …)` is not the title.
-    var tail = source.substring(showCall.end);
-    final close = RegExp(r'^\)', multiLine: true).firstMatch(tail);
-    if (close != null) tail = tail.substring(0, close.start);
+    final args = source.substring(
+      showCall.end,
+      callArgumentsEnd(source, showCall.end),
+    );
     final title = RegExp(r'\btitle\s*:\s*"((?:\\.|[^"\\])*)"')
-        .firstMatch(tail)
+        .firstMatch(args)
         ?.group(1)
         ?.replaceAll(r'\"', '"')
         .replaceAll(r'\\', r'\');

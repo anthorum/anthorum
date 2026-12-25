@@ -23,6 +23,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 import transcribe_worker as worker
+import typst_text
+import vault_files
 from transcribe_worker import collapse_repeats, escape_markup, format_ts
 
 SAMPLE_RATE = 16000
@@ -161,11 +163,7 @@ def load_sidecar(path):
 
 
 def save_sidecar(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    vault_files.write_json(path, data, indent=None)
 
 
 def backup_legacy(vault, audio, note_text):
@@ -179,13 +177,10 @@ def backup_legacy_note(vault, audio, note_text):
     """Writes <sha1>.v1.typ once, whatever the sidecar holds (v1 translations write one too).
     Returns the path, or None if the backup exists."""
     sidecar = sidecar_path(vault, audio)
-    sidecar.parent.mkdir(parents=True, exist_ok=True)
     backup = sidecar.with_name(sidecar.stem + ".v1.typ")
-    try:
-        with backup.open("x", encoding="utf-8") as handle:
-            handle.write(note_text)
-    except FileExistsError:
+    if backup.exists():
         return None
+    vault_files.write_text(backup, note_text)
     return backup
 
 
@@ -272,10 +267,6 @@ def _render(line):
 def _seconds(raw):
     match = NOTE_LINE.match(raw)
     return int(match[1]) * 60 + int(match[2])
-
-
-def _unescape(s):
-    return re.sub(r"\\(.)", r"\1", s)
 
 
 def _section_range(chunks, heading):
@@ -374,10 +365,6 @@ _HEADER_TITLE = re.compile(r'(\btitle:\s*)"((?:\\.|[^"\\])*)"')
 _HEADING = re.compile(r"^= (.*)$", re.M)
 
 
-def _typst_string(text):
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
 def _unescape(text):
     return re.sub(r"\\(.)", r"\1", text)
 
@@ -397,7 +384,7 @@ def name_song_note(note_text, audio, song):
         return note_text
     if header_title:
         start, end = header.start(1) + header_title.start(), header.start(1) + header_title.end()
-        note_text = note_text[:start] + header_title.group(1) + _typst_string(title) + note_text[end:]
+        note_text = note_text[:start] + header_title.group(1) + typst_text.string(title) + note_text[end:]
     if heading:
         heading = _HEADING.search(note_text)  # positions moved with the header edit
         note_text = note_text[:heading.start(1)] + escape_markup(title) + note_text[heading.end(1):]
@@ -564,7 +551,7 @@ def _studio_request(root, key, method, path, body=None, *, seconds):
 
 
 class StudioSTT:
-    """Studio speech-to-text for the v2 passes (request shape from tool/asr_bakeoff.py).
+    """Studio speech-to-text for the v2 passes.
 
     One engine is resident at a time: asking for another unloads the first. close() unloads
     the resident one; the caller closes after each pass.
@@ -610,8 +597,12 @@ class StudioSTT:
             "audio": base64.b64encode(Path(wav).read_bytes()).decode("ascii"),
             "engine": name, "model": model, "language": self.lang, "device": STUDIO_DEVICE,
         }, seconds=worker.STUDIO_DEADLINE)
+        # A silent chunk has an empty text. An answer without one is a failure: saved as "" it would never be
+        # asked again, and that speech would stay a gap.
+        if not isinstance(reply, dict) or not isinstance(reply.get("text"), str):
+            raise ValueError("Studio's answer has no text")
         self.language = self.language or reply.get("language")
-        return str(reply.get("text", "")).strip()
+        return reply["text"].strip()
 
     def close(self):
         if self.loaded is None:
@@ -641,8 +632,7 @@ class MacSTT:
             return None
         if self.model is None:
             if not worker.mac_fallback_allowed():
-                prefix = "Studio unreachable; " if self.studio_failed else ""
-                raise RuntimeError(prefix + "Mac fallback refused (low memory)")
+                raise RuntimeError(worker.fallback_refusal(self.studio_failed))
             worker.lower_priority()
             from faster_whisper import WhisperModel
 

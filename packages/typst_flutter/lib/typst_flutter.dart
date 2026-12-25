@@ -8,7 +8,7 @@
 /// // 1. Compile to PDF
 /// final compiler = await TypstCompiler.create();
 /// final doc = await compiler.compile(source: r'= Hello, Typst!');
-/// // doc.pdf is a Uint8List of raw PDF bytes
+/// final pdf = await doc.exportPdf(); // the raw PDF bytes
 ///
 /// // 2. Render a page as a Flutter widget (live reload)
 /// TypstDocumentViewer(source: myMarkupString)

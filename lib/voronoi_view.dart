@@ -158,6 +158,7 @@ class _VoronoiViewState extends State<VoronoiView>
   int _token = 0;
   VoronoiRequest? _request;
   final Set<int> _pending = {};
+  final _labels = _Labels();
   bool _revealScheduled = false;
   String? _selectedPath;
 
@@ -176,6 +177,7 @@ class _VoronoiViewState extends State<VoronoiView>
   @override
   void dispose() {
     _zoomCtl.dispose();
+    _labels.clear();
     _transform.dispose();
     super.dispose();
   }
@@ -428,7 +430,7 @@ class _VoronoiViewState extends State<VoronoiView>
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Rename top-level cluster "${_name(label)}"'),
+        title: Text('Rename group "${_name(label)}"'),
         content: TextFormField(
           key: const Key('voronoi-rename-field'),
           initialValue: text,
@@ -547,6 +549,7 @@ class _VoronoiViewState extends State<VoronoiView>
                     selectedPath: _selectedPath,
                     clusterNames: widget.clusterNames,
                     lensFills: widget.lensFills,
+                    kept: _labels,
                     onActivate: (cell) => _selectCell(cell, viewport),
                   ),
                 ),
@@ -585,7 +588,7 @@ class _VoronoiViewState extends State<VoronoiView>
                       ),
                       subtitle: Text(
                         widget.index.notesByPath.containsKey(selected.id)
-                            ? 'In cluster ${_name(_rootOf(cells, selected).label)}'
+                            ? 'In group ${_name(_rootOf(cells, selected).label)}'
                             : '${selected.count} ${selected.count == 1 ? 'note' : 'notes'}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -599,7 +602,7 @@ class _VoronoiViewState extends State<VoronoiView>
                           if (_renamableRoot(cells, selected) case final root?)
                             IconButton(
                               key: const Key('voronoi-rename'),
-                              tooltip: 'Rename cluster ${_name(root.label)}',
+                              tooltip: 'Rename group ${_name(root.label)}',
                               icon: const Icon(AppIcons.edit),
                               onPressed: () => _renameCluster(root.label),
                             ),
@@ -621,6 +624,35 @@ class _VoronoiViewState extends State<VoronoiView>
   }
 }
 
+/// The laid-out labels of the map. Laying out text is the slow part of a
+/// frame, so a label is kept until its cell, name, colour or the zoom step
+/// changes; null is a label that does not fit.
+class _Labels {
+  final _kept = <(String, _Cell), TextPainter?>{};
+  Object? _key;
+
+  /// Within a step a label is drawn up to 5% larger or smaller than asked.
+  static double stepOf(double scale) =>
+      math.pow(1.05, (math.log(scale) / math.log(1.05)).round()).toDouble();
+
+  void use(Object key) {
+    if (key == _key) return;
+    clear();
+    _key = key;
+  }
+
+  TextPainter? of(String part, _Cell cell, TextPainter? Function() make) =>
+      _kept.putIfAbsent((part, cell), make);
+
+  void clear() {
+    for (final painter in _kept.values) {
+      painter?.dispose();
+    }
+    _kept.clear();
+    _key = null;
+  }
+}
+
 class _VoronoiPainter extends CustomPainter {
   _VoronoiPainter({
     required this.cells,
@@ -633,7 +665,10 @@ class _VoronoiPainter extends CustomPainter {
     required this.onActivate,
     required this.clusterNames,
     required this.lensFills,
+    required this.kept,
   }) : super(repaint: transform);
+
+  final _Labels kept;
 
   final List<_Cell> cells;
   final List<int> roots;
@@ -746,48 +781,19 @@ class _VoronoiPainter extends CustomPainter {
       draw(r, sibling++);
     }
 
+    final step = _Labels.stepOf(scale);
+    kept.use((
+      identityHashCode(cells),
+      step,
+      colorScheme.onSurface,
+      colorScheme.surface,
+      Object.hashAllUnordered([
+        for (final e in clusterNames.entries) Object.hash(e.key, e.value),
+      ]),
+    ));
     for (final (cell, _) in labels) {
-      final spec = graphLabelSpec(
-        Size(cell.bbox.width * scale, cell.bbox.height * scale),
-      );
-      if (spec == null) continue;
-      final hasCount = cell.children.isNotEmpty;
-      final name = hasCount ? _name(cell.label) : cell.label;
-      final nameSize = spec.fontSize / scale;
-      final tp = TextPainter(
-        text: TextSpan(
-          text: name,
-          style: TextStyle(
-            color: colorScheme.onSurface,
-            fontSize: nameSize,
-            height: 1.2,
-            fontWeight: switch (cell.depth) {
-              0 => FontWeight.w600,
-              1 => FontWeight.w500,
-              _ => FontWeight.w400,
-            },
-          ),
-          children: [
-            if (hasCount && spec.showCount)
-              TextSpan(
-                text: '\n${cell.count}',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(
-                    alpha: kGraphCountAlpha,
-                  ),
-                  fontSize: nameSize * kGraphCountScale,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-          ],
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-        maxLines: spec.maxLines + (hasCount && spec.showCount ? 1 : 0),
-        ellipsis: '…',
-      );
-      if (!layoutWholeWords(tp, cell.bbox.width * 0.85)) continue;
-      if (tp.height > cell.bbox.height * 0.9) continue;
+      final tp = kept.of('name', cell, () => _nameLabel(cell, step));
+      if (tp == null) continue;
       // Center on the centroid, but keep the text inside the cell bounds so
       // it never crosses a border into a neighbor.
       final inner = cell.bbox.deflate(4 / scale);
@@ -808,30 +814,87 @@ class _VoronoiPainter extends CustomPainter {
     }
 
     for (final cell in regions) {
-      final fontSize = (math.min(cell.bbox.width, cell.bbox.height) * scale / 7)
-          .clamp(14.0, 34.0);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: _name(cell.label),
-          style: TextStyle(
-            color: colorScheme.onSurface.withValues(alpha: 0.55),
-            fontSize: fontSize / scale,
-            fontWeight: FontWeight.w700,
-            height: 1.1,
-            shadows: [
-              Shadow(color: colorScheme.surface, blurRadius: 6 / scale),
-            ],
-          ),
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-        maxLines: 2,
-        ellipsis: '…',
-      );
-      if (!layoutWholeWords(tp, cell.bbox.width * 0.8)) continue;
-      if (tp.height > cell.bbox.height * 0.5) continue;
+      final tp = kept.of('region', cell, () => _regionLabel(cell, step));
+      if (tp == null) continue;
       tp.paint(canvas, cell.centroid - Offset(tp.width / 2, tp.height / 2));
     }
+  }
+
+  /// The name (and count) of a closed cell; null when it does not fit.
+  TextPainter? _nameLabel(_Cell cell, double scale) {
+    final spec = graphLabelSpec(
+      Size(cell.bbox.width * scale, cell.bbox.height * scale),
+    );
+    if (spec == null) return null;
+    final hasCount = cell.children.isNotEmpty;
+    final name = hasCount ? _name(cell.label) : cell.label;
+    final nameSize = spec.fontSize / scale;
+    final tp = TextPainter(
+      text: TextSpan(
+        text: name,
+        style: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: nameSize,
+          height: 1.2,
+          fontWeight: switch (cell.depth) {
+            0 => FontWeight.w600,
+            1 => FontWeight.w500,
+            _ => FontWeight.w400,
+          },
+        ),
+        children: [
+          if (hasCount && spec.showCount)
+            TextSpan(
+              text: '\n${cell.count}',
+              style: TextStyle(
+                color: colorScheme.onSurface.withValues(
+                  alpha: kGraphCountAlpha,
+                ),
+                fontSize: nameSize * kGraphCountScale,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      maxLines: spec.maxLines + (hasCount && spec.showCount ? 1 : 0),
+      ellipsis: '…',
+    );
+    if (!layoutWholeWords(tp, cell.bbox.width * 0.85) ||
+        tp.height > cell.bbox.height * 0.9) {
+      tp.dispose();
+      return null;
+    }
+    return tp;
+  }
+
+  /// The name over an open cluster; null when it does not fit.
+  TextPainter? _regionLabel(_Cell cell, double scale) {
+    final fontSize = (math.min(cell.bbox.width, cell.bbox.height) * scale / 7)
+        .clamp(14.0, 34.0);
+    final tp = TextPainter(
+      text: TextSpan(
+        text: _name(cell.label),
+        style: TextStyle(
+          color: colorScheme.onSurface.withValues(alpha: 0.55),
+          fontSize: fontSize / scale,
+          fontWeight: FontWeight.w700,
+          height: 1.1,
+          shadows: [Shadow(color: colorScheme.surface, blurRadius: 6 / scale)],
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      maxLines: 2,
+      ellipsis: '…',
+    );
+    if (!layoutWholeWords(tp, cell.bbox.width * 0.8) ||
+        tp.height > cell.bbox.height * 0.5) {
+      tp.dispose();
+      return null;
+    }
+    return tp;
   }
 
   /// Exposes exactly the cells [paint] currently draws as leaves — the same
@@ -860,7 +923,7 @@ class _VoronoiPainter extends CustomPainter {
             CustomPainterSemantics(
               rect: cell.bbox,
               properties: SemanticsProperties(
-                label: '${_name(cell.label)} cluster',
+                label: '${_name(cell.label)} group',
                 textDirection: TextDirection.ltr,
                 header: true,
               ),

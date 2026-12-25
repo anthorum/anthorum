@@ -6,7 +6,7 @@ typedef _Start = ({StartWay way, String? home, String? existing});
 
 extension _VaultLifecycle on _HomeScreenState {
   /// Says on the status line that [what] failed, and logs the error.
-  void _failed(String what, Object error) {
+  void _statusFailed(String what, Object error) {
     final line = failedLine(what, error);
     if (mounted) _rebuild(() => status = line);
   }
@@ -34,6 +34,7 @@ extension _VaultLifecycle on _HomeScreenState {
       final registry = await VaultRegistry.load();
       vaultRegistry = registry;
       if (mounted) showLoadWarning(context, registry.loadWarning);
+      if (mounted) showLoadWarning(context, AnthorumHome.moveWarning);
       workspace.deviceId = registry.deviceId;
       workspace.deviceName = P2pNode.instance.deviceName;
       widget.onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
@@ -199,7 +200,7 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       if (!registry.onboardingComplete) await registry.completeOnboarding();
     } catch (error) {
-      _failed('Could not connect', error);
+      _statusFailed('Could not connect', error);
     }
   }
 
@@ -402,7 +403,7 @@ extension _VaultLifecycle on _HomeScreenState {
         }
         return true;
       } catch (error) {
-        _failed('Could not open the folder', error);
+        _statusFailed('Could not open the folder', error);
         return false;
       }
     }
@@ -410,17 +411,16 @@ extension _VaultLifecycle on _HomeScreenState {
       dialogTitle: 'Choose vault folder',
     );
     if (path == null) return false;
+    final bool isNew;
     try {
+      final found = LocalVaultStorage(Directory(path));
+      isNew = (await inspectVaultStorage(found)).kind == VaultStorageKind.empty;
       final probe = File('$path/.tylog-access-test.tmp');
-      await probe.writeAsString('ok', flush: true);
-      await probe.delete();
+      await (await probe.writeAsString('ok', flush: true)).delete();
     } catch (e) {
-      _failed('Could not write in the folder', e);
+      _statusFailed('Could not use the folder', e);
       return false;
     }
-    final isNew =
-        (await inspectVaultStorage(LocalVaultStorage(Directory(path)))).kind ==
-        VaultStorageKind.empty;
     final registry = vaultRegistry!;
     final entry = await registry.add(path);
     await _switchVault(entry);
@@ -443,7 +443,7 @@ extension _VaultLifecycle on _HomeScreenState {
       await applyInferredExtensions(storage, const {});
       await workspace.reloadKindRegistry();
     } catch (error) {
-      _failed('Could not save the extensions', error);
+      _statusFailed('Could not save the extensions', error);
     }
   }
 
@@ -497,7 +497,7 @@ extension _VaultLifecycle on _HomeScreenState {
     } catch (error) {
       // Half a vault is no use: take it away, so the next tap starts anew.
       if (made == null && entry != null) await registry.delete(entry);
-      _failed('Could not make the vault $name', error);
+      _statusFailed('Could not make the vault $name', error);
       return;
     }
     await _switchVault(entry);
@@ -527,7 +527,7 @@ extension _VaultLifecycle on _HomeScreenState {
       await _settleNewVault();
       return true;
     } catch (error) {
-      _failed('Could not create the vault', error);
+      _statusFailed('Could not create the vault', error);
       return false;
     }
   }
@@ -651,7 +651,7 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       return true;
     } catch (error) {
-      _failed('Move failed; original kept', error);
+      _statusFailed('Move failed; original kept', error);
       return false;
     }
   }
@@ -777,7 +777,7 @@ extension _VaultLifecycle on _HomeScreenState {
       await _dropVaultDatabase(entry);
       if (mounted) _rebuild(() => status = 'Forgot ${entry.name}; files kept');
     } catch (e) {
-      _failed('Could not disconnect it', e);
+      _statusFailed('Could not disconnect it', e);
     }
   }
 

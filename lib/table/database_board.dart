@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
@@ -254,6 +255,26 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
   Widget _card(BuildContext context, RowGroup group, int row) {
     final card = _cardBody(context, group, row);
     if (onMove == null || canMove?.call(row) != true) return card;
+    // A screen reader can't drag: it gets each other column as an action.
+    return Semantics(
+      customSemanticsActions: {
+        for (final to in _shown)
+          if (to.key != group.key)
+            CustomSemanticsAction(
+              label: 'Move to ${to.name.isEmpty ? 'No value' : to.name}',
+            ): () =>
+                onMove!(row, group, to),
+      },
+      child: _draggable(context, group, row, card),
+    );
+  }
+
+  Widget _draggable(
+    BuildContext context,
+    RowGroup group,
+    int row,
+    Widget card,
+  ) {
     return LongPressDraggable<_Drag>(
       data: _Drag(row, group),
       feedback: Transform.rotate(

@@ -372,6 +372,28 @@ void main() {
     expect(read('projects/garden.typ'), before);
   });
 
+  test('a task that can not be stopped does not lose the new one', () async {
+    // The same task twice in one page: the tool can't tell which to stop.
+    await write(
+      'notes/twice.typ',
+      note('twice', 'Twice', '''
+#tylog.task(id: "dup", text: "One", status: "doing", properties: ("clocked": (("2026-12-22T09:00:00.000Z", none),),))
+#tylog.task(id: "dup", text: "Two", status: "doing", properties: ("clocked": (("2026-12-22T09:00:00.000Z", none),),))
+'''),
+    );
+    final (text, failed) = await call('add_task', {
+      'id': 'garden',
+      'text': 'Water',
+      'status': 'doing',
+      'clock': true,
+    });
+    expect(failed, false, reason: text);
+    final reply = jsonDecode(text) as Map;
+    expect(reply['stopped'], ['call']);
+    expect(reply['still_running'], contains('dup'));
+    expect((await task(reply['id'] as String)).runningClock, isNotNull);
+  });
+
   test('anthorum tasks and anthorum task do the same', () async {
     Future<ProcessResult> cli(List<String> args) => Process.run(
       Platform.resolvedExecutable,

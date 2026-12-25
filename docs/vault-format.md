@@ -169,7 +169,7 @@ Fields are `id` (stable, readable plus random), `page` (1-based), `quote`, `pref
 
 ### Review notes
 
-Highlights, comments, tags and entity links made on any note, chapter or shared note live outside the annotated text, so chapter files never change. Each reader keeps one app-owned review note per target: `notes/reviews/<target>.typ` (kind `review`, header property `target`), or `mine/reviews/<target>.typ` inside a shared space. The app rewrites its body from the list on every change. Each annotation is one line:
+Highlights, comments, tags and entity links made on any note, chapter or shared note live outside the annotated text, so chapter files never change. Each reader keeps one app-owned review note per target: `notes/reviews/<target>.typ` (kind `review`, header property `target`), or `mine/reviews/<target>.typ` inside a shared space. The file name keeps only `a-z`, `0-9`, `.`, `_` and `-`; a target with letters outside ASCII or more than 80 characters also gets `-` and 10 characters of its SHA-256, so two targets never share a note. Marks in a note without that ending (before 0.50.2) are read by their `target`. The app rewrites its body from the list on every change. Each annotation is one line:
 
 ```typst
 #metadata("{\"schema\":1,\"id\":\"a-20261215-k3x9q2\",\"target\":\"chapter-01\",\"kind\":\"comment\",\"quote\":\"…\",\"prefix\":\"…\",\"suffix\":\"…\",\"comment\":\"…\"}") <tylog-annotation>
@@ -281,8 +281,9 @@ out. Other readers show the block as an empty code block.
 ## Issue lines
 
 Issues are lines under `daily/`, `notes/`, `projects/`, `ideas/`, or `events/`
-that name both a project and an issue marker. Either can be a note link or the
-page's name in the text. Markers come from `tasks.enrich.markers` in `ai.json`
+that name both a project and an issue marker. A line with only one of them is no
+issue. Either can be a note link or the page's name in the text; `fixit` and
+`featurerequest` are written as plain words. Markers come from `tasks.enrich.markers` in `ai.json`
 (or, when it is not set, from the links that start many recent daily lines), plus
 the built-in GitHub markers `fixit` and `featurerequest`; an explicitly empty
 marker list turns issues off. Optional Typst metadata on the line stores the
@@ -297,6 +298,37 @@ optional. Metadata belongs on the same source line as the issue text.
 The app updates only the relevant inline metadata and checks that the source
 line has not changed. Writers should do the same: preserve the text, link,
 comments, and unrelated metadata on that line.
+
+## Format number
+
+`_system/settings/format.json` says which format the vault has:
+
+| Number | Since | Change |
+| --- | --- | --- |
+| 1 | the first version | - |
+| 2 | 0.49.1 | notes call the Typst helper `anthorum` instead of `tylog` |
+
+A version that finds a higher number than it knows (`vaultFormat` in
+`packages/anthorum_core/lib/src/storage.dart`) changes nothing in the vault: it
+does not open it, does not sync it, and says to update. The storage itself
+checks before every write, so this holds for the app, a paired device, the
+command line and agents alike. The number is read again every 30 seconds, and a
+sync fetches it before anything else, so a vault converted while it is open
+elsewhere stops there too.
+
+Rules for the next conversion of notes:
+
+1. Add a row above, raise `vaultFormat`, and call `raiseVaultFormat` before the
+   first note changes. The number never goes down.
+2. Versions before this check ignore the number. Either they must read the
+   converted notes without harm, or the release notes and the command name the
+   oldest version allowed, and the command asks for it. The check is in the
+   first release after 0.50.1.
+3. Sync all devices, then close the app on the others, before converting. A
+   page edited elsewhere before the number arrives is still sent when the
+   server has the page unchanged.
+4. Python tools that write notes (`tool/`) do not check the number yet: stop
+   them first.
 
 ## `_system/` layout
 
@@ -313,6 +345,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/anthorum.typ` | Anthorum Typst package/helper used when compiling notes. |
 | `_system/tylog.typ` | The same helper under its old name, for notes that import it. Stays. |
 | `_system/settings/helper.json` | The name new text is written with: `{"name": "anthorum"}`. Missing means `tylog` (a vault from before 0.49.1). |
+| `_system/settings/format.json` | The vault's format, `{"format": 2}` ([Format number](#format-number)). Missing means that every version can use the vault. |
 | `_system/theme.typ`, `_system/export.typ` | Optional presentation and export helpers. |
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |
@@ -382,13 +415,13 @@ every 5 minutes; an app-storage vault changes only through the app's own sync.
 ## Maintenance actions rewrite many notes
 
 Settings → Maintenance has these tiles: Problems, Repairs, What Anthorum learned, Duplicates, Disk space, Rebuild index,
-Relink vault, Migrate entity types, Migrate namespace titles, Clean up imported
+Relink vault, Update old kinds, Turn titles like A/B into parts of a page, Clean up imported
 notes, Import vault, Modules, Semantic search (plus a Latest health report tile
 when a report exists). Some of them can rewrite many notes in one pass.
 
-Migrate entity types and Clean up imported notes show how many notes will
+Update old kinds and Clean up imported notes show how many notes will
 change, then copy each of those notes to `.anthorum/undo/<stamp>/` first; if the
-copy fails, nothing is rewritten. Migrate namespace titles also copies the
+copy fails, nothing is rewritten. Turn titles like A/B into parts of a page also copies the
 affected notes before applying. The app has no one-tap undo: restoring means
 copying files back from `.anthorum/undo/` by hand (see
 [USER_MANUAL.md](../USER_MANUAL.md#backup-and-troubleshooting)). Back up the
@@ -530,7 +563,7 @@ may have several entries. The build passes `style` and `bibliography` as
 `templates/<name>/` holds one document template (IADE in `templates/iade/`),
 outside the note roots. `template.json`: `name`, `main` (file relative to the
 folder), optional `description`, `style`, `bibliography`. New document copies
-the folder (without `template.json`) to `projects/<slug>/` and adds a
+the folder (without `template.json`) to `projects/<slug>/` (the name in lower case, letters of any script) and adds a
 Document entry. An extension pack ships its templates the same way, as
 `templates/<pack id>/`, installed and removed with the pack. Code:
 `packages/anthorum_core/lib/src/document_templates.dart`.

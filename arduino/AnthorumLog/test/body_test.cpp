@@ -21,6 +21,9 @@ int main() {
   show("reopened", one.text());
   one.clear();
   show("cleared", one.text());
+  int wide[2] = {one.add("huge", 1e40), one.add("uptime", 4294967295UL)};
+  printf("wide\t%d%d\t%s\n", wide[0], wide[1], one.text());
+  one.clear();
   one.add("again", 1);
   show("again", one.text());
 

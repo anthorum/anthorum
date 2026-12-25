@@ -1,9 +1,0 @@
-[package]
-name = "p05-ort-spike"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-ndarray = "0.17.2"
-ort = { version = "2.0.0-rc.13", features = ["ndarray", "download-binaries"] }
-tokenizers = "0.23.2"

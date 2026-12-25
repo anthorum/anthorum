@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../audio_processing_settings.dart';
+import '../ai_processing_settings.dart';
 import '../settings_sheet.dart';
 import 'about_page.dart';
 import 'ai_page.dart';
@@ -76,10 +76,10 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     builder: _ai,
   ),
   SettingsSearchEntry(
-    title: 'Devices and backup',
+    title: 'Devices and sync',
     keywords:
         'sync nextcloud vault folder storage password lock encrypted backup restore',
-    path: 'Devices and backup',
+    path: 'Devices and sync',
     routeName: '$kSettingsRoute/page',
     builder: _sync,
   ),

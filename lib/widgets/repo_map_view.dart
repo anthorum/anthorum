@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../diagnostics/app_log.dart';
 import '../graph.dart';
 import 'constants.dart';
+import 'extension_error.dart';
 import 'loading.dart';
 import 'repo_map_graph.dart';
 import 'size_tree_view.dart';
@@ -81,6 +84,34 @@ class _RepoMapViewState extends State<RepoMapView> {
   /// The code of [_map] as a tree; made when it is first shown.
   SizeTree? _code;
 
+  /// Drawn from [_map] and [_expanded]; made again when one of them changes.
+  NoteGraph? _graph;
+  RepoLayers? _layers;
+  Map<String, List<RepoFile>>? _files;
+
+  @override
+  void didUpdateWidget(RepoMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The notes and the named files are nodes of the graph.
+    _graph = null;
+  }
+
+  /// The files of each area, the most imported first.
+  Map<String, List<RepoFile>> _filesOf(RepoMap map) {
+    final files = <String, List<RepoFile>>{};
+    for (final f in map.files) {
+      (files[f.area] ??= []).add(f);
+    }
+    for (final list in files.values) {
+      list.sort(
+        (a, b) => b.importedBy != a.importedBy
+            ? b.importedBy.compareTo(a.importedBy)
+            : a.path.compareTo(b.path),
+      );
+    }
+    return files;
+  }
+
   Future<void> _update() async {
     setState(() {
       _step = 'Starting';
@@ -94,10 +125,14 @@ class _RepoMapViewState extends State<RepoMapView> {
         setState(() {
           _map = map;
           _code = null;
+          _graph = null;
+          _layers = null;
+          _files = null;
         });
       }
-    } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('map a repository', error, stack));
+      if (mounted) setState(() => _error = extensionErrorText(error));
     } finally {
       if (mounted) setState(() => _step = null);
     }
@@ -166,7 +201,7 @@ class _RepoMapViewState extends State<RepoMapView> {
         Padding(
           padding: const EdgeInsets.only(top: kSpace8),
           child: Text(
-            'Could not map ${widget.repo.slug}: $_error',
+            'Could not map ${widget.repo.slug}. $_error',
             style: TextStyle(color: theme.colorScheme.error),
           ),
         ),
@@ -239,17 +274,7 @@ class _RepoMapViewState extends State<RepoMapView> {
     final commit = map.commit == null
         ? 'unpinned'
         : map.commit!.substring(0, math.min(7, map.commit!.length));
-    final files = <String, List<RepoFile>>{};
-    for (final f in map.files) {
-      (files[f.area] ??= []).add(f);
-    }
-    for (final list in files.values) {
-      list.sort(
-        (a, b) => b.importedBy != a.importedBy
-            ? b.importedBy.compareTo(a.importedBy)
-            : a.path.compareTo(b.path),
-      );
-    }
+    final files = _files ??= _filesOf(map);
     return [
       const SizedBox(height: kSpace12),
       Text(
@@ -348,7 +373,7 @@ class _RepoMapViewState extends State<RepoMapView> {
                 color: theme.colorScheme.surfaceContainerLow,
                 child: _drawing == _Drawing.layers
                     ? RepoLayersView(
-                        layers: repoLayers(map),
+                        layers: _layers ??= repoLayers(map),
                         selected: _selected == null
                             ? null
                             : '$repoGraphArea$_selected',
@@ -360,11 +385,12 @@ class _RepoMapViewState extends State<RepoMapView> {
                             // A folded group opens in the graph.
                             _drawing = _Drawing.graph;
                             _expanded.add(id);
+                            _graph = null;
                           }
                         }),
                       )
                     : GraphView(
-                        graph: repoMapGraph(
+                        graph: _graph ??= repoMapGraph(
                           map,
                           _expanded,
                           notes: widget.notes,
@@ -393,7 +419,7 @@ class _RepoMapViewState extends State<RepoMapView> {
       ],
       const SizedBox(height: kSpace12),
       Text(
-        'Read by ${map.toJson()['extractor']}@${map.toJson()['version']} from '
+        'Read by $repoMapExtractor@$repoMapVersion from '
         'folders, declarations and imports; no AI. Calls between functions '
         'are not traced.',
         style: theme.textTheme.bodySmall?.copyWith(
@@ -439,6 +465,7 @@ class _RepoMapViewState extends State<RepoMapView> {
     }
     setState(() {
       if (!_expanded.remove(id)) _expanded.add(id);
+      _graph = null;
       if (id.startsWith(repoGraphArea)) {
         _selected = id.substring(repoGraphArea.length);
       }

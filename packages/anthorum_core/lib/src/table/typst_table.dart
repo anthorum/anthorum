@@ -333,6 +333,13 @@ class TypstTable {
   }
 }
 
+/// The largest table that is placed: a few digits in the source must not take
+/// the memory of the device.
+const maxTypstTableColumns = 1000;
+const maxTypstTableSlots = 200000;
+const _tooLarge =
+    'This table is too large for the table view: edit its source.';
+
 enum TypstGroup { header, body, footer }
 
 /// A cell of the placed grid. [child] is null for a filler: an empty slot Typst adds.
@@ -385,6 +392,7 @@ class TypstTableModel {
   var group = TypstGroup.body;
 
   void ensureRow(int row, TypstGroup rowGroup) {
+    if (row >= maxTypstTableSlots ~/ table.columns) throw _tooLarge;
     while (slots.length <= row) {
       slots.add(List.filled(table.columns, false));
       groups.add(rowGroup);
@@ -394,9 +402,8 @@ class TypstTableModel {
   int? value(TypstChild child, String name) {
     for (final arg in child.args) {
       if (arg.name == name) {
-        return int.parse(
-          table.source.substring(arg.value.start, arg.value.end),
-        );
+        final digits = table.source.substring(arg.value.start, arg.value.end);
+        return int.tryParse(digits) ?? (throw _tooLarge);
       }
     }
     return null;
@@ -461,6 +468,7 @@ class TypstTableModel {
   }
 
   try {
+    if (table.columns > maxTypstTableColumns) throw _tooLarge;
     for (final child in table.children) {
       if (child.kind == TypstChildKind.cell) {
         group = TypstGroup.body;

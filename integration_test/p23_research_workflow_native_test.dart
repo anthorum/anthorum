@@ -251,11 +251,15 @@ Future<void> main() async {
     final reportSource = await vault.storage.readText(reportPath);
     expect(reportSource, contains('#include "/$notePath"'));
     expect(reportSource, contains('#bibliography'));
-    final pdf1 = await exportReportPdf(root, File('${root.path}/$reportPath'));
-    final bytes1 = await pdf1.readAsBytes();
+    final bytes1 = (await exportReportPdfStorage(
+      vault.storage,
+      reportPath,
+    )).bytes;
     final hash1 = sha256.convert(bytes1).toString();
-    final pdf2 = await exportReportPdf(root, File('${root.path}/$reportPath'));
-    final bytes2 = await pdf2.readAsBytes();
+    final bytes2 = (await exportReportPdfStorage(
+      vault.storage,
+      reportPath,
+    )).bytes;
     expect(sha256.convert(bytes2).toString(), hash1);
     expect(utf8.decode(bytes1.take(4).toList()), '%PDF');
 

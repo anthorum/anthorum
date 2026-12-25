@@ -1,18 +1,17 @@
-import 'document_templates.dart' show documentSlug;
+import 'document_templates.dart' show documentSlug, typstProse;
 import 'typst_projects.dart';
 
 /// Words in a Typst [source] as a reader sees them (DV.4): comments, raw
 /// blocks, `#set`/`#show`/`#let`/`#import`/`#include` lines, labels and
-/// references are left out; headings and body text count.
+/// references are left out, and so are the arguments of a call besides its
+/// `[content]` and its text (`text:`, `caption:`, ...); headings and body text
+/// count.
 int typstWordCount(String source) {
-  var text = source
-      .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), ' ')
-      .replaceAll(RegExp(r'```[\s\S]*?```'), ' ')
-      .replaceAll(RegExp(r'(?<!:)//.*$', multiLine: true), ' ')
-      .replaceAll(
-        RegExp(r'^[ \t]*#(set|show|let|import|include)\b.*$', multiLine: true),
-        ' ',
-      )
+  final body = typstProse(source).replaceAll(
+    RegExp(r'^[ \t]*#(set|show|let|import|include)\b.*$', multiLine: true),
+    ' ',
+  );
+  var text = _withoutArguments(body)
       .replaceAll(RegExp(r'<[\w:.-]+>'), ' ')
       .replaceAll(RegExp(r'@[\w:.-]+'), ' ')
       .replaceAll(RegExp(r'#[\w.-]+'), ' ');
@@ -21,6 +20,58 @@ int typstWordCount(String source) {
     r"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*",
     unicode: true,
   ).allMatches(text).length;
+}
+
+final _callStart = RegExp(r'#[A-Za-z_][\w.-]*\(');
+final _textArgument = RegExp(r'\b(?:text|title|caption|quote)\s*:\s*$');
+
+/// [text] with the arguments of each `#call(...)` cut down to what is read:
+/// `#figure(image("map.png"), caption: [The hall])` leaves `The hall`.
+String _withoutArguments(String text) {
+  final out = StringBuffer();
+  var at = 0;
+  for (final call in _callStart.allMatches(text)) {
+    if (call.start < at) continue;
+    final end = callArgumentsEnd(text, call.end);
+    if (end == call.end) continue;
+    out
+      ..write(text.substring(at, call.start))
+      ..write(' ${_readArguments(text.substring(call.end, end))} ');
+    at = end + 1;
+  }
+  out.write(text.substring(at));
+  return out.toString();
+}
+
+String _readArguments(String arguments) {
+  final out = StringBuffer();
+  for (var i = 0; i < arguments.length; i++) {
+    final start = i;
+    if (arguments[i] == '"') {
+      i++;
+      while (i < arguments.length && arguments[i] != '"') {
+        i += arguments[i] == r'\' ? 2 : 1;
+      }
+      if (i < arguments.length &&
+          _textArgument.hasMatch(arguments.substring(0, start))) {
+        out.write(' ${arguments.substring(start + 1, i)} ');
+      }
+    } else if (arguments[i] == '[') {
+      var depth = 1;
+      while (++i < arguments.length) {
+        if (arguments[i] == r'\') {
+          i++;
+        } else if (arguments[i] == '[') {
+          depth++;
+        } else if (arguments[i] == ']' && --depth == 0) {
+          break;
+        }
+      }
+      final end = i < arguments.length ? i : arguments.length;
+      out.write(' ${_withoutArguments(arguments.substring(start + 1, end))} ');
+    }
+  }
+  return out.toString();
 }
 
 /// One chapter of a Document: a file the main file includes, or a file

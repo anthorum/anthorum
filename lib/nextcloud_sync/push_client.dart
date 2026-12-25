@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../http_limits.dart';
 import '../nextcloud_sync.dart';
 
 class NextcloudPushClient {
@@ -40,7 +41,7 @@ class NextcloudPushClient {
       request.headers.set('OCS-APIRequest', 'true');
       request.headers.set(
         HttpHeaders.authorizationHeader,
-        'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+        basicAuth(config.username, config.password),
       );
       final response = await request.close().timeout(
         const Duration(seconds: 15),
@@ -66,12 +67,23 @@ class NextcloudPushClient {
               (uri.scheme == 'ws' && base.scheme == 'http'))) {
         return;
       }
-      final socket = await WebSocket.connect(endpoint, customClient: _http);
+      final connecting = WebSocket.connect(endpoint, customClient: _http);
+      final socket = await connecting.timeout(
+        const Duration(seconds: 15),
+        onTimeout: () {
+          // Close it should it still open later.
+          unawaited(connecting.then((late) => late.close(), onError: (_) {}));
+          throw TimeoutException('push');
+        },
+      );
       if (_closed) {
         await socket.close();
         return;
       }
       _socket = socket;
+      // A phone that changed networks never hears that the old line is dead:
+      // without an answer to this the socket closes and is dialled again.
+      socket.pingInterval = const Duration(minutes: 1);
       socket.add(config.username);
       socket.add(config.password);
       var authenticated = false;
@@ -111,6 +123,4 @@ class NextcloudPushClient {
     unawaited(_socket?.close());
     _http.close(force: true);
   }
-
-  void dispose() => close();
 }

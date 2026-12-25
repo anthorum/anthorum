@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/gantt_view.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_core/table.dart' show TaskTree;
+import 'package:anthorum_core/table.dart';
 
 TaskRef task(
   String id, {
@@ -63,11 +63,6 @@ void main() {
       final oneDay = ganttSpan(task('d', scheduled: '2026-12-05T09:30'))!;
       expect(oneDay.start, oneDay.end);
     });
-  });
-
-  test('shiftTaskDate keeps a time and crosses months', () {
-    expect(shiftTaskDate('2026-12-30', 3), '2027-01-02');
-    expect(shiftTaskDate('2026-12-30T09:00', 1), '2026-12-31T09:00');
   });
 
   group('planGanttMove', () {

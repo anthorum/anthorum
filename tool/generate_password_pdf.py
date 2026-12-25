@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Create the R3 RC4-128 PDF embedded (base64) in pdf_reader_native_test."""
+"""Print, as base64, the R3 RC4-128 PDF that pdf_reader_native_test holds."""
+import base64
 import hashlib
 import struct
-from pathlib import Path
 
 
 def rc4(key, data):
@@ -73,6 +73,4 @@ def encrypt_pdf():
 
 
 if __name__ == '__main__':
-    target = Path(__file__).parent.parent / 'integration_test/fixtures/password-protected.pdf'
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(encrypt_pdf())
+    print(base64.b64encode(encrypt_pdf()).decode())

@@ -14,6 +14,7 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_selection.dart';
 
 /// What the pen does now. [level] is one of [widths].
@@ -132,11 +133,6 @@ class BoardPen {
     });
   }
 }
-
-Color? _parse(String? hex) =>
-    hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)
-    ? null
-    : Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 
 /// Moves and zooms the board with the fingers of a pinch, as the viewer does:
 /// [fingers] is where each was, [e] what one of them did now.
@@ -569,7 +565,8 @@ class BoardInkBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final highlight = brush.tool == 'highlighter';
     final colour =
-        _parse(brush.color) ?? (highlight ? _highlightInk : scheme.onSurface);
+        boardHexColor(brush.color) ??
+        (highlight ? _highlightInk : scheme.onSurface);
     final tool = InkBrush.tools[brush.tool];
     return Padding(
       padding: const EdgeInsets.all(kSpace8),
@@ -748,7 +745,37 @@ class _WidthMark extends CustomPainter {
 }
 
 /// The highlighter's own colour.
-final _highlightInk = _parse('#fbc02d')!;
+final _highlightInk = boardHexColor('#fbc02d')!;
+
+final _outlines = Expando<Path>();
+
+/// The shape [stroke] is drawn with, worked out once: a stroke never changes,
+/// and a board with many redraws them all while it moves. A dashed one is the
+/// line through its points.
+Path strokeOutline(BoardStroke stroke) => _outlines[stroke] ??= stroke.dash
+    ? (Path()..addPolygon([
+        for (final p in stroke.points) Offset(p.x.toDouble(), p.y.toDouble()),
+      ], false))
+    : (Path()..addPolygon(
+        getStroke(
+          [
+            for (final p in stroke.points)
+              PointVector(
+                p.x.toDouble(),
+                p.y.toDouble(),
+                p.pressure.toDouble(),
+              ),
+          ],
+          options: StrokeOptions(
+            size: stroke.width.toDouble(),
+            thinning: stroke.tool == 'highlighter' ? 0 : 0.5,
+            streamline: 0.3,
+            simulatePressure: false,
+            isComplete: true,
+          ),
+        ),
+        true,
+      ));
 
 class _InkPainter extends CustomPainter {
   _InkPainter(
@@ -782,7 +809,8 @@ class _InkPainter extends CustomPainter {
     for (final stroke in strokes) {
       if (stroke.points.isEmpty) continue;
       final highlight = stroke.tool == 'highlighter';
-      var color = _parse(stroke.color) ?? (highlight ? _highlightInk : ink);
+      var color =
+          boardHexColor(stroke.color) ?? (highlight ? _highlightInk : ink);
       final width = stroke.width.toDouble();
       final paint = highlight
           ? highlightPaint(color, dark: dark)
@@ -798,11 +826,7 @@ class _InkPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = width
           ..strokeCap = StrokeCap.round;
-        final line = Path()
-          ..addPolygon([
-            for (final p in stroke.points)
-              Offset(p.x.toDouble(), p.y.toDouble()),
-          ], false);
+        final line = strokeOutline(stroke);
         if (chosen) {
           canvas.drawPath(line, around..strokeWidth = width + 2 * edge);
         }
@@ -813,20 +837,7 @@ class _InkPainter extends CustomPainter {
         }
         continue;
       }
-      final outline = getStroke(
-        [
-          for (final p in stroke.points)
-            PointVector(p.x.toDouble(), p.y.toDouble(), p.pressure.toDouble()),
-        ],
-        options: StrokeOptions(
-          size: width,
-          thinning: highlight ? 0 : 0.5,
-          streamline: 0.3,
-          simulatePressure: false,
-          isComplete: true,
-        ),
-      );
-      final path = Path()..addPolygon(outline, true);
+      final path = strokeOutline(stroke);
       canvas.drawPath(path, paint);
       if (chosen) canvas.drawPath(path, around..strokeWidth = edge);
     }

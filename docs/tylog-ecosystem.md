@@ -142,9 +142,10 @@ theme), and files outside a vault use `#import "@preview/anthorum:0.4.0" as anth
   compile errors, completion, hover and definitions; setup per editor in [editors.md](editors.md).
 - `preview` shows a Typst file live in the browser (needs `anthorum-engine`);
   a click on a page prints `path:line:column` ([editors.md](editors.md)).
-- `dedupe <vault> [--apply]` resolves duplicate note ids: identical imported
-  articles are deleted, daily twins merged, id collisions reassigned; dry-run
-  by default.
+- `dedupe <vault> [--apply]` resolves duplicate note ids: imported
+  articles with the same text are deleted, daily twins merged, id collisions
+  reassigned; dry-run by default. `--apply` needs the app closed and copies
+  each page it changes to the app's `backups/` folder.
 
 `index` and `doctor` fall back safely when a document fails to compile. A
 missing Typst executable is reported as a clear operational error.

@@ -20,17 +20,20 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+import app_paths  # noqa: E402
+import vault_files  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 KIND = "code-answer"
 CLOUD = Path("/mnt/project-files/app-memory")
-VAULT = Path.home() / "Documents/Anthorum/Vault"
 STRING = r'"((?:[^"\\]|\\.)*)"'
 
 
 def memory():
     """The folder that holds the owner's decisions here, or None. The same order as tool/explore.sh."""
     given = os.environ.get("ANTHORUM_MEMORY")
-    for folder in [Path(given)] if given else [CLOUD, VAULT]:
+    for folder in [Path(given)] if given else [CLOUD, app_paths.anthorum_dir() / "Vault"]:
         if (folder / "notes/records").is_dir():
             return folder
     return None
@@ -127,10 +130,8 @@ def save(question, answer, agent, root=ROOT):
     fields = ", ".join(f"{quote(k)}: " + (f"({', '.join(map(quote, v))},)" if isinstance(v, list) else quote(v))
                        for k, v in {**props, "owner": "worker"}.items())
     target = folder / "notes/records" / KIND / f"{name}.typ"
-    target.parent.mkdir(exist_ok=True)
-    target.write_text(f'#import "/_system/tylog.typ" as tylog\n\n#show: tylog.note.with(\n  id: {quote(name)},\n'
-                      f"  title: {quote(question[:120])},\n  kind: {quote(KIND)},\n  properties: ({fields},),\n)\n",
-                      encoding="utf-8")
+    vault_files.write_text(target, f'#import "/_system/tylog.typ" as tylog\n\n#show: tylog.note.with(\n  id: {quote(name)},\n'
+                      f"  title: {quote(question[:120])},\n  kind: {quote(KIND)},\n  properties: ({fields},),\n)\n")
     return name
 
 

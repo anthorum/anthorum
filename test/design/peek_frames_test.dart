@@ -154,7 +154,6 @@ void main() {
         if (frame == 'db_add_field') {
           showAddFieldDialog(
             context,
-            kind: 'person',
             onAdd:
                 ({
                   required key,

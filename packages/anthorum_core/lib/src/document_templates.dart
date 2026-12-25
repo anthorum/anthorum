@@ -107,10 +107,11 @@ Future<List<String>> _filesUnder(VaultStorage storage, String folder) async {
 }
 
 /// A folder-safe slug for a document name: `Final report` -> `final-report`.
+/// Letters of every script stay: `Мой отчёт` -> `мой-отчёт`.
 String documentSlug(String name) {
   final slug = name
       .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
   return slug.isEmpty ? 'document' : slug;
 }
@@ -175,9 +176,18 @@ final _atRef = RegExp(
   r'(?<![\w.@/])@([A-Za-z0-9_][A-Za-z0-9_:.\-]*[A-Za-z0-9_]|[A-Za-z0-9_])',
 );
 final _citeCall = RegExp(r'#cite\(\s*<([A-Za-z0-9_:.\-]+)>');
-final _lineComment = RegExp(r'//[^\n]*');
+final _lineComment = RegExp(r'(?<!:)//[^\n]*');
 final _blockComment = RegExp(r'/\*.*?\*/', dotAll: true);
-final _rawBlock = RegExp(r'```.*?```|`[^`\n]*`', dotAll: true);
+final _rawBlock = RegExp(r'```.*?```', dotAll: true);
+final _inlineRaw = RegExp(r'`[^`\n]*`');
+
+/// [source] without comments and raw blocks. The `//` of a web address is no
+/// comment. Inline raw text stays unless [inlineRaw] is false.
+String typstProse(String source, {bool inlineRaw = true}) {
+  var text = source.replaceAll(_blockComment, ' ').replaceAll(_rawBlock, ' ');
+  if (!inlineRaw) text = text.replaceAll(_inlineRaw, ' ');
+  return text.replaceAll(_lineComment, ' ');
+}
 
 /// The citation keys [sources] (Typst files) refer to with `@key` or
 /// `#cite(<key>)`, leaving out references to labels the sources define
@@ -185,10 +195,7 @@ final _rawBlock = RegExp(r'```.*?```|`[^`\n]*`', dotAll: true);
 Set<String> citedKeys(Iterable<String> sources) {
   final labels = <String>{}, refs = <String>{};
   for (final raw in sources) {
-    final source = raw
-        .replaceAll(_blockComment, ' ')
-        .replaceAll(_lineComment, ' ')
-        .replaceAll(_rawBlock, ' ');
+    final source = typstProse(raw, inlineRaw: false);
     for (final m in _citeCall.allMatches(source)) {
       refs.add(m[1]!);
     }

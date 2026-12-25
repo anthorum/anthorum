@@ -21,8 +21,8 @@ extension _LibraryAddFlow on _HomeScreenState {
       await article.enqueue(v.storage, device: _webSaver);
       _processingJobWritten(v, article.path);
       if (mounted) _showPageQueued();
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not save link: $error');
+    } catch (error, stack) {
+      _failed('save the link', error, stack);
     }
   }
 
@@ -61,8 +61,8 @@ extension _LibraryAddFlow on _HomeScreenState {
       }
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       if (mounted) showSnack(context, 'Task added to today\'s page');
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not add task: $error');
+    } catch (error, stack) {
+      _failed('add the task', error, stack);
     }
   }
 
@@ -87,8 +87,8 @@ extension _LibraryAddFlow on _HomeScreenState {
       if (mounted) {
         showSnack(context, 'Event added on ${humanDate(event.day)}');
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not add event: $error');
+    } catch (error, stack) {
+      _failed('add the event', error, stack);
     }
   }
 
@@ -126,8 +126,8 @@ extension _LibraryAddFlow on _HomeScreenState {
         );
         saved ? added++ : known++;
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not import: $error');
+    } catch (error, stack) {
+      _failed('import the file', error, stack);
       return;
     } finally {
       if (added > 0) {

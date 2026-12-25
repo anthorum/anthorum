@@ -4,6 +4,7 @@ import '../../board.dart';
 import '../../tree_layout.dart';
 import '../edge_style.dart';
 import 'flowchart.dart';
+import 'text.dart';
 
 /// Label text as Mermaid shows it: without its quotes, with `<br>` and `\n` as
 /// line breaks and `#quot;`-style codes as their characters.
@@ -12,19 +13,7 @@ String sequenceMermaidText(String raw) {
   if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
     text = text.substring(1, text.length - 1);
   }
-  return text
-      .replaceAll(RegExp(r'<br\s*/?>|\\n', caseSensitive: false), '\n')
-      .replaceAllMapped(RegExp(r'#(quot|lt|gt|amp|\d{1,6});'), (m) {
-        final code = m.group(1)!;
-        final number = int.tryParse(code);
-        if (number != null) {
-          return number <= 0x10ffff ? String.fromCharCode(number) : m.group(0)!;
-        }
-        return const {'quot': '"', 'lt': '<', 'gt': '>', 'amp': '&'}[code]!;
-      })
-      .split('\n')
-      .map((line) => line.trim())
-      .join('\n');
+  return mermaidDecode(text).split('\n').map((line) => line.trim()).join('\n');
 }
 
 /// A trailing `;`, but not the one that closes a `#59;` code.
@@ -245,7 +234,11 @@ _Sequence _parse(String text) {
         }
         final parts = rest.isEmpty ? <String>[] : rest.split(RegExp(r'\s+'));
         final values = [for (final part in parts) double.tryParse(part)];
-        if (values.length > 2 || values.contains(null)) fail();
+        // Infinity, NaN and sizes no count can reach.
+        if (values.length > 2 ||
+            values.any((v) => v == null || !(v.abs() <= 1e12))) {
+          fail();
+        }
         number = values.isEmpty ? 1 : values[0];
         step = values.length < 2 ? 1 : values[1]!;
         continue;

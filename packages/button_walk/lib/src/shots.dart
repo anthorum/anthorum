@@ -148,20 +148,22 @@ class Shots {
     await settleFrames(tester);
   }
 
+  /// The number of the last picture; read from the file once.
+  int? _last;
+
+  /// A run can start again: ids go on.
+  static int _lastIn(File lines) {
+    if (!lines.existsSync()) return 0;
+    return RegExp(r'^\{"id":"s(\d+)"', multiLine: true)
+        .allMatches(lines.readAsStringSync())
+        .fold(0, (last, match) => math.max(last, int.parse(match[1]!)));
+  }
+
   Future<void> _take(String page, String kind, bool overlay) async {
     folder.createSync(recursive: true);
     final lines = File('${folder.path}/shots.jsonl');
-    // A run can start again: ids go on.
-    var last = 0;
-    if (lines.existsSync()) {
-      for (final match in RegExp(
-        r'^\{"id":"s(\d+)"',
-        multiLine: true,
-      ).allMatches(lines.readAsStringSync())) {
-        last = math.max(last, int.parse(match[1]!));
-      }
-    }
-    final id = 's${'${last + 1}'.padLeft(3, '0')}';
+    final last = _last = (_last ?? _lastIn(lines)) + 1;
+    final id = 's${'$last'.padLeft(3, '0')}';
 
     final base = await _look();
     await _write(base.image, '$id.png');

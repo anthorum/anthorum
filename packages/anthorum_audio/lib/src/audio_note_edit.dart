@@ -1,7 +1,7 @@
 /// Pure editing helpers for audio notes: WAV trimming, waveform peaks and the
 /// timestamp comments parsed out of a recording entry's body.
 ///
-/// Deliberately plugin-free — no recorder, no player, no Firebase — so every
+/// Deliberately plugin-free — no recorder, no player — so every
 /// branch that can silently corrupt a recording is unit-testable.
 library;
 
@@ -50,6 +50,8 @@ WavInfo? parseWav(Uint8List wav) {
       if (sampleRate == null || channels == null || bitsPerSample == null) {
         return null;
       }
+      // A broken header: every duration below divides by these.
+      if (sampleRate == 0 || channels == 0 || bitsPerSample < 8) return null;
       // A truncated recording can declare more bytes than it carries.
       final length = math.min(size, wav.length - body);
       if (length <= 0) return null;
@@ -246,7 +248,7 @@ int? audioDurationMs(Uint8List bytes) =>
 bool _isAdts(Uint8List bytes) =>
     bytes.length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xF0) == 0xF0;
 
-/// File extensions this app can trim, matched against the Storage object name.
+/// File extensions this app can trim, matched against its file name.
 const trimmableExtensions = {'wav', 'aac'};
 
 int _msFromBytes(int bytes, WavInfo info) =>
@@ -257,7 +259,7 @@ int _bytesFromMs(int ms, WavInfo info) =>
 
 int _snap(int bytes, int frame) => bytes - (bytes % frame);
 
-/// Number of bars stored per recording. ~800 bytes on the Firestore doc, which
+/// Number of bars stored per recording. Under 1 kB, which
 /// is what lets the editor draw a waveform without downloading the audio.
 const waveformPeakCount = 200;
 

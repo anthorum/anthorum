@@ -71,7 +71,6 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'bot_vault/decisions.dart' show checkBotManifest;
 import 'calendar_feeds.dart';
 import 'calendar_link.dart';
-import 'connectors/connector.dart';
 import 'diagnostics/app_log.dart';
 import 'error_text.dart';
 import 'github/github_auth.dart';
@@ -118,10 +117,9 @@ import 'vault_lock.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'vault_watcher.dart';
-import 'diagnostics/app_log.dart';
-import 'error_text.dart';
 import 'typst_body_check.dart';
 import 'vault_worker.dart';
+import 'write_turns.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
@@ -196,6 +194,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Whether [surface] shows in this vault: core always, an extension's
   /// entry only while that extension is on (CX.3).
   bool shows(Surface surface) => surface.shownWith(enabledExtensions.value);
+
+  /// Whether GitHub shows where it is not used yet: the Developer extension.
+  bool get githubTools => enabledExtensions.value.contains('dev');
 
   Future<bool> _oltSignedIn() async {
     try {
@@ -429,31 +430,6 @@ class WorkspaceController extends ChangeNotifier {
   Map<String, String> _mountPaths = const {};
   VaultEntry? entry;
   VaultIndex? index;
-  List<ExternalEntity> externalEntities = const [];
-
-  VaultIndex? _mergedIndex;
-  VaultIndex? _mergedSource;
-  int _mergedRevision = -1;
-
-  void setExternalEntities(List<ExternalEntity> entities) {
-    externalEntities = List.unmodifiable(entities);
-    _mergedSource = null;
-    final merged = entityIndex;
-    linkResolver = merged == null ? null : LinkResolver(merged.notes);
-    searchRevision++;
-    notifyListeners();
-  }
-
-  VaultIndex? get entityIndex {
-    final current = index;
-    if (current == null || externalEntities.isEmpty) return current;
-    if (identical(_mergedSource, current) && _mergedRevision == indexRevision) {
-      return _mergedIndex;
-    }
-    _mergedSource = current;
-    _mergedRevision = indexRevision;
-    return _mergedIndex = _mergeExternal(current);
-  }
 
   String? note;
 
@@ -633,6 +609,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Shows a change another device made to the open note.
   void Function(LiveTextChange change)? onLiveChange;
 
+  /// Typing together in the open note stopped.
+  void Function()? onLiveStopped;
+
   void _closeLive() {
     final session = _live;
     if (session == null) return;
@@ -667,6 +646,7 @@ class WorkspaceController extends ChangeNotifier {
         edit(change.text);
         onLiveChange?.call(change);
       },
+      onStopped: () => onLiveStopped?.call(),
       flush: () {
         // Only into its own note: another one may be opening.
         if (note != path) return;
@@ -785,7 +765,7 @@ class WorkspaceController extends ChangeNotifier {
   List<SyncConflict> syncConflicts = const [];
   DateTime? lastSyncAt;
 
-  /// Per paired peer (node id): the last sync failure, and the last success.
+  /// Per paired peer (node id): the last sync failure.
   final peerSyncErrors = <String, String>{};
 
   /// Opens the way to a paired device so a conflict it took part in can be
@@ -2221,7 +2201,9 @@ CommunityMap communitiesFromSnapshotIsolate(
 
 /// True while a sync waits for the server's first answer.
 bool syncStageWaitsForServer(String? stage) =>
-    stage == 'probe-root' || stage == 'prepare-remote-folder';
+    stage == 'probe-root' ||
+    stage == 'prepare-remote-folder' ||
+    stage == 'push-first';
 
 /// Readable text for a sync engine stage id (`push-local`,
 /// `sync-file 3/9 · notes/a.typ`); unknown ids pass through.
@@ -2230,6 +2212,9 @@ String syncStageLabel(String stage) {
   final id = cut < 0 ? stage : stage.substring(0, cut);
   final detail = cut < 0 ? '' : stage.substring(cut);
   if (id.startsWith('sync-file ')) return 'Syncing ${id.substring(10)}$detail';
+  if (id.startsWith('verify-remote-writes ')) {
+    return 'Verifying uploads ${id.substring(21)}$detail';
+  }
   if (id.startsWith('sync-failed-files ')) {
     return '${id.substring(18)} files to retry next sync$detail';
   }
@@ -2240,12 +2225,12 @@ String syncStageLabel(String stage) {
     'probe-root': 'Checking server',
     'prepare-remote-folder': 'Connecting to server',
     'list-remote': 'Reading server list',
+    'push-first': 'Uploading changes',
     'push-local': 'Uploading changes',
     'detect-renames': 'Matching renamed notes',
     'download-archive': 'Downloading vault',
     'validate-archive': 'Checking download',
     'extract-archive': 'Unpacking download',
-    'verify-remote-writes': 'Verifying uploads',
     'save-local-state': 'Finishing sync',
     'prune-revisions': 'Finishing sync',
     'index-local-changes': 'Updating index',

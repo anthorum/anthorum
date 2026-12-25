@@ -4,8 +4,8 @@
 // android platform in pubspec.yaml.
 //
 // Pre-built binary path (preferred — no Rust required):
-//   Run `dart run typst_flutter:setup` once after `flutter pub get`.
-//   This downloads the pre-built .so files into .typst_flutter_prebuilt/android/
+//   Run tool/setup_typst_native.sh of the Anthorum repository.
+//   It builds the .so files into .typst_flutter_prebuilt/android/
 //   inside the package root (resolved via Dart's package URI), and this build
 //   file packages them directly.
 //
@@ -40,11 +40,6 @@ apply plugin: 'com.android.library'
 // pluginRoot is the directory containing pubspec.yaml for typst_flutter.
 // For local path-dependency development this is the repo root.
 // For published packages this is inside the pub cache (e.g. D:\.pub-cache\...).
-//
-// The `dart run typst_flutter:setup` command MUST be run from the consumer
-// app's root (where its pubspec.yaml lives). It resolves the package URI
-// internally, so it always places the binaries in the correct pluginRoot
-// regardless of whether this is a local or cached package.
 
 def pluginRoot = project.projectDir.parentFile
 def prebuiltDir = new File(pluginRoot, '.typst_flutter_prebuilt/android')
@@ -109,8 +104,8 @@ if (!usePrebuilt) {
     │  typst_flutter: pre-built binaries not found.                    │
     │  Falling back to Cargokit (requires Rust on build machine).      │
     │                                                                  │
-    │  To avoid compiling from source, run once from your app root:    │
-    │    dart run typst_flutter:setup                                  │
+    │  Run once from the Anthorum repository:                          │
+    │    ./tool/setup_typst_native.sh                                  │
     └──────────────────────────────────────────────────────────────────┘
     ''')
     def cargokitScript = new File(project.projectDir, '../rust_builder/cargokit/gradle/plugin.gradle')

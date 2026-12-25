@@ -110,7 +110,10 @@ void main() {
       );
       await tester.pump();
     }
-    expect(find.textContaining('Could not finish'), findsOneWidget);
+    expect(
+      find.textContaining('Could not change the password'),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });

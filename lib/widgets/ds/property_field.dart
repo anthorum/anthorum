@@ -6,6 +6,7 @@ import 'package:anthorum_core/table.dart';
 import '../app_icons.dart';
 import '../constants.dart';
 import '../date_format.dart';
+import 'app_search_field.dart';
 import 'field_type_icons.dart';
 import 'property_pill.dart';
 
@@ -123,6 +124,49 @@ Future<String?> _askNewValue(BuildContext context) {
   );
 }
 
+Future<String?> _findValue(BuildContext context, List<String> options) {
+  var find = '';
+  return showDialog<String>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) {
+        final found = valuesFound(options, find);
+        return AlertDialog(
+          title: const Text('Find a value'),
+          content: SizedBox(
+            width: 400,
+            height: 400,
+            child: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Find a value',
+                  autofocus: true,
+                  onChanged: (text) => setState(() => find = text),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: found.length,
+                    itemBuilder: (context, i) => ListTile(
+                      title: Text(found[i]),
+                      onTap: () => Navigator.pop(context, found[i]),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
 /// How many values a choice shows at once. A field can have thousands (every other name of every note).
 const kMostValues = 40;
 
@@ -142,8 +186,8 @@ Future<String?> pickSelectOption(
   TableColumn column,
   RelativeRect position,
 ) async {
-  // Every item of a menu is built at once. A value past the first ones is
-  // typed under "New value…".
+  // Every item of a menu is built at once: values past the first ones are
+  // under "Find…".
   final shown = math.min(column.options.length, kMostValues);
   final choice = await showMenu<int>(
     context: context,
@@ -153,8 +197,8 @@ Future<String?> pickSelectOption(
         PopupMenuItem(value: i, child: Text(column.options[i])),
       if (shown < column.options.length)
         PopupMenuItem(
-          enabled: false,
-          child: Text('${column.options.length - shown} more, type one below'),
+          value: -1,
+          child: Text('Find… (${column.options.length - shown} more)'),
         ),
       PopupMenuItem(
         value: column.options.length,
@@ -163,7 +207,9 @@ Future<String?> pickSelectOption(
     ],
   );
   if (choice == null || !context.mounted) return null;
-  final value = choice == column.options.length
+  final value = choice == -1
+      ? await _findValue(context, column.options)
+      : choice == column.options.length
       ? await _askNewValue(context)
       : column.options[choice];
   return value == null || value.isEmpty ? null : value;
@@ -218,6 +264,9 @@ class _PropertyFieldState extends State<PropertyField> {
   final _valueKey = GlobalKey();
   bool _editing = false;
 
+  /// The text the open field started from: leaving it unchanged writes nothing.
+  String _opened = '';
+
   bool get _editable =>
       !widget.readOnly &&
       widget.interactive &&
@@ -249,6 +298,11 @@ class _PropertyFieldState extends State<PropertyField> {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value || widget.column != oldWidget.column) {
       _value = widget.value;
+      // The value changed elsewhere (sync) while the field is open and nothing
+      // was typed yet: show the new one instead of writing the old one back.
+      if (_editing && _controller.text == _opened) {
+        _controller.text = _opened = _value;
+      }
     }
     if (!_editable) _editing = false;
   }
@@ -283,7 +337,7 @@ class _PropertyFieldState extends State<PropertyField> {
     if (!_editing) return;
     final value = _controller.text;
     setState(() => _editing = false);
-    _change(value);
+    if (value != _opened) _change(value);
   }
 
   Future<void> _selectValue() async {
@@ -311,7 +365,7 @@ class _PropertyFieldState extends State<PropertyField> {
       case ColumnType.email:
       case ColumnType.url:
       case ColumnType.relation:
-        _controller.text = _value;
+        _controller.text = _opened = _value;
         setState(() => _editing = true);
         // autofocus does nothing while another field holds the focus (W58.L1).
         WidgetsBinding.instance.addPostFrameCallback((_) {

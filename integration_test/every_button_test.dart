@@ -208,7 +208,7 @@ class _Anthorum extends WalkApp {
 
   /// Links in a note.
   @override
-  bool isContent(String label) => label.contains('protected Typst');
+  bool isContent(String label) => label.contains(', in the note');
 
   @override
   Future<String?> typed(

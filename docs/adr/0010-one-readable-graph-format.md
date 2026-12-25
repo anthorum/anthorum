@@ -8,7 +8,7 @@
 
 Anthorum has three graphs that cannot read each other: the repo map (one JSON per repository), the vault graph (built in memory from the index) and agent memory (fact records plus human decision rows). Coding agents also use `graphify-out/`, made by an outside tool.
 
-On 2026-12-21 the owner asked for a comparison of the top 20 graph, ontology and memory tools and a consolidated design that people and agents can both read (`docs/research/2026-12-21-graph-memory-tools-comparison.md`). Findings: the tools split into code maps, document graphs and memories with separate stores, mostly databases; users complain about stale maps, noisy model extraction, duplicate entities, too many agent tools and memories nobody reviews. None joins the three in plain files with a human decision on what is memory.
+On 2026-12-21 the owner asked for a comparison of the top 20 graph, ontology and memory tools and a consolidated design that people and agents can both read. Findings: the tools split into code maps, document graphs and memories with separate stores, mostly databases; users complain about stale maps, noisy model extraction, duplicate entities, too many agent tools and memories nobody reviews. None joins the three in plain files with a human decision on what is memory.
 
 ## Decision
 

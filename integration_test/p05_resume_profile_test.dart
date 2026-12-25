@@ -11,6 +11,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/pdf/pdf_extraction_rows.dart';
+import 'package:anthorum/retrieval/chunk_rows.dart';
 import 'package:anthorum/retrieval/chunking.dart';
 import 'package:anthorum/retrieval/embedding_jobs.dart';
 

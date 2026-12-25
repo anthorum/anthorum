@@ -71,7 +71,7 @@ enum Surface {
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),
   settingsCalendars(SurfacePlace.settingsGroup, 'Calendars'),
   settingsAi(SurfacePlace.settingsGroup, 'AI', 'ai'),
-  settingsSync(SurfacePlace.settingsGroup, 'Devices and backup'),
+  settingsSync(SurfacePlace.settingsGroup, 'Devices and sync'),
   settingsExtensions(SurfacePlace.settingsGroup, 'Extensions'),
   settingsMaintenance(SurfacePlace.settingsGroup, 'Maintenance'),
   settingsAbout(SurfacePlace.settingsGroup, 'About'),

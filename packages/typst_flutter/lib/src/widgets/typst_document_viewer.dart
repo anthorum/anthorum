@@ -69,7 +69,10 @@ class TypstDocumentViewer extends StatefulWidget {
 }
 
 class _TypstDocumentViewerState extends State<TypstDocumentViewer> {
-  TypstCompiler? _compiler;
+  Future<TypstCompiler>? _compiler;
+
+  /// Counts compiles: only the newest one may change what is shown.
+  int _generation = 0;
   bool _loading = true;
   TypstException? _error;
   TypstDocument? _ownedDocument;
@@ -101,49 +104,55 @@ class _TypstDocumentViewerState extends State<TypstDocumentViewer> {
   @override
   void dispose() {
     _ownedDocument?.dispose();
-    _compiler?.dispose();
+    _compiler?.then((compiler) => compiler.dispose()).ignore();
     super.dispose();
   }
 
   Future<void> _compileDocument() async {
+    final generation = ++_generation;
+    bool stale() => !mounted || generation != _generation;
     setState(() {
       _loading = true;
       _error = null;
     });
 
     try {
-      _compiler ??= await TypstCompiler.create();
-
-      // Capture the previous document before the async gap so we can
-      // dispose it after the new one is safely stored.
-      final previousDoc = _ownedDocument;
-      final doc = await _compiler!.compile(
+      final TypstCompiler compiler;
+      try {
+        compiler = await (_compiler ??= TypstCompiler.create());
+      } on Object {
+        _compiler = null; // The next compile tries again.
+        rethrow;
+      }
+      // Newer text arrived meanwhile: its own compile is on the way.
+      if (stale()) return;
+      final doc = await compiler.compile(
         source: widget.source,
         files: widget.files,
         inputs: widget.inputs,
         date: widget.date,
       );
 
-      // If the widget was disposed while we were compiling, release the
-      // newly compiled document immediately and bail out.
-      if (!mounted) {
+      // Disposed, or overtaken by a newer compile: release the document.
+      if (stale()) {
         doc.dispose();
         return;
       }
 
-      previousDoc?.dispose();
+      final previousDoc = _ownedDocument;
       setState(() {
         _ownedDocument = doc;
         _loading = false;
       });
+      previousDoc?.dispose();
     } on TypstException catch (e) {
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _error = e;
         _loading = false;
       });
     } on Object catch (e) {
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _error = TypstRenderException(e.toString());
         _loading = false;

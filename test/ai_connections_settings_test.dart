@@ -8,7 +8,7 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/ai/connection_probe.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum/widgets/ai_connections_settings.dart';
-import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/widgets/ai_processing_settings.dart';
 
 const studio = AiConnection(
   id: 'studio',
@@ -277,7 +277,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: AudioProcessingSettings(
+              child: AiProcessingSettings(
                 read: () async => const AudioPolicy(),
                 write: (_) async {},
                 processNow: () async {},
@@ -334,4 +334,22 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('Save leaves a key that the field did not show', (tester) async {
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [studio]),
+      onChanged: (_) {},
+    );
+    // The editor opens with an empty field, as when the read is late or fails.
+    await tap(tester, find.text('Studio'));
+    await writeApiKey('studio', 'sk-1');
+    await tap(tester, find.text('Save'));
+    expect(await readApiKey('studio'), 'sk-1');
+    // Emptied by hand, it goes.
+    await tap(tester, find.text('Studio'));
+    await tester.enterText(field('API key'), '');
+    await tap(tester, find.text('Save'));
+    expect(await readApiKey('studio'), isNull);
+  });
 }

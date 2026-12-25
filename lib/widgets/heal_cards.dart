@@ -285,8 +285,6 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
                       Text('Before: ${card.before}'),
                       Text('After: ${card.after}'),
                     ],
-                    Text(card.before, style: text.bodySmall),
-                    Text(card.after, style: text.bodySmall),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [

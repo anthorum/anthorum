@@ -52,7 +52,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
             'them, after copying each original to the backup folder.',
         '`--to tylog` renames it back.',
         'Quit the app first. Every device needs 0.49.1 or later: older ones '
-            'cannot read the renamed notes.',
+            'cannot read the renamed notes. The vault\'s '
+            '[format number](vault-format.md#format-number) becomes 2.',
       ],
     ),
     CliCommand(
@@ -127,17 +128,18 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'share-build',
       [
-        'anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]',
+        'anthorum share-build <vault> <share-id> <out.anthorumshare> [--owner NAME] [--recipient age1…]… [--passphrase P|-] [--dry-run]',
       ],
       [
         'Builds a share file from a share record of the vault; `--dry-run` '
-            'lists what would go in.',
+            'lists what would go in. `--passphrase -` reads it from standard '
+            'input. A share without a password refuses both ways to lock.',
       ],
     ),
     CliCommand(
       'share-open',
       [
-        'anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P]',
+        'anthorum share-open <file.anthorumshare> <space-dir> [--identity FILE] [--passphrase P|-]',
       ],
       [
         'Opens a share file into a shared-space folder; files you changed '
@@ -189,12 +191,14 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'explore',
       [
-        'anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]',
+        'anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout <dir>]',
         'anthorum explore <vault> --tests [FILE...]',
       ],
       [
         'Shows a note, repository, file or declaration with its claims '
             'grouped by relation; reads only.',
+        '`--checkout` names a folder with the code of a mapped repository; the '
+            'working directory counts by itself.',
         '`--tests` lists the test files that the files (default: changed since '
             'origin/main) reach; `all` when unsure.',
       ],
@@ -423,7 +427,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['anthorum dedupe <vault> [--apply]'],
       [
         'Finds notes that share an ID and, with `--apply`, merges, removes or '
-            'renumbers the copies.',
+            'renumbers the copies. Quit the app first; each changed page is '
+            "copied to the app's backup folder.",
       ],
     ),
     CliCommand(
@@ -431,7 +436,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['anthorum migrate-mentions <vault> [--apply]'],
       [
         'Moves links and tags out of the old generated Mentions block into the '
-            'text and header; a dry run without `--apply`.',
+            'text and header; a dry run without `--apply`, which needs the '
+            "app closed and copies each page to the app's backup folder.",
       ],
     ),
     CliCommand(
@@ -447,10 +453,12 @@ const cliCommandGroups = <String, List<CliCommand>>{
       [
         'anthorum eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]',
         'anthorum eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]',
+        'anthorum eval-links --vault <dir> --gold <file.jsonl> --ask --out <file.jsonl> [--ledger-before YYYY-MM-DD]',
       ],
       [
         'Measures link suggestions against a file of right answers, or with '
-            '`--sample` writes mentions to label.',
+            '`--sample` writes mentions to label. `--ask` keeps only the '
+            'mentions whose answer can show whether learning helps.',
       ],
     ),
     CliCommand(

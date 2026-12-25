@@ -130,3 +130,37 @@ def test_a_reader_gets_the_vaults_reading_tools_and_a_writer_only_the_decisions(
 def test_refused(desk, monkeypatch, capsys, words):
     with pytest.raises(SystemExit):
         run(monkeypatch, capsys, "Task", *words)
+
+
+def test_a_change_that_may_be_private_stays_on_this_computer(desk, tmp_path, monkeypatch, capsys):
+    decision = "The owner decided that the blue teapot stays in the kitchen for ever."
+    facts = tmp_path / "memory/notes/records/fact"
+    facts.mkdir(parents=True)
+    (tmp_path / "memory/_system").mkdir(exist_ok=True)
+    (facts / "f1.typ").write_text(f'#show: tylog.note.with(\n  properties: ("statement": "{decision}",),\n)\n')
+    (desk / "edit").touch()
+    script = (desk / "claude").read_text()
+    monkeypatch.setenv("HOME", "/home/someone")
+    for number, line in enumerate((decision, "key = ghp_" + "a" * 36, f"see {Path.home()}/x")):
+        (desk / "claude").write_text(script.replace("echo x >> done.txt", f"echo '{line}' >> done.txt"))
+        branch = f"claude/x{number}"
+        code, out = run(monkeypatch, capsys, "Add it", "--branch", branch, "--check", "true")
+        assert code == 1 and "NOT PUSHED" in out and "done.txt" in out, out
+        assert decision not in out and "ghp_" not in out  # where, not what
+        assert not git(worker.ROOT, "ls-remote", "origin", branch)
+        assert git(worker.ROOT, "branch", "--list", f"{branch}-unread-*")
+
+
+def test_a_worker_cannot_push_by_itself(desk, monkeypatch, capsys):
+    (desk / "edit").touch()
+    script = (desk / "claude").read_text()
+    (desk / "claude").write_text(script.replace(
+        "echo x >> done.txt", "echo x >> done.txt; git commit -qam y --allow-empty; git push -q origin HEAD:refs/heads/sly"))
+    run(monkeypatch, capsys, "Add it", "--branch", "claude/x", "--check", "true")
+    assert not git(worker.ROOT, "ls-remote", "origin", "sly")
+
+
+def test_a_check_that_hangs_ends_with_everything_it_started(tmp_path):
+    began = worker.time.time()
+    ok, said = worker.checked("sleep 60 & echo begun; sleep 60", tmp_path, 0.01)
+    assert not ok and "begun" in said and "stopped after" in said and worker.time.time() - began < 20

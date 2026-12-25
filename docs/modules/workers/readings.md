@@ -57,6 +57,7 @@ The page is a `device` note: latest value of each name, today's lowest, average 
 ## Limits
 
 - No chart yet: the page has tables, and the monthly CSV opens in any spreadsheet.
+- A device that stops in the middle of sending is cut off after 15 seconds.
 - One reading every 5 seconds per device at most. For faster signals, average on the board.
 - A page is rewritten at every reading from that month's file; with one reading a minute that file has about 45,000 lines at the end of a month.
 - Readings sent while the computer is off are lost: the library does not queue them.

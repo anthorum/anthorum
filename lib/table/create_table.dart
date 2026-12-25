@@ -1,10 +1,8 @@
 import 'dart:convert';
 
-import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
-import 'package:anthorum_core/values.dart';
 
 /// Creates `assets/<name>.csv` (header `Column 1..N`) plus its sidecar and
 /// returns the vault path; a taken name gets ` 2`, ` 3`.
@@ -28,8 +26,3 @@ Future<String> createDataTable(
   );
   return path;
 }
-
-/// The attachment atom the editor inserts for a vault [path].
-String dataTableAttachmentSource(String path) =>
-    '#$helperName.attachment(${typstString('/$path')}, kind: "file")'
-    '[${escapeMarkup(path.split('/').last)}]';

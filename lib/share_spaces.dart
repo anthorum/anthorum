@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -5,6 +6,9 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import 'p2p/live_share.dart';
 import 'vault_registry.dart';
+
+/// Said when live updates need the direct link and it does not run.
+const kDeviceSyncOff = 'Direct device sync is off. Turn it on in Settings';
 
 /// App side of sharing (docs/sharing.md): shared spaces on the recipient's
 /// device and building a file to send on the owner's.
@@ -212,8 +216,32 @@ Future<ShareFile> buildShareFile(
   return ShareFile(bytes, version, passphrase);
 }
 
+/// What the stored packages were last found equal to, by share id. An index is
+/// never changed in place, so a changed note comes with a new one.
+final _unchanged = Expando<Map<String, ({String from, DateTime at})>>();
+
+/// The parts of a share the index does not hold: its rules and its boards.
+Future<String> _livePackageSource(
+  VaultStorage storage,
+  ShareRecord record,
+) async {
+  final paths = [
+    for (final id in record.boards) boardPath(id),
+    for (final id in record.ontologies) '$ontologyDir/$id.json',
+  ];
+  return jsonEncode([
+    record.toJson()
+      ..remove('version')
+      ..remove('builtAt'),
+    for (final path in paths)
+      await storage.exists(path) ? await storage.readText(path) : null,
+  ]);
+}
+
 /// The package a live recipient gets: the stored one while the share's
-/// content is the same, otherwise a new version built now.
+/// content is the same, otherwise a new version built now. A check and the
+/// download after it build once: within a minute, nothing is built again for
+/// the same notes, rules and boards.
 Future<LivePackage?> currentLivePackage(
   VaultStorage storage,
   VaultIndex index,
@@ -227,6 +255,15 @@ Future<LivePackage?> currentLivePackage(
   if (record == null) return null;
   final stored = await readLivePackage(storage, id);
   final when = (now ?? DateTime.now()).toUtc();
+  final from = await _livePackageSource(storage, record);
+  final known = _unchanged[index] ??= {};
+  final last = known[id];
+  if (stored != null &&
+      last != null &&
+      last.from == from &&
+      when.difference(last.at).abs() < const Duration(minutes: 1)) {
+    return stored;
+  }
   final package = await buildSharePackage(
     storage,
     index,
@@ -236,7 +273,10 @@ Future<LivePackage?> currentLivePackage(
     builtAt: when,
   );
   final digest = liveDigest(package.manifest);
-  if (stored != null && stored.digest == digest) return stored;
+  if (stored != null && stored.digest == digest) {
+    known[id] = (from: from, at: when);
+    return stored;
+  }
   if (package.plan.notes.isEmpty) return stored;
   final version = package.manifest['version'] as int;
   await writeShareRecord(
@@ -244,6 +284,7 @@ Future<LivePackage?> currentLivePackage(
     record.copyWith(version: version, builtAt: when.toIso8601String()),
   );
   await storeLivePackage(storage, id, version, package.zip, digest: digest);
+  known[id] = (from: from, at: when);
   return LivePackage(version, package.zip, digest);
 }
 

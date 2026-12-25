@@ -85,7 +85,7 @@ def test_only_the_app_is_pressed_and_another_app_is_not_a_screen(explorer):
 
 def test_what_is_inserted_in_a_page_is_not_another_screen(explorer):
     first = learn(explorer, screen(*DAY, *tabs("Today")))
-    inserted = [(f"{t}, protected Typst\n{t}", (100, 400 + 100 * i, 400, 480 + 100 * i))
+    inserted = [(f"{t}, in the note\n{t}", (100, 400 + 100 * i, 400, 480 + 100 * i))
                 for i, t in enumerate(["2026-12-21", "Page break", "Design history class", "Heading"])]
     assert learn(explorer, screen(*DAY, *inserted, *tabs("Today"))) == first
 
@@ -341,7 +341,7 @@ def test_links_and_play_buttons_are_never_pressed_but_links_between_notes_are(ex
     explorer["LINK_NAMES"] |= explorer["link_names"](tmp_path)
 
     def label(name):
-        root = screen((f"{name}, protected Typst\n{name}", (0, 0, 500, 100)))
+        root = screen((f"{name}, in the note\n{name}", (0, 0, 500, 100)))
         return explorer["elements"](root)[0]["label"]
     for name in (label(long), label(long) + " (long-press)", label("Lab [mail]"), label("Tasks"), label("https://x.pt/a"),
                  label("ana@uni.pt"), "Open link", "Play", "www.x.pt", "Sign in with browser"):
@@ -387,7 +387,7 @@ def test_note_content_is_grouped_and_app_controls_are_not(explorer, tmp_path):
     x["app_text"](tmp_path)
     for label in ("Sync", "Task options (long-press)", "Citation cited source", "Open Roadmap", ""):
         assert not x["is_content"](label), label
-    for label in ("Roadmap", "Sync, protected Typst Sync", "Return the camera", "Tea · Lena"):
+    for label in ("Roadmap", "Sync, in the note Sync", "Return the camera", "Tea · Lena"):
         assert x["is_content"](label), label
     monday = [("Sync", (650, 100, 750, 200)), *[(f"Note {c}", (0, 400 + 200 * i, 1080, 500 + 200 * i)) for i, c in enumerate("abcde")]]
     root = screen(*monday, *tabs("Today"))

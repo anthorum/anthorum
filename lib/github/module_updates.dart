@@ -48,7 +48,7 @@ Future<ModulePack?> checkModuleUpdate(
   if (compareModuleVersions(release.tag, module.version) <= 0) return null;
   final assets = release.assets.where((a) => isPackFileName(a.name));
   if (assets.isEmpty) return null;
-  final pack = readModulePackBytes(
+  final pack = await readModulePackBytes(
     await client.downloadAsset(assets.first.url),
   );
   if (pack.id != module.id ||
@@ -70,7 +70,9 @@ Future<ModulePack> downloadGitHubModule(
   if (assets.isEmpty) {
     throw const FormatException('No .anthorumpack release asset');
   }
-  return readModulePackBytes(await client.downloadAsset(assets.first.url));
+  return await readModulePackBytes(
+    await client.downloadAsset(assets.first.url),
+  );
 }
 
 /// The `.anthorumpack` a registry entry names, checked against the entry.
@@ -92,7 +94,7 @@ Future<ModulePack> downloadRegistryPack(
       sha256.convert(bytes).toString() != entry.sha256) {
     throw const FormatException('Download does not match its checksum');
   }
-  final pack = readModulePackBytes(bytes);
+  final pack = await readModulePackBytes(bytes);
   if (pack.id != entry.id) {
     throw const FormatException('Pack id does not match the list');
   }

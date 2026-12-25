@@ -10,7 +10,7 @@ python3 tool/feeds_worker.py keep ~/Documents/Anthorum/Feeds <item id or link>
 python3 tool/feeds_worker.py list ~/Documents/Anthorum/Feeds
 ```
 
-It needs Python 3.11 or newer and nothing else. `import` reads the OPML file every feed reader can export; its folders become tags.
+It needs Python 3.11 or newer and nothing else. `import` reads the OPML file every feed reader can export; its folders become tags. An entry that is no web address is named and left out.
 
 ## Set up
 

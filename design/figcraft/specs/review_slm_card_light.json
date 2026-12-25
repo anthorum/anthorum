@@ -25,7 +25,7 @@
           "c": [
             {
               "t": "text",
-              "v": "People can move to a small model",
+              "v": "People are ready for a small model",
               "style": "titleMedium",
               "color": "onSurface",
               "w": "fill"
@@ -39,7 +39,7 @@
             },
             {
               "t": "text",
-              "v": "The general model keeps working until the small one matches it on held-out decisions.",
+              "v": "Nothing switches now. Your answer is noted, and the general model keeps working until a small one is trained and matches it.",
               "style": "bodySmall",
               "color": "onSurface",
               "w": "fill"
@@ -52,7 +52,7 @@
                 {
                   "t": "button",
                   "kind": "filled",
-                  "v": "Try it"
+                  "v": "Mark as ready"
                 },
                 {
                   "t": "button",
