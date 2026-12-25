@@ -86,7 +86,7 @@ Research on systems that look after themselves describes a loop called MAPE-K: m
 
 ## What is not proven yet
 
-- **That learning makes the suggestions better.** The test needs a set of links answered by hand; it is being made (task SL.5). `anthorum learn-report <vault>` counts answers, which is not the same as being right.
+- **That learning makes the suggestions better.** Measured on 25 December 2026 on the owner's vault, with each name's own answers held back: of 16,258 places where a name is mentioned, the decision log changes the first suggestion for 14, and it makes 3 more links by itself. The names mostly have one page or none to choose from, so there was little to learn. The test cannot say more than that: pages made by accepting a suggestion stay in the vault, so "without the log" already profits from earlier answers. `anthorum eval-links --ask` finds the names worth asking about; `anthorum learn-report <vault>` counts answers, which is not the same as being right.
 - **That agent memory helps an agent.** Three test stages showed no effect.
 - **That a correction changes what an AI answers.** The measurement used made-up notes and shows what an agent is given, not what it then says.
 
