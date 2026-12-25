@@ -75,6 +75,12 @@ their history is in the commit log and the GitHub release notes.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.
 - The app's log lines about suggestions hold counts and error types only, never a page's path.
 - A long sync no longer says "Server unreachable" after 30 seconds. The app says so only when Nextcloud gives no first answer for that long.
+- One damaged pack record no longer empties the list of installed extensions: that pack is listed by its id and the others stay.
+- Notes from GitHub and the lab's rows are written whole or not at all, so a stop in the middle no longer blocks their next update. A damaged lab file is fetched again.
+- A vault from before extensions that has a page tagged `flashcards` starts with Flashcards on.
+- Topics group again when the file of the last grouping is damaged.
+- A date that does not exist, like 2026-02-31, is reported in fields of type date, and a field-definition file that can't be opened is reported instead of stopping the check. The Turtle export holds the links of fields that belong to one kind.
+- `anthorum lsp` follows notes made, moved or deleted outside the editor without a restart.
 
 ### Changed
 
