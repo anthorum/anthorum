@@ -10,12 +10,22 @@ import 'package:anthorum_core/anthorum_core.dart'
         shareAiHelpKey,
         shareReadsScreenshots;
 
+import '../diagnostics/app_log.dart';
+import '../error_text.dart';
 import '../share_spaces.dart' show SharePreview, sharedSpaceSubtitle;
 import 'app_icons.dart';
 import 'constants.dart';
 import 'ds/app_section.dart';
 import 'ds/app_sheet.dart';
 import 'ds/app_tile.dart';
+import 'snack.dart';
+
+/// Says why [doing] failed. A [StateError] of the sharing code carries a
+/// reason written for the reader ("A newer version is already installed").
+void showShareError(BuildContext context, String doing, Object error) =>
+    error is StateError
+    ? showSnack(context, error.message)
+    : showError(ScaffoldMessenger.of(context), doing, error);
 
 /// Shares the vault keeps (docs/sharing.md): one row per share, then new ones.
 class SharesSheet extends StatelessWidget {
@@ -211,6 +221,9 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
   Timer? _typing;
   int _request = 0;
 
+  /// Why the last preview could not be made.
+  String? _failed;
+
   @override
   void initState() {
     super.initState();
@@ -264,10 +277,18 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
     _typing?.cancel();
     final record = _record;
     final request = ++_request;
-    final preview = await widget.preview(record);
+    SharePreview? preview;
+    String? failed;
+    try {
+      preview = await widget.preview(record);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('share preview', error, stack));
+      failed = errorText(error, doing: 'work out what leaves');
+    }
     if (mounted && request == _request) {
       setState(() {
         _preview = preview;
+        _failed = failed;
         _previewOf = _choices(record);
       });
     }
@@ -282,7 +303,9 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final preview = _previewOf == _choices(_record) ? _preview : null;
+    final current = _previewOf == _choices(_record);
+    final preview = current ? _preview : null;
+    final failed = current ? _failed : null;
     return AppSheet(
       title: 'Share',
       // Both actions stay on the title row, above the fold on a phone.
@@ -386,7 +409,17 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
         AppSection(
           title: 'What leaves',
           children: [
-            if (preview == null)
+            if (failed != null) ...[
+              _Line(failed, color: theme.colorScheme.error),
+              AppTile(
+                icon: Icons.refresh,
+                title: 'Try again',
+                onTap: () {
+                  setState(() => _previewOf = null);
+                  _refresh();
+                },
+              ),
+            ] else if (preview == null)
               const Padding(
                 padding: EdgeInsets.all(kSpace8),
                 child: LinearProgressIndicator(),

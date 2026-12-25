@@ -31,7 +31,7 @@ extension _ShareFlow on _HomeScreenState {
     try {
       await _assetLoadFuture!;
     } catch (error) {
-      _magicFeedback('Could not load assets: $error');
+      if (mounted) showShareError(context, 'load its files', error);
       return;
     }
     if (!mounted ||
@@ -218,7 +218,7 @@ extension _ShareFlow on _HomeScreenState {
         mimeType: 'text/calendar',
       );
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not save the calendar: $error');
+      if (mounted) showShareError(context, 'save the calendar', error);
     }
   }
 
@@ -531,7 +531,7 @@ extension _ShareFlow on _HomeScreenState {
         try {
           await _runMagic(action);
         } catch (error) {
-          _magicFeedback('Magic failed: $error');
+          if (mounted) showShareError(context, 'do that', error);
         }
       }
     } finally {

@@ -55,6 +55,9 @@ their history is in the commit log and the GitHub release notes.
 - A review someone sends back installs whole or not at all: when a file can't be saved, the earlier review stays. The same reader's reviews of two shares no longer get the same note id.
 - A link to a page that is not in a share or a class pack becomes its title as plain text, also when the title has signs like # or [.
 - A new password that the computer's password store refused is used at once, not the old one it still held. Setting the Anthorum password says when that store did not answer, and changing it shows progress and says when it failed.
+- Locking or opening a share or setting the Anthorum password no longer freezes the app for a moment.
+- Live updates: a damaged answer from the other device is told instead of nothing happening, and new screenshots that the other device could not store are sent again at the next check.
+- "What leaves" says when it could not be worked out and has Try again. Failures in Shares, Lock and backup and group spaces are told in plain words, with Details for the rest.
 - Group space: starting a space, opening a file or settling a copy says what went wrong, and a space that could not be made leaves no half-made vault behind.
 - Group space: changes count as sent only when the file was saved or handed to another app, so closing that window loses nothing. Shares has "Send last changes again" for a member who did not get the file.
 - Group space: an edit that you make, take back and make again now reaches the others. A member with 0.50.1 or older cannot open a file with such an edit: update all devices of the group.

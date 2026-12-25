@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
+import 'error_text.dart';
 import 'vault_registry.dart';
 
 /// Group spaces among the registry's vaults, by vault id (GW.1b).
@@ -106,9 +107,7 @@ String groupProblem(String what, Object error) {
   if (error is StateError) return error.message;
   if (error is FormatException) return 'Not a group file: ${error.message}';
   debugPrint('Group space, $what: $error');
-  return error is FileSystemException
-      ? 'Could not $what: a file could not be read or saved'
-      : 'Could not $what';
+  return errorText(error, doing: what);
 }
 
 /// What opening a `.anthorumsync` did.

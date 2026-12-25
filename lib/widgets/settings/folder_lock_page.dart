@@ -37,32 +37,32 @@ class _FolderLockPageState extends State<FolderLockPage> {
 
   /// The result of [work], with the page busy meanwhile; null once its error
   /// was told.
-  Future<T?> _busyWhile<T>(Future<T> Function() work) async {
+  Future<T?> _busyWhile<T>(String doing, Future<T> Function() work) async {
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
       return await work();
-    } catch (error) {
-      if (mounted) {
-        showSnack(
-          context,
-          error is StateError ? error.message : 'Could not finish: $error',
-        );
-      }
+    } on StateError catch (error) {
+      // Its reason is written for the reader (a password can't be kept here).
+      if (mounted) showSnack(context, error.message);
+      return null;
+    } catch (error, stack) {
+      showError(messenger, doing, error, stack: stack);
       return null;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _run(Future<String> Function() work) async {
-    final message = await _busyWhile(work);
+  Future<void> _run(String doing, Future<String> Function() work) async {
+    final message = await _busyWhile(doing, work);
     if (message != null && mounted) showSnack(context, message);
   }
 
   Future<void> _setPassword() async {
     final password = await _ask(setAnthorumPasswordDialog());
     if (password == null) return;
-    await _run(() async {
+    await _run('set the password', () async {
       return await FolderSecrets.turnOn(password)
           ? 'Saved passwords are locked in the Anthorum folder'
           : 'The Anthorum password is on. This computer\'s password store did '
@@ -86,6 +86,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
       if (both == null) return;
       final [current, next] = both.split('\u0000');
       final changed = await _busyWhile(
+        'change the password',
         () => FolderSecrets.changePassword(current, next),
       );
       if (changed == null || !mounted) return;
@@ -102,7 +103,10 @@ class _FolderLockPageState extends State<FolderLockPage> {
     while (mounted) {
       final password = await _ask(removeAnthorumPasswordDialog(wrong: wrong));
       if (password == null) return;
-      final removed = await _busyWhile(() => FolderSecrets.turnOff(password));
+      final removed = await _busyWhile(
+        'remove the password',
+        () => FolderSecrets.turnOff(password),
+      );
       if (removed == null || !mounted) return;
       if (removed) {
         showSnack(context, 'Anthorum password removed');
@@ -135,7 +139,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
       path = '$dir${Platform.pathSeparator}Anthorum-backup-$day-$n.age';
     }
     final output = path;
-    await _run(() async {
+    await _run('make the backup', () async {
       final count = await Isolate.run(
         () => writeEncryptedBackup(folder, output, password),
       );
@@ -191,8 +195,15 @@ class _FolderLockPageState extends State<FolderLockPage> {
         return;
       } on AgeNoMatch {
         wrong = true;
-      } catch (error) {
-        if (mounted) showSnack(context, 'Could not restore: $error');
+      } catch (error, stack) {
+        if (mounted) {
+          showError(
+            ScaffoldMessenger.of(context),
+            'restore the backup',
+            error,
+            stack: stack,
+          );
+        }
         return;
       } finally {
         if (mounted) setState(() => _busy = false);

@@ -5,7 +5,9 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
+import '../error_text.dart' show errorCause;
 import 'vault_dav_server.dart';
 
 /// Live shares over P2P (docs/sharing.md → Deliveries): the owner's device
@@ -86,7 +88,7 @@ class LiveShareFetch {
   final int? version;
   final ShareInstallResult? result;
 
-  /// Why the owner's device could not be asked (offline, refused).
+  /// Why there is no answer to install, in words for the reader.
   final String? error;
 }
 
@@ -159,12 +161,24 @@ Future<LiveShareFetch> fetchLiveShare({
       result: result,
     );
   } on IOException catch (error) {
-    return LiveShareFetch(LiveShareStatus.unavailable, error: '$error');
+    return LiveShareFetch(
+      LiveShareStatus.unavailable,
+      error: errorCause(error),
+    );
   } on TimeoutException {
     return const LiveShareFetch(
       LiveShareStatus.unavailable,
       error: 'The owner\'s device did not answer',
     );
+  } on FormatException catch (error) {
+    debugPrint('Live share ${installed.id}: $error');
+    return const LiveShareFetch(
+      LiveShareStatus.unavailable,
+      error: 'The owner\'s device sent a damaged file',
+    );
+  } on StateError catch (error) {
+    // The space refused the package; the reason is written for the reader.
+    return LiveShareFetch(LiveShareStatus.unavailable, error: error.message);
   } finally {
     client.close(force: true);
   }
@@ -173,7 +187,8 @@ Future<LiveShareFetch> fetchLiveShare({
 /// Family AI (decision 0059): sends screenshots from a shared space to the
 /// owner's device at [baseUrl] for its AI to read. Returns how many it took;
 /// throws [HttpException] with the answer when the owner refuses (the share
-/// does not take screenshots).
+/// does not take screenshots) or its device fails, so that the caller tries
+/// again. A file it will never take (too big, not a picture) is left out.
 Future<int> sendLiveShareDrops({
   required VaultStorage space,
   required String baseUrl,
@@ -203,7 +218,14 @@ Future<int> sendLiveShareDrops({
       if (response.statusCode == HttpStatus.forbidden && sent == 0) {
         throw const HttpException('The owner has not switched this on');
       }
-      if (response.statusCode == HttpStatus.created) sent++;
+      if (response.statusCode == HttpStatus.created) {
+        sent++;
+      } else if (response.statusCode != HttpStatus.requestEntityTooLarge &&
+          response.statusCode != HttpStatus.forbidden) {
+        throw HttpException(
+          'The owner\'s device answered ${response.statusCode}',
+        );
+      }
     }
   } finally {
     client.close(force: true);
