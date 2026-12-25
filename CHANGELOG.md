@@ -48,6 +48,16 @@ their history is in the commit log and the GitHub release notes.
 - Link to a part of a page: marks stand in the right place in the list, and headings in comments or raw text are not offered.
 - Text in square brackets that holds an escaped bracket or code is read to its end.
 - A page whose helper import stands in a comment gets a real one when it needs it.
+- A photo taken to scan a page is no longer left behind in the cache of the app, and a scan screen closed at once leaves the camera off.
+- The corners of a scanned page can be moved with the arrow keys and with a screen reader.
+- A recording's card reads the sound only when you play it. A card without a stored wave is drawn flat until then.
+- An open recording or screenshot reads its page again only while your computer works on it, which saves battery.
+- The waveform tells a screen reader where it stands and can be moved in steps; the text and translation signs on a card are easier to hit.
+- A comment you wrote into a recording's page by hand can be deleted on its screen.
+- A screenshot whose picture syncs after its page shows it without opening the page again.
+- A conflict in Incoming opens its choices with a tap, and a right click does what holding does.
+- Deleting a screenshot in a big vault no longer makes the app stutter.
+- Scan, recording, screenshot and AI settings screens say in plain words what failed, with the details behind a button.
 - A damaged settings file no longer costs you what is in it. AI servers, saved views, saved searches, the list of documents and the extension choices are not saved over any more when their file can't be read. The app says so and offers Start again, which keeps the damaged file as a copy.
 - One odd value in the list of vaults no longer empties the whole list, and with every vault forgotten this device keeps its name for paired devices, its theme and its other settings.
 - Removing the Anthorum password keeps every saved password. When this computer can't keep one, the Anthorum password stays on and the app says why. Two passwords saved at the same moment are both kept.

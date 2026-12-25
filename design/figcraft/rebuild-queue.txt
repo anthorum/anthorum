@@ -32,6 +32,16 @@ recording_discard_dialog_dark.json	missing
 recording_discard_dialog_light.json	missing
 row_edits_discard_dialog_dark.json	missing
 row_edits_discard_dialog_light.json	missing
+scan_capture_dark.json	stale
+scan_capture_light.json	stale
+scan_page_check_dark.json	stale
+scan_page_check_light.json	stale
+scan_review_dark.json	stale
+scan_review_desktop_dark.json	stale
+scan_review_desktop_light.json	stale
+scan_review_desktop_stacked_dark.json	stale
+scan_review_desktop_stacked_light.json	stale
+scan_review_light.json	stale
 screenshots_scripts_dialog_dark.json	missing
 screenshots_scripts_dialog_light.json	missing
 screenshots_send_dialog_dark.json	missing
