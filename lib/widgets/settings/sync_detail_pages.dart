@@ -433,6 +433,8 @@ class SyncVaultPage extends StatefulWidget {
     required this.knownTags,
     this.online = const {},
     this.activity,
+    this.latest,
+    this.onChanged,
   });
 
   final OverviewVault vault;
@@ -441,6 +443,12 @@ class SyncVaultPage extends StatefulWidget {
   final List<String> knownTags;
   final Map<String, String> online;
   final ValueListenable<SyncActivityState>? activity;
+
+  /// Newer data than [data], as the page behind this one loads it.
+  final ValueListenable<SyncOverview?>? latest;
+
+  /// Loads [latest] again after a page opened from here may have changed it.
+  final Future<void> Function()? onChanged;
 
   @override
   State<SyncVaultPage> createState() => _SyncVaultPageState();
@@ -451,12 +459,29 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
   SyncRecordSize? _size;
   bool _busy = false;
 
-  OverviewVault get vault => widget.vault;
+  SyncOverview get data => widget.latest?.value ?? widget.data;
+
+  OverviewVault get vault =>
+      data.vaults.where((vault) => vault.id == widget.vault.id).firstOrNull ??
+      widget.vault;
 
   @override
   void initState() {
     super.initState();
+    widget.activity?.addListener(_refresh);
+    widget.latest?.addListener(_refresh);
     unawaited(_loadSize());
+  }
+
+  @override
+  void dispose() {
+    widget.activity?.removeListener(_refresh);
+    widget.latest?.removeListener(_refresh);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadSize() async {
@@ -498,17 +523,20 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
     );
   }
 
-  Future<void> _openDevice(OverviewDevice device) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => SyncDevicePage(
-        device: device,
-        data: widget.data,
-        actions: widget.actions,
-        route: widget.online[device.nodeId],
-        knownTags: widget.knownTags,
+  Future<void> _openDevice(OverviewDevice device) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SyncDevicePage(
+          device: device,
+          data: data,
+          actions: widget.actions,
+          route: widget.online[device.nodeId],
+          knownTags: widget.knownTags,
+        ),
       ),
-    ),
-  );
+    );
+    if (mounted) await widget.onChanged?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -526,7 +554,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
     );
     final activity = widget.activity?.value;
     final devices = [
-      for (final device in widget.data.devices)
+      for (final device in data.devices)
         for (final link in device.links)
           if (link.vaultId == vault.id) (device, link),
     ];
@@ -624,7 +652,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
               vertical: kSpace8,
             ),
             child: Text(
-              vaultStatus(shown, widget.data, activity),
+              vaultStatus(shown, data, activity),
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: toneColor(vaultTone(shown, activity), theme.colorScheme),
               ),
@@ -667,8 +695,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
                     title: 'For ${device.name}',
                     subtitle: _changesWaiting(files.length),
                     chevron: true,
-                    onTap: () =>
-                        unawaited(_openWaiting(context, widget.data, files)),
+                    onTap: () => unawaited(_openWaiting(context, data, files)),
                   ),
               ],
             ),
