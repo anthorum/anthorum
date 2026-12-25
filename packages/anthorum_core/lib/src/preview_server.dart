@@ -41,7 +41,13 @@ class PreviewServer {
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     final preview = PreviewServer._(engine, path, server, onJump);
-    await preview.refresh();
+    try {
+      await preview.refresh();
+    } catch (_) {
+      // Nobody gets a handle to close it with.
+      await preview.close();
+      rethrow;
+    }
     return preview;
   }
 

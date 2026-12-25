@@ -31,6 +31,22 @@ their history is in the commit log and the GitHub release notes.
 - Sync messages about a paired device no longer speak of Nextcloud.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
 - When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
+- Inserting a table never changes the table above it any more. The same goes for two equal chips or formulas on a page: a tap edits the one you tapped.
+- Undo goes on working after the clock button, after Convert to board and while another device types in the same note. It takes back only what you did on this device.
+- `//` and `~` that you type are printed. Before, everything after `//` was missing in Preview and PDF. A comment in a page's source stays as it is when you edit around it.
+- A table with a quote mark in a cell, such as 5", is shown as a table.
+- After a search result opens, the caret stays where you put it.
+- The next article opens at its own place, and the place in the one before is kept.
+- Linked references show the text a page has now, not the text it had when the list was opened first.
+- Backspace at the start of a line and Delete at its end join two lines on very long pages.
+- Highlights and comments on pages whose names are in other letters, such as Cyrillic, no longer end up in one review note. Marks saved before are still found.
+- A PDF gets highlights again after an update that reads its text differently, and its text no longer takes places in the search by meaning, where it was never shown.
+- Enter makes a new line while the names after `@` are still looked up. When a name can't be added or a page can't be made, the app says so.
+- Undo in the date field of a task takes back what you typed there, not the note.
+- Formulas are drawn again after the drawing engine failed or hung once, without a restart.
+- A PDF with some bytes before its mark can be highlighted, and its passages no longer say "quote not found" while the text is still being read. Opening a big PDF no longer stops the screen.
+- The preview of a big project opens faster: only files its sources use are read. Very long pages use less memory for Undo, and long pages with many formulas or footnotes are quicker to type in.
+- A block the editor can't show is called "Special block (code)", and the picture size buttons say what they do.
 - Search says that it failed instead of "nothing found" when indexing has stopped. After an edit only the changed pages are compared with search, so a large vault stays quick; so does the page picker, the tree in Library and the jump from a search result into a long page.
 - Merging two pages reads only the pages that name the removed one, explains in plain words what is in the way, and does not add the text twice when a merge that stopped is repeated.
 - On Linux one folder that can't be read no longer stops the app from noticing changes in the rest of the vault.

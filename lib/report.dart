@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:typst_flutter/typst_flutter.dart';
@@ -61,22 +60,6 @@ Future<Uint8List> compileSourcePdf({
   } finally {
     compiler.dispose();
   }
-}
-
-Future<File> exportReportPdf(
-  Directory root,
-  File report, {
-  String paper = 'a4',
-}) async {
-  final path = report.absolute.path
-      .substring(root.absolute.path.length + 1)
-      .replaceAll(Platform.pathSeparator, '/');
-  final output = await exportReportPdfStorage(
-    LocalVaultStorage(root),
-    path,
-    paper: paper,
-  );
-  return File('${root.path}/${output.path}');
 }
 
 /// Writes `<report>.pdf` next to the report source and also returns the bytes,

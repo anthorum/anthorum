@@ -55,7 +55,7 @@ void main() {
     expect(find.byType(Table), findsOneWidget);
     expect(find.text('Грамматика', findRichText: true), findsOneWidget);
     expect(find.text('Навык', findRichText: true), findsOneWidget);
-    expect(find.text('Custom Typst', findRichText: true), findsNothing);
+    expect(find.text('Special block (code)', findRichText: true), findsNothing);
 
     await tester.tap(find.byType(Table));
     expect(tappedIds, [_tableId(controller)]);
@@ -70,7 +70,7 @@ void main() {
     expect(find.byType(Table), findsOneWidget);
     expect(find.text('Name', findRichText: true), findsOneWidget);
     expect(find.text('Qty', findRichText: true), findsOneWidget);
-    expect(find.text('Custom Typst', findRichText: true), findsNothing);
+    expect(find.text('Special block (code)', findRichText: true), findsNothing);
   });
 
   testWidgets('model table header and footer render in row order', (
@@ -87,7 +87,7 @@ void main() {
     expect(find.byType(Table), findsOneWidget);
     expect(find.text('apples', findRichText: true), findsOneWidget);
     expect(find.text('3', findRichText: true), findsNWidgets(2));
-    expect(find.text('Custom Typst', findRichText: true), findsNothing);
+    expect(find.text('Special block (code)', findRichText: true), findsNothing);
     expect(
       tester.getTopLeft(find.text('Total', findRichText: true)).dy,
       greaterThan(
@@ -107,7 +107,7 @@ void main() {
 
     expect(find.byType(Table), findsOneWidget);
     expect(find.text('wide', findRichText: true), findsOneWidget);
-    expect(find.text('Custom Typst', findRichText: true), findsNothing);
+    expect(find.text('Special block (code)', findRichText: true), findsNothing);
     expect(find.bySemanticsLabel('Table, 2 rows'), findsOneWidget);
   });
 

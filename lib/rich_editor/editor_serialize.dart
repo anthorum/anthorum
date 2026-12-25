@@ -292,6 +292,12 @@ String _runMarkup(List<AnthorumInline> run, {required bool last}) {
         out.write(own);
         break;
       }
+    } else if (own == '/') {
+      if (text.startsWith('//', i)) {
+        out.write(own);
+        i++;
+        continue;
+      }
     } else if (own != null) {
       out.write(own);
       i += _keptWriting(own, 0)!.$1.length;
@@ -307,7 +313,9 @@ String _runMarkup(List<AnthorumInline> run, {required bool last}) {
         continue;
       }
     }
-    out.write(escapeMarkup(text[i++]));
+    // Two slashes would start a comment.
+    out.write(text.startsWith('//', i) ? r'\/' : _typedMarkup(text[i]));
+    i++;
   }
   return out.toString();
 }

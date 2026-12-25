@@ -35,7 +35,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';
-import 'live/live_text.dart' show movedValue;
+import 'live/live_text.dart' show mergedText, movedValue;
 import 'table/to_table_sheet.dart';
 import 'processing_jobs.dart';
 import 'widgets/failed_article_row.dart';
@@ -56,6 +56,7 @@ import 'widgets/task_checkbox.dart';
 import 'widgets/task_chip_strip.dart';
 import 'widgets/task_fields.dart';
 import 'widgets/snack.dart';
+import 'diagnostics/app_log.dart';
 import 'short_command_registry.dart';
 export 'widgets/task_fields.dart' show autocompletePopupRect;
 

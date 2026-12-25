@@ -63,4 +63,30 @@ void main() {
       reason: 'the chapter itself keeps its text',
     );
   });
+
+  test('only files that a source can mean are read', () async {
+    final dir = await Directory.systemTemp.createTemp('preview-files');
+    addTearDown(() => dir.delete(recursive: true));
+    for (final (path, text) in [
+      ('main.typ', '#image("figures/a.png")\n#let shot = "shots"\n'),
+      ('data.csv', '1,2'),
+      ('figures/a.png', 'a'),
+      ('shots/one.png', 'b'),
+      ('archive/old.mov', 'c'),
+    ]) {
+      final file = File('${dir.path}/projects/thesis/$path');
+      await file.parent.create(recursive: true);
+      await file.writeAsString(text);
+    }
+    final files = await loadProjectFiles(
+      LocalVaultStorage(dir),
+      const TypstProject(root: 'projects/thesis', main: 'main.typ'),
+    );
+    expect(files.keys.where((path) => !path.startsWith('/')).toSet(), {
+      'main.typ',
+      'data.csv',
+      'figures/a.png',
+      'shots/one.png',
+    });
+  });
 }

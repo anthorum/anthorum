@@ -123,11 +123,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       }
       if (!mounted) return;
       final extraction = widget.database == null
-          ? versionPdfText(
-              sourceVersionId: '',
-              bytes: widget.bytes,
-              pageTexts: pages,
-            )
+          ? await readPdfText(bytes: widget.bytes, pageTexts: pages)
           : await persistPdfReaderExtraction(
               database: widget.database!,
               path: widget.path,
@@ -142,9 +138,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       }
       if (mounted) {
         setState(() {
-          _status = extraction.status == PdfExtractionStatus.unsupported
-              ? 'No selectable text. You can still read this PDF.'
-              : null;
+          _status = extraction.status == PdfExtractionStatus.extracted
+              ? null
+              : 'No selectable text. You can still read this PDF.';
         });
       }
       await _openInitialCitation(extraction);
@@ -590,11 +586,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         endOffset: annotation.endOffset,
       );
     }
-    return reattachAnnotation(
-      quote: annotation.quote,
-      oldStartOffset: annotation.startOffset,
-      pages: extraction.pages,
-    );
+    return reattachAnnotation(quote: annotation.quote, pages: extraction.pages);
   }
 
   Future<void> _navigate(ReattachedAnnotation target) async {
@@ -689,9 +681,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           children: [
             const ListTile(title: Text('Highlights')),
             if (_annotations.isEmpty && _passages.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(kSpace16),
-                child: Text('Select text, then choose Save highlight.'),
+              Padding(
+                padding: const EdgeInsets.all(kSpace16),
+                child: Text(
+                  widget.database == null && widget.onSavePassage == null
+                      ? 'No highlights'
+                      : 'Select text, then choose Save highlight.',
+                ),
               ),
             Expanded(
               child: ListView(
@@ -701,10 +697,17 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                   for (final passage in _passages)
                     Builder(
                       builder: (context) {
-                        final target = anchorPassage(
-                          passage: passage,
-                          pages: _extraction?.pages ?? const [],
-                        );
+                        // Until the text is read, the page it was marked on.
+                        final target = switch (_extraction?.pages) {
+                          final pages? => anchorPassage(
+                            passage: passage,
+                            pages: pages,
+                          ),
+                          null => ReattachedAnnotation(
+                            status: ReattachmentStatus.exact,
+                            page: passage.page - 1,
+                          ),
+                        };
                         return ListTile(
                           title: Text(
                             passage.quote,

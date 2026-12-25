@@ -4,7 +4,6 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
 import '../database/anthorum_database.dart';
-import '../retrieval/chunking.dart';
 import '../vault_storage.dart';
 import 'pdf_extraction.dart';
 
@@ -18,11 +17,7 @@ Future<PdfExtraction> persistPdfReaderExtraction({
 }) async {
   validateVaultPath(path);
   final sourceId = 'pdf-source-${sha256.convert(utf8.encode(path))}';
-  final extracted = versionPdfText(
-    sourceVersionId: '',
-    bytes: bytes,
-    pageTexts: pageTexts,
-  );
+  final extracted = await readPdfText(bytes: bytes, pageTexts: pageTexts);
   return database.transaction(() async {
     final source =
         await (database.select(database.sources)
@@ -46,7 +41,27 @@ Future<PdfExtraction> persistPdfReaderExtraction({
           );
     }
     final sourceKey = source?.id ?? sourceId;
-    final versionId = '$sourceKey:${extracted.sha256}:$_extractorVersion';
+    // Search shows no PDF text: earlier versions queued it for nothing.
+    await database.customUpdate(
+      'DELETE FROM chunks WHERE source_version_id IN '
+      '(SELECT id FROM source_versions WHERE source_id = ?)',
+      variables: [Variable.withString(sourceKey)],
+      updates: {database.chunks},
+    );
+    var versionId = '$sourceKey:${extracted.sha256}:$_extractorVersion';
+    Future<SourceVersionData?> stored() =>
+        (database.select(database.sourceVersions)
+              ..where((row) => row.id.equals(versionId))
+              ..limit(1))
+            .getSingleOrNull();
+    var existing = await stored();
+    if (existing != null && !_samePages(existing, extracted.pages)) {
+      // The same file, read differently by a newer PDF library: a version of
+      // its own, so saved highlights are looked up in the new text.
+      final text = sha256.convert(utf8.encode(extracted.text));
+      versionId = '$versionId:$text';
+      existing = await stored();
+    }
     final extraction = PdfExtraction(
       sourceVersionId: versionId,
       sha256: extracted.sha256,
@@ -54,58 +69,29 @@ Future<PdfExtraction> persistPdfReaderExtraction({
       pages: extracted.pages,
       reason: extracted.reason,
     );
-    final existing =
-        await (database.select(database.sourceVersions)
-              ..where((row) => row.id.equals(versionId))
-              ..limit(1))
-            .getSingleOrNull();
     if (existing == null) {
       await database.savePdfExtraction(
         sourceId: sourceKey,
         extraction: extraction,
         createdAtMs: DateTime.now().millisecondsSinceEpoch,
       );
-      if (extraction.pages.isNotEmpty) {
-        await database.saveChunks(
-          chunkText(sourceVersionId: versionId, text: extraction.text),
-        );
-      }
-    } else {
-      final persistedPages = jsonDecode(existing.pagesJson) as List;
-      if (persistedPages.length != extraction.pages.length ||
-          List.generate(
-            persistedPages.length,
-            (i) =>
-                persistedPages[i]['text'] != extraction.pages[i].text ||
-                persistedPages[i]['start'] != extraction.pages[i].start ||
-                persistedPages[i]['end'] != extraction.pages[i].end,
-          ).any((changed) => changed)) {
-        throw StateError(
-          'PDF extraction changed without a new extractor version',
-        );
-      }
-      final pages = persistedPages
-          .map(
-            (value) => PdfTextPage(
-              page: (value as Map)['page'] as int,
-              text: value['text'] as String,
-              start: value['start'] as int,
-              end: value['end'] as int,
-            ),
-          )
-          .toList(growable: false);
-      return PdfExtraction(
-        sourceVersionId: existing.id,
-        sha256: existing.sha256,
-        status: PdfExtractionStatus.values.byName(existing.status),
-        pages: pages,
-        reason: existing.status == PdfExtractionStatus.unsupported.name
-            ? 'no selectable text'
-            : null,
-      );
     }
     return extraction;
   });
+}
+
+bool _samePages(SourceVersionData stored, List<PdfTextPage> pages) {
+  final saved = jsonDecode(stored.pagesJson) as List;
+  if (saved.length != pages.length) return false;
+  for (var i = 0; i < pages.length; i++) {
+    final page = saved[i] as Map;
+    if (page['text'] != pages[i].text ||
+        page['start'] != pages[i].start ||
+        page['end'] != pages[i].end) {
+      return false;
+    }
+  }
+  return true;
 }
 
 Future<void> savePdfReaderSelection({

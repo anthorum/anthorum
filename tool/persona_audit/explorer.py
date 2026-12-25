@@ -151,13 +151,13 @@ LABEL = 60  # a label is cut to this many characters
 
 def link_names(vault):
     """Labels of the web, mail and phone links with a name in the vault's notes, as the app says them:
-    'Name, protected Typst Name'. Links between notes have the same form and are pressed."""
+    'Name, in the note Name'. Links between notes have the same form and are pressed."""
     names = set()
     for note in Path(vault).rglob("*.typ"):
         for name in re.findall(r'#link\("(?:https?|mailto|tel):[^"]*"\)\[((?:\\.|[^\]\\])+)\]',
                                note.read_text(encoding="utf-8", errors="replace")):
             name = re.sub(r"\\(.)", r"\1", name).strip().replace("\n", " ")
-            names.add(f"{name}, protected Typst {name}"[:LABEL].strip())
+            names.add(f"{name}, in the note {name}"[:LABEL].strip())
     return names
 
 
@@ -213,7 +213,7 @@ def identity(root, els):
     of 43 "screens", one per typed text)."""
     overlay = any(e["name"].lower() in OVERLAY for e in els)
     controls = {f"{e['cls']}|{e['name']}" for e in els if not e["inrow"] and e["name"].lower() not in PASSING
-                and "protected typst" not in e["name"].lower()  # a link, a date, a page break in the text
+                and ", in the note" not in e["name"].lower()  # a link, a date, a page break in the text
                 and (overlay or not e["row"]) and " tab # of #" not in e["name"].lower()}
     selected = sorted(e["name"] for e in els if e["sel"] and " tab # of #" in e["name"].lower())
     heading = []
