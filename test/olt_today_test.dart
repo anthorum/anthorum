@@ -96,6 +96,19 @@ void main() {
     expect(olt.cache, isEmpty);
     expect(await loadOltCache(dir), isEmpty);
   });
+
+  test('a look that failed is marked, not hidden', () async {
+    final failing = OltToday(
+      onEntities: (_) {},
+      directory: () async => throw const FileSystemException('gone'),
+      client: OltClient(store: _Store()),
+    );
+    addTearDown(failing.dispose);
+    failing.follow({'olt'});
+    await failing.load();
+    expect(failing.meta.error, isNotEmpty);
+    expect(failing.offlineSince, isNotNull);
+  });
 }
 
 class _Store implements OltSessionStore {

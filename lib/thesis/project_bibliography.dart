@@ -1,11 +1,32 @@
+import 'dart:convert';
+
 import 'package:anthorum_core/anthorum_core.dart'
-    show TypstProject, VaultStorage, kTypstProjectsPath, parseTypstProjects;
+    show
+        TypstProject,
+        UnreadableSettings,
+        VaultStorage,
+        kTypstProjectsPath,
+        parseTypstProjects,
+        readSettingsJson;
 
 /// The vault's Typst projects; empty when there is no readable manifest.
-Future<List<TypstProject>> loadTypstProjects(VaultStorage storage) async {
+/// [onDamaged] hears about a manifest that is there but cannot be read, so
+/// that the Document page does not just vanish.
+Future<List<TypstProject>> loadTypstProjects(
+  VaultStorage storage, {
+  void Function(UnreadableSettings damaged)? onDamaged,
+}) async {
   try {
-    if (!await storage.exists(kTypstProjectsPath)) return const [];
-    return parseTypstProjects(await storage.readText(kTypstProjectsPath));
+    final json = await readSettingsJson(storage, kTypstProjectsPath);
+    if (json == null) return const [];
+    final projects = parseTypstProjects(jsonEncode(json));
+    if (projects.isEmpty && (json is! List || json.isNotEmpty)) {
+      throw UnreadableSettings(storage, kTypstProjectsPath);
+    }
+    return projects;
+  } on UnreadableSettings catch (error) {
+    onDamaged?.call(error);
+    return const [];
   } catch (_) {
     return const [];
   }

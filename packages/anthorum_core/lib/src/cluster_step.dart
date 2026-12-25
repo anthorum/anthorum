@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'attention.dart' show loadDecisions;
 import 'clusters.dart';
 import 'cluster_snapshot.dart';
 import 'graph.dart';
@@ -164,28 +165,11 @@ Future<_ClusterChangeDecisions> _clusterChangeDecisions(
 ) async {
   final accepted = <String>{};
   final rejected = <String>{};
-  if (!await storage.exists('_system/decisions')) {
-    return _ClusterChangeDecisions(accepted, rejected);
-  }
-  for (final entry in await storage.list(path: '_system/decisions')) {
-    if (entry.isDirectory || !entry.path.endsWith('.jsonl')) continue;
-    for (final line in (await storage.readText(entry.path)).split('\n')) {
-      try {
-        final row = jsonDecode(line);
-        if (row is Map &&
-            row['source'] == 'clusters' &&
-            row['target'] is String) {
-          if (row['action'] == 'accepted') {
-            accepted.add(row['target'] as String);
-          }
-          if (row['action'] == 'rejected') {
-            rejected.add(row['target'] as String);
-          }
-        }
-      } on FormatException {
-        // Ignore a partial ledger line.
-      }
-    }
+  for (final row in await loadDecisions(storage, includeEnrichment: false)) {
+    final target = row.target;
+    if (row.source != 'clusters' || target == null) continue;
+    if (row.action == 'accepted') accepted.add(target);
+    if (row.action == 'rejected') rejected.add(target);
   }
   return _ClusterChangeDecisions(accepted, rejected);
 }

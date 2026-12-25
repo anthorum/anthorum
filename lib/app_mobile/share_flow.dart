@@ -1,5 +1,7 @@
 part of '../app_mobile.dart';
 
+final _toldDamagedDocuments = Expando<bool>();
+
 extension _ShareFlow on _HomeScreenState {
   /// Compiles the open note to PDF and hands it to the platform share sheet.
   ///
@@ -79,7 +81,7 @@ extension _ShareFlow on _HomeScreenState {
     final v = vault;
     final path = note;
     if (v == null || path == null) return;
-    final project = typstProjectFor(path, await loadTypstProjects(v.storage));
+    final project = typstProjectFor(path, await _typstProjects(v.storage));
     if (project == null || !mounted || vault != v) return;
     final files = <String, String>{};
     for (final entry in await v.storage.list(
@@ -144,6 +146,18 @@ extension _ShareFlow on _HomeScreenState {
     }
   }
 
+  /// The vault's documents. A damaged list is said once per open vault: its
+  /// pages lose their Document menu.
+  Future<List<TypstProject>> _typstProjects(VaultStorage storage) =>
+      loadTypstProjects(
+        storage,
+        onDamaged: (error) {
+          if (!mounted || _toldDamagedDocuments[storage] == true) return;
+          _toldDamagedDocuments[storage] = true;
+          showSettingsError(context, 'Documents not shown', error);
+        },
+      );
+
   /// Builds the open file's Typst project (draft or final) into
   /// `outputs/<project>/` and opens the PDF.
   Future<void> _buildProjectPdf() async {
@@ -152,7 +166,7 @@ extension _ShareFlow on _HomeScreenState {
     if (buildVault == null || path == null) return;
     final project = typstProjectFor(
       path,
-      await loadTypstProjects(buildVault.storage),
+      await _typstProjects(buildVault.storage),
     );
     if (project == null || !mounted) return;
     final finalBuild = await showAppSheet<bool>(
@@ -275,41 +289,11 @@ extension _ShareFlow on _HomeScreenState {
     NoteGraph graph,
     Map<String, Offset> positions,
   ) async {
-    final scheme = anthorumColorScheme(Brightness.light);
-    String hex(Color c) =>
-        '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
-    final svg = graphToSvg(
-      nodes: [
-        for (final node in graph.nodes)
-          if (positions[node.path] case final point?)
-            SvgGraphNode(
-              id: node.path,
-              label: node.title,
-              x: point.dx,
-              y: point.dy,
-              radius: node.kind == GraphNodeKind.note ? 12 : 22,
-              fill: hex(
-                lensColor(
-                      node,
-                      _atlas.lens,
-                      scheme,
-                      communities: workspace.communities,
-                    ) ??
-                    scheme.secondaryContainer,
-              ),
-            ),
-      ],
-      edges: [
-        for (final edge in graph.edges)
-          SvgGraphEdge(
-            from: edge.from,
-            to: edge.to,
-            stroke: hex(edgeColor(edge.kind, Brightness.light)),
-            dashed:
-                edge.kind == GraphEdgeKind.citation ||
-                edge.status == KnowledgeStatus.proposed,
-          ),
-      ],
+    final svg = graphSvg(
+      graph,
+      positions,
+      lens: _atlas.lens,
+      communities: workspace.communities,
     );
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(

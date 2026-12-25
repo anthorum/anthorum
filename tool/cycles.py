@@ -52,7 +52,7 @@ LAYERS = [
         web_clip_server.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
-        atlas.dart atlas_views.dart graph.dart image_crop.dart knowledge_screen.dart month_calendar.dart
+        atlas.dart atlas_views.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         news pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/math_view.dart scan table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),

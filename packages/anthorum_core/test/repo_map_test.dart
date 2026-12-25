@@ -515,4 +515,21 @@ void main() {
     expect(files.keys.toList()..sort(), ['README.md', 'src/a.py']);
     expect(tooBig, 0);
   });
+
+  test('code kept in a Dart string declares nothing', () {
+    final map = buildRepoMap(
+      _files({
+        'lib/a.dart': """
+class Real {}
+const script = '''
+class Fake {}
+''';
+""",
+      }),
+      repo: 'o/r',
+    );
+    final names = [for (final d in map.files.single.defs) d.name];
+    expect(names, contains('Real'));
+    expect(names, isNot(contains('Fake')));
+  });
 }

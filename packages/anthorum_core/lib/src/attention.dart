@@ -105,7 +105,11 @@ class Decision {
         source: json['source'] as String,
         action: json['action'] as String,
         target: json['target'] as String?,
-        context: json['context'] as String?,
+        // Some writers put a map here; the decision counts all the same.
+        context: switch (json['context']) {
+          final String context => context,
+          _ => null,
+        },
         origin: json['origin'] as String?,
       );
     } catch (_) {

@@ -465,8 +465,10 @@ Future<ModuleInstallResult> installModule(
       'start': _iso(start),
       'files': installed,
       'commands': pack.commands,
-      if (pack.requiresBuiltin.isNotEmpty)
-        'requires': {'builtin': pack.requiresBuiltin},
+      // Also when empty: the older version's list must not stay.
+      'requires': pack.requiresBuiltin.isEmpty
+          ? null
+          : {'builtin': pack.requiresBuiltin},
       if (turnedOn.isNotEmpty) 'turnedOn': turnedOn,
     }),
   );

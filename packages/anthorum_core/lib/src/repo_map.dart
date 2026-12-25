@@ -26,7 +26,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
 /// 6: unused code ([RepoMap.dead]). 7: call sites in Python and Rust, and
 /// unused code with scripts nobody calls, without data tables and fixtures.
-const repoMapRules = 7;
+/// 8: Dart declarations read without comments and strings.
+const repoMapRules = 8;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -847,7 +848,8 @@ RepoMap buildRepoMap(
     if (text != null && text.length <= _maxParseBytes) {
       defs = _defs(
         lang,
-        text,
+        // Code only: a script kept in a string is not a declaration.
+        lang == 'dart' ? _dartCode(text) : text,
         header: RegExp(r'\.(h|hh|hpp|hxx)$').hasMatch(path),
       );
       final found = _imports(lang, path, text, ctx);

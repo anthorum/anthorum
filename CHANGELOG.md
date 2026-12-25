@@ -23,6 +23,12 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
+- Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
+- Errors of extensions, GitHub sources, repo maps and OpenLabTwin are said in plain words.
+- An issue sent to GitHub no longer names the page it came from.
+- A GitHub source says how many files over 20 MB it left out.
+- When the list of documents is damaged, the app says so instead of hiding the Document menu.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.

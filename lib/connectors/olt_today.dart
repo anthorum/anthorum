@@ -69,12 +69,14 @@ class OltToday extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Shows the kept rows, then asks the server, at most every 15 minutes.
+  /// Shows the kept rows, then asks the server: again after 15 minutes, or
+  /// after one when the last try failed.
   Future<void> load() async {
     if (!_shown || _loading) return;
     final last = _lastSync;
     if (last != null &&
-        DateTime.now().difference(last) < const Duration(minutes: 15)) {
+        DateTime.now().difference(last) <
+            Duration(minutes: meta.failedAt == null ? 15 : 1)) {
       return;
     }
     _lastSync = DateTime.now();
@@ -92,8 +94,16 @@ class OltToday extends ChangeNotifier {
       final result = await refreshOltCache(_client, dir);
       if (!_shown || load != _loads) return;
       await _show(result.cache, result.meta, result.signedOut);
-    } catch (_) {
-      // The kept rows stay; the next look at today tries again.
+    } catch (error) {
+      debugPrint('OpenLabTwin rows not read: $error');
+      if (!_shown || load != _loads) return;
+      // The kept rows stay, marked as old.
+      meta = OltCacheMeta(
+        lastSuccess: meta.lastSuccess,
+        failedAt: DateTime.now(),
+        error: oltErrorText(error),
+      );
+      notifyListeners();
     } finally {
       _loading = false;
     }

@@ -195,6 +195,9 @@ void main() {
     await storage.writeText(
       '_system/decisions/accepted.jsonl',
       jsonEncode({
+        'at': '2026-01-02T10:00:00Z',
+        'device': 't',
+        'item': 'rename:ai->agents',
         'source': 'clusters',
         'action': 'accepted',
         'target': 'rename:ai->agents',
@@ -225,6 +228,9 @@ void main() {
     await storage.writeText(
       '_system/decisions/accepted.jsonl',
       jsonEncode({
+        'at': '2026-01-02T10:00:00Z',
+        'device': 't',
+        'item': 'rename:ai->agents',
         'source': 'clusters',
         'action': 'rejected',
         'target': 'rename:ai->agents',

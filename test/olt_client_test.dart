@@ -143,6 +143,21 @@ void main() {
       ),
     );
   });
+
+  test('a page of a sign-in portal is not shown as an error', () async {
+    final client = OltClient(
+      store: _Store(),
+      request: (_, _, _, _) async =>
+          const OltResponse(502, '<html><b>Bad gateway</b></html>'),
+    );
+    try {
+      await client.requestCode('ana@example.org');
+      fail('no error');
+    } on OltServerError catch (error) {
+      expect(oltErrorText(error), isNot(contains('<')));
+      expect(oltErrorText(error), contains('Try again later'));
+    }
+  });
 }
 
 const _sessionJson =

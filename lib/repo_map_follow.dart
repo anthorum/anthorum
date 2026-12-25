@@ -44,8 +44,8 @@ class RepoMapFollower {
     _running = true;
     try {
       // The last check is per device (vaults.json), never in the synced vault.
-      String key(GitHubRepoRef repo) =>
-          'repoMap.checked.$vaultId|${repo.slug.toLowerCase()}';
+      final prefix = 'repoMap.checked.$vaultId|';
+      String key(GitHubRepoRef repo) => '$prefix${repo.slug.toLowerCase()}';
       bool due(GitHubRepoRef repo) {
         final last = DateTime.tryParse(registry.shelfPrefs[key(repo)] ?? '');
         if (last == null) return true;
@@ -54,15 +54,22 @@ class RepoMapFollower {
       }
 
       if (!await storage.exists(repoMapDir)) return;
+      final repos = [
+        for (final entry in await storage.list(path: repoMapDir))
+          if (!entry.isDirectory) ?_repoOf(entry.path.split('/').last),
+      ];
+      // A map that is gone takes its last check with it.
+      final keys = {for (final repo in repos) key(repo)};
+      bool gone(String k) => k.startsWith(prefix) && !keys.contains(k);
+      if (registry.shelfPrefs.keys.any(gone)) {
+        await registry.updateShelfPrefs({
+          for (final e in registry.shelfPrefs.entries)
+            if (!gone(e.key)) e.key: e.value,
+        });
+      }
       GitHubClient? github;
-      for (final entry in await storage.list(path: repoMapDir)) {
-        final file = entry.path.split('/').last;
-        if (entry.isDirectory || !file.endsWith('.json')) continue;
-        // `owner__name.json`; an owner has no underscore.
-        final repo = parseGitHubRepo(
-          file.substring(0, file.length - 5).replaceFirst('__', '/'),
-        );
-        if (repo == null || !due(repo)) continue;
+      for (final repo in repos) {
+        if (!due(repo)) continue;
         if (!allowed()) return;
         github ??= await client();
         if (github.token == null) return;
@@ -89,6 +96,13 @@ class RepoMapFollower {
     }
   }
 }
+
+/// `owner__name.json`; an owner has no underscore.
+GitHubRepoRef? _repoOf(String file) => file.endsWith('.json')
+    ? parseGitHubRepo(
+        file.substring(0, file.length - 5).replaceFirst('__', '/'),
+      )
+    : null;
 
 /// The commit a saved map was made from; big maps decode off the UI isolate.
 Future<String?> _commitOf(String text) async => text.length < 256 * 1024

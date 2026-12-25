@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../olt/olt_client.dart';
@@ -5,13 +7,23 @@ import '../../olt/olt_cache.dart';
 import '../constants.dart';
 
 class OltSection extends StatefulWidget {
-  const OltSection({super.key});
+  const OltSection({super.key, this.client, this.directory});
+
+  /// Tests pass these two; the app's own otherwise.
+  final OltClient? client;
+  final Future<Directory> Function()? directory;
+
   @override
   State<OltSection> createState() => _OltSectionState();
 }
 
 class _OltSectionState extends State<OltSection> {
-  final _client = oltClient;
+  late final _client = widget.client ?? oltClient;
+  late final _directory = widget.directory ?? oltCacheDirectory;
+
+  /// Read when the section opens, and again after each action.
+  Future<OltSession?>? _session;
+  Future<OltCacheMeta>? _meta;
   final _email = TextEditingController();
   final _code = TextEditingController();
   String? _message;
@@ -31,9 +43,15 @@ class _OltSectionState extends State<OltSection> {
       await action();
       _message = done;
     } catch (error) {
-      _message = error.toString().replaceFirst('Exception: ', '');
+      _message = oltErrorText(error);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _session = null;
+          _meta = null;
+          _busy = false;
+        });
+      }
     }
   }
 
@@ -46,7 +64,7 @@ class _OltSectionState extends State<OltSection> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: kSpace16),
           child: FutureBuilder<OltSession?>(
-            future: _client.session,
+            future: _session ??= _client.session,
             builder: (context, snapshot) {
               final session = snapshot.data;
               if (session != null) {
@@ -59,7 +77,7 @@ class _OltSectionState extends State<OltSection> {
                           : () => _run(() async {
                               final result = await refreshOltCache(
                                 _client,
-                                await oltCacheDirectory(),
+                                await _directory(),
                               );
                               if (result.signedOut) throw OltSignInNeeded();
                             }),
@@ -69,11 +87,7 @@ class _OltSectionState extends State<OltSection> {
                       onPressed: _busy
                           ? null
                           : () => _run(() async {
-                              await signOutOfOlt(
-                                _client,
-                                await oltCacheDirectory(),
-                              );
-                              setState(() {});
+                              await signOutOfOlt(_client, await _directory());
                             }),
                       child: const Text('Sign out'),
                     ),
@@ -113,7 +127,6 @@ class _OltSectionState extends State<OltSection> {
                               _email.text.trim(),
                               _code.text.trim(),
                             );
-                            setState(() {});
                           }),
                     child: const Text('Sign in'),
                   ),
@@ -123,7 +136,7 @@ class _OltSectionState extends State<OltSection> {
           ),
         ),
         FutureBuilder<OltCacheMeta>(
-          future: oltCacheDirectory().then(loadOltCacheMeta),
+          future: _meta ??= _directory().then(loadOltCacheMeta),
           builder: (context, snapshot) {
             final meta = snapshot.data;
             if (meta == null) return const SizedBox.shrink();

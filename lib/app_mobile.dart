@@ -114,8 +114,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         HealOutcome,
         applyEdits,
-        allClaims,
-        exportClaims,
         healPreview,
         healRunLine,
         healSha,
@@ -185,6 +183,8 @@ import 'p2p/p2p_node.dart';
 import 'p2p/p2p_service.dart';
 import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
+import 'widgets/guarded.dart';
+import 'widgets/progress_dialog.dart';
 import 'widgets/settings/extensions_page.dart';
 import 'p2p/sync_attention.dart';
 import 'p2p/sync_files.dart';
@@ -246,7 +246,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         parseHighlights,
         readHighlightsSeen,
         writeHighlightsSeen;
-import 'retrieval/graph_svg.dart';
+import 'graph_export.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
 import 'preview_tree.dart';
@@ -2267,7 +2267,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final v = vault;
     _projectPreview = null;
     if (path == null || v == null) return;
-    final project = typstProjectFor(path, await loadTypstProjects(v.storage));
+    final project = typstProjectFor(path, await _typstProjects(v.storage));
     if (project == null) return;
     final dir = projectDir(project);
     if (!path.startsWith('$dir/')) return;
