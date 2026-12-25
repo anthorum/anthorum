@@ -113,7 +113,7 @@ void main() {
     await tester.tap(find.byTooltip('Retry EN'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Could not request the translation'), findsOneWidget);
+    expect(find.textContaining('Could not request the translation'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -127,7 +127,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text('Could not read how far the text is'), findsOneWidget);
+    expect(find.textContaining('Could not read how far the text is'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

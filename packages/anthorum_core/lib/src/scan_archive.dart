@@ -892,7 +892,7 @@ class ScanArchive {
     }
     try {
       await storage.deleteEmptyDirectory(scanFolder(c, id));
-    } catch (_) {
+    } on Exception catch (_) {
       // An empty folder does no harm; Undo needs the files' bytes.
     }
     return kept;

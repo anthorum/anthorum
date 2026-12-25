@@ -510,8 +510,8 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     try {
       final source = await widget.readSource(widget.note.path);
       if (mounted) setState(() => _applySource(source));
-    } catch (_) {
-      if (mounted && !quiet) showSnack(context, 'Could not read this note');
+    } catch (error, stack) {
+      _failed('read this note', error, stack, quiet: quiet);
     }
   }
 
@@ -540,11 +540,20 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
   Future<void> _refreshTranscriptState({bool quiet = false}) async {
     try {
       await _readTranscriptState();
-    } catch (_) {
-      if (mounted && !quiet) {
-        showSnack(context, 'Could not read how far the text is');
-      }
+    } catch (error, stack) {
+      _failed('read how far the text is', error, stack, quiet: quiet);
     }
+  }
+
+  /// Told, but not by a timer that tries again by itself.
+  void _failed(
+    String doing,
+    Object error,
+    StackTrace stack, {
+    bool quiet = false,
+  }) {
+    if (!mounted || quiet) return;
+    showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
   }
 
   Future<void> _readTranscriptState() async {
@@ -598,8 +607,8 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         lang,
         _langs,
       );
-    } catch (_) {
-      if (mounted) showSnack(context, 'Could not request the translation');
+    } catch (error, stack) {
+      _failed('request the translation', error, stack);
       return;
     }
     if (!mounted) return;
