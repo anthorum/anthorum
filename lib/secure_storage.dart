@@ -74,6 +74,10 @@ class SafeSecureStorage extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    // Present only when the keychain refused the last write: newer than what
+    // the keychain still holds.
+    final refused = await KeychainFallback.read(key);
+    if (refused != null) return refused;
     String? value;
     try {
       value = await super.read(
@@ -88,9 +92,7 @@ class SafeSecureStorage extends FlutterSecureStorage {
     } catch (error) {
       _log('read', key, error);
     }
-    return value ??
-        await KeychainFallback.read(key) ??
-        FolderSecrets.saved(key);
+    return value ?? FolderSecrets.saved(key);
   }
 
   @override
