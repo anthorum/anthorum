@@ -9,8 +9,8 @@ import 'package:record/record.dart';
 /// stream, so the editor can always trim it without an ffmpeg-sized dependency.
 ///
 /// - **native**: `aacLc`, which `record` delivers as self-contained ADTS frames
-///   (one per chunk). Speech preset ~4 kB/s, so a 2 h take is ~29 MB under the
-///   Storage cap and a shared file stays messenger-sized.
+///   (one per chunk). Speech preset ~4 kB/s, so a 2 h take is ~29 MB
+///   and a shared file stays messenger-sized.
 /// - **web**: `pcm16bits` wrapped into WAV on stop — `record_web` refuses every
 ///   stream encoder but PCM. ~88 kB/s, hence the much shorter web cap.
 ///
@@ -28,6 +28,7 @@ class AudioNoteRecorder {
   final List<double> _levels = [];
   StreamSubscription<Uint8List>? _sub;
   StreamSubscription<Amplitude>? _ampSub;
+  Completer<void> _ended = Completer();
   int _sampleRate = 44100;
 
   /// Called with the level of each incoming chunk in dBFS (~-90..0).
@@ -61,18 +62,24 @@ class AudioNoteRecorder {
         // An explicit size bypasses AudioRecord.getMinBufferSize on Android and
         // hard-fails init on devices that need more; only web requires it.
         streamBufferSize: kIsWeb ? 4096 : null,
-        // Music, not speech: the raw mic rather than a voice-tuned source, so
-        // Android doesn't smear a riff. Knob — drop back to defaultSource if a
+        // The raw mic rather than a voice-tuned source: music in a note must
+        // not be smeared. Knob — drop back to defaultSource if a
         // device records too hot. autoGain/echoCancel/noiseSuppress are already
         // off by default and stay off for the same reason.
         androidConfig: AndroidRecordConfig(audioSource: AndroidAudioSource.mic),
       ),
     );
-    _sub = stream.listen((chunk) {
-      _buffer.add(chunk);
-      onChunk?.call(chunk);
-      if (kIsWeb) _publish(_rmsDbfs(chunk));
-    });
+    final ended = _ended = Completer<void>();
+    _sub = stream.listen(
+      (chunk) {
+        _buffer.add(chunk);
+        onChunk?.call(chunk);
+        if (kIsWeb) _publish(_rmsDbfs(chunk));
+      },
+      onDone: () {
+        if (!ended.isCompleted) ended.complete();
+      },
+    );
     if (!kIsWeb) {
       // AAC chunks aren't PCM, so their bytes say nothing about loudness.
       // `record` measures amplitude on the mic buffer before encoding, which is
@@ -98,12 +105,24 @@ class AudioNoteRecorder {
 
   /// Stops capture and returns the take: raw ADTS on native, WAV on web.
   Future<Uint8List> stop() async {
+    final sub = _sub;
+    _sub = null;
     try {
-      await _sub?.cancel();
-      _sub = null;
       await _ampSub?.cancel();
       _ampSub = null;
-      await _recorder.stop();
+      try {
+        // Listen until the recorder has closed its stream: the encoder hands
+        // over its last frames while it stops.
+        await _recorder.stop();
+        if (sub != null) {
+          await _ended.future.timeout(
+            const Duration(milliseconds: 500),
+            onTimeout: () {},
+          );
+        }
+      } finally {
+        await sub?.cancel();
+      }
     } catch (_) {
       // The microphone did not stop cleanly: what it gave is still the take.
     }

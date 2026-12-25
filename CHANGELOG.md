@@ -40,6 +40,12 @@ their history is in the commit log and the GitHub release notes.
 - The health report looks for written passwords in every project folder.
 - Two computers with the same name no longer overwrite each other's shared index.
 - `anthorum facts add` says when the cited note has several paragraphs and none is named.
+- `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
+- The page preview always shows the newest text: a slow older version no longer replaces it.
+- `datetime.today()` in a note gives today's date where you are, also around midnight.
+- A fault inside the Typst engine shows as an error on the page and no longer closes the app.
+- The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
+- Removing a paired device ends its connection at once, also one in the middle of a transfer.
 - When something fails with a vault, a page or an extension, the status line says why and what to try, instead of a program error. The full error is in the app log.
 - Inserting a table never changes the table above it any more. The same goes for two equal chips or formulas on a page: a tap edits the one you tapped.
 - Undo goes on working after the clock button, after Convert to board and while another device types in the same note. It takes back only what you did on this device.

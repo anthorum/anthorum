@@ -303,3 +303,77 @@ fn thumbnail_renders_page_one_from_the_vault_root() {
     std::fs::write(&note, "#bad(").unwrap();
     assert!(thumbnail::thumbnail(&note, &out, 64, None, &fonts).is_err());
 }
+
+#[test]
+fn export_after_an_error_keeps_the_old_pdf_and_says_not_written() {
+    let (mut engine, dir) = engine_with(&[("a.typ", "= Hello\n")]);
+    let path = dir.0.join("a.typ");
+    let out = dir.0.join("a.pdf");
+    req(&mut engine, json!({"op": "check", "path": path}));
+    std::fs::write(&out, "the last export").unwrap();
+    req(
+        &mut engine,
+        json!({"op": "open", "path": path, "text": "= Hello\n#nope\n"}),
+    );
+    let result = req(
+        &mut engine,
+        json!({"op": "export", "path": path, "out": out}),
+    );
+    assert_eq!(result["diagnostics"].as_array().unwrap().len(), 1);
+    assert!(result["written"].is_null(), "{result}");
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "the last export");
+}
+
+#[test]
+fn a_failed_export_leaves_the_old_pdf_whole() {
+    let (_, dir) = engine_with(&[("a.pdf", "the last export")]);
+    let out = dir.0.join("a.pdf");
+    let failed = write_whole(&out, |file| {
+        file.write_all(b"%PDF-half")?;
+        Err(std::io::Error::other("disk full"))
+    });
+    assert!(failed.is_err());
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "the last export");
+    write_whole(&out, |file| file.write_all(b"new")).unwrap();
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "new");
+    // No half-written file stays beside it.
+    assert_eq!(std::fs::read_dir(&dir.0).unwrap().count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn export_through_a_link_keeps_the_link() {
+    let (_, dir) = engine_with(&[("real/a.pdf", "old")]);
+    let link = dir.0.join("a.pdf");
+    std::os::unix::fs::symlink(dir.0.join("real/a.pdf"), &link).unwrap();
+    write_whole(&link, |file| file.write_all(b"new")).unwrap();
+    assert!(link.is_symlink());
+    assert_eq!(
+        std::fs::read_to_string(dir.0.join("real/a.pdf")).unwrap(),
+        "new"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn file_list_does_not_follow_linked_folders() {
+    use typst_ide::IdeWorld;
+    let (_, outside) = engine_with(&[("far/away.typ", "x")]);
+    let (engine, dir) = engine_with(&[("notes/a.typ", "x")]);
+    std::os::unix::fs::symlink(&outside.0, dir.0.join("linked")).unwrap();
+    std::os::unix::fs::symlink(&dir.0, dir.0.join("notes/loop")).unwrap();
+    let mut files: Vec<String> = engine
+        .world
+        .files()
+        .iter()
+        .map(|id| id.vpath().get_without_slash().to_string())
+        .collect();
+    files.sort();
+    assert_eq!(files, ["notes/a.typ"]);
+}
+
+#[test]
+fn a_vault_with_the_old_marker_folder_is_a_vault() {
+    let (_, dir) = engine_with(&[(".tylog/x.json", "{}"), ("notes/a.typ", "x")]);
+    assert_eq!(thumbnail::vault_root(&dir.0.join("notes/a.typ")), dir.0);
+}

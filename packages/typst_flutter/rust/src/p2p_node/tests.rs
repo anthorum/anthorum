@@ -148,6 +148,68 @@ fn unpaired_node_is_refused() {
 }
 
 #[test]
+fn unpairing_ends_an_open_stream() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        let id = introduce(&a, &b).await;
+        b.node.set_paired_peers(vec![a.node.id()]).unwrap();
+        let port = a.node.open_peer_port(&id).await.unwrap();
+        let mut tcp = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        tcp.write_all(b"ping").await.unwrap();
+        let mut back = [0u8; 4];
+        tcp.read_exact(&mut back).await.unwrap();
+
+        // The stream stays open, as an HTTP keep-alive does.
+        b.node.set_paired_peers(vec![]).unwrap();
+        let ended = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let _ = tcp.write_all(b"more").await;
+                match tcp.read(&mut back).await {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => tokio::time::sleep(Duration::from_millis(20)).await,
+                }
+            }
+        });
+        ended.await.expect("the open stream outlived the pairing");
+        assert!(b.node.shared.incoming.lock().unwrap().is_empty());
+    });
+}
+
+#[test]
+fn two_callers_share_one_port() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        let id = introduce(&a, &b).await;
+        b.node.set_paired_peers(vec![a.node.id()]).unwrap();
+        let (one, two) = tokio::join!(a.node.open_peer_port(&id), a.node.open_peer_port(&id));
+        assert_eq!(one.unwrap(), two.unwrap());
+    });
+}
+
+#[test]
+fn silent_pairing_callers_are_limited() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        let addr = loopback(b.node.addr().await);
+        let mut silent = Vec::new();
+        for _ in 0..PAIR_CALLERS {
+            let conn = a.node.endpoint.connect(addr.clone(), PAIR_ALPN).await;
+            silent.push(conn.unwrap());
+        }
+        while b.node.shared.pair_callers.available_permits() > 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let extra = a.node.endpoint.connect(addr, PAIR_ALPN).await.unwrap();
+        extra.closed().await;
+        // A place is free again once a caller leaves.
+        silent.pop().unwrap().close(0u32.into(), b"");
+        while b.node.shared.pair_callers.available_permits() == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    });
+}
+
+#[test]
 fn pairing_needs_the_right_fresh_unused_secret() {
     run(async {
         let (a, b, c) = (peer("Ay").await, peer("Bee").await, peer("Sea").await);
