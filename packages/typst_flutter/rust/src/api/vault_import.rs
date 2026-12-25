@@ -29,7 +29,9 @@ pub fn convert_vault_note(
 ) -> Option<VaultNoteResult> {
     let dialect = match dialect.as_str() {
         "obsidian" => anthorum_import_core::vault_import::SourceDialect::Obsidian,
-        _ => anthorum_import_core::vault_import::SourceDialect::Logseq,
+        "logseq" => anthorum_import_core::vault_import::SourceDialect::Logseq,
+        // The Dart side refuses any other word (lib/src/vault_import.dart).
+        _ => return None,
     };
     let note =
         anthorum_import_core::vault_import::convert_vault_note(dialect, &source_rel_path, &markdown)?;

@@ -23,6 +23,12 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
+- The page preview always shows the newest text: a slow older version no longer replaces it.
+- `datetime.today()` in a note gives today's date where you are, also around midnight.
+- A fault inside the Typst engine shows as an error on the page and no longer closes the app.
+- The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
+- Removing a paired device ends its connection at once, also one in the middle of a transfer.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.

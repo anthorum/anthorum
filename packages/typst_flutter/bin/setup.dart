@@ -1,13 +1,18 @@
 // Print statements are intentional in this CLI setup script.
 // ignore_for_file: lines_longer_than_80_chars, avoid_print
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
+
+/// How long the server may stay silent before the setup gives up.
+const _silence = Duration(seconds: 60);
 
 /// Minimal GET over `dart:io`. ponytail: a setup script does not need a
 /// package for two requests; HttpClient already follows redirects.
@@ -19,25 +24,25 @@ class _Response {
 }
 
 Future<_Response> _httpGet(String url) async {
-  final client = HttpClient();
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
-    final response = await (await client.getUrl(Uri.parse(url))).close();
-    final bytes = await response.fold<List<int>>(
-      <int>[],
-      (buffer, chunk) => buffer..addAll(chunk),
-    );
-    return _Response(response.statusCode, bytes);
+    final request = await client.getUrl(Uri.parse(url)).timeout(_silence);
+    final response = await request.close().timeout(_silence);
+    // A timeout between two chunks, not for the whole file: a slow line may
+    // take minutes for a library.
+    final bytes = BytesBuilder(copy: false);
+    await response.timeout(_silence).forEach(bytes.add);
+    return _Response(response.statusCode, bytes.takeBytes());
   } finally {
-    client.close();
+    client.close(force: true);
   }
 }
 
 // ── Entry point ──────────────────────────────────────────────────────────────
 
 void main(List<String> args) async {
-  final options = _Options.parse(args);
-  final setup = _Setup(options);
-  await setup.run();
+  final done = await TypstSetup(SetupOptions.parse(args)).run();
+  if (!done) exitCode = 1;
 }
 
 // ── Configuration ────────────────────────────────────────────────────────────
@@ -47,14 +52,10 @@ const _repoName = 'typst_flutter';
 const _prebuiltDir = '.typst_flutter_prebuilt';
 const _versionFile = '$_prebuiltDir/.version';
 
-class _Options {
-  _Options({
-    required this.version,
-    required this.noVerify,
-    required this.force,
-  });
+class SetupOptions {
+  SetupOptions({this.version, this.noVerify = false, this.force = false});
 
-  factory _Options.parse(List<String> args) {
+  factory SetupOptions.parse(List<String> args) {
     String? version;
     var noVerify = false;
     var force = false;
@@ -75,7 +76,7 @@ class _Options {
       }
     }
 
-    return _Options(version: version, noVerify: noVerify, force: force);
+    return SetupOptions(version: version, noVerify: noVerify, force: force);
   }
 
   final String? version;
@@ -177,18 +178,31 @@ List<_Artifact> _artifactsForPlatform(String platform) {
 
 // ── Setup orchestrator ───────────────────────────────────────────────────────
 
-class _Setup {
-  _Setup(this._opts);
-  final _Options _opts;
+class TypstSetup {
+  /// The tests give a server, a folder and a platform of their own.
+  TypstSetup(
+    this._opts, {
+    String baseUrl =
+        'https://github.com/$_repoOwner/$_repoName/releases/download',
+    String? packageRoot,
+    String? platform,
+  }) : _baseUrl = baseUrl,
+       _givenRoot = packageRoot,
+       _platform = platform ?? Platform.operatingSystem;
+  final SetupOptions _opts;
+  final String _baseUrl;
+  final String? _givenRoot;
+  final String _platform;
 
   late final String _packageRoot;
   late final String _version;
   late final Map<String, String> _sha256sums;
 
-  Future<void> run() async {
-    _packageRoot = await _findPackageRoot();
+  /// True when every library this host needs is in place.
+  Future<bool> run() async {
+    _packageRoot = _givenRoot ?? await _findPackageRoot();
     _version = _opts.version ?? _readVersion();
-    final platform = Platform.operatingSystem;
+    final platform = _platform;
     final artifacts = _artifactsForPlatform(platform);
 
     print('╔══════════════════════════════════════════════════╗');
@@ -204,13 +218,18 @@ class _Setup {
     if (!_opts.force && _isUpToDate()) {
       print('✓ Pre-built libraries for v$_version are already present.');
       print('  (Run with --force to re-download.)');
-      return;
+      return true;
     }
 
     // Fetch checksums
     if (!_opts.noVerify) {
       print('⟳ Fetching SHA256SUMS …');
-      _sha256sums = await _fetchChecksums();
+      try {
+        _sha256sums = await _fetchChecksums();
+      } on Exception catch (e) {
+        print('✗ No checksums, so nothing was downloaded: $e');
+        return false;
+      }
       print('  Got ${_sha256sums.length} checksum entries.');
     } else {
       _sha256sums = {};
@@ -221,6 +240,10 @@ class _Setup {
     print('  Artifacts    : ${artifacts.length}');
     print('');
 
+    // The stamp says that everything is in place: gone until it is again.
+    final stamp = File(p.join(_packageRoot, _versionFile));
+    if (stamp.existsSync()) stamp.deleteSync();
+
     var downloaded = 0;
 
     for (final artifact in artifacts) {
@@ -228,19 +251,23 @@ class _Setup {
         await _downloadArtifact(artifact);
         downloaded++;
       } on Exception catch (e) {
-        // Non-fatal: some platforms may not have every artifact yet.
-        print('  ⚠  Skipped ${artifact.filename}: $e');
+        print('  ✗ ${artifact.filename}: $e');
       }
     }
 
-    // Write version stamp
-    final versionPath = p.join(_packageRoot, _prebuiltDir, '.version');
-    File(versionPath).writeAsStringSync(_version);
-
     print('');
+    if (downloaded < artifacts.length) {
+      print(
+        '✗ ${artifacts.length - downloaded} of ${artifacts.length} artifacts '
+        'are missing. Run the setup again.',
+      );
+      return false;
+    }
+    stamp.writeAsStringSync(_version);
     print('✓ Done! Downloaded $downloaded/${artifacts.length} artifacts.');
     print('  Libraries for $platform are ready.');
     print('  You can now build your Flutter app without Rust installed.');
+    return true;
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -253,8 +280,7 @@ class _Setup {
   }
 
   Future<void> _downloadArtifact(_Artifact artifact) async {
-    final url =
-        'https://github.com/$_repoOwner/$_repoName/releases/download/v$_version/${artifact.filename}';
+    final url = '$_baseUrl/v$_version/${artifact.filename}';
     final destPath = p.join(
       _packageRoot,
       _prebuiltDir,
@@ -283,21 +309,17 @@ class _Setup {
     final bytes = response.bodyBytes;
 
     // Verify SHA-256
-    if (!_opts.noVerify && _sha256sums.isNotEmpty) {
+    if (!_opts.noVerify) {
       final expected = _sha256sums[artifact.filename];
-      if (expected != null) {
-        final actual = sha256.convert(bytes).toString();
-        if (actual != expected) {
-          throw Exception(
-            'SHA-256 mismatch for ${artifact.filename}!\n'
-            '  expected: $expected\n'
-            '  actual  : $actual',
-          );
-        }
-      } else {
-        print(
-          '    (no checksum entry for '
-          '${artifact.filename} — skipping verification)',
+      if (expected == null) {
+        throw Exception('no entry in SHA256SUMS, not installed');
+      }
+      final actual = sha256.convert(bytes).toString();
+      if (actual != expected) {
+        throw Exception(
+          'SHA-256 mismatch for ${artifact.filename}!\n'
+          '  expected: $expected\n'
+          '  actual  : $actual',
         );
       }
     }
@@ -315,17 +337,10 @@ class _Setup {
   }
 
   Future<Map<String, String>> _fetchChecksums() async {
-    final baseUrl =
-        'https://github.com/$_repoOwner/$_repoName'
-        '/releases/download/v$_version/SHA256SUMS';
-    final response = await _httpGet(baseUrl);
+    final response = await _httpGet('$_baseUrl/v$_version/SHA256SUMS');
 
     if (response.statusCode != 200) {
-      print(
-        '  ⚠  Could not fetch SHA256SUMS (HTTP ${response.statusCode}). '
-        'Proceeding without verification.',
-      );
-      return {};
+      throw Exception('SHA256SUMS: HTTP ${response.statusCode}');
     }
 
     // Format: "<sha256>  <filename>\n"
@@ -336,6 +351,7 @@ class _Setup {
         result[parts[1]] = parts[0];
       }
     }
+    if (result.isEmpty) throw Exception('SHA256SUMS is empty');
     return result;
   }
 

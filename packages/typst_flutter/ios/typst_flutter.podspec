@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
     Embeds the Typst typesetting compiler natively in Flutter apps via Rust
     FFI. Compile Typst markup to PDF or rendered images on iOS with no WASM,
     no WebView, and no server required.
-    Run `dart run typst_flutter:setup` once after `flutter pub get`.
+    Run tool/setup_typst_native.sh of the Anthorum repository first.
   DESC
   s.homepage         = 'https://github.com/ajmalbuv/typst_flutter'
   s.license          = { :file => '../LICENSE' }
@@ -26,10 +26,9 @@ Pod::Spec.new do |s|
 
   # ── Pre-built binary detection ──────────────────────────────────────────────
   #
-  # When `dart run typst_flutter:setup` has been run, the XCFramework
-  # is at {package_root}/.typst_flutter_prebuilt/ios/typst_flutter.xcframework.
-  # __dir__ is the directory containing this podspec (the ios/ directory),
-  # so we navigate one level up to the package root.
+  # tool/setup_typst_native.sh builds the XCFramework into
+  # ios/typst_flutter/Frameworks. `dart run typst_flutter:setup` alone only
+  # fetches upstream's build, which this fork cannot use (FORK.md).
 
   # Keep the vendored artifact inside the iOS pod root. CocoaPods silently
   # ignores XCFramework paths that escape this directory with `..`.
