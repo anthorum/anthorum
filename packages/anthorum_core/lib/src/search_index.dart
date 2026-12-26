@@ -437,6 +437,12 @@ class PkmsSearchIndex {
   /// Whether [loadStorage] can use a file of this format [version].
   static bool canLoad(Object? version) => version == _version || version == 5;
 
+  /// Pages of [vault] that this index does not hold: they could not be read.
+  List<String> missingPages(VaultIndex vault) => [
+    for (final note in vault.notes)
+      if (!_documents.containsKey(note.path)) note.path,
+  ];
+
   static PkmsSearchIndex empty() => PkmsSearchIndex._({}, const []);
 
   void replaceWith(PkmsSearchIndex other) {
