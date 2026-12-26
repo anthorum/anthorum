@@ -90,9 +90,9 @@ RULES = {
         IN_CORE, direct_writes,
         "A crash halfway leaves half a file: use the vault's storage, or writeFileAtomic (anthorum_core, storage.dart)."),
     "Bare network clients": (
-        re.compile(r"(?!lib/http_limits\.dart)(?:lib/|packages/anthorum_\w+/(?:lib|bin)/)"),
+        re.compile(r"(?!packages/anthorum_ui/lib/http_limits\.dart)(?:lib/|packages/anthorum_\w+/(?:lib|bin)/)"),
         matches(r"\bHttpClient\("),
-        "Use limitedClient() with sendWithin() (lib/http_limits.dart): a silent server must not hold the app."),
+        "Use limitedClient() with sendWithin() (package:anthorum_ui/http_limits.dart): a silent server must not hold the app."),
     "Prints in the app": (
         IN_LIBS, matches(r"(?<![\w.$])print\("),
         "Use AppLog, which stays on the device; print reaches the system log."),

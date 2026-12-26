@@ -15,7 +15,7 @@ import 'diagnostics/startup_trace.dart';
 // ignore: unused_import
 import 'vault_service.dart';
 import 'open_requests.dart';
-import 'anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import 'cli_setup.dart';
 import 'legacy_data.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;

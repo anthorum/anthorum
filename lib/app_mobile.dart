@@ -148,7 +148,7 @@ import 'sync_notices.dart';
 import 'vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'widgets/start_page.dart';
-import 'anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 
 import 'sample_vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';

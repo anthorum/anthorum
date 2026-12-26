@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart' show sha256;
 
-import 'http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'nextcloud_sync.dart' show NextcloudConfig;
 import 'nextcloud_sync/dav_xml.dart';
 import 'screenshots_ocr.dart' show findUv;

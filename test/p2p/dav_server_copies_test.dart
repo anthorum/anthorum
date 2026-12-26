@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart'
     show DropsFull, dropMaxWaiting, saveDrop;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault.dart';

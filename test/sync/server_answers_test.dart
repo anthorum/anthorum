@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/nextcloud_sync/login_flow.dart';
 import 'package:anthorum/vault.dart';

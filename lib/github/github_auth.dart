@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../secure_storage.dart';
-import '../http_limits.dart';
+import 'package:anthorum_ui/secure_storage.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum_ui/desktop.dart';
 
 class DeviceCodeResponse {

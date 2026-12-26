@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'http_limits.dart' show basicAuth;
+import 'package:anthorum_ui/http_limits.dart' show basicAuth;
 import 'nextcloud_sync.dart';
 
 /// A calendar file on the person's Nextcloud and the public link that shows
