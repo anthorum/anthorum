@@ -735,13 +735,12 @@ extension _WebDavClient on NextcloudSync {
     SyncCursor? previous,
   }) async {
     if (archive != null && archive.contains(path)) {
-      final bytes = archive.read(path);
+      final (bytes, digest) = await archive.readHashed(path);
       if (remoteFile?.length != null && bytes.length != remoteFile!.length) {
         throw HttpException('Archive $path size mismatch');
       }
       // Hashed once: the same digest serves the integrity check and the
       // cursor's localSha256 (it was computed twice per file before).
-      final digest = sha256.convert(bytes).toString();
       if (remoteFile?.sha256 != null && digest != remoteFile!.sha256) {
         throw HttpException('Archive $path checksum mismatch');
       }
@@ -807,7 +806,7 @@ extension _WebDavClient on NextcloudSync {
         protected: result.protected,
         etag: result.etag,
         // The streamed digest already verified these exact bytes.
-        localSha256: verifiedSha256 ?? sha256.convert(bytes).toString(),
+        localSha256: verifiedSha256 ?? await sha256Of(bytes),
       );
     } finally {
       if ((part == null || arrived) && await temporary.exists()) {

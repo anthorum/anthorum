@@ -117,7 +117,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
 
   /// The running action is the set-up window: nothing syncs yet.
   bool _settingUp = false;
-  bool _reloading = false;
+  Future<void>? _reloading;
   Timer? _refresh;
 
   /// Conflicts whose resolve is in flight, keyed by id.
@@ -157,8 +157,9 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     // Single-flight. `load()` does several SAF round trips and routinely takes
     // longer than the refresh interval, so without this two loads overlap and
     // the slower one can land last — pinning `data` to the older snapshot.
-    if (_reloading) return;
-    _reloading = true;
+    if (_reloading != null) return;
+    final done = Completer<void>();
+    _reloading = done.future;
     try {
       final loaded = await widget.load();
       if (mounted) {
@@ -178,8 +179,18 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
         });
       }
     } finally {
-      _reloading = false;
+      _reloading = null;
+      done.complete();
     }
+  }
+
+  /// [_reload] after something changed: a load that runs already can hold what
+  /// was there before.
+  Future<void> _reloadNow() async {
+    while (_reloading != null) {
+      await _reloading;
+    }
+    await _reload();
   }
 
   /// Resolving a conflict is deliberately *not* routed through [_run].
@@ -199,7 +210,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     setState(() => _resolving.add(conflict.id));
     try {
       await widget.onResolve(conflict);
-      await _reload();
+      await _reloadNow();
     } finally {
       if (mounted) {
         setState(() => _resolving.remove(conflict.id));
@@ -208,6 +219,18 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
       }
     }
   }
+
+  /// A name from the sync's log, such as `push-local`, as words.
+  static String _words(Object name) {
+    final words = '$name'.replaceAll('-', ' ');
+    return words.isEmpty
+        ? words
+        : '${words[0].toUpperCase()}${words.substring(1)}';
+  }
+
+  static String _seconds(Object? millis) => millis is num
+      ? '${(millis / 1000).toStringAsFixed(millis < 9950 ? 1 : 0)} s'
+      : '';
 
   /// The newest change on either side, else when the conflict was found.
   static DateTime _changedAt(SyncConflict conflict) {
@@ -286,12 +309,14 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     );
     if (review) {
       for (final conflict in conflicts) {
+        bool waits() =>
+            data?.conflicts.any((left) => left.id == conflict.id) ?? true;
         if (!mounted) return;
+        // Settled together with the one before.
+        if (!waits()) continue;
         await _resolve(conflict);
         // Closed without a choice: the person has had enough for now.
-        if (data?.conflicts.any((left) => left.id == conflict.id) ?? true) {
-          return;
-        }
+        if (waits()) return;
       }
       return;
     }
@@ -305,7 +330,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     setState(() => _resolving.addAll(ids));
     try {
       await widget.onResolveAll(choice);
-      await _reload();
+      await _reloadNow();
     } finally {
       if (mounted) {
         setState(() => _resolving.removeAll(ids));
@@ -337,7 +362,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     try {
       await action();
     } finally {
-      await _reload();
+      await _reloadNow();
       if (mounted) setState(() => running = false);
     }
   }
@@ -616,13 +641,21 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                       for (final event in value.events)
                         ExpansionTile(
                           title: Text(
-                            '${event['event'] ?? 'event'} · ${event['trigger'] ?? 'unknown'}',
+                            [
+                              _words(event['event'] ?? 'event'),
+                              if (event['trigger'] != null)
+                                _words(event['trigger']!),
+                            ].join(' · '),
                           ),
-                          subtitle: Text(event['timestamp']?.toString() ?? ''),
+                          subtitle: Text(
+                            shortStamp(event['timestamp']?.toString() ?? ''),
+                          ),
                           children: [
                             if (event['stage'] != null)
                               ListTile(
-                                title: Text('Stage: ${event['stage']}'),
+                                title: Text(
+                                  'Stopped at: ${_words(event['stage']!)}',
+                                ),
                                 subtitle: event['path'] == null
                                     ? null
                                     : Text(event['path'].toString()),
@@ -640,19 +673,20 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                                   in (event['stageMillis']! as Map).entries)
                                 ListTile(
                                   dense: true,
-                                  title: Text(stage.key.toString()),
-                                  trailing: Text('${stage.value} ms'),
+                                  title: Text(_words(stage.key as Object)),
+                                  trailing: Text(_seconds(stage.value)),
                                 ),
                             if (event['reusedNotes'] != null)
                               ListTile(
                                 dense: true,
                                 title: Text(
-                                  'Reused ${event['reusedNotes']} pages from '
-                                  '${event['reusedDevices']} device(s)',
+                                  'Pages taken from other devices: '
+                                  '${event['reusedNotes']}',
                                 ),
                                 subtitle: Text(
-                                  '${event['notes']} pages indexed · '
-                                  '${event['skippedDonors']} donor(s) skipped',
+                                  'Pages read: ${event['notes']} · '
+                                  'Devices: ${event['reusedDevices']}, '
+                                  'left out: ${event['skippedDonors']}',
                                 ),
                               ),
                             for (final decision
@@ -665,7 +699,8 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                                   (decision as Map)['path'].toString(),
                                 ),
                                 subtitle: Text(
-                                  '${decision['action']} · ${decision['reason']}',
+                                  '${_words(decision['action'] as Object)} · '
+                                  '${_words(decision['reason'] as Object)}',
                                 ),
                               ),
                           ],

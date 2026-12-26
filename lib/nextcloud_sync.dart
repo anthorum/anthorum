@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -364,6 +365,11 @@ class NextcloudSync {
       'Nextcloud changed this file while you were deciding. '
       'Reopen the conflict to see the new version.';
 
+  /// The same for this device's side.
+  static const localMovedDuringResolve =
+      'This file changed on this device while you were deciding. '
+      'Reopen the conflict to see the new version.';
+
   final NextcloudConfig config;
   final void Function(String stage, String? path)? onProgress;
   final bool Function(String path)? canReplaceLocal;
@@ -614,10 +620,24 @@ class NextcloudSync {
     // The other side's bytes as the person saw them. A sync that runs while
     // they decide rewrites the snapshot, so the file alone can't tell.
     List<int>? shown,
+    // This device's side as the person saw it; else as it is now.
+    ShownCopy? here,
   }) async {
     _personWaits = true;
     _client.connectionTimeout = const Duration(seconds: 5);
     try {
+      final storage = vault.storage;
+      Future<Uint8List?> onDisk() async => await storage.exists(conflict.path)
+          ? await storage.readBytes(conflict.path)
+          : null;
+      final seen = here ?? (bytes: await onDisk());
+      // An edit saved since then is in neither side the person chose from.
+      Future<void> stillAsSeen() async {
+        if (!listEquals(await onDisk(), seen.bytes)) {
+          throw StateError(NextcloudSync.localMovedDuringResolve);
+        }
+      }
+
       // Self-heal (loadSyncConflicts) may have already deleted this record's
       // snapshot(s) on disk between when the UI loaded it and now — e.g. the
       // dashboard held a stale in-memory copy. There's nothing left to apply
@@ -706,6 +726,7 @@ class NextcloudSync {
           resolvedHash = sha256.convert(bytes).toString();
           final path = conflict.path;
           await inWriteTurn(vault.storage, path, () async {
+            await stillAsSeen();
             await _snapshotBeforeReplacement(vault.storage, path);
             await vault.storage.writeBytes(path, bytes);
           });
@@ -723,10 +744,12 @@ class NextcloudSync {
           }
         } else {
           if (sendsTaken) {
+            await stillAsSeen();
             await _deleteRemote(conflict.path, currentRemote.etag);
           }
           final path = conflict.path;
           await inWriteTurn(vault.storage, path, () async {
+            await stillAsSeen();
             await _snapshotBeforeReplacement(vault.storage, path);
             await vault.storage.delete(path);
           });
@@ -738,6 +761,7 @@ class NextcloudSync {
           }
           final path = conflict.path;
           await inWriteTurn(vault.storage, path, () async {
+            await stillAsSeen();
             await _snapshotBeforeReplacement(vault.storage, path);
             await vault.storage.writeText(path, mergedText);
           });

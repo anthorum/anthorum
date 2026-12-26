@@ -162,6 +162,25 @@ void main() {
     expect(await vault.storage.exists(state), isFalse);
   });
 
+  test('a device paired again starts without the old sync record', () async {
+    final folder = PartialFiles.folder;
+    PartialFiles.folder = () async => Directory('${root.path}/partial');
+    addTearDown(() => PartialFiles.folder = folder);
+    peers = [peer('b')];
+    await P2pService.saveSecret('v1', 'b', 'secret-b');
+    await service.start();
+    const state = '.anthorum/sync_state.peer-b.json';
+    const other = '.anthorum/sync_state.peer-c.json';
+    await vault.storage.writeText(state, '{}');
+    await vault.storage.writeText(other, '{}');
+    await service.paired(
+      const PairedPeer(nodeId: 'b', name: 'Device b', code: 'code'),
+    );
+    expect(peers.map((p) => p.nodeId), ['b']);
+    expect(await vault.storage.exists(state), isFalse);
+    expect(await vault.storage.exists(other), isTrue);
+  });
+
   group('while a paired device sends a big file', () {
     final bytes = Uint8List(PartialFiles.minBytes)..fillRange(0, 9, 7);
     final hash = sha256.convert(bytes).toString();

@@ -825,6 +825,7 @@ extension _WorkspaceSync on WorkspaceController {
     SyncConflict conflict,
     SyncConflictResolution resolution,
     String? mergedText,
+    ShownCopy? here,
     bool reindex,
   ) async {
     final opened = vault;
@@ -850,7 +851,13 @@ extension _WorkspaceSync on WorkspaceController {
           (text == null || text.trim().isEmpty)) {
         throw ArgumentError('Merged text cannot be empty');
       }
+      final onDisk = await opened.storage.exists(path)
+          ? await opened.storage.readBytes(path)
+          : null;
       if (!_owns(opened, generation)) return false;
+      if (text != null && here != null && !listEquals(onDisk, here.bytes)) {
+        throw StateError(NextcloudSync.localMovedDuringResolve);
+      }
       await _keepConflictSides(opened, path, [
         if (text != null) path,
         if (resolution != SyncConflictResolution.keepRemote)
@@ -858,7 +865,11 @@ extension _WorkspaceSync on WorkspaceController {
       ], result: text);
       if (!_owns(opened, generation)) return false;
       if (text != null) {
-        await _persistNote(opened, path, text);
+        try {
+          await _persistNote(opened, path, text, over: conflictText(onDisk));
+        } on _WrittenMeanwhile {
+          throw StateError(NextcloudSync.localMovedDuringResolve);
+        }
         if (!_owns(opened, generation)) return false;
         final written = await opened.readText(path);
         flushEditor?.call();
@@ -916,10 +927,17 @@ extension _WorkspaceSync on WorkspaceController {
     SyncConflictResolution resolution, {
     String? mergedText,
     List<int>? shown,
+    ShownCopy? here,
     bool reindex = true,
   }) async {
     if (conflict.local) {
-      return _resolveLocalConflict(conflict, resolution, mergedText, reindex);
+      return _resolveLocalConflict(
+        conflict,
+        resolution,
+        mergedText,
+        here,
+        reindex,
+      );
     }
     final opened = vault;
     final generation = _vaultGeneration;
@@ -1026,6 +1044,7 @@ extension _WorkspaceSync on WorkspaceController {
         resolution,
         mergedText: mergedText,
         shown: shown,
+        here: here,
       );
       if (!_owns(opened, generation)) return false;
       if (resolvingNote == conflict.path && note == resolvingNote) {

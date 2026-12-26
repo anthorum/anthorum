@@ -437,11 +437,9 @@ extension _PathSync on NextcloudSync {
         !unresolvedConflict.local &&
         localExists &&
         remoteExists) {
-      final captured = await _captureRemote(
-        path,
-        archive: archive,
-        remoteFile: remoteFile,
-      );
+      final captured =
+          await _keptRemote(vault, unresolvedConflict, remoteFile) ??
+          await _captureRemote(path, archive: archive, remoteFile: remoteFile);
       try {
         if (isMachineRevisionPath(path)) {
           recordedAt = DateTime.now().millisecondsSinceEpoch;
@@ -540,7 +538,7 @@ extension _PathSync on NextcloudSync {
         }
         final winner = fastForwardWinner(
           local: bytes,
-          remote: await captured.file.readAsBytes(),
+          remote: remoteBytes,
           path: path,
         );
         if (!verifiedRevision &&

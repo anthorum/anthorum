@@ -5,6 +5,9 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/screenshots_pull.dart';
 
+/// A file for which the server gives no date.
+final _noDate = DateTime.utc(1970);
+
 /// A tiny Nextcloud: serves [files] (path under the user's files root ->
 /// bytes, with an optional modified time) over PROPFIND Depth 1 and GET.
 Future<(HttpServer, List<String>)> _fakeDav(
@@ -58,7 +61,7 @@ Future<(HttpServer, List<String>)> _fakeDav(
     String response(String rel, (List<int>, DateTime)? file) =>
         '<d:response><d:href>${Uri.encodeFull('$prefix$rel')}</d:href>'
         '<d:propstat><d:prop>'
-        '${file == null ? '<d:resourcetype><d:collection/></d:resourcetype>' : '<d:resourcetype/><d:getcontentlength>${file.$1.length}</d:getcontentlength><d:getlastmodified>${HttpDate.format(file.$2)}</d:getlastmodified>'}'
+        '${file == null ? '<d:resourcetype><d:collection/></d:resourcetype>' : '<d:resourcetype/><d:getcontentlength>${file.$1.length}</d:getcontentlength>${file.$2 == _noDate ? '' : '<d:getlastmodified>${HttpDate.format(file.$2)}</d:getlastmodified>'}'}'
         '</d:prop></d:propstat></d:response>';
     request.response.statusCode = 207;
     request.response.write(
@@ -137,6 +140,23 @@ void main() {
       expect(again.downloaded, isEmpty);
     },
   );
+
+  test('without a date, a changed picture of the same size comes', () async {
+    const picture = 'InstantUpload/Screenshots/Screenshot_1.png';
+    final files = {
+      picture: ([1, 2, 3], _noDate),
+    };
+    final (server, _) = await _fakeDav(files);
+    addTearDown(server.close);
+    Future<List<String>> pull() async =>
+        (await pullScreenshotUploads(_config(server), local)).downloaded;
+    expect(await pull(), ['Screenshot_1.png']);
+    expect(await pull(), isEmpty);
+    files[picture] = ([1, 2, 4], _noDate);
+    expect(await pull(), ['Screenshot_1.png']);
+    expect(File('${local.path}/Screenshot_1.png').readAsBytesSync(), [1, 2, 4]);
+    expect(local.listSync(), hasLength(1));
+  });
 
   test('a missing upload folder is an empty pull', () async {
     final (server, _) = await _fakeDav({
@@ -274,6 +294,35 @@ void main() {
     expect(File('${local.path}/2026/12/holiday.png').existsSync(), isFalse);
     expect(await send(), isEmpty);
   });
+
+  test(
+    'a picture copied halfway is copied again, another one is kept',
+    () async {
+      final shots = await Directory.systemTemp.createTemp('desk');
+      addTearDown(() => shots.delete(recursive: true));
+      final at = DateTime(2026, 12, 14, 9);
+      for (final name in ['cut.png', 'other.png']) {
+        File('${shots.path}/$name')
+          ..writeAsBytesSync([1, 2, 3])
+          ..setLastModifiedSync(at);
+      }
+      final sent = await Directory(
+        '${local.path}/2026/12',
+      ).create(recursive: true);
+      File('${sent.path}/cut.png').writeAsBytesSync([1, 2]);
+      File('${sent.path}/other.png').writeAsBytesSync([9, 9]);
+      Future<List<String>> send() => sendOwnScreenshots(
+        clientFolder: local,
+        sources: [(dir: shots, namedOnly: false)],
+        since: DateTime(2026, 12, 13),
+      );
+      expect(await send(), ['2026/12/cut.png']);
+      expect(File('${sent.path}/cut.png').readAsBytesSync(), [1, 2, 3]);
+      expect(File('${sent.path}/other.png').readAsBytesSync(), [9, 9]);
+      expect(await send(), isEmpty);
+      expect(sent.listSync(), hasLength(2));
+    },
+  );
 
   test('native screenshot folders per OS', () {
     String path(ScreenshotSource s) =>

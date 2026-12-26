@@ -41,4 +41,38 @@ void main() {
     expect(await save(), isTrue);
     expect(await save(), isFalse);
   });
+
+  test('a picture whose page is only a header is written again', () async {
+    final storage = MemoryVaultStorage();
+    final workspace = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      reconcileTasks: (_) async {},
+    )..vault = Vault.withStorage(storage);
+    addTearDown(workspace.dispose);
+    Future<bool> save() => saveScreenshot(
+      workspace,
+      storage,
+      bytes: Uint8List.fromList([1, 2, 3]),
+      extension: 'png',
+      title: 'Map',
+      day: '2026-12-24',
+    );
+    expect(await save(), isTrue);
+    final page = (await storage.list(
+      path: 'screenshots',
+    )).singleWhere((file) => file.path.endsWith('.typ')).path;
+    final whole = await storage.readText(page);
+    // The app was stopped before the picture went into the page.
+    final id = page.split('/').last.replaceAll('.typ', '');
+    await storage.writeText(
+      page,
+      starterNoteSource(id: id, title: id, kind: 'screenshot'),
+    );
+    expect(await save(), isTrue);
+    expect(await storage.readText(page), whole);
+    // A page with words of its own is never replaced.
+    await storage.writeText(page, '$whole\nMy words\n');
+    expect(await save(), isFalse);
+    expect(await storage.readText(page), contains('My words'));
+  });
 }

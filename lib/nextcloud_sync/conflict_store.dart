@@ -448,4 +448,7 @@ Future<void> _createSyncConflictUnlocked(
   await _discardConflictsForPath(vault, path, except: id);
 }
 
+/// This device's side of a conflict as it was shown; null [bytes]: no file.
+typedef ShownCopy = ({List<int>? bytes});
+
 enum SyncConflictResolution { keepLocal, keepRemote, merge }

@@ -1,7 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show NoteMetadataDraft, VaultStorage, replaceNoteHeader;
+    show
+        NoteMetadataDraft,
+        VaultStorage,
+        replaceNoteHeader,
+        starterNoteSource,
+        withAnthorumImport;
 import 'package:crypto/crypto.dart';
 
 import 'controlled_editor.dart' show imageAttachmentSource;
@@ -19,8 +24,15 @@ Future<bool> saveScreenshot(
   required String day,
 }) async {
   final id = 'shot-${sha256.convert(bytes).toString().substring(0, 16)}';
-  if (await storage.exists('screenshots/$id.typ') ||
-      (workspace.index?.notes.any((note) => note.id == id) ?? false)) {
+  final page = 'screenshots/$id.typ';
+  // The app was stopped between making the page and writing the picture into
+  // it: only its header is there.
+  final unfinished =
+      await storage.exists(page) &&
+      _onlyHeader(page, id, await storage.readText(page));
+  if (!unfinished &&
+      (await storage.exists(page) ||
+          (workspace.index?.notes.any((note) => note.id == id) ?? false))) {
     return false;
   }
   final folder =
@@ -43,4 +55,10 @@ Future<bool> saveScreenshot(
   }
   if (!written) throw StateError('The page was not written');
   return true;
+}
+
+/// Whether [source] is the page as `createPage` leaves it.
+bool _onlyHeader(String page, String id, String source) {
+  final starter = starterNoteSource(id: id, title: id, kind: 'screenshot');
+  return source == starter || source == withAnthorumImport(page, starter);
 }
