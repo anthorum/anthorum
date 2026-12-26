@@ -1,0 +1,17 @@
+import 'package:anthorum_digitisation/anthorum_digitisation.dart';
+import 'package:anthorum_flashcards/anthorum_flashcards.dart';
+import 'package:anthorum_news/anthorum_news.dart';
+import 'package:anthorum_ui/extension.dart';
+
+/// The extensions of this build that are packages of their own. This list is
+/// the only place in lib/ that names them; `tool/leave_out.py` makes a build
+/// without some of them.
+const appExtensions = <AppExtension>[
+  DigitisationExtension(),
+  NewsExtension(),
+  FlashcardsExtension(),
+];
+
+/// The ids that need a package. One that is not in [appExtensions] is not in
+/// this build, so the app does not offer it.
+const packagedExtensions = {'scan', 'news', 'flashcards'};

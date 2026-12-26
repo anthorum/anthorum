@@ -38,6 +38,8 @@ their history is in the commit log and the GitHub release notes.
 - A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.
 - A search database that is damaged somewhere in the middle is made anew at the next start. Before, only one that could not be opened was.
 - `anthorum dedupe`: pages it leaves for you to merge keep their ID. Before, the next index gave one of them a new one.
+- Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
+- Search puts a short page about a word before a long day that mentions it often.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.

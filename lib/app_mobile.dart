@@ -5,7 +5,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         addOntologyField,
         AgentProposal,
         Board,
-        channelKind,
         countYear,
         Decision,
         equipmentUsage,
@@ -16,8 +15,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         LinkStatus,
         loadLinkStatuses,
         loanHistoryFor,
-        newsDeskViews,
-        newsItemKind,
         Ontology,
         picturePaths,
         picturesField,
@@ -35,7 +32,6 @@ import 'widgets/primary_nav.dart';
 import 'package:anthorum_ui/ds/page_header.dart';
 import 'review_queue.dart';
 import 'group_spaces.dart';
-import 'widgets/flashcards_screen.dart';
 
 import 'package:anthorum_core/helper_name.dart';
 
@@ -58,7 +54,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, setEquals;
 import 'package:flutter/services.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
@@ -96,10 +91,9 @@ import 'editor_autocomplete.dart'
     show MentionQueryCache, pagesForPart, partSuggestions, wikiLinkPart;
 import 'graph.dart';
 import 'knowledge_screen.dart';
-import 'scan/scan_camera.dart';
+import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/surfaces.dart';
-import 'scan/scan_screens.dart';
-import 'news/news_desk_actions.dart';
+import 'extensions.dart';
 
 import 'favorites.dart';
 import 'markdown_article_import.dart';
@@ -2767,47 +2761,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openNewsDesk(String kind) async {
-    final v = vault;
-    if (v == null) return;
-    if (!await v.storage.exists(DatabaseViewStore.pathFor(kind))) {
-      final store = DatabaseViewStore(v.storage, kind);
-      await store.load();
-      await store.save(newsDeskViews(kind));
-    }
-    await _openEntityKindTable(
-      kind,
-      viewId: kind == channelKind ? 'review' : 'pending',
-    );
-  }
+  /// The extensions in packages that the open vault has on.
+  Iterable<AppExtension> get _extensions => appExtensions.where(
+    (e) => workspace.enabledExtensions.value.contains(e.id),
+  );
 
-  /// The peek's decision buttons for a record a news bot keeps.
-  Widget? _newsDeskActions(BuildContext context, String path) {
+  /// What an extension adds to the peek of the record at [path].
+  Widget? _extensionActions(BuildContext context, String path) {
     final v = vault;
-    if (v == null || !workspace.shows(Surface.moreNewsDesk)) {
-      return null;
-    }
     final note = index?.notes.where((n) => n.path == path).firstOrNull;
-    final owner = note?.properties['owner'];
-    if (note == null ||
-        owner is! String ||
-        !{newsItemKind, channelKind}.contains(note.kind)) {
-      return null;
-    }
-    return NewsDeskActions(
-      key: ValueKey(path),
-      storage: v.storage,
-      record: note.id,
-      path: path,
-      kind: note.kind,
-      owner: owner,
-      properties: note.properties,
-    );
+    if (v == null || note == null) return null;
+    return _extensions
+        .map((e) => e.recordActions(v.storage, note))
+        .nonNulls
+        .firstOrNull;
   }
-
-  bool _botKeeps(String kind) =>
-      workspace.enabledExtensions.value.contains('news') &&
-      {newsItemKind, channelKind}.contains(kind);
 
   Future<void> _openEntityKindTable(
     String kind, {
@@ -2939,7 +2907,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// bar ([_pageActions]), making something new is in the Library
   /// ([LibraryView.adds]).
   Future<void> _showMoreMenu() async {
-    final action = await showAppSheet<_ShellAction>(
+    final action = await showAppSheet<Object>(
       context,
       isScrollControlled: true,
       // A few short rows: not the whole width of a computer's window.
@@ -2977,22 +2945,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Icons.hourglass_top,
                   'Processing',
                 ),
-              if (vault != null && workspace.shows(Surface.moreDigitisation))
-                tile(_ShellAction.digitisation, AppIcons.scan, 'Digitisation'),
-              if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
-                // Channels share the News desk switch (Surface.moreChannels).
-                tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
-                tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
-              ],
-              // Two taps to the tree from anywhere (persona F-004).
-              if (vault != null && workspace.shows(Surface.moreFamilyTree))
-                tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
-              if (vault != null && workspace.shows(Surface.moreFlashcards))
-                tile(
-                  _ShellAction.flashcards,
-                  AppIcons.flashcards,
-                  'Flashcards',
-                ),
+              if (vault != null)
+                for (final (_, row) in [
+                  // Two taps to the tree from anywhere (persona F-004).
+                  if (workspace.shows(Surface.moreFamilyTree))
+                    (
+                      Surface.moreFamilyTree,
+                      tile(
+                        _ShellAction.familyTree,
+                        AppIcons.family,
+                        'Family tree',
+                      ),
+                    ),
+                  for (final entry in _extensions.expand((e) => e.more))
+                    (
+                      entry.surface,
+                      AppTile(
+                        icon: entry.icon,
+                        title: entry.surface.label,
+                        onTap: () => Navigator.pop(context, entry),
+                      ),
+                    ),
+                ]..sort((a, b) => a.$1.index.compareTo(b.$1.index)))
+                  row,
               if (vault != null)
                 tile(
                   _ShellAction.yearRecap,
@@ -3009,8 +2984,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       },
     );
-    if (action == null) return;
-    await _runShellAction(action);
+    if (action is ExtensionEntry && vault != null) await action.open(_host);
+    if (action is _ShellAction) await _runShellAction(action);
   }
 
   /// The ⋮ of the open page. [favorite] and [capture] hold the two actions
@@ -3118,11 +3093,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (dialog != null && dialog.mounted) Navigator.pop(dialog);
   }
 
-  Future<List<Uint8List>> _pickScanPhotos() async {
-    final picked = await FilePicker.pickFiles(type: FileType.image);
-    return [for (final file in picked) await file.readAsBytes()];
-  }
-
   Future<void> _showSemanticSearch() async {
     await _ensureSemanticController();
     final controller = _semantic;
@@ -3177,49 +3147,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _runShellAction(_ShellAction action) async {
     switch (action) {
-      case _ShellAction.newsDesk || _ShellAction.channels:
-        await _openNewsDesk(
-          action == _ShellAction.channels ? channelKind : newsItemKind,
-        );
-      case _ShellAction.digitisation:
-        final v = vault;
-        if (v == null) return;
-        await Navigator.push<void>(
-          context,
-          MaterialPageRoute(
-            builder: (_) => DigitisationScreen(
-              storage: v.storage,
-              pickPhotos: _pickScanPhotos,
-              cameraFactory: scanCameraAvailable ? PluginScanCamera.new : null,
-              host: ScanListHost(
-                prefs: () => vaultRegistry?.shelfPrefs ?? const {},
-                onPrefsChanged: _keepShelfPrefs,
-                searchPaths: _searchPaths,
-              ),
-            ),
-          ),
-        );
       case _ShellAction.vaults:
         _showVaults();
       case _ShellAction.familyTree:
         await _openFamilyTree();
-      case _ShellAction.flashcards:
-        final v = vault;
-        if (v == null) return;
-        await Navigator.push<void>(
-          context,
-          MaterialPageRoute(
-            builder: (context) => FlashcardsScreen(
-              storage: v.storage,
-              notes: index?.notes ?? const [],
-              device: vaultRegistry?.deviceId ?? 'unknown',
-              onOpenPage: (path) {
-                Navigator.pop(context);
-                unawaited(_openPath(path));
-              },
-            ),
-          ),
-        );
       case _ShellAction.yearRecap:
         await _openYearRecap();
       case _ShellAction.graph:
@@ -3584,9 +3515,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           onOpenPath: _openPath,
           onOpenUrl: _openUrl,
-          recordActions: _newsDeskActions,
+          recordActions: _extensionActions,
           // A bot keeps these records: a new one would be nobody's.
-          onNew: _botKeeps(_databaseTarget!.kind)
+          onNew:
+              _extensions.any(
+                (e) => e.keptKinds.contains(_databaseTarget!.kind),
+              )
               ? null
               : () => unawaited(
                   _magic
@@ -4046,10 +3980,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 enum _ShellAction {
   yearRecap,
   familyTree,
-  flashcards,
-  digitisation,
-  newsDesk,
-  channels,
   favorite,
   deletePage,
   namespace,

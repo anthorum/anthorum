@@ -7,8 +7,8 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/scan/scan_camera.dart';
-import 'package:anthorum/scan/scan_capture.dart';
+import 'package:anthorum_digitisation/src/scan_camera.dart';
+import 'package:anthorum_digitisation/src/scan_capture.dart';
 import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
 
 import '../support/settle.dart';

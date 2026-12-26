@@ -46,7 +46,7 @@
         "lib/widgets/sync_dashboard.dart",
         "lib/sync_status.dart"
       ],
-      "Check a scanned form": ["lib/scan/*"],
+      "Check a scanned form": ["packages/anthorum_digitisation/lib/src/*"],
       "Find the place of a PDF highlight again": ["lib/pdf/*"],
       "Go through duplicates": ["lib/widgets/settings/maintenance_page.dart"]
     }
@@ -77,7 +77,7 @@
     "meanings": {
       "Draft note: a remark in a chapter that the PDF leaves out": ["* :: ^Draft notes?\\b"],
       "Note: a kind of block, beside Tip and Warning; a footnote": ["lib/rich_editor/block_palette.dart"],
-      "Remarks on a scanned form": ["lib/scan/scan_review.dart :: ^Notes$"],
+      "Remarks on a scanned form": ["packages/anthorum_digitisation/lib/src/scan_review.dart :: ^Notes$"],
       "The name vaults carry for the plain kind of page": ["packages/anthorum_ui/lib/ds/constants.dart :: ^Note$"],
       "To write down (a verb)": ["lib/widgets/github_project_board.dart :: ^note the move"]
     }

@@ -643,11 +643,11 @@ void main() {
         'scattered2':
             '#show: tylog.note.with(id: "scattered2", title: "Apart")\n12 and 11 and 2026 apart',
         'scattered':
-            '#show: tylog.note.with(id: "scattered", title: "Aardvark")\nYear 2026. Item 11. Row 12.',
+            '#show: tylog.note.with(id: "scattered", title: "Aardvark")\n2026 11 12',
       });
 
       expect(index.search('12/11/2026').first.id, 'dotted');
-      // No phrase match for either: the tie falls to the title, so "Aardvark" (scattered) sorts above "Dotted".
+      // No phrase match for either, so the page with fewer other words is first.
       final ids = index.search('2026-11-12').map((r) => r.id).toList();
       expect(ids.indexOf('scattered'), lessThan(ids.indexOf('dotted')));
     });
@@ -694,7 +694,7 @@ void main() {
       );
     });
 
-    test('format version 5 saves and version 4 cache is discarded', () async {
+    test('format version 6 saves and version 4 cache is discarded', () async {
       final root = await Directory.systemTemp.createTemp(
         'anthorum_search_num_',
       );
@@ -706,7 +706,7 @@ void main() {
       final storage = LocalVaultStorage(root);
       await index.saveStorage(storage, '_index/search-index.json.gz');
       final json = await _readSearchJson(storage);
-      expect(json['version'], 5);
+      expect(json['version'], 6);
 
       json['version'] = 4;
       await _writeSearchJson(storage, json);

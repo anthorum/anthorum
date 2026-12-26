@@ -23,6 +23,27 @@ const weekdayNames = [
 String foldAccents(String s) =>
     unorm.nfd(s).replaceAll(_marks, '').toLowerCase();
 
+/// [foldAccents] for the words of a search: "acao" finds "Ação", also when the
+/// accent is a mark of its own behind the letter, and "еще" finds "ещё". Unlike
+/// [foldAccents] it keeps й, a letter of its own and not an и with an accent.
+String foldSearch(String s) {
+  final lower = s.toLowerCase();
+  if (_isPlain(lower)) return lower;
+  return unorm
+      .nfd(lower)
+      .replaceAll('\u0438\u0306', '\u0439')
+      .replaceAll(_marks, '');
+}
+
+/// Basic Latin and а-я are their own folded form; most words stop here.
+bool _isPlain(String s) {
+  for (var i = 0; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    if (c > 0x7f && (c < 0x430 || c > 0x44f)) return false;
+  }
+  return true;
+}
+
 final _marks = RegExp(r'[\u0300-\u036f]');
 final _notAscii = RegExp(r'[^a-z0-9]+');
 final _notLetters = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);

@@ -39,8 +39,29 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
-  anthorum_scan:
+  anthorum_digitisation:
     dependency: "direct main"
+    description:
+      path: "packages/anthorum_digitisation"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_flashcards:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_flashcards"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_news:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_news"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_scan:
+    dependency: "direct dev"
     description:
       path: "packages/anthorum_scan"
       relative: true
@@ -157,7 +178,7 @@ packages:
     source: path
     version: "0.1.0"
   camera:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: camera
       sha256: "4a0863bc142f6fbfdca19161205574fd8a8f00d4753b48d214c4dfbdcc534c51"
