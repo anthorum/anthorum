@@ -52,8 +52,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # flutter-action unpacks with unzip, which this image lacks (release.yml).
+      - shell: bash
+        run: command -v unzip || choco install unzip --no-progress -y
       - uses: ./.github/actions/flutter
         with:
+          typst: "false"
           native: "false"
       - run: flutter test test/updates/desktop_updater_test.dart
 

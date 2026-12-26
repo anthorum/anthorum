@@ -11,7 +11,7 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/article_jobs.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/main.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault.dart';

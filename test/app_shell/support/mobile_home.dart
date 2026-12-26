@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/search_index.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show extensionSettingsPath, optionalBuiltInExtensions;

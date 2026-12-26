@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:anthorum_ui/surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 
 void main() {

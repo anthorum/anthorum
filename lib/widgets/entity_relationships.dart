@@ -3,7 +3,7 @@ import 'package:anthorum_core/table.dart' show fieldTitle;
 import 'package:anthorum_core/anthorum_core.dart'
     show Ontology, incomingRelations;
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/property_pill.dart';

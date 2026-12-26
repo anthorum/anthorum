@@ -43,12 +43,39 @@ String? matchingLine(String source, String query, {int max = 90}) {
 }
 
 /// The words of a [passage] of a page, on one line and without the code around
-/// them; null when it holds only code. A passage is a cut of the file, so the
-/// first one of a page starts with its imports and its header.
+/// them; null when it holds only code. A passage is a cut of the file: the
+/// first one of a page starts with its imports and its header, a later one can
+/// start in the middle of a call.
 String? passageText(String passage) {
-  final text = _plainLines(passage).join(' ').replaceAll(_spaces, ' ').trim();
+  final text = _plainLines(
+    _withoutCutCall(passage),
+  ).join(' ').replaceAll(_spaces, ' ').trim();
   return text.isEmpty ? null : text;
 }
+
+/// [passage] without the end of a call it starts in, such as the last settings
+/// of a task. The words of the task stay.
+String _withoutCutCall(String passage) {
+  final cut = _cutCall.firstMatch(passage);
+  if (cut == null) return passage;
+  final words =
+      _quotedText.firstMatch(cut[0]!) ?? _cutWords.firstMatch(cut[0]!);
+  return '${words?[1]?.replaceAll(r'\"', '"') ?? ''} '
+      '${passage.substring(cut.end)}';
+}
+
+// The end of a call on the first line: the rest of its name or of a value, more
+// settings, the closing bracket.
+final _cutCall = RegExp(
+  r'^(?:[\w.-]*\([^()"\n]*(?:"(?:[^"\\\n]|\\.)*"[^()"\n]*)*\)(?=\[)'
+  r'|[ ]*"?[^"()\[\]\n]*"\)'
+  r'|[^()\[\]\n]*?[\w-]*:[ ]*(?:"(?:[^"\\\n]|\\.)*"|[\w.-]+),?[ ]*\))\[?',
+);
+
+// The task's words when the cut left only the end of `text:`, or fell in them.
+final _cutWords = RegExp(
+  r'^(?:(?:(?:(?:e?x)?t)?:)?[ ]*")?((?:[^":\\]|\\.)*)",[ ]*[\w-]+:',
+);
 
 Iterable<String> _plainLines(String source) sync* {
   for (final raw in source.split('\n')) {

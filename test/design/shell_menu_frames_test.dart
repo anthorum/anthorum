@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/ds.dart';
 import 'package:flutter/rendering.dart';

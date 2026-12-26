@@ -3,7 +3,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'github/github_outbox.dart';
 import 'index_views.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'screenshot_events.dart' show kEventFoundOn;
 
 /// What came in on a day, and where the picture of a screenshot lies: the

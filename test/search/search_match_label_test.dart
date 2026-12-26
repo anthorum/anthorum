@@ -144,6 +144,33 @@ void main() {
     expect(passageText('#import "a.typ"\n#show: note.with(\n)\n'), isNull);
   });
 
+  test('a passage that starts inside a call shows no code', () {
+    const line = '- #tylog.task(id: "t1", text: "Buy milk", status: "done")';
+    // Every place a cut can fall in the line, up to its closing bracket.
+    for (var at = 0; at < line.length; at++) {
+      final text = passageText('${line.substring(at)}\nNext day\n')!;
+      expect(text, endsWith('Next day'), reason: line.substring(at));
+      expect(
+        text,
+        isNot(matches(RegExp('[":()#]|status|done|task|t1'))),
+        reason: line.substring(at),
+      );
+      if (at <= line.indexOf('Buy')) {
+        expect(text, 'Buy milk Next day', reason: line.substring(at));
+      }
+    }
+    expect(passageText('note("ana")[Ana] came'), 'Ana came');
+    expect(passageText('na")[Ana] came'), 'Ana came');
+    // Words with brackets and colons of their own stay.
+    for (final words in [
+      'Bring: bread (two)',
+      'as he said "no")',
+      'one, two) three',
+    ]) {
+      expect(passageText(words), words);
+    }
+  });
+
   test('the matched line is found without accents and by и for й', () {
     expect(matchingLine('= Йога\n', 'иога'), 'Йога');
     expect(matchingLine('A Ação de hoje\n', 'acao'), 'A Ação de hoje');

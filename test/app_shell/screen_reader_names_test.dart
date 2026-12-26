@@ -7,7 +7,7 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum_ui/ds/record_properties.dart';
 import 'package:anthorum_ui/table/add_field_dialog.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/atlas_bar.dart';
 import 'package:anthorum/widgets/audio_inline_card.dart';

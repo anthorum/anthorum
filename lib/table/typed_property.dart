@@ -2,7 +2,7 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show removeNoteProperty, replaceNoteProperty, scanNote;
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 
 /// Why [note] cannot be edited (`ext`, `pack`, `openlabtwin`,
 /// `owner:<name>`), or null.

@@ -17,7 +17,7 @@ import 'package:anthorum_ui/ds/note_picker_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../entity_kinds.dart';
 import '../metadata_lines.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../project_file_guard.dart';
 import '../rich_editor.dart';
 import '../rich_editor/block_palette.dart';

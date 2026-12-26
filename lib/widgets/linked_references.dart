@@ -9,7 +9,7 @@ import 'package:anthorum_core/scanner.dart' show PagePart;
 
 import '../controlled_editor.dart' show mentionParts;
 import '../rich_editor.dart' show passageChipLabel;
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 /// Logseq-style "Linked references": every note that mentions the current page,

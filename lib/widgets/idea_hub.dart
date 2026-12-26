@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import 'property_select_chip.dart';
 

@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'failed_article_row.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../processing_jobs.dart';
 import '../rich_editor.dart';
 import '../vault.dart';

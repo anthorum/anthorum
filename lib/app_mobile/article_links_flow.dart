@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../article_jobs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../rich_editor.dart';
 import '../vault.dart';
 import 'home_flow.dart';

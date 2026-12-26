@@ -11,7 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'package:anthorum_ui/ds/app_icons.dart';
 import '../calendar_feeds.dart' show googleCalendarTemplateUrl;
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/ds/property_pill.dart';

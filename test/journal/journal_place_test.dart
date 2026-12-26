@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/knowledge_screen.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum_ui/date_format.dart';

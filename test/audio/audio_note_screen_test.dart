@@ -6,7 +6,7 @@ import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/audio/audio_note_doc.dart';
 import 'package:anthorum_core/scanner.dart' show scanNote;
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/audio/audio_note_actions.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 

@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../vault.dart';
 import '../widgets/enrich_review.dart';
 import 'package:anthorum_ui/widgets/proposed_entities.dart';

@@ -10,7 +10,7 @@ import 'package:anthorum/retrieval/note_chunk_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/screenshots_ocr.dart';

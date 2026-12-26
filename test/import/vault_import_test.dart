@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/import/vault_import.dart';
 import 'package:anthorum/import/vault_import_assets.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart' show scanNote;
 import 'package:anthorum_core/storage.dart';

@@ -823,7 +823,9 @@ extension _WebDavClient on NextcloudSync {
 
   Future<void> _ensureConfiguredFolder() async {
     if (config.usesDirectWebDavUrl) {
-      await _mkcol(config.rootUri);
+      // The server's own root is there. rclone answers "created" and then
+      // lists the root inside itself until it crashes.
+      if (config.rootUri.path != '/') await _mkcol(config.rootUri);
       return;
     }
     var uri = config.filesUri;

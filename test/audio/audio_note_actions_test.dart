@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/audio/audio_note_actions.dart';
 import 'package:anthorum/audio_note_writes.dart';
 import 'package:anthorum/audio/audio_note_doc.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';

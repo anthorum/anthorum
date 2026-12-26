@@ -16,7 +16,7 @@ import '../audio/audio_note_doc.dart';
 import '../audio/audio_note_header.dart';
 import '../audio/audio_peaks.dart';
 import '../audio/processing_policy.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'audio_sheets.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'processing_screen.dart';

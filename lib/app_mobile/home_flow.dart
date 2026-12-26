@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../vault.dart';
 import '../vault_registry.dart';
 import '../workspace_controller.dart';

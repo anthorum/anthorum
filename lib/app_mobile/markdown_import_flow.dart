@@ -15,7 +15,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/graph.dart';
 import '../markdown_article_import.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import '../vault.dart';
 import 'home_flow.dart';

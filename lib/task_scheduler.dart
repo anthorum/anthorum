@@ -7,7 +7,7 @@ import 'package:rrule/rrule.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'sync_notices.dart';
 
 /// The next time [task] reminds after [now]. A repeat keeps its hour on the

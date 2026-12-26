@@ -1,4 +1,4 @@
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/date_format.dart';
 
 bool isTaskInTodayAgenda(TaskRef task, String today) {
