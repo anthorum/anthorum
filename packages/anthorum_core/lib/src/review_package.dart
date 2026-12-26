@@ -239,6 +239,21 @@ Future<ReviewInstallResult> installReview(
       !DateTime.parse(contents.builtAt).isAfter(installedAt)) {
     throw StateError('A newer or equal review is already installed');
   }
+  Future<Map<String, Annotation>> marksOf(String path) async => {
+    if (await vault.exists(path))
+      for (final mark in parseAnnotations(
+        utf8.decode(await vault.readBytes(path), allowMalformed: true),
+      ))
+        mark.id: mark,
+  };
+  final old = previous?['files'];
+  final oldPaths = [
+    if (old is List)
+      for (final path in old.whereType<String>())
+        if (path.startsWith('$folder/')) path,
+  ];
+  // A mark's note can have another name now (see [reviewNotePaths]).
+  final installed = {for (final path in oldPaths) ...await marksOf(path)};
   final notes = <String, List<int>>{};
   var count = 0;
   for (final entry in contents.files.entries) {
@@ -251,20 +266,14 @@ Future<ReviewInstallResult> installReview(
     var text = utf8.decode(entry.value);
     // What the owner has settled stays so, unless the reviewer changed the
     // mark since.
-    if (await vault.exists(target)) {
-      final had = {
-        for (final mark in parseAnnotations(
-          utf8.decode(await vault.readBytes(target), allowMalformed: true),
-        ))
-          if (mark.resolved) mark.id: mark,
-      };
-      for (final mark in parseAnnotations(text)) {
-        final settled = had[mark.id];
-        if (settled != null &&
-            !mark.resolved &&
-            jsonEncode(mark) == jsonEncode(settled.copyWith(resolved: false))) {
-          text = setAnnotationResolved(text, mark.id, true);
-        }
+    final had = {...installed, ...await marksOf(target)};
+    for (final mark in parseAnnotations(text)) {
+      final settled = had[mark.id];
+      if (settled != null &&
+          settled.resolved &&
+          !mark.resolved &&
+          jsonEncode(mark) == jsonEncode(settled.copyWith(resolved: false))) {
+        text = setAnnotationResolved(text, mark.id, true);
       }
     }
     notes[target] = utf8.encode(
@@ -276,17 +285,10 @@ Future<ReviewInstallResult> installReview(
     count += parseAnnotations(text).length;
   }
   final written = notes.keys.toList()..sort();
-  final removed = <String>[];
-  final old = previous?['files'];
-  if (old is List) {
-    for (final path in old.whereType<String>()) {
-      if (!notes.containsKey(path) &&
-          path.startsWith('$folder/') &&
-          await vault.exists(path)) {
-        removed.add(path);
-      }
-    }
-  }
+  final removed = <String>[
+    for (final path in oldPaths)
+      if (!notes.containsKey(path) && await vault.exists(path)) path,
+  ];
   final before = <String, List<int>?>{
     for (final path in [...written, ...removed])
       path: await vault.exists(path) ? await vault.readBytes(path) : null,

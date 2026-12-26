@@ -44,6 +44,8 @@ their history is in the commit log and the GitHub release notes.
 - PDF: "Actions" on "Passage saved" also works after you left the PDF.
 - Search by meaning: the text of the last page you delete goes too, PDF text is no longer prepared for nothing, and a broken download of its model goes on where it stopped.
 - Import from Logseq: a page that holds only values (an address, other names, tags) comes along, `std::vector` and `$((count))` in code stay as they are, a picture on a task line is copied and shown below the task, and a list inside a list keeps the number it starts with. In the terminal, a second graph adds its own days.
+- Import from Logseq: a picture or file with brackets in its name (`image_(1).png`) comes along whole. In the terminal, a second graph's day is added even when half of its lines are on the page already, and a graph whose folder has another name brings no day twice.
+- Reviews: a mark you settled stays settled when the reviewer's app gives its file another name.
 - Books: a very long list, such as an index, goes over several pages.
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
 - Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
