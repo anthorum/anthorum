@@ -75,7 +75,6 @@ import 'package:anthorum_core/table.dart'
         columnsForKind,
         linkAdded,
         loadTypstTable,
-        patchTypstCellText,
         tableReadOnlyPath,
         typstCellText,
         typstCellWrapper;
@@ -252,6 +251,7 @@ import 'preview_tree.dart';
 import 'rich_editor.dart';
 import 'rich_editor/divider_spec.dart';
 import 'rich_editor/block_palette.dart';
+import 'rich_editor/block_write.dart';
 import 'image_crop.dart';
 import 'scanner.dart';
 

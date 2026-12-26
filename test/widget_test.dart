@@ -4937,53 +4937,169 @@ void main() {
       of: find.byType(AlertDialog),
       matching: find.byType(EditableText),
     );
-    for (final (name, before, after, open, message) in [
+    Future<void> changeAndSave(
+      WidgetTester tester,
+      dynamic home,
+      String outside,
+    ) async {
+      home.workspace.source = outside;
+      home.workspace.notifyListeners();
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (name, table, outsideTable, merged) in [
       (
-        'cell',
+        'another cell changed',
         '#table(columns: 2, [one], [other])',
         '#table(columns: 2, [one], [changed])',
+        '#table(columns: 2, [typed here], [changed])',
+      ),
+      (
+        'a row added',
+        '#table(columns: 2, [one], [other])',
+        '#table(columns: 2, [one], [other], [new], [row])',
+        '#table(columns: 2, [typed here], [other], [new], [row])',
+      ),
+    ]) {
+      testWidgets('an open cell dialog with $name keeps both', (tester) async {
+        final home = await _openPage(tester, '$head$table$tail');
+        await _openCellDialog(tester, home);
+        await tester.enterText(blockField, 'typed here');
+        // A new paragraph above: the table is no longer the block it was.
+        await changeAndSave(tester, home, 'New.\n\n$head$outsideTable$tail');
+        expect(home.workspace.source, 'New.\n\n$head$merged$tail');
+        expect(home.workspace.syncConflicts, isEmpty);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
+
+    for (final (name, before, after, typed, saved, open) in [
+      (
+        'cell',
+        '#table(columns: 1, [one])',
+        '#table(columns: 1, [two])',
+        'typed here',
+        '#table(columns: 1, [typed here])',
         _openCellDialog,
-        'The table changed; try again.',
       ),
       (
         'code',
         '```\nx = 1\n```',
         '```\nx = 2\n```',
+        '```\nx = 3\n```',
+        '```\nx = 3\n```',
         _openBlockDialog,
-        'The block changed; try again.',
       ),
       (
         'formula',
         r'$ a + b $',
         r'$ a + c $',
+        r'$ a + d $',
+        r'$ a + d $',
         _openBlockDialog,
-        'The block changed; try again.',
       ),
       (
         'draft note',
         '#draft[one]',
         '#draft[two]',
+        'three',
+        '#draft[three]',
         _openBlockDialog,
-        'The block changed; try again.',
       ),
     ]) {
-      testWidgets('an open $name dialog does not write over it', (
+      testWidgets('an open $name dialog keeps a copy of the other text', (
         tester,
       ) async {
         final home = await _openPage(tester, '$head$before$tail');
         await open(tester, home);
-        await tester.enterText(blockField, 'typed here');
+        await tester.enterText(blockField, typed);
         final outside = '$head$after$tail';
-        home.workspace.source = outside;
-        home.workspace.notifyListeners();
-        await tester.pump();
-        final buttons = find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.byType(FilledButton),
+        await changeAndSave(tester, home, outside);
+        expect(home.workspace.source, '$head$saved$tail');
+        final conflict = (home.workspace.syncConflicts as List).single;
+        final storage = home.workspace.vault.storage as VaultStorage;
+        expect(await storage.readText(conflict.remoteSnapshot), outside);
+        expect(
+          await storage.readText(conflict.localSnapshot),
+          '$head$saved$tail',
         );
-        await tester.tap(buttons);
-        await tester.pumpAndSettle();
+        expect(find.text('Sync conflict needs attention'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
+
+    for (final (name, before, after, typed, open, message) in [
+      (
+        'cell',
+        '#table(columns: 1, [one])',
+        'Table gone.',
+        'typed here',
+        _openCellDialog,
+        'The table changed; your text is on the clipboard.',
+      ),
+      (
+        'code',
+        '```\nx = 1\n```',
+        'Code gone.',
+        '```\nx = 3\n```',
+        _openBlockDialog,
+        'The block changed; your text is on the clipboard.',
+      ),
+      (
+        'draft note',
+        '#draft[one]',
+        'Note gone.',
+        'three',
+        _openBlockDialog,
+        'The block changed; your text is on the clipboard.',
+      ),
+      (
+        'one of two tables',
+        '#table(columns: 1, [one])\n\n#table(columns: 1, [six])',
+        '#table(columns: 1, [six])',
+        'typed here',
+        _openCellDialog,
+        'The table changed; your text is on the clipboard.',
+      ),
+    ]) {
+      testWidgets('an open $name dialog whose block is gone', (tester) async {
+        final copied = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied.add((call.arguments as Map)['text'] as String);
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        final home = await _openPage(tester, '$head$before$tail');
+        if (name == 'one of two tables') {
+          await tester.tap(find.byTooltip('Unlock to edit cells').first);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('table-cell-0-0')).first);
+          await tester.pumpAndSettle();
+        } else {
+          await open(tester, home);
+        }
+        await tester.enterText(blockField, typed);
+        final outside = '$head$after$tail';
+        await changeAndSave(tester, home, outside);
         expect(find.text(message), findsOneWidget);
+        expect(copied, [typed]);
         expect(home.workspace.source, outside);
         expect(home.richController.document.toSource(), outside);
         await tester.pump(const Duration(seconds: 6));

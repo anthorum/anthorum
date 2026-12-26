@@ -36,6 +36,7 @@ their history is in the commit log and the GitHub release notes.
 - Notes, Articles, Screenshots, Tasks, Calendar and Today go through all pages only when something changed, not each time the screen is drawn.
 - After you delete a page, the app and its agents no longer read every page of the vault again to look for it.
 - The open page now shows a table, code block, formula or other block that was changed outside the editor, and keeps that change while you go on typing.
+- A table cell, code block, formula or draft note open for editing while the page changes outside now keeps what you type; if both changed the same text, both go to the conflict screen.
 - When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
 - A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.

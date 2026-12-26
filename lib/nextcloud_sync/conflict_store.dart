@@ -342,17 +342,19 @@ Future<void> _discardConflictsForPath(
 
 // ponytail: conflict records are rare, so one in-isolate queue is enough;
 // use per-vault locks only if concurrent conflict throughput matters.
-Future<void> _conflictWriteTail = Future.value();
+// Null when idle: a finished future stays tied to the zone that made it.
+Future<void>? _conflictWriteTail;
 
 Future<T> _serializeConflictWrite<T>(Future<T> Function() write) async {
   final previous = _conflictWriteTail;
   final done = Completer<void>();
   _conflictWriteTail = done.future;
-  await previous;
+  if (previous != null) await previous;
   try {
     return await write();
   } finally {
     done.complete();
+    if (identical(_conflictWriteTail, done.future)) _conflictWriteTail = null;
   }
 }
 
