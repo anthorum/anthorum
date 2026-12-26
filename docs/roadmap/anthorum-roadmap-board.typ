@@ -3795,7 +3795,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.17",
   text: "Design files, unused renders and old alternatives removed, old name gone, the saved FigCraft file rebuilt...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
