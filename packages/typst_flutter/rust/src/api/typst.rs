@@ -661,6 +661,21 @@ pub fn get_typst_version() -> String {
     env!("TYPST_VERSION").to_string()
 }
 
+const EVERYTHING: &str = "= Title\n_a_ *b* `c` $ sum_(i=0)^n x_i / 2 $\n\
+        ```rust\nfn main() {}\n```\n#table[a][b]\n#lorem(50)\n\
+        #set text(hyphenate: true, lang: \"de\")\n#lorem(50)\n\
+        #cite(<a>)\n#bibliography(bytes(\"@book{a, title={T}, author={A}, year={2000}}\"))";
+
+/// Draws a page with everything that Typst or its PDF export builds once and
+/// keeps. Runs without the limit, see `limits.rs`.
+pub(crate) fn draw_everything_once() {
+    let mut world = SimpleWorld::new();
+    world.set_markup(EVERYTHING.to_string());
+    if let Ok(document) = typst::compile::<PagedDocument>(&world).output {
+        let _ = typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -740,6 +755,56 @@ mod tests {
         }
         // The engine draws the next page as before.
         assert!(engine.compile("= Hello".to_string(), vec![], None, None).is_ok());
+    }
+
+    #[test]
+    fn the_page_with_everything_is_valid() {
+        let mut engine = TypstEngine::new();
+        let page = EVERYTHING.to_string();
+        let document = engine.compile(page, vec![], None, None).unwrap();
+        assert!(document.export_pdf().is_ok());
+    }
+
+    #[test]
+    fn a_stop_at_any_moment_leaves_typst_whole() {
+        use crate::limits::{MIB, TOO_MUCH_MEMORY, limited_to};
+        let time = std::time::Duration::from_secs(60);
+        // Page breaks make Typst lay out on several threads.
+        let page = |i: usize| {
+            format!(
+                "#set page(height: {}pt)\n= Part {i}\n#lorem(900)\n\
+                 $ sum_(i=0)^n vec(x_i, {i}) / sqrt(y) $\n\
+                 ```rust\nfn main() {{ let a = {i}; }}\n```\n\
+                 #table(columns: 4, ..range(80).map(str))\n",
+                400 + i
+            )
+        };
+        // The app does it when a page gets near the limit.
+        draw_everything_once();
+        let mut engine = TypstEngine::new();
+        let mut stopped = 0;
+        for limit in 1..40 {
+            // A page of its own each time: nothing comes from Typst's cache.
+            let source: String = (limit * 20..limit * 20 + 12).map(page).collect();
+            engine.world.set_markup(source);
+            let world = &engine.world;
+            let result = limited_to(limit as i64 * MIB, time, || {
+                let document = typst::compile::<PagedDocument>(world).output.unwrap();
+                typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default())
+                    .unwrap()
+                    .len()
+            });
+            if let Err(reason) = result {
+                assert_eq!(reason, TOO_MUCH_MEMORY);
+                stopped += 1;
+            }
+        }
+        assert!(stopped > 5, "only {stopped} were stopped");
+        let whole = engine
+            .compile((0..12).map(page).collect(), vec![], None, None)
+            .unwrap();
+        assert!(whole.page_count() > 12);
+        assert!(!whole.export_pdf().unwrap().is_empty());
     }
 
     #[test]
