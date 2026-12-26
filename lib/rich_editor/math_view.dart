@@ -34,6 +34,36 @@ class MathPainter {
   static const _rest = Duration(seconds: 30);
   Future<void>? _last;
 
+  final _toShow = <VoidCallback>[];
+  Timer? _showTimer;
+  static const _firstWait = Duration(milliseconds: 100);
+  Duration _wait = _firstWait;
+
+  /// Runs [show] for a drawn formula: at once when it was the last one, else
+  /// together with others, because each time the text is laid out again.
+  void showTogether(VoidCallback show) {
+    _toShow.add(show);
+    if (_running.isEmpty) {
+      _wait = _firstWait;
+      _showAll();
+    } else {
+      _showTimer ??= Timer(_wait, () {
+        if (_wait < const Duration(seconds: 2)) _wait *= 2;
+        _showAll();
+      });
+    }
+  }
+
+  void _showAll() {
+    _showTimer?.cancel();
+    _showTimer = null;
+    final all = [..._toShow];
+    _toShow.clear();
+    for (final show in all) {
+      show();
+    }
+  }
+
   static String _key(String source, String rules, double size, Color color) =>
       '$size ${color.toARGB32()} $rules\n$source';
 
@@ -218,16 +248,18 @@ class _MathViewState extends State<MathView> {
     _done = false;
     unawaited(
       painter.draw(source, rules, size, color).then((picture) {
-        if (!mounted ||
-            source != widget.source ||
-            rules != widget.rules ||
-            size != _size ||
-            color != _color) {
-          return;
-        }
-        setState(() {
-          _picture = picture;
-          _done = true;
+        painter.showTogether(() {
+          if (!mounted ||
+              source != widget.source ||
+              rules != widget.rules ||
+              size != _size ||
+              color != _color) {
+            return;
+          }
+          setState(() {
+            _picture = picture;
+            _done = true;
+          });
         });
       }),
     );

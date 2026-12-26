@@ -1,12 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/open_page.dart';
 
 /// About 300 printed pages, with links and formulas: their widgets are new on
-/// every build, so any rebuild of the screen lays the whole text out again.
+/// every build, which must not lay the whole text out again.
 final _longPage = [
   for (var i = 0; i < 3500; i++) ...[
     if (i % 25 == 0) '== Part $i',
@@ -39,6 +40,21 @@ void main() {
       return !hasWidgets;
     });
     expect(hasWidgets, isTrue);
+
+    // A redraw of the screen and a menu that takes the focus change no text.
+    final focus = tester
+        .stateList(find.byType(EditableText))
+        .cast<EditableTextState>()
+        .firstWhere((field) => field.renderEditable == before)
+        .widget
+        .focusNode;
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    focus.unfocus();
+    await tester.pumpAndSettle();
+    expect(identical(longest().text, text), isTrue, reason: 'redraw');
 
     final sharing = home.sharePdfForTesting() as Future<void>;
     for (var i = 0; i < 20; i++) {

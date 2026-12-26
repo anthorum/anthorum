@@ -54,6 +54,7 @@ import 'rich_editor/editor_choices.dart';
 import 'rich_editor/list_lines.dart';
 import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';
+import 'rich_editor/steady_span.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/search_reveal.dart';
 import 'task_checkbox.dart';

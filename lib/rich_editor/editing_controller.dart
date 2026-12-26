@@ -1984,7 +1984,7 @@ class AnthorumEditingController extends TextEditingController {
         ? kSearchRevealFill
         : scheme.primary.withValues(alpha: 0.08);
     return [
-      WidgetSpan(
+      SteadyWidgetSpan(
         alignment: PlaceholderAlignment.middle,
         child: Padding(
           padding: const EdgeInsets.only(right: 3),
@@ -2238,7 +2238,7 @@ class AnthorumEditingController extends TextEditingController {
       }
       final isHidden =
           widgetAt < hidden.length && hidden[widgetAt].start <= offset;
-      return WidgetSpan(
+      return SteadyWidgetSpan(
         alignment: alignment ?? PlaceholderAlignment.bottom,
         baseline: baseline,
         // The paragraph already scales a WidgetSpan by the text scale; text
