@@ -1100,14 +1100,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.16",
   text: "The app asks before it quits when the last save was refused (row D.44 of the device check of 26 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.17",
   text: "Saving and removing a board at the same moment can't overwrite each other (row D.45 of the device check of...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1121,7 +1121,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.19",
   text: "Pages with a doubled id that dedupe left alone keep their id at the next index (row D.47 of the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1149,90 +1149,125 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.23",
   text: "A damaged views file of a list gives a message and \"Start again\" (row D.51 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.24",
   text: "Switching to a vault of a newer format says why it can't be opened (row D.52 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.25",
   text: "A partly damaged search database is made anew (row D.53 of the device check of 26 Dec 2026, detail in the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.26",
   text: "The refusal when the Anthorum password is removed names the server (row D.54 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.27",
   text: "Cancel on the recording sheet asks before it ends the recording (row D.55 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.28",
   text: "Temporary files left in the vault folder after a stop are cleaned up (row D.56 of the device check of 26...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.29",
   text: "A project PDF builds a chapter that has the normal page header (row D.57 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.30",
   text: "Import turns inline tags into tags and its report is right about pictures, unchanged pages and links (row...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.31",
   text: "The reading view shows a numbered list with its real first number (row D.59 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.32",
   text: "New text cards on a whiteboard do not lie on top of each other, and Older versions shows the board's name...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.33",
   text: "An Android share with a file and a text keeps the text when the file can't be read (row D.61 of the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.34",
   text: "Many screenshots arriving in the same second are all taken in (row D.62 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.35",
   text: "A help text says how to renew a shared space that stayed at an old version (row D.63 of the device check...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.36",
+  text: "The Devices page counts devices right after one is removed (row D.64 of the device check of 26 Dec 2026,...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.37",
+  text: "The Devices page names the file that is being sent (row D.65 of the device check of 26 Dec 2026, detail in...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.38",
+  text: "A big file sent to a paired device goes on after a break instead of starting again (row D.66 of the device...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.39",
+  text: "Two copies on one computer pair directly, not through a relay (row D.67 of the device check of 26 Dec...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.40",
+  text: "The 22 buttons and fields without a name for a screen reader get one, first the text field of a day page...",
   status: "todo",
   tags: ("g1",),
 )
