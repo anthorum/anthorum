@@ -629,6 +629,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     if (storage == null) return;
     final messenger = ScaffoldMessenger.of(context);
     final c = widget.controller;
+    final page = widget.notePath;
     final source = c.document.toSource();
     final fences = mermaidFences(source);
     if (number >= fences.length) return;
@@ -654,14 +655,27 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         return;
       }
       final board = mermaidTextBoard(body, id: id, title: title);
-      final next = linkBoardUnderFence(
-        source,
-        number,
-        boardLinkLine(id, title),
-      );
       await writeBoard(storage, board);
-      if (!mounted || next == source) return;
-      c.replaceSource(next);
+      if (!mounted) return;
+      // The page as it is now: typing goes on while the board is written, and
+      // another diagram may have moved this one.
+      final now = c.document.toSource();
+      final bodies = [for (final fence in mermaidFences(now)) fence.body];
+      final at = page != widget.notePath
+          ? -1
+          : number < bodies.length && bodies[number] == body
+          ? number
+          : bodies.indexOf(body);
+      if (at < 0) {
+        showSnack(
+          context,
+          'The diagram changed meanwhile. The whiteboard "$title" is in '
+          'Library > Boards.',
+        );
+        return;
+      }
+      final next = linkBoardUnderFence(now, at, boardLinkLine(id, title));
+      if (next != now) c.replaceSource(next);
     } on MermaidParseError catch (e) {
       if (mounted) showSnack(context, mermaidProblem(e));
     } catch (error, stack) {

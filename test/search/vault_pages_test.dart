@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:anthorum/retrieval/vault_pages.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/memory_vault.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -31,5 +33,16 @@ void main() {
     expect(read.keys, ['notes/a.typ']);
     expect(read['notes/a.typ']!.text, '= Newer');
     expect(read['notes/a.typ']!.stamp, isNot(pages.stamps['notes/a.typ']));
+  });
+
+  test('pages are gone only in a folder that can be reached', () async {
+    final storage = MemoryVault();
+    const index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
+    final pages = vaultPages(index, storage);
+    expect(await pages.gone(['a.typ']), isFalse);
+    await storage.createDirectory('_system');
+    expect(await pages.gone(['a.typ']), isTrue);
+    await storage.writeText('a.typ', 'x');
+    expect(await pages.gone(['a.typ']), isFalse);
   });
 }

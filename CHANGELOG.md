@@ -27,6 +27,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Whiteboard: opening a linked page waits until the board is saved, and asks when it can't be. An open board, the small picture of a board in a note and Library > Boards follow a sync or a scan at once. A board opened from a table has your pens and keeps new ones, and the small picture names web links.
+- Converting a Mermaid diagram to a whiteboard no longer drops what you type meanwhile.
+- A pasted list and link titles keep `~` and `//` as typed; before, `//` could hide the rest of the line.
+- PDF: "Actions" on "Passage saved" also works after you left the PDF.
+- Search by meaning: the text of the last page you delete goes too, PDF text is no longer prepared for nothing, and a broken download of its model goes on where it stopped.
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
 - Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
 - Reviews: a mark you resolved stays resolved when the reviewer sends a newer review, unless they changed it. Marks on `C++` and `C#` go into two notes.

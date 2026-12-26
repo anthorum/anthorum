@@ -12,6 +12,10 @@ import 'package:drift/remote.dart';
 import 'package:path_provider/path_provider.dart';
 
 part 'anthorum_database.g.dart';
+part 'database_imports.dart';
+part 'database_open.dart';
+part 'database_passages.dart';
+part 'database_revisions.dart';
 
 @DataClassName('DatabaseMetadataData')
 class DatabaseMetadata extends Table {
@@ -276,8 +280,12 @@ const _schemaVersion = 9;
     ImportItems,
   ],
 )
-class AnthorumDatabase extends _$AnthorumDatabase {
-  AnthorumDatabase(super.executor);
+class AnthorumDatabase extends _$AnthorumDatabase
+    with _Passages, _Revisions, _Imports {
+  AnthorumDatabase(super.executor, {this.file});
+
+  /// Where it is kept; null in memory.
+  final File? file;
 
   @override
   int get schemaVersion => _schemaVersion;
@@ -443,153 +451,11 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       revision.entityKind == 'annotation' &&
       revision.payloadJson == _annotationRemoved;
 
-  Future<RevisionData?> _annotationHead(String id) =>
-      (select(revisions)
-            ..where(
-              (table) =>
-                  table.entityKind.equals('annotation') &
-                  table.entityId.equals(id),
-            )
-            ..orderBy([
-              (table) => OrderingTerm.desc(table.createdAtMs),
-              (table) => OrderingTerm.desc(table.id),
-            ])
-            ..limit(1))
-          .getSingleOrNull();
-
   Future<List<AnnotationData>> annotationsFor(String sourceVersionId) async =>
       (select(annotations)
             ..where((row) => row.sourceVersionId.equals(sourceVersionId))
             ..orderBy([(row) => OrderingTerm.asc(row.startOffset)]))
           .get();
-
-  /// Resolves a bounded set of retrieved chunks in one query, preserving the
-  /// caller's hit order for cited navigation.
-  Future<
-    List<
-      ({
-        String chunkId,
-        String sourceId,
-        String sourceVersionId,
-        int startOffset,
-        int endOffset,
-      })
-    >
-  >
-  navigationForChunks(Iterable<String> chunkIds) async {
-    final ids = chunkIds.toList(growable: false);
-    if (ids.isEmpty) return const [];
-    if (ids.length > 100) {
-      throw ArgumentError.value(
-        ids.length,
-        'chunkIds',
-        'must contain at most 100 ids',
-      );
-    }
-    final placeholders = List.filled(ids.length, '?').join(', ');
-    final rows = await customSelect(
-      '''
-      SELECT c.id AS chunk_id, v.source_id, c.source_version_id,
-             c.start_offset, c.end_offset
-      FROM chunks c
-      JOIN source_versions v ON v.id = c.source_version_id
-      WHERE c.id IN ($placeholders)
-      ''',
-      variables: [for (final id in ids) Variable.withString(id)],
-    ).get();
-    final byId = {
-      for (final row in rows)
-        row.read<String>('chunk_id'): (
-          chunkId: row.read<String>('chunk_id'),
-          sourceId: row.read<String>('source_id'),
-          sourceVersionId: row.read<String>('source_version_id'),
-          startOffset: row.read<int>('start_offset'),
-          endOffset: row.read<int>('end_offset'),
-        ),
-    };
-    return [for (final id in ids) ?byId[id]];
-  }
-
-  /// Chunks without an embedding, in id order, starting [after] an id.
-  Future<List<ChunkData>> pendingChunks({int limit = 100, String? after}) =>
-      (select(chunks)
-            ..where(
-              (row) => after == null
-                  ? row.status.equals('pending')
-                  : row.status.equals('pending') &
-                        row.id.isBiggerThanValue(after),
-            )
-            ..orderBy([(row) => OrderingTerm.asc(row.id)])
-            ..limit(limit))
-          .get();
-
-  Future<void> completeChunk(
-    String id, {
-    required String model,
-    required List<int> embedding,
-  }) async {
-    await (update(chunks)..where((row) => row.id.equals(id))).write(
-      ChunksCompanion(
-        status: const Value('complete'),
-        embeddingModel: Value(model),
-        embedding: Value(Uint8List.fromList(embedding)),
-      ),
-    );
-  }
-
-  Expression<bool> _embeddedWith(String model) =>
-      chunks.status.equals('complete') &
-      chunks.embeddingModel.equals(model) &
-      chunks.embedding.isNotNull();
-
-  Future<int> embeddedChunkCount({required String model}) {
-    final count = chunks.id.count();
-    return (selectOnly(chunks)
-          ..addColumns([count])
-          ..where(_embeddedWith(model)))
-        .map((row) => row.read(count)!)
-        .getSingle();
-  }
-
-  /// Keyset page of (id, Float32 bytes) without chunk text, for building the
-  /// in-memory search index with bounded transient memory.
-  Future<List<({String id, Uint8List embedding})>> embeddedChunkPage({
-    required String model,
-    String? afterId,
-    int limit = 2000,
-  }) async {
-    final query = selectOnly(chunks)
-      ..addColumns([chunks.id, chunks.embedding])
-      ..where(
-        afterId == null
-            ? _embeddedWith(model)
-            : _embeddedWith(model) & chunks.id.isBiggerThanValue(afterId),
-      )
-      ..orderBy([OrderingTerm.asc(chunks.id)])
-      ..limit(limit);
-    return [
-      for (final row in await query.get())
-        (id: row.read(chunks.id)!, embedding: row.read(chunks.embedding)!),
-    ];
-  }
-
-  /// Exact Float32 vectors for a bounded set of chunk ids (rerank step).
-  Future<List<({String id, List<int> embedding})>> embeddingsForChunks(
-    Iterable<String> ids, {
-    required String model,
-  }) async {
-    final wanted = ids.toList();
-    if (wanted.isEmpty) return const [];
-    final rows =
-        await (selectOnly(chunks)
-              ..addColumns([chunks.id, chunks.embedding])
-              ..where(_embeddedWith(model) & chunks.id.isIn(wanted)))
-            .get();
-    return [
-      for (final row in rows)
-        (id: row.read(chunks.id)!, embedding: row.read(chunks.embedding)!),
-    ];
-  }
 
   Future<void> _createQueueIndexes(Migrator m) async {
     await m.database.customStatement(
@@ -626,16 +492,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       'CREATE INDEX IF NOT EXISTS idx_import_items_job_state ON import_items(job_id, state)',
     );
   }
-
-  Future<List<ImportItemData>> pendingImportItems(
-    String jobId, {
-    int limit = 100,
-  }) =>
-      (select(importItems)
-            ..where((t) => t.jobId.equals(jobId) & t.state.equals('pending'))
-            ..orderBy([(t) => OrderingTerm.asc(t.sourcePath)])
-            ..limit(limit))
-          .get();
 
   Future<String?> readMetadata(String key) async => (await (select(
     databaseMetadata,
@@ -726,305 +582,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     return ids.last;
   }
 
-  Future<void> markImportItem({
-    required ImportItemData item,
-    required int completedCount,
-    required String status,
-  }) async {
-    await transaction(() async {
-      final job = await (select(
-        importJobs,
-      )..where((table) => table.id.equals(item.jobId))).getSingleOrNull();
-      if (job == null) throw StateError('Import job does not exist');
-      if (job.status == 'cancelled') {
-        throw StateError('Import job is cancelled');
-      }
-      await into(importItems).insertOnConflictUpdate(item);
-      await (update(importJobs)..where((t) => t.id.equals(item.jobId))).write(
-        ImportJobsCompanion(
-          completedCount: Value(completedCount),
-          status: Value(status),
-          updatedAtMs: Value(item.updatedAtMs),
-        ),
-      );
-    });
-  }
-
-  Future<void> checkpointImportItem({required ImportItemData item}) async {
-    await (update(importItems)..where(
-          (t) =>
-              t.jobId.equals(item.jobId) & t.sourcePath.equals(item.sourcePath),
-        ))
-        .write(
-          ImportItemsCompanion(
-            sourceSha256: Value(item.sourceSha256),
-            targetPath: Value(item.targetPath),
-            updatedAtMs: Value(item.updatedAtMs),
-          ),
-        );
-  }
-
-  Future<List<PendingRevisionUpload>> pendingRevisionUploads({
-    int limit = 100,
-  }) async {
-    if (limit < 1 || limit > 1000) {
-      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 1000');
-    }
-    final entries =
-        await (select(outboxEntries)
-              ..orderBy([(table) => OrderingTerm.asc(table.createdAtMs)])
-              ..limit(limit))
-            .get();
-    final uploads = <PendingRevisionUpload>[];
-    for (final entry in entries) {
-      final revision = await (select(
-        revisions,
-      )..where((table) => table.id.equals(entry.revisionId))).getSingleOrNull();
-      if (revision == null) continue;
-      final node =
-          await (select(nodes)
-                ..where((table) => table.id.equals(revision.entityId)))
-              .getSingleOrNull();
-      AnnotationData? annotation;
-      if (revision.entityKind == 'annotation' &&
-          !isAnnotationRemoval(revision)) {
-        annotation =
-            await (select(annotations)
-                  ..where((table) => table.id.equals(revision.entityId)))
-                .getSingleOrNull();
-        // Removed before this revision left the device: a receiver needs it
-        // as the parent of the removal.
-        if (annotation == null) {
-          final payload = jsonDecode(revision.payloadJson);
-          if (payload is Map<String, dynamic> &&
-              payload['id'] == revision.entityId) {
-            annotation = AnnotationData.fromJson(payload);
-          }
-        }
-      }
-      uploads.add((revision: revision, node: node, annotation: annotation));
-    }
-    return uploads;
-  }
-
-  Future<void> acknowledgeRevisionUpload(String revisionId) async {
-    final removed = await (delete(
-      outboxEntries,
-    )..where((table) => table.revisionId.equals(revisionId))).go();
-    if (removed == 0) return;
-  }
-
-  Future<RevisionReceiveResult> receiveRevision({
-    required NodeData node,
-    required RevisionData revision,
-  }) async {
-    if (revision.entityKind != 'node' || revision.entityId != node.id) {
-      throw ArgumentError('Revision must describe the edited node');
-    }
-    return transaction(() async {
-      // A peer has observed this revision/base, even if its branch conflicts.
-      await (delete(databaseMetadata)..where(
-            (t) => t.key.isIn([
-              'note-draft:${revision.id}',
-              'note-draft:${revision.parentRevisionId}',
-            ]),
-          ))
-          .go();
-      final duplicate = await (select(
-        revisions,
-      )..where((table) => table.id.equals(revision.id))).getSingleOrNull();
-      if (duplicate != null) return RevisionReceiveResult.duplicate;
-      final head =
-          await (select(revisions)
-                ..where(
-                  (table) =>
-                      table.entityKind.equals('node') &
-                      table.entityId.equals(node.id),
-                )
-                ..orderBy([
-                  (table) => OrderingTerm.desc(table.createdAtMs),
-                  (table) => OrderingTerm.desc(table.id),
-                ])
-                ..limit(1))
-              .getSingleOrNull();
-      final early = await _arrivedEarly(revision, head?.id);
-      if (early != null) return early;
-      if (head?.id != revision.parentRevisionId) {
-        if (head != null) {
-          await (delete(
-            databaseMetadata,
-          )..where((t) => t.key.equals('note-draft:${head.id}'))).go();
-        }
-        await _recordFork(revision.id);
-        return RevisionReceiveResult.conflict;
-      }
-      await _commitNodeRows(
-        node: node,
-        revision: revision,
-        queuePublication: false,
-      );
-      return RevisionReceiveResult.applied;
-    });
-  }
-
-  /// Why [revision] cannot be judged against the head [headId], or null when
-  /// it can: a fork seen before, or a parent that is not here yet.
-  Future<RevisionReceiveResult?> _arrivedEarly(
-    RevisionData revision,
-    String? headId,
-  ) async {
-    final parentId = revision.parentRevisionId;
-    if (await _isKnownFork(revision.id)) {
-      if (headId != parentId) return RevisionReceiveResult.knownConflict;
-      // Marked as a fork only because it arrived before its parent
-      // (envelopes were read in file-name order); it extends the head now.
-      await (delete(
-        databaseMetadata,
-      )..where((t) => t.key.equals('revision-fork:${revision.id}'))).go();
-    }
-    if (headId == parentId || parentId == null) return null;
-    final parent = await (select(
-      revisions,
-    )..where((t) => t.id.equals(parentId))).getSingleOrNull();
-    return parent == null ? RevisionReceiveResult.missingParent : null;
-  }
-
-  Future<bool> _isKnownFork(String revisionId) async =>
-      await (select(databaseMetadata)
-            ..where((t) => t.key.equals('revision-fork:$revisionId')))
-          .getSingleOrNull() !=
-      null;
-
-  Future<void> _recordFork(String revisionId) =>
-      into(databaseMetadata).insertOnConflictUpdate(
-        DatabaseMetadataData(
-          key: 'revision-fork:$revisionId',
-          value: '1',
-          updatedAtMs: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
-
-  /// [annotation] is null when [revision] removes it ([isAnnotationRemoval]).
-  Future<RevisionReceiveResult> receiveAnnotationRevision({
-    required AnnotationData? annotation,
-    required RevisionData revision,
-  }) async {
-    final removes = isAnnotationRemoval(revision);
-    if (revision.entityKind != 'annotation' ||
-        !removes && revision.entityId != annotation?.id) {
-      throw ArgumentError('Revision must describe the edited annotation');
-    }
-    return transaction(() async {
-      final duplicate = await (select(
-        revisions,
-      )..where((table) => table.id.equals(revision.id))).getSingleOrNull();
-      if (duplicate != null) return RevisionReceiveResult.duplicate;
-      final head = await _annotationHead(revision.entityId);
-      final early = await _arrivedEarly(revision, head?.id);
-      if (early != null) return early;
-      if (head?.id != revision.parentRevisionId) {
-        await _recordFork(revision.id);
-        return RevisionReceiveResult.conflict;
-      }
-      if (removes) {
-        await (delete(
-          annotations,
-        )..where((row) => row.id.equals(revision.entityId))).go();
-      } else {
-        await into(annotations).insertOnConflictUpdate(annotation!);
-      }
-      await into(revisions).insert(revision);
-      return RevisionReceiveResult.applied;
-    });
-  }
-
-  Future<void> createOrResumeImportJob(
-    ImportJobData job,
-    List<ImportItemData> items,
-  ) async {
-    final paths = <String>{};
-    for (final item in items) {
-      if (item.jobId != job.id || !paths.add(item.sourcePath)) {
-        throw ArgumentError(
-          'Import items must belong to the job and be unique',
-        );
-      }
-      if (item.state != 'pending') {
-        throw ArgumentError('New import items must be pending');
-      }
-    }
-    if (job.status != 'running' ||
-        job.completedCount != 0 ||
-        items.length != job.totalCount) {
-      throw ArgumentError(
-        'Import job must start running with all pending items',
-      );
-    }
-    await transaction(() async {
-      final existing = await (select(
-        importJobs,
-      )..where((table) => table.id.equals(job.id))).getSingleOrNull();
-      if (existing != null) {
-        if (existing.sourceKind != job.sourceKind ||
-            existing.sourceFingerprint != job.sourceFingerprint ||
-            existing.totalCount != job.totalCount) {
-          throw ArgumentError('Import job identity cannot change');
-        }
-        await batch((batch) {
-          batch.insertAll(importItems, items, mode: InsertMode.insertOrIgnore);
-        });
-        return;
-      }
-      await into(importJobs).insert(job);
-      await batch((batch) {
-        batch.insertAll(importItems, items);
-      });
-    });
-  }
-
-  Future<void> commitNodeEdit({
-    required NodeData node,
-    required RevisionData revision,
-  }) async {
-    if (revision.entityKind != 'node' || revision.entityId != node.id) {
-      throw ArgumentError('Revision must describe the edited node');
-    }
-    await transaction(() async {
-      await _commitNodeRows(node: node, revision: revision);
-    });
-  }
-
-  Future<void> commitAnnotationEdit({
-    required AnnotationData annotation,
-    required RevisionData revision,
-  }) async {
-    if (revision.entityKind != 'annotation' ||
-        revision.entityId != annotation.id) {
-      throw ArgumentError('Revision must describe the edited annotation');
-    }
-    await transaction(() async {
-      await into(annotations).insertOnConflictUpdate(annotation);
-      await into(revisions).insert(revision);
-      await into(outboxEntries).insert(
-        OutboxEntry(revisionId: revision.id, createdAtMs: revision.createdAtMs),
-      );
-    });
-  }
-
-  Future<void> _commitNodeRows({
-    required NodeData node,
-    required RevisionData revision,
-    bool queuePublication = true,
-  }) async {
-    await into(nodes).insertOnConflictUpdate(node);
-    await into(revisions).insert(revision);
-    if (queuePublication) {
-      await into(outboxEntries).insert(
-        OutboxEntry(revisionId: revision.id, createdAtMs: revision.createdAtMs),
-      );
-    }
-  }
-
   Future<Map<String, String>> sourceLocatorsForIds(
     Iterable<String> sourceIds,
   ) async {
@@ -1041,40 +598,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       if (locator != null) locators[row.read<String>('id')] = locator;
     }
     return locators;
-  }
-
-  Future<void> commitImportedNode({
-    required NodeData node,
-    required RevisionData revision,
-    required ImportItemData item,
-    required int completedCount,
-    required String status,
-  }) async {
-    if (revision.entityKind != 'node' || revision.entityId != node.id) {
-      throw ArgumentError('Revision must describe the edited node');
-    }
-    if (item.jobId.isEmpty ||
-        item.targetNodeId != node.id ||
-        item.state != 'written') {
-      throw ArgumentError('Import item must target the imported node');
-    }
-    await transaction(() async {
-      final job = await (select(
-        importJobs,
-      )..where((table) => table.id.equals(item.jobId))).getSingleOrNull();
-      if (job == null) throw ArgumentError('Import job does not exist');
-      await _commitNodeRows(node: node, revision: revision);
-      await into(importItems).insertOnConflictUpdate(item);
-      await (update(
-        importJobs,
-      )..where((table) => table.id.equals(item.jobId))).write(
-        ImportJobsCompanion(
-          completedCount: Value(completedCount),
-          status: Value(status),
-          updatedAtMs: Value(item.updatedAtMs),
-        ),
-      );
-    });
   }
 
   /// Whether [stableVaultId] has claimed this database.
@@ -1123,7 +646,20 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     await customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
   }
 
+  ///
+  /// A vault with a file of its own does not take the shared one: that one is
+  /// free again after damage, and the vault would leave its own rows behind.
   Future<bool> claimVault(String stableVaultId) async {
+    if (file case final file?) {
+      final own = File(
+        '${file.parent.path}/${_vaultDatabaseName(stableVaultId)}',
+      );
+      if (own.path != file.path &&
+          await own.exists() &&
+          !await ownedBy(stableVaultId)) {
+        return false;
+      }
+    }
     if (stableVaultId.isEmpty) {
       throw ArgumentError.value(stableVaultId, 'stableVaultId');
     }
@@ -1143,195 +679,4 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       return owner?.value == stableVaultId;
     });
   }
-}
-
-const _vaultOwnerMetadataKey = 'database_owner_vault_id';
-
-/// Set while the file still has to give back the room of the removed copy.
-const _pageCopySpaceKey = 'page-copy-space';
-
-Future<AnthorumDatabase> openDatabase() async {
-  final dir = await getApplicationSupportDirectory();
-  final file = File('${dir.path}/tylog.db');
-  return openDatabaseWithFile(file);
-}
-
-Future<AnthorumDatabase> openDatabaseForVault(String stableVaultId) async {
-  if (stableVaultId.isEmpty) {
-    throw ArgumentError.value(stableVaultId, 'stableVaultId');
-  }
-  final dir = await getApplicationSupportDirectory();
-  final legacy = await openDatabaseWithFile(File('${dir.path}/tylog.db'));
-  try {
-    if (await legacy.claimVault(stableVaultId)) return legacy;
-  } catch (_) {
-    // No caller owns this connection when claiming fails. Let Drift finalize
-    // its statements and close its background isolate before propagating.
-    await legacy.close();
-    rethrow;
-  }
-  await legacy.close();
-  return openDatabaseWithFile(
-    File('${dir.path}/${_vaultDatabaseName(stableVaultId)}'),
-  );
-}
-
-/// Deletes the separate index database of [stableVaultId], if it has one
-/// (the first vault lives in the shared `tylog.db`; see
-/// [AnthorumDatabase.eraseForNewOwner]). The connection must be closed first.
-Future<void> deleteVaultDatabaseFile(String stableVaultId) async {
-  if (stableVaultId.isEmpty) return;
-  final dir = await getApplicationSupportDirectory();
-  final base = '${dir.path}/${_vaultDatabaseName(stableVaultId)}';
-  for (final suffix in const ['', '-wal', '-shm', '-journal', _damagedMark]) {
-    final file = File('$base$suffix');
-    if (await file.exists()) await file.delete();
-  }
-}
-
-String _vaultDatabaseName(String stableVaultId) =>
-    'tylog-${sha256.convert(utf8.encode(stableVaultId))}.db';
-
-/// Opens the index database in [file]. A file that is damaged, or is not a
-/// database, is kept beside it as a copy (a few rows, such as marks not yet
-/// moved to their page, are only in there) and a new one is opened, which the index fills as on a first start. Any other failure
-/// (busy, full disk, no permission, a newer version) leaves the file alone.
-///
-/// Damage in the middle of a file shows only when a query reads that part. The
-/// query fails, and the file is set aside at the next open.
-Future<AnthorumDatabase> openDatabaseWithFile(File file) async {
-  final mark = File('${file.path}$_damagedMark');
-  if (await mark.exists()) {
-    if (await file.exists() && !await _isFromNewerVersion(file)) {
-      await _setAside(file);
-    } else {
-      await mark.delete();
-    }
-  }
-  try {
-    return await _openChecked(file);
-  } catch (error) {
-    if (!_isDamage(error) || await _isFromNewerVersion(file)) rethrow;
-    await _setAside(file);
-    return _openChecked(file);
-  }
-}
-
-Future<AnthorumDatabase> _openChecked(File file) async {
-  // Drift owns the statements and the worker isolate. Always await db.close()
-  // when releasing ownership; don't dispose raw handles or kill the isolate.
-  final db = AnthorumDatabase(
-    NativeDatabase.createInBackground(
-      file,
-      setup: (database) {
-        database.execute('PRAGMA journal_mode = WAL');
-        database.execute('PRAGMA foreign_keys = ON');
-        database.execute('PRAGMA busy_timeout = 5000');
-      },
-    ).interceptWith(_DamageWatch(file)),
-  );
-  try {
-    await db.customSelect('SELECT 1').getSingle();
-    return db;
-  } catch (_) {
-    await db.close();
-    rethrow;
-  }
-}
-
-/// Beside a database in which a query found damage.
-const _damagedMark = '-damaged';
-
-/// Leaves a mark beside [file] when a query says that it is damaged.
-class _DamageWatch extends QueryInterceptor {
-  _DamageWatch(this.file);
-
-  final File file;
-
-  Future<T> _watch<T>(Future<T> Function() query) async {
-    try {
-      return await query();
-    } catch (error) {
-      if (_isDamage(error)) {
-        try {
-          File('${file.path}$_damagedMark').createSync();
-        } on FileSystemException catch (_) {
-          // No room or no permission: the next damaged query tries again.
-        }
-      }
-      rethrow;
-    }
-  }
-
-  @override
-  Future<void> runBatched(QueryExecutor executor, BatchedStatements all) =>
-      _watch(() => executor.runBatched(all));
-
-  @override
-  Future<void> runCustom(
-    QueryExecutor executor,
-    String sql,
-    List<Object?> args,
-  ) => _watch(() => executor.runCustom(sql, args));
-
-  @override
-  Future<int> runInsert(
-    QueryExecutor executor,
-    String sql,
-    List<Object?> args,
-  ) => _watch(() => executor.runInsert(sql, args));
-
-  @override
-  Future<int> runDelete(
-    QueryExecutor executor,
-    String sql,
-    List<Object?> args,
-  ) => _watch(() => executor.runDelete(sql, args));
-
-  @override
-  Future<int> runUpdate(
-    QueryExecutor executor,
-    String sql,
-    List<Object?> args,
-  ) => _watch(() => executor.runUpdate(sql, args));
-
-  @override
-  Future<List<Map<String, Object?>>> runSelect(
-    QueryExecutor executor,
-    String sql,
-    List<Object?> args,
-  ) => _watch(() => executor.runSelect(sql, args));
-}
-
-bool _isDamage(Object error) {
-  if (error is DriftRemoteException) return _isDamage(error.remoteCause);
-  // SQLITE_CORRUPT and SQLITE_NOTADB.
-  return error is SqliteException &&
-      (error.resultCode == 11 || error.resultCode == 26);
-}
-
-/// Whether the header of [file] names a schema this version does not know.
-Future<bool> _isFromNewerVersion(File file) async {
-  final header = await file
-      .openRead(0, 64)
-      .fold<List<int>>([], (bytes, part) => bytes..addAll(part));
-  if (header.length < 64 ||
-      !String.fromCharCodes(header.take(15)).startsWith('SQLite format 3')) {
-    return false;
-  }
-  final version = header
-      .sublist(60, 64)
-      .fold<int>(0, (value, byte) => (value << 8) | byte);
-  return version > _schemaVersion;
-}
-
-Future<void> _setAside(File file) async {
-  final copy = corruptCopyOf(file).path;
-  // The side files go first: a new database must never meet an old journal.
-  for (final suffix in const ['-wal', '-shm', '-journal', '']) {
-    final part = File('${file.path}$suffix');
-    if (await part.exists()) await part.rename('$copy$suffix');
-  }
-  final mark = File('${file.path}$_damagedMark');
-  if (await mark.exists()) await mark.delete();
 }

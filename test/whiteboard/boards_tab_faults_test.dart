@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:anthorum/index_views.dart';
 import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/memory_vault.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
@@ -100,6 +102,42 @@ void main() {
     );
     expect(find.textContaining('Could not add the whiteboard'), findsOneWidget);
     expect(find.textContaining('no room'), findsNothing);
+  });
+
+  testWidgets('a scan that changes the index in place shows, with new boards', (
+    tester,
+  ) async {
+    final storage = MemoryVault();
+    final live = VaultIndex(
+      notesByPath: {...index('First name').notesByPath},
+      backlinksByTarget: const {},
+      tasks: [...index('').tasks],
+    );
+    Future<void> shown(String text) async {
+      await show(tester, storage, index: live);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump();
+      }
+      expect(find.text(text), findsOneWidget);
+    }
+
+    await shown('First name');
+    live.notesByPath['q.typ'] = const NoteRef(
+      id: 'q',
+      path: 'q.typ',
+      title: 'Second project',
+      kind: 'project',
+      outgoingLinks: [],
+    );
+    live.tasks.add(const TaskRef(id: 'u', notePath: 'q.typ', text: 'Two'));
+    live.viewsChanged();
+    await shown('Second project');
+    await writeBoard(
+      storage,
+      const Board(id: 'w', title: 'Synced drawing', layout: 'free'),
+    );
+    live.viewsChanged();
+    await shown('Synced drawing');
   });
 }
 

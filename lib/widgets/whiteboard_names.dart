@@ -3,19 +3,18 @@ library;
 
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../index_views.dart';
 import 'whiteboard_pictures.dart' show pictureName;
 
-/// The pages and tasks of one index by id, read once.
+/// The pages and tasks of one index by id, read once after each change of it.
 class BoardNames {
   BoardNames._(VaultIndex index)
     : _notes = {for (final n in index.notes.toList().reversed) n.id: n},
       _tasks = {for (final t in index.tasks.reversed) t.id: t};
 
-  static final _kept = Expando<BoardNames>();
-
   /// The names of [index]; null has none.
   static BoardNames? of(VaultIndex? index) =>
-      index == null ? null : _kept[index] ??= BoardNames._(index);
+      index?.view('board names', () => BoardNames._(index));
 
   final Map<String, NoteRef> _notes;
   final Map<String, TaskRef> _tasks;

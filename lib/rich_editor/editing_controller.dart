@@ -1146,9 +1146,8 @@ class AnthorumEditingController extends TextEditingController {
         r'^([ \t]*)(?:[-*+•]|(\d+)[.)])[ \t]+(\S.*)$',
       ).firstMatch(line);
       if (item == null) return null;
-      lines.add(
-        '${item[1]}${item[2] == null ? '-' : '+'} ${escapeMarkup(item[3]!)}',
-      );
+      final text = _runMarkup([AnthorumInline.text(item[3]!)], last: false);
+      lines.add('${item[1]}${item[2] == null ? '-' : '+'} $text');
     }
     return lines.join('\n');
   }
@@ -1696,11 +1695,17 @@ class AnthorumEditingController extends TextEditingController {
     }
   }
 
-  Set<int> get foldedParentLineStarts {
+  Set<int> get foldedParentLineStarts =>
+      foldScope == null || FoldStore.instance == null
+      ? const {}
+      : _foldedIn(outlineOf(document));
+
+  /// The starts of the folded ones of [lines], the outline of the page.
+  Set<int> _foldedIn(List<OutlineLine> lines) {
     final scope = foldScope;
     final store = FoldStore.instance;
     if (scope == null || store == null) return const {};
-    final keys = foldKeysOf(scope, outlineOf(document));
+    final keys = foldKeysOf(scope, lines);
     return {
       for (final MapEntry(:key, :value) in keys.entries)
         if (store.isFolded(value)) key,
@@ -1746,9 +1751,9 @@ class AnthorumEditingController extends TextEditingController {
     final store = FoldStore.instance;
     final selection = this.selection;
     if (scope == null || store == null || !selection.isValid) return;
-    final folded = foldedParentLineStarts;
-    if (folded.isEmpty) return;
     final lines = outlineOf(document);
+    final folded = _foldedIn(lines);
+    if (folded.isEmpty) return;
     final subtrees = subtreeRanges(lines);
     final keys = foldKeysOf(scope, lines);
     for (final start in folded) {
@@ -2137,10 +2142,10 @@ class AnthorumEditingController extends TextEditingController {
     // Folding off (no note scope or store): no outline work per keystroke.
     final foldOn = foldScope != null && FoldStore.instance != null;
     final outline = foldOn ? outlineOf(document) : const <OutlineLine>[];
-    final folded = foldOn ? foldedParentLineStarts : const <int>{};
+    final folded = foldOn ? _foldedIn(outline) : const <int>{};
     final hidden = folded.isEmpty
         ? const <TextRange>[]
-        : hiddenRanges(document, folded);
+        : hiddenRanges(document, folded, lines: outline);
     if (!interactive && foldScope != null && FoldStore.instance != null) {
       _syncFoldRecognizers(outline.where((line) => line.isFoldable));
     } else {

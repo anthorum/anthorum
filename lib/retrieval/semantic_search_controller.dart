@@ -165,13 +165,19 @@ class SemanticSearchController extends ChangeNotifier {
       final vault = pages();
       // No index, or an empty one while the folder can't be reached: vectors
       // of a whole vault take hours, so they are not thrown away for that.
-      if (vault == null || vault.stamps.isEmpty) return;
+      if (vault == null) return;
+      if (vault.stamps.isEmpty) {
+        // The last page may be deleted, though; its text goes then too.
+        final known = await searchedPages(db);
+        if (known.isEmpty || !await vault.gone(known)) return;
+      }
       final synced = await syncPageChunks(db, vault.stamps, vault.read);
       // Developer documents were searched too, by older versions.
       final docs = await syncDocChunks(db, const {});
+      final others = await removeUnsearchedChunks(db);
       // A refresh with nothing new must not throw away the vector index: it
       // used to force a full rebuild (127k vectors) on the next query.
-      if (synced.added + synced.removed + docs.removed > 0) {
+      if (synced.added + synced.removed + docs.removed + others > 0) {
         _lastQuery = null;
         _indexDirty = true;
       }

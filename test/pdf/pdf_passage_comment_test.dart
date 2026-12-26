@@ -48,4 +48,61 @@ void main() {
     expect(saved, ['Which harbour?']);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Actions on "Passage saved" works after the reader is left', (
+    tester,
+  ) async {
+    final comments = <String?>[];
+    final made = <String>[];
+    const passage = Passage(id: 'p1', page: 1, quote: 'Stairs');
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: const Scaffold(body: Text('The page')),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    for (final choice in ['Comment', 'New page from passage']) {
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfReaderScreen(
+            bytes: Uint8List(0),
+            path: 'research/stairs.pdf',
+            database: null,
+            onSavePassage: (_) async => true,
+            onCommentPassage: (_, comment) async {
+              comments.add(comment);
+              return true;
+            },
+            onNewNoteFromPassage: (passage) => made.add(passage.id),
+          ),
+        ),
+      );
+      await settle();
+      (tester.state(find.byType(PdfReaderScreen)) as dynamic).showPassageSaved(
+        passage,
+      );
+      await settle();
+      navigator.currentState!.pop();
+      await settle();
+      expect(find.byType(PdfReaderScreen), findsNothing);
+      await tester.tap(find.text('Actions'));
+      await settle();
+      await tester.tap(find.text(choice));
+      await settle();
+      if (choice == 'Comment') {
+        await tester.enterText(find.byType(TextField).last, 'Which?');
+        await tester.tap(find.text('Save'));
+        await settle();
+      }
+    }
+    expect(comments, ['Which?']);
+    expect(made, ['p1']);
+  });
 }

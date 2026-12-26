@@ -116,7 +116,8 @@ abstract interface class BoardHost {
   /// Asks for a picture of a person; null when that can't be done here.
   Future<void> Function(NoteRef person)? get askPicture;
 
-  /// Opens a page; null when that can't be done here.
+  /// Leaves the board once it is saved, and opens a page; null when that can't
+  /// be done here.
   ValueChanged<String>? get openPath;
 
   /// Opens the page of the card [id].
