@@ -28,7 +28,14 @@ Alice met #tylog.ref-note("bob")[Bob].
     }
     Future<ProcessResult> run(List<String> args) => Process.run(
       Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', 'migrate-mentions', vault.path, ...args],
+      // With a slash at the end, as a shell completes a folder.
+      [
+        'run',
+        'bin/anthorum.dart',
+        'migrate-mentions',
+        '${vault.path}/',
+        ...args,
+      ],
       environment: _environment(app),
     );
 

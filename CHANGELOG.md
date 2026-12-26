@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Adding a field to a kind of page is refused while a file of kinds can't be read, so it can't drop your own fields.
 - Sync, conflicts and backup, small faults: text you type or another program writes while you answer a conflict or rename a page is never replaced; a page with the new name that arrives during a rename stays; a joined text that could not be checked is not saved. A device paired again starts fresh. More files come back from a damaged backup made up to 0.50.1, with their full names. A screenshot copied only halfway is copied again.
 - Tables: text you are still typing is kept when the row disappears, the table changes outside Anthorum, or you leave the screen. "Keep editing" and "Keep both" keep every edit that waited, and a refused save asks again.
 - Tables: a cell saved while a large CSV file loads stays on screen, and row counts of CSV files follow changes made outside Anthorum.
