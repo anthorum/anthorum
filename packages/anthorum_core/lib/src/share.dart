@@ -36,6 +36,9 @@ const sharesDir = '_system/shares';
 const shareOwnerPath = '$sharesDir/owner.json';
 const shareSpaceRecordPath = '_system/share.json';
 
+/// What updates that were stopped may have written: path to content hashes.
+const _shareUnfinishedPath = '.anthorum/share-unfinished.json';
+
 /// Notes the recipient writes in a shared space; updates never touch them.
 const shareOwnNotesDir = 'mine';
 
@@ -945,6 +948,9 @@ bool isSharedPath(ShareSpaceRecord space, String path) =>
 /// adds new ones and removes files the owner dropped; a file someone changed
 /// is kept and listed in [ShareInstallResult.keptEdited]. `mine/` is never
 /// touched. An equal or older version, or another share, throws [StateError].
+///
+/// What is about to be written is noted first, so a file of an update that was
+/// stopped is still the owner's for the next one.
 Future<ShareInstallResult> installShare(
   VaultStorage space,
   SharePackageContents contents,
@@ -964,16 +970,33 @@ Future<ShareInstallResult> installShare(
   final installed = <String, String>{};
   final written = <String>[];
   final kept = <String>[];
+  final hashes = {
+    for (final entry in contents.files.entries)
+      entry.key: sha256.convert(entry.value).toString(),
+  };
+  final unfinished = await _unfinishedShare(space);
+  bool owners(String path, String current) =>
+      old[path] == current || (unfinished[path]?.contains(current) ?? false);
+  await space.createDirectory('.anthorum');
+  await space.writeText(
+    _shareUnfinishedPath,
+    jsonEncode({
+      for (final path in {...unfinished.keys, ...hashes.keys})
+        path: [
+          ...{...?unfinished[path], ?hashes[path]},
+        ],
+    }),
+  );
   for (final entry in contents.files.entries) {
     final path = entry.key;
-    final hash = sha256.convert(entry.value).toString();
+    final hash = hashes[path]!;
     if (await space.exists(path)) {
       final current = sha256.convert(await space.readBytes(path)).toString();
       if (current == hash) {
         installed[path] = hash;
         continue;
       }
-      if (old[path] != current) {
+      if (!owners(path, current)) {
         // Changed here, or a file the share never installed: keep it.
         kept.add(path);
         if (old.containsKey(path)) installed[path] = old[path]!;
@@ -987,15 +1010,15 @@ Future<ShareInstallResult> installShare(
     written.add(path);
   }
   final removed = <String>[];
-  for (final entry in old.entries) {
-    if (contents.files.containsKey(entry.key)) continue;
-    if (!await space.exists(entry.key)) continue;
-    final current = sha256.convert(await space.readBytes(entry.key)).toString();
-    if (current == entry.value) {
-      await space.delete(entry.key);
-      removed.add(entry.key);
+  for (final path in {...old.keys, ...unfinished.keys}) {
+    if (contents.files.containsKey(path)) continue;
+    if (!await space.exists(path)) continue;
+    final current = sha256.convert(await space.readBytes(path)).toString();
+    if (owners(path, current)) {
+      await space.delete(path);
+      removed.add(path);
     } else {
-      kept.add(entry.key);
+      kept.add(path);
     }
   }
   await space.createDirectory('_system');
@@ -1019,12 +1042,26 @@ Future<ShareInstallResult> installShare(
     shareSpaceRecordPath,
     const JsonEncoder.withIndent('  ').convert(record.toJson()),
   );
+  await space.delete(_shareUnfinishedPath);
   return ShareInstallResult(
     written: written..sort(),
     removed: removed..sort(),
     keptEdited: kept..sort(),
     previousVersion: previous?.version,
   );
+}
+
+Future<Map<String, List<String>>> _unfinishedShare(VaultStorage space) async {
+  if (!await space.exists(_shareUnfinishedPath)) return const {};
+  try {
+    final json = jsonDecode(await space.readText(_shareUnfinishedPath)) as Map;
+    return {
+      for (final entry in json.entries)
+        entry.key as String: (entry.value as List).cast<String>().toList(),
+    };
+  } on FormatException {
+    return const {};
+  }
 }
 
 /// Locks a package for paired devices' age [recipients], or with

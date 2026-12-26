@@ -124,7 +124,8 @@ Knows #tylog.ref-note("secret")[a secret].
         '--passphrase',
         '-',
       ]);
-      build3.stdin.writeln('kebu-trax-mipo');
+      // Spaces at its ends are left out, as where the app asks for it.
+      build3.stdin.writeln(' kebu-trax-mipo ');
       await build3.stdin.close();
       expect(
         await build3.stdout.transform(utf8.decoder).join(),
