@@ -2186,6 +2186,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "LV.7",
+  text: "Two devices paired on one group space share the space's private bookkeeping (_system/group/: who I am,...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
@@ -5293,6 +5301,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PV.6",
   text: "Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.8",
+  text: "A group space's Shares offers \"Sync by itself\": a code that pairs that space only, whichever vault is open...",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
