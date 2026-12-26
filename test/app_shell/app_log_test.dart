@@ -24,6 +24,39 @@ void main() {
     expect(event['at'], isNotEmpty);
   });
 
+  test('a web address is logged by its site only', () async {
+    final log = AppLog(File('${dir.path}/app_log.jsonl'));
+    await log.record(
+      'refresh https://ana:pw@calendar.example.org/private-abc/basic.ics',
+      const HttpException('Connection closed, retry.'),
+      null,
+    );
+    await log.record(
+      'web page',
+      HttpException(
+        'Connection closed',
+        uri: Uri.parse('https://example.org:8443/a?token=secret#part'),
+      ),
+      null,
+    );
+    final text = await log.file.readAsString();
+    for (final secret in ['ana', 'pw', 'private-abc', 'secret', 'part']) {
+      expect(text, isNot(contains(secret)));
+    }
+    expect(text, contains('https://calendar.example.org/…'));
+    expect(text, contains('https://example.org:8443/…'));
+    expect(
+      withoutAddresses(
+        'Open http://localhost:11434/api/tags, then (webcal://a.b/c).',
+      ),
+      'Open http://localhost:11434/…, then (webcal://a.b/…).',
+    );
+    expect(
+      withoutAddresses('See https://anthorum.org.'),
+      'See https://anthorum.org.',
+    );
+  });
+
   test('stays under its cap and keeps whole lines', () async {
     final log = AppLog(File('${dir.path}/app_log.jsonl'));
     final big = 'x' * 2000;

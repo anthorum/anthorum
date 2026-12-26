@@ -110,6 +110,7 @@ class OltClient {
   Future<void> refresh() async {
     final current = await session;
     if (current == null) throw StateError('Not signed in');
+    final before = signOuts.value;
     final response = await _request(
       'POST',
       Uri.parse('$_url/auth/v1/token?grant_type=refresh_token'),
@@ -127,9 +128,16 @@ class OltClient {
     }
     final result = (await _decode(response) as Map).cast<String, dynamic>();
     final user = result['user'] as Map<String, dynamic>?;
-    await _saveSession(
-      _sessionFrom(result, user?['email'] as String? ?? current.email),
-    );
+    // Signed out meanwhile: the new keys must not sign in again.
+    if (signOuts.value != before) throw OltSignInNeeded();
+    try {
+      await _saveSession(
+        _sessionFrom(result, user?['email'] as String? ?? current.email),
+      );
+    } on SecretNotKept catch (error) {
+      // The new keys work until the app closes; then a sign-in is needed.
+      debugPrint('OpenLabTwin: $error');
+    }
   }
 
   Future<dynamic> get(String table, String query) async {

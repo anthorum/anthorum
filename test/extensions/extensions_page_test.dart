@@ -44,6 +44,7 @@ class _GitHub extends GitHubClient {
   @override
   Future<Map<String, dynamic>> repoPermissions(String repo) async {
     permissionChecks++;
+    if (offline) throw const SocketException('offline');
     return {'push': pushAllowed};
   }
 
@@ -727,6 +728,62 @@ void main() {
           .enabled,
       isFalse,
     );
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      workspace.dispose();
+      await deleteTempDir(root);
+    });
+  }, timeout: const Timeout(Duration(seconds: 120)));
+  testWidgets('a permission that failed offline is asked again', (
+    tester,
+  ) async {
+    late Directory root;
+    late WorkspaceController workspace;
+    final client = _GitHub(pushAllowed: true)..offline = true;
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('github-permission');
+      final vault = Directory('${root.path}/vault');
+      workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+        githubClientFactory: (_) => client,
+        mountCacheDirectory: Directory('${root.path}/cache'),
+      );
+      await workspace.openVault(
+        VaultEntry(id: 'test', name: 'Test', path: vault.path),
+        storage: LocalVaultStorage(vault),
+      );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
+      await workspace.addMount(
+        Mount(
+          id: 'repo',
+          name: 'Repo',
+          source: MountSource(kind: 'github', repo: 'owner/repo', ref: 'main'),
+          push: false,
+        ),
+      );
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExtensionsPage(workspace: workspace, only: 'dev'),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.byTooltip('More for Repo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settleUntil(tester, () => client.permissionChecks > 0);
+    final offlineChecks = client.permissionChecks;
+    expect(offlineChecks, 1);
+    client.offline = false;
+    // Nothing touches the page: it asks by itself.
+    await tester.pump(const Duration(seconds: 31));
+    await settleUntil(tester, () => client.permissionChecks > offlineChecks);
+    expect(client.permissionChecks, 2);
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() async {
       workspace.dispose();

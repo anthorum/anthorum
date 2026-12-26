@@ -12,9 +12,24 @@ const _kPageTextRoom = 120.0;
 // Widgets cut out of _HomeScreenState.build (W63.13); context is the State's.
 extension _HomePanes on _HomeScreenState {
   /// Same index as global Search, so a tab finds what Search finds.
-  Future<Set<String>> _searchPaths(String query) async => {
-    for (final r in await workspace.searchNotes(query, limit: 1000)) r.path,
-  };
+  Future<Set<String>> _searchPaths(String query) async {
+    final opened = vault;
+    try {
+      return {
+        for (final r in await workspace.searchNotes(query, limit: 1000)) r.path,
+      };
+    } catch (error, stack) {
+      if (mounted && identical(vault, opened)) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'search the text of the pages',
+          error,
+          stack: stack,
+        );
+      }
+      rethrow;
+    }
+  }
 
   void _keepShelfPrefs(Map<String, String> prefs) {
     final registry = vaultRegistry;
@@ -628,8 +643,8 @@ extension _HomePanes on _HomeScreenState {
   Widget _statusBanner(Vault? v, {required bool error}) => ListenableBuilder(
     listenable: Listenable.merge([workspace, workspace.syncProgressTick]),
     builder: (context, _) {
-      final openFailed = status.startsWith('Open failed:');
-      final saveFailed = status.startsWith('Save failed');
+      final openFailed = status.startsWith('$kOpenFailed:');
+      final saveFailed = status.startsWith(kSaveFailed);
       final markupLine = mode == 'normal'
           ? richController.syntaxErrorLine
           : null;
@@ -646,7 +661,7 @@ extension _HomePanes on _HomeScreenState {
                     : saveFailed
                     ? 'Could not save your page. Your edits are still here.'
                     : status.contains(NewerVaultFormat.said)
-                    ? status.substring('Open failed: '.length)
+                    ? status.substring('$kOpenFailed: '.length)
                     : 'Could not open this vault. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,

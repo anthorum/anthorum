@@ -13,6 +13,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
     show compute, listEquals, mapEquals, visibleForTesting;
 import 'package:anthorum_ui/secure_storage.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -217,7 +218,16 @@ class NextcloudConfig {
     final secret = await readSecret(vaultId: vaultId);
     if (secret != null) return config.withPassword(secret);
     // Migrate a legacy inline password into the keystore and strip it from disk.
-    if (config.password.isNotEmpty) await config.save(vaultId: vaultId);
+    if (config.password.isNotEmpty) {
+      try {
+        await config.save(vaultId: vaultId);
+      } on SecretNotKept catch (error, stack) {
+        // It stays in the file, the only place that has it.
+        unawaited(
+          AppLog.instance?.record('move the sync password', error, stack),
+        );
+      }
+    }
     return config;
   }
 

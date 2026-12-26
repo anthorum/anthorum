@@ -625,7 +625,15 @@ class SharesFlow extends HomeFlow<SharesHost> {
         await openPath(open);
       }
     } catch (error) {
-      if (context.mounted) showShareError(context, 'open the share', error);
+      if (context.mounted) {
+        showShareError(
+          context,
+          'open the share',
+          error,
+          // The phone gives a shared file once.
+          retry: () => unawaited(_openShareBytes(registry, bytes)),
+        );
+      }
     }
   }
 }

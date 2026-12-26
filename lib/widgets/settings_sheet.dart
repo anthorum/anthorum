@@ -178,7 +178,8 @@ class SettingsSheet extends StatefulWidget {
 
 class _SettingsSheetState extends State<SettingsSheet> {
   /// Read once, and again after a page that can sign in or out was open.
-  late Future<bool> _signedIn = _readSignedIn();
+  /// Read only while Developer is on: nothing else shows it.
+  Future<bool>? _signedIn;
 
   Future<bool> _readSignedIn() async => await githubToken() != null;
 
@@ -261,7 +262,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       entry.title == 'Extensions' &&
                           (_query.trim().isEmpty || entry.path == entry.title)
                       ? FutureBuilder<bool>(
-                          future: _signedIn,
+                          future:
+                              widget.workspace?.enabledExtensions.value
+                                      .contains('dev') ??
+                                  false
+                              ? _signedIn ??= _readSignedIn()
+                              : null,
                           builder: (context, snapshot) => Text(
                             _extensionsSummary(snapshot.data ?? false),
                             maxLines: 1,
@@ -327,7 +333,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     );
     if (mounted) {
       setState(() {
-        _signedIn = _readSignedIn();
+        _signedIn = null;
       });
     }
   }

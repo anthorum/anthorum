@@ -308,10 +308,51 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await import();
     expect(
-      find.text('No highlights found in My Clippings.txt'),
+      find.text(
+        'My Clippings.txt is damaged or is not an export of highlights',
+      ),
       findsOneWidget,
     );
     await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('New document says that the list of documents is damaged', (
+    tester,
+  ) async {
+    final home = await mountToday(tester, const Size(400, 1400));
+    final storage = home.workspace.vault.storage as GatedStorage;
+    home.workspace.enabledExtensions.value = {'research'};
+    await storage.createDirectory('templates');
+    await storage.createDirectory('templates/essay');
+    await storage.writeText(
+      'templates/essay/template.json',
+      '{"name": "Essay", "main": "main.typ"}',
+    );
+    await storage.writeText('templates/essay/main.typ', '= Essay\n');
+    await storage.writeText('_system/settings/typst-projects.json', '{broken');
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    nav.onDestinationSelected!(1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-new')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New document'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Essay'));
+    await tester.pumpAndSettle();
+    ScaffoldMessenger.of(
+      tester.element(find.byType(NavigationBar)),
+    ).clearSnackBars();
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Start again'), findsOneWidget);
+    expect(
+      await storage.readText('_system/settings/typst-projects.json'),
+      '{broken',
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 11));
     await tester.pumpWidget(const SizedBox());
   });
 

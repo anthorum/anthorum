@@ -162,8 +162,21 @@ class GroupFlow extends HomeFlow<GroupHost> {
       if (!context.mounted) return;
       showSnack(context, opened.summary(space: peek.name, from: peek.from));
     } catch (error) {
-      if (context.mounted) {
-        showSnack(context, groupProblem('open the file', error));
+      if (!context.mounted) return;
+      final said = groupProblem('open the file', error);
+      if (error is StateError || error is FormatException) {
+        showSnack(context, said);
+      } else {
+        // The phone gives a shared file once.
+        showSnack(
+          context,
+          said,
+          duration: const Duration(seconds: 10),
+          action: SnackBarAction(
+            label: 'Try again',
+            onPressed: () => unawaited(openGroupBytes(registry, bytes, peek)),
+          ),
+        );
       }
     }
   }

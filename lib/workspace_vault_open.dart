@@ -310,7 +310,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       }());
     } catch (error) {
       if (!_disposed && generation == _vaultGeneration) {
-        close(failedLine('Open failed', error), nextCloud: next.cloud);
+        close(failedLine(kOpenFailed, error), nextCloud: next.cloud);
       }
     }
   }
@@ -394,8 +394,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
           };
         }
       }
-    } catch (_) {
+    } catch (error, stack) {
       snapshot = null; // Malformed snapshot: fall back to computing.
+      unawaited(AppLog.instance?.record('read the groups', error, stack));
     }
     final names = opened == null
         ? const <String, String>{}
@@ -424,7 +425,11 @@ extension _WorkspaceVaultOpen on WorkspaceController {
               e.key as String: e.value as String,
         };
       }
-    } catch (_) {}
+    } catch (error, stack) {
+      unawaited(
+        AppLog.instance?.record('read the names of groups', error, stack),
+      );
+    }
     return const {};
   }
 

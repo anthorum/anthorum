@@ -20,6 +20,7 @@ import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/graph.dart';
 import '../graph_export.dart';
 import 'package:anthorum_core/models.dart';
@@ -302,8 +303,15 @@ class GraphFlow extends HomeFlow<GraphHost> {
             _atlasSpaceNames = names;
           });
         }
-      } catch (error) {
-        debugPrint('Could not read graph scopes: $error');
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('read graph scopes', error, stack));
+        if (context.mounted && identical(vault, v)) {
+          showSettingsError(
+            context,
+            'Documents and vaults are missing in the graph filter',
+            error,
+          );
+        }
       }
     }());
   }

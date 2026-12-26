@@ -79,7 +79,10 @@ class HighlightsFlow extends HomeFlow<HighlightsHost> {
       );
     } on FormatException {
       if (context.mounted) {
-        showSnack(context, 'No highlights found in ${picked.name}');
+        showSnack(
+          context,
+          '${picked.name} is damaged or is not an export of highlights',
+        );
       }
       return;
     }

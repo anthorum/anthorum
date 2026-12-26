@@ -171,11 +171,12 @@ abstract final class FolderSecrets {
     return true;
   }
 
-  /// Keeps the folder copy of [name] in step (a null value removes it).
-  static Future<void> put(String name, String? value) async {
+  /// Keeps the folder copy of [name] in step (a null value removes it). True
+  /// when the folder has it now.
+  static Future<bool> put(String name, String? value) async {
     final lock = _lock;
     final key = _key;
-    if (lock == null || key == null || deviceOnly.contains(name)) return;
+    if (lock == null || key == null || deviceOnly.contains(name)) return false;
     try {
       await lock.put(key, name, value);
       if (value == null || value.isEmpty) {
@@ -183,8 +184,10 @@ abstract final class FolderSecrets {
       } else {
         _saved[name] = value;
       }
+      return true;
     } catch (error) {
       debugPrint('Folder lock put "$name" failed: $error');
+      return false;
     }
   }
 

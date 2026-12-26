@@ -13,6 +13,7 @@ import 'package:anthorum_ui/anthorum_home.dart';
 import 'nextcloud_sync.dart';
 import 'vault_lock.dart';
 import 'vault.dart';
+import 'package:anthorum_ui/secure_storage.dart' show SecretNotKept;
 import 'package:anthorum_ui/vault_storage.dart';
 
 String readableVaultLocation(String location) {
@@ -502,7 +503,14 @@ class VaultRegistry {
         cloud: legacyCloud,
       );
       // Key the legacy single-vault password under this entry's id.
-      if (legacyCloud != null) await legacyCloud.saveSecret(vaultId: entry.id);
+      try {
+        await legacyCloud?.saveSecret(vaultId: entry.id);
+      } on SecretNotKept catch (error, stack) {
+        // The vault opens all the same; the password is asked for again.
+        unawaited(
+          AppLog.instance?.record('keep the sync password', error, stack),
+        );
+      }
       registry.entries.add(entry);
       registry.activeId = entry.id;
     }
