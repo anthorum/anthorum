@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 
 class Editor extends StatefulWidget {
   const Editor({

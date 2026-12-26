@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'typst_projects.dart';
-import 'validation.dart' show isSafeVaultPath;
 import 'settings_file.dart';
 import 'storage.dart';
 import 'values.dart' show slugify;

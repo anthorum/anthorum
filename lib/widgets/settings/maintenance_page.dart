@@ -17,20 +17,20 @@ import 'package:anthorum_core/anthorum_core.dart'
 import '../../diagnostics/app_log.dart';
 import '../../workspace_controller.dart';
 import '../../surfaces.dart';
-import '../app_icons.dart';
-import '../ds/app_section.dart';
-import '../ds/app_tile.dart';
+import '../../ds/app_icons.dart';
+import '../../ds/app_section.dart';
+import '../../ds/app_tile.dart';
 import '../settings_sheet.dart';
 import 'learned_page.dart';
 import 'repairs_page.dart';
 import 'settings_page.dart';
-import '../constants.dart';
+import '../../ds/constants.dart';
 import '../../date_format.dart';
 import '../disk_space_page.dart';
-import '../snack.dart';
-import '../ds/app_empty_state.dart';
-import '../dialogs.dart';
-import '../loading.dart';
+import '../../ds/snack.dart';
+import '../../ds/app_empty_state.dart';
+import '../../ds/dialogs.dart';
+import '../../ds/loading.dart';
 
 class MaintenancePage extends StatelessWidget {
   const MaintenancePage({super.key, required this.settings});

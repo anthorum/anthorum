@@ -6,7 +6,7 @@ import 'package:anthorum_core/storage.dart'
 import 'package:crypto/crypto.dart';
 
 import 'http_limits.dart';
-import 'widgets/app_version.dart';
+import 'app_version.dart';
 
 /// GitHub owner/repo the desktop build is released from.
 const _owner = 'anthorum';

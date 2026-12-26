@@ -4,7 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
-import '../widgets/constants.dart';
+import '../ds/constants.dart';
 import 'math_syntax.dart';
 
 /// A drawn formula: the SVG, its size, and how far its baseline is from its

@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
-import 'board_filter.dart';
+import '../table/board_filter.dart';
 import 'board_levels.dart';
-import 'constants.dart';
-import 'ds/app_empty_state.dart';
-import 'ds/library_toolbar.dart';
+import '../ds/constants.dart';
+import '../ds/app_empty_state.dart';
+import '../ds/library_toolbar.dart';
 import '../desktop.dart';
 import '../date_format.dart';
 

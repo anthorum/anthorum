@@ -44,7 +44,7 @@ const _missing = 'missing: FAST.35';
 final List<Feature> features = [
   _feature(
     'search',
-    files: ['search_index.dart'],
+    files: ['search_index.dart', 'query_needles.dart'],
     maps: ['library'],
     noCli: 'anthorum call search runs the tool',
     mcp: 'search',
@@ -66,6 +66,7 @@ final List<Feature> features = [
       'table/database_view.dart',
       'table/kind_columns.dart',
       'table/table_data.dart',
+      'table/table_source.dart',
       'table/table_query.dart',
       'table/table_settings.dart',
       'table/typst_table.dart',
@@ -107,7 +108,7 @@ final List<Feature> features = [
   ),
   _feature(
     'entities and records',
-    files: ['ontology_edit.dart', 'part_of.dart'],
+    files: ['ontology_edit.dart', 'part_of.dart', 'entity_links.dart'],
     maps: ['entities'],
     noCli: 'anthorum call upsert_record runs the tool',
     mcp: 'upsert_record',
@@ -126,6 +127,7 @@ final List<Feature> features = [
       'scanner.dart',
       'scanner/issues.dart',
       'scanner/link_resolution.dart',
+      'link_resolver.dart',
     ],
     cli: 'index',
     noMcp: 'no agent needs it: tools read the vault themselves',
@@ -190,6 +192,9 @@ final List<Feature> features = [
     'mentions',
     files: [
       'enrich.dart',
+      'enrich_feedback.dart',
+      'enrich_day.dart',
+      'enrich_mentions.dart',
       'enrich_alias.dart',
       'enrich_article_tags.dart',
       'enrich_cards.dart',
@@ -237,6 +242,7 @@ final List<Feature> features = [
     'graph claims',
     files: [
       'graph_claims.dart',
+      'claim.dart',
       'graph_explore.dart',
       'graph_export.dart',
       'graph_note_claims.dart',
@@ -286,6 +292,7 @@ final List<Feature> features = [
     'dead code',
     files: [
       'dead_code.dart',
+      'dead_code_report.dart',
       'dead_members.dart',
       'call_sites.dart',
       'dart_members.dart',
@@ -345,6 +352,7 @@ final List<Feature> features = [
       'board.dart',
       'board_arrange.dart',
       'board_ink.dart',
+      'board_stroke.dart',
       'board_palette.dart',
       'diagram/board_print.dart',
       'diagram/board_source.dart',
@@ -440,6 +448,7 @@ final List<Feature> features = [
       'extension_registry.dart',
       'extension_settings.dart',
       'module_pack.dart',
+      'pack_build.dart',
     ],
     maps: ['extensions'],
     cli: 'pack-validate',

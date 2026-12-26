@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show DocumentChapter, DocumentInboxLine, TypstProject;
 
-import 'ds/app_section.dart';
-import 'ds/app_sheet.dart';
-import 'ds/app_tile.dart';
+import '../ds/app_section.dart';
+import '../ds/app_sheet.dart';
+import '../ds/app_tile.dart';
 
 /// What the Document sheet asks for: build the PDF, or open a page.
 sealed class DocumentChoice {

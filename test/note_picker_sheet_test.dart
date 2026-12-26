@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/widgets/note_picker_sheet.dart';
-import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/ds/note_picker_sheet.dart';
+import 'package:anthorum/ds/app_sheet.dart';
 import 'package:anthorum_core/models.dart';
 
 NoteRef _note(

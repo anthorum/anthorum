@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import '../screenshots_ocr.dart';
 import 'processing_policy_editor.dart';
-import 'snack.dart';
+import '../ds/snack.dart';
 import 'settings/scope_note.dart';
 import '../vault_storage.dart' show userHome;
 

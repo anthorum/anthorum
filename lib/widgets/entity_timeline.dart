@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'constants.dart';
+import '../ds/constants.dart';
 
 class EntityTimeline extends StatefulWidget {
   const EntityTimeline({

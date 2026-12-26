@@ -16,7 +16,6 @@ import 'package:crypto/crypto.dart';
 import 'annotations.dart';
 import 'share.dart' show readShareSpace;
 import 'storage.dart';
-import 'validation.dart' show isSafeVaultPath;
 
 /// Owner-side records of installed review packages, one per folder.
 const reviewRecordsDir = '_system/reviews';

@@ -7,10 +7,10 @@ import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
 import '../audio/audio_note_doc.dart';
 import '../audio/processing_policy.dart'
     show kLanguageNames, kTranslatedLanguages;
-import 'constants.dart';
-import 'snack.dart';
-import 'ds/app_sheet.dart';
-import 'loading.dart';
+import '../ds/constants.dart';
+import '../ds/snack.dart';
+import '../ds/app_sheet.dart';
+import '../ds/loading.dart';
 
 Future<void> copyNoteText(BuildContext context, String text) async {
   await Clipboard.setData(ClipboardData(text: text));

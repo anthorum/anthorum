@@ -2,7 +2,7 @@
  "name": "Discard row changes \u00b7 Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
- "source": "lib/widgets/remove_asks.dart",
+ "source": "lib/ds/remove_asks.dart",
  "slot": 949,
  "top": [],
  "body": [],

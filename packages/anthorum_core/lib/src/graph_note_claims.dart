@@ -1,12 +1,12 @@
 // The claims a note holds (docs/graph-format.md, "Claims a note holds"):
 // computed from the vault index on every call, never written.
 
-import 'enrich.dart';
-import 'graph_claims.dart';
+import 'claim.dart';
+import 'enrich_feedback.dart';
+import 'link_resolver.dart';
 import 'models.dart';
 import 'ontology.dart';
 import 'repo_map.dart';
-import 'scanner.dart';
 
 String _id(NoteRef note) => note.id.isEmpty ? note.path : note.id;
 final _date = RegExp(r'^\d{4}-\d{2}-\d{2}');

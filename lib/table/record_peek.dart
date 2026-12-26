@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef;
 
-import '../widgets/app_icons.dart';
-import '../widgets/constants.dart';
-import '../widgets/dialogs.dart';
-import '../widgets/ds/app_sheet.dart';
-import '../widgets/ds/record_properties.dart';
-import '../widgets/remove_asks.dart';
-import '../widgets/snack.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
+import '../ds/app_sheet.dart';
+import '../ds/record_properties.dart';
+import '../ds/remove_asks.dart';
+import '../ds/snack.dart';
 import 'cell_editor.dart';
 import 'database_controller.dart';
 

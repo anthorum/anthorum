@@ -159,7 +159,7 @@ drawn at `FG_SCALE` (68%) to fit Android's 66 of 108 dp safe zone. Drawing rules
 
 Pages: Databases, Main pages, Notes, Sheets & Dialogs, Components, Foundations, Alternatives (app icon and mascot only). There is no component-instance library: the
 Components page is drawn by `specs/components_core_*.json` from the same nodes. Dimensions follow
-`lib/widgets/ds/*.dart` and `docs/design-system.md`: AppTile (24 icon, 56 min, pad s8), AppSection (labelMedium,
+`lib/ds/*.dart` and `docs/design-system.md`: AppTile (24 icon, 56 min, pad s8), AppSection (labelMedium,
 onSurfaceVariant), AppSheet (extra-large top radius, handle, titleLarge), AppEmptyState (48 icon), AppSearchField
 (outlined, radius medium, 20 icon), LibraryToolbar and LibraryFilterChip, NavigationBar with Journal,
 Library, Search, More.

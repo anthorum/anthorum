@@ -1,5 +1,5 @@
 import 'package:anthorum/table/list_shell.dart' show ListAction;
-import 'package:anthorum/widgets/ds/page_header.dart' show BarTitle;
+import 'package:anthorum/ds/page_header.dart' show BarTitle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

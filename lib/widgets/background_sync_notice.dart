@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../vault_storage.dart';
-import 'ds/app_tile.dart';
-import 'constants.dart';
-import 'guarded.dart';
+import '../ds/app_tile.dart';
+import '../ds/constants.dart';
+import '../ds/guarded.dart';
 
 class BackgroundSyncNotice extends StatefulWidget {
   const BackgroundSyncNotice({super.key});

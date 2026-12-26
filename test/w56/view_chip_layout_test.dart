@@ -4,7 +4,7 @@ import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/database_view_store.dart';
 import 'package:anthorum/table/table_grid.dart';
-import 'package:anthorum/widgets/ds/record_card.dart';
+import 'package:anthorum/ds/record_card.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 import '../support/choose_layout.dart';

@@ -7,7 +7,7 @@ import 'package:anthorum/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
 import 'package:anthorum/graph.dart' show GraphView;
 import 'package:anthorum/widgets/atlas_bar.dart';
-import 'package:anthorum/widgets/constants.dart' show anthorumTheme;
+import 'package:anthorum/ds/constants.dart' show anthorumTheme;
 import 'package:anthorum_core/graph.dart' show NoteOrigin;
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 

@@ -50,7 +50,7 @@ Kinds: real_missing 94, other_wording 25, icon_only 21, elsewhere 20. Result: mi
 | documents | REVIEW-EMPTY | real_missing |  |  | missing |  |
 | documents | REVIEW-TAG | elsewhere | lib/rich_editor/document_model.dart:11 |  | unframed |  |
 | entities | ENT-ACT-MENU | icon_only | lib/widgets/entity_header.dart:385 |  | unframed |  |
-| entities | ENT-ACT-SEARCH | icon_only | lib/widgets/ds/page_header.dart:66 |  | unframed |  |
+| entities | ENT-ACT-SEARCH | icon_only | lib/ds/page_header.dart:66 |  | unframed |  |
 | entities | ENT-ACT-SHOW-DETAILS | icon_only |  |  | missing | no evidence line |
 | entities | ENT-ACT-TIMELINE | icon_only | lib/widgets/entity_header.dart:378 |  | unframed |  |
 | entities | ENT-ADD-LINK | icon_only | lib/widgets/entity_header.dart:271 |  | unframed |  |
@@ -85,7 +85,7 @@ Kinds: real_missing 94, other_wording 25, icon_only 21, elsewhere 20. Result: mi
 | graph | GRAPH-EMPTY | other_wording | lib/graph.dart:340 | Graph is empty | unframed |  |
 | graph | GRAPH-ERROR | real_missing |  |  | missing |  |
 | graph | GRAPH-LINK | real_missing |  |  | missing |  |
-| graph | GRAPH-PALETTE | other_wording | lib/widgets/constants.dart:235 |  | missing | evidence is only an icon name |
+| graph | GRAPH-PALETTE | other_wording | lib/ds/constants.dart:235 |  | missing | evidence is only an icon name |
 | graph | GRAPH-REMOVE-NOTE | real_missing |  |  | missing |  |
 | graph | GRAPH-SEARCH | icon_only | lib/widgets/atlas_bar.dart:219 |  | unframed |  |
 | graph | GRAPH-UNDO-REMOVE | elsewhere | lib/widgets/links_panel.dart:68 |  | unframed |  |
@@ -107,8 +107,8 @@ Kinds: real_missing 94, other_wording 25, icon_only 21, elsewhere 20. Result: mi
 | library | LIB-ERROR-INDEX | other_wording | lib/knowledge_screen.dart:1420 | Index refresh failed | unframed |  |
 | library | LIB-REMOVE-ASK | real_missing |  |  | missing |  |
 | library | LIB-REMOVE-ITEM | real_missing |  |  | missing |  |
-| library | LIB-SAVE-FROM-SEARCH | icon_only | lib/widgets/constants.dart:232 |  | missing | evidence is only an icon name |
-| library | LIB-SEARCH-OPEN | icon_only | lib/widgets/ds/page_header.dart:66 |  | unframed |  |
+| library | LIB-SAVE-FROM-SEARCH | icon_only | lib/ds/constants.dart:232 |  | missing | evidence is only an icon name |
+| library | LIB-SEARCH-OPEN | icon_only | lib/ds/page_header.dart:66 |  | unframed |  |
 | lock | LOCK-CHANGE | elsewhere | lib/widgets/settings/folder_lock_page.dart:64 |  | unframed |  |
 | lock | LOCK-EMPTY | real_missing |  |  | missing |  |
 | lock | LOCK-MISMATCH | other_wording | lib/widgets/anthorum_password_dialog.dart:57 | The two passwords differ | unframed |  |

@@ -2,7 +2,7 @@ import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../table/content_list.dart';
-import '../ds/app_tile.dart';
+import '../../ds/app_tile.dart';
 
 /// A file changed here that a paired device has not taken yet.
 class SyncWaitingFile {

@@ -6,9 +6,9 @@ import 'package:anthorum/table/database_view_store.dart';
 import 'package:anthorum/table/display_sheet.dart';
 import 'package:anthorum/table/quick_filters.dart';
 import 'package:anthorum/table/table_grid.dart';
-import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/ds/library_toolbar.dart';
-import 'package:anthorum/widgets/ds/record_card.dart';
+import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum/ds/library_toolbar.dart';
+import 'package:anthorum/ds/record_card.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 

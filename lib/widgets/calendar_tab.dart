@@ -1,15 +1,15 @@
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import 'screenshot_strip.dart';
 
 import '../index_views.dart';
 import '../models.dart';
 import '../month_calendar.dart';
 import '../date_format.dart';
-import 'loading.dart';
+import '../ds/loading.dart';
 import 'task_row.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 
 class CalendarTab extends StatefulWidget {
   const CalendarTab({

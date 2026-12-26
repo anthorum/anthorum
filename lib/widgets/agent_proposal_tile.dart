@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../incoming_writes.dart';
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 
 /// The second line of a proposal: what it does, which agent, and its first
 /// words, as `Add · claude-code · Buy putty`.

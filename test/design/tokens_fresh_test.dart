@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 
 import '../../tool/design_tokens_gen.dart';
 
@@ -18,7 +18,7 @@ void main() {
   final size = (tokens['size'] as Map).cast<String, Object?>();
 
   test('checked-in tokens.g.dart is generated from tokens.json', () {
-    final file = File('lib/widgets/tokens.g.dart');
+    final file = File('lib/ds/tokens.g.dart');
     expect(
       file.existsSync(),
       isTrue,
@@ -106,7 +106,7 @@ void main() {
   });
 
   test('constants imports generated tokens and defines no spacing tokens', () {
-    final source = File('lib/widgets/constants.dart').readAsStringSync();
+    final source = File('lib/ds/constants.dart').readAsStringSync();
     expect(source.split('\n'), contains("part 'tokens.g.dart';"));
     expect(RegExp(r'^const kSpace\d+ =', multiLine: true).hasMatch(source),
         isFalse);

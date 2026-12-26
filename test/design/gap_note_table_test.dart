@@ -4,7 +4,7 @@ import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/note_table_source.dart';
-import 'package:anthorum/widgets/constants.dart' show anthorumTheme;
+import 'package:anthorum/ds/constants.dart' show anthorumTheme;
 import 'package:anthorum_core/table.dart';
 
 const _merged = '''#table(

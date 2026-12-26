@@ -10,37 +10,7 @@ import 'extensions_page.dart';
 import 'maintenance_page.dart';
 import 'sync_storage_page.dart';
 
-typedef SettingsPageBuilder =
-    Widget Function(
-      SettingsSheet settings, {
-      ValueChanged<String>? onPaperChanged,
-      ValueChanged<ThemeMode>? onThemeChanged,
-    });
-
-class SettingsSearchEntry {
-  const SettingsSearchEntry({
-    required this.title,
-    required this.keywords,
-    required this.path,
-    required this.routeName,
-    required this.builder,
-    this.extension,
-  });
-
-  /// The extension whose page this is: search lists it only while that
-  /// extension is on, so main Settings never shows lab or bot items in a
-  /// vault that does not use them.
-  final String? extension;
-
-  final String title;
-  final String keywords;
-  final String path;
-  final String routeName;
-  final SettingsPageBuilder builder;
-
-  bool matches(String query) =>
-      '$title $keywords'.toLowerCase().contains(query.toLowerCase());
-}
+export '../settings_sheet.dart';
 
 Widget _general(
   SettingsSheet settings, {

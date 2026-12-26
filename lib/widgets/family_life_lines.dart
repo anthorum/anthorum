@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'constants.dart';
-import 'ds/app_empty_state.dart';
+import '../ds/constants.dart';
+import '../ds/app_empty_state.dart';
 import 'family_marks.dart';
 
 /// Life lines of a family tree: one bar per person on a year axis, split where

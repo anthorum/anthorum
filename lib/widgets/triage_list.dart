@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
 import '../table/content_list.dart';
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import 'property_select_chip.dart';
 
 /// The notes of [kind], newest first; notes of the same time keep their order.

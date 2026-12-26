@@ -1,9 +1,9 @@
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/app_icons.dart';
-import '../widgets/constants.dart';
-import '../widgets/ds/app_sheet.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/app_sheet.dart';
 import 'quick_filters.dart';
 
 /// One thing to do with an item or a list: the same entry in a card's menu,

@@ -6,9 +6,9 @@ import 'package:anthorum_core/table.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/debounced_search_paths.dart';
-import '../widgets/ds/app_empty_state.dart';
-import '../widgets/ds/app_search_field.dart';
+import '../ds/debounced_search_paths.dart';
+import '../ds/app_empty_state.dart';
+import '../ds/app_search_field.dart';
 import 'database_controller.dart';
 import 'database_screen.dart';
 import 'database_view_store.dart';

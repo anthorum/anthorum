@@ -4,8 +4,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import 'edge_marks.dart';
 
 /// The ends most arrows need; the rest sit behind "More shapes…".

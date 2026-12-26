@@ -5,7 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'snack.dart';
+import '../ds/snack.dart';
 import '../desktop.dart';
 
 /// Computer: a save dialog (the macOS share sheet has no "save to file"), then

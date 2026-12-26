@@ -253,15 +253,6 @@ bool _validTaskDate(String value) {
   return date.year == year && date.month == month && date.day == day;
 }
 
-bool isSafeVaultPath(String path) {
-  try {
-    validateVaultPath(path);
-    return true;
-  } on ArgumentError {
-    return false;
-  }
-}
-
 void _duplicates(
   Iterable<MapEntry<String, String>> values,
   String code,

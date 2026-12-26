@@ -35,7 +35,7 @@ only its UI.
 
 - No new bottom-bar item, ever.
 - At most one Library kind, one More entry and one Settings page per built-in.
-- Built-in UI uses the design system (`lib/widgets/ds`) and has FigCraft
+- Built-in UI uses the design system (`lib/ds`) and has FigCraft
   frames, light and dark, in `design/figcraft/specs/` (see
   [../design-system.md](../design-system.md)).
 - `test/surfaces_test.dart` fails when the core goes over its budget.

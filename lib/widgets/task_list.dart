@@ -9,10 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../table/content_list.dart';
 import '../table/content_picture.dart';
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import '../date_format.dart';
-import 'task_agenda.dart';
+import '../task_agenda.dart';
 import 'task_fields.dart' show taskPriorities;
 import 'task_row.dart';
 

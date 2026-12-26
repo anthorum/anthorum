@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/atlas.dart';
 import 'package:anthorum/graph.dart' show GraphView;
-import 'package:anthorum/widgets/constants.dart' show anthorumTheme;
+import 'package:anthorum/ds/constants.dart' show anthorumTheme;
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 import 'package:anthorum_core/graph.dart' show buildStructureGraph;
 

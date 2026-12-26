@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/lab_results.dart';
-import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/settings_catalog.dart';
 
 void main() {
   SettingsSheet sheet({
@@ -9,6 +9,7 @@ void main() {
     Future<void> Function(Map<String, dynamic>)? onConfigure,
     Future<void> Function()? onExport,
   }) => SettingsSheet(
+    entries: settingsSearchEntries,
     onExportCalendar: onExport,
     calendarSettings: calendars,
     onConfigureCalendars: onConfigure,
@@ -170,6 +171,7 @@ void main() {
         data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
         child: MaterialApp(
           home: SettingsSheet(
+            entries: settingsSearchEntries,
             vaultPath: '/vault',
             syncStatusSubtitle: 'Offline',
             onNextcloud: () {},
