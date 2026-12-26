@@ -119,6 +119,7 @@ extension _SettingsFlow on _HomeScreenState {
                         conflicts: syncConflicts.length,
                       );
                 return SettingsSheet(
+                  entries: settingsSearchEntries,
                   workspace: workspace,
                   onOpenPath: (path) {
                     // Open the note in front, not behind the Settings pages.

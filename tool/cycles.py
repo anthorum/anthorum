@@ -30,16 +30,17 @@ ROOT = Path(__file__).resolve().parents[1]
 # import its own layer and the ones below. packages/ cannot import the app.
 LAYERS = [
     ("base", """
-        anthorum_assets.dart anthorum_home.dart article_status.dart audio_path.dart battery_mode.dart date_format.dart desktop.dart diagnostics
+        anthorum_assets.dart anthorum_home.dart app_version.dart article_status.dart audio_path.dart battery_mode.dart date_format.dart desktop.dart diagnostics
         entity_kinds.dart
-        error_text.dart flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart
+        error_text.dart flutter_typst_inspector.dart folder_secrets.dart heal_card.dart keychain_fallback.dart
+        kind_icons.dart kind_registry.dart models.dart nfc.dart play_build.dart
         typst_body_check.dart typst_brackets.dart
         http_limits.dart index_views.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
         vault_lock.dart vault_storage.dart"""),
     ("services", """
-        ai android_updater.dart article_jobs.dart article_status.dart audio bibliography.dart board_pdf.dart bot_vault
+        ai android_updater.dart article_jobs.dart audio bibliography.dart bot_vault
         calendar_feeds.dart windows_time_zones.dart calendar_link.dart connectors controlled_editor.dart database
-        desktop_updater.dart due_phrase.dart editor_autocomplete.dart enrich_ledger_retry.dart enrich_support.dart
+        desktop_updater.dart diagnostics/startup_trace.dart due_phrase.dart editor_autocomplete.dart family_trees.dart enrich_ledger_retry.dart enrich_support.dart
         favorites.dart github group_spaces.dart import import_error.dart lab_results.dart
         legacy_data.dart live login_start.dart markdown_article_import.dart metadata_lines.dart
         mobile_share_intake.dart module_pack_io.dart namespace_migration.dart nextcloud_sync
@@ -48,14 +49,15 @@ LAYERS = [
         repo_map_service.dart report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart
         screenshots_host.dart screenshots_ocr.dart
-        screenshots_pull.dart search_match_label.dart share_spaces.dart sync_notices.dart
+        screenshots_pull.dart search_match_label.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart
+        sync_status.dart task_agenda.dart task_checkbox.dart task_source.dart
         day_events.dart incoming_day.dart
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
-        usage_counter.dart vault.dart vault_p2p.dart vault_registry.dart vault_watcher.dart web_article.dart
+        usage_counter.dart vault.dart vault_p2p.dart vault_trace.dart vault_registry.dart vault_watcher.dart web_article.dart
         web_clip_server.dart write_turns.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
-        atlas.dart atlas_views.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
+        atlas.dart atlas_views.dart board_pdf.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         news pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/math_view.dart scan table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),

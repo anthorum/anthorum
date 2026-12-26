@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'nextcloud_sync/nfc.dart';
+import 'nfc.dart';
 import 'vault_storage.dart';
 
 /// Per opened vault: a write that hangs in a closed one holds up nothing.

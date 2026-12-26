@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/helper_name.dart';
+import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 import 'package:anthorum_core/scanner.dart'
-    show NoteMetadataDraft, replaceNoteHeader;
+    show NoteMetadataDraft, replaceNoteHeader, scanNote;
 
+import 'audio/audio_note_actions.dart' show audioTypstText;
 import 'audio/audio_note_doc.dart';
+import 'models.dart';
 import 'platform_file_actions.dart';
 import 'vault.dart';
 import 'workspace_controller.dart';
@@ -93,4 +98,43 @@ Future<String> writeAudioNote(
   });
   if (!written) throw StateError('Its note was not written');
   return path;
+}
+
+/// Resolve from disk as well as the index: a just-created page may not be
+/// indexed yet. Existing text is never regenerated over the user's edits.
+Future<String> createAudioTextPage(
+  WorkspaceController workspace,
+  NoteRef audio,
+  String language,
+  List<String> lines,
+) async {
+  final vault = workspace.vault;
+  if (vault == null) throw StateError('No vault is open');
+  final id = '${audio.id}-text-$language';
+  final existing = workspace.index?.notes
+      .where((note) => note.id == id)
+      .firstOrNull;
+  final knownPath = existing?.path ?? workspace.recentNotePaths[id];
+  if (knownPath != null && await vault.storage.exists(knownPath)) {
+    return knownPath;
+  }
+  final wanted = '${audio.title} (${language.toUpperCase()})';
+  var title = wanted;
+  for (var n = 2; ; n++) {
+    final path = 'notes/${safeNoteFileName(title.trim())}.typ';
+    if (!await vault.storage.exists(path)) break;
+    final there = scanNote(path, await vault.storage.readText(path));
+    if (there.id == id) return path;
+    title = '$wanted $n'; // a page of the person's own has this name
+  }
+  if (workspace.vault != vault) throw StateError('Vault changed');
+  final created = await workspace.createPage(title, kind: 'text', id: id);
+  final saved = await workspace.mutateNote(
+    created,
+    (current) =>
+        '$current\nFrom: #$helperName.ref-note(${jsonEncode(audio.id)})[${audioTypstText(audio.title)}]\n\n'
+        '${lines.map((line) => '- ${audioTypstText(line)}').join('\n')}\n',
+  );
+  if (!saved) throw StateError('Could not save text page');
+  return created;
 }

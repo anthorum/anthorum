@@ -92,6 +92,26 @@ Board treeBoardFor(Board board, VaultIndex? index) {
   );
 }
 
+/// Opens [board] on a page of its own.
+void openWhiteboard(
+  BuildContext context,
+  Board board, {
+  required VaultStorage storage,
+  VaultIndex? index,
+  String deviceId = 'unknown',
+}) => unawaited(
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Whiteboard(
+        board: board,
+        storage: storage,
+        index: index,
+        deviceId: deviceId,
+      ),
+    ),
+  ),
+);
+
 class Whiteboard extends StatefulWidget {
   const Whiteboard({
     super.key,

@@ -41,7 +41,7 @@
         "lib/widgets/agenda_timeline.dart",
         "lib/widgets/calendar_tab.dart",
         "lib/widgets/compact_date_title.dart",
-        "lib/widgets/task_agenda.dart",
+        "lib/task_agenda.dart",
         "packages/anthorum_core/lib/src/date_words.dart"
       ]
     },
@@ -73,7 +73,8 @@
         "USER_MANUAL.md#Tasks"
       ],
       "files": [
-        "lib/widgets/task_checkbox.dart",
+        "lib/task_checkbox.dart",
+        "lib/task_source.dart",
         "lib/widgets/task_chip_strip.dart",
         "lib/widgets/task_clock.dart",
         "lib/widgets/task_edit_sheet.dart",
@@ -231,6 +232,7 @@
       ],
       "files": [
         "lib/entity_kinds.dart",
+        "lib/kind_icons.dart",
         "lib/kind_registry.dart",
         "lib/widgets/edit_details_dialog.dart",
         "lib/widgets/entity_header.dart",
@@ -239,6 +241,7 @@
         "lib/widgets/entity_tree.dart",
         "lib/widgets/kind_icon_picker.dart",
         "lib/widgets/property_select_chip.dart",
+        "packages/anthorum_core/lib/src/entity_links.dart",
         "packages/anthorum_core/lib/src/ontology.dart",
         "packages/anthorum_core/lib/src/ontology_edit.dart",
         "packages/anthorum_core/lib/src/part_of.dart"
@@ -314,6 +317,7 @@
         "lib/widgets/debounced_search_paths.dart",
         "lib/widgets/search_reveal.dart",
         "packages/anthorum_core/lib/search_index.dart",
+        "packages/anthorum_core/lib/src/query_needles.dart",
         "packages/anthorum_core/lib/src/search_index.dart"
       ]
     },
@@ -411,6 +415,7 @@
         "lib/widgets/whiteboard_frames.dart",
         "lib/widgets/whiteboard_history.dart",
         "lib/widgets/whiteboard_ink.dart",
+        "lib/widgets/whiteboard_items.dart",
         "lib/widgets/whiteboard_names.dart",
         "lib/widgets/whiteboard_paint.dart",
         "lib/widgets/whiteboard_pictures.dart",
@@ -420,7 +425,8 @@
         "packages/anthorum_core/lib/src/board.dart",
         "packages/anthorum_core/lib/src/board_arrange.dart",
         "packages/anthorum_core/lib/src/board_ink.dart",
-        "packages/anthorum_core/lib/src/board_palette.dart"
+        "packages/anthorum_core/lib/src/board_palette.dart",
+        "packages/anthorum_core/lib/src/board_stroke.dart"
       ]
     },
     "diagrams": {
@@ -565,6 +571,7 @@
         "android/app/src/main/kotlin/org/anthorum/app/MainActivity.kt",
         "lib/mobile_share_intake.dart",
         "lib/open_requests.dart",
+        "lib/share_senders.dart",
         "lib/widgets/share_from_sheet.dart",
         "packages/anthorum_core/lib/src/file_types.dart"
       ]
@@ -580,6 +587,9 @@
       "files": [
         "lib/nextcloud_sync.dart",
         "lib/nextcloud_sync/",
+        "lib/nfc.dart",
+        "lib/sync_paths.dart",
+        "lib/vault_trace.dart",
         "lib/widgets/nextcloud_connect_dialog.dart",
         "lib/workspace_sync.dart",
         "packages/anthorum_core/lib/src/chunked_list.dart"
@@ -679,7 +689,8 @@
         "lib/widgets/settings/sync_storage_page.dart",
         "lib/widgets/settings/sync_waiting_page.dart",
         "lib/widgets/sync_dashboard.dart",
-        "lib/widgets/sync_status.dart"
+        "lib/sync_status.dart",
+        "lib/widgets/settings/sync_parts.dart"
       ]
     },
     "p2p_live": {
@@ -928,6 +939,7 @@
         "USER_MANUAL.md#Family tree"
       ],
       "files": [
+        "lib/family_trees.dart",
         "lib/widgets/family_life_lines.dart",
         "lib/widgets/family_marks.dart",
         "lib/widgets/family_table.dart",
@@ -1060,6 +1072,7 @@
         "packages/anthorum_core/lib/src/call_sites.dart",
         "packages/anthorum_core/lib/src/dart_members.dart",
         "packages/anthorum_core/lib/src/dead_code.dart",
+        "packages/anthorum_core/lib/src/dead_code_report.dart",
         "packages/anthorum_core/lib/src/dead_members.dart",
         "packages/anthorum_core/lib/src/doc_edges.dart",
         "packages/anthorum_core/lib/src/feature_list.dart",
@@ -1139,6 +1152,7 @@
         "lib/widgets/settings/commands_page.dart",
         "packages/anthorum_core/lib/src/ai_pack.dart",
         "packages/anthorum_core/lib/src/module_pack.dart",
+        "packages/anthorum_core/lib/src/pack_build.dart",
         "packages/anthorum_core/lib/src/short_commands.dart"
       ]
     },
@@ -1230,6 +1244,9 @@
         "packages/anthorum_core/lib/src/enrich.dart",
         "packages/anthorum_core/lib/src/enrich_alias.dart",
         "packages/anthorum_core/lib/src/enrich_cards.dart",
+        "packages/anthorum_core/lib/src/enrich_day.dart",
+        "packages/anthorum_core/lib/src/enrich_feedback.dart",
+        "packages/anthorum_core/lib/src/enrich_mentions.dart",
         "packages/anthorum_core/lib/src/enrich_skipped.dart",
         "packages/anthorum_core/lib/src/eval_links.dart",
         "packages/anthorum_core/lib/src/link_status.dart",
@@ -1246,6 +1263,7 @@
         "docs/learning-and-repair.md"
       ],
       "files": [
+        "lib/heal_card.dart",
         "lib/widgets/format_fix_dialog.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/repairs_page.dart",
@@ -1440,6 +1458,7 @@
       ],
       "files": [
         "lib/folder_secrets.dart",
+        "lib/keychain_fallback.dart",
         "lib/project_file_guard.dart",
         "lib/secure_storage.dart",
         "lib/vault_lock.dart",
@@ -1488,6 +1507,7 @@
         "packages/anthorum_core/lib/safe_file_name.dart",
         "packages/anthorum_core/lib/scanner.dart",
         "packages/anthorum_core/lib/src/ascii_tree.dart",
+        "packages/anthorum_core/lib/src/link_resolver.dart",
         "packages/anthorum_core/lib/src/models.dart",
         "packages/anthorum_core/lib/src/scanner.dart",
         "packages/anthorum_core/lib/src/scanner/rename_helper.dart"
@@ -1571,8 +1591,8 @@
         "android/app/src/main/kotlin/org/anthorum/app/AppUpdater.kt",
         "lib/android_updater.dart",
         "lib/app_mobile/update_flow.dart",
+        "lib/app_version.dart",
         "lib/desktop_updater.dart",
-        "lib/widgets/app_version.dart",
         "lib/widgets/settings/about_page.dart",
         "lib/widgets/update_available_dialog.dart"
       ]
@@ -1631,6 +1651,7 @@
       ],
       "files": [
         "lib/widgets/graph_svg.dart",
+        "packages/anthorum_core/lib/src/claim.dart",
         "packages/anthorum_core/lib/src/graph_claims.dart",
         "packages/anthorum_core/lib/src/graph_explore.dart",
         "packages/anthorum_core/lib/src/graph_export.dart",

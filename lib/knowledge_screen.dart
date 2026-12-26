@@ -21,7 +21,7 @@ import 'widgets/ds/page_header.dart';
 import 'widgets/property_select_chip.dart';
 import 'widgets/snack.dart';
 import 'widgets/task_row.dart';
-import 'widgets/task_agenda.dart';
+import 'task_agenda.dart';
 import 'diagnostics/app_log.dart';
 import 'date_format.dart';
 import 'widgets/dialogs.dart';

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:anthorum/audio/audio_note_actions.dart';
+import 'package:anthorum/audio_note_writes.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';

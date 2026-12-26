@@ -1,14 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show HealRecord;
 
+import '../heal_card.dart';
 import 'constants.dart';
 
-/// One review card: [before] and [after] are the span with context (`healPreview`).
-class HealCard {
-  const HealCard(this.record, this.before, this.after);
-  final HealRecord record;
-  final String before, after;
-}
+export '../heal_card.dart';
 
 /// Short plain label of a detector name, e.g. 'journal-date' -> 'Journal date'; an unknown name is returned as is.
 String healDetectorLabel(String detector) => switch (detector) {

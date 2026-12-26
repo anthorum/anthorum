@@ -14,7 +14,7 @@ import 'package:anthorum/widgets/settings/calendars_page.dart';
 import 'package:anthorum/widgets/settings/github_sign_in.dart';
 import 'package:anthorum/widgets/settings/settings_page.dart';
 import 'package:anthorum/widgets/settings/sync_storage_page.dart';
-import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/widgets/update_available_dialog.dart';
 
 import 'support/frame_digest.dart';
@@ -42,6 +42,7 @@ Set<String> _drift(String frame) =>
         .toSet();
 
 SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
+  entries: settingsSearchEntries,
   calendarSettings: const {
     'feeds': [
       {

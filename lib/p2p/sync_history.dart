@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../nextcloud_sync.dart' show isDeviceScopedVaultPath;
+import '../sync_paths.dart' show isDeviceScopedVaultPath;
 import '../vault.dart';
 import '../vault_storage.dart';
 import 'serial_runner.dart';

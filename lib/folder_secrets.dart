@@ -5,7 +5,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'anthorum_home.dart';
-import 'secure_storage.dart';
+import 'keychain_fallback.dart';
 
 /// Saved passwords inside the Anthorum folder, locked with one Anthorum
 /// password (docs/app-folders.md → Passwords, level 1).

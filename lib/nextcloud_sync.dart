@@ -8,8 +8,6 @@ import 'dart:typed_data';
 import 'package:anthorum_core/image_identity.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
-import 'package:anthorum_core/sync_paths.dart' as sync_paths;
-import 'package:anthorum_core/maintenance.dart';
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
@@ -24,12 +22,13 @@ import 'nextcloud_sync/chunked_upload.dart';
 import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/dav_xml.dart';
 import 'nextcloud_sync/line_merge.dart';
-import 'nextcloud_sync/nfc.dart';
-import 'p2p/serial_runner.dart';
+import 'nfc.dart';
 import 'p2p/sync_history.dart';
+import 'sync_paths.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
 import 'vault_storage.dart';
+import 'vault_trace.dart';
 import 'write_turns.dart';
 
 export 'package:anthorum_core/maintenance.dart'
@@ -39,6 +38,8 @@ export 'package:anthorum_core/maintenance.dart'
         isSafBackupPath,
         orphanTempGrace,
         sweepVaultLeftovers;
+export 'sync_paths.dart';
+export 'vault_trace.dart';
 
 part 'nextcloud_sync/conflicts.dart';
 part 'nextcloud_sync/path_sync.dart';
@@ -46,7 +47,6 @@ part 'nextcloud_sync/sync_run.dart';
 part 'nextcloud_sync/sync_state.dart';
 part 'nextcloud_sync/webdav_client.dart';
 part 'nextcloud_sync/remote_listing.dart';
-part 'nextcloud_sync/vault_paths.dart';
 part 'nextcloud_sync/conflict_store.dart';
 part 'nextcloud_sync/sync_result.dart';
 

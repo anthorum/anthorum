@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../p2p/sync_overview.dart';
+import '../../p2p/sync_record.dart' show SyncRecordSize;
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
@@ -15,7 +16,8 @@ import '../remove_asks.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../snack.dart';
-import 'sync_overview_page.dart';
+import 'sync_waiting_page.dart';
+import 'sync_parts.dart';
 
 String _routeWords(String? route) => switch (route) {
   'lan' => 'On this network',

@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/settings/ai_page.dart';
 import 'package:anthorum/widgets/settings/extensions_page.dart';
-import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/settings_catalog.dart';
 
 SettingsSheet settings() => SettingsSheet(
+  entries: settingsSearchEntries,
   vaultPath: '/vault',
   syncStatusSubtitle: 'Offline',
   onNextcloud: () {},

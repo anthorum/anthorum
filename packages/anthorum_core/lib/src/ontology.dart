@@ -24,9 +24,9 @@ library;
 
 import 'dart:convert';
 
-import 'enrich.dart' show loadEnrichFeedback;
+import 'enrich_feedback.dart' show loadEnrichFeedback;
+import 'link_resolver.dart';
 import 'models.dart';
-import 'scanner.dart' show LinkResolutionStatus, LinkResolver;
 import 'storage.dart';
 
 const ontologyDir = '_system/settings/ontology';

@@ -21,7 +21,7 @@ import 'snack.dart';
 import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_ink.dart';
 import 'whiteboard_selection.dart';
-import 'whiteboard_selection_bar.dart' show colourBoardItems;
+import 'whiteboard_items.dart' show colourBoardItems;
 
 /// The droplet's glyph, on the top bar and in the palette bar.
 const boardPickIcon = Icons.colorize_outlined;

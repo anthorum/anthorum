@@ -48,7 +48,7 @@
       "Settle a sync conflict": [
         "lib/app_mobile/sync_flow.dart",
         "lib/widgets/sync_dashboard.dart",
-        "lib/widgets/sync_status.dart"
+        "lib/sync_status.dart"
       ],
       "Check a scanned form": ["lib/scan/*"],
       "Find the place of a PDF highlight again": ["lib/pdf/*"],

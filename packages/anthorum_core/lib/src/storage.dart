@@ -846,3 +846,12 @@ class CompositeVaultStorage extends VaultStorage {
     return (main, path);
   }
 }
+
+bool isSafeVaultPath(String path) {
+  try {
+    validateVaultPath(path);
+    return true;
+  } on ArgumentError {
+    return false;
+  }
+}

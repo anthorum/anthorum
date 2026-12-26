@@ -1,4 +1,4 @@
-import 'table/cell_codec.dart';
+import 'entity_links.dart';
 
 /// Writers store the `[[id|Title]]` form while this is true, the default.
 bool partOfWritesLinks = true;

@@ -24,11 +24,11 @@ import 'constants.dart';
 import 'ds/kind_menu.dart';
 import '../date_format.dart';
 import 'task_row.dart';
-import 'task_agenda.dart';
+import '../task_agenda.dart';
 import 'task_list.dart';
 import 'today_dock.dart';
 import 'today_sheet.dart';
-export 'task_agenda.dart' show isTaskInTodayAgenda, isTaskOverdue;
+export '../task_agenda.dart' show isTaskInTodayAgenda, isTaskOverdue;
 
 class WorkSurface extends StatelessWidget {
   const WorkSurface({super.key, required this.child, this.gutter = true});

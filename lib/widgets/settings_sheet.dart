@@ -12,7 +12,6 @@ import '../ai/ai_settings.dart';
 import '../audio/processing_policy.dart';
 import 'constants.dart';
 import 'ds/app_search_field.dart';
-import 'settings/settings_catalog.dart';
 import '../surfaces.dart';
 
 /// Route name prefix of Settings and its pages ([_closeSettings] in the app).
@@ -21,6 +20,7 @@ const kSettingsRoute = 'settings';
 class SettingsSheet extends StatefulWidget {
   const SettingsSheet({
     super.key,
+    required this.entries,
     this.calendarSettings = const {},
     this.onConfigureCalendars,
     this.onExportCalendar,
@@ -79,6 +79,8 @@ class SettingsSheet extends StatefulWidget {
     this.onBatteryModeChanged,
   });
 
+  /// Every page of Settings (`settingsSearchEntries`); the first one opens.
+  final List<SettingsSearchEntry> entries;
   final Map<String, dynamic> calendarSettings;
   final Future<void> Function(Map<String, dynamic>)? onConfigureCalendars;
 
@@ -180,7 +182,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   String? _paperOverride;
   ThemeMode? _themeOverride;
   String _query = '';
-  SettingsSearchEntry? _selected = settingsSearchEntries.first;
+  late SettingsSearchEntry? _selected = widget.entries.first;
 
   @override
   Widget build(BuildContext context) {
@@ -216,11 +218,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
   /// helpers extension on (CX.3). Without a workspace (no vault) all show.
   List<SettingsSearchEntry> get _entries {
     final workspace = widget.workspace;
-    if (workspace == null) return settingsSearchEntries;
+    if (workspace == null) return widget.entries;
     final on = workspace.enabledExtensions.value;
     final ai = workspace.shows(Surface.settingsAi);
     return [
-      for (final entry in settingsSearchEntries)
+      for (final entry in widget.entries)
         if ((ai || (entry.path != 'AI' && !entry.path.startsWith('AI ›'))) &&
             (entry.extension == null || on.contains(entry.extension)))
           entry,
@@ -348,4 +350,36 @@ class _SettingsSheetState extends State<SettingsSheet> {
     'us-legal' => 'Legal',
     _ => 'A4',
   };
+}
+
+typedef SettingsPageBuilder =
+    Widget Function(
+      SettingsSheet settings, {
+      ValueChanged<String>? onPaperChanged,
+      ValueChanged<ThemeMode>? onThemeChanged,
+    });
+
+class SettingsSearchEntry {
+  const SettingsSearchEntry({
+    required this.title,
+    required this.keywords,
+    required this.path,
+    required this.routeName,
+    required this.builder,
+    this.extension,
+  });
+
+  /// The extension whose page this is: search lists it only while that
+  /// extension is on, so main Settings never shows lab or bot items in a
+  /// vault that does not use them.
+  final String? extension;
+
+  final String title;
+  final String keywords;
+  final String path;
+  final String routeName;
+  final SettingsPageBuilder builder;
+
+  bool matches(String query) =>
+      '$title $keywords'.toLowerCase().contains(query.toLowerCase());
 }

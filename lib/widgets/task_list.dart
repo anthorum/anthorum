@@ -12,7 +12,7 @@ import '../table/content_picture.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 import '../date_format.dart';
-import 'task_agenda.dart';
+import '../task_agenda.dart';
 import 'task_fields.dart' show taskPriorities;
 import 'task_row.dart';
 

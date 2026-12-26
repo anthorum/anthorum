@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../platform_file_actions.dart' show openExternalUrl;
-import '../app_version.dart';
+import '../../app_version.dart';
 import '../constants.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart';

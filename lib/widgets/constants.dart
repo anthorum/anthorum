@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show Ontology, kCoreOntology;
 import 'app_icons.dart';
+import '../kind_icons.dart';
 import '../kind_registry.dart';
 
 /// Note kinds that represent the app's own structural taxonomy (daily
 /// journal, pages, projects, …) rather than a user-defined entity. Defined in
 /// anthorum_core next to the validation vocabulary so the two can't drift.
+export '../kind_icons.dart';
+export '../kind_registry.dart' show kindRegistry, ontologyDomains;
 export 'package:anthorum_core/models.dart'
     show structuralNoteKinds, entityNoteKinds;
 
@@ -216,47 +219,6 @@ const kMotionGraphZoom = kDurationMedium1;
 Color warningColor(ColorScheme scheme) =>
     scheme.brightness == Brightness.dark ? kWarningDark : kWarningLight;
 
-/// Stable names persisted in the vault's kind registry.
-const kindIconPalette = <String, IconData>{
-  'person': Icons.person_outline,
-  'place': Icons.location_on_outlined,
-  'business': Icons.business_outlined,
-  'work': Icons.work_outline,
-  'science': Icons.science_outlined,
-  'school': Icons.school_outlined,
-  'groups': Icons.groups_outlined,
-  'account_tree': Icons.account_tree_outlined,
-  'hub': Icons.hub_outlined,
-  'inventory': Icons.inventory_outlined,
-  'warehouse': Icons.warehouse_outlined,
-  'build': Icons.build_outlined,
-  'event': Icons.event_outlined,
-  'language': Icons.language_outlined,
-  'folder': Icons.folder_outlined,
-  'flag': Icons.flag_outlined,
-  'star': Icons.star_outline,
-  'bookmark': Icons.bookmark_outline,
-  'lightbulb': Icons.lightbulb_outline,
-  'memory': Icons.memory_outlined,
-  'palette': Icons.palette_outlined,
-  'music_note': Icons.music_note_outlined,
-  'sports_esports': Icons.sports_esports_outlined,
-  'menu_book': Icons.menu_book_outlined,
-  'apartment': Icons.apartment_outlined,
-  'computer': Icons.computer_outlined,
-  'camera': Icons.camera_outlined,
-  'local_library': Icons.local_library_outlined,
-  'biotech': Icons.biotech_outlined,
-  'category': Icons.category_outlined,
-};
-
-/// The active vault's registry. HomeScreen listens for changes to repaint icons.
-final kindRegistry = ValueNotifier<KindRegistry>(const {});
-
-/// The active vault's ontology documents (without the core), `user.json` last,
-/// as `loadOntology` returns them in `domains`.
-final ontologyDomains = ValueNotifier<List<Object?>>(const []);
-
 KindRegistry? _kindOntologyFor;
 List<Object?>? _kindOntologyDomains;
 Ontology _kindOntology = Ontology.core;
@@ -378,3 +340,15 @@ String pluralLabelForKind(String kind, {KindRegistry? registry}) {
     _ => labelForKind(kind, registry: registry),
   };
 }
+
+ThemeMode themeModeFromName(String name) => switch (name) {
+  'light' => ThemeMode.light,
+  'dark' => ThemeMode.dark,
+  _ => ThemeMode.system,
+};
+
+String themeModeName(ThemeMode mode) => switch (mode) {
+  ThemeMode.light => 'light',
+  ThemeMode.dark => 'dark',
+  ThemeMode.system => 'system',
+};

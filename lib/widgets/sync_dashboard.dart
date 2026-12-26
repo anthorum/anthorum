@@ -12,7 +12,7 @@ import 'constants.dart';
 import '../date_format.dart';
 import 'loading.dart';
 import 'snack.dart';
-import 'sync_status.dart';
+import '../sync_status.dart';
 import 'ds/app_empty_state.dart';
 import 'ds/app_sheet.dart';
 

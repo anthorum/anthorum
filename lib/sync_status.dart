@@ -1,4 +1,4 @@
-import '../nextcloud_sync.dart';
+import 'nextcloud_sync.dart';
 
 enum SyncStatusKind {
   vaultClosed,

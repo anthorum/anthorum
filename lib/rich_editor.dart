@@ -52,7 +52,7 @@ import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';
 import 'widgets/loading.dart';
 import 'widgets/search_reveal.dart';
-import 'widgets/task_checkbox.dart';
+import 'task_checkbox.dart';
 import 'widgets/task_chip_strip.dart';
 import 'widgets/task_fields.dart';
 import 'widgets/snack.dart';

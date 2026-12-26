@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show loadOntology, readSettingsMap;
@@ -56,3 +58,10 @@ Future<KindRegistry> writeKindRegistryEntry(
   );
   return registry;
 }
+
+/// The active vault's registry. HomeScreen listens for changes to repaint icons.
+final kindRegistry = ValueNotifier<KindRegistry>(const {});
+
+/// The active vault's ontology documents (without the core), `user.json` last,
+/// as `loadOntology` returns them in `domains`.
+final ontologyDomains = ValueNotifier<List<Object?>>(const []);

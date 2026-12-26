@@ -95,8 +95,7 @@ import 'github/mount_fetcher.dart';
 import 'kind_registry.dart';
 import 'live/live_session.dart';
 import 'live/live_text.dart';
-import 'widgets/constants.dart'
-    show kindRegistry, kindIconPalette, ontologyDomains;
+import 'kind_icons.dart';
 import 'database/note_persistence.dart';
 import 'database/revision_publisher.dart';
 import 'database/anthorum_database.dart';
@@ -126,7 +125,7 @@ import 'write_turns.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
-import 'widgets/heal_cards.dart' show HealCard;
+import 'heal_card.dart';
 import 'desktop.dart';
 
 part 'workspace_heal.dart';

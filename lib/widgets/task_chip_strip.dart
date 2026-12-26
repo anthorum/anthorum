@@ -7,7 +7,7 @@ import 'constants.dart';
 import '../models.dart';
 import '../lab_results.dart';
 import '../date_format.dart';
-import 'task_agenda.dart';
+import '../task_agenda.dart';
 import 'task_clock.dart';
 
 class TaskChipStrip extends StatefulWidget {

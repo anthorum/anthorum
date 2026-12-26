@@ -1,6 +1,6 @@
-import '../nextcloud_sync.dart'
+import '../sync_paths.dart'
     show isDeviceScopedVaultPath, isSyncInternalPath, isSyncableVaultPath;
-import '../nextcloud_sync/nfc.dart';
+import '../nfc.dart';
 import '../vault_storage.dart';
 import 'sync_history.dart' show isAppOwnSyncPath;
 

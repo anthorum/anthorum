@@ -26,7 +26,6 @@ import '../widgets/ds/app_section.dart';
 import '../widgets/ds/app_empty_state.dart';
 import '../widgets/ds/app_search_field.dart';
 import '../widgets/ds/app_sheet.dart';
-import '../widgets/whiteboard.dart';
 import '../widgets/ds/kind_menu.dart';
 import '../widgets/ds/library_toolbar.dart';
 import '../widgets/ds/record_card.dart';
@@ -57,8 +56,7 @@ class DatabaseDiagram {
     required this.index,
     required this.ontology,
     this.entityId,
-    this.deviceId = 'unknown',
-    this.onOpenBoard,
+    required this.onOpenBoard,
   });
   final VaultStorage storage;
   final VaultIndex? index;
@@ -66,10 +64,9 @@ class DatabaseDiagram {
 
   /// The entity the database belongs to; the board is pinned to it.
   final String? entityId;
-  final String deviceId;
 
-  /// Opens the saved board; the default pushes the whiteboard.
-  final void Function(BuildContext context, Board board)? onOpenBoard;
+  /// Opens the saved board.
+  final void Function(BuildContext context, Board board) onOpenBoard;
 }
 
 /// What an empty table says: what belongs in it and how to add one.
@@ -515,20 +512,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           'Drew the first $kDiagramMaxRows of ${_c.rows.length} rows. Filter the table to pick others.',
         );
       }
-      if (d.onOpenBoard != null) {
-        d.onOpenBoard!(context, board);
-      } else {
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => Whiteboard(
-              board: board,
-              storage: d.storage,
-              index: d.index,
-              deviceId: d.deviceId,
-            ),
-          ),
-        );
-      }
+      d.onOpenBoard(context, board);
     } catch (error, stack) {
       if (!mounted) return;
       showError(

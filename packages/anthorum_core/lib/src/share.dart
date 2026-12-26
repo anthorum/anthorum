@@ -21,7 +21,6 @@ import 'scanner.dart'
         removeNoteProperty,
         replaceNoteProperty;
 import 'storage.dart';
-import 'validation.dart' show isSafeVaultPath;
 import 'values.dart' show escapeMarkup, unescapeTypstString;
 
 /// Shares: vault content other people open in Anthorum (docs/sharing.md).

@@ -1,4 +1,120 @@
 import 'metadata_lines.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        acceptLoan,
+        acceptWaitingFact,
+        AddFieldStatus,
+        addHighlights,
+        addOntologyField,
+        adoptLegacyVaultState,
+        AgeNoMatch,
+        AgentProposal,
+        aiSettingsPieceFrom,
+        Annotation,
+        annotationFromSelection,
+        AnnotationKind,
+        applyEdits,
+        applyInferredExtensions,
+        appSatisfies,
+        Board,
+        bookPage,
+        buildAiSettingsPack,
+        buildReviewPackage,
+        channelKind,
+        ClassReadiness,
+        countYear,
+        createDocumentFromTemplate,
+        daysToDeadline,
+        Decision,
+        decisionsDir,
+        documentChapters,
+        DocumentInboxLine,
+        documentInboxLines,
+        documentInboxTags,
+        DocumentTemplate,
+        encodeDecisions,
+        EnrichArticleTag,
+        EnrichSkipped,
+        ensureShareOwnerId,
+        equipmentUsage,
+        GitHubRepoRef,
+        GroupChange,
+        groupCopies,
+        GroupCopy,
+        groupLastSentPath,
+        GroupSpace,
+        HealOutcome,
+        healPreview,
+        HealRecord,
+        healRunLine,
+        healSha,
+        HighlightedBook,
+        HighlightsFile,
+        highlightsSeenPath,
+        InstalledModule,
+        installReview,
+        LinkStatus,
+        listDocumentTemplates,
+        listInstalledModules,
+        listShareRecords,
+        loadDecisions,
+        loadEnrichLessons,
+        loadLinkStatuses,
+        loadOntology,
+        loanHistoryFor,
+        mayAcceptAutomatically,
+        moduleProgress,
+        ModuleProgress,
+        newAnnotationId,
+        newsDeskViews,
+        newsItemKind,
+        NoteOrigin,
+        Ontology,
+        parseGitHubRepo,
+        parseHighlights,
+        parseReviewPackage,
+        partOfTargets,
+        partOfValue,
+        partOfWritesLinks,
+        peekGroupBundle,
+        pendingGroupChanges,
+        pickTargetRecords,
+        picturePaths,
+        picturesField,
+        proposalOrigin,
+        readBoard,
+        readGroupMe,
+        readGroupSpace,
+        readHighlightsSeen,
+        readMounts,
+        readShareFile,
+        recapYear,
+        recordFactDecision,
+        RegistryEntry,
+        RepoFileMention,
+        repoNodePrefix,
+        repoOfProperties,
+        RepoPathIndex,
+        rescheduleModule,
+        resolveGroupCopy,
+        reviewerIdFromName,
+        ReviewPackageContents,
+        runClusterStep,
+        runningWorkTask,
+        SharePackageContents,
+        ShareRecord,
+        shareRecordPath,
+        ShareSelect,
+        ShareSpaceRecord,
+        tasksNamingFiles,
+        vaultIsFresh,
+        WaitingFact,
+        waitingFacts,
+        withDecisionOrigin,
+        withMermaidDrawings,
+        writeHighlightsSeen,
+        writeSampleVault,
+        writeShareRecord;
 import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
@@ -21,21 +137,6 @@ import 'widgets/flashcards_screen.dart';
 import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/helper_name.dart';
-import 'package:anthorum_core/anthorum_core.dart'
-    show adoptLegacyVaultState, writeSampleVault;
-import 'package:anthorum_core/anthorum_core.dart'
-    show
-        appSatisfies,
-        countYear,
-        recapYear,
-        RegistryEntry,
-        EnrichArticleTag,
-        HealRecord,
-        partOfTargets,
-        partOfValue,
-        partOfWritesLinks,
-        picturePaths,
-        picturesField;
 
 import 'namespace_migration.dart';
 
@@ -82,40 +183,7 @@ import 'package:anthorum_core/table.dart'
 
 import 'table/typed_property.dart';
 
-import 'package:anthorum_core/anthorum_core.dart'
-    show
-        Decision,
-        NoteOrigin,
-        AddFieldStatus,
-        Ontology,
-        addOntologyField,
-        loadOntology,
-        acceptLoan,
-        equipmentUsage,
-        runningWorkTask,
-        loanHistoryFor,
-        EnrichSkipped,
-        decisionsDir,
-        encodeDecisions,
-        loadDecisions,
-        LinkStatus,
-        mayAcceptAutomatically,
-        proposalOrigin,
-        withDecisionOrigin,
-        loadLinkStatuses,
-        ClassReadiness,
-        runClusterStep,
-        Board,
-        readBoard;
 import 'package:anthorum_core/values.dart';
-import 'package:anthorum_core/anthorum_core.dart'
-    show
-        HealOutcome,
-        applyEdits,
-        healPreview,
-        healRunLine,
-        healSha,
-        pickTargetRecords;
 
 import 'widgets/pick_link_target_sheet.dart';
 
@@ -123,9 +191,6 @@ import 'package:anthorum_core/safe_file_name.dart'
     show exportFileStem, safeNoteFileName;
 
 import 'ai/ai_settings.dart';
-
-import 'package:anthorum_core/anthorum_core.dart'
-    show aiSettingsPieceFrom, buildAiSettingsPack;
 
 import 'import_error.dart';
 import 'screenshots_auto_send.dart';
@@ -153,9 +218,6 @@ import 'scan/scan_camera.dart';
 import 'surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
-
-import 'package:anthorum_core/anthorum_core.dart'
-    show channelKind, newsDeskViews, newsItemKind;
 
 import 'saved_searches.dart';
 import 'favorites.dart';
@@ -209,23 +271,6 @@ import 'audio_note_writes.dart';
 import 'incoming_writes.dart';
 import 'repo_map_service.dart';
 
-import 'package:anthorum_core/anthorum_core.dart'
-    show
-        AgentProposal,
-        GitHubRepoRef,
-        RepoFileMention,
-        tasksNamingFiles,
-        RepoPathIndex,
-        parseGitHubRepo,
-        repoNodePrefix,
-        repoOfProperties,
-        WaitingFact,
-        acceptWaitingFact,
-        loadEnrichLessons,
-        waitingFacts,
-        recordFactDecision,
-        withMermaidDrawings;
-
 import 'widgets/repo_map_view.dart';
 import 'repo_map_follow.dart';
 import 'github/github_client.dart' show GitHubClient;
@@ -235,16 +280,6 @@ import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
 import 'package:anthorum_core/book_import.dart'
     show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
 import 'package:pdfrx/pdfrx.dart' show PdfDocument;
-import 'package:anthorum_core/anthorum_core.dart'
-    show
-        HighlightedBook,
-        addHighlights,
-        bookPage,
-        highlightsSeenPath,
-        HighlightsFile,
-        parseHighlights,
-        readHighlightsSeen,
-        writeHighlightsSeen;
 import 'graph_export.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
@@ -286,12 +321,9 @@ import 'widgets/anthorum_password_dialog.dart';
 import 'folder_secrets.dart';
 import 'anthorum_home.dart';
 
-import 'package:anthorum_core/anthorum_core.dart'
-    show applyInferredExtensions, vaultIsFresh;
-
 import 'sample_vault.dart';
 import 'voronoi_view.dart';
-import 'widgets/app_version.dart';
+import 'app_version.dart';
 import 'widgets/constants.dart';
 import 'widgets/add_to_note_sheet.dart';
 import 'widgets/sync_conflict_dialog.dart';
@@ -304,6 +336,7 @@ import 'widgets/family_tree_view.dart' show isFamilyBoard;
 import 'widgets/loan_list.dart';
 import 'widgets/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
+import 'widgets/whiteboard.dart' show openWhiteboard;
 import 'github/send_issue.dart';
 import 'widgets/kind_icon_picker.dart';
 import 'widgets/enrich_review.dart';
@@ -332,21 +365,13 @@ import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 import 'github/module_updates.dart';
 
-import 'package:anthorum_core/anthorum_core.dart'
-    show
-        InstalledModule,
-        ModuleProgress,
-        listInstalledModules,
-        moduleProgress,
-        rescheduleModule;
-
 import 'usage_counter.dart';
 import 'widgets/year_recap_page.dart';
 import 'widgets/audio_inline_card.dart';
 import 'widgets/audio_note_screen.dart';
 import 'widgets/audio_shelf.dart';
 import 'widgets/audio_sheets.dart';
-import 'widgets/settings_sheet.dart';
+import 'widgets/settings/settings_catalog.dart';
 import 'widgets/ds/app_empty_state.dart';
 import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_sheet.dart';
@@ -361,7 +386,7 @@ import 'desktop_updater.dart' as updater;
 import 'android_updater.dart' as apk_updater;
 import 'widgets/update_available_dialog.dart';
 import 'widgets/sync_dashboard.dart';
-import 'widgets/sync_status.dart';
+import 'sync_status.dart';
 import 'widgets/idea_hub.dart';
 import 'widgets/vaults_sheet.dart';
 import 'widgets/share_sheets.dart';
@@ -369,47 +394,6 @@ import 'share_spaces.dart';
 import 'open_requests.dart';
 import 'p2p/live_share.dart'
     show LiveShareStatus, dropPickExtensions, readLivePackage;
-
-import 'package:anthorum_core/anthorum_core.dart'
-    show
-        Annotation,
-        AnnotationKind,
-        annotationFromSelection,
-        newAnnotationId,
-        DocumentTemplate,
-        listDocumentTemplates,
-        DocumentInboxLine,
-        daysToDeadline,
-        documentChapters,
-        documentInboxLines,
-        documentInboxTags,
-        GroupSpace,
-        GroupChange,
-        GroupCopy,
-        readGroupSpace,
-        readGroupMe,
-        pendingGroupChanges,
-        groupCopies,
-        groupLastSentPath,
-        resolveGroupCopy,
-        peekGroupBundle,
-        readMounts,
-        createDocumentFromTemplate,
-        ReviewPackageContents,
-        parseReviewPackage,
-        buildReviewPackage,
-        reviewerIdFromName,
-        installReview,
-        ensureShareOwnerId,
-        AgeNoMatch,
-        SharePackageContents,
-        ShareRecord,
-        ShareSelect,
-        ShareSpaceRecord,
-        listShareRecords,
-        readShareFile,
-        shareRecordPath,
-        writeShareRecord;
 
 import 'widgets/work_surface.dart';
 import 'widgets/boards_tab.dart' show BoardsTabController;
@@ -429,9 +413,9 @@ import 'widgets/compact_date_title.dart';
 import 'desktop.dart';
 import 'widgets/proposed_entities.dart';
 
-export 'widgets/app_version.dart';
+export 'app_version.dart';
 export 'date_format.dart';
-export 'widgets/sync_status.dart';
+export 'sync_status.dart';
 export 'widgets/work_surface.dart'
     show TodayPage, continueReadingEligible, isTaskInTodayAgenda, isTaskOverdue;
 
@@ -583,18 +567,6 @@ bool _hasLlmLinks(NoteRef note) {
 String? vaultEntryLocation(VaultEntry? entry) =>
     entry?.treeUri ??
     (entry == null || entry.path.isEmpty ? entry?.name : entry.path);
-
-ThemeMode themeModeFromName(String name) => switch (name) {
-  'light' => ThemeMode.light,
-  'dark' => ThemeMode.dark,
-  _ => ThemeMode.system,
-};
-
-String themeModeName(ThemeMode mode) => switch (mode) {
-  ThemeMode.light => 'light',
-  ThemeMode.dark => 'dark',
-  ThemeMode.system => 'system',
-};
 
 class AnthorumApp extends StatefulWidget {
   const AnthorumApp({super.key});
@@ -3955,7 +3927,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             index: index,
             ontology: kindOntology,
             entityId: _databaseTarget!.partOfId,
-            deviceId: vaultRegistry?.deviceId ?? 'unknown',
+            onOpenBoard: (context, board) => openWhiteboard(
+              context,
+              board,
+              storage: v.markedStorage,
+              index: index,
+              deviceId: vaultRegistry?.deviceId ?? 'unknown',
+            ),
           ),
           onAddField: _addDatabaseField,
           pickRelation: relationPickerFor(
