@@ -138,6 +138,59 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Enter and Undo work at the cursor of a long plain page', (
+    tester,
+  ) async {
+    final (_, home) = await mountTaskTimers(tester);
+    final source = [for (var i = 0; i < 200; i++) 'paragraph $i'].join('\n\n');
+    home.workspace.replaceNote('notes/long.typ', source);
+    home.mode = 'normal';
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    final row = find.byType(EditableText).first;
+    EditableTextState field() => tester.state<EditableTextState>(row);
+    Future<void> handedOn() async {
+      await tester.pump(const Duration(milliseconds: 320));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.showKeyboard(row);
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'para\ngraph 0',
+        selection: TextSelection.collapsed(offset: 5),
+      ),
+    );
+    await handedOn();
+    final split = source.replaceFirst('paragraph 0', 'para\ngraph 0');
+    expect(home.richController.text, split);
+    expect(home.workspace.source, split);
+    expect(field().widget.focusNode.hasFocus, isTrue);
+    expect(field().textEditingValue.selection.extentOffset, 5);
+
+    final undo = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byTooltip('Undo'),
+    );
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    expect(home.richController.text, source);
+    expect(field().widget.focusNode.hasFocus, isTrue);
+
+    // Backspace at the start of the empty second line joins it.
+    await tester.showKeyboard(find.byType(EditableText).at(1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await handedOn();
+    expect(
+      home.richController.text,
+      source.replaceFirst('paragraph 0\n\n', 'paragraph 0\n'),
+    );
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    expect(home.richController.text, source);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('long plain editor has Undo Redo in app bar and restores prose', (
     tester,
   ) async {
