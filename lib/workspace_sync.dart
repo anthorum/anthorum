@@ -446,6 +446,7 @@ extension _WorkspaceSync on WorkspaceController {
     // starts only once files move ("Archive · Syncing 40/113").
     final lazyForeground = !keepRunningOffscreen && config.isPeer;
     var lazyForegroundOn = false;
+    Timer? lateNotice;
     try {
       if (keepRunningOffscreen) {
         _foregroundGeneration = generation;
@@ -463,6 +464,18 @@ extension _WorkspaceSync on WorkspaceController {
       final revisionPublisher = prepared.publisher;
       final materializedRevisionIds = prepared.ids;
       if (!config.isPeer) await _recordNextcloudHint(opened, config);
+      void notice(String stage) {
+        _lastForegroundNotice = DateTime.now();
+        final label = syncStageLabel(stage);
+        SyncActivity.instance.progress(vaultName, label);
+        if (keepRunningOffscreen || lazyForegroundOn) {
+          unawaited(_updateSyncForeground('$vaultName · $label'));
+        } else if (lazyForeground && stage.startsWith('sync-file')) {
+          lazyForegroundOn = true;
+          unawaited(_startSyncForeground('$vaultName · $label'));
+        }
+      }
+
       final sync = NextcloudSync(
         config,
         onProgress: (stage, path) {
@@ -474,21 +487,17 @@ extension _WorkspaceSync on WorkspaceController {
               : '$stage · $path';
           // onProgress fires twice per file; a notification nobody can read
           // that fast isn't worth a platform-channel hop each time.
-          if (syncStage != null) {
-            final now = DateTime.now();
-            final last = _lastForegroundNotice;
-            if (last == null ||
-                now.difference(last) >= const Duration(milliseconds: 500)) {
-              _lastForegroundNotice = now;
-              final label = syncStageLabel(syncStage!);
-              SyncActivity.instance.progress(vaultName, label);
-              if (keepRunningOffscreen || lazyForegroundOn) {
-                unawaited(_updateSyncForeground('$vaultName · $label'));
-              } else if (lazyForeground && stage.startsWith('sync-file')) {
-                lazyForegroundOn = true;
-                unawaited(_startSyncForeground('$vaultName · $label'));
-              }
-            }
+          final last = _lastForegroundNotice;
+          final wait = last == null
+              ? Duration.zero
+              : const Duration(milliseconds: 500) -
+                    DateTime.now().difference(last);
+          lateNotice?.cancel();
+          if (syncStage != null && wait > Duration.zero) {
+            // The last one before a big file stays on screen for minutes.
+            lateNotice = Timer(wait, () => notice(syncStage ?? stage));
+          } else if (syncStage != null) {
+            notice(syncStage!);
           }
           _tickSyncProgress();
         },
@@ -788,6 +797,7 @@ extension _WorkspaceSync on WorkspaceController {
         syncStage = null;
         notifyListeners();
       }
+      lateNotice?.cancel();
       SyncActivity.instance.finished(
         vaultName,
         error: config.isPeer ? null : syncError,
