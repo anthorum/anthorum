@@ -51,6 +51,7 @@ SOUNDS = {".m4a", ".aac", ".mp3", ".wav", ".ogg", ".opus", ".flac"}
 DROPS, DROPS_OUT = "_system/drops", "_system/drops-out"  # packages/anthorum_core/lib/src/family_drops.dart
 RATE = 16000
 CHUNK, CHUNK_LEAST = 25, 12  # seconds; a cut falls on the quietest moment between the two
+REST = array.array("h", bytes(RATE))  # half a second of quiet: without it the last word of a recording is often lost
 SILENCE = 120  # a piece whose loudest tenth of a second is below this (of 32767) holds no speech
 TRIES = 3
 LOCK_PORT = 47811
@@ -298,7 +299,7 @@ def words_of(path, config):
     samples = samples_of(path)
     segments = []
     for start, end in pieces(samples):
-        text = worker.collapse_repeats(hear(config["speech"], wav(samples[start:end])))
+        text = worker.collapse_repeats(hear(config["speech"], wav(samples[start:end] + REST)))
         if text and not REFUSAL.match(text) and not audio_v2.is_hallucination(text):
             segments += audio_v2.sentence_lines(start / RATE, end / RATE, text)
     if not segments:
