@@ -164,10 +164,7 @@ class VaultImportAssets {
       typst = typst.replaceAllMapped(
         RegExp('"(/?)${RegExp.escape(_root)}((?:\\\\.|[^"\\\\])*)"'),
         (match) {
-          final key = match[2]!.replaceAllMapped(
-            RegExp(r'\\(.)'),
-            (escaped) => escaped[1]!,
-          );
+          final key = unescapeTypstString(match[2]!);
           final place = places[key];
           return place == null ? match[0]! : typstString('${match[1]}$place');
         },

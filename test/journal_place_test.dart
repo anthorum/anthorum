@@ -11,10 +11,11 @@ import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/rich_editor.dart';
-import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/date_format.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/primary_nav.dart';
 import 'package:anthorum/widgets/virtual_plain_editor.dart';
+import 'package:anthorum/widgets/compact_date_title.dart';
 
 import 'support/journal_vault.dart';
 import 'support/main_places.dart';

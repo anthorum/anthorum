@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +16,7 @@ import 'note_table_source.dart';
 import 'database_controller.dart';
 import 'database_screen.dart';
 import 'sidecar_view.dart';
+import '../desktop.dart';
 
 final _rowCounts = <(Object, String), (int?, DateTime?, int)>{};
 
@@ -53,9 +53,6 @@ Future<int?> csvRowCount(VaultStorage storage, String path) async {
 
 int _countRows(List<int> bytes) =>
     CsvDocument.parse(utf8.decode(bytes)).rows.length;
-
-bool get isDesktopPlatform =>
-    Platform.isMacOS || Platform.isWindows || Platform.isLinux;
 
 Future<bool> openTableForAttachment(
   BuildContext context,

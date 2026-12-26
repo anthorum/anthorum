@@ -10,7 +10,7 @@ import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
 import '../loading.dart';

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'helper_name.dart';
 import 'scanner.dart' show withAnthorumImport;
 import 'storage.dart';
+import 'values.dart' show escapeMarkup, slugify, typstLineString;
 
 /// Digitisation extension (DS.1): paper scans and their collections in an
 /// Archive vault. Plan: docs/plans/2026-12-14-digitisation-extension-plan.md.
@@ -103,20 +104,7 @@ final _slugPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
 final _idPattern = RegExp(r'^\d{8}-\d{6}-[0-9a-f]{4}$');
 
 /// A collection id from a name: lowercase ASCII words joined by `-`.
-String scanCollectionSlug(String name) {
-  const accents = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', //
-    'ê': 'e', 'ë': 'e', 'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', 'ó': 'o',
-    'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ú': 'u', 'ù': 'u', 'û': 'u',
-    'ü': 'u', 'ç': 'c', 'ñ': 'n',
-  };
-  final lower = name.toLowerCase().split('').map((c) => accents[c] ?? c).join();
-  final slug = lower
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  final cut = slug.length > 64 ? slug.substring(0, 64) : slug;
-  return cut.replaceAll(RegExp(r'-+$'), '');
-}
+String scanCollectionSlug(String name) => slugify(name, max: 64, fold: true);
 
 /// `yyyymmdd-hhmmss-xxxx` (local time and 4 hex digits).
 String newScanId(DateTime at, [Random? random]) {
@@ -945,21 +933,20 @@ class ScanArchive {
   }
 }
 
-String _typstString(String value) =>
-    '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll('\n', r'\n')}"';
-
+/// [escapeMarkup], and also the characters that make a dash, a comment, a
+/// heading or a list out of what a form says.
 String _typstText(String value) =>
-    value.replaceAllMapped(RegExp(r'[\\#\[\]*_`$<>@=/~-]'), (m) => '\\${m[0]}');
+    escapeMarkup(value).replaceAllMapped(RegExp('[>=/~-]'), (m) => '\\${m[0]}');
 
 String renderScanCollectionNote(ScanCollection collection) {
   final buffer = StringBuffer()
     ..writeln('#show: $helperName.note.with(')
-    ..writeln('  id: ${_typstString('collection-${collection.id}')},')
-    ..writeln('  title: ${_typstString(collection.name)},')
+    ..writeln('  id: ${typstLineString('collection-${collection.id}')},')
+    ..writeln('  title: ${typstLineString(collection.name)},')
     ..writeln('  kind: "collection",')
     ..writeln(
-      '  properties: (collection: ${_typstString(collection.id)}, '
-      'collection_type: ${_typstString(collection.type)}),',
+      '  properties: (collection: ${typstLineString(collection.id)}, '
+      'collection_type: ${typstLineString(collection.type)}),',
     )
     ..writeln(')')
     ..writeln()
@@ -982,7 +969,7 @@ String renderScanNote(
   String value(Object? v) => switch (v) {
     null => 'none',
     num() || bool() => '$v',
-    _ => _typstString('$v'),
+    _ => typstLineString('$v'),
   };
   final fields = record.fields;
   final name = fields['name'];
@@ -993,23 +980,23 @@ String renderScanNote(
   ].join(' · ');
   final buffer = StringBuffer()
     ..writeln('#show: $helperName.note.with(')
-    ..writeln('  id: ${_typstString('scan-${record.id}')},')
-    ..writeln('  title: ${_typstString(title)},')
+    ..writeln('  id: ${typstLineString('scan-${record.id}')},')
+    ..writeln('  title: ${typstLineString(title)},')
     ..writeln('  kind: "scan",')
     ..writeln(
-      '  date: ${_typstString(record.created.toIso8601String().substring(0, 10))},',
+      '  date: ${typstLineString(record.created.toIso8601String().substring(0, 10))},',
     )
     ..writeln('  properties: (')
     ..writeln(
-      '    part_of: ${_typstString('collection-${record.collection}')},',
+      '    part_of: ${typstLineString('collection-${record.collection}')},',
     )
-    ..writeln('    collection: ${_typstString(record.collection)},')
-    ..writeln('    scan_status: ${_typstString(record.status.label)},');
+    ..writeln('    collection: ${typstLineString(record.collection)},')
+    ..writeln('    scan_status: ${typstLineString(record.status.label)},');
   if (record.skip != null) {
-    buffer.writeln('    skip: ${_typstString(record.skip!)},');
+    buffer.writeln('    skip: ${typstLineString(record.skip!)},');
   }
   if (record.source != null) {
-    buffer.writeln('    source: ${_typstString(record.source!)},');
+    buffer.writeln('    source: ${typstLineString(record.source!)},');
   }
   if (formFields.isEmpty) {
     for (final key in [
@@ -1031,7 +1018,7 @@ String renderScanNote(
     if (v is List) {
       final items = [
         for (final item in v)
-          if ('$item'.trim().isNotEmpty) _typstString('$item'.trim()),
+          if ('$item'.trim().isNotEmpty) typstLineString('$item'.trim()),
       ];
       if (items.isNotEmpty) {
         buffer.writeln(

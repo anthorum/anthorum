@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'desktop.dart';
 
 /// Start Anthorum when the user logs in, hidden in the tray / menu bar, so
 /// sync, the vault watcher and AI processing run without opening a window.
@@ -33,7 +34,7 @@ class LoginStart {
   /// test copy beside the real app: `ANTHORUM_INSTANCE`, whose login entry
   /// would replace the real app's).
   static LoginStart? forPlatform([Map<String, String>? environment]) =>
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+      isDesktopPlatform &&
           ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']?.trim() ??
                   '')
               .isEmpty

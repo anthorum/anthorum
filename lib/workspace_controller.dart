@@ -124,6 +124,7 @@ import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
 import 'widgets/heal_cards.dart' show HealCard;
+import 'desktop.dart';
 
 part 'workspace_heal.dart';
 part 'workspace_note_rename.dart';
@@ -560,8 +561,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _autoClusterStarted = false;
   @visibleForTesting
   bool autoCluster =
-      !Platform.environment.containsKey('FLUTTER_TEST') &&
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
+      !Platform.environment.containsKey('FLUTTER_TEST') && isDesktopPlatform;
   // Read at vault open and after a recluster, never per edit: refreshDerived
   // runs on every change and must not do file I/O.
   Map<String, List<String>>? _clusterSnapshot;

@@ -9,7 +9,7 @@ import '../models.dart';
 import '../table/content_list.dart';
 import 'app_icons.dart';
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'property_select_chip.dart';
 import '../incoming_day.dart';
 import 'screenshot_strip.dart';

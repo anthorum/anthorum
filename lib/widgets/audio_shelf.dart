@@ -7,7 +7,7 @@ import '../table/content_list.dart';
 import 'app_icons.dart';
 import 'audio_sheets.dart';
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 
 /// What the page around a list tells it: where views are kept and how search
 /// stands.

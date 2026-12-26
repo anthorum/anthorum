@@ -795,15 +795,8 @@ extension _SettingsFlow on _HomeScreenState {
       connections: choice.connections,
       tasks: choice.tasks,
     );
-    final id = choice.name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
     final bytes = buildAiSettingsPack(
-      id: 'ai-${id.isEmpty ? 'setup' : id}'.substring(
-        0,
-        math.min(64, 'ai-${id.isEmpty ? 'setup' : id}'.length),
-      ),
+      id: 'ai-${slugify(choice.name, max: 61, fallback: 'setup')}',
       name: choice.name,
       piece: piece,
     );

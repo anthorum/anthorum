@@ -433,9 +433,7 @@ List<EnrichLoanOffer> enrichLoanOffers(
     for (final match in RegExp(
       r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"\\])*)"\)',
     ).allMatches(line)) {
-      final target = match
-          .group(1)!
-          .replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!);
+      final target = unescapeTypstString(match.group(1)!);
       for (final note in memory.entities.values) {
         if (note.id == target ||
             note.title == target ||

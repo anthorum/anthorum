@@ -729,10 +729,7 @@ extension _HomePanes on _HomeScreenState {
     final notesAdd = _libraryShown?.addsInOneMenu(_libraryTab) ?? false;
     final canGoBack =
         _backViews.isNotEmpty || primaryDestination != 0 || mode != 'normal';
-    final desktop =
-        Theme.of(context).platform == TargetPlatform.macOS ||
-        Theme.of(context).platform == TargetPlatform.windows ||
-        Theme.of(context).platform == TargetPlatform.linux;
+    final desktop = isDesktopTarget(Theme.of(context).platform);
     // What belongs to the open page sits in its app bar. On a phone the title
     // keeps its room: the line with the time and the star move into the ⋮, and
     // the Undo and Redo of long pages wait for an edit. The Journal keeps its

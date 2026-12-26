@@ -214,7 +214,7 @@ extension _GraphFlow on _HomeScreenState {
       final bytes = await graphClaimsFile(v.storage, index, shown, format);
       final ext = format == 'mermaid' ? 'mmd' : 'graphml';
       final filename = 'graph.$ext';
-      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+      if (isDesktopPlatform) {
         final saved = await FilePicker.saveFile(
           fileName: filename,
           bytes: bytes,

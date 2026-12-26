@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'play_build.dart';
 import 'vault_storage.dart';
+import 'desktop.dart';
 
 /// What sync is doing right now, app-wide: the open vault and the closed
 /// ones syncing in the background. The desktop tray and the Android sync
@@ -167,8 +166,7 @@ class SyncNotices {
   final _unreported = <String, int>{};
   final _lastError = <String, String>{};
 
-  static bool get platformSupported =>
-      !kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows);
+  static bool get platformSupported => isDesktopPlatform;
 
   static const _firstId = 7300;
   static const _idMask = 0x3ff;

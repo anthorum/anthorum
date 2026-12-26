@@ -35,11 +35,12 @@
       ],
       "files": [
         "lib/app_mobile/due_offer_flow.dart",
+        "lib/date_format.dart",
         "lib/due_phrase.dart",
         "lib/month_calendar.dart",
         "lib/widgets/agenda_timeline.dart",
         "lib/widgets/calendar_tab.dart",
-        "lib/widgets/date_format.dart",
+        "lib/widgets/compact_date_title.dart",
         "lib/widgets/task_agenda.dart",
         "packages/anthorum_core/lib/src/date_words.dart"
       ]
@@ -150,6 +151,7 @@
       ],
       "files": [
         "lib/controlled_editor.dart",
+        "lib/typst_brackets.dart",
         "lib/metadata_lines.dart",
         "lib/rich_editor.dart",
         "lib/rich_editor/",
@@ -1484,9 +1486,9 @@
       ],
       "files": [
         "lib/database/revision_publisher.dart",
+        "lib/desktop.dart",
         "lib/models.dart",
         "lib/scanner.dart",
-        "lib/text_fold.dart",
         "lib/vault_worker.dart",
         "lib/workspace_controller.dart",
         "lib/workspace_index.dart",

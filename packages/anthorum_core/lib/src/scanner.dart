@@ -16,6 +16,8 @@ import 'storage.dart';
 import 'typst_projects.dart';
 import 'values.dart';
 
+export 'values.dart' show unescapeMarkup;
+
 part 'scanner/call_merge.dart';
 part 'scanner/task_mutation.dart';
 part 'scanner/issues.dart';
@@ -1972,13 +1974,13 @@ List<TaskRef> _fallbackTasks(String path, List<TypstCall> calls) => calls
 /// depends on the name. _field runs ~6 times per note and ~10 times per task,
 /// and compiling a RegExp each time is not free.
 final _fieldPatterns = <String, RegExp>{};
-final _escapedChar = RegExp(r'\\(.)');
 
-String? _field(String source, String name) =>
-    (_fieldPatterns[name] ??= RegExp('$name\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"'))
-        .firstMatch(source)
-        ?.group(1)
-        ?.replaceAllMapped(_escapedChar, (match) => match.group(1)!);
+String? _field(String source, String name) {
+  final match = (_fieldPatterns[name] ??= RegExp(
+    '$name\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"',
+  )).firstMatch(source);
+  return match == null ? null : unescapeTypstString(match.group(1)!);
+}
 
 /// A bare domain, optionally with a path — the shape of legacy
 /// `source:: [[site.tld]]` entity references.
@@ -2126,7 +2128,7 @@ final _linksOnlyLine = RegExp(
   if (match == null) return null;
   var value = match[2]!.trim();
   if (_wholeRefNote.firstMatch(value) case final m?) {
-    final target = m[1]!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e[1]!);
+    final target = unescapeTypstString(m[1]!);
     value = '[[$target|${m[2]!.trim()}]]';
   } else if (_wholeLink.firstMatch(value) case final m?) {
     value = unescapeMarkup(m[1]!).trim(); // `#link("mailto:…")[a@b.c]`
@@ -2198,16 +2200,6 @@ _bodyProperties(String source) {
   }
   return (aliases: aliases, partOf: partOf, properties: properties);
 }
-
-/// Undoes `anthorum_import_core`'s markup escaping.
-///
-/// The importer escapes Typst's special characters when it writes body text, so
-/// a recovered `tags::` line arrives as `\#Python \#разработка`. Left in place
-/// the backslashes become part of the tag and it matches nothing.
-String unescapeMarkup(String value) => value.replaceAllMapped(
-  RegExp(r'\\([\\#$*_`<>@\[\]~=\-+/.])'),
-  (m) => m[1]!,
-);
 
 /// Recovers tags from legacy Logseq-style `tags::` lines that the Typst parser
 /// never sees. Imported articles keep these instead of canonical

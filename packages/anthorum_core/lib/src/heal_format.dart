@@ -6,6 +6,7 @@ import 'heal_apply.dart';
 import 'heal_record.dart';
 import 'models.dart';
 import 'page_format.dart';
+import 'values.dart' show unescapeTypstString;
 
 /// Formatting check -> tier. Automatic ones only make visible what the writer
 /// typed. A card is shown where the fix adds something (a task, a link to a
@@ -88,11 +89,7 @@ bool mayNeedLinks(String source, FormatLinks links) =>
     source.contains('[[') ||
     _refTarget
         .allMatches(source)
-        .any(
-          (m) => !links.resolves(
-            m[1]!.replaceAllMapped(RegExp(r'\\(.)'), (c) => c[1]!),
-          ),
-        );
+        .any((m) => !links.resolves(unescapeTypstString(m[1]!)));
 
 final _refTarget = RegExp(
   r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',

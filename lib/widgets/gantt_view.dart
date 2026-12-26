@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -11,6 +10,8 @@ import 'board_levels.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
 import 'ds/library_toolbar.dart';
+import '../desktop.dart';
+import '../date_format.dart';
 
 /// Timeline zoom: how wide one day is and what the header labels.
 enum GanttZoom { week, month, quarter }
@@ -27,11 +28,6 @@ extension on GanttZoom {
     GanttZoom.quarter => 'Quarter',
   };
 }
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
 
 /// A line of the chart: the header of a section, or a task at its level.
 typedef _Row = ({String? header, LevelRow? task});
@@ -147,13 +143,6 @@ class _GanttViewState extends State<GanttView> {
     final now = widget.today ?? GanttView.debugToday ?? DateTime.now();
     return DateTime.utc(now.year, now.month, now.day);
   }
-
-  bool get _desktop => switch (defaultTargetPlatform) {
-    TargetPlatform.macOS ||
-    TargetPlatform.windows ||
-    TargetPlatform.linux => true,
-    _ => false,
-  };
 
   bool _late(TaskRef t) {
     final due = ganttDay(t.due);
@@ -623,7 +612,7 @@ class _GanttViewState extends State<GanttView> {
       color: Colors.transparent,
       child: Chip(label: Text(t.text)),
     );
-    return _desktop
+    return isDesktopTarget()
         ? Draggable<TaskRef>(data: t, feedback: feedback, child: chip)
         : LongPressDraggable<TaskRef>(data: t, feedback: feedback, child: chip);
   }
@@ -715,7 +704,7 @@ class _GanttViewState extends State<GanttView> {
       }
 
       void cancel() => setState(() => _dragId = null);
-      if (_desktop) {
+      if (isDesktopTarget()) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Counts the whole distance, slop included, so a bar lands where
@@ -1152,11 +1141,11 @@ class _DateHeader extends StatelessWidget {
           label = '${day.day}';
         case GanttZoom.month:
           span = math.min(7, days - i);
-          label = '${day.day} ${_months[day.month - 1]}';
+          label = dayMonth(day);
         case GanttZoom.quarter:
           final next = DateTime.utc(day.year, day.month + 1);
           span = math.min(next.difference(day).inDays, days - i);
-          label = _months[day.month - 1];
+          label = monthName(day.month, short: true);
       }
       final isToday = zoom == GanttZoom.week && day == today;
       final weekend = zoom == GanttZoom.week && day.weekday >= 6;

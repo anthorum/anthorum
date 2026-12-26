@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/values.dart';
 
 void main() {

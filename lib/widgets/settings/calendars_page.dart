@@ -6,7 +6,7 @@ import '../app_icons.dart';
 import '../constants.dart';
 import '../../calendar_feeds.dart' show isValidFeedUrl;
 import '../../calendar_link.dart';
-import '../date_format.dart' show shortStamp;
+import '../../date_format.dart' show shortStamp;
 import '../dialogs.dart';
 import '../settings_sheet.dart';
 import '../snack.dart';

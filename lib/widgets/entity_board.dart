@@ -28,6 +28,7 @@ import 'board_levels.dart';
 import 'board_table.dart';
 import '../table/add_field_dialog.dart';
 import '../table/database_controller.dart';
+import '../desktop.dart';
 
 class EntityBoard extends StatefulWidget {
   const EntityBoard({
@@ -104,13 +105,7 @@ class _EntityBoardState extends State<EntityBoard> {
     required Widget childWhenDragging,
     required Widget child,
   }) {
-    final desktop = switch (defaultTargetPlatform) {
-      TargetPlatform.macOS ||
-      TargetPlatform.windows ||
-      TargetPlatform.linux => true,
-      _ => false,
-    };
-    if (desktop) {
+    if (isDesktopTarget()) {
       return Draggable<Object>(
         data: data,
         feedback: feedback,

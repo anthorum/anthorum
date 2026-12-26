@@ -26,7 +26,7 @@ extension _WebSaveFlow on _HomeScreenState {
     final wanted =
         _webOn &&
         vault != null &&
-        (Platform.isLinux || Platform.isMacOS || Platform.isWindows) &&
+        isDesktopPlatform &&
         !Platform.environment.containsKey('FLUTTER_TEST');
     if (wanted == (_webClipServer != null)) return;
     if (!wanted) {

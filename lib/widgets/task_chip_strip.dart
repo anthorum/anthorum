@@ -6,7 +6,7 @@ import 'app_icons.dart';
 import 'constants.dart';
 import '../models.dart';
 import '../lab_results.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'task_agenda.dart';
 import 'task_clock.dart';
 
@@ -74,17 +74,9 @@ class _TaskChipStripState extends State<TaskChipStrip> {
     if (!absolute &&
         day.isAfter(today) &&
         day.isBefore(DateTime(now.year, now.month, now.day + 7))) {
-      return const [
-        'Mon',
-        'Tue',
-        'Wed',
-        'Thu',
-        'Fri',
-        'Sat',
-        'Sun',
-      ][day.weekday - 1];
+      return weekdayName(day.weekday, short: true);
     }
-    return '${day.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][day.month - 1]}';
+    return dayMonth(day);
   }
 
   @override
