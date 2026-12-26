@@ -107,6 +107,13 @@ jobs:
         working-directory: packages/anthorum_core
       - run: make test-typst
       - run: make test-rust
+      # Last: it changes the checkout.
+      - name: The app without the extensions that are packages
+        run: |
+          python3 tool/leave_out.py --all
+          flutter pub get
+          flutter analyze lib
+          flutter test test/extensions_in_build_test.dart
 
   core:
     timeout-minutes: 25

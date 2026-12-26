@@ -50,9 +50,12 @@ dependencies:
     path: packages/anthorum_ui
   anthorum_audio:
     path: packages/anthorum_audio
-  anthorum_scan:
-    path: packages/anthorum_scan
-  camera: ^0.12.2
+  anthorum_digitisation:
+    path: packages/anthorum_digitisation
+  anthorum_flashcards:
+    path: packages/anthorum_flashcards
+  anthorum_news:
+    path: packages/anthorum_news
   just_audio: ^0.10.0
   just_audio_media_kit: 2.1.0
   just_waveform: ^0.0.7
@@ -75,6 +78,9 @@ dependencies:
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.5.1
 dev_dependencies:
+  anthorum_scan:
+    path: packages/anthorum_scan
+  camera: ^0.12.2
   button_walk:
     path: packages/button_walk
   flutter_test:

@@ -4,6 +4,7 @@
 |---|---|---|
 | `anthorum_core` | Everything about a vault: files, index, search, tasks, tables, boards, sync rules, the command line and the MCP server | no |
 | `anthorum_ui` | What the app and its extensions draw with: the design system (`ds/`), lists and tables (`table/`), the picture viewer, icons, error texts, the app log | yes |
+| `anthorum_digitisation`, `anthorum_news`, `anthorum_flashcards` | One extension each: see below | yes |
 | `anthorum_audio` | Record, trim and share a voice note | yes |
 | `anthorum_scan` | Find a paper page in a photo and make it flat | no |
 | `anthorum_import_core` (Rust) | Turn Markdown, Logseq and Obsidian notes into Typst | no |
@@ -18,6 +19,27 @@ A package never imports the app. Code that needs no Flutter goes to `anthorum_co
 Import the file you need, such as `package:anthorum_ui/ds/ds.dart` or `package:anthorum_ui/table/content_list.dart`.
 
 It holds what two sides need: the app and an extension that is a package of its own. A part that only the app uses stays in `lib/`. It knows no vault that is open, no sync and no screen of the app: those come in as arguments. Its tests are in `test/`, with the app's.
+
+## Extensions that are packages
+
+| Package | Extension | id |
+|---|---|---|
+| `anthorum_digitisation` | Digitisation, with the camera | `scan` |
+| `anthorum_news` | News desk and channels | `news` |
+| `anthorum_flashcards` | Flashcards | `flashcards` |
+
+The app knows them by one list, `lib/extensions.dart`, and one class, `AppExtension` (`packages/anthorum_ui/lib/extension.dart`): rows in More, controls in the peek of a record, and the kinds of page that offer no New. What an extension needs from the app comes in as `ExtensionHost`. If it needs something new, add it there; never import the app.
+
+To make one more extension a package:
+
+1. Move its screens to `packages/anthorum_<name>/lib/src/`, and what they share with the app to `anthorum_ui`.
+2. Write `lib/anthorum_<name>.dart` with a class that extends `AppExtension`.
+3. Add its line to the list and its id to `packagedExtensions` in `lib/extensions.dart`, and the package to `pubspec.yaml`.
+4. Give the package its place in `design/features.json`.
+
+A build without some of them: `python3 tool/leave_out.py scan news`, `flutter pub get`, then build as always. Settings and Browse then don't list them. A vault that has one switched on keeps that choice for its other devices. CI builds the app without all of them on every pull request that changes code.
+
+What stays in the app when an extension is left out: its files and rules in `anthorum_core` (the command line and the index use them), its texts in the list of extensions, and for News desk the bot vaults in Settings and Incoming.
 
 ## anthorum_audio
 
@@ -39,7 +61,7 @@ Import `package:anthorum_scan/anthorum_scan.dart`. It is plain Dart and slow on 
 4. `AutoCapture` says when the outline has been still long enough, and does not take the same page twice.
 5. `ViewFilter` is the black-and-white view. It is for looking and printing only: keep the colour page, because faint pencil gets lost.
 
-The screens are in `lib/scan/`, the files of a scan in `packages/anthorum_core/lib/src/scan_archive.dart`.
+The screens are in `packages/anthorum_digitisation`, the files of a scan in `packages/anthorum_core/lib/src/scan_archive.dart`.
 
 ## anthorum_import_core
 

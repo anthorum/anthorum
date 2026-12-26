@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAYERS = [
     ("base", """
         anthorum_assets.dart anthorum_home.dart app_version.dart article_status.dart audio_path.dart battery_mode.dart diagnostics
-        entity_kinds.dart
+        entity_kinds.dart extensions.dart
         flutter_typst_inspector.dart folder_secrets.dart heal_card.dart keychain_fallback.dart
         models.dart nfc.dart play_build.dart
         typst_body_check.dart typst_brackets.dart
@@ -58,8 +58,8 @@ LAYERS = [
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
         atlas.dart atlas_views.dart board_pdf.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
-        news pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
-        rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart scan table voronoi_view.dart widgets"""),
+        pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
+        rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),
 ]
 RANK = {f"lib/{name}": rank for rank, (_, names) in enumerate(LAYERS) for name in names.split()}
