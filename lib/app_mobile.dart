@@ -181,6 +181,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart' show kOpenFailed, kSaveFailed;
 import 'desktop_updater.dart' as updater;
 import 'android_updater.dart' as apk_updater;
 import 'widgets/sync_dashboard.dart';
@@ -917,8 +918,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         } else {
           showSnack(context, 'Anthorum opens .anthorumshare files only');
         }
-      } on FileSystemException catch (error, stack) {
-        _failed('open the file', error, stack);
+      } catch (error, stack) {
+        if (!mounted) return;
+        showError(
+          ScaffoldMessenger.of(context),
+          'open the file',
+          error,
+          stack: stack,
+          retry: () {
+            OpenRequests.instance.add([path]);
+            unawaited(_handleOpenRequests());
+          },
+        );
       }
     }
   }
@@ -950,8 +961,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             _showEditor();
             setState(() => primaryDestination = kJournalPlace);
           }
-          _keptShare = null;
           await _audio.recordAudioNote(inline: inToday);
+          _keptShare = null;
           continue;
         }
         final path = data['path'];
@@ -959,8 +970,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mightBeShareFile(data['name'] ?? path, data['mime'])) {
           final bytes = await File(path).readAsBytes();
           if (looksLikeShareFile(data['name'] ?? path, bytes)) {
-            _keptShare = null;
             await _shares.openSharedBytes(bytes);
+            _keptShare = null;
             continue;
           }
           if (!mounted || vault == null) break;

@@ -35,7 +35,9 @@ class DebouncedSearchPaths {
       try {
         found = await search!(query);
       } catch (_) {
-        return; // the local filter still answers
+        // The hits of the query before are wrong for this one. The local filter
+        // still answers, and [search] tells the person.
+        found = const {};
       }
       if (query != _query) return;
       paths = found;

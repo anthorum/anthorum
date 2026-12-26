@@ -32,6 +32,14 @@ their history is in the commit log and the GitHub release notes.
 - Books: a very long list, such as an index, goes over several pages.
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
 - Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
+- Calendars: a repeating event from Google or Outlook whose week starts on Sunday shows on all its dates, not only on the first. One event with a broken rule no longer takes the whole calendar away.
+- Calendars: adding one after the other works while a server does not answer, and closing the app at once loses none. A changed event whose page could not be saved is marked at the next refresh.
+- Passwords and keys: when this device can't keep one, the app says so instead of showing it as saved.
+- A shared package that could not be opened can be tried again from the message.
+- The app log keeps only the site of a web address, never the rest of it.
+- OpenLabTwin: signing out during a refresh leaves no rows on the device.
+- New document, the graph and highlights say what is wrong when a file is damaged; the lists say when the text of the pages could not be searched.
+- Adding any calendar tells where its link is kept.
 - Reviews: a mark you resolved stays resolved when the reviewer sends a newer review, unless they changed it. Marks on `C++` and `C#` go into two notes.
 - Sync: "Keep both" on a conflict of a long page (over about 2,000 lines) no longer writes nearly the whole page twice, and the screen shows the changed lines instead of two big blocks.
 - Linux: when a PDF or another file can't be saved because the desktop has no file window, a message says so and what to install. Before, nothing happened.

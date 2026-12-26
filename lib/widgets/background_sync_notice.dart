@@ -7,6 +7,11 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 
+const _huaweiSteps =
+    'Huawei: Settings > Battery > App launch > Anthorum: turn off '
+    'Manage automatically, then turn on Auto-launch, Secondary '
+    'launch and Run in background.';
+
 class BackgroundSyncNotice extends StatefulWidget {
   const BackgroundSyncNotice({super.key});
 
@@ -78,8 +83,7 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
             child: SizedBox(
               width: double.infinity,
               child: Text(
-                'Huawei: Settings > Battery > App launch > Anthorum > '
-                'Manage manually, enable all',
+                _huaweiSteps,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -119,12 +123,7 @@ class KeepSyncingDialog extends StatelessWidget {
         ),
         if (huawei) ...[
           const SizedBox(height: kSpace16),
-          Text(
-            'Huawei: Settings > Battery > App launch > Anthorum: turn off '
-            'Manage automatically, then turn on Auto-launch, Secondary '
-            'launch and Run in background.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          Text(_huaweiSteps, style: Theme.of(context).textTheme.bodySmall),
         ],
       ],
     ),

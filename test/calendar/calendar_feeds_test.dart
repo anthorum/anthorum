@@ -227,6 +227,47 @@ void main() {
       expect(events.last.title, 'Moved');
     });
 
+    test('a week that starts on Sunday, as Google and Outlook write it', () {
+      List<String> dates(String rule) => [
+        for (final e in parse([event('DTSTART;VALUE=DATE:20261103\n$rule')]))
+          e.date,
+      ];
+      expect(dates('RRULE:FREQ=WEEKLY;WKST=SU;COUNT=3;BYDAY=TU'), [
+        '2026-11-03',
+        '2026-11-10',
+        '2026-11-17',
+      ]);
+      // The two examples of RFC 5545, moved to a Tuesday of 2026: only the
+      // start of the week differs.
+      const every2 = 'RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=';
+      expect(dates('${every2}MO'), [
+        '2026-11-03',
+        '2026-11-08',
+        '2026-11-17',
+        '2026-11-22',
+      ]);
+      expect(dates('${every2}SU'), [
+        '2026-11-03',
+        '2026-11-15',
+        '2026-11-17',
+        '2026-11-29',
+      ]);
+      expect(
+        dates(
+          'RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20261117;BYDAY=TU,SU;WKST=SU',
+        ),
+        ['2026-11-03', '2026-11-15', '2026-11-17'],
+      );
+    });
+
+    test('a rule that cannot be read leaves the other events', () {
+      final events = parse([
+        event('DTSTART:20261008T190000Z\nRRULE:FREQ=DAILY;BROKEN'),
+        event('DTSTART:20261009T190000Z', uid: 'b'),
+      ]);
+      expect(events.map((e) => e.id), ['a', 'b']);
+    });
+
     test('a repeat without an end stops a year from now', () {
       final events = parse([
         event('DTSTART;VALUE=DATE:20200106\nRRULE:FREQ=WEEKLY'),

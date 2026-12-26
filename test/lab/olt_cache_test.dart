@@ -46,6 +46,29 @@ void main() {
     expect(snapshot.signedOut, isTrue);
   });
 
+  test('a sign-out during the writes leaves no rows on the disk', () async {
+    for (final when in ['activities', 'ideas', 'places']) {
+      final dir = await Directory.systemTemp.createTemp('olt_race');
+      addTearDown(() => deleteTempDir(dir));
+      final client = OltClient(
+        store: _Store(),
+        request: (_, _, _, _) async => OltResponse(
+          200,
+          jsonEncode([
+            for (var i = 0; i < 900; i++) {'id': i},
+          ]),
+        ),
+      );
+      final refresh = refreshOltCache(client, dir);
+      while (!dir.listSync().any((f) => f.path.contains('$when.json'))) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await signOutOfOlt(client, dir);
+      await refresh;
+      expect(dir.listSync(), isEmpty, reason: 'signed out at $when');
+    }
+  });
+
   test('switched off makes no request, also with a session', () async {
     openLabTwinOn.value = false;
     final dir = await Directory.systemTemp.createTemp('olt_off');

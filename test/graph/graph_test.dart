@@ -665,8 +665,13 @@ void main() {
     const size = Size(1000, 1000);
 
     // Deterministic (seeded) so it never jitters between rebuilds.
-    final p1 = forceLayoutPositions(graph, size);
-    final p2 = forceLayoutPositions(graph, size);
+    Map<String, Offset> layout() {
+      final plan = planGraphLayout(graph, size);
+      return plan.positions(runForceLayout(plan.request));
+    }
+
+    final p1 = layout();
+    final p2 = layout();
     expect(p1, p2);
     expect(p1.values.toSet(), hasLength(4)); // no overlaps
 
@@ -681,10 +686,10 @@ void main() {
       nodes: [for (var i = 0; i < n; i++) GraphNode(path: '$i', title: '$i')],
       edges: [],
     );
-    final small = graphCanvasSize(g(10), null, const Size.square(300)).width;
-    final big = graphCanvasSize(g(400), null, const Size.square(300)).width;
+    final small = graphCanvasSize(g(10), const Size.square(300)).width;
+    final big = graphCanvasSize(g(400), const Size.square(300)).width;
     expect(big, greaterThan(small));
-    expect(graphCanvasSize(g(4), null, const Size.square(900)).width, 900);
+    expect(graphCanvasSize(g(4), const Size.square(900)).width, 900);
   });
 
   test(
@@ -809,7 +814,7 @@ void main() {
       ],
       edges: [GraphEdge(from: 'day:2026-07-01', to: 'a.typ')],
     );
-    final canvas = graphCanvasSize(graph, null, const Size(400, 800));
+    final canvas = graphCanvasSize(graph, const Size(400, 800));
     expect(canvas.height, greaterThan(canvas.width));
     final pos = timelinePositions(graph, canvas);
     expect(pos['day:2026-07-02']!.dy, lessThan(pos['day:2026-07-01']!.dy));

@@ -99,11 +99,12 @@ void main() {
           );
           final boundUs = watch.elapsedMicroseconds - buildUs;
           watch.reset();
-          forceLayoutPositions(
+          final plan = planGraphLayout(
             bounded,
-            graphCanvasSize(bounded, workspace.note, const Size(800, 500)),
+            graphCanvasSize(bounded, const Size(800, 500)),
             communities: workspace.communities,
           );
+          plan.positions(runForceLayout(plan.request));
           // ignore: avoid_print
           print(
             'P22_STAGE mode=$mode build_us=$buildUs bound_us=$boundUs layout_us=${watch.elapsedMicroseconds}',
