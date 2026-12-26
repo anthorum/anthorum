@@ -744,6 +744,39 @@ void main() {
     expect(opened, same(citation));
   });
 
+  testWidgets('a passage from the top of a page shows no code', (tester) async {
+    const citation = ChunkCitation(
+      chunkId: 'c1',
+      sourceId: 'note:notes/garden.typ',
+      sourceKind: 'note',
+      sourceLocator: 'notes/garden.typ',
+      sourceTitle: 'Garden',
+      sourceVersionId: 'v',
+      startOffset: 0,
+      endOffset: 800,
+      content:
+          '#show: tylog.note.with(\n  id: "garden",\n  title: "Garden",\n)\n'
+          'Compost and seedlings',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: KnowledgeScreen(
+            initialQuery: 'soil',
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            search: (_, _, _) async => const [],
+            citedSearch: (_) async => const [citation],
+            problems: const [],
+            onOpenNote: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Compost and seedlings'), findsOneWidget);
+    expect(find.textContaining('tylog.note'), findsNothing);
+  });
+
   testWidgets('keyword note hits are listed above cited passages', (
     tester,
   ) async {

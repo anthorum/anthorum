@@ -42,8 +42,31 @@ void main() {
     expect(index.search('greenhouse'), hasLength(1));
   });
 
-  test('й is a letter of its own', () {
-    expect(index.search('мои'), isEmpty);
+  test('й and и find each other', () {
+    expect(index.search('мои').single.path, 'notes/run.typ');
+    expect(index.search('раион').single.path, 'notes/run.typ');
+  });
+
+  test('a search file of format 6 finds й by и, no page read', () async {
+    await index.saveStorage(storage, 'six.gz');
+    final file =
+        jsonDecode(utf8.decode(gzip.decode(await storage.readBytes('six.gz'))))
+            as Map<String, Object?>;
+    // Format 6 kept й in its words.
+    final words = (file['vocabulary']! as List).cast<String>();
+    expect(words, contains('мои'));
+    file['version'] = 6;
+    file['vocabulary'] = [
+      for (final word in words) word == 'мои' ? 'мой' : word,
+    ];
+    await storage.writeBytes(
+      'six.gz',
+      gzip.encode(utf8.encode(jsonEncode(file))),
+    );
+    final loaded = await PkmsSearchIndex.loadStorage(storage, 'six.gz');
+    expect(loaded.derivedStale, isTrue, reason: 'written again as format 7');
+    expect(loaded.search('мои').single.path, 'notes/run.typ');
+    expect(loaded.search('мой').single.path, 'notes/run.typ');
   });
 
   test('a search file of format 5 answers the same, no page read', () async {
@@ -80,7 +103,7 @@ void main() {
       ),
     );
     final loaded = await PkmsSearchIndex.loadStorage(storage, 'old.gz');
-    expect(loaded.derivedStale, isTrue, reason: 'written again as format 6');
+    expect(loaded.derivedStale, isTrue, reason: 'written again as format 7');
     expect(loaded.search('acao').single.path, 'notes/plan.typ');
     final reads = _CountingStorage(root);
     final converted = await PkmsSearchIndex.buildStorage(

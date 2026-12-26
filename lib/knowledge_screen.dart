@@ -976,7 +976,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               key: ValueKey('citation-${citation.chunkId}'),
               icon: AppIcons.citation,
               title: citation.sourceTitle ?? citation.sourceLocator,
-              subtitle: citation.content.replaceAll(RegExp(r'\s+'), ' ').trim(),
+              subtitle: citation.sourceKind == 'note'
+                  ? passageText(citation.content)
+                  : citation.content.replaceAll(RegExp(r'\s+'), ' ').trim(),
               onTap:
                   widget.onOpenCitation == null &&
                       widget.onOpenSearchCitation == null

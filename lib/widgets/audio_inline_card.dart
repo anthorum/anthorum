@@ -242,6 +242,8 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
       clipBehavior: Clip.antiAlias,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // The line with the name does the same and is what a reader names.
+        excludeFromSemantics: true,
         onLongPress: () => unawaited(_expand(AudioTab.comments)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(

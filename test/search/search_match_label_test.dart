@@ -125,4 +125,27 @@ void main() {
     expect(matchingLine(table, 'columns'), isNull);
     expect(matchingLine(table, 'left'), isNull);
   });
+
+  test('a passage shows its words, not the code of the page', () {
+    expect(
+      passageText(
+        '#import "@local/tylog:1.0.0" as tylog\n'
+        '#show: tylog.note.with(\n'
+        '  id: "garden",\n'
+        '  title: "Garden",\n'
+        '  tags: ("green",),\n'
+        ')\n\n'
+        '= Plan\n'
+        'Compost for the *beds* #tylog.ref-note("ana")[Ana]\n'
+        '#text("Seeds in \\"May\\"")\n',
+      ),
+      'Plan Compost for the beds Ana Seeds in "May"',
+    );
+    expect(passageText('#import "a.typ"\n#show: note.with(\n)\n'), isNull);
+  });
+
+  test('the matched line is found without accents and by и for й', () {
+    expect(matchingLine('= Йога\n', 'иога'), 'Йога');
+    expect(matchingLine('A Ação de hoje\n', 'acao'), 'A Ação de hoje');
+  });
 }

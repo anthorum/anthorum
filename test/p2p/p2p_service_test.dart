@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/p2p/p2p_node.dart';
@@ -10,6 +11,7 @@ import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_p2p.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_flutter/typst_flutter.dart' show PairedPeer;
@@ -59,6 +61,7 @@ void main() {
   late List<PeerEntry> recipients;
   late List<String> synced;
   late P2pService service;
+  late List<bool> bigFiles;
 
   PeerEntry peer(String id) =>
       PeerEntry(nodeId: id, name: 'Device $id', pairedAt: DateTime.utc(2026));
@@ -75,6 +78,7 @@ void main() {
     peers = [];
     recipients = [];
     synced = [];
+    bigFiles = [];
     service = P2pService(
       vaultId: 'v1',
       vault: vault,
@@ -87,6 +91,7 @@ void main() {
         return true;
       },
       node: node,
+      onBigFile: bigFiles.add,
     );
     addTearDown(service.stop);
   });
@@ -155,6 +160,89 @@ void main() {
     expect(peers, isEmpty);
     expect(await status(note, user: 'b', password: 'secret-b'), 401);
     expect(await vault.storage.exists(state), isFalse);
+  });
+
+  group('while a paired device sends a big file', () {
+    final bytes = Uint8List(PartialFiles.minBytes)..fillRange(0, 9, 7);
+    final hash = sha256.convert(bytes).toString();
+    late HttpServer front;
+    late HttpClient client;
+
+    setUp(() async {
+      final folder = PartialFiles.folder;
+      PartialFiles.folder = () async => Directory('${root.path}/partial');
+      addTearDown(() => PartialFiles.folder = folder);
+      peers = [peer('b')];
+      await P2pService.saveSecret('v1', 'b', 'secret-b');
+      await service.start();
+      front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      front.listen((request) => unawaited(service.davServer!.handle(request)));
+      client = HttpClient();
+      addTearDown(() async {
+        client.close(force: true);
+        await front.close(force: true);
+      });
+    });
+
+    Future<HttpClientRequest> put(String path) async {
+      final request = await client.openUrl(
+        'PUT',
+        Uri.parse('http://127.0.0.1:${front.port}$path'),
+      );
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        basicAuth('b', 'secret-b'),
+      );
+      return request;
+    }
+
+    Future<HttpClientRequest> part() async {
+      final request = await put('${VaultDavServer.uploadPath}$hash');
+      request.contentLength = bytes.length;
+      request.headers.set(VaultDavServer.uploadLengthHeader, '0');
+      request.add(Uint8List.sublistView(bytes, 0, 1000));
+      await request.flush();
+      return request;
+    }
+
+    Future<void> until(bool Function() ready) async {
+      for (var i = 0; i < 100 && !ready(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(ready(), isTrue);
+    }
+
+    test('it is not synced before the file is whole', () async {
+      final sending = await part();
+      await until(() => service.movesBigFile('b'));
+      // Longer than a quiet line needs to count as synced.
+      await Future<void>.delayed(const Duration(milliseconds: 3500));
+      expect(peers.single.lastSyncAt, isNull);
+      sending.add(Uint8List.sublistView(bytes, 1000));
+      await (await sending.close()).drain<void>();
+      expect(service.movesBigFile('b'), isTrue, reason: 'not in place yet');
+
+      final last = await put('${VaultDavServer.rootPath}assets/film.bin');
+      last.contentLength = 0;
+      last.headers.set(VaultDavServer.uploadHeader, hash);
+      expect((await last.close()).statusCode, 201);
+      await until(() => !service.movesBigFile('b'));
+      expect(peers.single.lastSyncAt, isNotNull);
+      expect(bigFiles, [true, false]);
+    });
+
+    test('a broken line counts for a while, then no longer', () async {
+      final wait = P2pService.bigFileWait;
+      P2pService.bigFileWait = const Duration(milliseconds: 300);
+      addTearDown(() => P2pService.bigFileWait = wait);
+      final sending = await part();
+      unawaited(sending.done.then((_) {}, onError: (_) {}));
+      await until(() => service.movesBigFile('b'));
+      client.close(force: true);
+      await until(() => !service.movesBigFile('b'));
+      expect(peers.single.lastSyncAt, isNull);
+      expect(bigFiles, [true, false]);
+    });
   });
 
   test('a share recipient reaches its share and nothing else', () async {

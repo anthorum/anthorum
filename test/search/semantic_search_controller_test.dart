@@ -105,6 +105,51 @@ void main() {
     );
   });
 
+  test('the closest passage comes first', () async {
+    final db = AnthorumDatabase(NativeDatabase.memory());
+    final root = await Directory.systemTemp.createTemp('semantic-test-');
+    addTearDown(() async {
+      await db.close();
+      await root.delete(recursive: true);
+    });
+    await File('${root.path}/model_O4.onnx').writeAsString('x');
+    await File('${root.path}/tokenizer.json').writeAsString('y');
+    await File('${root.path}/verified').writeAsString('verified');
+    final pages = FakePages();
+    // The best one is neither first by name nor by the time it was written.
+    pages.sources['notes/a.typ'] = 'far';
+    pages.sources['notes/m.typ'] = 'near';
+    pages.sources['notes/z.typ'] = 'between';
+    final controller = SemanticSearchController(
+      db: db,
+      modelRoot: root,
+      modelStore: SemanticModelStore(
+        root,
+        manifest: const [
+          SemanticModelFile('model_O4.onnx', 1, 'x'),
+          SemanticModelFile('tokenizer.json', 1, 'y'),
+        ],
+      ),
+      pages: pages.call,
+      passageEmbedderFactory: (_, _) =>
+          (text) async => switch (text) {
+            _ when text.contains('near') => _vector(1, 0),
+            _ when text.contains('between') => _vector(1, 1),
+            _ => _vector(0.1, 1),
+          },
+      queryEmbedderFactory: (_, _) =>
+          (_) async => _vector(1, 0),
+    );
+    addTearDown(controller.dispose);
+    await controller.init();
+    await controller.refreshNotes();
+    expect((await controller.citations('word')).map((c) => c.sourceLocator), [
+      'notes/m.typ',
+      'notes/z.typ',
+      'notes/a.typ',
+    ]);
+  });
+
   test('resync reads only changed notes and drops deleted ones', () async {
     final db = AnthorumDatabase(NativeDatabase.memory());
     final root = await Directory.systemTemp.createTemp('semantic-test-');

@@ -1,12 +1,19 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:anthorum_core/anthorum_core.dart' show AddFieldStatus;
+import 'package:anthorum_core/table.dart';
 import 'package:anthorum_ui/atlas.dart';
+import 'package:anthorum_ui/ds/record_properties.dart';
+import 'package:anthorum_ui/table/add_field_dialog.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/atlas_bar.dart';
+import 'package:anthorum/widgets/audio_inline_card.dart';
 import 'package:anthorum/widgets/task_row.dart';
 import 'package:anthorum/widgets/virtual_plain_editor.dart';
+import 'package:anthorum/widgets/text_note_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -93,6 +100,124 @@ void main() {
       );
       expect(unnamed(tester), isEmpty);
     }
+    semantics.dispose();
+  });
+
+  testWidgets('code and the empty room below a page', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final controller = AnthorumEditingController(
+      source: 'Before\n\n```dart\nfinal a = 1;\n```\n\n#line(length: 100%)\n',
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    await show(
+      tester,
+      AnthorumRichEditor(controller: controller, onInsert: () async {}),
+    );
+    await tester.pumpAndSettle();
+    expect(unnamed(tester), isEmpty);
+
+    // A long page is drawn in pieces, with room to tap below the last one.
+    final long = AnthorumEditingController(
+      source: 'A line of the page\n\n' * 400,
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
+    addTearDown(long.dispose);
+    await show(
+      tester,
+      AnthorumRichEditor(controller: long, onInsert: () async {}),
+    );
+    await tester.pumpAndSettle();
+    expect(unnamed(tester), isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('a line of a recording with its translation', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(
+      tester,
+      ListView(
+        children: [
+          AudioTranscriptRow(
+            segment: (ms: 1000, text: 'Good morning'),
+            translation: 'Bom dia',
+            onTap: () {},
+          ),
+        ],
+      ),
+    );
+    expect(unnamed(tester), isEmpty);
+    expect(find.bySemanticsLabel(RegExp('Bom dia')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the open list of kinds in Add field', (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await show(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showAddFieldDialog(
+            context,
+            kinds: const {'person', 'project'},
+            onAdd:
+                ({
+                  required key,
+                  required type,
+                  label,
+                  options = const [],
+                  multiple = false,
+                  range,
+                }) async => AddFieldStatus.added,
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link to'));
+    await tester.pumpAndSettle();
+    expect(unnamed(tester), isEmpty);
+    await tester.tap(find.byType(DropdownMenu<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('project'), findsWidgets);
+    expect(unnamed(tester), isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('a tick among the properties and a recording', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(
+      tester,
+      RecordProperties(
+        columns: const [TableColumn('Returned', ColumnType.checkbox)],
+        values: const ['yes'],
+        includeFirst: true,
+        onChanged: (_, _) {},
+      ),
+    );
+    expect(find.byType(Checkbox), findsOneWidget);
+    expect(unnamed(tester), isEmpty);
+    await show(
+      tester,
+      AudioInlineCard(
+        label: 'lesson.mp3',
+        peaks: const [0, 128, 255],
+        readBytes: () async => Uint8List(0),
+        extension: 'mp3',
+        onExpand: (_) async {},
+      ),
+    );
+    await tester.pump();
+    expect(unnamed(tester), isEmpty);
     semantics.dispose();
   });
 

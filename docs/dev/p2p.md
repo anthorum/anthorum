@@ -43,6 +43,8 @@ A file of 4 MB or more goes on where it stopped when the connection breaks, also
 
 What is there so far lies in the app's own folder (`partial`), never in the vault, and is deleted when the device is removed, or after three days without a new try. The last step still reads the whole file into memory.
 
+The device that serves sees only requests. While a big file is under way, and for a minute after a break, it counts as syncing: the Devices page says so, and the device is marked as synced only when the file is in place.
+
 ## Connection
 
 Devices on one network find each other there. Otherwise iroh tries a direct route and then a relay, and the status shows which one is used (`lan`, `direct`, `relay`, `offline`). A connection attempt ends after 30 seconds. On Android `initP2p` has to run before the node starts.

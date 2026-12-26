@@ -284,7 +284,15 @@ Future<void> main() async {
     for (var i = 0; i < queries.length; i++) {
       final query = queries[i];
       await tester.enterText(find.byType(TextField), query);
-      await _waitForResults(tester);
+      await _waitForResults(tester, query);
+      // The app's own search by meaning answers, not only this test's.
+      final screen = tester.widget<KnowledgeScreen>(
+        find.byType(KnowledgeScreen),
+      );
+      expect(
+        (await screen.citedSearch!(query)).map((c) => c.sourceLocator),
+        contains(targets[i]),
+      );
       // Passages are listed after the page hits, in a lazy list.
       final tile = find.byKey(ValueKey('citation-${chunkIds[i]}'));
       await tester.scrollUntilVisible(
@@ -293,8 +301,10 @@ Future<void> main() async {
         maxScrolls: 200,
         scrollable: find
             .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
+              of: find.byType(KnowledgeScreen),
+              matching: find.byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              ),
             )
             .first,
       );
@@ -430,7 +440,8 @@ Future<void> _copyDirectory(Directory source, Directory target) async {
   }
 }
 
-Future<void> _waitForResults(WidgetTester tester) async {
+Future<void> _waitForResults(WidgetTester tester, String query) async {
+  expect(find.widgetWithText(TextField, query), findsOneWidget);
   // Past the typing delay, then until the passages have arrived.
   await tester.pump(const Duration(milliseconds: 300));
   for (var attempt = 0; attempt < 100; attempt++) {
