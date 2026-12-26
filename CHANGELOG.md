@@ -87,6 +87,7 @@ their history is in the commit log and the GitHub release notes.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
 - The browser button says so when the app does not answer within a minute.
 - A table inside a page says Saved only once the page is written, and offers Retry when it is not.
+- Search: the app now makes its search database again from your notes when the database file cannot be read.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
 - Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
