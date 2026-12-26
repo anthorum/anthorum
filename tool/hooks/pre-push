@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# The checks of CI that need seconds, before the push instead of ten minutes after it.
+# tool/main_folder.py turns this folder on for every work tree (core.hooksPath).
+# Skip once: git push --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 0
+base=$(git merge-base HEAD origin/main 2>/dev/null) || exit 0
+# Only a push of what is checked out here can be checked.
+head=$(git rev-parse HEAD) here=
+while read -r _ sha _ _; do [ "$sha" = "$head" ] && here=1; done
+[ -n "$here" ] && [ "$base" != "$head" ] || exit 0
+
+failed=
+check() { local out; out=$("$@" 2>&1) || { failed=1; printf 'pre-push: %s\n%s\n' "$*" "$(tail -n 25 <<<"$out")" >&2; }; }
+check python3 tool/cycles.py --base "$base"
+check python3 tool/ratchet.py --base "$base"
+check python3 tool/glossary.py --check
+check python3 tool/roadmap.py check
+check python3 tool/public_files.py
+check python3 design/figcraft/build.py audit --check
+# Its way out can stand in the pull request's description, which is not known here: a word, no stop.
+notes=$(python3 tool/pr_notes.py --base "$base" 2>&1) || printf 'pre-push, only a reminder: %s\n' "$notes" >&2
+[ -z "$failed" ] || { echo "pre-push: not pushed, CI would fail on the above." >&2; exit 1; }

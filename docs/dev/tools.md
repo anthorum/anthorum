@@ -31,6 +31,10 @@ The app does the repairs by itself (Settings > Maintenance > Repairs, and `antho
 | Jobs that macOS starts | `tool/launchd/install.sh [cluster enrich indexer lab roadmap-sync]`, then the `launchctl bootstrap` line it names | Writes the job files, does not start them. The transcription job has no template: see the audio guide |
 | Mac copy of the workers | `tool/install_worker.sh` | Run it again after every change to a worker: the jobs run the installed copy |
 
+## Before a push
+
+`tool/hooks/pre-push` runs the checks of CI that need seconds (import cycles, bad habits, words, the roadmap, private data, the design queue) and stops the push when one fails. `tool/brief.py` and `tool/cloud_setup.sh` turn it on for every work tree of the checkout, unless the checkout has its own `core.hooksPath`. The changelog and guide lines are only a reminder there, because the reason may stand in the pull request. Skip it once with `git push --no-verify`.
+
 ## Test the app on a phone with Maestro
 
 `.maestro/run.sh <adb serial> <output folder>` runs the flows (cold start, a line, a new page, an article, the theme) on a phone. It needs Maestro, Java 17 and the test app `org.anthorum.app.profiletest`; it stops when any other app is in front and never clears data. Flow `03` leaves a page in the test vault. Read [devices.md](devices.md) before you connect a phone.

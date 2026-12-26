@@ -98,6 +98,7 @@ def brief(words, board, tracker, ask=recall):
 
 
 if __name__ == "__main__":
+    main_folder.hooks()
     text = brief(" ".join(sys.argv[1:]), roadmap.COPY.read_text(encoding="utf-8"),
                  roadmap.TRACKER.read_text(encoding="utf-8"))
     if text:
