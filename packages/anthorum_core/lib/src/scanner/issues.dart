@@ -126,6 +126,56 @@ bool _issuePath(String path) => const [
   'events/',
 ].any(path.startsWith);
 
+/// For a daily page's lines: the link each line begins with, and whether text
+/// follows it.
+final _leadLinks = Expando<List<(String, bool)>>();
+
+(String, bool)? _leadLink(String candidate) {
+  final line = candidate.substring(candidate.indexOf(':') + 1);
+  final prefix = _issuePrefix.firstMatch(line)!;
+  final link = _issueLink.matchAsPrefix(line, prefix.end);
+  if (link == null) return null;
+  return (link[1]!, line.substring(link.end).trim().isNotEmpty);
+}
+
+typedef _MarkedLine = ({
+  int number,
+  String text,
+  String prose,
+  List<String> links,
+  Set<String> words,
+});
+
+/// For a page's lines: those that hold a link or a marker word, for the
+/// markers of [signature].
+final _markedLines = Expando<({String signature, List<_MarkedLine> lines})>();
+
+_MarkedLine? _markedLine(
+  String candidate,
+  Map<String, List<RegExp>> markerPatterns,
+  Map<String, List<String>> markerWords,
+) {
+  final separator = candidate.indexOf(':');
+  final text = candidate.substring(separator + 1);
+  final prose = _issueProse(text);
+  final links = [for (final link in _issueLink.allMatches(text)) link[1]!];
+  final lower = prose.toLowerCase();
+  final words = <String>{
+    for (final marker in markerPatterns.entries)
+      if (markerWords[marker.key]!.any(lower.contains) &&
+          marker.value.any((pattern) => pattern.hasMatch(prose)))
+        marker.key,
+  };
+  if (links.isEmpty && words.isEmpty) return null;
+  return (
+    number: int.parse(candidate.substring(0, separator)),
+    text: text,
+    prose: prose,
+    links: links,
+    words: words,
+  );
+}
+
 List<String> _issueCandidateLines(String source) {
   final lines = source.split('\n');
   return [
@@ -168,18 +218,13 @@ Future<List<IssueRef>> _scanIssues(
       if (!entry.key.startsWith('daily/')) {
         continue;
       }
-      for (final candidate in entry.value) {
-        final line = candidate.substring(candidate.indexOf(':') + 1);
-        final prefix = _issuePrefix.firstMatch(line)!;
-        final link = _issueLink.matchAsPrefix(line, prefix.end);
-        if (link != null) {
-          final id = byName[link[1]]?.id ?? link[1]!;
-          final day = entry.key.split('/').last.replaceFirst('.typ', '');
-          if (day.compareTo(lastUsed[id] ?? '') > 0) lastUsed[id] = day;
-          if (line.substring(link.end).trim().isNotEmpty) {
-            counts[id] = (counts[id] ?? 0) + 1;
-          }
-        }
+      for (final (name, hasText) in _leadLinks[entry.value] ??= [
+        for (final candidate in entry.value) ?_leadLink(candidate),
+      ]) {
+        final id = byName[name]?.id ?? name;
+        final day = entry.key.split('/').last.replaceFirst('.typ', '');
+        if (day.compareTo(lastUsed[id] ?? '') > 0) lastUsed[id] = day;
+        if (hasText) counts[id] = (counts[id] ?? 0) + 1;
       }
     }
   }
@@ -247,30 +292,37 @@ Future<List<IssueRef>> _scanIssues(
       ],
   };
   final issues = <IssueRef>[];
+  final signature = jsonEncode(markerWords);
   for (final entry in sources.entries) {
     if (!_issuePath(entry.key)) continue;
-    for (final candidate in entry.value) {
-      final separator = candidate.indexOf(':');
-      final lineNumber = int.parse(candidate.substring(0, separator));
-      final text = candidate.substring(separator + 1);
-      final prose = _issueProse(text);
-      final links = _issueLink.allMatches(text).toList();
-      final found = <String>{};
+    // The lines of a page that did not change are the same list as in the
+    // last pass: only those with a link or a marker word are looked at again.
+    // Reading every line of every page took 2 s of each pass on 15,000 pages.
+    var kept = _markedLines[entry.value];
+    if (kept == null || kept.signature != signature) {
+      kept = (
+        signature: signature,
+        lines: [
+          for (final candidate in entry.value)
+            ?_markedLine(candidate, markerPatterns, markerWords),
+        ],
+      );
+      _markedLines[entry.value] = kept;
+    }
+    for (final line in kept.lines) {
+      final lineNumber = line.number;
+      final text = line.text;
+      final prose = line.prose;
+      final links = line.links;
+      final found = <String>{...line.words};
       for (final link in links) {
-        final id = byName[link[1]]?.id ?? link[1]!;
+        final id = byName[link]?.id ?? link;
         if (markers.contains(id)) found.add(id);
-      }
-      final lower = prose.toLowerCase();
-      for (final marker in markerPatterns.entries) {
-        if (markerWords[marker.key]!.any(lower.contains) &&
-            marker.value.any((pattern) => pattern.hasMatch(prose))) {
-          found.add(marker.key);
-        }
       }
       if (found.isEmpty) continue;
       final projects = <String>{};
       for (final link in links) {
-        final note = byName[link[1]];
+        final note = byName[link];
         if (note?.kind == 'project') projects.add(note!.id);
       }
       for (final project in projectPatterns.entries) {
