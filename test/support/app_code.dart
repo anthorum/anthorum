@@ -245,6 +245,9 @@ class _Reader extends RecursiveAstVisitor<void> {
       code.pages.add((file: file, name: _pageName(node, arguments!)));
     } else if (_dialogCall.hasMatch(name)) {
       _visitDialog(node, arguments!);
+    } else if (name == 'ExtensionEntry') {
+      // Its name is the one of its surface.
+      _addEntry(arguments!.arguments.first.argumentExpression.toSource());
     } else if (_entryCalls.contains(name)) {
       if (_tapOnly.contains(name)) {
         final tap = _named(arguments!, 'onTap');

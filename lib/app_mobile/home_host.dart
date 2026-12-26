@@ -5,6 +5,7 @@ part of '../app_mobile.dart';
 class _HomeHost
     implements
         HomeHost,
+        ExtensionHost,
         AudioHost,
         MarkdownImportHost,
         RepoMapHost,
@@ -63,6 +64,25 @@ class _HomeHost
 
   @override
   bool get dirty => _s.dirty;
+
+  @override
+  VaultStorage get storage => _s.vault!.storage;
+
+  @override
+  Iterable<NoteRef> get notes => _s.index?.notes ?? const [];
+
+  @override
+  String get deviceId => _s.vaultRegistry?.deviceId ?? 'unknown';
+
+  @override
+  Map<String, String> get listPrefs => _s.vaultRegistry?.shelfPrefs ?? const {};
+
+  @override
+  void keepListPrefs(Map<String, String> prefs) => _s._keepShelfPrefs(prefs);
+
+  @override
+  Future<void> openKindTable(String kind, {String? viewId}) =>
+      _s._openEntityKindTable(kind, viewId: viewId);
 
   @override
   void rebuild(VoidCallback fn) => _s._rebuild(fn);

@@ -14,6 +14,7 @@ export 'src/values.dart'
     show
         escapeMarkup,
         foldAccents,
+        foldSearch,
         monthNames,
         slugify,
         typstString,

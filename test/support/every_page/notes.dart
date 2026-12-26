@@ -11,7 +11,7 @@ import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/widgets/ai_setup_share_sheet.dart';
 import 'package:anthorum/widgets/document_sheet.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
-import 'package:anthorum/widgets/flashcards_screen.dart';
+import 'package:anthorum_flashcards/src/flashcards_screen.dart';
 import 'package:anthorum/widgets/link_part_sheet.dart';
 import 'package:anthorum/widgets/pick_link_target_sheet.dart';
 import 'package:anthorum/widgets/proposed_entities.dart';
