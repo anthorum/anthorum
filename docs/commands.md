@@ -402,7 +402,7 @@ Finds problems it can fix, such as broken links and Markdown on daily pages, and
 anthorum dedupe <vault> [--apply]
 ```
 
-Finds notes that share an ID and, with `--apply`, merges, removes or renumbers the copies. Quit the app first; each changed page is copied to the app's backup folder.
+Finds notes that share an ID and, with `--apply`, merges, removes or renumbers the copies. Quit the app first; each changed page is copied to the app's backup folder. Copies it cannot merge are listed and keep their ID.
 
 ### migrate-mentions
 

@@ -120,6 +120,19 @@ void main() {
     expect(again.stdout, contains('dbl-x | skipped'));
     expect(again.stdout, contains('dbl-y | skipped'));
     expect(again.stdout, contains('groups=2 '));
+    // The app's own index, now or on another device, leaves them alone too.
+    final storage = LocalVaultStorage(root);
+    await VaultMaintenance(storage, publishDonor: false).buildIndex();
+    for (final MapEntry(:key, :value) in skipped.entries) {
+      expect(await file(key).readAsString(), value, reason: key);
+    }
+    // A copy made later is not one of them.
+    await write('notes/y (1) copy.typ', skipped['notes/y (1).typ']!);
+    await VaultMaintenance(storage, publishDonor: false).buildIndex();
+    expect(
+      await file('notes/y (1) copy.typ').readAsString(),
+      contains('id: "dbl-y-'),
+    );
   });
 
   test('a removed copy leaves its tags and a backup', () async {

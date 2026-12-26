@@ -177,43 +177,12 @@ AnthorumBlock _blockFrom(
   separator: original.separator,
   dirty: true,
   headingLevel: headingLevel ?? original.headingLevel,
+  // The part that begins with the list's first number keeps it.
+  listStart: listStartIn(
+    String.fromCharCodes(units.map((unit) => unit.code)),
+    original.listStart,
+  ),
 );
-
-/// A paragraph line that begins with a Typst block marker (`= ` heading,
-/// `- `/`+ ` list, `N. ` enum) is a *paragraph*
-/// here, not that construct — but serialized verbatim it would re-parse as the
-/// other kind, so `toSource` validation fails and the edit silently reverts
-/// (the "can't press Enter / paste a list" bug). Escaping the first char keeps
-/// the visible text identical (`_parseInline` unescapes any `\x`) while making
-/// the line parse — and Typst-render — as literal prose.
-/// A Typst list marker at the start of a line: indent, then `-`/`+`/`N.`,
-/// then whitespace *or* end-of-line. Requiring the separator is what keeps
-/// `-foo` (not a list item) and `1.5` out, while still matching a marker with
-/// no content after it — the empty trailing bullet every Logseq page carries.
-final _listMarker = RegExp(r'^([ \t]*)(?:([-+])|(\d+)\.)(?:[ \t]+|$)');
-
-/// The inverse of [_listMarker]: a rendered glyph back to its source marker.
-/// A line with no glyph is a continuation line and is returned untouched, so
-/// glyph presence and marker presence stay one-to-one across the round trip.
-String _serializeListLine(String line) {
-  final glyph = RegExp(r'^([ \t]*)(?:(•)|(\d+)\.)[ \t]*').firstMatch(line);
-  if (glyph == null) return line;
-  return '${glyph.group(1)}${glyph.group(2) != null ? '- ' : '+ '}'
-      '${line.substring(glyph.end)}';
-}
-
-/// Indented markers count too: block classification skips leading whitespace,
-/// so `  - x` re-parses as a list just as `- x` does.
-final _leadingBlockMarker = RegExp(r'^([ \t]*)(?:=+ |[-+] |\d+\. )');
-String _escapeParagraphMarkers(String content) =>
-    mapLinesOutsideMath(content, (line) {
-      final marker = _leadingBlockMarker.firstMatch(line);
-      // The escape goes *after* the indent — a leading `\ ` is a non-breaking
-      // space in Typst, not an escaped marker.
-      return marker == null
-          ? line
-          : '${marker[1]}\\${line.substring(marker[1]!.length)}';
-    });
 
 String _serializeBlock(AnthorumBlock block) {
   if (block.isProtected) return block.originalSource;
@@ -223,9 +192,9 @@ String _serializeBlock(AnthorumBlock block) {
     // One mapper for both list styles: the *glyph* decides the marker, not the
     // block's style, so a `+` item inside a mostly-`-` block survives instead
     // of being rewritten as a bullet.
-    AnthorumBlockStyle.bulletList || AnthorumBlockStyle.numberedList =>
-      mapLinesOutsideMath(content, _serializeListLine),
-    AnthorumBlockStyle.paragraph => _escapeParagraphMarkers(content),
+    AnthorumBlockStyle.bulletList ||
+    AnthorumBlockStyle.numberedList => writeListLines(content, block.listStart),
+    AnthorumBlockStyle.paragraph => escapeListMarkers(content),
     AnthorumBlockStyle.protected => block.originalSource,
     AnthorumBlockStyle.taskLine => replaceTaskText(
       block.originalSource,

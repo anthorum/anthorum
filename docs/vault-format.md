@@ -484,6 +484,10 @@ links should point to now, or `""` when the page is gone, and `context` says why
 split and the old id still belongs to another page). Merge, rename, delete,
 and `anthorum dedupe --apply` write them; link repair reads them.
 
+Rows with `source: "shared-id"` name a page (`target`, its path) that keeps the
+id (`item`) it shares with another page: `anthorum dedupe --apply` could not
+merge the two. The index gives such a page no new id.
+
 ## Flashcards
 
 On a page with the tag `flashcards`, each line `front :: back` is a card, with

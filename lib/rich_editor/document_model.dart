@@ -253,6 +253,7 @@ class AnthorumBlock {
     this.dirty = false,
     this.protectedLabel,
     this.headingLevel = 1,
+    this.listStart = 1,
   });
 
   String id;
@@ -265,6 +266,9 @@ class AnthorumBlock {
 
   /// Number of leading `=` for a heading block (1-6); meaningless otherwise.
   int headingLevel;
+
+  /// The number a numbered list starts at (`7.`); the others count on from it.
+  final int listStart;
 
   bool get isProtected => style == AnthorumBlockStyle.protected;
   String get visibleText =>
@@ -279,6 +283,7 @@ class AnthorumBlock {
     dirty: dirty,
     protectedLabel: protectedLabel,
     headingLevel: headingLevel,
+    listStart: listStart,
   );
 }
 
@@ -918,6 +923,7 @@ class AnthorumDocument {
               dirty: single.dirty,
               protectedLabel: single.protectedLabel,
               headingLevel: single.headingLevel,
+              listStart: single.listStart,
             )
           : AnthorumBlock(
               id: blocks[index].id,
@@ -1588,7 +1594,7 @@ class AnthorumDocument {
     return true;
   }
 
-  /// Rewrites a numbered-list block's visible numbers to a contiguous 1..n
+  /// Rewrites a numbered-list block's visible numbers to a contiguous run
   /// (what a Typst `+` enum renders and what the reparse produces) by round-
   /// tripping just that block through the serializer/parser.
   void _renumberBlock(int? index) {

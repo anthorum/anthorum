@@ -7,6 +7,24 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'anthorum_home.dart';
 import 'keychain_fallback.dart';
 
+/// What the saved password [name] opens, for the person: the names are keys of
+/// the app's own.
+String secretInWords(String name) {
+  if (name.startsWith('ai-key:')) {
+    return 'the key of the AI server "${name.substring('ai-key:'.length)}"';
+  }
+  if (name.startsWith('nextcloud-password-')) {
+    return 'the password of your sync server';
+  }
+  if (name.startsWith('p2p-share-')) return 'the key of a share';
+  if (name.startsWith('p2p-')) return 'the key of a paired device';
+  return switch (name) {
+    'github_token' => 'your GitHub sign-in',
+    'olt-session' => 'your OpenLabTwin sign-in',
+    _ => 'the saved password "$name"',
+  };
+}
+
 /// Saved passwords inside the Anthorum folder, locked with one Anthorum
 /// password (docs/app-folders.md → Passwords, level 1).
 ///
@@ -132,8 +150,8 @@ abstract final class FolderSecrets {
             await _write(entry.key, value);
             if (await _read(entry.key) != value) {
               throw StateError(
-                'This computer could not keep the saved password '
-                '"${entry.key}", so the Anthorum password stays on.',
+                'This computer could not keep ${secretInWords(entry.key)}, '
+                'so the Anthorum password stays on.',
               );
             }
           }

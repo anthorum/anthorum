@@ -198,10 +198,13 @@ const vaultFormatPath = '_system/settings/format.json';
 class NewerVaultFormat extends StateError {
   NewerVaultFormat(int found)
     : super(
-        'A newer version of Anthorum changed this vault (format $found, this '
+        '$said (format $found, this '
         'version knows $vaultFormat). Update Anthorum on this device to open '
         'it. Nothing in it was changed.',
       );
+
+  /// How the text begins, for a place that has the text only.
+  static const said = 'A newer version of Anthorum changed this vault';
 
   /// Without "Bad state": the text is for the person.
   @override

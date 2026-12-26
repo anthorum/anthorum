@@ -48,6 +48,7 @@ import 'widgets/habit_chart.dart';
 import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;
 import 'editor_autocomplete.dart';
 import 'rich_editor/divider_spec.dart';
+import 'rich_editor/list_lines.dart';
 import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';
 import 'package:anthorum_ui/ds/loading.dart';

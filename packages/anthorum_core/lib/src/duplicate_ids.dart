@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import 'attention.dart';
 import 'group_space.dart' show groupCopies;
 import 'models.dart';
 import 'scanner.dart' show replaceNoteFields, replaceNoteProperty;
@@ -53,7 +54,8 @@ Map<String, String> duplicateIdRenames(Iterable<NoteRef> notes) {
 /// to rewrite is left as it is and stays in the health report
 /// (`duplicate-note-id`): a read-only vault, a mounted folder (`ext/`), a
 /// project file, a sync conflict copy or a group keep-both copy (taking that
-/// copy would carry the new id over the original). A note whose bytes
+/// copy would carry the new id over the original), or a page that
+/// [keepSharedIds] recorded. A note whose bytes
 /// changed since [index] read them is left for the next scan, and the paths in
 /// [keep] are left as they are.
 Future<List<String>> giveDuplicateIdsNewIds(
@@ -68,6 +70,7 @@ Future<List<String>> giveDuplicateIdsNewIds(
     for (final paths in sharedNoteIds(index.notes).values)
       for (final path in paths.skip(1)) path: paths.first,
   };
+  final left = await _keptSharedIds(storage);
   final copies = {for (final c in await groupCopies(storage)) c.copy};
   final written = <String>[];
   for (final MapEntry(key: path, value: id) in renames.entries) {
@@ -76,7 +79,8 @@ Future<List<String>> giveDuplicateIdsNewIds(
         path.contains('.remote-conflict-') ||
         note.metadataSource == 'project-file' ||
         copies.contains(path) ||
-        keep.contains(path)) {
+        keep.contains(path) ||
+        left.contains((note.id, path))) {
       continue;
     }
     // Gone or locked since the scan: the next one sees it again.
@@ -107,6 +111,35 @@ Future<List<String>> giveDuplicateIdsNewIds(
   }
   return written;
 }
+
+/// Records that [notes] keep the ids they share, on every device, until a
+/// person sorts them out.
+Future<void> keepSharedIds(
+  VaultStorage storage,
+  String device,
+  Iterable<NoteRef> notes,
+) async {
+  final known = await _keptSharedIds(storage);
+  final at = DateTime.now().toUtc().toIso8601String();
+  await appendDecisions(storage, device, [
+    for (final note in notes)
+      if (!known.contains((note.id, note.path)))
+        Decision(
+          at: at,
+          device: device,
+          item: note.id,
+          source: sharedIdDecisionSource,
+          action: 'ignored',
+          target: note.path,
+          context: 'dedupe',
+        ),
+  ]);
+}
+
+Future<Set<(String, String)>> _keptSharedIds(VaultStorage storage) async => {
+  for (final row in await loadDecisions(storage, includeEnrichment: false))
+    if (row.source == sharedIdDecisionSource) (row.item, row.target ?? ''),
+};
 
 Future<List<int>?> _tryRead(VaultStorage storage, String path) async {
   try {
