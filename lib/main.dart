@@ -18,7 +18,6 @@ import 'open_requests.dart';
 import 'package:anthorum_ui/anthorum_home.dart';
 import 'cli_setup.dart';
 import 'legacy_data.dart';
-import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
 import 'package:anthorum_ui/widgets/picture_split.dart';
 export 'app_mobile.dart';
@@ -55,11 +54,6 @@ void main([List<String> arguments = const []]) {
       (dir) => installAppLog(File('${dir.path}/app_log.jsonl')),
       onError: (_) {},
     ),
-  );
-  // P12k bounded editing window: off by default until the on-device keyboard
-  // check passes; `--dart-define=ANTHORUM_EDITOR_WINDOW=true` turns it on.
-  debugEnableEditorWindow = const bool.fromEnvironment(
-    'ANTHORUM_EDITOR_WINDOW',
   );
   // ponytail: loaded off the startup path; a picture built before it lands
   // shows unfolded until its note is opened again.
