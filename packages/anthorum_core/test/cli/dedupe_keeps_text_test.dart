@@ -50,6 +50,78 @@ void main() {
     expect(await file('articles/Home.typ').readAsString(), second);
   });
 
+  test('other text above the header keeps both articles', () async {
+    const helper = '#import "/_system/tylog.typ" as tylog\n';
+    final first = '$helper${article('Long title', '', 'Same.')}';
+    final second = '${helper}My remark above.\n${article('Home', '', 'Same.')}';
+    await write('articles/Long title.typ', first);
+    await write('articles/Home.typ', second);
+    final run = await dedupe();
+    expect(run.exitCode, 0, reason: '${run.stderr}');
+    expect(run.stdout, contains('a1 | skipped: same import but'));
+    expect(await file('articles/Long title.typ').readAsString(), first);
+    expect(await file('articles/Home.typ').readAsString(), second);
+  });
+
+  test('the helper import alone is no difference', () async {
+    await write('articles/Long title.typ', article('Long title', '', 'Same.'));
+    await write(
+      'articles/Home.typ',
+      '#import "/_system/tylog.typ" as tylog\n\n'
+          '${article('Home', '', 'Same.')}',
+    );
+    final run = await dedupe();
+    expect(run.exitCode, 0, reason: '${run.stderr}');
+    expect(await file('articles/Home.typ').exists(), false);
+  });
+
+  test('a second page of a day keeps the text above its header', () async {
+    const day = '2022-01-06';
+    final header =
+        '#show: tylog.note.with(id: "$day", title: "$day", kind: "daily")\n';
+    await write('daily/2022/01/$day.typ', '$header= $day\n\nMorning.\n');
+    await write(
+      'daily/2022/01/$day-01.typ',
+      '#import "/_system/tylog.typ" as tylog\nBefore the header.\n'
+          '$header= $day\n',
+    );
+    final run = await dedupe();
+    expect(run.exitCode, 0, reason: '${run.stderr}');
+    expect(
+      await file('daily/2022/01/$day.typ').readAsString(),
+      contains('Before the header.'),
+    );
+  });
+
+  test('skipped pages stay as they were and are listed again', () async {
+    String page(String id, String kind, String body) =>
+        '#import "/_system/tylog.typ" as tylog\n'
+        '#show: tylog.note.with(id: "$id", title: "Twin", kind: "$kind", '
+        'properties: ("import_sha256": "$id",))\n= Twin\n\n$body\n';
+    final skipped = {
+      'articles/x.typ': page('dbl-x', 'article', 'One.'),
+      'articles/x (1).typ': page('dbl-x', 'article', 'Two.'),
+      'notes/y.typ': page('dbl-y', 'note', 'One.'),
+      'notes/y (1).typ': page('dbl-y', 'note', 'Two.'),
+    };
+    for (final MapEntry(:key, :value) in skipped.entries) {
+      await write(key, value);
+    }
+    // A pair that is merged, so that the reindex after apply runs.
+    await write('articles/Long title.typ', article('Long title', '', 'Same.'));
+    await write('articles/Home.typ', article('Home', '', 'Same.'));
+    final run = await dedupe();
+    expect(run.exitCode, 0, reason: '${run.stderr}');
+    expect(run.stdout, contains('Reindexed'));
+    for (final MapEntry(:key, :value) in skipped.entries) {
+      expect(await file(key).readAsString(), value, reason: key);
+    }
+    final again = await cli(['dedupe', root.path]);
+    expect(again.stdout, contains('dbl-x | skipped'));
+    expect(again.stdout, contains('dbl-y | skipped'));
+    expect(again.stdout, contains('groups=2 '));
+  });
+
   test('a removed copy leaves its tags and a backup', () async {
     final copy = article(
       'Home',
