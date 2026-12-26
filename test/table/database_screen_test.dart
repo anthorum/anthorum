@@ -12,8 +12,9 @@ import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 import '../support/choose_layout.dart';
+import '../support/load_only_source.dart';
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.initial, this.failLoad = false});
 
   final TableData? initial;
@@ -26,15 +27,6 @@ class _Source implements TableSource {
     if (failLoad) throw StateError('load failed');
     return initial ?? _people();
   }
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _Storage extends Fake implements VaultStorage {

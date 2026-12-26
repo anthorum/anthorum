@@ -14,7 +14,6 @@ import 'package:anthorum_ui/ds/page_header.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/knowledge_screen.dart';
@@ -44,6 +43,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_flashcards/src/flashcards_screen.dart';
 
 import '../support/main_places.dart';
+import '../support/notifications.dart';
 
 Future<void> _emptyStartup() async {}
 
@@ -405,7 +405,7 @@ void main() {
       expect(_openDatabase, findsNothing);
     });
   });
-  FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
 
   testWidgets('screenshot notes open in ScreenshotView until edited', (
     tester,
@@ -2641,22 +2641,6 @@ void main() {
       allOf(contains('Flashcards'), isNot(contains('News desk'))),
     );
   });
-}
-
-class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform
-    with MockPlatformInterfaceMixin {
-  @override
-  Future<void> cancelAll() async {}
-
-  @override
-  Future<void> zonedSchedule({
-    required int id,
-    String? title,
-    String? body,
-    required dynamic scheduledDate,
-    String? payload,
-    dynamic matchDateTimeComponents,
-  }) async {}
 }
 
 class _GatedStorage extends VaultStorage {

@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,19 +6,8 @@ import 'package:anthorum/widgets/fact_decision_tile.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-Map<String, Object?> _spec(
-  Brightness brightness, [
-  String frame = 'incoming_fact_decisions',
-]) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
 
 AgentFact _fact(
   String id,
@@ -98,7 +85,7 @@ void main() {
       );
       final result = compareScreen(
         tester,
-        frameDigest(_spec(brightness)),
+        frameDigest(frameSpec('incoming_fact_decisions', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -152,7 +139,7 @@ void main() {
       );
       final result = compareScreen(
         tester,
-        frameDigest(_spec(brightness, 'incoming_held_decisions')),
+        frameDigest(frameSpec('incoming_held_decisions', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());

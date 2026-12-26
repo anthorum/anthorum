@@ -16,6 +16,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import '../support/incoming_sheet.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
@@ -216,33 +217,6 @@ Future<void> _stamped(
       enrichContentSha(home.workspace.source as String),
 );
 
-/// The Incoming sheet is one lazy list: build the row before asking for it.
-/// The dock label also reads "Incoming"; the Incoming sheet's title is the one in a bottom sheet.
-Finder _reviewTitle() => find.descendant(
-  of: find.byType(BottomSheet),
-  matching: find.text('Incoming'),
-);
-
-Future<void> _reveal(WidgetTester tester, Finder finder) async {
-  // Expand to full height first: dragging the list would otherwise move the
-  // sheet before it scrolls.
-  final title = _reviewTitle();
-  if (title.hitTestable().evaluate().isNotEmpty) {
-    await tester.drag(title, const Offset(0, -800));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.descendant(
-      of: find.byKey(const ValueKey('enrich-sheet-scroll')),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  await tester.ensureVisible(finder);
-}
-
 /// Row tap -> menu (will-link rows) -> "Other page…" chooser.
 Future<void> _openChooser(WidgetTester tester, String surface) async {
   await tester.tap(find.byKey(ValueKey('enrich-row-7-$surface')));
@@ -326,7 +300,7 @@ void main() {
     final body = find.byKey(const ValueKey('enrich-sheet-scroll'));
     final before = tester.getTopLeft(body).dy;
     expect(before, closeTo(800 * .25, 1));
-    await tester.drag(_reviewTitle(), const Offset(0, -600));
+    await tester.drag(reviewTitle(), const Offset(0, -600));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     // Full height, below the status bar (useSafeArea).
@@ -373,10 +347,10 @@ void main() {
     await _pump(tester);
     await _openIncoming(tester);
     final proposal = find.text('Send the meeting notes to the whole team');
-    await _reveal(tester, proposal);
+    await revealInSheet(tester, proposal);
     expect(tester.getSize(proposal).width, greaterThanOrEqualTo(250));
     final reject = find.byTooltip('Reject audio proposal');
-    await _reveal(tester, reject);
+    await revealInSheet(tester, reject);
     await tester.tap(reject);
     await _pump(
       tester,
@@ -429,16 +403,16 @@ void main() {
 
     for (final heading in ['OCR rows', 'Vault health']) {
       final finder = find.text(heading);
-      await _reveal(tester, finder);
+      await revealInSheet(tester, finder);
       expect(finder, findsOneWidget);
     }
     final row = find.textContaining('A very long imported value');
-    await _reveal(tester, row);
+    await revealInSheet(tester, row);
     expect(row, findsOneWidget);
     final accept = find.byTooltip('Accept');
-    await _reveal(tester, accept);
+    await revealInSheet(tester, accept);
     expect(accept, findsOneWidget);
-    await _reveal(
+    await revealInSheet(
       tester,
       find.text('No Anthorum header, so the app cannot read this page'),
     );
@@ -467,7 +441,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     // The day's mentions come with the health findings, in one answer.
     await _pump(tester, () => find.byType(EnrichReview).evaluate().isNotEmpty);
-    await _reveal(
+    await revealInSheet(
       tester,
       find.text('No Anthorum header, so the app cannot read this page'),
     );
@@ -632,7 +606,7 @@ void main() {
     );
     await _openIncoming(tester);
     final fix = find.text('Fix 1 line');
-    await _reveal(tester, fix);
+    await revealInSheet(tester, fix);
     await tester.ensureVisible(fix);
     await tester.pump();
     await tester.tap(fix);
@@ -674,13 +648,13 @@ void main() {
         Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
         await _pump(tester);
         await _openIncoming(tester);
-        await _reveal(tester, find.text('Vault health'));
+        await revealInSheet(tester, find.text('Vault health'));
         expect(
           find.text('No Anthorum header, so the app cannot read this page'),
           findsOneWidget,
         );
         final action = find.text(sourceMode ? 'Edit source' : 'Open page');
-        await _reveal(tester, action);
+        await revealInSheet(tester, action);
         await tester.tap(action);
         await _pump(
           tester,
@@ -716,7 +690,7 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    await _reveal(tester, find.textContaining('Add · codex · Agent wrote'));
+    await revealInSheet(tester, find.textContaining('Add · codex · Agent wrote'));
     expect(storage.text(path), before);
     Finder on(String words, String tooltip) => find.descendant(
       of: find.ancestor(
@@ -731,7 +705,7 @@ void main() {
       tester,
       () => find.textContaining('Agent wrote').evaluate().isEmpty,
     );
-    await _reveal(tester, find.textContaining('codex · And this.'));
+    await revealInSheet(tester, find.textContaining('codex · And this.'));
     await tester.tap(on('And this.', 'Reject change'));
     await _pump(
       tester,
@@ -1369,7 +1343,7 @@ void main() {
 
   testWidgets('day chip opens Incoming filtered to that day', (tester) async {
     await _mount(tester);
-    expect(_reviewTitle(), findsOneWidget);
+    expect(reviewTitle(), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(EnrichReview),
@@ -1442,7 +1416,7 @@ void main() {
       Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
       await _pump(tester);
       await _openIncoming(tester);
-      await _reveal(tester, find.textContaining('Wed 21 Oct'));
+      await revealInSheet(tester, find.textContaining('Wed 21 Oct'));
       expect(find.textContaining('Wed 21 Oct'), findsOneWidget);
       Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
       await _pump(tester);
@@ -1455,7 +1429,7 @@ void main() {
       if (wed.evaluate().isNotEmpty) {
         expect(newest, lessThan(tester.getTopLeft(wed).dy));
       }
-      await _reveal(tester, wed);
+      await revealInSheet(tester, wed);
       final reviews = find.byKey(const ValueKey('enrich-row-7-Катя'));
       expect(reviews, findsNWidgets(2));
       await tester.ensureVisible(reviews.last);
@@ -1514,7 +1488,7 @@ void main() {
     await _pump(tester);
     await _openIncoming(tester);
     for (final label in ['Set title', 'Add tags']) {
-      await _reveal(tester, find.text(label));
+      await revealInSheet(tester, find.text(label));
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('Add task'), findsNothing);
@@ -1557,7 +1531,7 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    await _reveal(tester, find.text('Add to agenda'));
+    await revealInSheet(tester, find.text('Add to agenda'));
     await tester.tap(find.text('Add to agenda'));
     await _pump(
       tester,
@@ -1589,7 +1563,7 @@ void main() {
       expect(result.exitCode, 0, reason: result.stderr.toString());
     });
     final reject = find.byTooltip('Reject audio proposal');
-    await _reveal(tester, reject);
+    await revealInSheet(tester, reject);
     await tester.tap(reject);
     await _pump(
       tester,
@@ -1650,9 +1624,9 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    await _reveal(tester, find.text('Jantar 20:30 · Tomar'));
+    await revealInSheet(tester, find.text('Jantar 20:30 · Tomar'));
     expect(find.text('Jantar 20:30 · Tomar'), findsOneWidget);
-    await _reveal(tester, find.text('Add to agenda'));
+    await revealInSheet(tester, find.text('Add to agenda'));
     await tester.tap(find.text('Add to agenda'));
     await _pump(
       tester,
@@ -1835,9 +1809,9 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    await _reveal(tester, find.text('Info for Castle'));
+    await revealInSheet(tester, find.text('Info for Castle'));
     expect(find.text('Info for Castle'), findsOneWidget);
-    await _reveal(tester, find.text('Add to page'));
+    await revealInSheet(tester, find.text('Add to page'));
     await tester.tap(find.text('Add to page'));
     await _pump(
       tester,
@@ -1945,7 +1919,7 @@ void main() {
     await _pump(tester);
     await _openIncoming(tester);
     storage.readOnly = '_system/decisions';
-    await _reveal(tester, find.text('Add to page'));
+    await revealInSheet(tester, find.text('Add to page'));
     await tester.tap(find.text('Add to page'));
     final changed = find.textContaining('The page was changed');
     await _pump(tester, () => storage.text(path).contains('Кратко'));
@@ -1964,7 +1938,7 @@ void main() {
 
     // The card is still there; a second tap adds nothing twice.
     storage.readOnly = null;
-    await _reveal(tester, find.text('Add to page'));
+    await revealInSheet(tester, find.text('Add to page'));
     await tester.tap(find.text('Add to page'));
     await _pump(
       tester,
@@ -2009,7 +1983,7 @@ void main() {
     await _pump(tester);
     await _openIncoming(tester);
     storage.readOnly = '_system/decisions';
-    await _reveal(tester, find.textContaining('codex · Agent wrote'));
+    await revealInSheet(tester, find.textContaining('codex · Agent wrote'));
     await tester.tap(find.byTooltip('Accept change'));
     await _pump(tester, () => storage.text(path).contains('Agent wrote this.'));
     await _pump(tester);

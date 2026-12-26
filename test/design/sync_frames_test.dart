@@ -16,6 +16,7 @@ import 'package:anthorum/widgets/sync_conflict_dialog.dart';
 import 'package:anthorum/widgets/sync_dashboard.dart';
 
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
 
 const _local =
@@ -56,25 +57,6 @@ class _FakeP2p extends P2pService {
   @override
   Future<void> syncAll() async {}
 }
-
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
-
-Set<String> _drift(String frame) =>
-    ((((jsonDecode(File('design/screens.json').readAsStringSync())
-                            as Map)['frames']
-                        as Map)[frame]
-                    as Map)['knownDrift']
-                as List? ??
-            const [])
-        .cast<String>()
-        .toSet();
 
 Future<void> _phone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(360, 800);
@@ -221,9 +203,9 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('sync_devices_page', brightness)),
+        frameDigest(frameSpec('sync_devices_page', brightness)),
         brightness: brightness,
-        knownDrift: _drift('sync_devices_page'),
+        knownDrift: knownDrift('sync_devices_page'),
       );
       expect(result.ok, isTrue, reason: result.toString());
     });
@@ -236,9 +218,9 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('sync_type_code_dialog', brightness)),
+        frameDigest(frameSpec('sync_type_code_dialog', brightness)),
         brightness: brightness,
-        knownDrift: _drift('sync_type_code_dialog'),
+        knownDrift: knownDrift('sync_type_code_dialog'),
         unordered: const {'Cancel'},
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -267,9 +249,9 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('sync_conflict_resolve', brightness)),
+        frameDigest(frameSpec('sync_conflict_resolve', brightness)),
         brightness: brightness,
-        knownDrift: _drift('sync_conflict_resolve'),
+        knownDrift: knownDrift('sync_conflict_resolve'),
       );
       expect(result.ok, isTrue, reason: result.toString());
       // Nothing is left out beforehand when both copies changed.
@@ -300,9 +282,9 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('sync_conflict_resolve_peer', brightness)),
+        frameDigest(frameSpec('sync_conflict_resolve_peer', brightness)),
         brightness: brightness,
-        knownDrift: _drift('sync_conflict_resolve_peer'),
+        knownDrift: knownDrift('sync_conflict_resolve_peer'),
       );
       expect(result.ok, isTrue, reason: result.toString());
     });
@@ -329,7 +311,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('sync_conflict_deleted', brightness)),
+        frameDigest(frameSpec('sync_conflict_deleted', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -398,7 +380,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('sync_resolve_all_sheet', brightness)),
+        frameDigest(frameSpec('sync_resolve_all_sheet', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -421,7 +403,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('page_changed_dialog', brightness)),
+        frameDigest(frameSpec('page_changed_dialog', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());

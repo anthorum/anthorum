@@ -38,28 +38,8 @@ import 'package:anthorum/widgets/vaults_sheet.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-/// Settings pages and the Vaults sheet against their FigCraft frames
-/// (made-up vaults and calendars).
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
-
-Set<String> _drift(String frame) =>
-    ((((jsonDecode(File('design/screens.json').readAsStringSync())
-                            as Map)['frames']
-                        as Map)[frame]
-                    as Map)['knownDrift']
-                as List? ??
-            const [])
-        .cast<String>()
-        .toSet();
 
 /// A vault without any setting saved.
 class _NoFiles extends Fake implements VaultStorage {
@@ -241,7 +221,7 @@ void _expectFrame(
   bool Function(FrameText)? skip,
   Set<String> unordered = const {},
 }) {
-  var digest = frameDigest(_spec(frame, brightness));
+  var digest = frameDigest(frameSpec(frame, brightness));
   if (skip != null) {
     digest = FrameDigest(
       texts: digest.texts.where((t) => !skip(t)).toList(),
@@ -254,7 +234,7 @@ void _expectFrame(
     tester,
     digest,
     brightness: brightness,
-    knownDrift: _drift(frame),
+    knownDrift: knownDrift(frame),
     unordered: unordered,
   );
   expect(result.ok, isTrue, reason: result.toString());
@@ -420,7 +400,7 @@ void main() {
       await tester.tap(find.text('Duplicates'));
       await tester.pumpAndSettle();
       // A pushed route is in the overlay list in compareScreen.
-      final frame = frameDigest(_spec('duplicates', brightness));
+      final frame = frameDigest(frameSpec('duplicates', brightness));
       final result = compareScreen(
         tester,
         FrameDigest(

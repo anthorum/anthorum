@@ -6,6 +6,7 @@ Collected from the finished work waves. Read it before you write a widget test o
 
 - In the folder of its feature: `test/editor/`, `test/sync/`, `packages/anthorum_core/test/heal/`. Never a folder or a file name that says when it was made (a wave, a task id).
 - What several tests use (fakes, sample data, helpers) goes in `test/support/`, for the core package in `packages/anthorum_core/test/support/`.
+- Before you write a stand-in, look there: `memory_vault.dart` (a whole vault in memory, can refuse writes or hold a list), `mem_storage.dart` (a few files by name), `scan_inspector.dart` (page headers without the Typst engine), `load_only_source.dart` (a table that keeps nothing), `notifications.dart`, `insert_block.dart`, `incoming_sheet.dart`, `task_board.dart`, `material_fonts.dart`, `design/support/frame_spec.dart` (the design file of a frame).
 - A time limit is written `timeLimit(const Duration(...))` (`packages/anthorum_core/test/support/timing.dart`): the nightly run holds it, any other run allows ten times that. Don't test a time where you can count the work.
 - A test never sleeps for a real delay of the app: make the delay a value the test can lower, or move the clock it reads.
 - A test that reads a file of `lib/` as text only for a rule about all files (tokens, dialogs, words). What a button does is tested by pressing it.

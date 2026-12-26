@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 
-class _Source implements TableSource {
+import '../support/load_only_source.dart';
+
+class _Source extends LoadOnlySource {
   _Source(this.data, {this.nextResult = SaveResult.saved, this.nextLoad});
 
   TableData data;
@@ -26,15 +28,6 @@ class _Source implements TableSource {
     saves.add(changes);
     return nextResult;
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-
-  @override
-  TableSettings get settings => const TableSettings();
-
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _SlowSource extends _Source {

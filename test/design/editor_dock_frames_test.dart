@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
@@ -9,19 +7,8 @@ import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-/// The formatting dock against its FigCraft frames: about five tools and a
-/// More menu (desktop persona round 2026-12-17). Phones keep Indent and
-/// Outdent in the row (no Tab key, W48.15); desktops show Heading and Italic.
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
 
 Future<void> _pump(
   WidgetTester tester,
@@ -61,7 +48,7 @@ void main() {
       await _pump(tester, brightness, const Size(360, 800));
       final result = compareScreen(
         tester,
-        frameDigest(_spec('note_editing_dock', brightness)),
+        frameDigest(frameSpec('note_editing_dock', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -82,7 +69,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('note_editing_more', brightness)),
+        frameDigest(frameSpec('note_editing_more', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -96,7 +83,7 @@ void main() {
         await _pump(tester, brightness, const Size(1280, 800));
         final result = compareScreen(
           tester,
-          frameDigest(_spec('note_editing_dock_desktop', brightness)),
+          frameDigest(frameSpec('note_editing_dock_desktop', brightness)),
           brightness: brightness,
         );
         expect(result.ok, isTrue, reason: result.toString());

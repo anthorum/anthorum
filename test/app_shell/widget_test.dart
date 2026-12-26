@@ -17,7 +17,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/article_jobs.dart';
 import 'package:anthorum/controlled_editor.dart';
@@ -49,6 +48,8 @@ import 'package:anthorum/widgets/task_row.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
 import '../support/main_places.dart';
+import '../support/memory_vault.dart';
+import '../support/notifications.dart';
 import '../support/settle.dart';
 
 class _StartupHttp extends HttpOverrides {
@@ -58,22 +59,6 @@ class _StartupHttp extends HttpOverrides {
     calls++;
     throw StateError('test startup attempted HTTP');
   }
-}
-
-class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform
-    with MockPlatformInterfaceMixin {
-  @override
-  Future<void> cancelAll() async {}
-
-  @override
-  Future<void> zonedSchedule({
-    required int id,
-    String? title,
-    String? body,
-    required dynamic scheduledDate,
-    String? payload,
-    dynamic matchDateTimeComponents,
-  }) async {}
 }
 
 Future<void> setViewMode(WidgetTester tester, String mode) async {
@@ -102,10 +87,10 @@ Future<void> openMagicAction(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-Future<(_FailingStorage, dynamic)> _mountTaskTimers(
+Future<(MemoryVault, dynamic)> _mountTaskTimers(
   WidgetTester tester, {
   List<ClockEntry> clocked = const [],
-  _FailingStorage? existing,
+  MemoryVault? existing,
   bool wide = false,
 }) async {
   if (wide) {
@@ -114,7 +99,7 @@ Future<(_FailingStorage, dynamic)> _mountTaskTimers(
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   }
-  final storage = existing ?? _FailingStorage();
+  final storage = existing ?? MemoryVault();
   final vault = Vault.withStorage(storage);
   await tester.runAsync(() => vault.ensureCreated());
   if (existing == null) {
@@ -508,7 +493,7 @@ void main() {
     ('screenshot', 'Screenshot'),
   ]) {
     testWidgets('Search labels $kind from its note header', (tester) async {
-      final storage = _FailingStorage();
+      final storage = MemoryVault();
       const path = 'notes/Audio 20261101-143844.typ';
       final source =
           '#show: tylog.note.with(id: "song", '
@@ -624,7 +609,7 @@ void main() {
   }
 
   testWidgets('note chip long press opens Rename dialog', (tester) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
     final vault = Vault.withStorage(storage);
     await tester.runAsync(() async {
       await vault.ensureCreated();
@@ -742,7 +727,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
-    home.workspace.vault = Vault.withStorage(_FailingStorage());
+    home.workspace.vault = Vault.withStorage(MemoryVault());
     home.workspace.index = VaultIndex(
       notesByPath: const {},
       backlinksByTarget: const {},
@@ -784,7 +769,7 @@ void main() {
     expect(tester.getRect(editor), before);
   });
 
-  FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
   testWidgets(
     'autosave failure floats above editor and Retry Save preserves text',
     (tester) async {
@@ -793,7 +778,7 @@ void main() {
       home.workspace.notifyListeners();
       await tester.pumpAndSettle();
       final before = tester.getRect(find.byType(AnthorumRichEditor));
-      storage.failWrites = true;
+      storage.failNotes = true;
       home.sourceController.text = '${home.workspace.source}Unsaved prose';
       home.workspace.edit(home.sourceController.text as String);
       await tester.pump(const Duration(milliseconds: 500));
@@ -801,7 +786,7 @@ void main() {
       expect(home.workspace.dirty, isTrue);
       expect(find.text('Retry Save'), findsOneWidget);
       expect(tester.getRect(find.byType(AnthorumRichEditor)), before);
-      storage.failWrites = false;
+      storage.failNotes = false;
       await tester.tap(find.text('Retry Save'));
       await tester.pumpAndSettle();
       expect(home.workspace.dirty, isFalse);
@@ -854,7 +839,7 @@ void main() {
           .onPressed,
       isNotNull,
     );
-    home.workspace.vault = Vault.withStorage(_FailingStorage());
+    home.workspace.vault = Vault.withStorage(MemoryVault());
     home.workspace.index = const VaultIndex(
       notesByPath: {},
       backlinksByTarget: {},
@@ -1222,6 +1207,7 @@ void main() {
 
   testWidgets('Tasks shows indexing during a gated refresh', (tester) async {
     final storage = _GatedScanStorage();
+    await tester.runAsync(() => Vault.withStorage(storage).ensureCreated());
     await storage.writeText('notes/a.typ', 'Existing note');
     final (_, home) = await _mountTaskTimers(tester, existing: storage);
     home.workspace.index = null;
@@ -2078,7 +2064,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
-    home.workspace.vault = Vault.withStorage(_FailingStorage());
+    home.workspace.vault = Vault.withStorage(MemoryVault());
     home.workspace.index = null;
     await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
@@ -2095,7 +2081,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
-    home.workspace.vault = Vault.withStorage(_FailingStorage());
+    home.workspace.vault = Vault.withStorage(MemoryVault());
     home.workspace.index = null;
     await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
@@ -2134,7 +2120,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
-    home.workspace.vault = Vault.withStorage(_FailingStorage());
+    home.workspace.vault = Vault.withStorage(MemoryVault());
     await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     final route = tester.widget<KnowledgeScreen>(find.byType(KnowledgeScreen));
@@ -2211,7 +2197,7 @@ void main() {
       backlinksByTarget: const {},
     );
     controller
-      ..vault = Vault.withStorage(_FailingStorage())
+      ..vault = Vault.withStorage(MemoryVault())
       ..index = index
       ..note = 'notes/a.typ'
       ..indexRevision = 1;
@@ -3002,11 +2988,11 @@ void main() {
   testWidgets('failed save keeps the current note during navigation', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
     final vault = Vault.withStorage(storage);
     await storage.writeText('notes/a.typ', 'Note A');
     await storage.writeText('notes/b.typ', 'Note B');
-    storage.failWrites = true;
+    storage.failNotes = true;
 
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.pump();
@@ -3029,7 +3015,7 @@ void main() {
     expect(controller.source, 'unsaved edit A');
     expect(controller.dirty, isTrue);
     expect(controller.status, contains('Save failed'));
-    storage.failWrites = false;
+    storage.failNotes = false;
     page.onOpenPath('notes/b.typ');
     await tester.pump();
     await settleUntil(tester, () => controller.note == 'notes/b.typ');
@@ -3311,7 +3297,7 @@ void main() {
     final dynamic home = tester.state(find.byType(HomeScreen));
     final controller = home.workspace;
     const source = '#image("/assets/missing.png")';
-    controller.vault = Vault.withStorage(_FailingStorage());
+    controller.vault = Vault.withStorage(MemoryVault());
     controller.replaceNote('notes/missing.typ', source);
     home.sourceController.text = source;
     controller.notifyListeners();
@@ -3400,7 +3386,7 @@ void main() {
       final dynamic home = tester.state(find.byType(HomeScreen));
       final controller = home.workspace;
       const source = '#image("/assets/missing.png")';
-      controller.vault = Vault.withStorage(_FailingStorage());
+      controller.vault = Vault.withStorage(MemoryVault());
       controller.replaceNote('notes/missing.typ', source);
       home.sourceController.text = source;
       controller.notifyListeners();
@@ -3441,7 +3427,7 @@ void main() {
     final controller = home.workspace;
     const sourceA = 'A';
     const sourceB = 'B';
-    controller.vault = Vault.withStorage(_FailingStorage());
+    controller.vault = Vault.withStorage(MemoryVault());
     controller.replaceNote('notes/a.typ', sourceA);
     home.sourceController.text = sourceA;
     controller.notifyListeners();
@@ -3559,7 +3545,7 @@ void main() {
   testWidgets('new page save failure preserves the original buffer', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
     await storage.writeText('notes/current.typ', 'Current note');
     final vault = Vault.withStorage(storage);
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
@@ -3573,7 +3559,7 @@ void main() {
     home.mode = 'library';
     controller.notifyListeners();
     await tester.pump();
-    storage.failWrites = true;
+    storage.failNotes = true;
     final page = tester.widget<LibraryView>(find.byType(LibraryView));
     page.onCreateNote('note');
     await tester.pump();
@@ -3591,8 +3577,8 @@ void main() {
   testWidgets('stale new page request cannot create after vault switch', (
     tester,
   ) async {
-    final oldStorage = _FailingStorage();
-    final newStorage = _FailingStorage();
+    final oldStorage = MemoryVault();
+    final newStorage = MemoryVault();
     await newStorage.writeText('notes/b.typ', 'New vault note');
     final oldVault = Vault.withStorage(oldStorage);
     final newVault = Vault.withStorage(newStorage);
@@ -3628,7 +3614,7 @@ void main() {
   testWidgets('new page creation error is visible and retryable', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
     final vault = Vault.withStorage(storage);
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.pumpAndSettle();
@@ -3639,7 +3625,7 @@ void main() {
     home.mode = 'library';
     controller.notifyListeners();
     await tester.pump();
-    storage.failWrites = true;
+    storage.failNotes = true;
     var page = tester.widget<LibraryView>(find.byType(LibraryView));
     page.onCreateNote('note');
     await tester.pump();
@@ -3648,7 +3634,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pump();
     expect(find.textContaining('Could not make the page'), findsOneWidget);
-    storage.failWrites = false;
+    storage.failNotes = false;
     page = tester.widget<LibraryView>(find.byType(LibraryView));
     page.onCreateNote('note');
     await tester.pump();
@@ -3665,7 +3651,7 @@ void main() {
   // journal_place_test.dart.
   for (final destination in ['graph', 'normal', 'source', 'split']) {
     testWidgets('clock captures today from $destination', (tester) async {
-      final storage = _FailingStorage();
+      final storage = MemoryVault();
       final vault = Vault.withStorage(storage);
       await tester.runAsync(() => vault.ensureCreated());
       await storage.writeText('notes/other.typ', 'Other note');
@@ -3707,7 +3693,7 @@ void main() {
   testWidgets('a line with a deadline in words offers Make task (N-003)', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
     final vault = Vault.withStorage(storage);
     await tester.runAsync(() => vault.ensureCreated());
     await tester.pumpWidget(
@@ -3770,7 +3756,7 @@ void main() {
           null,
         ),
       );
-      final storage = _FailingStorage();
+      final storage = MemoryVault();
       final vault = Vault.withStorage(storage);
       await tester.runAsync(() => vault.ensureCreated());
       await tester.pumpWidget(
@@ -3839,7 +3825,7 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           addTearDown(tester.view.resetViewInsets);
-          final storage = _FailingStorage();
+          final storage = MemoryVault();
           final vault = Vault.withStorage(storage);
           final path = await vault.todayNote(DateTime.now());
           final template = await vault.readText(path);
@@ -3887,7 +3873,7 @@ void main() {
   testWidgets('timestamp capture retains the invisible daily template', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
     final vault = Vault.withStorage(storage);
     final path = await vault.todayNote(DateTime.now());
     final template = await vault.readText(path);
@@ -3914,7 +3900,8 @@ void main() {
   testWidgets('broken markup stays visible with an Open Source action', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
+    await tester.runAsync(() => Vault.withStorage(storage).ensureCreated());
     await storage.writeText('notes/a.typ', 'A');
     await storage.writeText('notes/broken.typ', '#emph[unfinished');
     final (_, home) = await _mountTaskTimers(tester, existing: storage);
@@ -3937,7 +3924,7 @@ void main() {
   testWidgets('day capture appends to the unsaved daily buffer', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
     final vault = Vault.withStorage(storage);
     final path = await vault.todayNote(DateTime.now());
     final original = await vault.readText(path);
@@ -3973,7 +3960,7 @@ void main() {
   testWidgets(
     'entity page adds and removes parent ids without changing the body',
     (tester) async {
-      final storage = _FailingStorage();
+      final storage = MemoryVault();
       await tester.runAsync(() => Vault.withStorage(storage).ensureCreated());
       const body = '\n\n= Keep this\nBody with #emph[markup].\n';
       const source =
@@ -4034,7 +4021,8 @@ void main() {
   testWidgets('entity editor occupies at least half a short window', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
+    await tester.runAsync(() => Vault.withStorage(storage).ensureCreated());
     await storage.writeText(
       'notes/a.typ',
       '#show: tylog.note.with(id: "ada", title: "Ada", kind: "person")\n\nBody',
@@ -4059,7 +4047,8 @@ void main() {
   testWidgets('entity page text keeps the screen; references open from Mentioned', (
     tester,
   ) async {
-    final storage = _FailingStorage();
+    final storage = MemoryVault();
+    await tester.runAsync(() => Vault.withStorage(storage).ensureCreated());
     await storage.writeText(
       'notes/a.typ',
       '#show: tylog.note.with(id: "ada", title: "Ada", kind: "person", aliases: ("A",), properties: (email: "a@x.pt", role: "prof",))\n\nBody',
@@ -5161,83 +5150,14 @@ void main() {
   });
 }
 
-class _FailingStorage extends VaultStorage {
-  final Map<String, Uint8List> _files = {};
-  final Set<String> _directories = {''};
-
-  bool failWrites = false;
-
-  @override
-  Future<void> writeBytes(String path, List<int> bytes) async {
-    if (failWrites && path.endsWith('.typ')) {
-      throw const FileSystemException('injected write failure');
-    }
-    _files[path] = Uint8List.fromList(bytes);
-  }
-
-  @override
-  Future<Uint8List> readBytes(String path) async => _files[path]!;
-
-  @override
-  Future<bool> exists(String path) async =>
-      _files.containsKey(path) || _directories.contains(path);
-
-  @override
-  Future<void> createDirectory(String path) async => _directories.add(path);
-
-  @override
-  Future<void> delete(String path) async => _files.remove(path);
-
-  @override
-  Future<VaultStorageEntry?> stat(String path) async {
-    final bytes = _files[path];
-    if (bytes == null) return null;
-    return VaultStorageEntry(
-      path: path,
-      isDirectory: false,
-      size: bytes.length,
-      modified: DateTime.utc(2026, 7, 14),
-    );
-  }
-
-  @override
-  Future<String> hash(String path) async =>
-      sha256.convert(_files[path]!).toString();
-
-  @override
-  Future<List<VaultStorageEntry>> list({
-    String path = '',
-    bool recursive = false,
-  }) async {
-    final prefix = path.isEmpty ? '' : '$path/';
-    bool included(String candidate) =>
-        candidate.startsWith(prefix) &&
-        candidate != path &&
-        (recursive || !candidate.substring(prefix.length).contains('/'));
-    return [
-      for (final directory in _directories)
-        if (included(directory))
-          VaultStorageEntry(path: directory, isDirectory: true),
-      for (final entry in _files.entries)
-        if (included(entry.key))
-          VaultStorageEntry(
-            path: entry.key,
-            isDirectory: false,
-            size: entry.value.length,
-            modified: DateTime.utc(2026, 7, 14),
-          ),
-    ];
-  }
-}
-
-class _AudioNavigationStorage extends _FailingStorage {
+class _AudioNavigationStorage extends MemoryVault {
   @override
   Future<Uint8List> readBytesNow(String path) => path.startsWith('assets/')
       ? Completer<Uint8List>().future
       : super.readBytesNow(path);
 }
 
-class _DelayedStorage extends _FailingStorage {
+class _DelayedStorage extends MemoryVault {
   Future<void>? readGate;
   String? gatedPath;
   Future<void>? existsGate;
@@ -5264,7 +5184,7 @@ class _DelayedStorage extends _FailingStorage {
   }
 }
 
-class _GatedScanStorage extends _FailingStorage {
+class _GatedScanStorage extends MemoryVault {
   Future<void>? listGate;
   bool gateNextList = false;
   int listCalls = 0;
@@ -5376,7 +5296,7 @@ Future<void> _emptyStartup() async {}
 
 Future<void> _openEditorVault(WidgetTester tester) async {
   final dynamic home = tester.state(find.byType(HomeScreen));
-  home.workspace.vault = Vault.withStorage(_FailingStorage());
+  home.workspace.vault = Vault.withStorage(MemoryVault());
   home.workspace.index = const VaultIndex(
     notesByPath: {},
     backlinksByTarget: {},
@@ -5461,7 +5381,7 @@ class _ProxyResponse extends Stream<List<int>> implements HttpClientResponse {
 }
 
 Future<void> _seedPushState(
-  _FailingStorage storage, {
+  MemoryVault storage, {
   NextcloudConfig config = const NextcloudConfig(
     serverUrl: 'https://unused.invalid/Vault',
     username: 'alice',

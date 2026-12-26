@@ -6,13 +6,15 @@ import 'package:anthorum_ui/table/display_sheet.dart';
 import 'package:anthorum_ui/ds/ds.dart' show kIconInline;
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn('Source', ColumnType.text, readOnly: true, managed: true),
   TableColumn('Role', ColumnType.select, options: ['Engineer', 'Designer']),
 ];
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.readOnly = false});
 
   final bool readOnly;
@@ -27,18 +29,6 @@ class _Source implements TableSource {
     ],
     readOnly: readOnly,
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-
-  @override
-  TableSettings get settings => const TableSettings();
-
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Future<DatabaseController> _controller({bool readOnly = false}) async {

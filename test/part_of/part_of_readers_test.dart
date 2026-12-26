@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,44 +8,13 @@ import 'package:anthorum/widgets/entity_relationships.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-class _MemoryStorage extends VaultStorage {
-  final files = <String, Uint8List>{};
-
-  @override
-  Future<bool> exists(String path) async =>
-      files.containsKey(path) || files.keys.any((key) => key.startsWith('$path/'));
-  @override
-  Future<void> createDirectory(String path) async {}
-  @override
-  Future<void> delete(String path) async => files.remove(path);
-  @override
-  Future<Uint8List> readBytes(String path) async => files[path]!;
-  @override
-  Future<void> writeBytes(String path, List<int> bytes) async {
-    files[path] = Uint8List.fromList(bytes);
-  }
-  @override
-  Future<String> hash(String path) async => base64Encode(files[path]!);
-  @override
-  Future<VaultStorageEntry?> stat(String path) async {
-    final bytes = files[path];
-    return bytes == null ? null : VaultStorageEntry(
-      path: path, isDirectory: false, size: bytes.length,
-    );
-  }
-  @override
-  Future<List<VaultStorageEntry>> list({String path = '', bool recursive = false}) async => [
-    for (final entry in files.entries)
-      if (path.isEmpty || entry.key.startsWith('$path/'))
-        VaultStorageEntry(path: entry.key, isDirectory: false, size: entry.value.length),
-  ];
-}
+import '../support/memory_vault.dart';
 
 String _note(String id, String title, String kind, {String extra = ''}) =>
     '#show: tylog.note.with(id: "$id", title: "$title", kind: "$kind"$extra)\n';
 
 Future<VaultIndex> _fixture() async {
-  final storage = _MemoryStorage();
+  final storage = MemoryVault();
   await storage.writeText('notes/parent.typ', _note('par-1', 'Parent One', 'place', extra: ', aliases: ("Mother",)'));
   const forms = ['par-1', '[[par-1|Parent One]]', 'Mother', '[[Parent One]]'];
   for (var i = 0; i < forms.length; i++) {

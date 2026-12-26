@@ -7,8 +7,10 @@ import 'package:anthorum_core/table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/load_only_source.dart';
+
 /// Each save waits until the test answers it.
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   List<List<String>> rows = [
     ['Ana', '1'],
     ['Bo', '2'],
@@ -40,13 +42,6 @@ class _Source implements TableSource {
     _answers.last.complete(result);
     await pumpEventQueue();
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 void main() {

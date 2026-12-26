@@ -5,6 +5,8 @@ import 'package:anthorum_ui/table/record_peek.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef;
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn(
@@ -20,7 +22,7 @@ const _rows = [
   ['Teo', '', ''],
 ];
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.lockedRows = const {}});
   final Map<int, String> lockedRows;
   final saves = <TableChanges>[];
@@ -47,13 +49,6 @@ class _Source implements TableSource {
     }
     return SaveResult.saved;
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _Picker {

@@ -5,7 +5,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/nextcloud_sync.dart';
-import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -13,26 +12,8 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/vault_watcher.dart';
 import 'package:anthorum/workspace_controller.dart';
 
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
-
-class _Inspector implements TypstInspector {
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-        },
-      ),
-    ];
-  }
-}
 
 String _note(String id, [String body = 'body']) =>
     '#import "/_system/tylog.typ" as tylog\n'
@@ -190,7 +171,7 @@ void main() {
       final database = AnthorumDatabase(NativeDatabase.memory());
       controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
         unsavedFolder: Directory('${root.path}-unsaved'),
@@ -388,7 +369,7 @@ void main() {
         final database = AnthorumDatabase(NativeDatabase.memory());
         final next = WorkspaceController(
           taskScheduler: TaskScheduler(),
-          inspector: _Inspector(),
+          inspector: ScanInspector(),
           reconcileTasks: (_) async {},
           database: Future.value(database),
           unsavedFolder: unsaved(),

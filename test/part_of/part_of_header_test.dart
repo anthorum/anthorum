@@ -5,7 +5,6 @@ import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/main.dart';
 import 'package:anthorum/vault.dart';
@@ -15,6 +14,7 @@ import 'package:anthorum_core/anthorum_core.dart' show kFamilyOntology, partOfWr
 
 import 'package:anthorum_ui/ds/constants.dart' show ontologyDomains;
 
+import '../support/notifications.dart';
 import '../support/settle.dart';
 import '../support/typst_compile.dart';
 
@@ -23,12 +23,6 @@ const _body = '\n\n= Keep this\nBody with #emph[markup].\n';
 
 String _entity(String id, String title, String kind, String partOf) =>
     '$_prefix#show: tylog.note.with(id: "$id", title: "$title", kind: "$kind", properties: (part_of: ($partOf,)))$_body';
-
-class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform
-    with MockPlatformInterfaceMixin {
-  @override
-  Future<void> cancelAll() async {}
-}
 
 class _FailingStorage extends VaultStorage {
   final Map<String, Uint8List> _files = {};
@@ -131,7 +125,7 @@ Future<_FailingStorage> _vault() async {
 }
 
 void main() {
-  FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
   setUp(() => partOfWritesLinks = false);
 
   testWidgets('Parents offers people and keeps the picked name without a family pack', (tester) async {

@@ -10,7 +10,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/scanner.dart';
 import 'package:anthorum_ui/github_client.dart';
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
@@ -23,31 +22,9 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/settings/extensions_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 
+import '../support/scan_inspector.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
-
-class _Inspector implements TypstInspector {
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-          'date': note.date,
-          'tags': note.tags,
-          'aliases': note.aliases,
-          'properties': note.properties,
-        },
-      ),
-    ];
-  }
-}
 
 class _GitHub extends GitHubClient {
   _GitHub({this.pushAllowed = false});
@@ -133,7 +110,7 @@ void main() {
       final storage = LocalVaultStorage(Directory('${root.path}/vault'));
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       await workspace.openVault(
@@ -205,7 +182,7 @@ void main() {
         final storage = LocalVaultStorage(Directory('${root.path}/vault'));
         workspace = WorkspaceController(
           taskScheduler: TaskScheduler(),
-          inspector: _Inspector(),
+          inspector: ScanInspector(),
           reconcileTasks: (_) async {},
           extensionInUse: (_) async => false,
         );
@@ -293,7 +270,7 @@ void main() {
       final storage = LocalVaultStorage(Directory('${root.path}/vault'));
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         extensionInUse: (_) async => false,
       );
@@ -354,7 +331,7 @@ void main() {
       root = await Directory.systemTemp.createTemp('olt-signed-in');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         extensionInUse: (e) async => e.id == 'olt',
       );
@@ -385,7 +362,7 @@ void main() {
       root = await Directory.systemTemp.createTemp('github-mount-details');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         githubClientFactory: (_) => _GitHub(),
         mountCacheDirectory: Directory('${root.path}/cache'),
@@ -440,7 +417,7 @@ void main() {
       final storage = LocalVaultStorage(Directory('${root.path}/vault'));
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         githubClientFactory: (_) => client,
         now: () => now,
@@ -507,7 +484,7 @@ void main() {
       ).writeAsString('{"blobs":{"note.typ":"old"}}');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         githubClientFactory: (_) => client,
         mountCacheDirectory: Directory('${root.path}/cache'),
@@ -563,7 +540,7 @@ void main() {
       ).writeAsString('{"blobs":{"note.typ":"old"}}');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         githubClientFactory: (_) => client,
         mountCacheDirectory: Directory('${root.path}/cache'),
@@ -694,7 +671,7 @@ void main() {
       final vault = Directory('${root.path}/vault');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         githubClientFactory: (_) => client,
         mountCacheDirectory: Directory('${root.path}/cache'),
@@ -775,7 +752,7 @@ void main() {
       final vault = Directory('${root.path}/vault');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       await workspace.openVault(
@@ -858,7 +835,7 @@ void main() {
       final vault = Directory('${root.path}/vault');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       await workspace.openVault(
@@ -968,7 +945,7 @@ void main() {
       final vault = Directory('${root.path}/vault');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       await workspace.openVault(
@@ -1080,7 +1057,7 @@ void main() {
       final vault = Directory('${root.path}/vault');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       await workspace.openVault(
@@ -1133,7 +1110,7 @@ void main() {
       settings = File('${vault.path}/_system/settings/mounts.json');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       await workspace.openVault(
@@ -1219,7 +1196,7 @@ void main() {
       final vault = Directory('${root.path}/vault');
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         githubClientFactory: (_) => _GitHub(),
         mountCacheDirectory: Directory('${root.path}/cache'),

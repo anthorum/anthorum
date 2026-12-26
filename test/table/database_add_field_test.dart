@@ -8,7 +8,9 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
-class _Source implements TableSource {
+import '../support/load_only_source.dart';
+
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => const TableData(
     title: 'People',
@@ -16,14 +18,6 @@ class _Source implements TableSource {
     rows: [],
     fixedColumns: true,
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 typedef _OnAdd =

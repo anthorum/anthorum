@@ -12,6 +12,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/incoming_sheet.dart';
 import '../support/settle.dart';
 
 Future<void> _emptyStartup() async {}
@@ -114,33 +115,6 @@ Future<void> _settle(WidgetTester tester, bool Function() done) async {
   await tester.pumpAndSettle();
 }
 
-/// The Incoming sheet is one lazy list: build the row before asking for it.
-/// The dock label also reads "Incoming"; the Incoming sheet's title is the one in a bottom sheet.
-Finder _reviewTitle() => find.descendant(
-  of: find.byType(BottomSheet),
-  matching: find.text('Incoming'),
-);
-
-Future<void> _reveal(WidgetTester tester, Finder finder) async {
-  // Expand to full height first: dragging the list would otherwise move the
-  // sheet before it scrolls.
-  final title = _reviewTitle();
-  if (title.hitTestable().evaluate().isNotEmpty) {
-    await tester.drag(title, const Offset(0, -800));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.descendant(
-      of: find.byKey(const ValueKey('enrich-sheet-scroll')),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  await tester.ensureVisible(finder);
-}
-
 Future<void> _openIncoming(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
   await tester.pumpAndSettle();
@@ -171,7 +145,7 @@ void main() {
   ) async {
     final (_, storage) = await _mount(tester);
     final card = find.byKey(const ValueKey('proposed-card-stravinsky'));
-    await _reveal(tester, card);
+    await revealInSheet(tester, card);
     expect(card, findsOneWidget);
     final shown = await loadEnrichShown(storage);
     expect(
@@ -214,7 +188,7 @@ void main() {
   ) async {
     final (_, storage) = await _mount(tester);
     final card = find.byKey(const ValueKey('proposed-card-stravinsky'));
-    await _reveal(tester, card);
+    await revealInSheet(tester, card);
     await tester.tap(find.byKey(const ValueKey('proposed-create-stravinsky')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create').last);

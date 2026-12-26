@@ -21,6 +21,7 @@ import 'package:anthorum/widgets/whiteboard_pictures.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
+import '../design/support/frame_spec.dart';
 import '../design/support/screen_compare.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
@@ -64,17 +65,6 @@ NoteRef _note((String, String, String, List<String>, String?) p) => NoteRef(
     'partners': ?_partners[p.$1],
   },
 );
-
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(File('design/figcraft/specs/${frame}_${brightness.name}.json').readAsStringSync()) as Map)
-        .cast<String, Object?>();
-
-Set<String> _drift(String frame) =>
-    ((((jsonDecode(File('design/screens.json').readAsStringSync()) as Map)['frames'] as Map)[frame] as Map)['knownDrift']
-                as List? ??
-            const [])
-        .cast<String>()
-        .toSet();
 
 Future<void> _loadFonts() async {
   final cache = '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
@@ -446,9 +436,9 @@ void main() {
       expect(find.textContaining('#tylog'), findsNothing);
       final result = compareScreen(
         tester,
-        frameDigest(_spec('w64_family_tree_board', brightness)),
+        frameDigest(frameSpec('w64_family_tree_board', brightness)),
         brightness: brightness,
-        knownDrift: _drift('w64_family_tree_board'),
+        knownDrift: knownDrift('w64_family_tree_board'),
       );
       expect(result.ok, isTrue, reason: result.toString());
     });
@@ -489,9 +479,9 @@ void main() {
       expect(find.textContaining('#tylog'), findsNothing);
       final result = compareScreen(
         tester,
-        frameDigest(_spec('w64_family_tree_board_zoom', brightness)),
+        frameDigest(frameSpec('w64_family_tree_board_zoom', brightness)),
         brightness: brightness,
-        knownDrift: _drift('w64_family_tree_board_zoom'),
+        knownDrift: knownDrift('w64_family_tree_board_zoom'),
       );
       expect(result.ok, isTrue, reason: result.toString());
     });

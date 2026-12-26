@@ -18,7 +18,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -28,7 +27,9 @@ import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
+import '../design/support/frame_spec.dart';
 import '../design/support/screen_compare.dart';
+import '../support/material_fonts.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
@@ -77,15 +78,6 @@ NoteRef _note((String, String, String, List<String>, String?) p) => NoteRef(
   },
 );
 
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
-
 Map<String, Object?> _entry(String frame) =>
     (((jsonDecode(File('design/screens.json').readAsStringSync())
                     as Map)['frames']
@@ -95,20 +87,6 @@ Map<String, Object?> _entry(String frame) =>
 
 Set<String> _list(String frame, String key) =>
     ((_entry(frame)[key] as List?) ?? const []).cast<String>().toSet();
-
-Future<void> _loadFonts() async {
-  final cache =
-      '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
-  Future<ByteData> bytes(String name) async =>
-      ByteData.sublistView(File('$cache/$name').readAsBytesSync());
-  await (FontLoader('Roboto')
-        ..addFont(bytes('Roboto-Regular.ttf'))
-        ..addFont(bytes('Roboto-Medium.ttf')))
-      .load();
-  await (FontLoader(
-    'MaterialIcons',
-  )..addFont(bytes('MaterialIcons-Regular.otf'))).load();
-}
 
 void main() {
   final renderDir = Platform.environment['RENDER_DIR'];
@@ -168,7 +146,7 @@ void main() {
 
   Future<void> open(WidgetTester tester, Brightness brightness) async {
     final board = await draw(tester);
-    if (renderDir != null) await tester.runAsync(_loadFonts);
+    if (renderDir != null) await tester.runAsync(loadMaterialFonts);
     tester.view.physicalSize = const Size(360, 776);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -251,7 +229,7 @@ void main() {
   void compare(WidgetTester tester, String frame, Brightness brightness) {
     final result = compareScreen(
       tester,
-      frameDigest(_spec(frame, brightness)),
+      frameDigest(frameSpec(frame, brightness)),
       brightness: brightness,
       knownDrift: _list(frame, 'knownDrift'),
       unordered: _list(frame, 'unordered'),

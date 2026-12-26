@@ -27,6 +27,8 @@ import 'package:anthorum_ui/kind_registry.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/vault.dart' show Vault, emptyDailyTemplate;
 import '../support/awake_calls.dart';
+import '../support/memory_vault.dart';
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
 
 Future<void> _waitUntil(
@@ -52,7 +54,7 @@ void main() {
     addTearDown(() => deleteTempDir(root));
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       mountCacheDirectory: Directory('${root.path}/mounts'),
     );
@@ -113,7 +115,7 @@ void main() {
       // An empty folder becomes a vault on first open; the document comes after.
       final setup = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(setup.dispose);
@@ -141,7 +143,7 @@ void main() {
       );
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -159,7 +161,7 @@ void main() {
     final storage = _GatedMountStorage();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -194,7 +196,7 @@ void main() {
     Future<WorkspaceController> open(List<String> statuses) async {
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -214,7 +216,7 @@ void main() {
     // An empty folder becomes a vault on first open; the mount comes after.
     final setup = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(setup.dispose);
@@ -252,7 +254,7 @@ void main() {
     final storage = LocalVaultStorage(vaultDir);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -324,7 +326,7 @@ void main() {
     final storage = LocalVaultStorage(vaultDir);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -364,7 +366,7 @@ void main() {
     final storage = LocalVaultStorage(vaultDir);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -398,7 +400,7 @@ void main() {
     addTearDown(() => deleteTempDir(directory));
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       databaseForVault: (_) async => null,
       useForegroundService: false,
@@ -447,7 +449,7 @@ void main() {
     final storage = LocalVaultStorage(vaultDir);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -498,7 +500,7 @@ void main() {
     final client = _GatedGitHub();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       mountCacheDirectory: cache,
       githubClientFactory: (_) => client,
@@ -556,7 +558,7 @@ void main() {
     final storage = LocalVaultStorage(vaultDir);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       mountCacheDirectory: cache,
     );
@@ -592,10 +594,10 @@ void main() {
     () async {
       final previous = kindRegistry.value;
       addTearDown(() => kindRegistry.value = previous);
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -635,7 +637,7 @@ void main() {
     final storage = LocalVaultStorage(dir);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -704,7 +706,7 @@ void main() {
   });
 
   test('autosave sync keeps the engine running offscreen', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final calls = <String>[];
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -722,7 +724,7 @@ void main() {
     );
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       useForegroundService: true,
     );
@@ -753,7 +755,7 @@ void main() {
   test(
     'background sync never requests a foreground service and saves edits',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final calls = <String>[];
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -771,7 +773,7 @@ void main() {
       );
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         useForegroundService: true,
       );
@@ -802,10 +804,10 @@ void main() {
         '#show: tylog.note.with(id: "restored", title: "Restored")\nBefore';
     const after =
         '#show: tylog.note.with(id: "restored", title: "Restored")\nAfter';
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -859,10 +861,10 @@ void main() {
     ).materialize(write: (_, value) async => bytes = value);
     final json = jsonDecode(utf8.decode(bytes)) as Map;
     (json['revision'] as Map)['id'] = 'divergent-annotation';
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       databaseForVault: (_) async => db,
     );
@@ -891,14 +893,14 @@ void main() {
   test(
     'calendar bodies cache offline, refresh after six hours, and materialize once',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       var now = DateTime(2026, 10, 8);
       var calls = 0;
       var offline = false;
       var course = 'Ética';
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         now: () => now,
         fetchFeed: (url) async {
@@ -970,10 +972,10 @@ void main() {
   );
 
   test('migrates legacy calendar keys without changing event ids', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       fetchFeed: (url) async => url == _labUrl
           ? 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:lab-1\nDTSTART:20261008T190000\nSUMMARY:Lab\nEND:VEVENT\nEND:VCALENDAR'
@@ -1020,11 +1022,11 @@ void main() {
   });
 
   test('two ICS feeds and one IADE feed are fetched and merged', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final urls = <String>[];
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       fetchFeed: (url) async {
         urls.add(url);
@@ -1094,10 +1096,10 @@ void main() {
   });
 
   test('deleting a feed drops its cached events', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       fetchFeed: (url) async =>
           'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:${url.endsWith('one.ics') ? 'one' : 'two'}\nDTSTART:20261008T190000\nSUMMARY:${url.endsWith('one.ics') ? 'One' : 'Two'}\nEND:VEVENT\nEND:VCALENDAR',
@@ -1152,11 +1154,11 @@ void main() {
           ? 'calendar feeds keep URLs saved in the feed cache (upgrade)'
           : 'fresh vault fetches no calendar feeds',
       () async {
-        final storage = _MemoryStorage();
+        final storage = MemoryVault();
         final urls = <String>[];
         final controller = WorkspaceController(
           taskScheduler: TaskScheduler(),
-          inspector: _FakeInspector(),
+          inspector: ScanInspector(),
           reconcileTasks: (_) async {},
           fetchFeed: (url) async {
             urls.add(url);
@@ -1189,11 +1191,11 @@ void main() {
   }
 
   test('a legacy feed whose URL was cleared stays off', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final urls = <String>[];
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       now: () => DateTime(2026, 10, 8),
       fetchFeed: (url) async {
@@ -1238,10 +1240,10 @@ void main() {
   });
 
   test('calendar settings prefer local files', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       now: () => DateTime(2026, 10, 8),
       fetchFeed: (url) async => jsonEncode([
@@ -1330,10 +1332,10 @@ void main() {
     'late open success and failure cannot replace the newer vault',
     () async {
       final oldStorage = _GatedOpenStorage();
-      final newStorage = _MemoryStorage();
+      final newStorage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1361,7 +1363,7 @@ void main() {
       await failingStorage.reached.future;
       await controller.openVault(
         const VaultEntry(id: 'newer', name: 'Newer', path: '/newer'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       failingStorage.release();
       await failedOpen;
@@ -1381,13 +1383,13 @@ void main() {
         server.propfindStatus = 207;
         final controller = WorkspaceController(
           taskScheduler: TaskScheduler(),
-          inspector: _FakeInspector(),
+          inspector: ScanInspector(),
           reconcileTasks: (_) async {},
         );
         addTearDown(controller.dispose);
         await controller.openVault(
           const VaultEntry(id: 'old-sync', name: 'Old', path: '/old'),
-          storage: _MemoryStorage(),
+          storage: MemoryVault(),
         );
         await _waitUntil(
           () => controller.index != null && !controller.rebuilding,
@@ -1400,7 +1402,7 @@ void main() {
         await server.gateReached.future;
         await controller.openVault(
           const VaultEntry(id: 'new-sync', name: 'New', path: '/new'),
-          storage: _MemoryStorage(),
+          storage: MemoryVault(),
         );
         server.releaseGate.complete();
         await oldSync.timeout(const Duration(seconds: 1));
@@ -1420,7 +1422,7 @@ void main() {
       final storage = _GatedScanStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1448,8 +1450,8 @@ void main() {
   test(
     'controller owns open, source, save, and index with fake boundaries',
     () async {
-      final storage = _MemoryStorage();
-      final inspector = _FakeInspector();
+      final storage = MemoryVault();
+      final inspector = ScanInspector();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: inspector,
@@ -1498,7 +1500,7 @@ void main() {
       final storage = _GatedWriteStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1525,10 +1527,10 @@ void main() {
   );
 
   test('mutateNote serializes delayed closed-note read-modify-write', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -1548,10 +1550,10 @@ void main() {
   // W55.T63: a writer that decides to change nothing (a refused row, a
   // no-op) must not touch the file: no new file time, no sync.
   test('mutateNote with an unchanged result writes nothing', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -1578,7 +1580,7 @@ void main() {
       final oldStorage = _GatedWriteStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1592,7 +1594,7 @@ void main() {
       final first = controller.mutateNote(path, (value) => '$value\nfirst');
       await oldStorage.gateReached.future;
       final queued = controller.mutateNote(path, (value) => '$value\nqueued');
-      final newStorage = _MemoryStorage();
+      final newStorage = MemoryVault();
       final replacement = controller.openVault(
         const VaultEntry(id: 'mutation-new', name: 'New', path: '/new'),
         storage: newStorage,
@@ -1608,10 +1610,10 @@ void main() {
   test(
     'task mutations preserve recurring behavior and surface bad IDs',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1673,7 +1675,7 @@ void main() {
     final storage = _FailingWriteStorage();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -1684,7 +1686,7 @@ void main() {
     await _waitUntil(() => controller.index != null);
     const path = 'notes/fail.typ';
     await storage.writeText(path, 'base');
-    storage.failWrites = true;
+    storage.failNotes = true;
     expect(
       () => controller.mutateNote(path, (source) => '$source\nchanged'),
       throwsA(isA<FileSystemException>()),
@@ -1695,10 +1697,10 @@ void main() {
     'editor opens before packages and old vault cannot publish them',
     () async {
       final slow = _PackageGatedStorage();
-      final other = _MemoryStorage();
+      final other = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1731,11 +1733,11 @@ void main() {
   test(
     'openVault loads user-vendored packages from _system/packages',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final bytes = Uint8List.fromList(utf8.encode('#let hi() = "hello"\n'));
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1776,7 +1778,7 @@ void main() {
       final storage = _GatedStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1858,7 +1860,7 @@ void main() {
       addTearDown(() => server.server.close(force: true));
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -1873,7 +1875,7 @@ void main() {
           path: '/not-used',
           cloud: server.config,
         ),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
         trigger: 'setup',
       );
       await server.gateReached.future;
@@ -2001,12 +2003,12 @@ void main() {
       addTearDown(() => HttpOverrides.global = previousOverrides);
       final server = await _GatedWebDavServer.start();
       addTearDown(() => server.server.close(force: true));
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
 
       // First open with no cloud: leaves a current index.json behind.
       final warmup = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       await warmup.openVault(
@@ -2073,7 +2075,7 @@ void main() {
       server.armGate();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         useForegroundService: true,
       );
@@ -2085,7 +2087,7 @@ void main() {
           path: '/not-used',
           cloud: server.config,
         ),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
         trigger: 'startup',
       );
       await server.gateReached.future;
@@ -2110,7 +2112,7 @@ void main() {
       failedServer.propfindStatus = HttpStatus.internalServerError;
       final failed = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         useForegroundService: true,
       );
@@ -2122,7 +2124,7 @@ void main() {
           path: '/not-used',
           cloud: failedServer.config,
         ),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
         trigger: 'startup',
       );
       await _waitUntil(() => failed.index != null && !failed.syncing);
@@ -2155,7 +2157,7 @@ void main() {
           server._files[entry.key] = entry.value;
           server._etags[entry.key] = '"${entry.key}-etag"';
         }
-        final inspector = _FakeInspector();
+        final inspector = ScanInspector();
         var publications = 0;
         final controller = WorkspaceController(
           taskScheduler: TaskScheduler(),
@@ -2172,7 +2174,7 @@ void main() {
             path: '/not-used',
             cloud: server.config,
           ),
-          storage: _MemoryStorage(),
+          storage: MemoryVault(),
           trigger: 'startup',
         );
         await _waitUntil(
@@ -2212,12 +2214,12 @@ void main() {
     // after the first scan lands. openVault's fast path assigns index from
     // index.json and does not go through _retainIndex, so it is the gap that
     // mattered: the editor renders chips during exactly that window.
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
 
     // First open leaves a current index.json behind.
     final warmup = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     await warmup.openVault(
@@ -2229,7 +2231,7 @@ void main() {
 
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -2254,10 +2256,10 @@ void main() {
   test(
     'index-derived state is computed once per index, not per build',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -2308,14 +2310,14 @@ void main() {
   // by "a daily note is open", i.e. how the app launches — so they re-ran on
   // every autosave, sync tick and tab tap.
   test('calendar is derived once per index, not per build', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     // Lazy daily creation requires an explicit persisted note fixture.
     await Vault.withStorage(storage).ensureCreated();
     const daily = 'daily/2026/10/2026-10-05.typ';
     await storage.writeText(daily, '${emptyDailyTemplate(daily)}Fixture body');
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -2365,10 +2367,10 @@ void main() {
   });
 
   test('a derivation landing after dispose does not throw', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     await controller.openVault(
@@ -2387,10 +2389,10 @@ void main() {
   test(
     'registered Android vault is never recreated when access is empty',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -2408,8 +2410,8 @@ void main() {
 
       expect(controller.vault, isNull);
       expect(controller.status, startsWith('Open failed:'));
-      expect(storage._directories, {''});
-      expect(storage._files, isEmpty);
+      expect(storage.directories, {''});
+      expect(storage.files, isEmpty);
     },
   );
 
@@ -2422,7 +2424,7 @@ void main() {
       // always had that guard; this in-process path - the one the suite
       // overwhelmingly exercises - and the Android background service did not,
       // so every no-op scan rewrote the whole file.
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       // Lazy daily creation requires an explicit persisted note fixture.
       await Vault.withStorage(storage).ensureCreated();
       const daily = 'daily/2026/10/2026-10-05.typ';
@@ -2432,7 +2434,7 @@ void main() {
       );
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -2469,10 +2471,10 @@ void main() {
 
     final server = await _GatedWebDavServer.start();
     addTearDown(() => server.server.close(force: true));
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -2522,7 +2524,7 @@ void main() {
     final storage = _FailingWriteStorage();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -2533,7 +2535,7 @@ void main() {
     await _waitUntil(() => controller.index != null);
 
     controller.edit('#import "/_system/tylog.typ" as tylog\n// first\n');
-    storage.failWrites = true;
+    storage.failNotes = true;
     final saving = controller.save();
     // The user types again while the write is in flight, moving the revision.
     controller.edit('#import "/_system/tylog.typ" as tylog\n// second\n');
@@ -2555,7 +2557,7 @@ void main() {
     final storage = _FailingWriteStorage();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     )..saveRetry = const Duration(milliseconds: 50);
     addTearDown(controller.dispose);
@@ -2566,13 +2568,13 @@ void main() {
     await _waitUntil(() => controller.index != null);
 
     controller.edit('#import "/_system/tylog.typ" as tylog\n// kept\n');
-    storage.failWrites = true;
+    storage.failNotes = true;
     expect(await controller.save(), isFalse);
     // It fails a second time too, and still goes on.
     await Future<void>.delayed(const Duration(milliseconds: 120));
     expect(controller.dirty, isTrue);
 
-    storage.failWrites = false;
+    storage.failNotes = false;
     await _waitUntil(() => !controller.dirty);
     expect(await storage.readText(controller.note!), contains('// kept'));
   });
@@ -2580,11 +2582,11 @@ void main() {
   test(
     'opening a headerless daily preserves text, snapshots and revisions',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
         now: () => DateTime(2026, 10, 8, 8, 6),
@@ -2637,7 +2639,7 @@ void main() {
   test(
     'SAF editor open repairs a headerless daily with an undo copy',
     () async {
-      final backing = _MemoryStorage();
+      final backing = MemoryVault();
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(AndroidTreeVaultStorage.channel, (
@@ -2702,7 +2704,7 @@ void main() {
       final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
         now: () => DateTime(2026, 10, 8, 8, 6),
@@ -2756,7 +2758,7 @@ void main() {
   test(
     'failed daily repair preserves repaired bytes and its undo snapshot',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       await Vault.withStorage(storage).ensureCreated();
       const path = 'daily/2026/10/2026-10-08.typ';
       const body =
@@ -2770,7 +2772,7 @@ void main() {
     """);
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
         now: () => DateTime(2026, 10, 8),
@@ -2800,13 +2802,13 @@ void main() {
     addTearDown(() => server.server.close(force: true));
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
     await controller.openVault(
       const VaultEntry(id: 'missing-daily', name: 'Daily', path: '/db'),
-      storage: _MemoryStorage(),
+      storage: MemoryVault(),
     );
     final template = controller.source;
     controller.cloud = server.config;
@@ -2816,11 +2818,11 @@ void main() {
   });
 
   test('editor save commits the note and durable database queues', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       database: Future.value(database),
       now: () => DateTime.fromMillisecondsSinceEpoch(100),
@@ -2857,10 +2859,10 @@ void main() {
   test(
     'saving a legacy auto-entities note heals disk without changing editor',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -2893,11 +2895,11 @@ void main() {
   );
 
   test('page creation persists; daily stays in memory until edited', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       database: Future.value(database),
       now: () => DateTime(2026, 7, 2, 12),
@@ -2948,7 +2950,7 @@ void main() {
   });
 
   test('startup daily does not need a database write', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final database = AnthorumDatabase(NativeDatabase.memory());
     await database.customStatement('''
       CREATE TRIGGER reject_startup_note
@@ -2957,7 +2959,7 @@ void main() {
     ''');
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       database: Future.value(database),
       now: () => DateTime(2026, 7, 4, 12),
@@ -2978,11 +2980,11 @@ void main() {
   test(
     'database save failure preserves typed bytes and marks reindex pending',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
       );
@@ -3024,11 +3026,11 @@ void main() {
   test(
     'first save database failure preserves new note bytes and retry markers',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
       );
@@ -3069,11 +3071,11 @@ void main() {
   test(
     'created-note database failure preserves the file and retry markers',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
       );
@@ -3122,11 +3124,11 @@ void main() {
   test(
     'persistCreatedNote preserves an externally materialized file',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
       );
@@ -3165,11 +3167,11 @@ void main() {
   );
 
   test('closed-note mutation uses the same durable persistence path', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       database: Future.value(database),
     );
@@ -3199,11 +3201,11 @@ void main() {
   });
 
   test('deleting an untouched starter records a durable tombstone', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       database: Future.value(database),
     );
@@ -3233,11 +3235,11 @@ void main() {
   test(
     'explicit note deletion removes the file and records a tombstone',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: Future.value(database),
       );
@@ -3279,7 +3281,7 @@ void main() {
       final storage = _SnapshotReadStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -3311,7 +3313,7 @@ void main() {
     final storage = _SnapshotReadStorage();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -3338,7 +3340,7 @@ void main() {
       final storage = _GatedWriteStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -3374,10 +3376,10 @@ void main() {
 
     final server = await _GatedWebDavServer.start();
     addTearDown(() => server.server.close(force: true));
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -3441,10 +3443,10 @@ void main() {
 
     final server = await _GatedWebDavServer.start();
     addTearDown(() => server.server.close(force: true));
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -3491,10 +3493,10 @@ void main() {
       final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final port = closed.port;
       await closed.close();
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -3543,13 +3545,13 @@ void main() {
       // "Resolved 3" over a vault where nothing had happened.
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       controller.cloud = null;
@@ -3577,10 +3579,10 @@ void main() {
   test(
     'keep remote adopts resolved source before the next keystroke',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -3623,10 +3625,10 @@ void main() {
   for (final local in [true, false]) {
     test('a resolved ${local ? 'local' : 'synced'} conflict keeps what the '
         'choice drops', () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -3688,10 +3690,10 @@ void main() {
   test(
     'resolve preserves typing autosaved while waiting for the lock',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -3763,10 +3765,10 @@ void main() {
       peerId: peerId,
     );
 
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -3865,10 +3867,10 @@ void main() {
         peerId: peerId,
       );
 
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -4215,10 +4217,10 @@ void main() {
     // disagreement, and it was the only vault write that took no lock at all.
     // A background pass mid-flight would be reconciling against a listing taken
     // before this write landed.
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -4259,10 +4261,10 @@ void main() {
     // resolve taken under syncNow's own 'ui' name would have released the
     // running sync's lock the moment it finished - inviting the background
     // service in mid-pass, from the same process.
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -4304,10 +4306,10 @@ void main() {
     // A resolve holding while a sync runs would overwrite one side of a
     // disagreement the other process is still reconciling. The resolve must
     // wait for the running sync to release the vault lock before going.
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -4372,10 +4374,10 @@ void main() {
       return server.close(force: true);
     });
 
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -4428,13 +4430,13 @@ void main() {
     addTearDown(() => server.close(force: true));
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
     await controller.openVault(
       const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-      storage: _MemoryStorage(),
+      storage: MemoryVault(),
     );
     final draft = NextcloudConfig(
       serverUrl:
@@ -4469,13 +4471,13 @@ void main() {
       addTearDown(() => server.server.close(force: true));
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       final path = controller.note!;
@@ -4531,13 +4533,13 @@ void main() {
       final controller = WorkspaceController(
         database: Future.value(database),
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       final path = controller.note!;
@@ -4585,11 +4587,11 @@ void main() {
       addTearDown(() => server.server.close(force: true));
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
         storage: storage,
@@ -4627,13 +4629,13 @@ void main() {
       addTearDown(() => server.server.close(force: true));
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       final path = controller.note!;
@@ -4666,13 +4668,13 @@ void main() {
     () async {
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       final original = controller.source;
@@ -4697,10 +4699,10 @@ void main() {
   test(
     'manual rebuild reports progress without notifying the workspace',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -4739,13 +4741,13 @@ void main() {
       addTearDown(() => server.server.close(force: true));
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       controller.cloud = server.config;
@@ -4782,7 +4784,7 @@ void main() {
     var now = DateTime.utc(2026);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       now: () => now,
     );
@@ -4818,10 +4820,10 @@ void main() {
       addTearDown(() => HttpOverrides.global = previousOverrides);
       final server = await _GatedWebDavServer.start();
       addTearDown(() => server.server.close(force: true));
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -4869,7 +4871,7 @@ void main() {
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await controller.refreshIndex(always: true);
       controller.cloud = server.config;
@@ -4895,10 +4897,10 @@ void main() {
   );
 
   test('UI sync waits for a service lock and then succeeds', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -4927,10 +4929,10 @@ void main() {
   test(
     'UI sync asks the service to hand over, then gives up quietly after 30 seconds',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -4977,10 +4979,10 @@ void main() {
       addTearDown(() => HttpOverrides.global = previousOverrides);
       final server = await _GatedWebDavServer.start();
       addTearDown(() => server.server.close(force: true));
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -5025,7 +5027,7 @@ void main() {
       final server = await _GatedWebDavServer.start();
       addTearDown(() => server.server.close(force: true));
       final storage = _GatedScanStorage();
-      final inspector = _FakeInspector();
+      final inspector = ScanInspector();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: inspector,
@@ -5095,14 +5097,14 @@ void main() {
         var now = DateTime.utc(2026);
         final controller = WorkspaceController(
           taskScheduler: TaskScheduler(),
-          inspector: _FakeInspector(),
+          inspector: ScanInspector(),
           reconcileTasks: (_) async {},
           now: () => now,
         );
         addTearDown(controller.dispose);
         await controller.openVault(
           const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
-          storage: _MemoryStorage(),
+          storage: MemoryVault(),
         );
         await _waitUntil(() => controller.index != null);
         controller.cloud = server.config;
@@ -5136,14 +5138,14 @@ void main() {
       var now = DateTime.utc(2026);
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         now: () => now,
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       controller.cloud = server.config;
@@ -5172,14 +5174,14 @@ void main() {
       var now = DateTime.utc(2026);
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         now: () => now,
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       controller.cloud = server.config;
@@ -5219,7 +5221,7 @@ void main() {
       var now = DateTime.utc(2026);
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         now: () => now,
         isComposing: () => true,
@@ -5227,7 +5229,7 @@ void main() {
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       controller.cloud = server.config;
@@ -5310,13 +5312,13 @@ void main() {
   test('stopCloudPolling cancels a running poll timer', () async {
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
     await controller.openVault(
       const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-      storage: _MemoryStorage(),
+      storage: MemoryVault(),
     );
     await _waitUntil(() => controller.index != null);
     controller.cloud = NextcloudConfig(
@@ -5481,14 +5483,14 @@ void main() {
       var now = DateTime.utc(2026);
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         now: () => now,
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       controller.cloud = server.config;
@@ -5555,14 +5557,14 @@ void main() {
     var now = DateTime.utc(2026);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       now: () => now,
     );
     addTearDown(controller.dispose);
     await controller.openVault(
       const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-      storage: _MemoryStorage(),
+      storage: MemoryVault(),
     );
     await _waitUntil(() => controller.index != null);
     controller.cloud = server.config;
@@ -5601,13 +5603,13 @@ void main() {
     () async {
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
       await controller.openVault(
         const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
-        storage: _MemoryStorage(),
+        storage: MemoryVault(),
       );
       await _waitUntil(() => controller.index != null);
       // Simulate self-heal: the in-memory list still holds a conflict, but
@@ -5646,10 +5648,10 @@ void main() {
 
       final server = await _GatedWebDavServer.start();
       addTearDown(() => server.server.close(force: true));
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -5697,10 +5699,10 @@ void main() {
 
   test('reloadReadingState merges device files, newest openedAt wins, '
       'corrupt files are skipped', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -5761,7 +5763,7 @@ void main() {
       final storage = _GatedScanStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -5805,7 +5807,7 @@ void main() {
       final storage = _GatedScanStorage();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
       addTearDown(controller.dispose);
@@ -5884,12 +5886,12 @@ void main() {
   test(
     'desktop-managed indexing projects every note into its database',
     () async {
-      final storage = _MemoryStorage();
+      final storage = MemoryVault();
       final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         databaseForVault: (_) async => database,
       );
@@ -6013,7 +6015,7 @@ void main() {
     final entry = VaultEntry(id: 'a24', name: 'A24', path: root.path);
     WorkspaceController open() => WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       databaseForVault: (_) async => database,
     )..deviceId = 'a24';
@@ -6046,7 +6048,7 @@ class _GatedStartupSyncController extends WorkspaceController {
   _GatedStartupSyncController()
     : super(
         taskScheduler: TaskScheduler(),
-        inspector: _FakeInspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
       );
 
@@ -6079,7 +6081,7 @@ class _TimerPollingController extends WorkspaceController {
       flight = ioZone.run(() => super.pollTick(remoteChanged: remoteChanged));
 }
 
-class _GatedPollInspector extends _FakeInspector {
+class _GatedPollInspector extends ScanInspector {
   bool armed = false;
   final reached = Completer<void>();
   final release = Completer<void>();
@@ -6094,37 +6096,11 @@ class _GatedPollInspector extends _FakeInspector {
   }
 }
 
-class _FakeInspector implements TypstInspector {
-  int calls = 0;
-
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    calls++;
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-          'date': note.date,
-          'tags': note.tags,
-          'aliases': note.aliases,
-          'properties': note.properties,
-        },
-      ),
-    ];
-  }
-}
-
 /// Stalls every armed `list()` call *after* it has captured its snapshot, so
 /// a test can land a write that the in-flight scan's listing predates —
 /// exactly the "file saved while a scan runs" race the coalesced-rescan
 /// logic exists for.
-class _GatedScanStorage extends _MemoryStorage {
+class _GatedScanStorage extends MemoryVault {
   Completer<void>? _armed;
   Object? scanError;
   Completer<void> gateReached = Completer<void>();
@@ -6158,7 +6134,7 @@ class _GatedScanStorage extends _MemoryStorage {
   }
 }
 
-class _GatedOpenStorage extends _MemoryStorage {
+class _GatedOpenStorage extends MemoryVault {
   Completer<void> reached = Completer<void>();
   Completer<void> _release = Completer<void>();
   bool _armed = false;
@@ -6187,7 +6163,7 @@ class _GatedOpenStorage extends _MemoryStorage {
   }
 }
 
-class _SnapshotReadStorage extends _MemoryStorage {
+class _SnapshotReadStorage extends MemoryVault {
   String? _path;
   Completer<void> reached = Completer<void>();
   Completer<void> _release = Completer<void>();
@@ -6216,7 +6192,7 @@ class _SnapshotReadStorage extends _MemoryStorage {
 }
 
 /// Fails writes on demand, to prove a lost write is never silent.
-class _FailingWriteStorage extends _MemoryStorage {
+class _FailingWriteStorage extends MemoryVault {
   bool failWrites = false;
 
   @override
@@ -6228,7 +6204,7 @@ class _FailingWriteStorage extends _MemoryStorage {
   }
 }
 
-class _GatedWriteStorage extends _MemoryStorage {
+class _GatedWriteStorage extends MemoryVault {
   Completer<void> gateReached = Completer<void>();
   Completer<void> _release = Completer<void>();
   var _gateWrite = false;
@@ -6258,96 +6234,12 @@ class _GatedWriteStorage extends _MemoryStorage {
 /// Real sockets, past the test binding's fake HttpClient.
 class _RealHttp extends HttpOverrides {}
 
-class _MemoryStorage extends VaultStorage {
-  final Map<String, Uint8List> _files = {};
-
-  /// Paths written, so a test can assert a write did *not* happen.
-  final writes = <String>[];
-  final Set<String> _directories = {''};
-
-  @override
-  Future<void> createDirectory(String path) async {
-    if (path.isEmpty) return;
-    final parts = path.split('/');
-    for (var i = 1; i <= parts.length; i++) {
-      _directories.add(parts.take(i).join('/'));
-    }
-  }
-
-  @override
-  Future<void> delete(String path) async {
-    _files.removeWhere((key, _) => key == path || key.startsWith('$path/'));
-    _directories.removeWhere((key) => key == path || key.startsWith('$path/'));
-  }
-
-  @override
-  Future<bool> exists(String path) async =>
-      _files.containsKey(path) || _directories.contains(path);
-
-  @override
-  Future<String> hash(String path) async =>
-      sha256.convert(_files[path]!).toString();
-
-  @override
-  Future<List<VaultStorageEntry>> list({
-    String path = '',
-    bool recursive = false,
-  }) async {
-    final prefix = path.isEmpty ? '' : '$path/';
-    bool included(String candidate) {
-      if (!candidate.startsWith(prefix) || candidate == path) return false;
-      return recursive || !candidate.substring(prefix.length).contains('/');
-    }
-
-    return [
-      for (final directory in _directories)
-        if (included(directory))
-          VaultStorageEntry(path: directory, isDirectory: true),
-      for (final entry in _files.entries)
-        if (included(entry.key))
-          VaultStorageEntry(
-            path: entry.key,
-            isDirectory: false,
-            size: entry.value.length,
-            modified: DateTime.utc(2026, 7, 14),
-          ),
-    ];
-  }
-
-  @override
-  Future<Uint8List> readBytes(String path) async => _files[path]!;
-
-  @override
-  Future<VaultStorageEntry?> stat(String path) async {
-    final bytes = _files[path];
-    if (bytes != null) {
-      return VaultStorageEntry(
-        path: path,
-        isDirectory: false,
-        size: bytes.length,
-        modified: DateTime.utc(2026, 7, 14),
-      );
-    }
-    return _directories.contains(path)
-        ? VaultStorageEntry(path: path, isDirectory: true)
-        : null;
-  }
-
-  @override
-  Future<void> writeBytes(String path, List<int> bytes) async {
-    writes.add(path);
-    final slash = path.lastIndexOf('/');
-    if (slash > 0) await createDirectory(path.substring(0, slash));
-    _files[path] = Uint8List.fromList(bytes);
-  }
-}
-
 /// A storage double whose recursive listing blocks until [gate] completes,
 /// simulating a slow full-vault scan (e.g. Android SAF) so tests can observe
 /// state while the background index rebuild is still in flight. Non-recursive
 /// listing (used by the fast open path, e.g. sync-conflict lookup) is left
 /// unblocked so `openVault` itself does not hang.
-class _GatedStorage extends _MemoryStorage {
+class _GatedStorage extends MemoryVault {
   final gate = Completer<void>();
 
   @override
@@ -6587,7 +6479,7 @@ class _ResolveResponse extends Stream<List<int>> implements HttpClientResponse {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-class _GatedMountStorage extends _MemoryStorage {
+class _GatedMountStorage extends MemoryVault {
   final started = Completer<void>();
   final gate = Completer<void>();
   @override
@@ -6619,7 +6511,7 @@ class _GatedGitHub extends GitHubClient {
       );
 }
 
-class _PackageGatedStorage extends _MemoryStorage {
+class _PackageGatedStorage extends MemoryVault {
   final reached = Completer<void>();
   final release = Completer<void>();
   bool armed = false;

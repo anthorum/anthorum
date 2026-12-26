@@ -5,6 +5,8 @@ import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn('Role', ColumnType.text),
@@ -21,7 +23,7 @@ final _richField = find.byKey(const Key('rich-cell-field'));
 final _plainField = find.byKey(const Key('cell-edit'));
 Finder _cell(int row, int column) => find.byKey(Key('grid-cell-$row-$column'));
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.result = SaveResult.saved, this.readOnly = false});
 
   final SaveResult result;
@@ -48,13 +50,6 @@ class _Source implements TableSource {
     saves.add(changes);
     return result;
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _RefusingSource extends _Source implements RefusingTableSource {

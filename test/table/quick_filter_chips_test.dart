@@ -9,12 +9,14 @@ import 'package:anthorum_ui/table/table_grid.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/library_toolbar.dart';
 import 'package:anthorum_ui/ds/record_card.dart';
-import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
 
 final _now = DateTime.utc(2026, 12, 2);
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.withAutomaticChips = true, this.withEmptyField = false});
   final bool withAutomaticChips;
   final bool withEmptyField;
@@ -63,28 +65,6 @@ class _Source implements TableSource {
           ]
         : const [null, null],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
-}
-
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-  @override
-  Future<String> readText(String path) async => files[path]!;
-  @override
-  Future<void> createDirectory(String path) async {}
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
 }
 
 class _CountingStore extends DatabaseViewStore {
@@ -143,7 +123,7 @@ Future<void> _pump(
 }
 
 Future<_CountingStore> _store({bool saved = false}) async {
-  final store = _CountingStore(_MemStorage(), 'people');
+  final store = _CountingStore(MemStorage(), 'people');
   await store.load();
   if (saved) {
     await store.save(
@@ -234,7 +214,7 @@ void main() {
   testWidgets('a database opened on a saved view scrolls to its chip', (
     tester,
   ) async {
-    final store = DatabaseViewStore(_MemStorage(), 'people');
+    final store = DatabaseViewStore(MemStorage(), 'people');
     await store.load();
     await store.save(
       DatabaseViews([

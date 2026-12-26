@@ -12,8 +12,9 @@ import 'package:anthorum/table/typed_property.dart';
 import 'package:anthorum/models.dart';
 
 import '../support/filter_editor.dart';
+import '../support/load_only_source.dart';
 
-class _MemorySource implements TableSource {
+class _MemorySource extends LoadOnlySource {
   _MemorySource(this.data);
   TableData data;
   final saves = <TableChanges>[];
@@ -42,10 +43,6 @@ class _MemorySource implements TableSource {
 
   @override
   Future<String?> saveCopy(TableChanges changes) async => '/copy.csv';
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _HostSource extends _MemorySource {
