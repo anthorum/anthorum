@@ -615,4 +615,72 @@ void main() {
     expect(index.search('plain').map((r) => r.id), ['b']);
     expect(index.search('ПЛЕЙН').map((r) => r.id), isEmpty);
   });
+
+  test('the search file check reads only the head of the file', () async {
+    final root = await Directory.systemTemp.createTemp('search_head_');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    await storage.writeText('notes/a.typ', '= Alpha\n\nalpha words');
+    final maintenance = VaultMaintenance(storage, publishDonor: false);
+    await maintenance.run(validate: false, sweep: false).toList();
+    await maintenance.flushSearch();
+    expect(await maintenance.hasValidSearchFile(), isTrue);
+
+    final packed = await storage.readBytes(AnthorumVaultPaths.searchIndex);
+    final head = VaultMaintenance.searchFileHead(packed)!;
+    expect(head.indexVersion, kVaultIndexVersion);
+    expect(PkmsSearchIndex.canLoad(head.version), isTrue);
+    // A file cut short still shows its head; one that begins otherwise does
+    // not, and is then read whole.
+    expect(
+      VaultMaintenance.searchFileHead(packed.sublist(0, packed.length ~/ 2)),
+      isNotNull,
+    );
+    final other = gzip.encode(
+      utf8.encode(
+        '{"indexVersion":$kVaultIndexVersion,"version":${head.version}}',
+      ),
+    );
+    expect(VaultMaintenance.searchFileHead(other), isNull);
+    await storage.writeBytes(AnthorumVaultPaths.searchIndex, other);
+    expect(await maintenance.hasValidSearchFile(), isTrue);
+    await storage.writeBytes(
+      AnthorumVaultPaths.searchIndex,
+      gzip.encode(
+        utf8.encode('{"version":4,"indexVersion":$kVaultIndexVersion,"x":1}'),
+      ),
+    );
+    expect(await maintenance.hasValidSearchFile(), isFalse);
+    await storage.writeBytes(AnthorumVaultPaths.searchIndex, [1, 2, 3]);
+    expect(await maintenance.hasValidSearchFile(), isFalse);
+  });
+
+  test(
+    'the first rows of a long answer are those of the whole answer',
+    () async {
+      final root = await Directory.systemTemp.createTemp('search_top_');
+      addTearDown(() => root.delete(recursive: true));
+      final index = await _buildIndex(root, {
+        for (var i = 0; i < 300; i++)
+          'n$i': _note(
+            id: 'n$i',
+            title: i % 7 == 0 ? 'Garden ${300 - i}' : 'Page ${i % 9} garden',
+            aliases: [if (i % 50 == 0) 'garden'],
+          ),
+      });
+      for (final query in ['', 'g', 'garden', 'page garden', 'body']) {
+        final all = [
+          for (final hit in index.search(query, limit: 1000)) hit.path,
+        ];
+        expect(all.length, greaterThan(40), reason: query);
+        for (final limit in [1, 5, 10]) {
+          expect(
+            [for (final hit in index.search(query, limit: limit)) hit.path],
+            all.take(limit),
+            reason: '"$query" limit $limit',
+          );
+        }
+      }
+    },
+  );
 }

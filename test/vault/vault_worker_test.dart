@@ -395,18 +395,24 @@ void main() {
     'first query persists the v3 search index for the next worker',
     () async {
       final seeded = await seed(4);
-      final worker = await VaultWorkerClient.spawn(entry: seeded.entry);
+      final worker = await VaultWorkerClient.spawn(
+        entry: seeded.entry,
+        searchWriteDelay: const Duration(milliseconds: 400),
+      );
       final events = await worker
           .run(const RebuildIndexCommand(stale: {}))
           .toList();
       expect(events.whereType<WorkFailedEvent>(), isEmpty);
-      expect(
-        await File('${seeded.root.path}/${Vault.searchIndexPath}').exists(),
-        isFalse,
-      );
-
-      expect(await worker.search('unit'), isNotEmpty);
       final searchFile = File('${seeded.root.path}/${Vault.searchIndexPath}');
+      expect(await searchFile.exists(), isFalse);
+
+      // The answer comes first; the file is written once the typing pauses.
+      expect(await worker.search('unit'), isNotEmpty);
+      expect(await worker.search('uni'), isNotEmpty);
+      expect(await searchFile.exists(), isFalse);
+      for (var i = 0; i < 100 && !await searchFile.exists(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
       expect(await searchFile.exists(), isTrue);
       final firstWrite = (await searchFile.stat()).modified;
       await worker.dispose();
