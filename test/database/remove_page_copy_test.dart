@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/database/anthorum_database.dart';
@@ -295,22 +296,27 @@ void main() {
     };
 
     // A digest per table: what must stay equal, without showing any of it.
+    // Row by row: the history of a real vault does not fit in memory twice.
+    String digest(Database raw, String sql) {
+      final query = raw.prepare(sql);
+      late Digest result;
+      final into = sha256.startChunkedConversion(
+        ChunkedConversionSink.withCallback((all) => result = all.single),
+      );
+      final rows = query.selectCursor();
+      while (rows.moveNext()) {
+        into.add(utf8.encode('${rows.current.values}\n'));
+      }
+      into.close();
+      query.close();
+      return '$result';
+    }
+
     Map<String, String> digests(Database raw) => {
-      for (final (name, sql) in [
-        for (final table in _kept)
-          (table, 'SELECT * FROM $table ORDER BY rowid'),
-        ('metadata', _keptMetadata),
-        ('kept nodes', _keptNodes),
-      ])
-        name: sha256
-            .convert(
-              [for (final row in raw.select(sql)) '${row.values}']
-                  .join('\n')
-                  .codeUnits
-                  .expand((unit) => [unit >> 8, unit & 255])
-                  .toList(),
-            )
-            .toString(),
+      for (final table in _kept)
+        table: digest(raw, 'SELECT * FROM $table ORDER BY rowid'),
+      'metadata': digest(raw, _keptMetadata),
+      'kept nodes': digest(raw, _keptNodes),
     };
 
     final sizeBefore = size();
