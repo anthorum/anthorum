@@ -20,7 +20,7 @@ install -m 600 "$olt/.env" "$DEST/olt/.env"
 plist="$HOME/Library/LaunchAgents/org.anthorum.lab.plist"
 sed -e "s#@REPO@/tool/lab_sync.sh</string>#$DEST/tool/lab_sync.sh</string><string>--apply</string><string>--staff-id</string><string>$staff</string>#" \
     -e "s#@HOME@#$HOME#g" \
-    -e "s#<key>StartInterval</key>#<key>EnvironmentVariables</key><dict><key>ANTHORUM_VAULT</key><string>$vault</string><key>OLT_REPO</key><string>$DEST/olt</string><key>UV_ENV_FILE</key><string>$DEST/olt/.env</string><key>PATH</key><string>/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin</string></dict><key>StartInterval</key>#" \
+    -e "s#<key>StartInterval</key>#<key>EnvironmentVariables</key><dict><key>ANTHORUM_VAULT</key><string>$vault</string><key>OLT_REPO</key><string>$DEST/olt</string><key>PATH</key><string>/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin</string></dict><key>StartInterval</key>#" \
     "$SRC/launchd/org.anthorum.lab.plist.template" > "$plist"
 plutil -lint "$plist" >/dev/null
 launchctl bootout "gui/$UID/org.anthorum.lab" 2>/dev/null || true
