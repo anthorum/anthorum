@@ -1355,7 +1355,7 @@ Future<void> deleteVaultDatabaseFile(String stableVaultId) async {
   if (stableVaultId.isEmpty) return;
   final dir = await getApplicationSupportDirectory();
   final base = '${dir.path}/${_vaultDatabaseName(stableVaultId)}';
-  for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+  for (final suffix in const ['', '-wal', '-shm', '-journal', _damagedMark]) {
     final file = File('$base$suffix');
     if (await file.exists()) await file.delete();
   }
@@ -1368,7 +1368,18 @@ String _vaultDatabaseName(String stableVaultId) =>
 /// database, is kept beside it as a copy (a few rows, such as marks not yet
 /// moved to their page, are only in there) and a new one is opened, which the index fills as on a first start. Any other failure
 /// (busy, full disk, no permission, a newer version) leaves the file alone.
+///
+/// Damage in the middle of a file shows only when a query reads that part. The
+/// query fails, and the file is set aside at the next open.
 Future<AnthorumDatabase> openDatabaseWithFile(File file) async {
+  final mark = File('${file.path}$_damagedMark');
+  if (await mark.exists()) {
+    if (await file.exists() && !await _isFromNewerVersion(file)) {
+      await _setAside(file);
+    } else {
+      await mark.delete();
+    }
+  }
   try {
     return await _openChecked(file);
   } catch (error) {
@@ -1389,7 +1400,7 @@ Future<AnthorumDatabase> _openChecked(File file) async {
         database.execute('PRAGMA foreign_keys = ON');
         database.execute('PRAGMA busy_timeout = 5000');
       },
-    ),
+    ).interceptWith(_DamageWatch(file)),
   );
   try {
     await db.customSelect('SELECT 1').getSingle();
@@ -1398,6 +1409,70 @@ Future<AnthorumDatabase> _openChecked(File file) async {
     await db.close();
     rethrow;
   }
+}
+
+/// Beside a database in which a query found damage.
+const _damagedMark = '-damaged';
+
+/// Leaves a mark beside [file] when a query says that it is damaged.
+class _DamageWatch extends QueryInterceptor {
+  _DamageWatch(this.file);
+
+  final File file;
+
+  Future<T> _watch<T>(Future<T> Function() query) async {
+    try {
+      return await query();
+    } catch (error) {
+      if (_isDamage(error)) {
+        try {
+          File('${file.path}$_damagedMark').createSync();
+        } on FileSystemException catch (_) {
+          // No room or no permission: the next damaged query tries again.
+        }
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> runBatched(QueryExecutor executor, BatchedStatements all) =>
+      _watch(() => executor.runBatched(all));
+
+  @override
+  Future<void> runCustom(
+    QueryExecutor executor,
+    String sql,
+    List<Object?> args,
+  ) => _watch(() => executor.runCustom(sql, args));
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String sql,
+    List<Object?> args,
+  ) => _watch(() => executor.runInsert(sql, args));
+
+  @override
+  Future<int> runDelete(
+    QueryExecutor executor,
+    String sql,
+    List<Object?> args,
+  ) => _watch(() => executor.runDelete(sql, args));
+
+  @override
+  Future<int> runUpdate(
+    QueryExecutor executor,
+    String sql,
+    List<Object?> args,
+  ) => _watch(() => executor.runUpdate(sql, args));
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String sql,
+    List<Object?> args,
+  ) => _watch(() => executor.runSelect(sql, args));
 }
 
 bool _isDamage(Object error) {
@@ -1429,4 +1504,6 @@ Future<void> _setAside(File file) async {
     final part = File('${file.path}$suffix');
     if (await part.exists()) await part.rename('$copy$suffix');
   }
+  final mark = File('${file.path}$_damagedMark');
+  if (await mark.exists()) await mark.delete();
 }

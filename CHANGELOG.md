@@ -25,6 +25,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
+- A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.
+- A search database that is damaged somewhere in the middle is made anew at the next start. Before, only one that could not be opened was.
+- `anthorum dedupe`: pages it leaves for you to merge keep their ID. Before, the next index gave one of them a new one.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum/widgets/board_removal.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum/widgets/whiteboard_card_look.dart';
 import 'package:anthorum/widgets/whiteboard_ink.dart';
@@ -73,6 +75,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a board removed while it is saved stays removed', (
+    tester,
+  ) async {
+    final storage = _SlowSaveStorage(dir);
+    final state = await open(tester, storage);
+    state.addCard('text', text: 'Last words');
+    await tester.pump(const Duration(milliseconds: 600));
+    await settleUntil(tester, () => storage.saving);
+    late Map<String, List<int>> gone;
+    var removed = false;
+    await tester.runAsync(() async {
+      unawaited(
+        deleteBoardFiles(storage, ['plan']).then((files) {
+          gone = files;
+          removed = true;
+        }),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      storage.go.complete();
+    });
+    await settleUntil(tester, () => removed);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    final path = boardPath('plan');
+    expect(File('${dir.path}/$path').existsSync(), isFalse);
+    // Undo brings the last words back.
+    expect(utf8.decode(gone[path]!), contains('Last words'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a clipboard that cannot be read says so', (tester) async {
     BoardPictureSource.current = BoardPictureSource(
       image: () async => throw StateError('raw words'),
@@ -118,6 +151,22 @@ void main() {
 }
 
 /// Holds the first copy of a conflict until [go].
+class _SlowSaveStorage extends LocalVaultStorage {
+  _SlowSaveStorage(super.root);
+
+  final go = Completer<void>();
+  bool saving = false;
+
+  @override
+  Future<void> writeText(String path, String text) async {
+    if (path == boardPath('plan')) {
+      saving = true;
+      await go.future;
+    }
+    await super.writeText(path, text);
+  }
+}
+
 class _SlowCopyStorage extends LocalVaultStorage {
   _SlowCopyStorage(super.root);
   final go = Completer<void>();

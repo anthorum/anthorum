@@ -206,10 +206,11 @@ class VaultImportAssets {
   }
 
   /// Copies each file of [copies] to its place. Nothing is replaced.
-  Future<({int copied, int skipped, int missing, List<String> problems})> copy(
-    Map<String, String> copies,
-  ) async {
-    var copied = 0, skipped = 0, missing = 0;
+  Future<
+    ({int copied, int present, int skipped, int missing, List<String> problems})
+  >
+  copy(Map<String, String> copies) async {
+    var copied = 0, present = 0, skipped = 0, missing = 0;
     final problems = <String>[];
     for (final from in copies.keys.toList()..sort()) {
       final to = copies[from]!;
@@ -224,8 +225,10 @@ class VaultImportAssets {
           skipped++;
           problems.add('$from: larger than 50 MB, not copied');
         } else if (await target.exists(to)) {
-          skipped++;
-          if (!await _same(from, to)) {
+          if (await _same(from, to)) {
+            present++;
+          } else {
+            skipped++;
             problems.add('$from: another file is at $to, not copied');
           }
         } else {
@@ -240,6 +243,7 @@ class VaultImportAssets {
     }
     return (
       copied: copied,
+      present: present,
       skipped: skipped,
       missing: missing,
       problems: problems,
