@@ -19,7 +19,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../import_error.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../pdf/pdf_convert.dart';
 import '../scanner.dart';
 import 'package:anthorum_ui/surfaces.dart';

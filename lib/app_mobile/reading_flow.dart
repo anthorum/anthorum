@@ -13,7 +13,7 @@ import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../incoming_day.dart';
 import '../knowledge_screen.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../reading_log.dart';
 import '../scanner.dart';
 import 'package:anthorum_ui/surfaces.dart';

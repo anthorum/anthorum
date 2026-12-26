@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum_ui/graph.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 
 import '../support/index_links.dart';
 import '../support/settle.dart';

@@ -21,7 +21,7 @@ import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../incoming_day.dart';
 import '../incoming_writes.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../review_queue.dart';
 import '../screenshot_events.dart';
 import '../vault.dart';

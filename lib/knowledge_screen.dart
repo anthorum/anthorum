@@ -6,7 +6,7 @@ import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/primary_nav.dart';
 import 'widgets/entity_tree.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'saved_searches.dart';
 import 'retrieval/cosine_search.dart';
 import 'retrieval/hybrid_search.dart';

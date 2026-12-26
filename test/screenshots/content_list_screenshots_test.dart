@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/table/list_shell.dart';
 import 'package:anthorum/widgets/screenshot_list.dart';
 import 'package:anthorum_core/storage.dart';

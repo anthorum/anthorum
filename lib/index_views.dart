@@ -1,6 +1,6 @@
 // What screens work out from the whole index, kept until the index changes.
 
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 
 class _Views {
   int revision = 0;

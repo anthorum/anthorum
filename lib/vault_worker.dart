@@ -11,7 +11,7 @@ import 'package:anthorum_core/maintenance.dart';
 import 'package:anthorum_core/storage.dart';
 
 import 'package:anthorum_ui/error_text.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
 import 'package:anthorum_core/search_index.dart';

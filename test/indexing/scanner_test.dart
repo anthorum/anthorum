@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import '../../packages/anthorum_core/test/support/timing.dart';

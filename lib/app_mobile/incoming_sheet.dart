@@ -31,7 +31,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
 import 'package:anthorum_ui/graph.dart';
 import '../incoming_writes.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../review_queue.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';

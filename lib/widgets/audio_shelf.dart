@@ -2,7 +2,7 @@ import 'package:anthorum_core/anthorum_core.dart' show VaultStorage;
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'audio_sheets.dart';

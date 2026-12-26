@@ -3,7 +3,7 @@ library;
 
 import 'package:anthorum_core/scanner.dart';
 
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 
 TaskRef taskFromSource(String source, {String notePath = ''}) {
   final id = taskField(source, 'id')!;

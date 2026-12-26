@@ -1,4 +1,4 @@
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/widgets/gantt_view.dart';
 import 'package:anthorum/widgets/task_chip_strip.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -8,7 +8,7 @@ import 'dart:io';
 
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/knowledge_screen.dart';
-import 'package:anthorum/models.dart' show TaskRef;
+import 'package:anthorum_core/models.dart' show TaskRef;
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/journal_feed.dart';

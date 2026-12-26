@@ -5,7 +5,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import '../audio/audio_note_doc.dart';
 import 'text_note_widgets.dart';
 import 'package:anthorum_ui/ds/snack.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../audio/processing_policy.dart' show kTranslatedLanguages;
 import '../incoming_day.dart';
 import 'package:anthorum_ui/ds/kept_picture.dart';

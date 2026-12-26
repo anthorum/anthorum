@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:anthorum/review_queue.dart';
 import 'package:anthorum/screenshot_events.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:flutter_test/flutter_test.dart';

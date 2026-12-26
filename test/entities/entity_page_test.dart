@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/property_pill.dart';
 import 'package:anthorum_ui/ds/record_properties.dart';
 import 'package:anthorum/widgets/entity_header.dart';

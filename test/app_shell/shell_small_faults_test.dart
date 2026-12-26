@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';

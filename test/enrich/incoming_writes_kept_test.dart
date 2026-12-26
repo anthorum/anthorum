@@ -4,7 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/incoming_writes.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/review_queue.dart';
 import 'package:anthorum/screenshot_events.dart';
 import 'package:anthorum/task_scheduler.dart';

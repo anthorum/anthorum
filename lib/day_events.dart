@@ -2,7 +2,7 @@
 
 import 'calendar_feeds.dart' show FeedEvent;
 import 'index_views.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'screenshot_events.dart' show noteEvents;
 
 /// The calendar without the daily pages.

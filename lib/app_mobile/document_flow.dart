@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import '../thesis/project_bibliography.dart';
 import '../thesis/project_build.dart';

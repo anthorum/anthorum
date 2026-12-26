@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfDocument;
 
 import '../database/anthorum_database.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../pdf/paper_link.dart';
 import '../pdf/pdf_reader_screen.dart';
 import '../platform_file_actions.dart';

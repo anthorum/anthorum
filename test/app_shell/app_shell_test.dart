@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum/main.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault.dart';

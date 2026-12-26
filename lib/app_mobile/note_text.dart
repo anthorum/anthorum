@@ -1,6 +1,6 @@
 import 'package:anthorum_core/values.dart';
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 
 const autoRelatedMarker = '// tylog:auto-related';
 
