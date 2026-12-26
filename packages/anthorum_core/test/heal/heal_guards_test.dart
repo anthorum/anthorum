@@ -87,6 +87,56 @@ void main() {
     );
   });
 
+  test('the command line under the same name is not the app', () async {
+    ProcessResult said(String text, [int code = 0]) =>
+        ProcessResult(0, code, text, '');
+    bool running(String os, ProcessResult result) => anthorumAppRunning(
+      environment: const {},
+      os: os,
+      run: (_, _) => result,
+    );
+    expect(running('macos', said('12\n')), isTrue);
+    expect(running('macos', said('', 1)), isFalse);
+    // This test runs on `dart`, which has no Flutter files beside it.
+    expect(running('linux', said('$pid\n')), Platform.isLinux ? isFalse : isTrue);
+    expect(running('linux', said('$pid\n999999999\n')), isTrue);
+    expect(running('linux', said('', 1)), isFalse);
+    expect(
+      running('windows', said('"Anthorum.exe","7","flutter_windows.dll"\r\n')),
+      isTrue,
+    );
+    expect(
+      running('windows', said('"other.exe","7","flutter_windows.dll"\r\n')),
+      isFalse,
+    );
+    // What can't be found out counts as running.
+    expect(running('windows', said('', 1)), isTrue);
+    expect(
+      anthorumAppRunning(
+        environment: const {},
+        run: (name, _) => throw ProcessException(name, const []),
+      ),
+      isTrue,
+    );
+  });
+
+  test('a program with Flutter files beside it is the app', () async {
+    final folder = await Directory.systemTemp.createTemp('anthorum_running_');
+    addTearDown(() => folder.delete(recursive: true));
+    await Directory('${folder.path}/data/flutter_assets').create(recursive: true);
+    final program = '${folder.path}/anthorum';
+    await File('/bin/sh').copy(program);
+    final process = await Process.start(program, ['-c', 'read x']);
+    addTearDown(process.kill);
+    expect(
+      anthorumAppRunning(
+        environment: const {},
+        run: (_, _) => ProcessResult(0, 0, '${process.pid}\n', ''),
+      ),
+      isTrue,
+    );
+  }, testOn: 'linux');
+
   test('anthorumAppRunning supports skip and tolerates missing pgrep', () {
     expect(
       anthorumAppRunning(environment: {'ANTHORUM_HEAL_SKIP_APP_CHECK': '1'}),

@@ -67,6 +67,20 @@ def keys_path() -> Path:
     return old if not new.exists() and old.exists() else new
 
 
+def key_name(server_id: str, url: str) -> str:
+    """The name of a server's key in keys.json: a key belongs to one address (lib/ai/api_keys.dart)."""
+    return f"{server_id} {url.strip().rstrip('/')}"
+
+
+def server_key(keys: dict, server_id: str, url: str):
+    """The key for this server at this address, or None. A plain id counts only in a file without any address:
+    one made by hand, or by an app that has not opened its vault since the update."""
+    key = keys.get(key_name(server_id, url))
+    if key is None and not any(" " in name for name in keys):
+        key = keys.get(server_id)
+    return key if isinstance(key, str) and key else None
+
+
 def backups_dir() -> Path:
     return support_dir() / "backups"
 

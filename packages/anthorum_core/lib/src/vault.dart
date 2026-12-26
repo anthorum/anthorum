@@ -291,6 +291,7 @@ Future<void> initializeVaultStorage(
   required String currentHelper,
   required String legacyHelper,
   bool createIfMissing = true,
+  void Function(Object error)? onSyncExcludesFailed,
 }) async {
   var inspection = await inspectVaultStorage(storage);
   if (await _repairVaultMarker(storage, inspection.kind, createIfMissing)) {
@@ -372,7 +373,8 @@ Future<void> initializeVaultStorage(
   if (!await storage.exists(AnthorumVaultPaths.bibliography)) {
     await storage.writeText(AnthorumVaultPaths.bibliography, '{}\n');
   }
-  await writeSyncExcludes(storage);
+  final error = await writeSyncExcludes(storage);
+  if (error != null) onSyncExcludesFailed?.call(error);
 }
 
 /// Android's media scanner skips any folder holding a `.nomedia` file, so vault

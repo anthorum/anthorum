@@ -36,7 +36,8 @@ Future<HealOutcome> applyHealRecord(
   if (r.edits.isEmpty) return HealOutcome.outdated;
   final path = r.edits.first.path;
   final current = await read(path);
-  final next = applyEdits(current ?? '', r);
+  final done = applyEditsWithLines(current ?? '', r);
+  final next = done?.text;
   final create =
       r.edits.length == 1 &&
       r.edits.first.before.isEmpty &&
@@ -50,6 +51,10 @@ Future<HealOutcome> applyHealRecord(
       status: status,
       shaBefore: {path: healSha(current ?? '')},
       shaAfter: {path: healSha(next)},
+      evidence: {
+        ...r.evidence,
+        if (done!.lines.isNotEmpty) 'lines': done.lines,
+      },
     ),
   ]);
   if (!logged) return HealOutcome.failed;

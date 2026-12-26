@@ -289,6 +289,86 @@ About 120.
     expect(notes(), once);
   });
 
+  test('a line is not found inside a longer one', () {
+    const path = 'notes/a.typ';
+    final edit = AgentEdit.between(path, 'Meet at 5\nx\n', 'Meet at 6\nx\n');
+    expect(edit.applyTo('Meet at 50 Main Street\nx\n'), isNull);
+    expect(edit.applyTo('New.\nMeet at 5\nx\n'), 'New.\nMeet at 6\nx\n');
+    // Not "already added" because a longer line holds the words.
+    final add = AgentEdit.between(path, 'a\n', 'a\nBuy milk\n');
+    expect(
+      add.applyTo('a\nBuy milk and eggs\n'),
+      'a\nBuy milk and eggs\nBuy milk\n',
+    );
+  });
+
+  test('a change made twice adds its text once', () {
+    for (final (before, after) in [
+      ('a\nb\n', 'a\nnew\nb\n'), // beside a line that stays
+      ('a\nb\n', 'a\nb\nnew\n'), // at the end
+      ('new\nb\n', 'new\nb\nnew\n'), // a line the note had already
+      ('new\na\nb\n', 'new\na\nnew\nb\n'),
+      ('a\nb\n', 'a\nb\n\n== Head\n\nnew\n\n'),
+      ('a\nb\n', 'a\nB\n'),
+    ]) {
+      final edit = AgentEdit.between('notes/a.typ', before, after);
+      final json = jsonEncode({
+        'schema': 1,
+        'id': 'x',
+        'at': '',
+        'origin': 'agent',
+        'client': '',
+        'tool': '',
+        'title': '',
+        'edits': [edit.toJson()],
+      });
+      for (final e in [edit, AgentProposal.tryParse(json)!.edits.single]) {
+        final once = e.applyTo('$before\nBy hand.\n')!;
+        expect(once, isNot('$before\nBy hand.\n'), reason: after);
+        expect(e.applyTo(once), once, reason: after);
+      }
+    }
+  });
+
+  test('asking for the same change again leaves one proposal', () async {
+    await propose();
+    const tools = [
+      'upsert_record',
+      'add_task',
+      'update_task',
+      'edit_note',
+      'daily_append',
+    ];
+    for (final tool in tools) {
+      final (first, _) = await call(tool, calls[tool]!);
+      final (again, failed) = await call(tool, calls[tool]!);
+      expect(failed, false);
+      expect(jsonDecode(again), jsonDecode(first), reason: tool);
+    }
+    await call('add_task', {'id': 'garden', 'text': 'Buy paint'});
+    expect(await waitingAgentProposals(storage), hasLength(tools.length + 1));
+  });
+
+  test('a yes that was not written down can be given again', () async {
+    await propose();
+    await call('add_task', calls['add_task']!);
+    final proposal = (await waitingAgentProposals(storage)).single;
+    // The decisions can't be written: a file stands where the folder goes.
+    final folder = Directory('${vault.path}/_system/decisions');
+    if (folder.existsSync()) folder.deleteSync(recursive: true);
+    await write('_system/decisions', 'x');
+    await expectLater(
+      acceptAgentProposal(storage, proposal, device: 'mac'),
+      throwsA(isA<FileSystemException>()),
+    );
+    final once = notes();
+    expect(read('notes/garden.typ'), contains('Buy putty'));
+    await File(folder.path).delete();
+    expect(await acceptAgentProposal(storage, proposal, device: 'mac'), true);
+    expect(notes(), once);
+    expect(await waitingAgentProposals(storage), isEmpty);
+  });
+
   test('a rejected proposal is gone and the note is untouched', () async {
     await propose();
     final before = notes();
@@ -359,7 +439,7 @@ About 120.
       expect(await waitingAgentProposals(storage), isEmpty, reason: path);
     }
     for (var i = 0; i < maxWaitingAgentProposals; i++) {
-      await save(edit);
+      await save(AgentEdit.between('notes/garden.typ', 'a\n', 'a\nb$i\n'));
     }
     await expectLater(save(edit), throwsFormatException);
   });
