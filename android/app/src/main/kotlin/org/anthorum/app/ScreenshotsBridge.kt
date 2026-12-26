@@ -94,9 +94,10 @@ class ScreenshotsBridge(
     }
 
     /// Images in a folder named Screenshots added after [since] (ms), oldest
-    /// first: name, added (ms) and bytes; files over 20 MB are skipped, and the
-    /// list ends early when it holds [MAX_REPLY_BYTES].
-    private fun newScreenshots(since: Long, limit: Int): List<Map<String, Any>> {
+    /// first: name, added (ms) and bytes; files over 20 MB are skipped. The list
+    /// ends after the second in which it reached [limit], or early when it holds
+    /// [MAX_REPLY_BYTES].
+    internal fun newScreenshots(since: Long, limit: Int): List<Map<String, Any>> {
         if (!hasAccess()) return emptyList()
         val columns = mutableListOf(
             MediaStore.Images.Media._ID,
@@ -128,7 +129,11 @@ class ScreenshotsBridge(
             val name = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
             val added = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
             val size = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
-            while (cursor.moveToNext() && found.size < limit) {
+            while (cursor.moveToNext()) {
+                // Pictures of one second go together: the next call asks for
+                // later seconds only.
+                if (found.size >= limit &&
+                    found.last()["added"] != cursor.getLong(added) * 1000) break
                 if (cursor.getLong(size) > MAX_BYTES) continue
                 val uri = ContentUris.withAppendedId(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cursor.getLong(id))
