@@ -380,8 +380,14 @@ impl Node {
             Endpoint::builder(iroh::endpoint::presets::N0)
                 .address_lookup(iroh_mdns_address_lookup::MdnsAddressLookup::builder())
         } else {
+            // This computer only: a port open to the network makes the macOS
+            // firewall ask about every new test build.
             Endpoint::builder(iroh::endpoint::presets::Minimal)
                 .relay_mode(iroh::RelayMode::Disabled)
+                .clear_ip_transports()
+                .portmapper_config(iroh::endpoint::PortmapperConfig::Disabled)
+                .bind_addr((std::net::Ipv4Addr::LOCALHOST, 0))
+                .map_err(|e| fail(PeerErrorKind::Failed, e))?
         };
         let endpoint = builder
             .secret_key(key)
