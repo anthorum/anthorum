@@ -181,6 +181,40 @@ void main() {
     expect(await vault.storage.exists(other), isTrue);
   });
 
+  test('an offer that could not be kept is not taken in', () async {
+    peers = [peer('b')];
+    await P2pService.saveSecret('v1', 'b', 'secret-b');
+    final offered = P2pService(
+      vaultId: 'v1',
+      vault: vault,
+      peers: () => peers,
+      savePeers: (next) async => peers = next,
+      syncPeer: (_) async => true,
+      node: node,
+      onOffer: (_, _) async => throw const FileSystemException('full'),
+    );
+    addTearDown(offered.stop);
+    await offered.start();
+    final front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => front.close(force: true));
+    front.listen((request) => unawaited(offered.davServer!.handle(request)));
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final request = await client.post(
+      '127.0.0.1',
+      front.port,
+      VaultDavServer.offerPath,
+    );
+    request.headers.set(
+      HttpHeaders.authorizationHeader,
+      basicAuth('b', 'secret-b'),
+    );
+    request.write('{"vault": "Family", "secret": "${P2pService.newSecret()}"}');
+    final response = await request.close();
+    await response.drain<void>();
+    expect(response.statusCode, HttpStatus.internalServerError);
+  });
+
   group('while a paired device sends a big file', () {
     final bytes = Uint8List(PartialFiles.minBytes)..fillRange(0, 9, 7);
     final hash = sha256.convert(bytes).toString();

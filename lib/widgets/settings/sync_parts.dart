@@ -16,6 +16,7 @@ import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'sync_waiting_page.dart';
 
@@ -394,8 +395,12 @@ Future<void> giveVaultTo(
       if (device.links.any((link) => link.kind == DeviceLinkKind.sync))
         device.nodeId,
   ];
-  final offered = await give(vaultId, reachable);
-  if (!context.mounted) return;
+  var offered = 0;
+  final done = await guarded(context, 'offer the vault', () async {
+    offered = await give(vaultId, reachable);
+    return true;
+  });
+  if (!done || !context.mounted) return;
   String devices(int n) => n == 1 ? '1 device' : '$n devices';
   showSnack(
     context,

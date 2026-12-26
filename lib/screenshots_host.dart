@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +11,7 @@ import 'nextcloud_sync.dart' show NextcloudConfig;
 import 'screenshots_ocr.dart';
 import 'screenshots_pull.dart';
 import 'vault_registry.dart' show VaultRegistry;
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/vault_storage.dart' show userHome;
 
 /// Gives this Mac's agents the mode and time the synced settings want, and
@@ -30,9 +32,14 @@ Future<void> applyWantedScreenshots(
 }) async {
   final ai = await readAiSettings(storage);
   // The agents find a server's key under its address.
-  await claimOldApiKeys([
-    for (final c in ai.connections) (id: c.id, url: c.url),
-  ]);
+  try {
+    await claimOldApiKeys([
+      for (final c in ai.connections) (id: c.id, url: c.url),
+    ]);
+  } on Object catch (error, stack) {
+    // Tried again at the next pass; the settings do not wait for it.
+    unawaited(AppLog.instance?.record('move the AI keys', error, stack));
+  }
   final task = ai.screenshots;
   Future<void> apply(String mode, String time) async {
     await configure(

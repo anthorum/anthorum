@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum/ai/api_keys.dart' show resetClaimedApiKeys;
 import 'package:anthorum/screenshots_host.dart';
 import 'package:anthorum/screenshots_ocr.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_core/storage.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
@@ -14,6 +17,7 @@ const _byHand =
     '<string>/Users/me/workers/screenshots_run_once.sh</string></array>';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory home;
   late File agent;
 
@@ -124,6 +128,52 @@ void main() {
     );
     await apply();
     await apply();
+    expect(applied, ['watch']);
+  });
+
+  test('a key that can not be moved does not stop the settings', () async {
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'write') throw PlatformException(code: 'locked');
+      final key = (call.arguments as Map)['key'];
+      return call.method == 'read' && key == 'ai-key:studio' ? 'sk-old' : null;
+    });
+    resetClaimedApiKeys();
+    addTearDown(() {
+      resetClaimedApiKeys();
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+    final storage = LocalVaultStorage(Directory('${home.path}/vault'));
+    await storage.createDirectory('_system/settings');
+    await storage.writeText(
+      '_system/settings/ai.json',
+      jsonEncode({
+        'schema': 1,
+        'connections': [
+          {
+            'id': 'studio',
+            'label': 'Studio',
+            'url': 'http://studio.example.org/v1',
+          },
+        ],
+        'tasks': {
+          'screenshots': {'mode': 'watch', 'time': '03:00'},
+        },
+      }),
+    );
+    expect((await readAiSettings(storage)).connections, hasLength(1));
+    final applied = <String>[];
+    await applyWantedScreenshots(
+      storage,
+      VaultRegistry(File('${home.path}/vaults.json'), [], '', deviceId: 'd'),
+      '/vault',
+      home: home.path,
+      configure: (vault, mode, time, {scriptsDir}) async => applied.add(mode),
+    );
     expect(applied, ['watch']);
   });
 
