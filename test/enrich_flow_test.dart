@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/widgets/agent_proposal_tile.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
@@ -18,6 +20,15 @@ import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 Future<void> _emptyStartup() async {}
+
+class _Support extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  _Support(this.dir);
+  final String dir;
+  @override
+  Future<String?> getApplicationSupportPath() async => dir;
+}
 
 const _dayPath = 'daily/2026/10/2026-10-22.typ';
 const _day =
@@ -48,6 +59,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   String? feedback,
   bool groupSpace = false,
   String? health,
+  String? vaultId,
 }) async {
   final storage = _MemoryStorage();
   if (groupSpace) {
@@ -123,6 +135,9 @@ Future<(dynamic, _MemoryStorage)> _mount(
     deviceId: 'dev1',
   );
   home.workspace.vault = Vault.withStorage(storage);
+  if (vaultId != null) {
+    home.workspace.entry = VaultEntry(id: vaultId, name: 'Test', path: '');
+  }
   home.workspace.enabledExtensions.value = {'dev', 'ai', 'research'};
   home.workspace.index = VaultIndex(
     notesByPath: {
@@ -1813,6 +1828,172 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
 
+  testWidgets('an answer the vault cannot take is kept and written later', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final support = Directory.systemTemp.createTempSync('answers');
+    addTearDown(() => deleteTempDir(support));
+    final platform = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _Support(support.path);
+    addTearDown(() => PathProviderPlatform.instance = platform);
+    const ledger = '$enrichFeedbackDir/dev1.jsonl';
+    final (home, storage) = await _mount(tester, vaultId: 'v1');
+    storage.readOnly = enrichFeedbackDir;
+    await _openChooser(tester, 'Катя');
+    await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
+    await _pump(
+      tester,
+      () => find.textContaining('not saved in the vault').evaluate().isNotEmpty,
+    );
+    expect(
+      home.workspace.source,
+      contains('#tylog.ref-note("kz")[Катя] приехала'),
+    );
+    expect(find.textContaining('not saved in the vault'), findsOneWidget);
+    expect(storage.text(ledger), isEmpty);
+    final index = home.workspace.index as VaultIndex;
+    final registry = home.vaultRegistry as VaultRegistry;
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester);
+
+    // A new start, with a vault that takes the file again.
+    storage.readOnly = null;
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
+    await _pump(tester);
+    final dynamic next = tester.state(find.byType(HomeScreen));
+    next.vaultRegistry = registry;
+    next.workspace.vault = Vault.withStorage(storage);
+    next.workspace.entry = const VaultEntry(id: 'v1', name: 'Test', path: '');
+    next.workspace.index = index;
+    next.workspace.notifyListeners();
+    await _pump(tester, () => storage.text(ledger).isNotEmpty);
+    final row = jsonDecode(storage.text(ledger).trim()) as Map;
+    expect(row, containsPair('decision', 'accept'));
+    expect(row, containsPair('linked', true));
+    expect(support.listSync(recursive: true).whereType<File>(), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: desktop);
+
+  testWidgets('a page filled without its decision says the page changed', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    const path = 'notes/castle.typ';
+    await tester.runAsync(() async {
+      await storage.writeText(
+        path,
+        '#import "/_system/tylog.typ" as tylog\n#show: tylog.note.with(id: "castle", title: "Castle", kind: "place")\n\n= Castle\n',
+      );
+      await storage.writeText(
+        '_system/enrich/fill/castle.json',
+        jsonEncode({
+          'note': path,
+          'title': 'Castle',
+          'generated_at': 't1',
+          'sections': {'Кратко': 'Замок на холме.'},
+        }),
+      );
+    });
+    final oldIndex = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        ...oldIndex.notesByPath,
+        path: _note('castle', path, 'Castle', 'place'),
+      },
+      backlinksByTarget: const {},
+    );
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    storage.readOnly = '_system/decisions';
+    await _reveal(tester, find.text('Add to page'));
+    await tester.tap(find.text('Add to page'));
+    final changed = find.textContaining('The page was changed');
+    await _pump(tester, () => storage.text(path).contains('Кратко'));
+    await _pump(tester);
+    // The sentence is at the top of the sheet, above the cards.
+    await tester.scrollUntilVisible(
+      changed,
+      -200,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('enrich-sheet-scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(changed, findsOneWidget);
+    expect(find.textContaining('Nothing was saved'), findsNothing);
+
+    // The card is still there; a second tap adds nothing twice.
+    storage.readOnly = null;
+    await _reveal(tester, find.text('Add to page'));
+    await tester.tap(find.text('Add to page'));
+    await _pump(
+      tester,
+      () => storage.text('_system/decisions/dev1.jsonl').isNotEmpty,
+    );
+    expect('Замок на холме.'.allMatches(storage.text(path)), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  }, variant: desktop);
+
+  testWidgets('an ignored suggestion the vault cannot take says it waits', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final (_, storage) = await _mount(tester);
+    storage.readOnly = enrichFeedbackDir;
+    await _openChooser(tester, 'Катя');
+    await tester.tap(find.text('Not a person/ignore'));
+    final waits = find.textContaining('not saved in the vault');
+    await _pump(tester, () => waits.evaluate().isNotEmpty);
+    expect(waits, findsOneWidget);
+    expect(storage.text('$enrichFeedbackDir/dev1.jsonl'), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: desktop);
+
+  testWidgets('an agent change without its decision says the page changed', (
+    tester,
+  ) async {
+    final (_, storage) = await _mount(tester);
+    const path = 'notes/iade.typ';
+    final before = storage.text(path);
+    await saveAgentProposal(
+      storage,
+      tool: 'edit_note',
+      client: 'codex',
+      title: 'IADE',
+      edits: [AgentEdit.between(path, before, '${before}Agent wrote this.\n')],
+    );
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    storage.readOnly = '_system/decisions';
+    await _reveal(tester, find.textContaining('codex · Agent wrote'));
+    await tester.tap(find.byTooltip('Accept change'));
+    await _pump(tester, () => storage.text(path).contains('Agent wrote this.'));
+    await _pump(tester);
+    final changed = find.textContaining('The page was changed');
+    await tester.scrollUntilVisible(
+      changed,
+      -200,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('enrich-sheet-scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(changed, findsOneWidget);
+    expect(find.textContaining('Nothing was saved'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: desktop);
+
   testWidgets('a note edited since extraction is left alone', (tester) async {
     final (home, storage) = await _mount(tester);
     expect(home.workspace.source, isNot(contains(autoEntitiesMarker)));
@@ -1831,11 +2012,17 @@ class _MemoryStorage extends VaultStorage {
   final Map<String, Uint8List> _files = {};
   final appended = <String, List<String>>{};
 
+  /// Appends below this folder fail while it is set.
+  String? readOnly;
+
   /// What is in [path] now, empty when there is no file; for a wait.
   String text(String path) => utf8.decode(_files[path] ?? const <int>[]);
 
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {
+    if (readOnly case final folder? when path.startsWith(folder)) {
+      throw FileSystemException('read-only', path);
+    }
     appended.putIfAbsent(path, () => []).add(utf8.decode(bytes));
     await super.appendBytes(path, bytes);
   }

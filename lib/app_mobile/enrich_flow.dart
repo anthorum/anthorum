@@ -161,29 +161,12 @@ extension _EnrichFlow on _HomeScreenState {
     final device = vaultRegistry?.deviceId;
     if (device != null) {
       final at = DateTime.now().toUtc().toIso8601String();
-      await _appendEnrichLedger(v, enrichFeedbackDir, device, [
-        for (final decision in links)
-          EnrichFeedback(
-            surface: decision.mention.surface,
-            entity: decision.target!.id,
-            accepted: true,
-            note: path,
-            at: at,
-            proposedBy: 'auto',
-            linked: written.contains(decision),
-            origin: origin,
-          ),
-        for (final tag in tags)
-          EnrichFeedback(
-            surface: tag,
-            entity: enrichTagEntity(tag),
-            accepted: true,
-            note: path,
-            at: at,
-            proposedBy: 'auto',
-            origin: origin,
-          ),
-      ]);
+      await _appendEnrichLedger(
+        v,
+        enrichFeedbackDir,
+        device,
+        automaticFeedback(path, at, origin, links, written, tags),
+      );
     }
     final latest = await _readMentions(v, path);
     if (latest == null || latest.contentSha != mentions.contentSha) return;
@@ -238,6 +221,7 @@ extension _EnrichFlow on _HomeScreenState {
   Future<void> _recordEnrichSignals(Vault v, VaultIndex currentIndex) async {
     final device = vaultRegistry?.deviceId;
     if (device == null) return;
+    await _writeWaitingAnswers(v, device);
     final signals = await dueEnrichSignals(v, currentIndex, device);
     if (signals.isEmpty || !mounted || !identical(vault, v)) return;
     await _appendEnrichLedger(v, enrichFeedbackDir, device, signals);
@@ -491,20 +475,27 @@ extension _EnrichFlow on _HomeScreenState {
     String device,
     List<EnrichFeedback> events,
   ) {
+    final id = vault == v ? workspace.entry?.id : null;
     // Keep ledger events in their original order.
     return _enrichLedgerWrite = _enrichLedgerWrite.then((_) async {
+      var wrote = false;
       try {
         final ledger = '$directory/$device.jsonl';
-        final error = await _enrichRetry.append(ledger, events, (event) async {
-          await v.storage.createDirectory(directory);
-          await v.storage.appendBytes(
-            ledger,
-            utf8.encode('${jsonEncode(event)}\n'),
-          );
-        });
+        final error = await _enrichRetry.append(
+          ledger,
+          events,
+          (row) async {
+            await v.storage.createDirectory(directory);
+            await v.storage.appendBytes(ledger, utf8.encode('$row\n'));
+            wrote = true;
+          },
+          owner: _answerOwner(v, id),
+          keep: id != null,
+        );
         if (error != null) throw error;
       } catch (error, stack) {
-        if (mounted && vault == v) {
+        // Without new events nobody has just answered: only the log.
+        if (events.isNotEmpty && mounted && vault == v) {
           showError(
             ScaffoldMessenger.of(context),
             'save your answer',
@@ -515,7 +506,20 @@ extension _EnrichFlow on _HomeScreenState {
           AppLog.instance?.record('save your answer', error, stack);
         }
       }
+      if (events.isEmpty && wrote) {
+        _enrichMemoryCache = null;
+        _enrichMemo.clear();
+      }
     });
+  }
+
+  String _answerOwner(Vault v, String? id) => id ?? '${identityHashCode(v)}';
+
+  /// Answers that an earlier try, or an earlier start, could not write.
+  Future<void> _writeWaitingAnswers(Vault v, String device) async {
+    for (final directory in [enrichFeedbackDir, enrichShownDir]) {
+      await _appendEnrichLedger(v, directory, device, const []);
+    }
   }
 
   Future<void> _refreshEnrichDay(String path) async {
@@ -960,36 +964,13 @@ extension _EnrichIncoming on _HomeScreenState {
       ];
       final lines = <String, List<ProposedMention>>{};
       for (final entity in candidates) {
-        final variants = entity.surfaces.map(enrichKey).toSet();
-        final result = <ProposedMention>[];
-        for (final path in entity.notes) {
-          final matching =
-              mentions[path]?.mentions
-                  .where((m) => variants.contains(enrichKey(m.surface)))
-                  .toList() ??
-              [];
-          if (matching.isEmpty) continue;
-          try {
-            final source = path == note
-                ? workspace.source
-                : await v.storage.readText(path);
-            final sourceLines = source.split('\n');
-            for (final mention in matching) {
-              if (mention.line < 1 || mention.line > sourceLines.length) {
-                continue;
-              }
-              result.add((
-                path: path,
-                title: currentIndex.notesByPath[path]?.title ?? path,
-                subtitle: path.split('/').first,
-                line: proposalPlainLine(sourceLines[mention.line - 1]),
-              ));
-            }
-          } catch (_) {
-            // A missing note must not prevent other proposals from loading.
-          }
-        }
-        lines[entity.key] = result;
+        lines[entity.key] = await proposedLines(
+          entity,
+          mentions,
+          currentIndex,
+          (path) async =>
+              path == note ? workspace.source : await v.storage.readText(path),
+        );
       }
       return (
         proposals: proposals,
@@ -1271,6 +1252,8 @@ extension _EnrichIncoming on _HomeScreenState {
     >
     loadQueue({bool next = false, String? refreshPath}) async {
       try {
+        final device = vaultRegistry?.deviceId;
+        if (device != null) await _writeWaitingAnswers(v, device);
         final proposalsFuture = _loadProposals(v, currentIndex);
         final mentionsFuture = load(next: next, refreshPath: refreshPath);
         final decisionsFuture = decisionSnapshot == null
@@ -1418,14 +1401,16 @@ extension _EnrichIncoming on _HomeScreenState {
                 },
                 () async {
                   var notSaved = true;
+                  var failed = _notSaved;
                   problem = null;
                   try {
                     final Future<Object?> done = action();
                     notSaved = await done == false;
                   } catch (error, stack) {
                     AppLog.instance?.record('incoming', error, stack);
+                    if (error is DecisionNotRecorded) failed = pageChangedText;
                   }
-                  if (notSaved) problem = _notSaved;
+                  if (notSaved) problem = failed;
                   if (decision case final row?
                       when !notSaved && row.device.isNotEmpty) {
                     decisionSnapshot = [...?decisionSnapshot, row];
@@ -1613,6 +1598,11 @@ extension _EnrichIncoming on _HomeScreenState {
                           ),
                           if (problem case final text?)
                             ListTile(title: Text(text)),
+                          if (_enrichRetry.waiting(
+                            _answerOwner(v, workspace.entry?.id),
+                            enrichFeedbackDir,
+                          ))
+                            const ListTile(title: Text(answerWaitsText)),
                           if (unreadLogs)
                             const ListTile(
                               title: Text(
