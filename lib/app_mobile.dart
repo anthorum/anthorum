@@ -3469,9 +3469,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Loads what the screen shows and does not have yet. It runs after a frame,
+  /// so that drawing starts nothing; each load does nothing when what it holds
+  /// is of the current index.
+  void _loadForScreen() {
+    if (!mounted || _exiting) return;
+    final v = vault;
+    final current = v == null ? null : note;
+    if (mode == 'read') {
+      if (_magic.currentNoteRef()?.kind == 'screenshot' && !_editScreenshot) {
+        return;
+      }
+      _review.ensureReadAnnotations(current);
+      return;
+    }
+    if (mode == 'graph' || mode == 'library' || mode == 'database') {
+      unawaited(workspace.refreshDerived());
+    }
+    if ((_navDay ?? _dailyDateOf(current)) != null) _loadOltForToday();
+    _loadLinkStatuses(v, current, index);
+    if (mode == 'library') _refreshPagedLibraryNotes();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_exiting) return const SizedBox.shrink();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadForScreen());
     if (mode != 'preview' && mode != 'split') {
       _previewDebounceTimer?.cancel();
       _previewDebounceTimer = null;
@@ -3506,16 +3529,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           break;
         }
       }
-      _review.ensureReadAnnotations(current);
+      final marks = _review.annotationsOf(current);
       return ReadingMode(
         source: _currentSource(),
         path: current,
-        annotations: _review.readAnnotations,
+        annotations: marks,
         selectionActions: _review.readSelectionActions(current),
-        onReview: current == null || _review.readAnnotations.isEmpty
+        onReview: current == null || marks.isEmpty
             ? null
             : () => unawaited(_review.showReview(current)),
-        reviewOpen: _review.readAnnotations.where((a) => !a.resolved).length,
+        reviewOpen: marks.where((a) => !a.resolved).length,
         imageResolver: _readAsset,
         resolveKind: _resolveKind,
         fontScale: vaultRegistry?.readingFontScale ?? 1,
@@ -3548,9 +3571,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // because each rebuild re-derived the whole vault. Null until the first
     // derivation lands; every consumer below already handles that.
     final resolver = workspace.linkResolver;
-    if (mode == 'graph' || mode == 'library' || mode == 'database') {
-      unawaited(workspace.refreshDerived());
-    }
     final communities = workspace.communities;
     final desktopManaged =
         _localVaultDirectory != null &&
@@ -3558,7 +3578,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // The pending step wins so the arrows feel instant; it clears when the
     // open lands (see [_stepDay]).
     final currentDaily = _navDay ?? _dailyDateOf(current);
-    if (currentDaily != null) _loadOltForToday();
     final dayItems = currentDaily == null
         ? const <CalendarItem>[]
         : workspace.calendar
@@ -3568,7 +3587,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     item.notePath != current,
               )
               .toList();
-    _loadLinkStatuses(v, current, index);
     final linksPanel = LinksPanel(
       statusOf: (link) => _linkStatuses[link],
       onUndoLink: _undoLink,
@@ -3644,12 +3662,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
-      'library' => () {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _refreshPagedLibraryNotes();
-        });
-        return _libraryShown = _libraryPane(v, communities);
-      }(),
+      'library' => _libraryShown = _libraryPane(v, communities),
       'graph' => _graphPane(index, current),
       'database' when _databaseController != null => SafeArea(
         bottom: false,

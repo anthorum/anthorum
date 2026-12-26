@@ -31,7 +31,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
   ReviewFlow(super.home);
 
   /// Review annotations of the note open in reading mode (RT.2).
-  List<Annotation> readAnnotations = const [];
+  List<Annotation> _readAnnotations = const [];
 
   DocumentReview _readReview = DocumentReview.empty;
 
@@ -45,6 +45,11 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
 
   /// Loads the annotations of [path] once per opened note, and again when
   /// the vault's files changed (a sync brought new marks).
+  /// The marks of [path] that are loaded; none while another page's are.
+  List<Annotation> annotationsOf(String? path) =>
+      path != null && _isReading(vault, path) ? _readAnnotations : const [];
+
+  /// Loads the marks of [path] unless they are the ones in hand.
   void ensureReadAnnotations(String? path) {
     final opened = vault;
     if (path == null) return;
@@ -53,7 +58,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
       return;
     }
     if (!_isReading(opened, path)) {
-      readAnnotations = const [];
+      _readAnnotations = const [];
       _readReview = DocumentReview.empty;
     }
     _readAnnotationsOf = (opened, path);
@@ -72,7 +77,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
         }
         rebuild(() {
           _readReview = review;
-          readAnnotations = review.all;
+          _readAnnotations = review.all;
         });
       } catch (error, stack) {
         // An unreadable review note only costs the highlights.
@@ -158,7 +163,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
           own: saved,
           received: _readReview.received,
         );
-        readAnnotations = _readReview.all;
+        _readAnnotations = _readReview.all;
       });
       unawaited(workspace.refreshIndex(always: true));
     } catch (error, stack) {
@@ -208,7 +213,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
                   e.key: e.key == from ? swap(e.value) : e.value,
               },
             );
-            readAnnotations = _readReview.all;
+            _readAnnotations = _readReview.all;
           });
         }()),
       ),
