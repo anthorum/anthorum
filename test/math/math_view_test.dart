@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/rich_editor/math_view.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 // ignore: depend_on_referenced_packages

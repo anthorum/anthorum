@@ -3,7 +3,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../date_format.dart' show isoDay;
-import '../widgets/ds/app_empty_state.dart';
+import '../ds/app_empty_state.dart';
 import 'scan_lists.dart' show scanStage;
 
 String scanCountsLine(Map<String, int> counts) {

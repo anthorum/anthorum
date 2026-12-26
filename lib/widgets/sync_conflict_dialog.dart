@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../nextcloud_sync.dart';
 import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/conflict_merge.dart';
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import '../date_format.dart';
-import 'ds/page_header.dart';
-import 'unsaved_guard.dart';
+import '../ds/page_header.dart';
+import '../ds/unsaved_guard.dart';
 
 /// What the person decided. [text] is set only for
 /// [SyncConflictResolution.merge].

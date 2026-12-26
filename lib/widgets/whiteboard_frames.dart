@@ -5,8 +5,8 @@ library;
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'constants.dart';
-import 'snack.dart';
+import '../ds/constants.dart';
+import '../ds/snack.dart';
 import 'whiteboard_card_look.dart';
 import 'whiteboard_selection.dart';
 

@@ -7,7 +7,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:anthorum/rich_editor.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/habit_chart.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/rendering.dart';

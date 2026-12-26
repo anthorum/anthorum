@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controlled_editor.dart';
 import 'divider_spec.dart';
-import '../widgets/ds/ds.dart';
+import '../ds/ds.dart';
 
 enum BlockSection { structure, callouts, references }
 

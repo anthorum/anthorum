@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../error_text.dart';
 import '../nextcloud_sync.dart';
 import '../nextcloud_sync/login_flow.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 
 class NextcloudConnectDialog extends StatefulWidget {
   const NextcloudConnectDialog({

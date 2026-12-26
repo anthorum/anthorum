@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import '../app_icons.dart';
-import '../constants.dart';
-import '../ds/app_tile.dart';
+import '../../ds/app_icons.dart';
+import '../../ds/constants.dart';
+import '../../ds/app_tile.dart';
 import '../settings_sheet.dart';
 import '../../vault_registry.dart' show readableVaultLocation;
 import 'folder_lock_page.dart';

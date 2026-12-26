@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_settings.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 
 /// Connection order of the tasks whose worker walks a list of connections.
 class AiPrioritySection extends StatelessWidget {

@@ -18,14 +18,14 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import '../../workspace_controller.dart';
 import '../../play_build.dart';
-import '../app_icons.dart';
-import '../constants.dart';
-import '../dialogs.dart';
-import '../ds/app_search_field.dart';
-import '../ds/app_section.dart';
-import '../ds/app_tile.dart';
+import '../../ds/app_icons.dart';
+import '../../ds/constants.dart';
+import '../../ds/dialogs.dart';
+import '../../ds/app_search_field.dart';
+import '../../ds/app_section.dart';
+import '../../ds/app_tile.dart';
 import '../settings_sheet.dart' show kSettingsRoute;
-import '../snack.dart';
+import '../../ds/snack.dart';
 import 'settings_page.dart';
 
 /// Icons for first-party extensions; a pack shows the extension glyph.

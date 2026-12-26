@@ -1474,7 +1474,10 @@ class AnthorumDocument {
     final prev = blocks[index - 1];
     final cur = blocks[index];
     final joinOffset = _ranges[index - 1].end;
-    final glyph = switch (prev.style) {
+    bool isList(AnthorumBlock block) =>
+        block.style == AnthorumBlockStyle.bulletList ||
+        block.style == AnthorumBlockStyle.numberedList;
+    var glyph = switch (prev.style) {
       AnthorumBlockStyle.bulletList => '\n• ',
       AnthorumBlockStyle.numberedList => '\n0. ',
       // A heading is a single line — join the text directly onto it
@@ -1483,11 +1486,38 @@ class AnthorumDocument {
       AnthorumBlockStyle.heading => '',
       _ => '\n',
     };
-    final merged = [
-      ...prev.parts,
-      AnthorumInline.text(glyph),
-      ...cur.parts.map((part) => part.copy()),
-    ];
+    var joined = [for (final part in cur.parts) part.copy()];
+    // A list loses the marker of its first line only: that text joins the line
+    // above, the other items stay a list.
+    AnthorumBlock? rest;
+    if (isList(cur)) {
+      var units = _units(joined);
+      units = units.sublist(_lineMarker(units, 0));
+      if (isList(prev)) {
+        glyph = '';
+      } else {
+        var next = 0;
+        while (next < units.length &&
+            !(units[next].code == 10 && _lineMarker(units, next + 1) > 0)) {
+          next++;
+        }
+        if (next < units.length &&
+            units.skip(next).any((unit) => unit.code != 10)) {
+          rest = _blockFrom(cur, units.sublist(next + 1))
+            ..separator = cur.separator;
+          units = units.sublist(0, next);
+        }
+        // A heading is one line.
+        if (prev.style == AnthorumBlockStyle.heading) {
+          units = [
+            for (final unit in units)
+              unit.code == 10 ? _Unit(32, unit.style, null) : unit,
+          ];
+        }
+      }
+      joined = _parts(units);
+    }
+    final merged = [...prev.parts, AnthorumInline.text(glyph), ...joined];
     // Drop a trailing newline-only tail (the last block often carries the
     // file's trailing blank line) so a list block doesn't emit empty `- `
     // items when serialized.
@@ -1507,12 +1537,55 @@ class AnthorumDocument {
     }
     prev.parts = merged;
     prev.dirty = true;
-    if (index == blocks.length - 1) prev.separator = cur.separator;
-    blocks.removeAt(index);
+    if (rest != null) {
+      prev.separator = '\n\n';
+      blocks[index] = rest;
+      _renumberBlock(index);
+    } else {
+      if (index == blocks.length - 1) prev.separator = cur.separator;
+      blocks.removeAt(index);
+    }
     if (prev.style == AnthorumBlockStyle.numberedList) {
       _renumberBlock(index - 1);
     }
     return joinOffset + glyph.length;
+  }
+
+  /// The length of the bullet or number at [start] of [units], with its indent;
+  /// 0 when that line has none.
+  int _lineMarker(List<_Unit> units, int start) {
+    if (start >= units.length) return 0;
+    final end = math.min(units.length, start + 40);
+    return RegExp(r'[ \t]*(?:• |\d+\. )')
+            .matchAsPrefix(
+              String.fromCharCodes([
+                for (var i = start; i < end; i++) units[i].code,
+              ]),
+            )
+            ?.end ??
+        0;
+  }
+
+  /// Deletes the newline at [offset] inside a list together with the marker of
+  /// the line that moves up. False when this is no such place.
+  bool joinListLines(int offset) {
+    final hit = _blockAt(offset, preferPrevious: true);
+    if (hit == null) return false;
+    final block = blocks[hit.index];
+    if (block.style != AnthorumBlockStyle.bulletList &&
+        block.style != AnthorumBlockStyle.numberedList) {
+      return false;
+    }
+    final units = _units(block.parts);
+    final local = offset - hit.start;
+    if (local < 0 || local >= units.length || units[local].code != 10) {
+      return false;
+    }
+    final marker = _lineMarker(units, local + 1);
+    if (marker == 0) return false;
+    replace(offset, offset + 1 + marker, '');
+    _renumberBlock(hit.index);
+    return true;
   }
 
   /// Rewrites a numbered-list block's visible numbers to a contiguous 1..n

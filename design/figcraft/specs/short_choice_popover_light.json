@@ -3,7 +3,7 @@
   "page": "Sheets & Dialogs",
   "mode": "light",
   "size": "desktop",
-  "source": "lib/widgets/ds/app_popover.dart",
+  "source": "lib/ds/app_popover.dart",
   "slot": 142,
   "top": [
     {

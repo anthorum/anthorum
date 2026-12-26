@@ -16,7 +16,7 @@ class OtherVaultOpen implements Exception {
 ///
 /// [doing] is what the app tried, as a verb: 'save the note'. The raw error is
 /// never part of it; it belongs in the app log and behind a Details button,
-/// which `showError` and `guarded` (widgets/guarded.dart) take care of.
+/// which `showError` and `guarded` (ds/guarded.dart) take care of.
 String errorText(Object error, {required String doing}) {
   final cause = errorCause(error);
   return cause == null ? 'Could not $doing.' : 'Could not $doing. $cause';

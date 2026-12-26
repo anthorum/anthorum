@@ -4,7 +4,7 @@
 // each of them on the phone; test/every_page_test.dart opens each without one.
 import 'dart:async';
 
-import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/ds/app_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'devices.dart';

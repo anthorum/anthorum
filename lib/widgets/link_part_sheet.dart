@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart;
 
 import '../rich_editor.dart' show passageChipLabel;
-import 'constants.dart';
-import 'ds/app_sheet.dart';
+import '../ds/constants.dart';
+import '../ds/app_sheet.dart';
 
 /// Lets a note link point at the whole page, one section or one passage.
 ///

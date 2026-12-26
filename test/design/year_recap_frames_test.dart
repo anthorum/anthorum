@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/year_recap_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import '../date_format.dart';
 
 /// Library > Articles > Save link: the text typed, or null.

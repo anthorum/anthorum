@@ -71,6 +71,7 @@ their history is in the commit log and the GitHub release notes.
 - Import from Logseq or Obsidian: a link written as `[text](Page.md)` to a page that comes along opens that page.
 - Import from Logseq or Obsidian: a name or tag written in quotes stays one, also with a comma in it.
 - `anthorum facts add` says when the cited note has several paragraphs and none is named.
+- Joining lines at a list no longer writes the bullet or number into the text, and cutting the first line of a page works from the keyboard.
 - `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
 - The page preview always shows the newest text: a slow older version no longer replaces it.
 - `datetime.today()` in a note gives today's date where you are, also around midnight.

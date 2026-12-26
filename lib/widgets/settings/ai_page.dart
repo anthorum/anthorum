@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import '../constants.dart';
+import '../../ds/constants.dart';
 import '../ai_processing_settings.dart';
 import '../screenshots_settings.dart';
 import '../settings_sheet.dart';

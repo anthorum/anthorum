@@ -8,7 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_view_store.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/family_table.dart';
 import 'package:anthorum/widgets/family_tree_view.dart';

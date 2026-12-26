@@ -6,14 +6,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/dialogs.dart';
-import 'package:anthorum/widgets/remove_asks.dart';
+import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum/ds/dialogs.dart';
+import 'package:anthorum/ds/remove_asks.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
-/// The asks before a removal that can't be undone (lib/widgets/remove_asks.dart)
+/// The asks before a removal that can't be undone (lib/ds/remove_asks.dart)
 /// and before a new vault takes the place of one that did not open, against
 /// their FigCraft frames. The device ask is checked in
 /// sync_overview_frames_test.dart beside its sheet.

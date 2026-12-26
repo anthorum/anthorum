@@ -11,7 +11,7 @@
       "Board layout of a list or table": ["lib/table/*"],
       "Board of a page: its tasks as cards, table or Gantt": [
         "lib/surfaces.dart :: ^Board$",
-        "lib/widgets/board_filter.dart",
+        "lib/table/board_filter.dart",
         "lib/widgets/entity_board.dart",
         "lib/widgets/entity_header.dart",
         "lib/widgets/unified_board.dart"
@@ -48,7 +48,7 @@
       "Settle a sync conflict": [
         "lib/app_mobile/sync_flow.dart",
         "lib/widgets/sync_dashboard.dart",
-        "lib/widgets/sync_status.dart"
+        "lib/sync_status.dart"
       ],
       "Check a scanned form": ["lib/scan/*"],
       "Find the place of a PDF highlight again": ["lib/pdf/*"],

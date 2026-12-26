@@ -9,12 +9,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 
-import '../widgets/app_icons.dart';
-import '../widgets/constants.dart';
-import '../widgets/loading.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/loading.dart';
 import '../widgets/picture_split.dart';
 import '../widgets/picture_viewer.dart';
-import '../widgets/snack.dart';
+import '../ds/snack.dart';
 import 'scan_keep.dart';
 import 'scan_words.dart';
 

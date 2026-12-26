@@ -5,10 +5,10 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../diagnostics/app_log.dart';
 import '../table/record_peek.dart';
-import '../widgets/app_icons.dart';
-import '../widgets/constants.dart';
-import '../widgets/ds/library_toolbar.dart';
-import '../widgets/snack.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/library_toolbar.dart';
+import '../ds/snack.dart';
 
 /// News desk decisions in a record's peek (contract:
 /// docs/modules/workers/news-desk.md). The record belongs to the

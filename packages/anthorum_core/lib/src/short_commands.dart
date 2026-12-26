@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'extension_settings.dart';
-import 'module_pack.dart' show moduleRecordPath;
 import 'storage.dart';
 
 /// A slash command an extension declares (ADR 0005): data only. Picking it in

@@ -22,8 +22,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         readHealer;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum/ds/app_sheet.dart';
 import 'package:anthorum/widgets/settings/about_page.dart';
 import 'package:anthorum/widgets/settings/ai_page.dart';
 import 'package:anthorum/widgets/settings/calendars_page.dart';
@@ -32,7 +32,7 @@ import 'package:anthorum/widgets/settings/general_page.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
 import 'package:anthorum/widgets/settings/repairs_page.dart';
 import 'package:anthorum/widgets/settings/sync_storage_page.dart';
-import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/widgets/vaults_sheet.dart';
 
 import '../support/temp_dir.dart';
@@ -73,6 +73,7 @@ SettingsSheet _settings({
   BatteryMode? batteryMode,
   VaultStorage? storage,
 }) => SettingsSheet(
+  entries: settingsSearchEntries,
   // The AI rows are live, as in the app; the frames open none of them.
   audioPolicyRead: () => throw UnimplementedError(),
   readScreenshotsStatus: () => throw UnimplementedError(),

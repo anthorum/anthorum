@@ -16,8 +16,8 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
-import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum/ds/app_tile.dart';
 
 import 'persona.dart';
 

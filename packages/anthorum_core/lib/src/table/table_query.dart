@@ -1,4 +1,4 @@
-import '../search_index.dart' show queryNeedles;
+import '../query_needles.dart' show queryNeedles;
 import 'cell_codec.dart';
 import 'column_types.dart';
 import 'table_data.dart';

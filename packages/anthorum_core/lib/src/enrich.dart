@@ -11,16 +11,19 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
-import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'enrich_alias.dart';
+import 'enrich_feedback.dart';
+import 'enrich_mentions.dart';
 import 'helper_name.dart';
-import 'loan.dart';
 import 'models.dart';
 import 'ontology.dart';
 import 'scanner.dart';
 import 'storage.dart';
 import 'values.dart';
+
+export 'enrich_feedback.dart';
+export 'enrich_mentions.dart';
 
 const autoEntitiesMarker = '// tylog:auto-entities';
 
@@ -35,29 +38,7 @@ String appendAboveAutoBlock(String source, String line) {
 }
 
 const enrichMentionsDir = '_system/enrich/mentions';
-const enrichFeedbackDir = '_system/enrich/feedback';
-const enrichShownDir = '_system/enrich/shown';
 const enrichSkippedDir = '_system/enrich/skipped';
-const enrichIgnoreEntity = 'mention:ignore';
-
-/// [EnrichFeedback.signal]: an offer that stood on the screen and got no
-/// answer for a week.
-const enrichIgnored = 'ignored';
-
-/// [EnrichFeedback.signal]: an accepted link that is gone from its note while
-/// the words are still there.
-const enrichRemoved = 'removed';
-
-/// [EnrichFeedback.signal]: the owner forgot what was learned about this name
-/// and page (`lessons.dart`), and took that back.
-const enrichForgotten = 'forgotten';
-const enrichRecalled = 'recalled';
-const _signals = {
-  enrichIgnored,
-  enrichRemoved,
-  enrichForgotten,
-  enrichRecalled,
-};
 
 /// Ledger `entity` for a decision about an auto-added tag.
 String enrichTagEntity(String tag) => 'tag:$tag';
@@ -312,269 +293,6 @@ Future<bool> retargetMentions(
   return true;
 }
 
-/// Lowercase, no accents, letters and digits only: "Kátia Z." -> "katiaz".
-String enrichKey(String s) => unorm
-    .nfd(s)
-    .replaceAll(RegExp(r'\p{M}', unicode: true), '')
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
-
-/// Normalizes equipment names while ignoring unit-number markers.
-String enrichEquipmentKey(String s) {
-  var value = unorm
-      .nfd(s)
-      .replaceAll(RegExp(r'\p{M}', unicode: true), '')
-      .toLowerCase();
-  const ordinals = {
-    '1': r'first|primeir[oa]s?|перв(?:ыи|ого|ому|ым|ом|ая|ои|ую|ое|ые|ых|ыми)',
-    '2': r'second|segund[oa]s?|втор(?:ои|ого|ому|ым|ом|ая|ую|ое|ые|ых|ыми)',
-    '3':
-        r'third|terceir[oa]s?|трет(?:ии|ьего|ьему|ьим|ьем|ья|ью|ье|ьи|ьих|ьими)',
-    '4':
-        r'fourth|quart[oa]s?|четверт(?:ыи|ого|ому|ым|ом|ая|ои|ую|ое|ые|ых|ыми)',
-    '5': r'fifth|quint[oa]s?|пят(?:ыи|ого|ому|ым|ом|ая|ои|ую|ое|ые|ых|ыми)',
-  };
-  for (final entry in ordinals.entries) {
-    value = value.replaceAll(
-      RegExp(
-        '(?<![\\p{L}\\p{N}])(?:${entry.value})(?![\\p{L}\\p{N}])',
-        unicode: true,
-      ),
-      entry.key,
-    );
-  }
-  return value
-      .replaceAll(
-        RegExp(
-          r'(?<![\p{L}\p{N}])(?:unit|number|номер|num|no|nr|n\.?[°º]?|№|#)\.?(?=$|[^\p{L}\p{N}]|\p{N})',
-          unicode: true,
-        ),
-        '',
-      )
-      .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
-}
-
-class EnrichMention {
-  const EnrichMention({
-    required this.surface,
-    required this.type,
-    required this.line,
-    this.hints = const [],
-    this.entity,
-    this.candidateIds,
-  });
-
-  /// Set by the alias scan ([EnrichAliasIndex]): the equipment ids the text
-  /// names. One id is a unique alias, several ask the user to choose.
-  final List<String>? candidateIds;
-
-  final String surface;
-  final String type;
-  final int line;
-  final List<String> hints;
-
-  /// The model's guess at a known entity id. Unverified: it has been seen
-  /// pointing at the wrong person.
-  final String? entity;
-
-  factory EnrichMention.fromJson(Map<String, Object?> json) => EnrichMention(
-    surface: json['surface'] as String,
-    type: json['type'] as String? ?? 'topic',
-    line: json['line'] as int,
-    hints: stringList(json['hints']),
-    entity: json['entity'] as String?,
-  );
-}
-
-class EnrichLoanHint {
-  const EnrichLoanHint({
-    required this.line,
-    this.borrower,
-    this.purpose,
-    this.topic,
-  });
-
-  final int line;
-  final String? borrower;
-  final String? purpose;
-  final String? topic;
-}
-
-class EnrichMentions {
-  const EnrichMentions({
-    required this.note,
-    required this.contentSha,
-    this.model,
-    this.host,
-    this.requestSha,
-    this.mentions = const [],
-    this.keywords = const [],
-    this.markers = const [],
-    this.loans = const [],
-  });
-
-  final String note;
-  final String contentSha;
-  final String? model;
-
-  /// The computer that read the note, named as [healHost] names it.
-  final String? host;
-
-  /// Hash of the rendered request that produced this record (worker).
-  final String? requestSha;
-  final List<EnrichMention> mentions;
-  final List<String> keywords;
-
-  /// Lines the model would file under a marker page (e.g. fixit), as
-  /// (line, marker note id).
-  final List<(int, String)> markers;
-  final List<EnrichLoanHint> loans;
-
-  /// Null when [json] is not a schema-1 mentions file.
-  static EnrichMentions? tryParse(Object? json) {
-    if (json is! Map || json['schema'] != 1) return null;
-    try {
-      return EnrichMentions(
-        note: json['note'] as String,
-        contentSha: json['content_sha'] as String,
-        model: json['model'] as String?,
-        host: json['host'] as String?,
-        requestSha: json['request_sha'] as String?,
-        mentions: [
-          for (final item in json['mentions'] as List? ?? const [])
-            if (item is Map) EnrichMention.fromJson(item.cast()),
-        ],
-        keywords: stringList(json['keywords']),
-        markers: [
-          for (final item in json['markers'] as List? ?? const [])
-            if (item case {'line': final int line, 'marker': final String id})
-              (line, id),
-        ],
-        loans: [
-          for (final item
-              in json['loans'] is List ? json['loans'] as List : const [])
-            if (item is Map &&
-                item['line'] is int &&
-                (item['borrower'] == null || item['borrower'] is String) &&
-                (item['purpose'] == null || item['purpose'] is String) &&
-                (item['topic'] == null || item['topic'] is String))
-              EnrichLoanHint(
-                line: item['line'] as int,
-                borrower: item['borrower'] as String?,
-                purpose: item['purpose'] as String?,
-                topic: item['topic'] as String?,
-              ),
-        ],
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-}
-
-/// One display or user decision in the per-device shown or feedback ledger.
-/// The ledger is append-only and per device, so sync never has to merge it.
-class EnrichFeedback {
-  const EnrichFeedback({
-    required this.surface,
-    required this.entity,
-    required this.accepted,
-    required this.note,
-    required this.at,
-    this.context = const [],
-    this.shown = false,
-    this.proposedBy,
-    this.confidence,
-    this.reviewed,
-    this.signal,
-    this.onScreen = false,
-    this.linked = false,
-    this.origin,
-  });
-
-  final String surface;
-  final String entity;
-  final bool accepted;
-  final bool shown;
-
-  /// [enrichIgnored] or [enrichRemoved]: noticed by the app, not answered by
-  /// the user, so weaker than a reject. [enrichForgotten] and
-  /// [enrichRecalled] cancel answers. Null for a decision or a display.
-  final String? signal;
-
-  /// A display that was really on the screen. Rows without it, from before
-  /// 25 Dec 2026, were also written for offers nobody saw.
-  final bool onScreen;
-
-  /// An accept that wrote its link into the note, so a missing link later
-  /// means that someone took it out.
-  final bool linked;
-
-  /// Where the suggestion came from (`proposal_origin.dart`); null in rows
-  /// written before it was recorded.
-  final String? origin;
-  final String note;
-  final String at;
-
-  /// The features ([enrichFeatures]) the note had when the user decided.
-  final List<String> context;
-  final String? proposedBy;
-  final double? confidence;
-
-  /// The [EnrichMentions.requestSha] of the record this decision was made on,
-  /// so a later re-extraction cannot change what the user reviewed.
-  final String? reviewed;
-
-  Map<String, Object?> toJson() => {
-    'at': at,
-    'decision': signal ?? (shown ? 'shown' : (accepted ? 'accept' : 'reject')),
-    'surface': surface,
-    'entity': entity,
-    'note': note,
-    'context': context,
-    if (proposedBy != null) 'proposed_by': proposedBy,
-    if (confidence != null) 'confidence': confidence,
-    if (reviewed != null) 'reviewed': reviewed,
-    if (onScreen) 'on_screen': true,
-    if (linked) 'linked': true,
-    if (origin != null) 'origin': origin,
-  };
-
-  /// Skips malformed lines: one bad line must not discard the ledger.
-  static List<EnrichFeedback> parseLedger(String text) => [
-    for (final line in const LineSplitter().convert(text)) ?_tryLine(line),
-  ];
-
-  static EnrichFeedback? _tryLine(String line) {
-    try {
-      final json = jsonDecode(line) as Map;
-      final decision = json['decision'];
-      final signal = _signals.contains(decision) ? decision as String : null;
-      if (signal == null && !['accept', 'reject', 'shown'].contains(decision)) {
-        return null;
-      }
-      return EnrichFeedback(
-        surface: json['surface'] as String,
-        entity: json['entity'] as String,
-        accepted: json['decision'] == 'accept',
-        shown: json['decision'] == 'shown',
-        note: json['note'] as String? ?? '',
-        at: json['at'] as String? ?? '',
-        context: stringList(json['context']),
-        proposedBy: json['proposed_by'] as String?,
-        confidence: (json['confidence'] as num?)?.toDouble(),
-        reviewed: json['reviewed'] as String?,
-        signal: signal,
-        onScreen: json['on_screen'] == true,
-        linked: json['linked'] == true,
-        origin: json['origin'] as String?,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-}
-
 /// What supports the link from the note at [notePath] to [entityId]: the
 /// mentions of its mentions file whose `entity` is [entityId] or whose surface
 /// (compared with [enrichKey]) is the surface of a decision on this note and
@@ -603,77 +321,6 @@ Future<LinkEvidence> linkEvidence(
           surfaces.contains(enrichKey(mention.surface)))
         mention,
   ], decisions);
-}
-
-/// Reads device ledgers with the app's best-effort handling of unavailable files.
-/// Decisions only: what the app noticed by itself is in [loadEnrichSignals],
-/// so nothing takes an ignored offer for a reject.
-Future<List<EnrichFeedback>> loadEnrichFeedback(VaultStorage storage) =>
-    _loadEnrichLedger(
-      storage,
-      enrichFeedbackDir,
-      (event) => !event.shown && event.signal == null,
-    );
-
-/// Ignored offers and removed links from the feedback ledgers. Older apps
-/// skip these rows.
-Future<List<EnrichFeedback>> loadEnrichSignals(VaultStorage storage) =>
-    _loadEnrichLedger(
-      storage,
-      enrichFeedbackDir,
-      (event) => event.signal == enrichIgnored || event.signal == enrichRemoved,
-    );
-
-/// The rows that cancel or restore answers; `loadEnrichLessons` applies them.
-Future<List<EnrichFeedback>> loadEnrichForgotten(VaultStorage storage) =>
-    _loadEnrichLedger(
-      storage,
-      enrichFeedbackDir,
-      (event) =>
-          event.signal == enrichForgotten || event.signal == enrichRecalled,
-    );
-
-/// Reads displays separately so older apps only see decisions in feedback.
-Future<List<EnrichFeedback>> loadEnrichShown(VaultStorage storage) =>
-    _loadEnrichLedger(storage, enrichShownDir, (event) => event.shown);
-
-Future<List<EnrichFeedback>> _loadEnrichLedger(
-  VaultStorage storage,
-  String directory,
-  bool Function(EnrichFeedback event) keep,
-) async {
-  final events = <EnrichFeedback>[];
-  await readLedgers(
-    storage,
-    directory,
-    (text) => events.addAll(EnrichFeedback.parseLedger(text).where(keep)),
-  );
-  return events;
-}
-
-/// Gives the text of each `.jsonl` log in [directory] to [add]. One log that
-/// can't be read does not hide the others.
-Future<void> readLedgers(
-  VaultStorage storage,
-  String directory,
-  void Function(String text) add, {
-  void Function(String path)? onUnreadable,
-}) async {
-  final List<VaultStorageEntry> files;
-  try {
-    files = await storage.list(path: directory);
-  } catch (_) {
-    // No folder yet: nothing was decided.
-    return;
-  }
-  for (final file in files) {
-    if (file.isDirectory || !file.path.endsWith('.jsonl')) continue;
-    try {
-      add(await storage.readText(file.path));
-    } catch (_) {
-      onUnreadable?.call(file.path);
-    }
-  }
 }
 
 /// What a note says about its surroundings: the entities it links, its
@@ -724,13 +371,6 @@ class EnrichDecision {
   final List<EnrichCandidate> candidates;
   NoteRef? get target => candidates.firstOrNull?.note;
 }
-
-typedef EnrichDayResolution = ({
-  List<EnrichDecision> decisions,
-  List<String> tags,
-  List<EnrichMarkerOffer> markers,
-  List<EnrichLoanOffer> loans,
-});
 
 /// Everything learned so far. Rebuilt from the vault and the ledgers on
 /// demand; never stored, so it can never disagree with them.
@@ -1317,75 +957,6 @@ List<String> enrichTags(
   }.toList();
 }
 
-/// Resolves one day-log's extracted suggestions and removes links already in
-/// its text. Kept pure so callers can run the vault-wide scans off-isolate.
-EnrichDayResolution resolveEnrichDay(
-  EnrichMentions mentions,
-  NoteRef note,
-  EnrichMemory memory,
-  VaultIndex index,
-  String source,
-) {
-  final typed = scanNote(note.path, stripAutoEntities(source)).outgoingLinks;
-  final lines = source.split('\n');
-  mentions = EnrichMentions(
-    note: mentions.note,
-    contentSha: mentions.contentSha,
-    model: mentions.model,
-    mentions: [
-      for (final mention in mentions.mentions)
-        if (mention.line > 0 &&
-            mention.line <= lines.length &&
-            // Drop only a surface that sits inside a longer word ("Андрей"
-            // in "Андрейб"); one absent from the line stays as before.
-            (_linkableIndex(lines[mention.line - 1], mention.surface) >= 0 ||
-                !lines[mention.line - 1].toLowerCase().contains(
-                  mention.surface.toLowerCase(),
-                )))
-          mention,
-    ],
-    keywords: mentions.keywords,
-    markers: mentions.markers,
-    loans: mentions.loans,
-  );
-  mentions = applyAliasHits(mentions, memory.aliasIndex.scan(source), lines);
-  final allDecisions = resolveMentions(mentions, note, memory);
-  return (
-    decisions: [
-      for (final decision in allDecisions)
-        if ((decision.status != EnrichStatus.linked ||
-                !typed.contains(decision.target!.id)) &&
-            !enrichLinkedOnLine(decision.mention, lines) &&
-            !_isSelfLink(decision, lines))
-          decision,
-    ],
-    tags: enrichTags(mentions.keywords, index, memory: memory),
-    markers: enrichMarkerOffers(mentions, source, memory),
-    loans: enrichLoanOffers(
-      mentions,
-      source,
-      memory,
-      allDecisions,
-      noteDate: note.kind == 'daily'
-          ? DateTime.tryParse(dailyDayOf(note) ?? '')
-          : null,
-    ),
-  );
-}
-
-/// The target is already linked on the decision's own line.
-bool _isSelfLink(EnrichDecision decision, List<String> lines) {
-  final target = decision.target;
-  final n = decision.mention.line;
-  return target != null &&
-      n > 0 &&
-      n <= lines.length &&
-      helperNames.any(
-        (name) =>
-            lines[n - 1].contains('#$name.ref-note(${typstString(target.id)})'),
-      );
-}
-
 /// Removes our block (marker, heading, link and tag items) and keeps
 /// anything the user typed after it.
 String stripAutoEntities(String source) {
@@ -1651,17 +1222,6 @@ String addEnrichHeaderTags(String source, String path, List<String> tags) {
 /// Ledger `entity` for filing a line under a marker page.
 String enrichMarkerEntity(String markerId) => 'marker:$markerId';
 
-/// A line as the user reads it: no list marker, time or markup. Also what the
-/// ledger stores, so the worker can show rejected lines as counter-examples.
-String enrichPlainLine(String line) => line
-    .replaceAllMapped(
-      RegExp(r'#(?:tylog|anthorum)\.[\w-]+\([^)]*\)(\[([^\]]*)\])?'),
-      (m) => m.group(2) ?? '',
-    )
-    .replaceFirst(RegExp(r'^\s*(?:\\-|[-+*]|\d+\.)\s+'), '')
-    .replaceFirst(RegExp(r'^\d{1,2}:\d{2}\s+'), '')
-    .trim();
-
 class EnrichMarkerOffer {
   const EnrichMarkerOffer(this.marker, this.line, this.text);
   final NoteRef marker;
@@ -1693,34 +1253,6 @@ List<EnrichMarkerOffer> enrichMarkerOffers(
                     !memory.isRejected(text, enrichMarkerEntity(id)))
               EnrichMarkerOffer(marker, line, text),
   ];
-}
-
-/// Lines occupied by multi-line Typst calls, shared by enrichment writers.
-Set<int> enrichCodeLines(String source) => _enrichCodeLines(source);
-
-Set<int> _enrichCodeLines(String source) {
-  // Lines inside a multi-line call (`#tylog.task(` ... `)`) are code: showing
-  // them reads as raw Typst, and filing one would put a link inside the call.
-  final lines = source.split('\n');
-  final code = <int>{};
-  var offset = 0;
-  final starts = <int>[];
-  for (final line in lines) {
-    starts.add(offset);
-    offset += line.length + 1;
-  }
-  for (final call in locateTypstCalls(source, anyName: true)) {
-    if (!call.source.contains('\n')) continue;
-    for (var i = 0; i < lines.length; i++) {
-      final lineEnd = starts[i] + lines[i].length;
-      if (starts[i] < call.end && lineEnd > call.start && call.end > lineEnd) {
-        code.add(i + 1);
-      } else if (starts[i] >= call.start && starts[i] < call.end) {
-        code.add(i + 1);
-      }
-    }
-  }
-  return code;
 }
 
 bool _carries(String line, NoteRef marker) =>

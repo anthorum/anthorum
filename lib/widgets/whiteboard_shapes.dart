@@ -9,11 +9,11 @@ import 'dart:math' as math;
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'constants.dart';
-import 'ds/app_sheet.dart';
+import '../ds/constants.dart';
+import '../ds/app_sheet.dart';
 import 'whiteboard_card_look.dart';
 import 'whiteboard_selection.dart';
-import 'whiteboard_selection_bar.dart';
+import 'whiteboard_items.dart';
 
 const boardShapes = [
   ('rect', 'Rectangle', Icons.rectangle_outlined),

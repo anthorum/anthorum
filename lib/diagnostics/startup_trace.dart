@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../nextcloud_sync.dart';
 import '../vault.dart';
+import '../vault_trace.dart';
 
 final startupClock = Stopwatch();
 final _entries = <Map<String, Object?>>[];

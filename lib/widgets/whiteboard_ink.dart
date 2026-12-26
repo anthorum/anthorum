@@ -12,8 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
 
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_selection.dart';
 

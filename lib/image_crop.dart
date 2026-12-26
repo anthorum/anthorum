@@ -5,7 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/storage.dart';
-import 'widgets/loading.dart';
+import 'ds/loading.dart';
 
 Rect cropMove(Rect rect, Rect bounds, Offset delta) => rect.shift(
   Offset(

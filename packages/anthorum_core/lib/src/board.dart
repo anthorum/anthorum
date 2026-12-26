@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import 'board_ink.dart';
+import 'board_stroke.dart';
 import 'models.dart';
 import 'storage.dart';
 
