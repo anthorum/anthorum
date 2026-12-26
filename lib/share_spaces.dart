@@ -9,6 +9,7 @@ import 'package:anthorum_core/values.dart' show slugify;
 import 'p2p/live_share.dart';
 import 'p2p/p2p_service.dart';
 import 'vault_registry.dart';
+import 'package:anthorum/stay_awake.dart';
 
 /// Said when live updates need the direct link and it does not run.
 const kDeviceSyncOff = 'Direct device sync is off. Turn it on in Settings';
@@ -241,13 +242,16 @@ Future<SharePreview> previewShare(
   VaultIndex index,
   ShareRecord record,
 ) async => SharePreview(
-  await buildSharePackage(
-    storage,
-    index,
-    record,
-    ownerId: '0' * 32,
-    ownerName: '',
-    builtAt: DateTime.utc(2000),
+  await StayAwake.during(
+    'Exporting',
+    () => buildSharePackage(
+      storage,
+      index,
+      record,
+      ownerId: '0' * 32,
+      ownerName: '',
+      builtAt: DateTime.utc(2000),
+    ),
   ),
 );
 
@@ -272,13 +276,16 @@ Future<ShareFile> buildShareFile(
   bool lock = true,
 }) async {
   final when = (now ?? DateTime.now()).toUtc();
-  final package = await buildSharePackage(
-    storage,
-    index,
-    record,
-    ownerId: await ensureShareOwnerId(storage),
-    ownerName: record.from,
-    builtAt: when,
+  final package = await StayAwake.during(
+    'Exporting',
+    () async => buildSharePackage(
+      storage,
+      index,
+      record,
+      ownerId: await ensureShareOwnerId(storage),
+      ownerName: record.from,
+      builtAt: when,
+    ),
   );
   final version = package.manifest['version'] as int;
   String? passphrase;
@@ -349,13 +356,17 @@ Future<LivePackage?> currentLivePackage(
       when.difference(last.at).abs() < const Duration(minutes: 1)) {
     return stored;
   }
-  final package = await buildSharePackage(
-    storage,
-    index,
-    record,
-    ownerId: await ensureShareOwnerId(storage),
-    ownerName: record.from,
-    builtAt: when,
+  final shared = record;
+  final package = await StayAwake.during(
+    'Exporting',
+    () async => buildSharePackage(
+      storage,
+      index,
+      shared,
+      ownerId: await ensureShareOwnerId(storage),
+      ownerName: shared.from,
+      builtAt: when,
+    ),
   );
   final digest = liveDigest(package.manifest);
   if (stored != null && stored.digest == digest) {

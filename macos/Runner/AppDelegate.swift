@@ -8,6 +8,9 @@ class AppDelegate: FlutterAppDelegate {
   /// until Dart drains them over `org.anthorum.app/open` (lib/open_requests.dart).
   private var pendingOpenFiles: [String] = []
   private var openChannel: FlutterMethodChannel?
+  /// Held while the app works, so App Nap leaves a hidden window at full speed
+  /// (lib/stay_awake.dart, which counts the jobs).
+  private var activity: NSObjectProtocol?
 
   override func application(_ sender: NSApplication, openFiles filenames: [String]) {
     pendingOpenFiles.append(contentsOf: filenames)
@@ -63,6 +66,24 @@ class AppDelegate: FlutterAppDelegate {
         self.pendingOpenFiles.removeAll()
       }
       openChannel = channel
+      FlutterMethodChannel(
+        name: "org.anthorum.app/awake", binaryMessenger: controller.engine.binaryMessenger
+      ).setMethodCallHandler { [weak self] call, result in
+        guard let self = self, call.method == "begin" || call.method == "end" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        if let held = self.activity {
+          ProcessInfo.processInfo.endActivity(held)
+          self.activity = nil
+        }
+        if call.method == "begin" {
+          self.activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep,
+            reason: call.arguments as? String ?? "Working")
+        }
+        result(nil)
+      }
     }
     super.applicationDidFinishLaunching(notification)
     // Started at login (lib/login_start.dart): stay in the menu bar.

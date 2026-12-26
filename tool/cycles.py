@@ -34,7 +34,7 @@ LAYERS = [
         entity_kinds.dart
         error_text.dart flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart
         typst_body_check.dart typst_brackets.dart
-        http_limits.dart index_views.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
+        http_limits.dart index_views.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart stay_awake.dart surfaces.dart
         vault_lock.dart vault_storage.dart"""),
     ("services", """
         ai android_updater.dart article_jobs.dart article_status.dart audio bibliography.dart board_pdf.dart bot_vault

@@ -1542,6 +1542,7 @@
         "linux/runner/my_application.cc",
         "linux/runner/my_application.h",
         "macos/Runner/AppDelegate.swift",
+        "lib/stay_awake.dart",
         "macos/TypstQuickLook/",
         "macos/TypstThumbnail/",
         "packages/anthorum_core/lib/src/app_paths.dart",

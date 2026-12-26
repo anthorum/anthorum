@@ -31,6 +31,7 @@ import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
 import 'vault_storage.dart';
 import 'write_turns.dart';
+import 'stay_awake.dart';
 
 export 'package:anthorum_core/maintenance.dart'
     show
@@ -522,6 +523,25 @@ class NextcloudSync {
     bool pushOnly = false,
     bool remoteChanged = false,
     bool Function()? isCancelled,
+  }) => StayAwake.during(
+    'Syncing',
+    () => _syncInTurn(
+      vault,
+      trigger: trigger,
+      initialMode: initialMode,
+      pushOnly: pushOnly,
+      remoteChanged: remoteChanged,
+      isCancelled: isCancelled,
+    ),
+  );
+
+  Future<SyncResult> _syncInTurn(
+    Vault vault, {
+    required String trigger,
+    required InitialSyncMode? initialMode,
+    required bool pushOnly,
+    required bool remoteChanged,
+    required bool Function()? isCancelled,
   }) async {
     final key = vault.storage.syncIdentity;
     final previous = _vaultRuns[key] ?? Future<void>.value();

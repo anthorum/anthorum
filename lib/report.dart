@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:typst_flutter/typst_flutter.dart';
 
 import 'vault_storage.dart';
+import 'package:anthorum/stay_awake.dart';
 
 export 'package:anthorum_core/report.dart'
     show
@@ -110,6 +111,32 @@ Future<
   })
 >
 compilePdfLoadingRequested(
+  VaultStorage storage,
+  String source, {
+  Map<String, String>? inputs,
+  String Function(String requested)? resolve,
+  String Function(String text)? prepare,
+}) => StayAwake.during(
+  'Exporting',
+  () => _compilePdf(
+    storage,
+    source,
+    inputs: inputs,
+    resolve: resolve,
+    prepare: prepare,
+  ),
+);
+
+Future<
+  ({
+    Uint8List bytes,
+    int pages,
+    List<String> loadedPaths,
+    int loadedBytes,
+    int attempts,
+  })
+>
+_compilePdf(
   VaultStorage storage,
   String source, {
   Map<String, String>? inputs,
