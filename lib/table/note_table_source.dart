@@ -1,13 +1,23 @@
 import 'package:anthorum_core/table.dart';
 
 import '../rich_editor.dart';
+import 'database_controller.dart' show PageTableSource;
 
-class NoteTableSource implements TableSource, RefusingTableSource {
+class NoteTableSource
+    implements TableSource, RefusingTableSource, PageTableSource {
   NoteTableSource({
     required this.controller,
     required this.blockId,
     required this.notePath,
+    this.writePage,
   });
+
+  /// Writes the page the table stands in; false when its file was not written.
+  /// [save] only changes the editor's text.
+  final Future<bool> Function()? writePage;
+
+  @override
+  Future<bool> written() async => await writePage?.call() ?? true;
 
   final AnthorumEditingController controller;
   final String blockId;

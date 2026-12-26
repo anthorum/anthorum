@@ -165,13 +165,17 @@ Future<SaveResult> commitRowWithSnack(
   ScaffoldMessenger.of(snackContext).clearSnackBars();
   switch (result) {
     case SaveResult.saved:
-      showSnack(
+      await _tellWritten(
         snackContext,
-        'Saved $count ${count == 1 ? 'change' : 'changes'}',
-        action: SnackBarAction(label: 'Undo', onPressed: controller.undo),
-        persist: false,
-        duration: const Duration(seconds: 6),
-        bottomInset: kSnackAboveFab,
+        controller,
+        () => showSnack(
+          snackContext,
+          'Saved $count ${count == 1 ? 'change' : 'changes'}',
+          action: SnackBarAction(label: 'Undo', onPressed: controller.undo),
+          persist: false,
+          duration: const Duration(seconds: 6),
+          bottomInset: kSnackAboveFab,
+        ),
       );
     case SaveResult.failed:
       showSnack(snackContext, 'Could not save.', bottomInset: kSnackAboveFab);
@@ -180,6 +184,28 @@ Future<SaveResult> commitRowWithSnack(
       break;
   }
   return result;
+}
+
+/// Runs [tell] once the change is in its file, else says that it is not.
+Future<void> _tellWritten(
+  BuildContext snackContext,
+  DatabaseController controller,
+  VoidCallback tell,
+) async {
+  final written = await controller.written();
+  if (!snackContext.mounted) return;
+  ScaffoldMessenger.of(snackContext).clearSnackBars();
+  if (written) return tell();
+  showSnack(
+    snackContext,
+    'Could not save your note. Your edits are still here.',
+    action: SnackBarAction(
+      label: 'Retry',
+      onPressed: () => unawaited(_tellWritten(snackContext, controller, tell)),
+    ),
+    persist: true,
+    bottomInset: kSnackAboveFab,
+  );
 }
 
 String lockReasonText(String code) => switch (code) {
@@ -367,10 +393,14 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       ScaffoldMessenger.of(widget.snackContext).clearSnackBars();
       switch (added) {
         case SaveResult.saved:
-          showSnack(
+          await _tellWritten(
             widget.snackContext,
-            'Row added',
-            bottomInset: kSnackAboveFab,
+            controller,
+            () => showSnack(
+              widget.snackContext,
+              'Row added',
+              bottomInset: kSnackAboveFab,
+            ),
           );
         case SaveResult.failed:
           showSnack(

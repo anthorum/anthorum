@@ -4,11 +4,7 @@ extension _NavigationFlow on _HomeScreenState {
   Future<void> _tapProtected(String id) async {
     final divider = dividerSpec(richController.protectedSource(id));
     if (divider != null) return _editDivider(id, divider);
-    final path = note;
-    if (path != null &&
-        await openNoteTable(context, richController, id, path)) {
-      return;
-    }
+    if (await openPageTable(context, richController, id, workspace)) return;
     return _handleAtomSource(
       richController.protectedSource(id),
       allowEdit: true,

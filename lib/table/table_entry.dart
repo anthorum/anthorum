@@ -7,6 +7,7 @@ import 'package:anthorum/platform_file_actions.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../workspace_controller.dart';
 import '../rich_editor.dart';
 import '../diagnostics/app_log.dart';
 import '../widgets/app_icons.dart';
@@ -78,12 +79,43 @@ Future<bool> openTableForAttachment(
   return true;
 }
 
+/// Writes the open page now; when that fails, its text is also kept in the
+/// app's own folder.
+@visibleForTesting
+Future<bool> writeOpenPage(WorkspaceController workspace) async {
+  await workspace.save();
+  if (!workspace.dirty || !workspace.status.startsWith('Save failed')) {
+    return true;
+  }
+  workspace.keepUnsaved();
+  return false;
+}
+
+/// [openNoteTable] for the page open in [workspace].
+Future<bool> openPageTable(
+  BuildContext context,
+  AnthorumEditingController controller,
+  String protectedId,
+  WorkspaceController workspace,
+) async {
+  final path = workspace.note;
+  return path != null &&
+      await openNoteTable(
+        context,
+        controller,
+        protectedId,
+        path,
+        writePage: () => writeOpenPage(workspace),
+      );
+}
+
 Future<bool> openNoteTable(
   BuildContext context,
   AnthorumEditingController controller,
   String protectedId,
   String notePath, {
   bool? desktop,
+  Future<bool> Function()? writePage,
 }) async {
   if (loadTypstTable(controller.protectedSource(protectedId)).model == null) {
     return false;
@@ -95,6 +127,7 @@ Future<bool> openNoteTable(
           controller: controller,
           blockId: protectedId,
           notePath: notePath,
+          writePage: writePage,
         ),
         desktop: desktop ?? isDesktopPlatform,
       ),
