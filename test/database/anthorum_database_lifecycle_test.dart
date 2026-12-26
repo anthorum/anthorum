@@ -6,6 +6,9 @@ import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/note_table_source.dart';
+import 'package:anthorum/table/record_peek.dart';
 import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault_registry.dart';
 import '../w80/open_page.dart';
@@ -152,6 +155,54 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 3));
     expect(await exit, AppExitResponse.exit);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('desktop exit writes what is typed in an open record', (
+    tester,
+  ) async {
+    final home = await openPage(
+      tester,
+      title: 'Page',
+      source: 'Words.\n\n#table(columns: 2, [Name], [Note], [Ann], [old])\n',
+    );
+    final blockId =
+        home.richController.document.blocks
+                .firstWhere(
+                  (b) =>
+                      home.richController
+                              .protectedSource(b.id)
+                              .contains('#table')
+                          as bool,
+                )
+                .id
+            as String;
+    final controller = DatabaseController(
+      NoteTableSource(
+        controller: home.richController,
+        blockId: blockId,
+        notePath: 'notes/2026-03-04.typ',
+      ),
+    );
+    await controller.load();
+    unawaited(
+      showRecordPeek(
+        home.context as BuildContext,
+        controller: controller,
+        row: 0,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('old').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'typed value');
+    final exit = (home as WidgetsBindingObserver).didRequestAppExit();
+    await tester.pump(const Duration(seconds: 3));
+    expect(await exit, AppExitResponse.exit);
+    expect(
+      (home as dynamic).workspace.source as String,
+      contains('typed value'),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -29,4 +29,35 @@ void main() {
     ]);
     expect(result.exitCode, 0, reason: result.stderr.toString());
   });
+
+  // Two slashes start a comment in Typst, also in the middle of a sentence.
+  test('slashes stay text, a web address stays a link', () {
+    for (final value in ['see // later', 'c//d', 'a /* b', '*//', '/// x']) {
+      expect(unescapeMarkup(escapeMarkup(value)), value);
+      expect(unescapeMarkup(escapeProse(value)), value);
+    }
+    expect(escapeMarkup('see // later'), r'see \// later');
+    expect(escapeMarkup('a /* b'), r'a /\* b');
+    const address = 'https://example.org/a//b and http://example.org';
+    expect(escapeMarkup(address), address);
+    expect(escapeProse('http://example.org'), r'http:\//example.org');
+  });
+
+  test('a cell with slashes compiles', () async {
+    if ((await Process.run('typst', ['--version'])).exitCode != 0) return;
+    final root = await Directory.systemTemp.createTemp('escape_slashes_');
+    addTearDown(() => root.delete(recursive: true));
+    final cells = ['see // later', 'c//d', 'a /* b', 'ftp://x', 'a"//b'];
+    final page = File('${root.path}/page.typ')
+      ..writeAsStringSync(
+        '#table(columns: 1, '
+        '${cells.map((c) => '[${escapeMarkup(c)}]').join(', ')})\n',
+      );
+    final result = await Process.run('typst', [
+      'compile',
+      page.path,
+      '${root.path}/page.pdf',
+    ]);
+    expect(result.exitCode, 0, reason: result.stderr.toString());
+  });
 }

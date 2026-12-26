@@ -935,8 +935,11 @@ class ScanArchive {
 
 /// [escapeMarkup], and also the characters that make a dash, a comment, a
 /// heading or a list out of what a form says.
-String _typstText(String value) =>
-    escapeMarkup(value).replaceAllMapped(RegExp('[>=/~-]'), (m) => '\\${m[0]}');
+String _typstText(String value) => escapeMarkup(value).replaceAllMapped(
+  // What is escaped already stays as it is.
+  RegExp(r'(\\.)|[>=/~-]'),
+  (m) => m[1] ?? '\\${m[0]}',
+);
 
 String renderScanCollectionNote(ScanCollection collection) {
   final buffer = StringBuffer()

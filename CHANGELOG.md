@@ -67,6 +67,8 @@ their history is in the commit log and the GitHub release notes.
 - `anthorum preview` follows changes in a project that lies in a hidden folder.
 - Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
 - A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
+- What is typed in an open record, a table row or a scan form is now written when you quit the app.
+- Two slashes typed in a table cell or a field stay text, and the page compiles.
 - The health report looks for written passwords in every project folder.
 - Two computers with the same name no longer overwrite each other's shared index.
 - `anthorum facts add` says when the cited note has several paragraphs and none is named.
@@ -81,6 +83,7 @@ their history is in the commit log and the GitHub release notes.
 - Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
 - The browser button says so when the app does not answer within a minute.
+- A table inside a page says Saved only once the page is written, and offers Retry when it is not.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
 - Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.

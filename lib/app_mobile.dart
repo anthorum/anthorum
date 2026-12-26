@@ -185,6 +185,7 @@ import 'table/typed_property.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'widgets/pick_link_target_sheet.dart';
+import 'widgets/unsaved_guard.dart';
 
 import 'package:anthorum_core/safe_file_name.dart'
     show exportFileStem, safeNoteFileName;
@@ -1712,9 +1713,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // The app closes after three seconds, also when the vault is slower.
     if (_shutdownFuture == null) _keepUnsaved();
     try {
-      await (_shutdownFuture ??= _shutdown()).timeout(
-        const Duration(seconds: 3),
-      );
+      await (_shutdownFuture ??= saveBeforeExit().then((_) {
+        _keepUnsaved();
+        return _shutdown();
+      })).timeout(const Duration(seconds: 3));
     } catch (error, stack) {
       debugPrint('Desktop shutdown did not finish: $error\n$stack');
     }

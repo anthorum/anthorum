@@ -10,7 +10,8 @@ import 'package:anthorum/scan/scan_capture.dart';
 import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
 import 'package:anthorum/scan/scan_words.dart';
-import 'package:anthorum/ds/library_toolbar.dart';
+import 'package:anthorum/widgets/unsaved_guard.dart';
+import 'package:anthorum/widgets/ds/library_toolbar.dart';
 import 'package:anthorum/widgets/picture_split.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
@@ -809,6 +810,14 @@ void main() {
     await open();
     await shown('');
     await tester.enterText(name, 'Ana Example');
+    // A desktop app that quits now keeps what was typed.
+    final kept = File(
+      '${root.path}/.anthorum/scan-unsaved/${forms.id}/'
+      '${scans.first.id}.draft.json',
+    );
+    unawaited(saveBeforeExit());
+    await settleUntil(tester, kept.existsSync);
+    expect(kept.existsSync(), isTrue);
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pump();
     await shown('');
