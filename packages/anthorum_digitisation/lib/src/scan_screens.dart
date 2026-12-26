@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart' show ScanResult;
 
+import 'package:anthorum_ui/table/add_field_dialog.dart' show fieldKey;
 import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum_ui/table/content_picture.dart';
 import 'package:anthorum_ui/vault_storage.dart' show deviceLocalStorage;
@@ -89,7 +90,11 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
     );
     if (made == null) return;
     try {
-      final collection = await archive.createCollection(made.$1, type: made.$2);
+      final collection = await archive.createCollection(
+        made.$1,
+        type: made.$2,
+        id: collectionId(made.$1),
+      );
       await _load();
       if (mounted) await _open(collection);
     } catch (error, stack) {
@@ -213,6 +218,14 @@ class _SearchButton extends StatelessWidget {
   );
 }
 
+/// The folder name of a collection called [name], in any alphabet.
+String collectionId(String name) {
+  final slug = scanCollectionSlug(name);
+  if (slug.isNotEmpty) return slug;
+  final key = fieldKey(name).replaceAll('_', '-');
+  return key.length > 64 ? key.substring(0, 64) : key;
+}
+
 /// Name and type of a new collection.
 class NewCollectionDialog extends StatefulWidget {
   const NewCollectionDialog({super.key});
@@ -224,6 +237,7 @@ class NewCollectionDialog extends StatefulWidget {
 class _NewCollectionDialogState extends State<NewCollectionDialog> {
   final _name = TextEditingController();
   String _type = 'loan-form';
+  bool _unnamed = false;
 
   @override
   void dispose() {
@@ -233,7 +247,10 @@ class _NewCollectionDialogState extends State<NewCollectionDialog> {
 
   void _create() {
     final name = _name.text.trim();
-    if (name.isEmpty || scanCollectionSlug(name).isEmpty) return;
+    if (name.isEmpty) {
+      setState(() => _unnamed = true);
+      return;
+    }
     Navigator.pop(context, (name, _type));
   }
 
@@ -249,10 +266,14 @@ class _NewCollectionDialogState extends State<NewCollectionDialog> {
           TextField(
             controller: _name,
             autofocus: true,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Name',
               border: kFieldBorder,
+              errorText: _unnamed ? 'Give it a name' : null,
             ),
+            onChanged: (_) {
+              if (_unnamed) setState(() => _unnamed = false);
+            },
             onSubmitted: (_) => _create(),
           ),
           const SizedBox(height: kSpace16),

@@ -227,10 +227,6 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                     finish = (sidecar_path, lines)
                     job["lang"] = language
                     job["langs"] = [language] if language else []
-                    # Studio's detection hears the first seconds only ("Hi Teo, bom dia" came back pt for an
-                    # English message), so the transcript text decides unless the user chose the language.
-                    if not asked:
-                        translation.detect_transcript_language(job, sidecar_path, lines, settings)
                 else:
                     with note.open(encoding="utf-8", newline="") as stream:
                         note_text = stream.read()
@@ -276,6 +272,11 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                     vault_files.write_text(note, updated_note)
                 if finish is not None:
                     audio_v2.finish_transcript(*finish)
+                    # Studio's detection hears the first seconds only ("Hi Teo, bom dia" came back pt for an
+                    # English message), so the transcript text decides unless the user chose the language. Asked
+                    # after the note is written: what is typed while the model answers is not overwritten.
+                    if not asked:
+                        translation.detect_transcript_language(job, *finish, settings)
                     stages.context_stage(vault, job, note, *finish, settings, translate)
                     stages.arbitration_stage(note, finish[0], settings)
                 if kind == "translations" and not job.get("screenshot"):

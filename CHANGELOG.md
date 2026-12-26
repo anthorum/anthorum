@@ -293,6 +293,11 @@ their history is in the commit log and the GitHub release notes.
 - A photo taken to scan a page is no longer left behind in the cache of the app, and a scan screen closed at once leaves the camera off.
 - The corners of a scanned page can be moved with the arrow keys and with a screen reader.
 - A recording's card reads the sound only when you play it. A card without a stored wave is drawn flat until then.
+- Recordings: Try again saves every recording that could not be saved, not only the last one, and a part in which no sound came in is named while you record.
+- Recordings: two recordings with the same file name get a page each, a page left without its recording or its text gets it, and a page of yours whose name differs only in capitals is left alone.
+- Text you type into a recording's page while the computer works out its language stays there.
+- Incoming: Undo of a removed event leaves a page that is there again alone, a line you skipped stays skipped after you edit the day, and the app says when a suggested page or a link in it could not be written.
+- Scanning: a form field called Notes keeps what you type, a collection can have a name in any alphabet, and a photo that could not be deleted goes with the next one.
 - An open recording or screenshot reads its page again only while your computer works on it, which saves battery.
 - The waveform tells a screen reader where it stands and can be moved in steps; the text and translation signs on a card are easier to hit.
 - A comment you wrote into a recording's page by hand can be deleted on its screen.

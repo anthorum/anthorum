@@ -392,8 +392,11 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
   bool get _jobsPending =>
       _transcriptState == 'queued' ||
       _transcriptState == 'processing' ||
-      _translating.values.any((v) => v == 'queued' || v == 'processing') ||
-      (_transcriptState == 'done' && _transcript.isEmpty);
+      _translating.values.any((v) => v == 'queued' || v == 'processing');
+
+  /// Done with nothing in it: no speech, or the page with the text still syncs.
+  bool get _transcriptEmpty =>
+      _transcriptState == 'done' && _transcript.isEmpty;
 
   /// A language that always comes is not there and nobody works on it yet.
   bool get _languageMissing =>
@@ -416,7 +419,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       // One that fails is tried again at the next tick.
       unawaited(_reloadComments(quiet: true));
       unawaited(_refreshTranscriptState(quiet: true));
-    } else if (_languageMissing) {
+    } else if (_languageMissing || _transcriptEmpty) {
       // A computer may queue it at any time or never: only the job files are
       // read, after 8, 16 and 32 seconds and then every 64.
       _idleTicks++;
@@ -621,7 +624,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         ..addAll(jobs);
     });
     // The job finishing and the note arriving are separate sync events.
-    if (finished || arriving || (state == 'done' && _transcript.isEmpty)) {
+    if (finished || arriving || _transcriptEmpty) {
       unawaited(_reloadComments(quiet: true));
     }
   }

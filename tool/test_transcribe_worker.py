@@ -2970,6 +2970,20 @@ def test_text_decides_language_over_studio_guess(sweep_vault, monkeypatch):
     assert job["lang"] == "en" and job["langs"] == ["en"]
 
 
+def test_text_typed_while_the_language_is_asked_stays(sweep_vault, ffprobe, monkeypatch):
+    note = sweep_vault / "notes"
+
+    def answer(messages):
+        if not is_detection_prompt(messages):
+            return json.dumps(CONTEXT_JSON)
+        page = next(note.glob("Audio *.typ"))
+        page.write_text(page.read_text() + "\n== Mine\n\nTyped meanwhile\n")
+        return "ru"
+
+    _, page, _ = song_without_language(sweep_vault, ffprobe, monkeypatch, answer)
+    assert "Typed meanwhile" in page.read_text() and "== Transcript" in page.read_text()
+
+
 def test_song_mode_context_prompt_names_song(sweep_vault, ffprobe, monkeypatch):
     vault = sweep_vault
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")

@@ -22,6 +22,13 @@ import 'support/mobile_home.dart';
 void main() {
   FlutterLocalNotificationsPlatform.instance = NoNotifications();
 
+  // A device without a folder for spare recordings; the recorder asks for it.
+  const paths = MethodChannel('plugins.flutter.io/path_provider');
+  setUp(
+    () => TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(paths, (_) async => null),
+  );
+
   testWidgets('Library New creates a note page', (tester) async {
     final home = await mountToday(tester, const Size(400, 800));
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));

@@ -25,6 +25,7 @@ import 'package:anthorum_core/models.dart';
 import '../review_queue.dart';
 import '../screenshot_events.dart';
 import '../vault.dart';
+import '../write_turns.dart';
 import 'home_flow.dart';
 
 /// What [IncomingFlow] needs from the home screen besides [HomeHost].
@@ -289,15 +290,45 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     if (!context.mounted) return;
     showUndoSnack(context, 'Removed ${note.title}', () {
-      unawaited(() async {
-        await v.storage.writeText(note.path, source);
-        // Another vault is open by now: this one reads the page on opening.
-        if (!identical(vault, v)) return record('accepted');
-        await workspace.persistCreatedNote(note.path);
-        await record('accepted');
-        await workspace.refreshIndex(updateStatus: false, always: true);
-      }());
+      unawaited(
+        _putBackEvent(v, note.path, source, record).then(
+          (put) {
+            if (put || !context.mounted) return;
+            showSnack(
+              context,
+              '${note.title} is there again with other text. '
+              'Nothing was changed.',
+            );
+          },
+          onError: (Object error, StackTrace stack) =>
+              failed('put back ${note.title}', error, stack),
+        ),
+      );
     });
+  }
+
+  /// False when another page stands at [path] by now, which stays as it is.
+  Future<bool> _putBackEvent(
+    Vault v,
+    String path,
+    String source,
+    Future<void> Function(String action) record,
+  ) async {
+    final put = await inWriteTurn(v.storage, path, () async {
+      if (await v.storage.exists(path)) {
+        return await v.storage.readText(path) == source;
+      }
+      await v.storage.writeText(path, source);
+      return true;
+    });
+    if (!put) return false;
+    // Another vault is open by now: this one reads the page on opening.
+    if (identical(vault, v)) await workspace.persistCreatedNote(path);
+    await record('accepted');
+    if (identical(vault, v)) {
+      await workspace.refreshIndex(updateStatus: false, always: true);
+    }
+    return true;
   }
 
   /// False when nothing was decided or a page did not take it.

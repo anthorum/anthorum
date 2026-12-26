@@ -8,8 +8,6 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'audio_note_recorder.dart' show wavFromPcm16;
-
 /// Where the samples live inside a RIFF/WAVE buffer, plus the format needed to
 /// convert between byte offsets and milliseconds.
 typedef WavInfo = ({
@@ -78,8 +76,19 @@ int? wavDurationMs(Uint8List wav) {
 
 /// `sampling_frequency_index` -> Hz, per ISO/IEC 13818-7.
 const _adtsSampleRates = [
-  96000, 88200, 64000, 48000, 44100, 32000,
-  24000, 22050, 16000, 12000, 11025, 8000, 7350,
+  96000,
+  88200,
+  64000,
+  48000,
+  44100,
+  32000,
+  24000,
+  22050,
+  16000,
+  12000,
+  11025,
+  8000,
+  7350,
 ];
 
 /// Every AAC-LC frame carries exactly this many samples per channel.
@@ -139,7 +148,8 @@ typedef AdtsConfig = ({
     config: (
       sampleRate: _adtsSampleRates[freqIdx],
       freqIndex: freqIdx,
-      channels: ((aac[offset + 2] & 0x01) << 2) | ((aac[offset + 3] >> 6) & 0x03),
+      channels:
+          ((aac[offset + 2] & 0x01) << 2) | ((aac[offset + 3] >> 6) & 0x03),
       profile: (aac[offset + 2] >> 6) & 0x03,
     ),
   );
@@ -198,7 +208,10 @@ const waveformPeakCount = 200;
 ///
 /// Same -60dB floor as the live recording bars, so a take looks the same while
 /// recording and afterwards.
-List<int> peaksFromLevels(List<double> dbfs, {int buckets = waveformPeakCount}) {
+List<int> peaksFromLevels(
+  List<double> dbfs, {
+  int buckets = waveformPeakCount,
+}) {
   if (dbfs.isEmpty || buckets <= 0) return const [];
   final out = List<int>.filled(math.min(buckets, dbfs.length), 0);
   for (var i = 0; i < out.length; i++) {
@@ -252,4 +265,3 @@ String formatTimestamp(int ms, {bool padMinutes = true}) {
   final seconds = (total % 60).toString().padLeft(2, '0');
   return '${padMinutes ? minutes.padLeft(2, '0') : minutes}:$seconds';
 }
-
