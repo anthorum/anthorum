@@ -21,7 +21,7 @@ extension _SharesFlow on _HomeScreenState {
           onOpen: (_) {},
           onNew: () {},
           space: space,
-          liveSource: source?.name,
+          liveSource: source == null ? null : ownerName(space, source),
           onLive: () => unawaited(
             source == null ? _joinLiveShare(space) : _checkLiveShare(),
           ),
@@ -289,13 +289,14 @@ extension _SharesFlow on _HomeScreenState {
     }
   }
 
-  /// Shared space: fetches a newer version from the owner's device, if any.
-  /// [quiet] reports only an update (the check on opening the space).
+  /// Shared space: fetches a newer version; [quiet] reports only an update.
   Future<void> _checkLiveShare({bool quiet = false}) => _withShareSource((
     service,
     source,
     space,
+    name,
   ) async {
+    if (!quiet) _magicFeedback('Asking $name…');
     final fetched = await service.fetchShare(source);
     List<String>? back;
     if (fetched.status != LiveShareStatus.unavailable) {
@@ -315,14 +316,13 @@ extension _SharesFlow on _HomeScreenState {
         (back?.isNotEmpty ?? false)) {
       await workspace.refreshIndex(updateStatus: false, always: true);
     }
-    final news = liveShareNews(source.name, fetched, back, quiet: quiet);
+    final news = liveShareNews(name, fetched, back, quiet: quiet);
     if (news != null && mounted) showSnack(context, news);
   }, quiet: quiet);
 
-  /// Runs [use] with the direct link to the owner's device. A shared space
-  /// serves nothing, so the link goes when nothing uses it any more.
+  /// Runs [use] with the direct link to the owner; it goes after the last use.
   Future<void> _withShareSource(
-    Future<void> Function(P2pService service, PeerEntry source, VaultStorage)
+    Future<void> Function(P2pService, PeerEntry, VaultStorage, String name)
     use, {
     bool quiet = false,
   }) async {
@@ -330,12 +330,13 @@ extension _SharesFlow on _HomeScreenState {
     final source = registry?.active.shareSource;
     if (registry == null || source == null) return;
     final entry = registry.active;
+    final name = ownerName(workspace.shareSpace, source);
     await _shareTurns.run(
       () async {
         await _startP2p(force: true);
         final service = _p2p;
         if (service != null && service.running) {
-          await use(service, source, entry.storage);
+          await use(service, source, entry.storage, name);
         } else if (mounted && !quiet) {
           showSnack(context, service?.unavailable ?? kDeviceSyncOff);
         }
@@ -359,20 +360,19 @@ extension _SharesFlow on _HomeScreenState {
       allowedExtensions: dropPickExtensions,
     );
     if (picked.isEmpty || !mounted) return;
-    await _withShareSource((service, source, _) async {
+    await _withShareSource((service, source, _, name) async {
       String message;
-      _magicFeedback('Sending ${picked.length} to ${source.name}…');
+      _magicFeedback('Sending ${picked.length} to $name…');
       try {
         final files = [
           for (final file in picked)
             await pictureToSend(file.name, await file.readAsBytes()),
         ];
         final sent = await service.sendShareDrops(source, files);
-        message = screenshotsSentText(sent, files.length, source.name);
+        message = screenshotsSentText(sent, files.length, name);
       } on Exception catch (error) {
-        // The computer is off, the tunnel is cut, or this phone was removed.
         debugPrint('Send files: $error');
-        message = notSentText(error, picked.length, source.name);
+        message = notSentText(error, picked.length, name);
       }
       if (mounted) showSnack(context, message);
     });
