@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/graph.dart';
 import '../graph_export.dart';
 import '../widgets/share_sheets.dart';
@@ -135,7 +136,8 @@ class ShareFlow extends HomeFlow<ShareHost> {
   Future<void> sharePdfBytes(String name, Uint8List pdf) =>
       shareFileBytes(name, pdf, extension: 'pdf', mimeType: 'application/pdf');
 
-  /// Whether the file left the app: saved, or given to another app.
+  /// Whether the file left the app: saved, or given to another app. A failure
+  /// is said here: most callers have nothing left to do after it.
   Future<bool> shareFileBytes(
     String name,
     Uint8List bytes, {
@@ -144,6 +146,24 @@ class ShareFlow extends HomeFlow<ShareHost> {
   }) async {
     final safeName = exportFileStem(name);
     final filename = '$safeName.$extension';
+    try {
+      return await _giveOut(name, filename, bytes, extension, mimeType);
+    } catch (error, stack) {
+      if (context.mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        showError(messenger, 'save $filename', error, stack: stack);
+      }
+      return false;
+    }
+  }
+
+  Future<bool> _giveOut(
+    String name,
+    String filename,
+    Uint8List bytes,
+    String extension,
+    String mimeType,
+  ) async {
     // Desktop: a save dialog, since the share sheet there has no "save to file".
     if (isDesktopPlatform) {
       final saved = await FilePicker.saveFile(

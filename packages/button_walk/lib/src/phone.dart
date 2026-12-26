@@ -125,6 +125,9 @@ class PhoneRun {
       final file = File('${out.path}/config.json')
         ..writeAsStringSync(jsonEncode({...config, 'resume': resume}));
       await adb(['push', file.path, '$_box/config.json']);
+      // An emulator keeps the shell as owner of what adb puts there, and the
+      // app may then neither read nor write it. A phone has no such rights.
+      await adb(['shell', 'chmod', '-R', '777', _box], check: false);
       await adb(['shell', 'am', 'force-stop', package]);
       await Future<void>.delayed(const Duration(seconds: 1));
       // Not `monkey -p`: its rotation event switches the phone's rotation

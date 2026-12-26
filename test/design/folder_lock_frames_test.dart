@@ -89,6 +89,37 @@ void main() {
     expect(await result, 'one');
   });
 
+  testWidgets('large text and an open keyboard leave every field reachable', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final page = await _pump(tester, Brightness.light);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    unawaited(
+      showDialog<String>(
+        context: page,
+        builder: (_) => setAnthorumPasswordDialog(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final again = find.byType(TextField).at(1);
+    await tester.ensureVisible(again);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(again).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(FilledButton)).top),
+    );
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(again).focusNode ??
+          FocusManager.instance.primaryFocus,
+      isNotNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('changing returns the current and the new password', (
     tester,
   ) async {

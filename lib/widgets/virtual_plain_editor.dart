@@ -49,6 +49,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
   final _scrollController = ScrollController();
   static const _undoSize = 10 * 1000 * 1000;
   Timer? _emitTimer;
+  Timer? _emitLatest;
   bool _emitPending = false;
   final _undo = <String>[];
   final _redo = <String>[];
@@ -102,7 +103,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
         _replaceControllers(
           mergedText(before: before, mine: _readSource(), theirs: _source),
         );
-        _emitTimer?.cancel();
+        _stopEmit();
         _emitTimer = Timer(Duration.zero, flush);
       } else {
         _replaceControllers(_source);
@@ -243,11 +244,9 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
     _redo.clear();
     _emitPending = true;
     _emitTimer?.cancel();
-    _emitTimer = Timer(const Duration(milliseconds: 300), () {
-      _emitPending = false;
-      _source = _readSource();
-      widget.onChanged(_source);
-    });
+    _emitTimer = Timer(const Duration(milliseconds: 300), flush);
+    // Typing without a pause is handed over, and so saved, as well.
+    _emitLatest ??= Timer(const Duration(seconds: 2), flush);
     if (undoWasEmpty != _undo.isEmpty || redoWasNotEmpty != _redo.isNotEmpty) {
       widget.onHistoryChanged?.call();
     }
@@ -256,7 +255,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
   void _restore(String source) {
     final caret = editedValue(_readSource(), source).selection.extentOffset;
     _show(source);
-    _emitTimer?.cancel();
+    _stopEmit();
     _emitPending = false;
     widget.onChanged(source);
     widget.onHistoryChanged?.call();
@@ -265,9 +264,15 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
 
   bool get hasPendingChanges => _emitPending;
 
+  void _stopEmit() {
+    _emitTimer?.cancel();
+    _emitLatest?.cancel();
+    _emitLatest = null;
+  }
+
   void flush() {
     if (!_emitPending) return;
-    _emitTimer?.cancel();
+    _stopEmit();
     _emitPending = false;
     _source = _readSource();
     widget.onChanged(_source);
@@ -295,7 +300,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
   @override
   void dispose() {
     _scrollController.dispose();
-    _emitTimer?.cancel();
+    _stopEmit();
     if (_emitPending) widget.onChanged(_readSource());
     _controllers.forEach(_drop);
     super.dispose();

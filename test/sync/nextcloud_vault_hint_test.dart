@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -215,5 +216,28 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Set up Nextcloud'), findsOneWidget);
+  });
+
+  testWidgets('the set-up window is not a running sync', (tester) async {
+    final window = Completer<bool>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => _data(),
+          onSync: () async {},
+          onConfigure: () => window.future,
+          onResolve: (_) async {},
+          onResolveAll: (_) async {},
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set up Nextcloud'));
+    await tester.pump();
+    expect(find.text('Syncing…'), findsNothing);
+    window.complete(false);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
   });
 }

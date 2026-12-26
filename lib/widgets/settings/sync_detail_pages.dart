@@ -622,7 +622,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
           title: skipped.length == 1
               ? '1 file skipped for its name'
               : '${skipped.length} files skipped for their names',
-          subtitle: 'This computer cannot keep them',
+          subtitle: 'This device cannot keep them',
           chevron: true,
           onTap: () => unawaited(
             Navigator.of(context).push(

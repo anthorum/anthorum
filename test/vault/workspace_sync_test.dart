@@ -811,6 +811,17 @@ void main() {
       friendlySyncError(const HttpException('PROPFIND unexpected status 401')),
       'Nextcloud rejected the login. Re-enter the app password.',
     );
+    for (final error in <Object>[
+      const SocketException('offline'),
+      const HandshakeException('no'),
+      for (final code in [401, 404, 502, 507])
+        WebDavStatusException('PROPFIND $code', code),
+    ]) {
+      expect(
+        friendlySyncError(error, webDav: true),
+        allOf(contains(RegExp('server|WebDAV')), isNot(contains('Nextcloud'))),
+      );
+    }
     expect(
       friendlySyncError(const HttpException('PROPFIND 401'), peer: true),
       'The other device does not share this vault yet. Accept it there.',

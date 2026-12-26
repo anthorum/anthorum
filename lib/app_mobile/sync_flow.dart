@@ -99,6 +99,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
         if (remote.kind == RemoteVaultKind.nonVault) {
           await _showNextcloudSetupError(
             'This cloud folder contains files but is not an Anthorum vault. Choose another folder.',
+            webDav: saved.isWebDav,
           );
           continue;
         }
@@ -125,7 +126,11 @@ class SyncFlow extends HomeFlow<SyncHost> {
         return true;
       } catch (error) {
         if (!context.mounted) return false;
-        await _showNextcloudSetupError(friendlySyncError(error));
+        final webDav = cfg?.isWebDav ?? false;
+        await _showNextcloudSetupError(
+          friendlySyncError(error, webDav: webDav),
+          webDav: webDav,
+        );
       }
     }
   }
@@ -173,10 +178,13 @@ class SyncFlow extends HomeFlow<SyncHost> {
     return confirmed ? mode : null;
   }
 
-  Future<void> _showNextcloudSetupError(String message) => showDialog<void>(
+  Future<void> _showNextcloudSetupError(
+    String message, {
+    bool webDav = false,
+  }) => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Nextcloud not connected'),
+      title: Text(!webDav ? 'Nextcloud not connected' : 'Server not connected'),
       content: Text(message),
       actions: [
         FilledButton(
@@ -383,8 +391,12 @@ class SyncFlow extends HomeFlow<SyncHost> {
         }
       } catch (error) {
         if (context.mounted) {
-          rebuild(() => workspace.syncError = friendlySyncError(error));
-          showSnack(context, friendlySyncError(error));
+          final said = friendlySyncError(
+            error,
+            webDav: workspace.cloud?.isWebDav ?? false,
+          );
+          rebuild(() => workspace.syncError = said);
+          showSnack(context, said);
         }
       }
     }

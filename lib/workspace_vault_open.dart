@@ -494,6 +494,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   void _cancelTimers() {
     _githubPushTimer?.cancel();
     _autosave?.cancel();
+    _autosaveLatest?.cancel();
+    _autosaveLatest = null;
     _cloudAutosave?.cancel();
     _pacedScan?.cancel();
     _pacedScan = null;

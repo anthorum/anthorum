@@ -859,7 +859,15 @@ extension _WebDavClient on NextcloudSync {
     if (config.usesDirectWebDavUrl) {
       // The server's own root is there. rclone answers "created" and then
       // lists the root inside itself until it crashes.
-      if (config.rootUri.path != '/') await _mkcol(config.rootUri);
+      // The same happens to an address with a path that is the server's own
+      // root (rclone --baseurl), so ask first and make only what is missing.
+      // Nextcloud and paired devices answer 405, no question needed.
+      final anyServer = config.isWebDav && !config.isPeer;
+      if (config.rootUri.path == '/' ||
+          anyServer && await _isThere(config.rootUri)) {
+        return;
+      }
+      await _mkcol(config.rootUri);
       return;
     }
     var uri = config.filesUri;
@@ -871,6 +879,21 @@ extension _WebDavClient on NextcloudSync {
 
   Uri _remoteUri(String path) =>
       config.rootUri.resolveUri(Uri(pathSegments: nfcPath(path).split('/')));
+
+  /// False only when the server says 404: any other answer that is not a
+  /// listing, such as a wrong password, throws and creates nothing.
+  Future<bool> _isThere(Uri folder) async {
+    final response = await _propfind(folder, '0', const [
+      'resourcetype',
+    ]).timeout(const Duration(seconds: 20));
+    await _requireStatus(
+      response,
+      'PROPFIND unexpected status',
+      (status) => status == 207 || status == HttpStatus.notFound,
+    );
+    _discard(response);
+    return response.statusCode == 207;
+  }
 
   Future<void> _mkcol(Uri uri) async {
     final response = await (await _open(

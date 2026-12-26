@@ -65,7 +65,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
     await _run('set the password', () async {
       return await FolderSecrets.turnOn(password)
           ? 'Saved passwords are locked in the Anthorum folder'
-          : 'The Anthorum password is on. This computer\'s password store did '
+          : 'The Anthorum password is on. This device\'s password store did '
                 'not answer: passwords only it holds are not in the folder yet';
     });
   }
@@ -222,7 +222,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
           AppTile(
             icon: Icons.lock_outline,
             title: 'Anthorum password',
-            subtitle: 'Off · saved passwords stay on this computer',
+            subtitle: 'Off · saved passwords stay on this device',
             onTap: _busy ? null : _setPassword,
           )
         else ...[
@@ -235,7 +235,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
           AppTile(
             icon: Icons.lock_open_outlined,
             title: 'Remove Anthorum password',
-            subtitle: 'Keep saved passwords on this computer only',
+            subtitle: 'Keep saved passwords on this device only',
             onTap: _busy ? null : _removePassword,
           ),
         ],

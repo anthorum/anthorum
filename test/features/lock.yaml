@@ -16,7 +16,7 @@ flows:
     on: [settings_folder_lock]
   - id: LOCK-STATUS
     verb: view
-    expect: "Off · saved passwords stay on this computer"
+    expect: "Off · saved passwords stay on this device"
     on: [settings_folder_lock]
   - id: LOCK-UNLOCK
     verb: act
@@ -57,7 +57,7 @@ flows:
   - id: LOCK-UNDO
     verb: undo
     why: "turning it off stops protecting saved passwords; it asks first or offers Undo"
-    expect: Saved passwords then stay on this computer only
+    expect: Saved passwords then stay on this device only
     on: [anthorum_password_remove]
   - id: LOCK-EMPTY
     verb: empty

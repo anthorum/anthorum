@@ -114,6 +114,9 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
   int _failedReloads = 0;
   static const _failedReloadsShown = 3;
   bool running = false;
+
+  /// The running action is the set-up window: nothing syncs yet.
+  bool _settingUp = false;
   bool _reloading = false;
   Timer? _refresh;
 
@@ -312,7 +315,10 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     }
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool setUp = false,
+  }) async {
     // Never refuse silently. The same regression has now been fixed twice in
     // this codebase (`_setTaskStatus`, `_setNoteProperty`); a bare `return`
     // here made it three.
@@ -324,7 +330,10 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
       showSnack(context, 'Sync is running — try again in a moment');
       return;
     }
-    setState(() => running = true);
+    setState(() {
+      running = true;
+      _settingUp = setUp;
+    });
     try {
       await action();
     } finally {
@@ -411,7 +420,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     const SizedBox(height: kSpace12),
                   ],
                   _SyncStatusCard(
-                    syncing: running || value.syncing,
+                    syncing: running && !_settingUp || value.syncing,
                     stage: value.stage,
                     vaultOpen: value.vaultOpen,
                     storageHealthy: value.storageHealthy,
@@ -524,7 +533,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                           ? null
                           : () => _run(() async {
                               await widget.onConfigure();
-                            }),
+                            }, setUp: true),
                     ),
                   ),
                   if (value.conflicts.isNotEmpty) ...[

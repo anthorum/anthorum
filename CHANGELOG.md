@@ -27,6 +27,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Linux: when a PDF or another file can't be saved because the desktop has no file window, a message says so and what to install. Before, nothing happened.
+- A WebDAV server that is not Nextcloud is no longer called Nextcloud when a sign-in or a sync fails, and the Sync page no longer says "Syncing…" behind the set-up window.
+- Sync with `rclone serve webdav --baseurl` no longer crashes that server: Anthorum asks for the folder first and makes it only when it is missing.
+- Typing without a pause is saved every 2 seconds. Before, only a pause saved, so a killed app could lose everything since the last one.
+- Large text with the keyboard open: every field of the Anthorum password window, and of the windows for a share's passphrase or code, a device code and a GitHub repo, can be reached by scrolling.
+- The file names on the Missing pages page, and the days of a page's timeline, change colour when the phone turns dark or light.
+- Whiteboard: a selected card offers Lock or Unlock, whichever does something. Skipped files say what in the name Windows does not allow. Password texts say "this device", also on a phone.
 - Sync: changes on two devices also merge when the page last came from the other device and another program changed it here, and on pages over 256 KB (up to 2 MB). Before, both stopped on "both copies changed".
 - Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed". One that already waits settles by itself.
 - A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.

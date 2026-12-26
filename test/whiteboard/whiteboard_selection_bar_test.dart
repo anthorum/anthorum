@@ -417,4 +417,27 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     });
   }
+
+  testWidgets('Lock and Unlock show only when they change something', (
+    tester,
+  ) async {
+    final state = await pump(tester, board: three.setLocked({'c'}, true));
+    final lock = find.byKey(const ValueKey('selection-lock-on'));
+    final unlock = find.byKey(const ValueKey('selection-lock-off'));
+    Future<(int, int)> offered() async {
+      await tester.tap(key('lock'));
+      await tester.pumpAndSettle();
+      return (lock.evaluate().length, unlock.evaluate().length);
+    }
+
+    state.selectAll();
+    await tester.pumpAndSettle();
+    expect(await offered(), (1, 1));
+    await tester.tap(lock);
+    await tester.pumpAndSettle();
+    expect(await offered(), (0, 1));
+    await tester.tap(unlock);
+    await tester.pumpAndSettle();
+    expect(await offered(), (1, 0));
+  });
 }

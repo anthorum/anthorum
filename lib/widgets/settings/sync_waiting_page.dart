@@ -1,3 +1,4 @@
+import 'package:anthorum_core/safe_file_name.dart' show windowsNameProblem;
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,7 +83,7 @@ class SyncWaitingPage extends StatelessWidget {
   );
 }
 
-/// The files sync leaves out because this computer cannot keep their names.
+/// The files sync leaves out because this device cannot keep their names.
 class SyncSkippedPage extends StatelessWidget {
   const SyncSkippedPage({super.key, required this.paths});
 
@@ -99,8 +100,11 @@ class SyncSkippedPage extends StatelessWidget {
       fields: [ContentField(_path, (path) => path)],
       pathOf: (path) => path,
       onOpen: (_) {},
-      cardOf: (context, path) =>
-          AppTile(icon: Icons.drive_file_rename_outline, title: path),
+      cardOf: (context, path) => AppTile(
+        icon: Icons.drive_file_rename_outline,
+        title: path,
+        subtitle: windowsNameProblem(path),
+      ),
       emptyTitle: 'No skipped files',
       emptyHint: 'Every name can be kept here.',
     ),
