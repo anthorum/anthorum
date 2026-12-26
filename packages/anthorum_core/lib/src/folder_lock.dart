@@ -233,7 +233,9 @@ bool _skipInBackup(String relative) {
 
 /// Unpacks an encrypted backup into [target], which must be missing or
 /// empty. Throws [AgeNoMatch] for a wrong password and [FormatException]
-/// for a damaged file or an entry that would land outside [target].
+/// for a damaged file or an entry that would land outside [target]. A backup
+/// with a damaged part (up to 0.50.1 a long name in another alphabet broke
+/// it) is unpacked as far as it can be read, and then throws.
 Future<int> restoreEncryptedBackup(
   String backup,
   String target,
@@ -248,12 +250,15 @@ Future<int> restoreEncryptedBackup(
   var count = 0;
   try {
     await ageDecryptFile(File(backup), tar, passphrase: password);
+    final whole = await _isWholeTar(tar.path);
     final input = InputFileStream(tar.path);
     try {
-      final archive = TarDecoder().decodeStream(input);
+      // Not from the archive it returns: that one holds a name only once.
+      final files = <ArchiveFile>[];
+      TarDecoder().decodeStream(input, callback: files.add, keepEntries: false);
       await dir.create(recursive: true);
       final base = dir.absolute.path;
-      for (final file in archive) {
+      for (final file in files) {
         if (!file.isFile) continue;
         final parts = file.name.split('/');
         if (file.name.startsWith('/') ||
@@ -262,10 +267,15 @@ Future<int> restoreEncryptedBackup(
             )) {
           throw FormatException('Unsafe path in backup: ${file.name}');
         }
-        final path = [
+        final name = [
           base,
           ...parts.where((p) => p.isNotEmpty && p != '.'),
         ].join(Platform.pathSeparator);
+        var path = name;
+        // Up to 0.50.1 a long name could be cut, so two files can share one.
+        for (var n = 2; await File(path).exists(); n++) {
+          path = '$name $n';
+        }
         await File(path).parent.create(recursive: true);
         final output = OutputFileStream(path);
         file.writeContent(output);
@@ -275,8 +285,28 @@ Future<int> restoreEncryptedBackup(
     } finally {
       await input.close();
     }
+    if (!whole) {
+      throw FormatException(
+        'This backup is damaged and some files are missing. '
+        'The $count files that could be read are in $target.',
+      );
+    }
   } finally {
     await temp.delete(recursive: true);
   }
   return count;
+}
+
+/// Without this check the reader stops at a damaged entry as if the file
+/// ended there, and the entries after it are missing without a word.
+Future<bool> _isWholeTar(String path) async {
+  final input = InputFileStream(path);
+  try {
+    TarDecoder().decodeStream(input, verify: true, storeData: false);
+    return true;
+  } on ArchiveException {
+    return false;
+  } finally {
+    await input.close();
+  }
 }

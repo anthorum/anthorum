@@ -98,7 +98,10 @@ void main() {
       createEntity: (_, _) async => null,
     );
     final row = List.of((await source.load()).rows.first)..[1] = 'new@x.pt';
-    expect(await source.save(TableChanges(edited: {0: row})), SaveResult.failed);
+    expect(
+      await source.save(TableChanges(edited: {0: row})),
+      SaveResult.failed,
+    );
   });
 
   test('loads entity fields, scalar properties and tags', () async {
@@ -138,48 +141,53 @@ void main() {
     ]);
   });
 
-  test('the parent filter lists children given by id, title or alias', () async {
-    files = {
-      'notes/proj.typ': replaceNoteHeader(
-        '',
-        const NoteMetadataDraft(
-          id: 'proj-1',
-          title: 'Thesis project',
-          kind: 'project',
-          aliases: ['TP'],
-        ),
-      ),
-      for (final (id, title, partOf) in [
-        ('p1', 'P1', 'proj-1'),
-        ('p2', 'P2', 'Thesis project'),
-        ('p3', 'P3', 'tp'),
-        ('p4', 'P4', 'other'),
-      ])
-        'notes/$id.typ': replaceNoteHeader(
+  test(
+    'the parent filter lists children given by id, title or alias',
+    () async {
+      files = {
+        'notes/proj.typ': replaceNoteHeader(
           '',
-          NoteMetadataDraft(
-            id: id,
-            title: title,
-            kind: 'person',
-            properties: {'part_of': [partOf]},
+          const NoteMetadataDraft(
+            id: 'proj-1',
+            title: 'Thesis project',
+            kind: 'project',
+            aliases: ['TP'],
           ),
         ),
-    };
+        for (final (id, title, partOf) in [
+          ('p1', 'P1', 'proj-1'),
+          ('p2', 'P2', 'Thesis project'),
+          ('p3', 'P3', 'tp'),
+          ('p4', 'P4', 'other'),
+        ])
+          'notes/$id.typ': replaceNoteHeader(
+            '',
+            NoteMetadataDraft(
+              id: id,
+              title: title,
+              kind: 'person',
+              properties: {
+                'part_of': [partOf],
+              },
+            ),
+          ),
+      };
 
-    source = makeSource(partOfId: 'proj-1');
-    final table = await source.load();
-    final allNotes = [
-      for (final entry in files.entries) scanNote(entry.key, entry.value),
-    ];
+      source = makeSource(partOfId: 'proj-1');
+      final table = await source.load();
+      final allNotes = [
+        for (final entry in files.entries) scanNote(entry.key, entry.value),
+      ];
 
-    expect(table.rows.map((row) => row.first), ['P1', 'P2', 'P3']);
-    expect(
-      table.rows.length,
-      childrenByParent(allNotes)['proj-1']!
-          .where((note) => note.kind == 'person')
-          .length,
-    );
-  });
+      expect(table.rows.map((row) => row.first), ['P1', 'P2', 'P3']);
+      expect(
+        table.rows.length,
+        childrenByParent(
+          allNotes,
+        )['proj-1']!.where((note) => note.kind == 'person').length,
+      );
+    },
+  );
 
   test(
     'the Part of cell shows parent titles, an unknown value as it is',
@@ -1078,8 +1086,43 @@ void main() {
           'notes/ana.typ',
           files['notes/ana.typ']!,
         ).properties['organization'],
-        ['[[org1|Acme]]', '[[org2|Beta, Inc.]]'],
+        // The link that was there stays as it was written.
+        ['[[org1|Old label]]', '[[org2|Beta, Inc.]]'],
       );
+    });
+
+    // Family > partners holds "[[id|Name]] married 1998, divorced 2015".
+    test('a new link keeps the words behind the others', () async {
+      const held = '[[org1|Acme]] married 1998, divorced 2015';
+      files['notes/ana.typ'] = replaceNoteProperty(
+        files['notes/ana.typ']!,
+        'organization',
+        [held],
+      );
+      Object? stored() => scanNote(
+        'notes/ana.typ',
+        files['notes/ana.typ']!,
+      ).properties['organization'];
+      Future<void> save(String Function(String cell) change) async {
+        final table = await source.load();
+        final row = table.rows.indexWhere((row) => row.first == 'Ana');
+        final at = table.columns.indexWhere((c) => c.name == 'organization');
+        final edited = edit(
+          table,
+          row,
+          'organization',
+          change(table.rows[row][at]),
+        );
+        expect(
+          await source.save(TableChanges(edited: {row: edited})),
+          SaveResult.saved,
+        );
+      }
+
+      await save((cell) => '$cell, [[org2|Beta, Inc.]]');
+      expect(stored(), [held, '[[org2|Beta, Inc.]]']);
+      await save((cell) => cell.replaceFirst(', [[org2|Beta, Inc.]]', ''));
+      expect(stored(), [held]);
     });
 
     test('clearing a link cell removes the property', () async {
@@ -1270,9 +1313,7 @@ void main() {
       },
     );
 
-    testWidgets('writes a new parent as a link and compiles', (
-      tester,
-    ) async {
+    testWidgets('writes a new parent as a link and compiles', (tester) async {
       final s = makePartOfSource();
       final data = await s.load();
       final before = files['notes/di.typ']!;
@@ -1340,10 +1381,7 @@ void main() {
         SaveResult.saved,
       );
       final after = files['notes/ana.typ']!;
-      expect(scanNote('notes/ana.typ', after).partOf, [
-        'proj-1',
-        'lab-1',
-      ]);
+      expect(scanNote('notes/ana.typ', after).partOf, ['proj-1', 'lab-1']);
       expect(replaceNoteProperty(after, 'part_of', ['proj-1']), before);
       await expectTypstCompiles(tester, after);
     });

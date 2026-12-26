@@ -65,7 +65,7 @@ SettingsSheet _settings({
   onSemanticSearch: onSemanticSearch,
   batteryMode: batteryMode,
   onExportCalendar: () async {},
-  calendarSettings: const {
+  calendarSettings: () => const {
     'feeds': [
       {
         'id': 'lectures',
@@ -257,13 +257,19 @@ void main() {
     );
     await settleUntil(tester, () => shown(claim));
     await tester.tap(claim);
-    await settleUntil(tester, () => shown(find.text("Ana's phone (this phone)")) && shown(turnOn));
+    await settleUntil(
+      tester,
+      () => shown(find.text("Ana's phone (this phone)")) && shown(turnOn),
+    );
     expect(find.text("Ana's phone (this phone)"), findsOneWidget);
     expect(claim, findsNothing);
     expect(await tester.runAsync(() => readHealer(storage)), 'phone-1');
 
     await tester.tap(find.text('Turn on'));
-    await settleUntil(tester, () => !shown(turnOn) && shown(find.text('3 rejected')));
+    await settleUntil(
+      tester,
+      () => !shown(turnOn) && shown(find.text('3 rejected')),
+    );
     expect(find.text('Turn on'), findsNothing);
     expect(find.text('3 rejected'), findsOneWidget);
 

@@ -21,7 +21,7 @@ class SettingsSheet extends StatefulWidget {
   const SettingsSheet({
     super.key,
     required this.entries,
-    this.calendarSettings = const {},
+    this.calendarSettings = _noCalendars,
     this.onConfigureCalendars,
     this.onExportCalendar,
     required this.vaultPath,
@@ -81,7 +81,10 @@ class SettingsSheet extends StatefulWidget {
 
   /// Every page of Settings (`settingsSearchEntries`); the first one opens.
   final List<SettingsSearchEntry> entries;
-  final Map<String, dynamic> calendarSettings;
+
+  /// Asked again each time: the pages stay open while the list changes.
+  final Map<String, dynamic> Function() calendarSettings;
+  static Map<String, dynamic> _noCalendars() => const {};
   final Future<void> Function(Map<String, dynamic>)? onConfigureCalendars;
 
   /// Saves own events and dated tasks as an .ics file; null hides the row.
@@ -330,7 +333,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   }
 
   String get _calendarSummary {
-    final count = (widget.calendarSettings['feeds'] as List?)?.length ?? 0;
+    final count = (widget.calendarSettings()['feeds'] as List?)?.length ?? 0;
     return switch (count) {
       0 => 'None',
       1 => '1 calendar',

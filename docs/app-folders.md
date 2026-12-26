@@ -144,7 +144,9 @@ Settings › Sync › Lock and backup (computers only,
    Notes stay plain files while you work; only the backup is encrypted. It
    opens with the official tool too: `age -d backup.age > backup.tar`.
    Restore encrypted backup unpacks it into a new `Anthorum restored` folder
-   and can make it the Anthorum folder from the next start. Vaults kept
+   and can make it the Anthorum folder from the next start. It says so when
+   the backup is damaged and files are missing (backups made up to 0.50.1
+   cut names over 100 bytes, about 45 Cyrillic letters). Vaults kept
    outside the Anthorum folder are not in the backup.
 
 Code: `FolderLock`, `writeEncryptedBackup`, `restoreEncryptedBackup` in

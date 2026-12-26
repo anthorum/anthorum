@@ -381,7 +381,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           await _readSharedCalendars(opened) ?? _calendarFeeds(config);
       config = {...config, 'feeds': feeds};
       if (!_owns(opened, generation)) return;
-      calendarSettings = config;
+      _calendars = config;
       final previous = <String, dynamic>{
         for (final feed in feeds)
           if ((config['cache'] as Map?)?[feed['id']] != null)
@@ -493,7 +493,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       });
       if (!_owns(opened, generation)) return;
       feedEvents = events;
-      calendarSettings = config;
+      _calendars = config;
       _publishCalendar(index);
       notifyListeners();
     } catch (error, stack) {

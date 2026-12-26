@@ -261,6 +261,16 @@ class EntityTableSource implements TableSource {
             value = ids.isEmpty
                 ? removeProperty
                 : partOfValue(ids, _resolveLink ?? (_) => null);
+          } else if (column.type == ColumnType.entity) {
+            // Only the change is written: the dates and words behind a link
+            // ("[[id|Name]] married 1998") are not shown in the cell.
+            value = changedLinks(
+              current[column.name],
+              column,
+              before: loaded[i],
+              after: entry.value[i],
+              resolve: _resolveLink,
+            );
           } else {
             value = storedValue(
               entry.value[i],
