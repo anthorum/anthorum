@@ -287,15 +287,6 @@ Future<void> main() async {
       await _waitForResults(tester);
       // Passages are listed after the page hits, in a lazy list.
       final tile = find.byKey(ValueKey('citation-${chunkIds[i]}'));
-      print(
-        'P21_SEEN "$query" want ${chunkIds[i]} keys ${[for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String>).evaluate()) (e.widget.key! as ValueKey<String>).value].where((k) => k.startsWith('citation') || k.startsWith('search')).toList()} texts ${[for (final t in tester.widgetList<RichText>(find.byType(RichText))) t.text.toPlainText()].take(30).toList()}',
-      );
-      print(
-        'P21_DB ${(await database.customSelect('select count(*) n from chunks').getSingle()).data}',
-      );
-      print(
-        'P21_SEM ${home.workspace.index.notes.length} ${(await (home as dynamic).widget.runtimeType)}',
-      );
       await tester.scrollUntilVisible(
         tile,
         200,
