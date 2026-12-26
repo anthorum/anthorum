@@ -9,7 +9,7 @@ void main() {
       'place': 'Places',
       'paper': 'Papers',
       'article': 'Articles',
-      'note': 'Notes',
+      'note': 'Pages',
       'screenshot': 'Screenshots',
       'project': 'Projects',
       'task': 'Tasks',

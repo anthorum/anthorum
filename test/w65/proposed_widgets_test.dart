@@ -38,7 +38,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('proposed-card-lisbon')), findsOneWidget);
     expect(find.text('Lisbon'), findsOneWidget);
-    expect(find.text('place · 109 notes · screenshots'), findsOneWidget);
+    expect(find.text('place · 109 pages · screenshots'), findsOneWidget);
     expect(
       find.textContaining('Walking through Lisbon today.'),
       findsOneWidget,
@@ -152,7 +152,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Proposed person · 4 notes · 2 sources'), findsOneWidget);
+    expect(find.text('Proposed person · 4 pages · 2 sources'), findsOneWidget);
     for (final mention in mentions) {
       expect(find.textContaining(mention.title), findsOneWidget);
       expect(

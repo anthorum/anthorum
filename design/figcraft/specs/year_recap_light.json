@@ -53,7 +53,7 @@
     },
     {
      "t": "col",
-     "name": "days with a note",
+     "name": "days with a page",
      "w": "fill",
      "radius": "large",
      "pad": "s16",
@@ -69,7 +69,7 @@
       },
       {
        "t": "text",
-       "v": "days with a note",
+       "v": "days with a page",
        "style": "titleMedium",
        "color": "onSurface",
        "w": "fill"
@@ -2939,7 +2939,7 @@
      "c": [
       {
        "t": "text",
-       "v": "My 2026 in notes",
+       "v": "My 2026 in pages",
        "style": "titleLarge",
        "color": "onPrimaryContainer",
        "w": "fill"
@@ -2984,7 +2984,7 @@
           },
           {
            "t": "text",
-           "v": "days with a note",
+           "v": "days with a page",
            "style": "bodyMedium",
            "color": "onPrimaryContainer",
            "w": "fill"
@@ -5441,7 +5441,7 @@
     },
     {
      "t": "text",
-     "v": "Counted on this device from your own notes. The picture has numbers only, and nobody sees it until you share it.",
+     "v": "Counted on this device from your own pages. The picture has numbers only, and nobody sees it until you share it.",
      "style": "bodySmall",
      "color": "onSurfaceVariant",
      "w": "fill",

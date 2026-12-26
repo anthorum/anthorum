@@ -272,7 +272,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect((state.board as Board).cards, isEmpty);
-    expect(find.text('Only pictures can be dropped on a board.'), findsOne);
+    expect(
+      find.text('Only pictures can be dropped on a whiteboard.'),
+      findsOne,
+    );
     expect(Directory('${dir.path}/assets').existsSync(), isFalse);
     // Past the snack, so no timer is left.
     await tester.pump(const Duration(seconds: 5));

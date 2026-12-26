@@ -1,7 +1,10 @@
 {
   "board": {
     "match": "boards?",
-    "ignore": ["lib/github/github_projects.dart :: ^query ", "lib/widgets/whiteboard_ink.dart :: ^board pointer$"],
+    "ignore": [
+      "lib/github/github_projects.dart :: ^query ",
+      "lib/widgets/whiteboard_ink.dart :: ^board pointer$"
+    ],
     "meanings": {
       "GitHub project board": [
         "lib/github/*",
@@ -16,15 +19,7 @@
         "lib/widgets/entity_header.dart",
         "lib/widgets/unified_board.dart"
       ],
-      "Whiteboard": [
-        "lib/app_mobile/navigation_flow.dart",
-        "lib/rich_editor/editor_widgets.dart",
-        "lib/share_spaces.dart",
-        "lib/surfaces.dart :: ^Boards$",
-        "lib/widgets/boards_tab.dart",
-        "lib/widgets/whiteboard*.dart",
-        "lib/widgets/work_surface.dart"
-      ]
+      "Boards, the Library list of whiteboards and boards": ["lib/surfaces.dart :: ^Boards$", "lib/widgets/boards_tab.dart"]
     }
   },
   "review": {
@@ -66,11 +61,48 @@
         "lib/widgets/settings/learned_page.dart",
         "lib/widgets/settings/repairs_page.dart"
       ],
-      "Make a note readable for the index again": [
-        "lib/app_mobile/knowledge_flow.dart",
-        "lib/knowledge_screen.dart"
-      ],
+      "Make a note readable for the index again": ["lib/app_mobile/knowledge_flow.dart", "lib/knowledge_screen.dart"],
       "Files that sync put right": ["lib/widgets/sync_dashboard.dart"]
     }
+  },
+  "note": {
+    "match": "notes?",
+    "ignore": [
+      "* :: ref-note|\\bCREATE |\\bSELECT |database_metadata|note-envelope|\\$notes|^notes/",
+      "lib/vault_worker.dart :: ^Native Typst did not start",
+      "lib/app_mobile/vault_lifecycle.dart :: ^My notes$"
+    ],
+    "meanings": {
+      "Draft note: a remark in a chapter that the PDF leaves out": ["* :: ^Draft notes?\\b"],
+      "Note: a kind of block, beside Tip and Warning; a footnote": ["lib/rich_editor/block_palette.dart"],
+      "Remarks on a scanned form": ["lib/scan/scan_review.dart :: ^Notes$"],
+      "The name vaults carry for the plain kind of page": ["lib/ds/constants.dart :: ^Note$"],
+      "To write down (a verb)": ["lib/widgets/github_project_board.dart :: ^note the move"]
+    }
+  },
+  "module": {
+    "match": "modules?",
+    "ignore": ["lib/widgets/settings/settings_catalog.dart"],
+    "meanings": {}
+  },
+  "magic": {
+    "match": "magic",
+    "meanings": {}
+  },
+  "cluster": {
+    "match": "(?:re)?cluster(?:s|ed|ing)?|communit(?:y|ies)|graph topics?",
+    "meanings": {}
+  },
+  "arrow": {
+    "match": "arrows?|edges?",
+    "ignore": ["lib/database/anthorum_database.dart", "lib/rich_editor/math_view.dart"],
+    "meanings": {
+      "A way to end a line on a whiteboard": ["lib/widgets/edge_bar.dart :: ^Arrow$"],
+      "Microsoft Edge": ["lib/widgets/settings/extensions_page.dart :: Chrome"]
+    }
+  },
+  "devices and sync": {
+    "match": "devices and (?:sync|backup)",
+    "meanings": {}
   }
 }

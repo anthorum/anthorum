@@ -14,7 +14,7 @@
      "t": "tile",
      "name": "Topic change",
      "title": "ai-agents + local-llm",
-     "sub": "Merge graph topics · tool-calling, ollama, gguf, llama-cpp +2",
+     "sub": "Merge groups · tool-calling, ollama, gguf, llama-cpp +2",
      "trail": [
       "check",
       "close"
@@ -24,7 +24,7 @@
      "t": "tile",
      "name": "Topic change",
      "title": "ai → agents",
-     "sub": "Rename graph topic · llm, rag",
+     "sub": "Rename group · llm, rag",
      "trail": [
       "check",
       "close"
@@ -34,7 +34,7 @@
      "t": "tile",
      "name": "Topic change",
      "title": "art → 3d-art, painting",
-     "sub": "Split graph topic · blender, oil, sketch",
+     "sub": "Split group · blender, oil, sketch",
      "trail": [
       "check",
       "close"

@@ -27,4 +27,4 @@ List<PkmsProblem> withoutProjectFiles(
 }
 
 const kProjectFileLinkHint =
-    'In a chapter, cite papers with @. Link from your note to the chapter instead.';
+    'In a chapter, cite papers with @. Link from your page to the chapter instead.';

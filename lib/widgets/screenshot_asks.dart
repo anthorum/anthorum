@@ -16,7 +16,7 @@ Future<bool?> askSendScreenshots(
   message:
       'Each new screenshot from this computer goes to '
       'InstantUpload/Screenshots on your Nextcloud, where it is read into a '
-      'note. ${sentBefore ? 'Until now this happened without asking. ' : ''}'
+      'page. ${sentBefore ? 'Until now this happened without asking. ' : ''}'
       'You can change this in Settings > AI > Screenshots.',
   confirmLabel: 'Send',
   cancelLabel: 'Don\'t send',

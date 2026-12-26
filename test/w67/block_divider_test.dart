@@ -30,7 +30,10 @@ String _insert() {
 
 void main() {
   test('divider snippet is the plain 1pt rule (W67.C-38)', () {
-    expect(kBlockSnippets['divider'], dividerSource((thickness: 1.0, dash: 'solid')));
+    expect(
+      kBlockSnippets['divider'],
+      dividerSource((thickness: 1.0, dash: 'solid')),
+    );
     expect(kBlockSnippets['divider'], _line);
   });
 
@@ -44,7 +47,7 @@ void main() {
     await expectTypstCompiles(tester, '${_insert()}\n');
   });
 
-  testWidgets('Add to note > Blocks > Divider inserts it', (tester) async {
+  testWidgets('Add to page > Blocks > Divider inserts it', (tester) async {
     final home = await mountBlockFlow(tester);
     await tapBlockTile(tester, 'divider');
     expect(home.sourceController.text, contains(_line));

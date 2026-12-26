@@ -197,7 +197,7 @@ void main() {
         'General',
         'Calendars',
         'AI',
-        'Devices and sync',
+        'Sync',
         'Extensions',
         'Maintenance',
         'About',

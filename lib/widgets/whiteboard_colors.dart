@@ -287,7 +287,7 @@ class BoardPaletteBar extends StatelessWidget {
                 Flexible(
                   flex: palette.isEmpty ? 1 : 0,
                   child: Text(
-                    last ?? 'Tap the board to pick a colour',
+                    last ?? 'Tap the whiteboard to pick a colour',
                     key: const Key('palette-last'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -608,7 +608,7 @@ class _BoardPaletteSheetState extends State<BoardPaletteSheet> {
                 FilledButton(
                   key: const Key('palette-cards'),
                   onPressed: colours.isEmpty ? null : () => close(true),
-                  child: const Text('Put on the board'),
+                  child: const Text('Put on the whiteboard'),
                 ),
               ],
             ),

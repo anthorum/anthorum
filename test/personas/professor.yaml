@@ -13,7 +13,7 @@ journeys:
     steps: [open the shared package, read, comment on two passages, share back]
     pass: [comments survive the round trip, sharing back is one screen]
   - id: lecture
-    goal: Prepare next week's lecture notes from earlier notes
+    goal: Prepare next week's lecture pages from earlier notes
     steps: [search earlier notes, new page, link them]
     pass: [links resolve, the page is found next week from the calendar]
 mistakes:

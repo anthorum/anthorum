@@ -1338,7 +1338,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               if (audioNote)
                 ListTile(
                   leading: const Icon(Icons.audiotrack),
-                  title: const Text('Save as audio note'),
+                  title: const Text('Save as recording'),
                   subtitle: const Text('Default'),
                   onTap: () => Navigator.pop(context, 'audio'),
                 ),
@@ -2310,7 +2310,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // The raw error means nothing to a reader; it goes to the app log.
     showSnack(
       context,
-      "That edit couldn't be applied. Your note is unchanged.",
+      "That edit couldn't be applied. Your page is unchanged.",
     );
   }
 
@@ -2342,7 +2342,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         builder: (context) => AlertDialog(
           title: Text('This timer ran for ${trackedTime(elapsed)}'),
           content: const Text(
-            'Sessions this long stay in the note but are left out of time '
+            'Sessions this long stay in the page but are left out of time '
             'totals. Keep it as a record, or discard it?',
           ),
           actions: [
@@ -2567,7 +2567,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final updated = await workspace.mutateNote(note.path, transform);
       if (!updated && mounted) {
-        showSnack(context, 'Could not update that note: the vault changed.');
+        showSnack(context, 'Could not update that page: the vault changed.');
       }
       return updated;
     } on NoteDeletedException {
@@ -2579,7 +2579,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // moved, nothing was written, and the user was told nothing.
     } catch (error, stack) {
       if (!mounted) return false;
-      _failed('update that note', error, stack);
+      _failed('update that page', error, stack);
       return false;
     }
   }
@@ -2746,10 +2746,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// — the wizard skips a source whose SHA is unchanged. Safe to run more than
   /// once.
   Future<void> _stripImportNoise() => _runBulkRewrite(
-    title: 'Clean up imported notes',
+    title: 'Clean up imported pages',
     confirmLabel: 'Clean up',
     pastTense: 'Cleaned',
-    nothingToDo: 'No imported notes needed cleaning',
+    nothingToDo: 'No imported pages needed cleaning',
     transform: stripLogseqNoise,
   );
 
@@ -3112,7 +3112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (v == null || i == null) {
       showSnack(
         context,
-        'Your notes are still loading. Try again in a moment.',
+        'Your pages are still loading. Try again in a moment.',
       );
       return;
     }
@@ -3870,18 +3870,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // let widget tests settle.
         const AppEmptyState(
           icon: AppIcons.folderOpen,
-          title: 'Opening your notes...',
-          hint: 'Your notes appear in a moment.',
+          title: 'Opening your pages...',
+          hint: 'Your pages appear in a moment.',
         ),
       _ when v == null && documentModes.contains(mode) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('No notes are open'),
+            const Text('No pages are open'),
             const SizedBox(height: kSpace12),
             FilledButton(
               onPressed: () => unawaited(_open()),
-              child: const Text('Open notes'),
+              child: const Text('Open pages'),
             ),
           ],
         ),
@@ -4179,11 +4179,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 if (!updated && context.mounted) {
                   showSnack(
                     context,
-                    'Could not update that note: the vault changed.',
+                    'Could not update that page: the vault changed.',
                   );
                 }
               } catch (error, stack) {
-                _failed('update that note', error, stack);
+                _failed('update that page', error, stack);
               }
             },
             onStatus: (value) => _setNoteProperty(currentNote, 'status', value),

@@ -464,6 +464,31 @@ takes a second line, at the same size, before it is cut; only a word wider than
 the bar's room makes it smaller, so no word breaks. Every entry is listed in
 `lib/surfaces.dart` with a budget for its place.
 
+### One word for each thing
+
+The app uses one name for each thing, on every screen and in the handbook (owner, 25 December 2026):
+
+| The app says | Not |
+|---|---|
+| Page | Note |
+| Add to page | Add to note, Magic |
+| Sync | Devices and backup, Devices and sync |
+| Extension | Module |
+| Line (between two cards of a whiteboard) | Arrow, Edge, Link |
+| Group (of pages on the graph) | Cluster, Community |
+| Board for columns of tasks, Whiteboard for a drawing | Board for both |
+| Vault | Folder |
+
+Only shown texts follow the list. File names, keys and formats keep theirs: the
+kind is still `note`, its files are in `notes/` and a whiteboard is a
+`.board.json` file. A real folder on the disk is still a folder, and a link
+between pages is still a link. A *draft note* in a chapter and the *Note* block
+keep their names: they are not pages.
+
+`python3 tool/glossary.py --check` (CI) fails on a text in `lib/` that uses one
+of the old words. `tool/glossary.json` holds the few places where the word means
+something else.
+
 ### Every way in is on the list
 
 `test/surfaces_test.dart` reads the menu entries, settings rows, switches, blocks of

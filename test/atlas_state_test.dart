@@ -468,7 +468,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(atlas.hiddenKinds, {'audio'});
     await tester.tap(find.text('Imported · 2'));
-    await tester.tap(find.text('Only unlinked notes (1)'));
+    await tester.tap(find.text('Only unlinked pages (1)'));
     await tester.pumpAndSettle();
     expect(atlas.hiddenOrigins, {NoteOrigin.imported});
     expect(atlas.unlinkedOnly, isTrue);

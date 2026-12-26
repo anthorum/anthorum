@@ -152,7 +152,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
     if (_error case final error?) {
       return AppEmptyState.error(
         title: 'Could not count your year',
-        hint: 'Your notes are unchanged. Try again.',
+        hint: 'Your pages are unchanged. Try again.',
         details: '$error',
         primaryAction: FilledButton(
           onPressed: () => unawaited(_count()),
@@ -206,7 +206,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
                 label: const Text('Share this picture'),
               ),
               Text(
-                'Counted on this device from your own notes. The picture has '
+                'Counted on this device from your own pages. The picture has '
                 'numbers only, and nobody sees it until you share it.'
                 '${_leftOut(recap.longPages)}',
                 textAlign: TextAlign.center,
@@ -233,7 +233,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
 
   Widget _days(BuildContext context, YearRecap recap, DateTime last) => _Card(
     number: _number.format(recap.days.length),
-    label: recap.days.length == 1 ? 'day with a note' : 'days with a note',
+    label: recap.days.length == 1 ? 'day with a page' : 'days with a page',
     note: 'Longest run: ${_count1(recap.longestStreak, 'day')} in a row',
     child: _YearChart(days: recap.days, last: last),
   );
@@ -518,7 +518,7 @@ class _RecapPicture extends StatelessWidget {
     );
     final small = [
       if (recap.words > 0) ...[
-        (_number.format(recap.days.length), 'days with a note'),
+        (_number.format(recap.days.length), 'days with a page'),
         (_number.format(recap.longestStreak), 'days in a row'),
       ],
       ..._figures(recap),
@@ -546,7 +546,7 @@ class _RecapPicture extends StatelessWidget {
                       // A few days are a start, not a thin year.
                       recap.days.length < 14
                           ? 'My start in ${recap.year}'
-                          : 'My ${recap.year} in notes',
+                          : 'My ${recap.year} in pages',
                       theme.textTheme.titleLarge,
                     ),
                     const Spacer(),

@@ -42,7 +42,7 @@ void main() {
             ],
             problems: const [],
             onOpenNote: (_) {},
-            initialKind: 'Notes',
+            initialKind: 'Pages',
             initialQuery: 'winter',
           ),
         ),

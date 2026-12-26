@@ -35,4 +35,4 @@ lens: >-
 # Remove a line when it is fixed; the test fails until you do.
 # The owner chose the word Sync for this page (25 Dec 2026).
 known_findings:
-  - 'word settings: "sync" in "Devices and sync"'
+  - 'word settings: "sync" in "Sync"'

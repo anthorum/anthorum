@@ -65,7 +65,7 @@ void main() {
     );
   });
 
-  test('botIncomingOnDay includes only bot item notes from bot mounts', () {
+  test('botIncomingOnDay includes only bot item pages from bot mounts', () {
     final draft = NoteRef(
       id: 'item-123',
       path: 'ext/bot/items/item-123.typ',

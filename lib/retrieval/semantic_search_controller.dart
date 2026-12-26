@@ -237,7 +237,7 @@ class SemanticSearchController extends ChangeNotifier {
       }
       if (!_cancelled) _set(SemanticReady(skipped: indexer.failed));
     } catch (error, stack) {
-      if (!_cancelled) _set(_failed('prepare your notes', error, stack));
+      if (!_cancelled) _set(_failed('prepare your pages', error, stack));
     }
   }
 

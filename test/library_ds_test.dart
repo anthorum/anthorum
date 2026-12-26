@@ -63,7 +63,7 @@ void main() {
         home: Scaffold(
           body: AppEmptyState(
             icon: Icons.description_outlined,
-            title: 'No notes yet',
+            title: 'No pages yet',
             hint: 'Create a note to get started.',
             primaryAction: FilledButton(
               onPressed: () => primary++,
@@ -78,7 +78,7 @@ void main() {
       ),
     );
     expect(find.byIcon(Icons.description_outlined), findsOneWidget);
-    expect(find.text('No notes yet'), findsOneWidget);
+    expect(find.text('No pages yet'), findsOneWidget);
     expect(find.text('Create a note to get started.'), findsOneWidget);
     await tester.tap(find.text('New note'));
     await tester.tap(find.text('New person or place'));

@@ -638,11 +638,11 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                               ListTile(
                                 dense: true,
                                 title: Text(
-                                  'Reused ${event['reusedNotes']} notes from '
+                                  'Reused ${event['reusedNotes']} pages from '
                                   '${event['reusedDevices']} device(s)',
                                 ),
                                 subtitle: Text(
-                                  '${event['notes']} notes indexed · '
+                                  '${event['notes']} pages indexed · '
                                   '${event['skippedDonors']} donor(s) skipped',
                                 ),
                               ),

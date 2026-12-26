@@ -118,7 +118,7 @@ class LinksPanel extends StatelessWidget {
           ),
         const Divider(height: 28),
         _SectionTitle('Linked files'),
-        if (fileRefs.isEmpty) const _EmptyHint('No linked files on this note.'),
+        if (fileRefs.isEmpty) const _EmptyHint('No linked files on this page.'),
         for (final path in fileRefs)
           ListTile(
             dense: true,

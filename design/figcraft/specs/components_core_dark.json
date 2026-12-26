@@ -78,7 +78,7 @@
     },
     {
      "t": "searchfield",
-     "hint": "Filter notes"
+     "hint": "Filter pages"
     },
     {
      "t": "row",
@@ -104,7 +104,7 @@
     {
      "t": "tile",
      "lead": "sync",
-     "title": "Sync",
+     "title": "This vault",
      "sub": "Last run 2 minutes ago",
      "trail": [
       "chevron_right"

@@ -139,7 +139,7 @@ part 'workspace_mounts_calendar.dart';
 
 class NoteDeletedException implements Exception {
   @override
-  String toString() => 'this note was deleted';
+  String toString() => 'this page was deleted';
 }
 
 class WorkspaceSyncNotConfigured implements Exception {
@@ -2204,7 +2204,7 @@ String friendlySyncError(Object error, {bool peer = false}) {
           error.statusCode >= 520 && error.statusCode <= 530)) {
     return '${peer ? 'The other device' : 'Nextcloud server'} is unreachable '
         '(${error.statusCode}). '
-        'Your notes are saved on this device; sync will retry.';
+        'Your pages are saved on this device; sync will retry.';
   }
   if (error is SocketException || error is TimeoutException) {
     return '${peer ? 'The connection to the other device' : 'Nextcloud connection'} '
@@ -2279,15 +2279,15 @@ String syncStageLabel(String stage) {
     return '${id.substring(18)} files to retry next sync$detail';
   }
   final label = const {
-    'load-local-state': 'Checking local notes',
-    'scan-local-shortcut': 'Checking local notes',
-    'scan-local': 'Checking local notes',
+    'load-local-state': 'Checking local pages',
+    'scan-local-shortcut': 'Checking local pages',
+    'scan-local': 'Checking local pages',
     'probe-root': 'Checking server',
     'prepare-remote-folder': 'Connecting to server',
     'list-remote': 'Reading server list',
     'push-first': 'Uploading changes',
     'push-local': 'Uploading changes',
-    'detect-renames': 'Matching renamed notes',
+    'detect-renames': 'Matching renamed pages',
     'download-archive': 'Downloading vault',
     'validate-archive': 'Checking download',
     'extract-archive': 'Unpacking download',

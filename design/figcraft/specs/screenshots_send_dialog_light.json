@@ -42,7 +42,7 @@
       "c": [
        {
         "t": "text",
-        "v": "Each new screenshot from this computer goes to InstantUpload/Screenshots on your Nextcloud, where it is read into a note. Until now this happened without asking. You can change this in Settings > AI > Screenshots.",
+        "v": "Each new screenshot from this computer goes to InstantUpload/Screenshots on your Nextcloud, where it is read into a page. Until now this happened without asking. You can change this in Settings > AI > Screenshots.",
         "style": "bodyMedium",
         "w": "fill"
        }

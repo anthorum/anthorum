@@ -44,17 +44,17 @@ void main() {
       () => home.openReferenceForTesting('#link("board:b1")[Board: X]') as Future<void>,
     );
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Board not found'), findsNothing);
+    expect(find.text('Whiteboard not found'), findsNothing);
     expect(find.byType(UnifiedBoard, skipOffstage: false), findsOneWidget);
   });
 
-  testWidgets('a link to a missing board says Board not found', (tester) async {
+  testWidgets('a link to a missing board says Whiteboard not found', (tester) async {
     final home = await mount(tester);
     await tester.runAsync(
       () => home.openReferenceForTesting('#link("board:nope")[Board: Y]') as Future<void>,
     );
     await tester.pump();
-    expect(find.text('Board not found'), findsOneWidget);
+    expect(find.text('Whiteboard not found'), findsOneWidget);
     expect(find.byType(UnifiedBoard), findsNothing);
   });
 

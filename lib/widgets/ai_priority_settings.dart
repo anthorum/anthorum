@@ -115,7 +115,7 @@ class AiPrioritySection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: kSpace16),
             child: Text(
-              'Note text leaves this device when an earlier connection fails',
+              'Page text leaves this device when an earlier connection fails',
               style: theme.textTheme.bodySmall,
             ),
           ),

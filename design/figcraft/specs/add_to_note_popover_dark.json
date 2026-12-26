@@ -1,5 +1,5 @@
 {
-  "name": "Add to note popover · Dark",
+  "name": "Add to page popover · Dark",
   "page": "Sheets & Dialogs",
   "mode": "dark",
   "size": "desktop",
@@ -21,7 +21,7 @@
       "y": 330,
       "node": {
         "t": "col",
-        "name": "Add to note popover",
+        "name": "Add to page popover",
         "w": 680,
         "bg": "surfaceContainer",
         "radius": "medium",
@@ -30,7 +30,7 @@
         "c": [
           {
             "t": "text",
-            "v": "Add to note",
+            "v": "Add to page",
             "style": "titleMedium"
           },
           {
@@ -71,7 +71,7 @@
                       },
                       {
                         "t": "text",
-                        "v": "Note link",
+                        "v": "Page link",
                         "style": "bodyMedium",
                         "w": "fill"
                       }

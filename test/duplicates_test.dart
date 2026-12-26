@@ -297,7 +297,7 @@ void main() {
       // AU.2: the raw JSON is not opened in the editor.
       expect(opened, isEmpty);
       expect(find.text('3 findings'), findsOneWidget);
-      expect(find.text('12 notes scanned'), findsOneWidget);
+      expect(find.text('12 pages scanned'), findsOneWidget);
       expect(find.text(problemTitle('missing-note-header')), findsOneWidget);
       await tester.tap(find.text(problemTitle('typst-compile-error')));
       await tester.pumpAndSettle();

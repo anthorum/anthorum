@@ -118,12 +118,12 @@ flows:
   - id: NOTES-EMPTY
     verb: empty
     why: "a vault with no notes must say so instead of showing a blank page"
-    expect: "No notes yet"
+    expect: "No pages yet"
     on: [main_note_page]
   - id: NOTES-ERROR
     verb: error
     why: "an edit that never reached storage must be said where you were reading it, not silently lost"
-    expect: "Could not save your note. Your edits are still here."
+    expect: "Could not save your page. Your edits are still here."
     on: [main_note_page]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:

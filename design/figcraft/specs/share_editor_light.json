@@ -58,7 +58,7 @@
          },
          {
           "t": "input",
-          "label": "Notes tagged",
+          "label": "Pages tagged",
           "v": "family-tree"
          },
          {
@@ -86,7 +86,7 @@
            {
             "t": "switchrow",
             "title": "Read their pictures and recordings",
-            "sub": "With your AI; notes go back to them",
+            "sub": "With your AI; pages go back to them",
             "on": false
            }
           ]
@@ -101,13 +101,13 @@
            },
            {
             "t": "text",
-            "v": "42 notes \u00b7 3 files \u00b7 1 board",
+            "v": "42 pages \u00b7 3 files \u00b7 1 whiteboard",
             "style": "bodyMedium",
             "w": "fill"
            },
            {
             "t": "text",
-            "v": "2 links to notes outside the share become plain text",
+            "v": "2 links to pages outside the share become plain text",
             "style": "bodyMedium",
             "w": "fill"
            },

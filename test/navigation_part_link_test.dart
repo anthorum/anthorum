@@ -200,16 +200,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Note link to a paper can point at one of its passages', (
+  testWidgets('Page link to a paper can point at one of its passages', (
     tester,
   ) async {
     final home = await _mount(tester);
     await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
     await tester.tap(find.byType(AnthorumRichEditor).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add to note'));
+    await tester.tap(find.byTooltip('Add to page'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Note link'));
+    await tester.tap(find.text('Page link'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('paper').last);
     await settleUntil(
@@ -304,7 +304,7 @@ void main() {
     await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
     await tester.tap(find.byType(AnthorumRichEditor).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add to note'));
+    await tester.tap(find.byTooltip('Add to page'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Citation'));
     await settleUntil(
@@ -455,7 +455,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Add to note → Draft note inserts it and imports draft', (
+  testWidgets('Add to page → Draft note inserts it and imports draft', (
     tester,
   ) async {
     final home = await _mount(tester);
@@ -473,7 +473,7 @@ void main() {
     // The project loads with real IO after the chapter opens; until it has,
     // the menu has no Draft note (W56.T9, same cause as W55.T119).
     for (var i = 0; ; i++) {
-      await tester.tap(find.byTooltip('Add to note'));
+      await tester.tap(find.byTooltip('Add to page'));
       await tester.pumpAndSettle();
       if (find.text('Draft note').evaluate().isNotEmpty || i == 100) break;
       await tester.tapAt(const Offset(10, 10));

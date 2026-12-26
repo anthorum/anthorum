@@ -34,7 +34,7 @@
      {
       "t": "sheet",
       "title": "Shares",
-      "sub": "Send notes to people who open them in Anthorum",
+      "sub": "Send pages to people who open them in Anthorum",
       "gap": 0,
       "c": [
        {
@@ -64,7 +64,7 @@
           "t": "tile",
           "lead": "add",
           "title": "New share",
-          "sub": "Notes with a tag, such as a class"
+          "sub": "Pages with a tag, such as a class"
          }
         ]
        }

@@ -62,13 +62,13 @@ void main() {
       Theme.of(tester.element(month)).colorScheme.onSurfaceVariant,
     );
   });
-  testWidgets('shows the task text and an Open note button', (tester) async {
+  testWidgets('shows the task text and an Open page button', (tester) async {
     await _pump(tester);
     final field = tester.widget<TextField>(
       find.byKey(const Key('task-edit-text')),
     );
     expect(field.controller!.text, 'Write report');
-    expect(find.text('Open note'), findsOneWidget);
+    expect(find.text('Open page'), findsOneWidget);
   });
 
   testWidgets('Save does not wait for the board to move the card', (
@@ -264,9 +264,9 @@ void main() {
     expect(writes, ['files=lib/main.dart', 'cost=42']);
   });
 
-  testWidgets('Open note calls back', (tester) async {
+  testWidgets('Open page calls back', (tester) async {
     final calls = await _pump(tester);
-    await tester.tap(find.text('Open note'));
+    await tester.tap(find.text('Open page'));
     await tester.pump();
     expect(calls.opened, 1);
   });

@@ -13,7 +13,7 @@ class SyncStoragePage extends StatelessWidget {
   final SettingsSheet settings;
   @override
   Widget build(BuildContext context) => SettingsPage(
-    title: 'Devices and sync',
+    title: 'Sync',
     children: [
       Padding(
         padding: const EdgeInsets.all(kSpace8),
@@ -36,7 +36,7 @@ class SyncStoragePage extends StatelessWidget {
       ),
       AppTile(
         icon: AppIcons.sync,
-        title: 'Sync',
+        title: 'This vault',
         subtitle: settings.syncStatusSubtitle,
         onTap: settings.onNextcloud,
       ),
@@ -61,7 +61,7 @@ class SyncStoragePage extends StatelessWidget {
         AppTile(
           icon: Icons.share_outlined,
           title: 'Shares',
-          subtitle: 'Send notes to family or a class',
+          subtitle: 'Send pages to family or a class',
           onTap: settings.onShares,
         ),
     ],

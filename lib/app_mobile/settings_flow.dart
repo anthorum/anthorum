@@ -413,7 +413,7 @@ extension _SettingsFlow on _HomeScreenState {
                   children: [
                     for (final entry in {
                       'Heading': '= Heading',
-                      'Note link': '#$helperName.ref-note("note-id")[Title]',
+                      'Page link': '#$helperName.ref-note("note-id")[Title]',
                       'Tag': '#$helperName.tag("topic")',
                       'Date': '#$helperName.date-ref("2026-07-05")[5 July]',
                       'Task': 'Task',

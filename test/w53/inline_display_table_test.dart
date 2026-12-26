@@ -23,7 +23,9 @@ AnthorumEditingController _controller(
   onProtectedTap: onProtectedTap ?? (_) {},
 );
 
-String _tableId(AnthorumEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller
+    .document
+    .blocks
     .firstWhere(
       (block) =>
           block.isProtected &&
@@ -260,7 +262,7 @@ void main() {
     const longSentence =
         // The test font is a 14 dp square per letter: keep the words short so
         // the longest words of all columns fit the note width.
-        'The team read all of the notes from the field and then wrote a long '
+        'The team read all of the pages from the field and then wrote a long '
         'plain summary for the rest of the group to see';
     final controller = _controller(
       '#table(columns: 3, [*Name*], [*Role*], [*Notes*], [Azevedo], [Ok], '

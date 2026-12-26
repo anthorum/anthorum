@@ -309,7 +309,7 @@ class _AtlasBarState extends State<AtlasBar> {
                 ),
                 const SizedBox(height: kSpace4),
                 Text(
-                  'Its notes and the notes they link with.',
+                  'Its pages and the pages they link with.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -354,7 +354,7 @@ class _AtlasBarState extends State<AtlasBar> {
                 ),
                 const SizedBox(height: kSpace4),
                 Text(
-                  'How far from the open note the map reaches.',
+                  'How far from the open page the map reaches.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -418,7 +418,7 @@ class _AtlasBarState extends State<AtlasBar> {
                 ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text('Only unlinked notes ($unlinked)'),
+                title: Text('Only unlinked pages ($unlinked)'),
                 value: state.unlinkedOnly,
                 onChanged: (value) => set(state.copyWith(unlinkedOnly: value)),
               ),

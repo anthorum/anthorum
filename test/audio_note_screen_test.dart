@@ -117,7 +117,7 @@ void main() {
           },
         );
         await tester.pump();
-        await tester.tap(find.byTooltip('Audio note menu'));
+        await tester.tap(find.byTooltip('Recording menu'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Export…'));
         await tester.pumpAndSettle();
@@ -157,7 +157,7 @@ void main() {
         },
       );
       await tester.pump();
-      await tester.tap(find.byTooltip('Audio note menu'));
+      await tester.tap(find.byTooltip('Recording menu'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open as page'));
       await tester.pumpAndSettle();
@@ -192,7 +192,7 @@ void main() {
         );
         await tester.pump();
         if (reprocess) {
-          await tester.tap(find.byTooltip('Audio note menu'));
+          await tester.tap(find.byTooltip('Recording menu'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Re-process'));
         } else {
@@ -252,7 +252,7 @@ void main() {
     expect(find.text('Translate'), findsNothing);
     expect(find.byTooltip('Translate into another language'), findsNothing);
     expect(find.byIcon(Icons.translate), findsNothing);
-    await tester.tap(find.byTooltip('Audio note menu'));
+    await tester.tap(find.byTooltip('Recording menu'));
     await tester.pumpAndSettle();
     expect(find.text('Re-process'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -370,7 +370,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.widgetWithText(ChoiceChip, 'EN'));
         await tester.pump();
-        await tester.tap(find.byTooltip('Audio note menu'));
+        await tester.tap(find.byTooltip('Recording menu'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Copy all'));
         await tester.pumpAndSettle();

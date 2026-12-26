@@ -43,7 +43,7 @@ void main() {
     await expectTypstCompiles(tester, '${_insert()}\n');
   });
 
-  testWidgets('Add to note > Blocks > Math asks for the equation', (
+  testWidgets('Add to page > Blocks > Math asks for the equation', (
     tester,
   ) async {
     await mountBlockFlow(tester);

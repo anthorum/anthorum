@@ -17,7 +17,7 @@ extension _ShareFlow on _HomeScreenState {
     final exportVault = vault;
     final exportPath = note;
     if (exportVault == null || exportPath == null) {
-      _magicFeedback('Open a note first');
+      _magicFeedback('Open a page first');
       return;
     }
     if (!workspace.typstPackagesReady) {
@@ -41,7 +41,7 @@ extension _ShareFlow on _HomeScreenState {
         note != exportPath ||
         _assetRevision != exportRevision ||
         _previewSource() != exportSource) {
-      _magicFeedback('Note changed before PDF export');
+      _magicFeedback('Page changed before PDF export');
       return;
     }
     final exportFiles = _typstFiles();
@@ -64,7 +64,7 @@ extension _ShareFlow on _HomeScreenState {
         vault != exportVault ||
         note != exportPath ||
         _previewSource() != exportSource) {
-      _magicFeedback('Note changed before PDF export');
+      _magicFeedback('Page changed before PDF export');
       return;
     }
     final name = exportFileStem(

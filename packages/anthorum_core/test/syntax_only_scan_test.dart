@@ -5,7 +5,7 @@ import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
 
 /// Battery mode on phones (LSP.16b): a syntax-only scan compiles nothing,
-/// parses changed notes from source as 'deferred' without a problem, and the
+/// parses changed pages from source as 'deferred' without a problem, and the
 /// next scan with an inspector re-queries them.
 class _CountingInspector implements TypstInspector {
   int calls = 0;

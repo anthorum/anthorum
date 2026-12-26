@@ -102,7 +102,7 @@ extension _SyncFlow on _HomeScreenState {
       ),
       (false, true) => (
         'Use cloud vault?',
-        'The cloud vault has ${remote.userFileCount} user files. Anthorum will download them and replace only untouched starter notes.',
+        'The cloud vault has ${remote.userFileCount} user files. Anthorum will download them and replace only untouched starter pages.',
         'Use cloud vault',
       ),
       (true, true) => (
@@ -278,7 +278,7 @@ extension _SyncFlow on _HomeScreenState {
     final v = vault;
     if (v == null) return;
     if (note == conflict.path && dirty && !await _save(syncAfter: false)) {
-      if (mounted) showSnack(context, 'Could not save the open note.');
+      if (mounted) showSnack(context, 'Could not save the open page.');
       return;
     }
     final localBytes = await v.storage.exists(conflict.path)

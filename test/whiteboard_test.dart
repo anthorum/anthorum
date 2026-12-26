@@ -562,7 +562,7 @@ Body
     expect(find.text('Remote'), findsOneWidget);
     expect(
       find.text(
-        'Board changed on another device - your version saved as a copy',
+        'Whiteboard changed on another device - your version saved as a copy',
       ),
       findsOneWidget,
     );
@@ -1539,12 +1539,12 @@ Body
     await tester.tap(find.byTooltip('Find and share'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Find on board'));
+    await tester.tap(find.text('Find on whiteboard'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       tester.getSemantics(find.byKey(const Key('board-find-field'))),
-      isSemantics(isTextField: true, label: 'Find on board'),
+      isSemantics(isTextField: true, label: 'Find on whiteboard'),
     );
     handle.dispose();
   });

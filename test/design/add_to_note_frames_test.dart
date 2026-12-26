@@ -16,7 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
-/// "Add to note" on a phone and next to its button on a large window, and a
+/// "Add to page" on a phone and next to its button on a large window, and a
 /// short choice next to the pressed ⋮ (owner 2026-12-23: the menu filled the
 /// whole Mac window and most of it was empty).
 void main() {
@@ -165,7 +165,7 @@ void main() {
     expect(find.text('Nothing with that name'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'tab');
     await tester.pump();
-    expect(find.text('Note link'), findsNothing);
+    expect(find.text('Page link'), findsNothing);
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(picked, MagicAction.table);

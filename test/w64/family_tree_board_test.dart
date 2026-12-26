@@ -360,7 +360,7 @@ void main() {
     await open(tester, board, Brightness.light);
     final state = tester.state(find.byType(Whiteboard)) as dynamic;
     final before = jsonEncode((state.board as Board).toJson());
-    const said = 'A family tree takes no pictures or notes.';
+    const said = 'A family tree takes no pictures or pages.';
     Future<void> nothingAdded() async {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();

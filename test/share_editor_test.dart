@@ -107,12 +107,12 @@ void main() {
   ) async {
     final asked = await open(tester);
     expect((canSend(tester), canInvite(tester)), (true, true));
-    expect(find.text('2 notes'), findsOneWidget);
+    expect(find.text('2 pages'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).last, 'diary');
     await tester.pump();
     expect((canSend(tester), canInvite(tester)), (false, false));
-    expect(find.text('2 notes'), findsNothing);
+    expect(find.text('2 pages'), findsNothing);
     // Nothing leaves by Save when no device follows the share.
     expect(canSave(tester), isTrue);
 
@@ -120,7 +120,7 @@ void main() {
     expect(asked.last.$1.select.tags, ['diary']);
     asked.last.$2.complete(_preview(7));
     await tester.pump();
-    expect(find.text('7 notes'), findsOneWidget);
+    expect(find.text('7 pages'), findsOneWidget);
     expect((canSend(tester), canInvite(tester)), (true, true));
   });
 

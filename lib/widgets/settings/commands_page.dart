@@ -48,7 +48,7 @@ class CommandsPage extends StatelessWidget {
       final children = <Widget>[
         const ListTile(
           subtitle: Text(
-            'Type / in a note and pick a command. It writes the text shown, '
+            'Type / in a page and pick a command. It writes the text shown, '
             'which Anthorum reads like anything you type.',
           ),
         ),

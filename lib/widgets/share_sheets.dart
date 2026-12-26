@@ -33,7 +33,7 @@ String screenshotsSentText(int sent, int total, String name) => sent == 0
     ? 'Nothing sent: only pictures and recordings up to 20 MB'
     : sent < total
     ? 'Sent $sent of $total: only pictures and recordings up to 20 MB go'
-    : 'Sent $sent to $name; notes arrive with Check for updates';
+    : 'Sent $sent to $name; pages arrive with Check for updates';
 
 /// Shares the vault keeps (docs/sharing.md): one row per share, then new ones.
 class SharesSheet extends StatelessWidget {
@@ -118,7 +118,7 @@ class SharesSheet extends StatelessWidget {
               icon: Icons.add_photo_alternate_outlined,
               title: 'Send pictures or recordings',
               subtitle:
-                  '$owner can see them. Their AI writes notes that come back here',
+                  '$owner can see them. Their AI writes pages that come back here',
               onTap: () {
                 Navigator.pop(context);
                 onSendScreenshots?.call();
@@ -134,7 +134,7 @@ class SharesSheet extends StatelessWidget {
               icon: Icons.rate_review_outlined,
               title: 'Send review back',
               subtitle:
-                  '$reviewNotes reviewed ${reviewNotes == 1 ? 'note' : 'notes'}, as a file for $owner',
+                  '$reviewNotes reviewed ${reviewNotes == 1 ? 'page' : 'pages'}, as a file for $owner',
               onTap: () {
                 Navigator.pop(context);
                 onSendReview!();
@@ -148,7 +148,7 @@ class SharesSheet extends StatelessWidget {
 
   Widget _owner(BuildContext context) => AppSheet(
     title: 'Shares',
-    subtitle: 'Send notes to people who open them in Anthorum',
+    subtitle: 'Send pages to people who open them in Anthorum',
     children: [
       for (final share in shares)
         AppTile(
@@ -173,7 +173,7 @@ class SharesSheet extends StatelessWidget {
       AppTile(
         icon: Icons.add,
         title: 'New share',
-        subtitle: 'Notes with a tag, such as a class',
+        subtitle: 'Pages with a tag, such as a class',
         onTap: () {
           Navigator.pop(context);
           onNew();
@@ -367,7 +367,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
         TextField(
           controller: _tags,
           decoration: const InputDecoration(
-            labelText: 'Notes tagged',
+            labelText: 'Pages tagged',
             border: kFieldBorder,
           ),
           onChanged: _tagsChanged,
@@ -428,7 +428,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Read their pictures and recordings'),
-          subtitle: const Text('With your AI; notes go back to them'),
+          subtitle: const Text('With your AI; pages go back to them'),
           value: _readsScreenshots,
           onChanged: (value) => setState(() => _readsScreenshots = value),
         ),

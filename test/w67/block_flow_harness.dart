@@ -76,9 +76,9 @@ Future<dynamic> mountBlockFlow(WidgetTester tester) async {
   return home;
 }
 
-/// Add to note > Blocks, then taps the tile `id`.
+/// Add to page > Blocks, then taps the tile `id`.
 Future<void> tapBlockTile(WidgetTester tester, String id) async {
-  await tester.tap(find.byTooltip('Add to note'));
+  await tester.tap(find.byTooltip('Add to page'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Blocks'));
   await tester.pumpAndSettle();

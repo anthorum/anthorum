@@ -28,7 +28,7 @@
    "c": [
     {
      "t": "text",
-     "v": "Notes",
+     "v": "Pages",
      "style": "titleMedium",
      "w": "hug"
     },
@@ -96,7 +96,7 @@
        "c": [
         {
          "t": "text",
-         "v": "No matches in Notes",
+         "v": "No matches in Pages",
          "style": "bodyLarge",
          "color": "onSurface",
          "maxLines": 1

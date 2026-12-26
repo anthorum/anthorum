@@ -1,5 +1,5 @@
 {
-  "name": "Add to note sheet · Dark",
+  "name": "Add to page sheet · Dark",
   "page": "Sheets & Dialogs",
   "mode": "dark",
   "source": "lib/widgets/add_to_note_sheet.dart",
@@ -33,7 +33,7 @@
         "c": [
           {
             "t": "sheet",
-            "title": "Add to note",
+            "title": "Add to page",
             "gap": "s4",
             "c": [
               {
@@ -68,7 +68,7 @@
                       },
                       {
                         "t": "text",
-                        "v": "Note link",
+                        "v": "Page link",
                         "style": "bodySmall",
                         "align": "center",
                         "w": "fill",

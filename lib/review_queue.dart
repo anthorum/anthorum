@@ -35,7 +35,7 @@ class HealthFinding {
 }
 
 const kProtectedHealthReason =
-    'This folder is protected. Change the note in the app that owns it.';
+    'This folder is protected. Change the page in the app that owns it.';
 
 /// Splits findings into open ones and those under a protected folder (W67.D-6).
 ({List<HealthFinding> open, List<HealthFinding> protected}) splitProtected(
@@ -594,9 +594,9 @@ String clusterChangeSubtitle(
         if (!from.contains(tag)) tag,
   ];
   final what = switch (change['kind']) {
-    'rename' => 'Rename graph topic',
-    'merge' => 'Merge graph topics',
-    _ => 'Split graph topic',
+    'rename' => 'Rename group',
+    'merge' => 'Merge groups',
+    _ => 'Split group',
   };
   if (samples.isEmpty) return what;
   final extra = samples.length > 4 ? ' +${samples.length - 4}' : '';

@@ -462,7 +462,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
             title: 'This board could not be opened',
             hint:
                 'Its file may be damaged or not reachable now. '
-                'Your notes and tasks are not changed.',
+                'Your pages and tasks are not changed.',
             details: '$loadError',
             primaryAction: FilledButton(
               key: const ValueKey('board-retry'),

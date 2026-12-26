@@ -49,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final caption = find.text('5 notes in part-of relations');
+    final caption = find.text('5 pages in part-of relations');
     expect(caption, findsOneWidget);
     final context = tester.element(caption);
     expect(
@@ -76,6 +76,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('5 notes in part-of relations'), findsNothing);
+    expect(find.text('5 pages in part-of relations'), findsNothing);
   });
 }

@@ -116,7 +116,7 @@
        },
        {
         "t": "text",
-        "v": "Your days, notes and tasks in one place. No account needed.",
+        "v": "Your days, pages and tasks in one place. No account needed.",
         "style": "bodyLarge",
         "color": "onSurfaceVariant",
         "align": "center",
@@ -151,7 +151,7 @@
        },
        {
         "t": "text",
-        "v": "Your notes stay on this device.",
+        "v": "Your pages stay on this device.",
         "style": "bodySmall",
         "color": "onSurfaceVariant",
         "align": "center",

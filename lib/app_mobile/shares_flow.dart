@@ -484,7 +484,7 @@ extension _SharesFlow on _HomeScreenState {
         context,
         'Review from ${review.reviewer}: ${result.annotations} '
         '${result.annotations == 1 ? 'mark' : 'marks'} in '
-        '${result.written.length} ${result.written.length == 1 ? 'note' : 'notes'}',
+        '${result.written.length} ${result.written.length == 1 ? 'page' : 'pages'}',
       );
     } catch (error) {
       if (mounted) showShareError(context, 'add the review', error);

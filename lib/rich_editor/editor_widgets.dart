@@ -37,7 +37,7 @@ class AnthorumRichEditor extends StatefulWidget {
   final Widget? above;
   final List<Widget>? below;
 
-  /// Where Convert to board saves the board of a ```mermaid fence; without it
+  /// Where Convert to whiteboard saves the board of a ```mermaid fence; without it
   /// the action is not offered.
   final VaultStorage? boardStorage;
   final ProcessingJobs? processingJobs;
@@ -643,7 +643,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       final body = fences[number].body;
       if (isMermaidChart(mermaidHeader(body).kind)) {
         if (!mounted) return;
-        showSnack(context, 'A chart is drawn in Preview, not on a board');
+        showSnack(context, 'A chart is drawn in Preview, not on a whiteboard');
         return;
       }
       final board = mermaidTextBoard(body, id: id, title: title);
@@ -1591,7 +1591,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                           key: const Key('mermaid-convert'),
                           onPressed: () => _convertMermaid(fence),
                           icon: const Icon(Icons.account_tree),
-                          label: const Text('Convert to board'),
+                          label: const Text('Convert to whiteboard'),
                         ),
                       ),
                     ),
@@ -1626,7 +1626,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                           builder: (context, _) => Row(
                             children: [
                               IconButton(
-                                tooltip: 'Add to note',
+                                tooltip: 'Add to page',
                                 onPressed: () async {
                                   try {
                                     await widget.onInsert();

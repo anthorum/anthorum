@@ -641,9 +641,9 @@ extension _HomePanes on _HomeScreenState {
               backgroundColor: Theme.of(context).colorScheme.errorContainer,
               content: Text(
                 markupLine != null && !openFailed && !saveFailed
-                    ? 'This note has broken markup on line $markupLine.'
+                    ? 'This page has broken markup on line $markupLine.'
                     : saveFailed
-                    ? 'Could not save your note. Your edits are still here.'
+                    ? 'Could not save your page. Your edits are still here.'
                     : 'Could not open this vault. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,

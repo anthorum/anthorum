@@ -25,7 +25,7 @@ Future<void> _io(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('tapping a task card opens its edit sheet and Open note works', (
+  testWidgets('tapping a task card opens its edit sheet and Open page works', (
     tester,
   ) async {
     final dir = await _tmp(tester);
@@ -63,8 +63,8 @@ void main() {
     await tester.tap(find.text('A task'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('task-edit-text')), findsOneWidget);
-    await tester.ensureVisible(find.text('Open note'));
-    await tester.tap(find.text('Open note'));
+    await tester.ensureVisible(find.text('Open page'));
+    await tester.tap(find.text('Open page'));
     await tester.pumpAndSettle();
     expect(opened, 'notes/project.typ');
   });

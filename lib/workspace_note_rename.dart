@@ -38,7 +38,7 @@ extension _NoteRename on WorkspaceController {
     if (opened == null || currentIndex == null) {
       return const RenameNoteResult.failure(
         RenameNoteFailure.unavailable,
-        'The note index is not ready.',
+        'The page index is not ready.',
       );
     }
     final safe = safeNoteFileName(title);
@@ -55,7 +55,7 @@ extension _NoteRename on WorkspaceController {
     if (oldNote == null) {
       return const RenameNoteResult.failure(
         RenameNoteFailure.unavailable,
-        'The note is no longer available.',
+        'The page is no longer available.',
       );
     }
     for (final target in {oldNote.title, pageStem(path), ...oldNote.aliases}) {
@@ -84,7 +84,7 @@ extension _NoteRename on WorkspaceController {
             (newPath != path && await opened.storage.exists(newPath))) {
           result = const RenameNoteResult.failure(
             RenameNoteFailure.collision,
-            'A note with that title or file already exists.',
+            'A page with that title or file already exists.',
           );
           return false;
         }
