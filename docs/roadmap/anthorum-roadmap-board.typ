@@ -609,7 +609,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.3d",
   text: "Fewer disk writes while the app is open",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1358,7 +1358,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.3o",
   text: "packing the page index holds the worker in one piece (3.9 s on 15,000 made-up pages, at most every 5...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
