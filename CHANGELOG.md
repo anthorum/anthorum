@@ -71,6 +71,7 @@ their history is in the commit log and the GitHub release notes.
 - Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
 - The browser button says so when the app does not answer within a minute.
+- Search: the app now makes its search database again from your notes when the database file cannot be read.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
 - Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.

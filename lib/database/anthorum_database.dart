@@ -2,9 +2,13 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show corruptCopyOf;
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+// Opening runs in another isolate: this is the type its errors arrive as.
+// ignore: experimental_member_use
+import 'package:drift/remote.dart';
 import 'package:path_provider/path_provider.dart';
 
 part 'anthorum_database.g.dart';
@@ -282,6 +286,8 @@ enum RevisionReceiveResult {
   missingParent,
 }
 
+const _schemaVersion = 9;
+
 @DriftDatabase(
   tables: [
     DatabaseMetadata,
@@ -304,7 +310,7 @@ class AnthorumDatabase extends _$AnthorumDatabase {
   AnthorumDatabase(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => _schemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1358,7 +1364,21 @@ Future<void> deleteVaultDatabaseFile(String stableVaultId) async {
 String _vaultDatabaseName(String stableVaultId) =>
     'tylog-${sha256.convert(utf8.encode(stableVaultId))}.db';
 
+/// Opens the index database in [file]. A file that is damaged, or is not a
+/// database, is kept beside it as a copy (the newest one only) and a new one
+/// is opened, which the index fills as on a first start. Any other failure
+/// (busy, full disk, no permission, a newer version) leaves the file alone.
 Future<AnthorumDatabase> openDatabaseWithFile(File file) async {
+  try {
+    return await _openChecked(file);
+  } catch (error) {
+    if (!_isDamage(error) || await _isFromNewerVersion(file)) rethrow;
+    await _setAside(file);
+    return _openChecked(file);
+  }
+}
+
+Future<AnthorumDatabase> _openChecked(File file) async {
   // Drift owns the statements and the worker isolate. Always await db.close()
   // when releasing ownership; don't dispose raw handles or kill the isolate.
   final db = AnthorumDatabase(
@@ -1372,10 +1392,59 @@ Future<AnthorumDatabase> openDatabaseWithFile(File file) async {
     ),
   );
   try {
-    await db.customSelect('SELECT 1').getSingle();
+    // Reads every page, so damage past the first one shows here and not at
+    // some later read (about 70 ms for 40 MB, in the database's isolate).
+    final found = await db.customSelect('PRAGMA quick_check').get();
+    final damaged = found
+        .map((row) => row.data.values.first as String)
+        // A row that breaks a rule of its table is not a damaged file.
+        .any((line) => line != 'ok' && !line.startsWith('CHECK constraint'));
+    if (damaged) throw const _DamagedDatabase();
     return db;
   } catch (_) {
     await db.close();
     rethrow;
+  }
+}
+
+class _DamagedDatabase implements Exception {
+  const _DamagedDatabase();
+}
+
+bool _isDamage(Object error) {
+  if (error is DriftRemoteException) return _isDamage(error.remoteCause);
+  // SQLITE_CORRUPT and SQLITE_NOTADB.
+  return error is _DamagedDatabase ||
+      (error is SqliteException &&
+          (error.resultCode == 11 || error.resultCode == 26));
+}
+
+/// Whether the header of [file] names a schema this version does not know.
+Future<bool> _isFromNewerVersion(File file) async {
+  final header = await file
+      .openRead(0, 64)
+      .fold<List<int>>([], (bytes, part) => bytes..addAll(part));
+  if (header.length < 64 ||
+      !String.fromCharCodes(header.take(15)).startsWith('SQLite format 3')) {
+    return false;
+  }
+  final version = header
+      .sublist(60, 64)
+      .fold<int>(0, (value, byte) => (value << 8) | byte);
+  return version > _schemaVersion;
+}
+
+Future<void> _setAside(File file) async {
+  final earlier = '${file.uri.pathSegments.last}.corrupt-';
+  await for (final entry in file.parent.list()) {
+    if (entry is File && entry.uri.pathSegments.last.startsWith(earlier)) {
+      await entry.delete();
+    }
+  }
+  final copy = corruptCopyOf(file).path;
+  // The side files go first: a new database must never meet an old journal.
+  for (final suffix in const ['-wal', '-shm', '-journal', '']) {
+    final part = File('${file.path}$suffix');
+    if (await part.exists()) await part.rename('$copy$suffix');
   }
 }
