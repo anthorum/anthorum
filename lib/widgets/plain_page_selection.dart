@@ -91,6 +91,16 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
       ..onKeyEvent = _onKey;
   }
 
+  /// Another screen on top hides the page, but not a menu above everything.
+  bool _onTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _onTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (!_onTop) _hideMenu();
+  }
+
   @override
   void dispose() {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
@@ -396,7 +406,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
       if (!mounted || !selectsPage) return;
       if (moved) {
         _takeKeyboard();
-        if (_byTouch) _showMenu(null);
+        if (_byTouch) _touchEnded();
       } else if (anchor != null) {
         _caretTo(selection!.extentOffset);
       }
@@ -498,7 +508,13 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     if (caret == null || area == null || !scroll.hasClients) return;
     final past = caret.top < area.top
         ? caret.top - area.top
-        : max(0.0, caret.bottom - area.bottom);
+        : max(
+            0.0,
+            // Its handle hangs below the text.
+            caret.bottom +
+                (_byTouch ? kMinInteractiveDimension : 0) -
+                area.bottom,
+          );
     if (past == 0) return;
     scroll.jumpTo(
       (scroll.offset + past).clamp(
@@ -549,6 +565,14 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) => _showMenu(null))
       ..scheduleFrame();
+  }
+
+  /// A finger let go: the end that it moved stays in reach with its handle.
+  void _touchEnded({bool base = false}) {
+    final selection = pageSelection.value;
+    if (selection == null) return;
+    _bringIntoView(base ? selection.baseOffset : selection.extentOffset);
+    _showMenuNextFrame();
   }
 
   void _selectAllFromMenu() {
@@ -605,7 +629,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   }
 
   void _showMenu(Offset? at) {
-    if (!mounted || !selectsPage) return;
+    if (!mounted || !selectsPage || !_onTop) return;
     final screen = _area();
     if (screen == null) return;
     final caret = _caretAt(pageSelection.value!.start);
@@ -614,7 +638,15 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
       point.dx.clamp(screen.left, screen.right),
       point.dy.clamp(screen.top, screen.bottom),
     );
-    final place = at ?? caret?.topCenter ?? screen.topCenter;
+    // Above the start, else above the end, so it covers no handle.
+    bool hasRoom(Rect? caret) =>
+        caret != null &&
+        caret.top > screen.top + kMinInteractiveDimension + kSpace8 &&
+        caret.top < screen.bottom;
+    final place =
+        at ??
+        (hasRoom(caret) || !hasRoom(last) ? caret : last)?.topCenter ??
+        screen.topCenter;
     // The menu hangs from this point and must end above the screen keyboard.
     final lowest = max(
       screen.top,
@@ -685,7 +717,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
         },
         onPanUpdate: (details) =>
             _dragHandle(base: base, global: details.globalPosition),
-        onPanEnd: (_) => _showMenu(null),
+        onPanEnd: (_) => _touchEnded(base: base),
         child: SizedBox.square(
           dimension: kMinInteractiveDimension,
           child: Center(

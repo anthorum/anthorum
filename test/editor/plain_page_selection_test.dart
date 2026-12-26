@@ -318,11 +318,34 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(tester.getRect(find.text('Copy')).bottom, lessThan(300));
-      expect(tester.getRect(_line(low)).bottom, lessThan(301));
+      // With its handle, which hangs below the line.
+      expect(tester.getRect(_line(low)).bottom, lessThan(275));
       await tester.tap(find.text('Copy'));
       expect(page.clipboard, page.selected);
     },
   );
+
+  testWidgets('the menu goes when another screen covers the page', (
+    tester,
+  ) async {
+    final page = await selectByFinger(tester, l6);
+    expect(find.text('Cut'), findsOneWidget);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('Search')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cut'), findsNothing);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.text('Cut'), findsNothing);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(page.state.selectsPage, isTrue);
+    expect(page.text, _source);
+  }, variant: android);
 
   testWidgets('the menu comes back after Select all and after a scroll', (
     tester,
