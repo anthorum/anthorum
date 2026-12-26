@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -125,16 +126,29 @@ Future<String?> saveDrop(
       bytes.length > dropMaxBytes) {
     return null;
   }
-  final path = '$folder/$file';
-  if (await storage.exists(path)) return path;
-  if (await pendingDrops(storage, share: share, recipient: recipient) >=
-      dropMaxWaiting) {
-    throw const DropsFull();
+  // One at a time for each sender, or files sent at once pass the limit
+  // together.
+  final before = _saving[folder];
+  final turn = Completer<void>();
+  _saving[folder] = turn.future;
+  try {
+    await before;
+    final path = '$folder/$file';
+    if (await storage.exists(path)) return path;
+    if (await pendingDrops(storage, share: share, recipient: recipient) >=
+        dropMaxWaiting) {
+      throw const DropsFull();
+    }
+    await storage.createDirectory(folder);
+    await storage.writeBytes(path, bytes);
+    return path;
+  } finally {
+    turn.complete();
+    if (identical(_saving[folder], turn.future)) _saving.remove(folder);
   }
-  await storage.createDirectory(folder);
-  await storage.writeBytes(path, bytes);
-  return path;
 }
+
+final _saving = <String, Future<void>>{};
 
 /// The finished notes for [recipient] of [share]: note file name -> text.
 Future<Map<String, String>> readDropResults(

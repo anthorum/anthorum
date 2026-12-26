@@ -248,7 +248,25 @@ Future<ReviewInstallResult> installReview(
     // The owner's own review note of the same target has the same id: the
     // installed copy gets the reviewer's id and the share's appended, as the
     // folder does (one reviewer can read the same note in two shares).
-    final text = utf8.decode(entry.value);
+    var text = utf8.decode(entry.value);
+    // What the owner has settled stays so, unless the reviewer changed the
+    // mark since.
+    if (await vault.exists(target)) {
+      final had = {
+        for (final mark in parseAnnotations(
+          utf8.decode(await vault.readBytes(target), allowMalformed: true),
+        ))
+          if (mark.resolved) mark.id: mark,
+      };
+      for (final mark in parseAnnotations(text)) {
+        final settled = had[mark.id];
+        if (settled != null &&
+            !mark.resolved &&
+            jsonEncode(mark) == jsonEncode(settled.copyWith(resolved: false))) {
+          text = setAnnotationResolved(text, mark.id, true);
+        }
+      }
+    }
     notes[target] = utf8.encode(
       text.replaceFirstMapped(
         _reviewIdLine,

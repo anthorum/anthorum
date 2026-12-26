@@ -357,11 +357,10 @@ Future<List<InstalledModule>> listInstalledModules(VaultStorage storage) async {
 Future<Map<String, String>> _readRecord(VaultStorage s, String id) async {
   final path = moduleRecordPath(id);
   if (!await s.exists(path)) return {};
-  final json = jsonDecode(await s.readText(path)) as Map;
-  return {
-    for (final e in (json['files'] as Map).entries)
-      e.key as String: e.value as String,
-  };
+  final json = jsonDecode(await s.readText(path));
+  final files = json is Map ? json['files'] : null;
+  if (files is! Map) throw FormatException('$path lists no files');
+  return {for (final e in files.entries) e.key as String: e.value as String};
 }
 
 /// Idempotent: reinstalling rewrites only files still byte-identical to what
@@ -379,11 +378,20 @@ Future<ModuleInstallResult> installModule(
     throw ArgumentError.value(pack.id, 'pack', 'is a vault pack');
   }
   final recordPath = moduleRecordPath(pack.id);
-  final record = await storage.exists(recordPath)
-      ? Map<String, dynamic>.from(
-          jsonDecode(await storage.readText(recordPath)) as Map,
-        )
-      : <String, dynamic>{};
+  var record = <String, dynamic>{};
+  var owned = <String, String>{};
+  try {
+    owned = await _readRecord(storage, pack.id);
+    if (await storage.exists(recordPath)) {
+      record = Map<String, dynamic>.from(
+        jsonDecode(await storage.readText(recordPath)) as Map,
+      );
+    }
+  } on FormatException {
+    // Installing again repairs a damaged record: files that are not the
+    // pack's own text count as the user's and stay.
+    owned = {};
+  }
   // A settings file that can't take its part stops the install before the
   // first file is written, not halfway.
   if (pack.aiSettings != null || _aiChanges(record).isNotEmpty) {
@@ -392,7 +400,6 @@ Future<ModuleInstallResult> installModule(
   if (pack.requiresBuiltin.isNotEmpty) {
     await readSettingsMap(storage, extensionSettingsPath);
   }
-  final owned = await _readRecord(storage, pack.id);
   final installed = <String, String>{};
   final written = <String>[];
   final skipped = <String>[];
@@ -454,6 +461,7 @@ Future<ModuleInstallResult> installModule(
           ? null
           : [for (final c in aiChanges) c.toJson()],
       'updateAvailableVersion': null,
+      'moving': null,
       if (github != null)
         'source': {...?(record['source'] as Map?), 'github': github},
       'id': pack.id,
@@ -606,17 +614,33 @@ Future<ModuleInstallResult> rescheduleModule(
   }
   final record = jsonDecode(await storage.readText(recordPath)) as Map;
   final owned = (record['files'] as Map).cast<String, String>();
-  final days = DateTime.utc(newStart.year, newStart.month, newStart.day)
-      .difference(DateTime.utc(oldStart.year, oldStart.month, oldStart.day))
-      .inDays;
-  final written = <String>[];
-  for (final path in owned.keys) {
+  // A run that was stopped halfway left which start each text belongs to, so
+  // that no note is shifted twice.
+  final moving = <String, Map<String, String>>{
+    if (record['moving'] case final Map notes)
+      for (final MapEntry(key: path, value: texts) in notes.entries)
+        if (texts is Map) path as String: texts.cast<String, String>(),
+  };
+  final plan = <String, ({String text, String after, bool pristine})>{};
+  // The notes are written in this order: one changed by hand after a stop
+  // stands where the next one that is known stands.
+  var later = oldStart;
+  for (final path in owned.keys.toList().reversed) {
     if (!path.startsWith('projects/$id/') ||
         !path.endsWith('.typ') ||
         !await storage.exists(path)) {
       continue;
     }
     final source = await storage.readText(path);
+    final before = await storage.hash(path);
+    final texts = moving[path] ?? const {};
+    final from = DateTime.tryParse(texts[before] ?? '') ?? later;
+    later = from;
+    final days = DateTime.utc(
+      newStart.year,
+      newStart.month,
+      newStart.day,
+    ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
     var next = source;
     for (final call in locateTypstCalls(
       source,
@@ -649,14 +673,40 @@ Future<ModuleInstallResult> rescheduleModule(
         break;
       }
     }
-    if (next == source) continue;
-    // A user-edited note stays "edited" in the record, so uninstall keeps it.
-    final pristine = await storage.hash(path) == owned[path];
-    await storage.writeText(path, next);
-    if (pristine) owned[path] = sha256.convert(utf8.encode(next)).toString();
-    written.add(path);
+    final after = next == source
+        ? before
+        : sha256.convert(utf8.encode(next)).toString();
+    plan[path] = (
+      text: next,
+      after: after,
+      // A user-edited note stays "edited" in the record, so uninstall keeps it.
+      pristine:
+          before == owned[path] ||
+          (texts.containsKey(before) && texts.containsKey(owned[path])),
+    );
+    if (after != before) {
+      moving[path] = {...texts, before: _iso(from), after: _iso(newStart)};
+    }
   }
-  record['start'] = _iso(newStart);
+  final written = [
+    for (final path in plan.keys.toList().reversed)
+      if (moving[path]?[plan[path]!.after] == _iso(newStart) &&
+          await storage.hash(path) != plan[path]!.after)
+        path,
+  ];
+  if (written.isNotEmpty) {
+    record['moving'] = moving;
+    await storage.writeText(recordPath, jsonEncode(record));
+  }
+  for (final path in written) {
+    await storage.writeText(path, plan[path]!.text);
+  }
+  for (final MapEntry(key: path, value: note) in plan.entries) {
+    if (note.pristine) owned[path] = note.after;
+  }
+  record
+    ..remove('moving')
+    ..['start'] = _iso(newStart);
   await storage.writeText(recordPath, jsonEncode(record));
   return ModuleInstallResult(written: written, skipped: []);
 }
@@ -680,7 +730,13 @@ Future<ModuleProgress> moduleProgress(VaultStorage storage, String id) async {
   final scores = <({String path, String score})>[];
   // Owned files from the install record: a recursive vault listing is far
   // too slow on a large SAF vault.
-  final owned = await _readRecord(storage, id);
+  final Map<String, String> owned;
+  try {
+    owned = await _readRecord(storage, id);
+  } on FormatException {
+    // One damaged record must not hide the other packs.
+    return const ModuleProgress(total: 0, done: 0, scores: []);
+  }
   for (final path in owned.keys) {
     if (!path.startsWith('projects/$id/') ||
         !path.endsWith('.typ') ||
