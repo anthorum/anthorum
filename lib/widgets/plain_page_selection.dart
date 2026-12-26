@@ -539,15 +539,21 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     if (view == null) return;
     final screen = view.localToGlobal(Offset.zero) & view.size;
     final caret = _caretAt(pageSelection.value!.start);
+    final last = _caretAt(pageSelection.value!.end);
+    Offset inView(Offset point) => Offset(
+      point.dx.clamp(screen.left, screen.right),
+      point.dy.clamp(screen.top, screen.bottom),
+    );
     final place = at ?? caret?.topCenter ?? screen.topCenter;
     _menu.show(
       context: context,
       contextMenuBuilder: (_) => AdaptiveTextSelectionToolbar.buttonItems(
         anchors: TextSelectionToolbarAnchors(
-          primaryAnchor: Offset(
-            place.dx.clamp(screen.left, screen.right),
-            place.dy.clamp(screen.top, screen.bottom),
-          ),
+          primaryAnchor: inView(place),
+          // Without room above the text it stands below, under the handle.
+          secondaryAnchor: at != null || last == null
+              ? null
+              : inView(last.bottomCenter + const Offset(0, kSpace24)),
         ),
         buttonItems: [
           if (canEdit)
