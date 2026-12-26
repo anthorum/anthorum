@@ -3541,7 +3541,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.7",
   text: "One WebDAV helper and one download (D6, D7) (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3730,6 +3730,55 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.60",
   text: "The command line can link a note from the daily page and make a note from a file: daily_append wraps its...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.1",
+  text: "Word search ignores accents and knows file names, and an old search file is converted without reading the...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.2",
+  text: "Fair order of results with BM25 for matches in the text, all words in the title before part of an alias",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.3",
+  text: "Search, Library and the page pickers read only the index",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.4",
+  text: "Search by meaning takes its text from the pages",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.5",
+  text: "Pages are no longer copied into SQLite, and the old copy is removed once per vault, without a new database...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.6",
+  text: "Agents search through the same word index, with quotes for the exact text",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.7",
+  text: "Page picker and @ rank names in one way",
   status: "todo",
   tags: ("g11",),
 )
