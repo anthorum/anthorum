@@ -2,7 +2,7 @@ import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../w80/open_page.dart';
+import '../support/open_page.dart';
 
 /// A vault of a newer version is refused with the reason (AUD.45.24).
 void main() {

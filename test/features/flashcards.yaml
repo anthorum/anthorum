@@ -52,4 +52,4 @@ flows:
 not_needed:
   add: "a card is a line on a page and is written there"
   remove: "removing the line from its page removes the card"
-  error: "the shared error surface with Retry; test/flashcards_screen_test.dart checks it"
+  error: "the shared error surface with Retry; test/flashcards/flashcards_screen_test.dart checks it"

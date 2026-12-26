@@ -21,8 +21,8 @@ part 'tokens.g.dart';
 // this file the brand seed appeared in three places, seven different corner
 // radii were in use, and "warning" was a raw `Colors.amber` that failed WCAG
 // non-text contrast at 1.56:1. Anything visual and repeated belongs here so a
-// change lands everywhere at once — `test/design_tokens_test.dart` and
-// `test/contrast_test.dart` keep it that way.
+// change lands everywhere at once — `test/design/design_tokens_test.dart` and
+// `test/design/contrast_test.dart` keep it that way.
 //
 // Naming: every token starts with `k`. Scales that are picked by value are
 // named by value (`kSpace16`); scales picked by role are named by role

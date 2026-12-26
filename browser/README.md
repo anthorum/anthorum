@@ -30,4 +30,4 @@ The add-on reads a page only when you press the button (`activeTab`), and sends 
 
 ## For developers
 
-No build step: `background.js` is the whole add-on. The app's side is `lib/web_clip_server.dart`; `test/web_clip_server_test.dart` checks that both name the same port.
+No build step: `background.js` is the whole add-on. The app's side is `lib/web_clip_server.dart`; `test/web/web_clip_server_test.dart` checks that both name the same port.

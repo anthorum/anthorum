@@ -4,7 +4,7 @@
 /// docs/plans/2026-12-15-core-extensions-plan.md).
 ///
 /// UI code asks [Surface.shownWith] before drawing an entry, and
-/// `test/surfaces_test.dart` keeps the core inside [coreBudget], so the
+/// `test/app_shell/surfaces_test.dart` keeps the core inside [coreBudget], so the
 /// first glance cannot quietly grow back. A new entry must be added here.
 library;
 

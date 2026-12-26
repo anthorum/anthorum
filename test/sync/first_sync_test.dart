@@ -5,7 +5,7 @@ import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/vault.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../sync_hard/dav.dart';
+import '../support/dav.dart';
 
 /// The first sync of a vault that already has files (RC.3): no record says
 /// what both sides last agreed on. Files the app or an agent writes, and notes

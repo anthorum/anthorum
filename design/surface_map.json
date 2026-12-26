@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Every menu entry and page of the app and the surface it belongs to. test/surfaces_test.dart reads both from the code in lib/ and fails on one that is not here. An owner is a name of enum Surface (packages/anthorum_ui/lib/surfaces.dart), a key of \"unlisted\" (a feature people can open that packages/anthorum_ui/lib/surfaces.dart does not list yet) or a key of \"parts\" (no feature of its own). A file with a text belongs to one owner as a whole; the front doors (_doors in the test) say it entry by entry. \"unlisted\" may only shrink: a new feature goes in packages/anthorum_ui/lib/surfaces.dart.",
+  "about": "Every menu entry and page of the app and the surface it belongs to. test/app_shell/surfaces_test.dart reads both from the code in lib/ and fails on one that is not here. An owner is a name of enum Surface (packages/anthorum_ui/lib/surfaces.dart), a key of \"unlisted\" (a feature people can open that packages/anthorum_ui/lib/surfaces.dart does not list yet) or a key of \"parts\" (no feature of its own). A file with a text belongs to one owner as a whole; the front doors (_doors in the test) say it entry by entry. \"unlisted\" may only shrink: a new feature goes in packages/anthorum_ui/lib/surfaces.dart.",
   "entries": {
     "lib/app_mobile.dart": {
       "Add a line with the time": "pageAddTime",
