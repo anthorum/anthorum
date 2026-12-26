@@ -2208,6 +2208,62 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Try again works after another vault and back', (tester) async {
+    final storage = _GatedStorage();
+    final home = await _mount(tester, storage);
+    VaultEntry entry(String id) => VaultEntry(id: id, name: id, path: id);
+    home.workspace.entry = entry('first');
+    home.workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
+    home.mode = 'library';
+    home.primaryDestination = 2;
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await _selectLibraryTab(tester, 'Audio');
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
+    await tester.pumpAndSettle();
+    storage.failWrites = true;
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop(
+      AudioTake(
+        Uint8List.fromList([1, 2, 3]),
+        'aac',
+        const [1, 2],
+        1000,
+        DateTime(2026, 10, 16, 12),
+      ),
+    );
+    await tester.pumpAndSettle();
+    storage.failWrites = false;
+    const note = 'notes/Audio 20261016-120000.typ';
+
+    final other = _GatedStorage();
+    home.workspace.entry = entry('second');
+    home.workspace.vault = Vault.withStorage(other);
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('kept and belongs to the other vault'),
+      findsOneWidget,
+    );
+    expect(await other.exists(note), isFalse);
+    expect(await storage.exists(note), isFalse);
+
+    // The same vault, opened again.
+    home.workspace.entry = entry('first');
+    home.workspace.vault = Vault.withStorage(storage);
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(
+      await storage.readText(note),
+      contains('assets/audio/2026/10/20261016-120000.aac'),
+    );
+    expect(await other.exists(note), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a recording dropped into a page stays until it is saved', (
     tester,
   ) async {

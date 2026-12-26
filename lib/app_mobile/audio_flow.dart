@@ -230,10 +230,11 @@ extension _AudioFlow on _HomeScreenState {
       place = audioNotePlace(now, extension, withMillis: true);
     }
     final asset = place.asset;
+    final target = vaultOfTake(workspace, v);
     Future<String> persist() async {
       final path = await writeAudioNote(
         workspace,
-        v,
+        target(),
         place,
         bytes: bytes,
         source: source,
@@ -242,8 +243,7 @@ extension _AudioFlow on _HomeScreenState {
         sourceApp: sourceApp,
       );
       spooled?.drop();
-      // Not awaited: a full refresh can take minutes on a big vault, and the
-      // note opens from its own source below.
+      // Not awaited: a refresh can take minutes; the note has its own source.
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       return path;
     }
@@ -279,7 +279,7 @@ extension _AudioFlow on _HomeScreenState {
             scanNote(path, await workspace.readNote(path));
         if (mounted) await _openAudioNote(note);
         if (shared && mounted) {
-          unawaited(_askShareSender(path, v, app: sourceApp));
+          unawaited(_askShareSender(path, target(), app: sourceApp));
         }
         return true;
       } catch (error, stack) {
