@@ -248,6 +248,9 @@ void main() {
         ('_index/index.json', false),
         ('_System/settings/ai.local.json', true),
         ('_SYSTEM/group.json', true),
+        ('../outside.typ', true),
+        ('notes/../../outside.typ', true),
+        ('/outside.typ', true),
       ]) {
         final bytes = utf8.encode('from outside');
         final change = GroupChange(
@@ -280,7 +283,9 @@ void main() {
         } else {
           await applyGroupBundle(fresh, zip, now: now);
         }
-        expect(await fresh.exists(path), isFalse);
+        if (!path.contains('outside')) {
+          expect(await fresh.exists(path), isFalse);
+        }
       }
     },
   );

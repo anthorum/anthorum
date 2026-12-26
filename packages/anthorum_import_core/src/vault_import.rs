@@ -81,7 +81,10 @@ pub fn convert_vault_note(
         }
         SourceDialect::Obsidian => extract_obsidian_metadata(source_rel_path, markdown),
     };
-    if body_is_empty(&body) {
+    // A page can hold its values alone: an address, other names, tags.
+    let has_values =
+        !(meta.properties.is_empty() && meta.tags.is_empty() && meta.aliases.is_empty());
+    if body_is_empty(&body) && !has_values {
         return None;
     }
 
@@ -539,8 +542,11 @@ fn property_line(line: &str) -> Option<(String, &str)> {
         value = rest.trim_start_matches([' ', '\t']);
     }
     let (key, value) = value.split_once("::")?;
-    let key = key.trim();
-    (!key.is_empty()).then(|| (key.to_owned(), value.trim()))
+    // As Logseq reads it: one word, then `::` and a space. `std::vector` and
+    // a sentence with `a::b` in it are text.
+    let word = !key.is_empty() && !key.contains([' ', '\t', '`']);
+    let ends = value.is_empty() || value.starts_with([' ', '\t']);
+    (word && ends).then(|| (key.to_owned(), value.trim()))
 }
 
 fn is_noise_property(key: &str) -> bool {
@@ -1269,7 +1275,8 @@ fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<
             continue;
         };
         let (priority, text) = parse_priority(rest);
-        let text = replace_task_wikilinks(text, wikilinks);
+        let (text, files) = take_task_files(text);
+        let text = replace_task_wikilinks(&text, wikilinks);
         let (text, dropped) = drop_block_refs(&text);
         dropped_block_refs += dropped;
         if text.trim().is_empty() {
@@ -1343,6 +1350,9 @@ fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<
             next += 1;
         }
         out.push(format!("{}- QQTASK{}QQ", &line[..indent], tasks.len()));
+        for file in files {
+            out.push(format!("{}\t- {file}", &line[..indent]));
+        }
         tasks.push(Task {
             text,
             status,
@@ -1354,6 +1364,48 @@ fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<
         index = next;
     }
     (out.join("\n"), tasks, dropped_block_refs)
+}
+
+/// Takes the pictures and files out of a task's text, which can hold none:
+/// their names stay in it, and they go below the task.
+fn take_task_files(text: &str) -> (String, Vec<String>) {
+    let mut out = String::with_capacity(text.len());
+    let mut files = Vec::new();
+    let mut cursor = 0;
+    while let Some(offset) = text[cursor..].find("](") {
+        let middle = cursor + offset;
+        let target = &text[middle + 2..];
+        let angle = target.starts_with('<');
+        let path = target.strip_prefix('<').unwrap_or(target);
+        let start = text[cursor..middle].rfind('[').map(|at| cursor + at);
+        let end = target.find(if angle { ">)" } else { ")" });
+        let (Some(start), Some(end), true) = (start, end, path.starts_with("../assets/")) else {
+            out.push_str(&text[cursor..middle + 2]);
+            cursor = middle + 2;
+            continue;
+        };
+        let end = middle + 2 + end + if angle { 2 } else { 1 };
+        let from = if text[cursor..start].ends_with('!') {
+            start - 1
+        } else {
+            start
+        };
+        out.push_str(&text[cursor..from]);
+        let label = text[start + 1..middle].trim();
+        let name = path["../assets/".len()..]
+            .split(['>', ')', ' '])
+            .next()
+            .unwrap_or_default();
+        out.push_str(&if label.is_empty() {
+            percent_decode(name)
+        } else {
+            label.to_owned()
+        });
+        files.push(text[from..end].to_owned());
+        cursor = end;
+    }
+    out.push_str(&text[cursor..]);
+    (out, files)
 }
 
 /// `CLOCK: [2025-12-25 Thu 12:33:43]--[2025-12-27 Sat 09:15:31] =>  44:41:48`
@@ -1914,11 +1966,19 @@ fn asset_basename(path: &str) -> &str {
 }
 
 fn drop_block_refs(value: &str) -> (String, usize) {
+    // `echo $((attempts))` in code is no reference.
+    let protected = protected_ranges(value);
     let mut out = String::with_capacity(value.len());
     let mut rest = value;
     let mut dropped = 0;
     while let Some(start) = rest.find("((") {
         out.push_str(&rest[..start]);
+        let at = value.len() - rest.len() + start;
+        if let Some((_, end)) = protected.iter().find(|(a, b)| *a <= at && at < *b) {
+            out.push_str(&value[at..*end]);
+            rest = &value[*end..];
+            continue;
+        }
         let after = &rest[start + 2..];
         let Some(end) = after.find("))") else {
             out.push_str(&rest[start..]);
@@ -2959,6 +3019,57 @@ mod tests {
             "\\#y",
         ] {
             assert!(extract_tags(text).1.is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_page_with_values_alone_is_kept() {
+        let note = convert_logseq_note("pages/Ann.md", "email:: ann@example.org\nalias:: Annie\n")
+            .unwrap();
+        assert!(note.typst.contains("ann@example.org"), "{}", note.typst);
+        assert_eq!(note.meta.aliases, ["Annie"]);
+        assert!(convert_logseq_note("pages/Empty.md", "-\n").is_none());
+    }
+
+    #[test]
+    fn code_and_colons_in_text_stay() {
+        let source = "- Use std::vector here\n- std::vector is fast\n- `((some_flag))` and ((0123456789ab))\n- ```sh\n  echo $((attempts))\n  ```\n";
+        let note = convert_logseq_note("pages/Code.md", source).unwrap();
+        assert!(
+            note.meta.properties.is_empty(),
+            "{:?}",
+            note.meta.properties
+        );
+        for text in [
+            "std::vector here",
+            "std::vector is",
+            "((some_flag))",
+            "$((attempts))",
+        ] {
+            assert!(note.typst.contains(text), "{text}: {}", note.typst);
+        }
+        assert!(!note.typst.contains("0123456789ab"));
+        assert_eq!(note.dropped_block_refs, 1);
+    }
+
+    #[test]
+    fn a_picture_on_a_task_comes_along() {
+        let note = convert_logseq_note(
+            "pages/T.md",
+            "- TODO check ![scan](../assets/scan%201.png) and [bill](<../assets/a b.pdf>) [site](https://example.org)\n\t- child\n- DONE ![](../assets/x.png)\n",
+        )
+        .unwrap();
+        assert_eq!(
+            note.referenced_assets,
+            ["assets/scan 1.png", "assets/a b.pdf", "assets/x.png"]
+        );
+        for part in [
+            "text: \"check scan and bill [site](https://example.org)\"",
+            "#image(\"/assets/logseq/scan 1.png\")",
+            "text: \"x.png\"",
+            "child",
+        ] {
+            assert!(note.typst.contains(part), "{part}: {}", note.typst);
         }
     }
 }
