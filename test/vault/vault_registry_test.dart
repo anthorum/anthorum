@@ -594,6 +594,100 @@ void main() {
     return File('${base.path}/vaults.json');
   }
 
+  group('the Anthorum folder is at another place', () {
+    late Directory base;
+    late File file;
+    setUp(() async {
+      file = await registryIn('anthorum_moved_');
+      base = file.parent;
+      final before = VaultRegistry.anthorumFolder;
+      VaultRegistry.anthorumFolder = () => '${base.path}/restored';
+      addTearDown(() => VaultRegistry.anthorumFolder = before);
+      for (final name in [
+        'Anthorum/Vault',
+        'restored/Vault',
+        'restored/My/Second',
+        'outside/Vault',
+      ]) {
+        Directory('${base.path}/$name').createSync(recursive: true);
+      }
+    });
+
+    Future<List<String>> paths({
+      required bool saved,
+      required List<String> vaults,
+    }) async {
+      await file.writeAsString(
+        jsonEncode({
+          'version': 3,
+          'deviceId': 'this-device',
+          if (saved) 'folder': '${base.path}/Anthorum',
+          'active': 'v0',
+          'vaults': [
+            for (final (i, path) in vaults.indexed)
+              {
+                'id': 'v$i',
+                'name': 'V$i',
+                'storage': {'kind': 'local-path', 'path': '${base.path}/$path'},
+              },
+          ],
+        }),
+      );
+      final registry = await VaultRegistry.load();
+      expect(registry.active.id, 'v0', reason: 'the id stays');
+      expect(
+        jsonDecode(await file.readAsString())['folder'],
+        '${base.path}/restored',
+      );
+      return [
+        for (final entry in registry.entries)
+          entry.path.substring(base.path.length + 1),
+      ];
+    }
+
+    test('vaults inside it are opened there', () async {
+      const vaults = [
+        'Anthorum/Vault',
+        'Anthorum/My/Second',
+        'Anthorum/Not in the copy',
+        'outside/Vault',
+      ];
+      const moved = [
+        'restored/Vault',
+        'restored/My/Second',
+        'Anthorum/Not in the copy',
+        'outside/Vault',
+      ];
+      // The old folder is still there, and then it is gone.
+      expect(await paths(saved: true, vaults: vaults), moved);
+      Directory('${base.path}/Anthorum').deleteSync(recursive: true);
+      expect(await paths(saved: true, vaults: vaults), moved);
+    });
+
+    test('an older list: only a vault that is gone', () async {
+      expect(await paths(saved: false, vaults: ['Anthorum/Vault']), [
+        'Anthorum/Vault',
+      ]);
+      Directory('${base.path}/Anthorum').deleteSync(recursive: true);
+      expect(await paths(saved: false, vaults: ['Anthorum/Vault']), [
+        'restored/Vault',
+      ]);
+      // A disk that is not connected is no moved folder.
+      expect(await paths(saved: false, vaults: ['disk/Vault']), ['disk/Vault']);
+    });
+
+    test('a folder from Windows', () {
+      expect(
+        vaultPathInHome(
+          r'C:\Users\ana\Documents\Anthorum\Vault',
+          home: '${base.path}/restored',
+          savedHome: r'C:\Users\ana\Documents\Anthorum',
+        ),
+        [base.path, 'restored', 'Vault'].join(Platform.pathSeparator),
+      );
+    }, skip: Platform.isWindows);
+  });
+
   List<String> keptCopies(File file) => [
     for (final f in file.parent.listSync().whereType<File>())
       if (f.path.contains('.corrupt')) f.readAsStringSync(),

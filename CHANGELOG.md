@@ -27,6 +27,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
+- Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
+- Reviews: a mark you resolved stays resolved when the reviewer sends a newer review, unless they changed it. Marks on `C++` and `C#` go into two notes.
 - Sync: "Keep both" on a conflict of a long page (over about 2,000 lines) no longer writes nearly the whole page twice, and the screen shows the changed lines instead of two big blocks.
 - Linux: when a PDF or another file can't be saved because the desktop has no file window, a message says so and what to install. Before, nothing happened.
 - A WebDAV server that is not Nextcloud is no longer called Nextcloud when a sign-in or a sync fails, and the Sync page no longer says "Syncing…" behind the set-up window.
@@ -37,6 +40,7 @@ their history is in the commit log and the GitHub release notes.
 - Whiteboard: a selected card offers Lock or Unlock, whichever does something. Skipped files say what in the name Windows does not allow. Password texts say "this device", also on a phone.
 - Sync: changes on two devices also merge when the page last came from the other device and another program changed it here, and on pages over 256 KB (up to 2 MB). Before, both stopped on "both copies changed".
 - Encrypted backup: pages with long names (over 100 bytes with the folder, about 45 Cyrillic letters) are kept. Before, a restore lost them and often everything after the first one, without a word. Backups made earlier stay damaged: make a new one after this update. Restoring from Settings works again (it always said "Could not restore the backup") and says when files are missing.
+- A restored backup, or an Anthorum folder copied to another place or computer, opens the vault inside it. Before, it looked for the vault in the old place and offered a new, empty one.
 - Settings > Calendars: a calendar you just added stays in the list when you leave the page and open it again, and adding another no longer removes it.
 - Tables: adding or removing a link keeps the words behind the other links, such as a partner's marriage and divorce dates.
 - Reviews from readers whose names are in Cyrillic or another alphabet no longer replace each other. The next review of such a reader goes into a new folder; the old one stays.

@@ -176,6 +176,12 @@ class _FolderLockPageState extends State<FolderLockPage> {
         final count = await _restoreApart(backup, into, password);
         if (!mounted) return;
         setState(() => _busy = false);
+        // Such a copy reads its folder from there, and the choice would change
+        // the folder of the installed app.
+        if (Platform.environment['ANTHORUM_HOME']?.trim().isNotEmpty ?? false) {
+          showSnack(context, 'Restored $count files to $into');
+          return;
+        }
         final use = await showConfirmDialog(
           context,
           title: 'Use the restored folder?',
