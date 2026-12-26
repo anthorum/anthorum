@@ -34,6 +34,9 @@ class _HomeHost
   bool get mounted => _s.mounted;
 
   @override
+  bool get onDevice => _s.widget.onDevice;
+
+  @override
   WorkspaceController get workspace => _s.workspace;
 
   @override

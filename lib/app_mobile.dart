@@ -359,7 +359,10 @@ String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
 }
 
 class AnthorumApp extends StatefulWidget {
-  const AnthorumApp({super.key});
+  const AnthorumApp({super.key, this.onDevice = false});
+
+  /// See [HomeScreen.onDevice].
+  final bool onDevice;
 
   @override
   State<AnthorumApp> createState() => _AnthorumAppState();
@@ -396,6 +399,7 @@ class _AnthorumAppState extends State<AnthorumApp> {
             child: child!,
           ),
       home: HomeScreen(
+        onDevice: widget.onDevice,
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
       ),
@@ -425,6 +429,7 @@ class _JournalScroll extends ScrollController {
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
+    this.onDevice = false,
     this.themeMode = ThemeMode.system,
     this.onThemeModeChanged,
     this.onCompilePdf,
@@ -433,6 +438,10 @@ class HomeScreen extends StatefulWidget {
     this.databaseCloser,
     this.startup,
   });
+
+  /// The app a person runs, which `main` turns on: it keeps a database, asks for
+  /// updates and has timers of its own. A test mounts the screen without them.
+  final bool onDevice;
 
   /// Current app-wide appearance and the callback to change it, both owned by
   /// [AnthorumApp]. Optional so tests can mount HomeScreen without wiring theming.
@@ -779,10 +788,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _previewDebounceTimer;
 
   /// Phones: lighter checks on low battery or with the power saver on.
-  final BatteryMode? _batteryMode =
-      BatteryMode.supported && !Platform.environment.containsKey('FLUTTER_TEST')
-      ? BatteryMode()
-      : null;
+  late final BatteryMode? _batteryMode =
+      BatteryMode.supported && widget.onDevice ? BatteryMode() : null;
   bool get _batterySaving => _batteryMode?.active ?? false;
 
   void _batteryModeChanged() {
@@ -876,7 +883,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _loadOltForToday() {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!widget.onDevice) return;
     unawaited(_olt.load());
   }
 
@@ -1259,16 +1266,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     database = widget.databaseOpener != null
         ? widget.databaseOpener!()
-        : Platform.environment.containsKey('FLUTTER_TEST')
-        ? Future.value(null)
-        : openDatabase();
+        : widget.onDevice
+        ? openDatabase()
+        : Future.value(null);
     AnthorumEditingController.audioBuilder = _audio.audioCard;
     BoardPreview.index = () => index;
     HardwareKeyboard.instance.addHandler(_searchKey);
     _batteryMode
       ?..addListener(_batteryModeChanged)
       ..start();
-    if (Platform.isMacOS && !Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (Platform.isMacOS && widget.onDevice) {
       // Another device may change the wanted screenshot mode (ai.json syncs);
       // this Mac applies it. One small file read a minute.
       _screenshotsApplyTimer = Timer.periodic(
@@ -1282,8 +1289,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
     }
-    if (isDesktopPlatform &&
-        !Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isDesktopPlatform && widget.onDevice) {
       // A desktop whose owner said yes sends its own new screenshots to the
       // one inbox (InstantUpload/Screenshots, as the phone does). A PC named
       // as the screenshots host (ai.json) also pulls the inbox over the
@@ -1300,8 +1306,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
     }
-    if (isDesktopPlatform &&
-        !Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (isDesktopPlatform && widget.onDevice) {
       // Old one-file-per-note enrichment records go into folder bundles, so
       // a first sync fetches a few hundred files instead of ten thousand.
       // Desktops only (phones sync what desktops bundled); a no-op once done.
@@ -1383,6 +1388,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final path => !path.startsWith('daily/'),
     };
     workspace = WorkspaceController(
+      onDevice: widget.onDevice,
       taskScheduler: taskScheduler,
       isComposing: () => richController.isComposing,
       databaseForVault: _databaseForVault,
@@ -1429,15 +1435,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // the next test (appVersion hangs).
     // Repo maps follow their default branch (FAST.9). The first tick is well
     // after startup; a tick asks GitHub only for a map not checked in 6 hours.
-    if (_repoMap.repoMapFollower.desktop &&
-        !Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (_repoMap.repoMapFollower.desktop && widget.onDevice) {
       _repoMapTimer = Timer.periodic(
         const Duration(minutes: 5),
         (_) => unawaited(_repoMap.followRepoMaps()),
       );
     }
     if ((Platform.isMacOS || updater.windowsSelfUpdatable()) &&
-        !Platform.environment.containsKey('FLUTTER_TEST')) {
+        widget.onDevice) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_update.checkForUpdates(silent: true)),
       );
@@ -3662,8 +3667,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           store: _databaseViews,
           initialLayout: _databaseController!.view.id != 'all'
               ? _databaseController!.view.layout
-              : isDesktopPlatform &&
-                    !Platform.environment.containsKey('FLUTTER_TEST')
+              : isDesktopPlatform && widget.onDevice
               ? ViewLayout.table
               : null,
           diagram: DatabaseDiagram(

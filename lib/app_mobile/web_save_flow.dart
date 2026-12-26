@@ -24,10 +24,7 @@ extension _WebSaveFlow on _HomeScreenState {
   /// The browser button's door, open on a computer while the extension is on.
   void _updateWebClipServer() {
     final wanted =
-        _webOn &&
-        vault != null &&
-        isDesktopPlatform &&
-        !Platform.environment.containsKey('FLUTTER_TEST');
+        _webOn && vault != null && isDesktopPlatform && widget.onDevice;
     if (wanted == (_webClipServer != null)) return;
     if (!wanted) {
       final server = _webClipServer;

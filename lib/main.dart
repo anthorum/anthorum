@@ -74,5 +74,5 @@ void main([List<String> arguments = const []]) {
       onError: (_) {},
     ),
   );
-  runApp(const AnthorumApp());
+  runApp(const AnthorumApp(onDevice: true));
 }

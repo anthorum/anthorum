@@ -21,6 +21,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('tylog-p12-editor-');
     final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
+      onDevice: true,
       taskScheduler: TaskScheduler(),
       database: Future.value(database),
       useForegroundService: false,

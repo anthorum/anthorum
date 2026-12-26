@@ -28,6 +28,7 @@ void main() {
     }
     final controller =
         WorkspaceController(
+            onDevice: true,
             taskScheduler: TaskScheduler(),
             reconcileTasks: (_) async {},
           )

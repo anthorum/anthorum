@@ -263,6 +263,7 @@ Future<void> _profileFixture(
   );
   storage.reset();
   final workspace = WorkspaceController(
+    onDevice: true,
     taskScheduler: TaskScheduler(),
     reconcileTasks: (_) async {},
   )..vault = vault;
