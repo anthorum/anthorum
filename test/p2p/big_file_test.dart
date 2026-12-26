@@ -139,7 +139,9 @@ void main() {
   });
 
   List<File> waiting() => [
-    ...Directory('${root.path}/partial').listSync().whereType<File>(),
+    ...Directory(
+      '${root.path}/partial',
+    ).listSync(recursive: true).whereType<File>(),
   ];
 
   test('a big file sent to a paired device goes on after a break', () async {

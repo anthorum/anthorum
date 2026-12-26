@@ -19,6 +19,7 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
 import 'pairing_code.dart';
+import 'partial_files.dart';
 import 'peer_entry.dart';
 import 'serial_runner.dart';
 import 'sync_files.dart';
@@ -707,6 +708,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       await node.releasePort(id);
     }
     await forgetSyncState(vault.storage, id);
+    await PartialFiles.removeAllOf(id);
     notifyListeners();
   }
 

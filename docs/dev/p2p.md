@@ -41,7 +41,7 @@ A file of 4 MB or more goes on where it stopped when the connection breaks, also
 - To the device that serves: `HEAD /anthorum-upload/<SHA-256>` says how many bytes it has, a `PUT` there adds the rest, and the file's own `PUT` with no body puts it in place after the hash is checked. A device with an earlier version answers 404 and gets the file in one piece.
 - From it: an ordinary `GET` with `Range` and `If-Range`. An earlier version sends the whole file again.
 
-What is there so far lies in the app's own folder (`partial`), never in the vault, and is deleted after three days without a new try. The last step still reads the whole file into memory.
+What is there so far lies in the app's own folder (`partial`), never in the vault, and is deleted when the device is removed, or after three days without a new try. The last step still reads the whole file into memory.
 
 ## Connection
 
