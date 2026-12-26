@@ -173,6 +173,7 @@
         "lib/app_mobile/magic_flow.dart",
         "lib/editor_autocomplete.dart",
         "lib/rich_editor/block_palette.dart",
+        "lib/rich_editor/editor_choices.dart",
         "lib/rich_editor/editor_popup.dart",
         "lib/widgets/add_to_note_sheet.dart"
       ]
@@ -186,6 +187,7 @@
         "lineHints"
       ],
       "files": [
+        "lib/rich_editor/plain_page.dart",
         "lib/widgets/virtual_plain_editor.dart"
       ]
     },

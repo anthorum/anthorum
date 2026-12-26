@@ -17,6 +17,7 @@ const _doors = [
   'lib/app_mobile/home_panes.dart',
   'lib/rich_editor/block_palette.dart',
   'lib/rich_editor/document_model.dart',
+  'lib/rich_editor/editor_choices.dart',
   'lib/rich_editor/editor_parse.dart',
   'packages/anthorum_ui/lib/table/database_screen.dart',
   'lib/widgets/entity_header.dart',

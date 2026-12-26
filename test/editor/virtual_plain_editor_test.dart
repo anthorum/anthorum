@@ -83,4 +83,65 @@ void main() {
     expect(changed, 'one, typed\ntwo\nthree, from the phone');
     expect(find.text('one, typed'), findsOneWidget);
   });
+
+  testWidgets('undo and redo go to a change that is off screen', (
+    tester,
+  ) async {
+    final source = List.generate(
+      400,
+      (i) => 'paragraph $i ${'word ' * (i % 60)}',
+    ).join('\n\n');
+    final key = GlobalKey<VirtualPlainEditorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: VirtualPlainEditor(key: key, source: source, onChanged: (_) {}),
+        ),
+      ),
+    );
+    void onScreen(String text, int caret) {
+      final field = find.byWidgetPredicate(
+        (widget) => widget is EditableText && widget.focusNode.hasFocus,
+      );
+      final line = tester.widget<EditableText>(field);
+      expect(line.controller.text, text);
+      expect(line.controller.selection.extentOffset, caret);
+      expect(tester.getRect(field).top, inInclusiveRange(-1, 600));
+      expect(tester.getRect(field).bottom, lessThanOrEqualTo(601));
+    }
+
+    final line = find.byType(EditableText).at(4);
+    final before = tester.widget<EditableText>(line).controller.text;
+    await tester.showKeyboard(line);
+    tester.testTextInput.updateEditingValue(
+      TextEditingValue(
+        text: 'new $before',
+        selection: const TextSelection.collapsed(offset: 4),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 320));
+    final list = find.byType(CustomScrollView);
+    for (final undo in [true, false, true]) {
+      await tester.drag(list, const Offset(0, -9000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(EditableText).at(5));
+      await tester.pumpAndSettle();
+      undo ? key.currentState!.undo() : key.currentState!.redo();
+      await tester.pumpAndSettle();
+      undo ? onScreen(before, 0) : onScreen('new $before', 4);
+    }
+
+    // The other way: a change far below, seen from the top.
+    await tester.drag(list, const Offset(0, -9000));
+    await tester.pumpAndSettle();
+    final low = find.byType(EditableText).at(3);
+    final text = tester.widget<EditableText>(low).controller.text;
+    await tester.enterText(low, '$text!');
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.drag(list, const Offset(0, 90000));
+    await tester.pumpAndSettle();
+    key.currentState!.undo();
+    await tester.pumpAndSettle();
+    onScreen(text, text.length);
+  });
 }

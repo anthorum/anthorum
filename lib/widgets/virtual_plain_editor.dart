@@ -1,31 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/rendering.dart' show RenderSliverMultiBoxAdaptor;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import '../live/live_text.dart' show mergedText, movedValue;
+import '../live/live_text.dart' show editedValue, mergedText, movedValue;
 import 'package:anthorum_ui/ds/constants.dart';
-
-/// [after] with the caret where it differs from [before]. The page reads a new
-/// line at the caret, so one at the end of the text put every Enter there.
-TextEditingValue editedValue(String before, String after) {
-  final shortest = min(before.length, after.length);
-  var start = 0;
-  while (start < shortest &&
-      before.codeUnitAt(start) == after.codeUnitAt(start)) {
-    start++;
-  }
-  var end = 0;
-  while (end < shortest - start &&
-      before.codeUnitAt(before.length - 1 - end) ==
-          after.codeUnitAt(after.length - 1 - end)) {
-    end++;
-  }
-  return TextEditingValue(
-    text: after,
-    selection: TextSelection.collapsed(offset: after.length - end),
-  );
-}
 
 /// Plain-note editor that keeps only visible rows in the render tree.
 ///
@@ -71,6 +51,8 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   final _redo = <String>[];
   late List<TextEditingController> _controllers;
   late String _source;
+  final _focus = <TextEditingController, FocusNode>{};
+  final _listKey = GlobalKey();
 
   @override
   void initState() {
@@ -88,7 +70,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     _controllers = _makeControllers(source);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final controller in old) {
-        controller.dispose();
+        _drop(controller);
       }
     });
   }
@@ -155,9 +137,65 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final controller in gone) {
-        controller.dispose();
+        _drop(controller);
       }
     });
+  }
+
+  void _drop(TextEditingController controller) {
+    _focus.remove(controller)?.dispose();
+    controller.dispose();
+  }
+
+  /// Puts the cursor at [caret] in the page's text, with its line on screen, so
+  /// the next letters land where they are seen.
+  void _goTo(int caret) {
+    final before = _source.substring(0, caret);
+    final controller = _controllers['\n'.allMatches(before).length];
+    controller.selection = TextSelection.collapsed(
+      offset: caret - before.lastIndexOf('\n') - 1,
+    );
+    // At once where the line is there already: the keyboard then stays open.
+    final focus = _focus[controller];
+    if (focus?.context != null) focus!.requestFocus();
+    _reveal(controller, tries: 20);
+  }
+
+  /// Only lines near the screen exist, so a far one is come to in steps.
+  void _reveal(TextEditingController controller, {required int tries}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final line = _controllers.indexOf(controller);
+      final list = _listKey.currentContext?.findRenderObject();
+      if (line < 0 || list is! RenderSliverMultiBoxAdaptor) return;
+      final scroll = Scrollable.of(_listKey.currentContext!).position;
+      final (first, last) = (list.firstChild, list.lastChild);
+      var target = list.constraints.precedingScrollExtent;
+      if (first != null && last != null) {
+        final (from, to) = (list.indexOf(first), list.indexOf(last));
+        if (line >= from && line <= to) {
+          final focus = _focus[controller]!..requestFocus();
+          for (final policy in [
+            ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+            ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+          ]) {
+            Scrollable.ensureVisible(focus.context!, alignmentPolicy: policy);
+          }
+          return;
+        }
+        final top = list.childScrollOffset(first)!;
+        final height =
+            (list.childScrollOffset(last)! + last.size.height - top) /
+            (to - from + 1);
+        target += top + (line - from) * height;
+      }
+      if (tries == 0) return;
+      scroll.jumpTo(
+        target.clamp(scroll.minScrollExtent, scroll.maxScrollExtent),
+      );
+      _reveal(controller, tries: tries - 1);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   String _readSource() =>
@@ -188,11 +226,13 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   }
 
   void _restore(String source) {
+    final caret = editedValue(_readSource(), source).selection.extentOffset;
     _show(source);
     _emitTimer?.cancel();
     _emitPending = false;
     widget.onChanged(source);
     widget.onHistoryChanged?.call();
+    _goTo(caret);
   }
 
   bool get hasPendingChanges => _emitPending;
@@ -229,14 +269,22 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     _scrollController.dispose();
     _emitTimer?.cancel();
     if (_emitPending) widget.onChanged(_readSource());
-    for (final controller in _controllers) {
-      controller.dispose();
-    }
+    _controllers.forEach(_drop);
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => CustomScrollView(
+  Widget build(BuildContext context) => Actions(
+    // A line's own undo knows only that line: Ctrl+Z after joining two lines
+    // took the upper one away.
+    actions: {
+      UndoTextIntent: CallbackAction<UndoTextIntent>(onInvoke: (_) => undo()),
+      RedoTextIntent: CallbackAction<RedoTextIntent>(onInvoke: (_) => redo()),
+    },
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) => CustomScrollView(
     controller: widget.pageScroll ?? _scrollController,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
     slivers: [
@@ -249,6 +297,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
           kSpace24,
         ),
         sliver: SliverList.builder(
+          key: _listKey,
           itemCount: _controllers.length,
           itemBuilder: _line,
           findChildIndexCallback: (key) {
@@ -299,7 +348,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
           if (!identical(line, gone)) line,
       ];
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => gone.dispose());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _drop(gone));
     _changed();
     return KeyEventResult.handled;
   }
@@ -317,6 +366,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     child: TextField(
       readOnly: widget.readOnly,
       controller: _controllers[index],
+      focusNode: _focus.putIfAbsent(_controllers[index], FocusNode.new),
       maxLines: null,
       minLines: 1,
       textAlignVertical: TextAlignVertical.top,

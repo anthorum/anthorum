@@ -26,7 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- On a very long page of plain text, Enter splits the line at the cursor again; it added an empty line at the very end of the page and closed the keyboard. Undo brings back a line that was joined, and the keyboard stays open.
+- On a very long page of plain text, Enter splits the line at the cursor again; it added an empty line at the very end of the page and closed the keyboard. Undo brings back a line that was joined, and the keyboard stays open. Letters typed on an empty line between two paragraphs are kept; they were refused with "That edit couldn't be applied". Ctrl+Z or Cmd+Z undoes the last change of the page, not only of one line.
 - A page that needs too much memory or time to draw (a very long loop, a huge formula) no longer slows the computer or closes the app: Preview and PDF stop and say so, and the text stays editable. The limit is 1 GB on phones, 2 GB on computers, and one minute.
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
 - Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
