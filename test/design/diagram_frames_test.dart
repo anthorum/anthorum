@@ -11,7 +11,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../../packages/anthorum_core/test/diagram_samples.dart';
+import '../../packages/anthorum_core/test/support/diagram_samples.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';

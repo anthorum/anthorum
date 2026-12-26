@@ -1,5 +1,5 @@
 {
-  "test": "test/every_button_test.dart",
+  "test": "test/app_shell/every_button_test.dart",
   "pages": {"file": "design/screen_inventory.json", "keys": ["framed", "unframed"]},
   "roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "Anthorum, a journal and notes app"},
   "phone": {

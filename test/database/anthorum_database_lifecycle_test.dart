@@ -11,7 +11,7 @@ import 'package:anthorum/table/note_table_source.dart';
 import 'package:anthorum_ui/table/record_peek.dart';
 import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault_registry.dart';
-import '../w80/open_page.dart';
+import '../support/open_page.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {

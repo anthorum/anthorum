@@ -16,7 +16,7 @@ Anthorum runs it on a phone. FlowGroove runs it in `flutter test`, without a pho
        ref: <commit>
    ```
 
-2. A connector, `test/every_button_test.dart`. Everything the walk needs to know about the app is in one class:
+2. A connector, `test/app_shell/every_button_test.dart`. Everything the walk needs to know about the app is in one class:
 
    ```dart
    void main() {
@@ -38,7 +38,7 @@ Anthorum runs it on a phone. FlowGroove runs it in `flutter test`, without a pho
 
    ```json
    {
-     "test": "test/every_button_test.dart",
+     "test": "test/app_shell/every_button_test.dart",
      "pages": "(Screen|Sheet|Dialog)$"
    }
    ```

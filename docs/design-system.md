@@ -5,14 +5,14 @@ One page for anyone adding or changing UI. Token values live in
 through `packages/anthorum_ui/lib/ds/constants.dart`), icons in `packages/anthorum_ui/lib/ds/app_icons.dart`, components
 in `packages/anthorum_ui/lib/ds/`. Import everything with `package:anthorum_ui/ds/ds.dart`.
 
-`test/design_tokens_test.dart` scans every file under `lib/` and fails when a
+`test/design/design_tokens_test.dart` scans every file under `lib/` and fails when a
 rule below is broken: spacing, radii, icon sizes, type sizes, motion, palette
 colours, `AppIcons` glyphs, sheets, snackbars, dialog buttons, dialog field
 borders, button types, tooltips on icon and menu buttons, surface messages,
 spinners, and that every component here is exported and documented.
-`test/contrast_test.dart` checks colour contrast: 4.5:1 for every text colour
+`test/design/contrast_test.dart` checks colour contrast: 4.5:1 for every text colour
 (including the error red) on the app, dialog and sheet surfaces, and 3:1 for
-graphics. `test/ds_components_test.dart`
+graphics. `test/design/ds_components_test.dart`
 covers the components and their states.
 
 The decisions behind these rules are from 14 October 2026 (private archive).
@@ -182,7 +182,7 @@ It adds no padding; inside an `AppSheet` it lines up with the title.
 A hint goes away with the first letter and leaves a screen reader with a field
 without a name. A field with `labelText` is fine; one that shows only a
 `hintText` stands in a `HintName` (`AppSearchField` has it), and one without
-either in `Semantics(label: ...)`. `test/screen_reader_names_test.dart` holds this.
+either in `Semantics(label: ...)`. `test/app_shell/screen_reader_names_test.dart` holds this.
 
 | Property | Type | Default | Meaning |
 |---|---|---|---|
@@ -324,7 +324,7 @@ title and kind sit in the app bar; Details, Part of, Contains, Mentioned and
 the reverse-relation chips scroll sideways on one line; Timeline and the entity
 menu (Board, Fill info with its "Mark public" hint, Loans, Family tree, Edit
 details, Calendar, Change kind icon) are pinned at the row's end. Linked
-references open from the Mentioned chip in a sheet. `test/entity_page_test.dart`
+references open from the Mentioned chip in a sheet. `test/entities/entity_page_test.dart`
 fails when the collapsed header grows past 49 dp; frame `main_entity_page`.
 A note link in running text never drops whole to the next line: in the editor
 a chip too long for the rest of its line wraps in place (hanging from the
@@ -346,9 +346,9 @@ place; the focus card has a 2 px primary outline. Long-press a card for Focus
 here and "How are we related?". Any view but the default is drawn from the
 vault and never saved. Frames: `w64_family_tree_right`, `_years`, `_focus`,
 `w64_family_filters`, `w64_family_card_menu`, `w64_family_path`, and
-`w64_family_table` (`test/w64/family_table_test.dart`); the others are made with
+`w64_family_table` (`test/family/family_table_test.dart`); the others are made with
 `design/figcraft/family_frames.py` from the renders of
-`test/w64/family_tree_views_test.dart`.
+`test/family/family_tree_views_test.dart`.
 
 ### Arrow bar
 A selected arrow on a whiteboard shows `EdgeBar` (`lib/widgets/edge_bar.dart`), a floating bar
@@ -503,7 +503,7 @@ something else.
 
 ### Every way in is on the list
 
-`test/surfaces_test.dart` reads the menu entries, settings rows, switches, blocks of
+`test/app_shell/surfaces_test.dart` reads the menu entries, settings rows, switches, blocks of
 a page and pushed pages from the code in `lib/`, and `design/surface_map.json`
 says which surface each belongs to. The files where a feature gets its way in
 (More, the page menu, the add buttons, Settings, the views of a board, the

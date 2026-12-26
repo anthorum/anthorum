@@ -38,7 +38,7 @@ only its UI.
 - Built-in UI uses the design system (`lib/ds`) and has FigCraft
   frames, light and dark, in `design/figcraft/specs/` (see
   [../design-system.md](../design-system.md)).
-- `test/surfaces_test.dart` fails when the core goes over its budget.
+- `test/app_shell/surfaces_test.dart` fails when the core goes over its budget.
 
 ## The manifest
 
@@ -64,7 +64,7 @@ Besides the required `schema`, `id`, `name`, `version`, `files`:
   request; its README has the steps. Put a
   README with one screenshot in the pack's repository.
 - **Test:** on a fixture vault, install, upgrade, then uninstall, and check
-  that files you edited by hand are kept (`packages/anthorum_core/test/module_pack_test.dart`
+  that files you edited by hand are kept (`packages/anthorum_core/test/extensions/module_pack_test.dart`
   shows the cases).
 
 ## Packs and shares are different

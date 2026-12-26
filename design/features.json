@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "One list of what the app and this repository can do. Each code file belongs to one feature: the longest entry of \"files\" that fits it counts, a folder ends in /. \"shared\" are the parts that carry the others. \"surfaces\" are the owners in design/surface_map.json. Tests, settings and vault folders are read from the code: tool/explore.sh --audit features NAME. packages/anthorum_core/test/features_test.dart fails on a file, a surface or a guide without a place here.",
+  "about": "One list of what the app and this repository can do. Each code file belongs to one feature: the longest entry of \"files\" that fits it counts, a folder ends in /. \"shared\" are the parts that carry the others. \"surfaces\" are the owners in design/surface_map.json. Tests, settings and vault folders are read from the code: tool/explore.sh --audit features NAME. packages/anthorum_core/test/graph/features_test.dart fails on a file, a surface or a guide without a place here.",
   "features": {
     "journal": {
       "name": "Journal and Today",

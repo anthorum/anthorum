@@ -1,6 +1,6 @@
 /// The Anthorum design system in one import: tokens, icons and shared components.
 ///
-/// Reference: `docs/design-system.md`. Guards: `test/design_tokens_test.dart`.
+/// Reference: `docs/design-system.md`. Guards: `test/design/design_tokens_test.dart`.
 library;
 
 export 'app_icons.dart';
