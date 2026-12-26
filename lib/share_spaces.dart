@@ -204,6 +204,19 @@ class SharePreview {
 
   SharePlan get plan => package.plan;
 
+  /// What would leave: two previews with the same value show the same.
+  String get fingerprint => jsonEncode([
+    plan.notePaths,
+    plan.assetPaths,
+    plan.boardPaths,
+    plan.ontologyPaths,
+    plan.limitedPeople,
+    package.cutLinks,
+    package.droppedFields,
+    package.droppedBoardCards,
+    warnings,
+  ]);
+
   /// "12 notes · 3 files · 1 board".
   String get contents {
     final p = plan;
