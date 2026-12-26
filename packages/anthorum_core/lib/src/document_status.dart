@@ -1,5 +1,6 @@
 import 'document_templates.dart' show documentSlug, typstProse;
 import 'typst_projects.dart';
+import 'values.dart' show unescapeTypstString;
 
 /// Words in a Typst [source] as a reader sees them (DV.4): comments, raw
 /// blocks, `#set`/`#show`/`#let`/`#import`/`#include` lines, labels and
@@ -93,7 +94,10 @@ class DocumentChapter {
   final bool included;
 }
 
-final _includeLine = RegExp(r'^[ \t]*#include\s+"([^"]+)"', multiLine: true);
+final _includeLine = RegExp(
+  r'^[ \t]*#include\s+"((?:\\.|[^"\\])+)"',
+  multiLine: true,
+);
 
 /// The Document's chapters in reading order: the main file's `#include`
 /// lines first (as written), then `.typ` files under a `chapters` folder
@@ -123,7 +127,7 @@ List<DocumentChapter> documentChapters(
   final main = files[mainPath];
   if (main != null) {
     for (final match in _includeLine.allMatches(main)) {
-      final path = _join(mainDir, match.group(1)!);
+      final path = _join(mainDir, unescapeTypstString(match.group(1)!));
       if (path == null || !files.containsKey(path) || !seen.add(path)) {
         continue;
       }

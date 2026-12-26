@@ -140,4 +140,15 @@ void main() {
       )));
     }
   });
+
+  test('a span near the largest number is refused', () {
+    for (final name in ['colspan', 'rowspan']) {
+      final loaded = loadTypstTable(
+        '#table(columns: 2, table.cell(x: 1, y: 1, '
+        '$name: 9223372036854775807)[a], [b])',
+      );
+      expect(loaded.model, isNull, reason: name);
+      expect(loaded.reason, isNotNull, reason: name);
+    }
+  });
 }

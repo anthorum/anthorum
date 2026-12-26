@@ -27,6 +27,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Pages and headers: adding a tag works when the list has no last comma, and removing a property next to a comment no longer breaks the page. Property names in other alphabets work. A header or task whose properties are made by code is refused instead of cut.
+- A page that takes a header value from another Typst file shows the new value after that file changed.
+- Save links as articles leaves code blocks alone and keeps addresses with brackets whole.
+- The calendar link keeps repeating tasks such as "last weekday of the month", and is ready sooner.
+- Smaller faults: bold around code or math is repaired, a one-line code block no longer hides loans typed below it, a chapter with a quote in its name previews, arrow labels in diagrams keep `:::word`, a huge column span is refused, a kinds folder that can't be read no longer stops the index, and commands accept a vault path that ends with a slash.
 - Sync: "Keep both" on a conflict of a long page (over about 2,000 lines) no longer writes nearly the whole page twice, and the screen shows the changed lines instead of two big blocks.
 - Linux: when a PDF or another file can't be saved because the desktop has no file window, a message says so and what to install. Before, nothing happened.
 - A WebDAV server that is not Nextcloud is no longer called Nextcloud when a sign-in or a sync fails, and the Sync page no longer says "Syncing…" behind the set-up window.

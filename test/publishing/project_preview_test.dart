@@ -89,4 +89,17 @@ void main() {
       'shots/one.png',
     });
   });
+
+  test('a chapter with a quote in its name', () {
+    const main =
+        '#include "chapters/a \\"b\\".typ"\n#include "chapters/c.typ"\n';
+    expect(
+      projectPreviewSource(main, 'chapters/a "b".typ'),
+      '#include "chapters/a \\"b\\".typ"\n',
+    );
+    expect(
+      projectPreviewSource('', 'chapters/a "b".typ'),
+      contains(r'#include "chapters/a \"b\".typ"'),
+    );
+  });
 }

@@ -465,7 +465,10 @@ bool _isDictLiteral(String value) {
   if (!value.startsWith('(') || _groupEnd(value) != value.length) return false;
   final inner = value.substring(1, value.length - 1);
   if (inner.trim() case '' || ':') return true;
-  final entry = RegExp(r'^(?:\.\.|"(?:\\.|[^"\\])*"\s*:|[\w-]+\s*:)');
+  final entry = RegExp(
+    r'^(?:\.\.|"(?:\\.|[^"\\])*"\s*:|[\p{L}_][\p{L}\p{M}\p{N}_-]*\s*:)',
+    unicode: true,
+  );
   return _splitTopLevel(inner)
       .map((part) => part.substring(_skipTrivia(part, 0)))
       .where((part) => part.isNotEmpty)
@@ -515,6 +518,10 @@ String _setTaskProperty(String callSource, String key, String? rawValue) {
     );
   }
   final dict = callSource.substring(field.valueStart, field.valueEnd);
+  if (!_isDictLiteral(dict)) {
+    if (rawValue == null && !dict.contains(key)) return callSource;
+    throw StateError('Task properties must be a literal dictionary');
+  }
   final entry = _locateDictEntry(dict, key);
   final String next;
   if (entry != null) {
@@ -528,9 +535,6 @@ String _setTaskProperty(String callSource, String key, String? rawValue) {
   } else if (rawValue == null) {
     return callSource;
   } else {
-    if (!_isDictLiteral(dict)) {
-      throw StateError('Task properties must be a literal dictionary');
-    }
     next = _appendDictEntry(dict, key, rawValue);
   }
   return callSource.replaceRange(field.valueStart, field.valueEnd, next);
@@ -554,7 +558,7 @@ String _stripDictEntry(String dict, _DictEntry entry) {
       final first => first,
     },
   );
-  return cleaned.trim() == '()' ? '(:)' : cleaned;
+  return _dictWithEntries(cleaned);
 }
 
 /// Reads a task's sessions from the current source, including unsaved edits.

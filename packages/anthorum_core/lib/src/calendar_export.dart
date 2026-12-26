@@ -15,25 +15,53 @@ import 'scanner.dart' show normalizeTag, scanNote, tasksInSource;
 /// that came from another calendar, and what ended more than [keepDays] ago.
 ///
 /// The same vault gives the same text, so a caller can skip an unchanged file.
-/// [paths] receives the pages the text takes something from.
 String exportIcsCalendar(
   VaultIndex index, {
   required DateTime now,
   String name = 'Anthorum',
   Set<String> feedPaths = const {},
   int keepDays = 30,
-  Set<String>? paths,
+}) => _calendarText(
+  index,
+  _entries(index, now: now, feedPaths: feedPaths, keepDays: keepDays),
+  name,
+);
+
+/// One event or task on its way to the calendar.
+class _Entry {
+  const _Entry({
+    required this.key,
+    required this.path,
+    required this.title,
+    required this.begin,
+    required this.length,
+    this.end,
+    this.place,
+    this.rule,
+    this.timed = false,
+    this.task,
+  });
+
+  final String key;
+  final String path;
+  final String title;
+  final DateTime begin;
+  final Duration length;
+  final String? end;
+  final String? place;
+  final String? rule;
+  final bool timed;
+  final TaskRef? task;
+}
+
+List<_Entry> _entries(
+  VaultIndex index, {
+  required DateTime now,
+  required Set<String> feedPaths,
+  int keepDays = 30,
 }) {
   final from = _day(DateTime(now.year, now.month, now.day - keepDays));
-  final out = <String>[
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Anthorum//Calendar//EN',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    'X-WR-CALNAME:${_escape(name)}',
-  ];
-  final ids = <String>{};
+  final out = <_Entry>[];
 
   void add({
     required String key,
@@ -44,7 +72,7 @@ String exportIcsCalendar(
     String? place,
     String? repeat,
     required Duration length,
-    bool task = false,
+    TaskRef? task,
   }) {
     var begin = DateTime.tryParse(start);
     // A year past 9998, such as a "someday" date, has no room in the file.
@@ -56,42 +84,20 @@ String exportIcsCalendar(
     final rule = timed ? null : _rule(repeat);
     if (timed) begin = _nextDate(begin, _rule(repeat), now);
     if (rule == null && _day(begin.toLocal()).compareTo(from) < 0) return;
-    paths?.add(path);
-    // Two pages can carry the same id; the path then tells them apart, and a
-    // count two tasks of one page.
-    var uid = _hash(key);
-    for (var n = 1; !ids.add(uid); n++) {
-      uid = _hash(n == 1 ? '$key|$path' : '$key|$path|$n');
-    }
-    final changed = DateTime.fromMillisecondsSinceEpoch(
-      index.notesByPath[path]?.modifiedMillis ?? 0,
+    out.add(
+      _Entry(
+        key: key,
+        path: path,
+        title: title,
+        begin: begin,
+        length: length,
+        end: end,
+        place: place,
+        rule: rule,
+        timed: timed,
+        task: task,
+      ),
     );
-    out.addAll([
-      'BEGIN:VEVENT',
-      'UID:$uid@anthorum',
-      'DTSTAMP:${_utc(changed)}',
-    ]);
-    if (timed) {
-      final parsed = DateTime.tryParse(end ?? '');
-      final until = parsed != null && parsed.isAfter(begin)
-          ? parsed
-          : begin.add(length);
-      out.addAll(['DTSTART:${_utc(begin)}', 'DTEND:${_utc(until)}']);
-    } else {
-      out.addAll([
-        'DTSTART;VALUE=DATE:${_day(begin)}',
-        'DTEND;VALUE=DATE:'
-            '${_day(DateTime(begin.year, begin.month, begin.day + 1))}',
-      ]);
-    }
-    out.add('SUMMARY:${_escape(title.trim())}');
-    if (place != null && place.trim().isNotEmpty) {
-      out.add('LOCATION:${_escape(place.trim())}');
-    }
-    if (rule != null) out.add('RRULE:$rule');
-    // A task does not make the day look busy.
-    if (task) out.add('TRANSP:TRANSPARENT');
-    out.add('END:VEVENT');
   }
 
   // `ext/` holds what other sources own, such as a mounted repository. A page
@@ -140,8 +146,59 @@ String exportIcsCalendar(
       start: date,
       repeat: task.recurrence,
       length: const Duration(minutes: 30),
-      task: true,
+      task: task,
     );
+  }
+  return out;
+}
+
+String _calendarText(VaultIndex index, Iterable<_Entry> entries, String name) {
+  final out = <String>[
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Anthorum//Calendar//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:${_escape(name)}',
+  ];
+  final ids = <String>{};
+  for (final entry in entries) {
+    final _Entry(:path, :begin, :place, :rule) = entry;
+    // Two pages can carry the same id; the path then tells them apart, and a
+    // count two tasks of one page.
+    var uid = _hash(entry.key);
+    for (var n = 1; !ids.add(uid); n++) {
+      uid = _hash(n == 1 ? '${entry.key}|$path' : '${entry.key}|$path|$n');
+    }
+    final changed = DateTime.fromMillisecondsSinceEpoch(
+      index.notesByPath[path]?.modifiedMillis ?? 0,
+    );
+    out.addAll([
+      'BEGIN:VEVENT',
+      'UID:$uid@anthorum',
+      'DTSTAMP:${_utc(changed)}',
+    ]);
+    if (entry.timed) {
+      final parsed = DateTime.tryParse(entry.end ?? '');
+      final until = parsed != null && parsed.isAfter(begin)
+          ? parsed
+          : begin.add(entry.length);
+      out.addAll(['DTSTART:${_utc(begin)}', 'DTEND:${_utc(until)}']);
+    } else {
+      out.addAll([
+        'DTSTART;VALUE=DATE:${_day(begin)}',
+        'DTEND;VALUE=DATE:'
+            '${_day(DateTime(begin.year, begin.month, begin.day + 1))}',
+      ]);
+    }
+    out.add('SUMMARY:${_escape(entry.title.trim())}');
+    if (place != null && place.trim().isNotEmpty) {
+      out.add('LOCATION:${_escape(place.trim())}');
+    }
+    if (rule != null) out.add('RRULE:$rule');
+    // A task does not make the day look busy.
+    if (entry.task != null) out.add('TRANSP:TRANSPARENT');
+    out.add('END:VEVENT');
   }
   out.add('END:VCALENDAR');
   return '${out.map(_fold).join('\r\n')}\r\n';
@@ -163,13 +220,8 @@ Future<String> exportIcsCalendarNow(
   Set<String> feedPaths = const {},
   Map<String, String> synonyms = const {},
 }) async {
-  final paths = <String>{};
-  final text = exportIcsCalendar(
-    index,
-    now: now,
-    feedPaths: feedPaths,
-    paths: paths,
-  );
+  final entries = _entries(index, now: now, feedPaths: feedPaths);
+  final paths = {for (final entry in entries) entry.path}.toList();
   final pages = <String>{};
   final tasks = <(String, String)>{};
   // Reading a page for its tags is slow, and most pages say none of these
@@ -180,16 +232,15 @@ Future<String> exportIcsCalendarNow(
     for (final MapEntry(:key, :value) in synonyms.entries)
       if (normalizeTag(value) == 'private') ...key.split('-'),
   };
-  for (final path in paths) {
-    final source = await read(path);
+  void check(String path, String? source) {
     if (source != null) {
       final text = source.toLowerCase();
-      if (!words.any(text.contains)) continue;
+      if (!words.any(text.contains)) return;
     }
     if (source == null ||
         _private(scanNote(path, source, synonyms: synonyms).tags)) {
       pages.add(path);
-      continue;
+      return;
     }
     for (final task in tasksInSource(path, source)) {
       if (_private(task.tags)) {
@@ -199,23 +250,25 @@ Future<String> exportIcsCalendarNow(
       }
     }
   }
-  if (pages.isEmpty && tasks.isEmpty) return text;
-  return exportIcsCalendar(
-    VaultIndex(
-      notesByPath: {
-        for (final MapEntry(:key, :value) in index.notesByPath.entries)
-          if (!pages.contains(key)) key: value,
-      },
-      backlinksByTarget: const {},
-      tasks: [
-        for (final task in index.tasks)
-          if (!tasks.contains((task.notePath, task.id)) &&
-              !tasks.contains((task.notePath, task.text)))
-            task,
-      ],
+
+  // One after another they take minutes on a phone's folder access.
+  const together = 16;
+  for (var start = 0; start < paths.length; start += together) {
+    final some = paths.skip(start).take(together).toList();
+    final sources = await Future.wait(some.map(read));
+    for (final (i, path) in some.indexed) {
+      check(path, sources[i]);
+    }
+  }
+  return _calendarText(
+    index,
+    entries.where(
+      (entry) =>
+          !pages.contains(entry.path) &&
+          !tasks.contains((entry.path, entry.task?.id)) &&
+          !tasks.contains((entry.path, entry.task?.text)),
     ),
-    now: now,
-    feedPaths: feedPaths,
+    'Anthorum',
   );
 }
 
@@ -259,66 +312,122 @@ DateTime _nextDate(DateTime first, String? rule, DateTime now) {
     'UNTIL',
     'BYDAY',
     'BYMONTHDAY',
+    'BYYEARDAY',
     'BYMONTH',
+    'BYSETPOS',
     'WKST',
   };
   const names = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  Set<int?>? numbers(String part) =>
+      parts[part]?.split(',').map(int.tryParse).toSet();
   final frequency = parts['FREQ'];
   final every = int.parse(parts['INTERVAL'] ?? '1');
   final count = int.tryParse(parts['COUNT'] ?? '');
   final until = parts['UNTIL'];
-  final days = parts['BYDAY']?.split(',').toSet();
-  final months = parts['BYMONTH']?.split(',').map(int.tryParse).toSet();
-  final monthDays = parts['BYMONTHDAY']?.split(',').map(int.tryParse).toSet();
+  final months = numbers('BYMONTH');
+  final monthDays = numbers('BYMONTHDAY');
+  final yearDays = numbers('BYYEARDAY');
+  final positions = numbers('BYSETPOS');
+  final weekStart = names.indexOf(parts['WKST'] ?? 'MO') + 1;
+  // Weekday and which one of the month or year, 0 for each: `2MO`, `-1FR`.
+  final days = parts['BYDAY']?.split(',').map((day) {
+    final match = RegExp(r'^([+-]?\d{1,2})?([A-Z]{2})$').firstMatch(day);
+    return (int.parse(match?[1] ?? '0'), names.indexOf(match?[2] ?? '') + 1);
+  }).toSet();
+  final monthly = frequency == 'MONTHLY';
+  final yearly = frequency == 'YEARLY';
   if (!parts.keys.every(known.contains) ||
-      (parts['WKST'] ?? 'MO') != 'MO' ||
-      // "The second Monday" is not read here.
-      !(days?.every(names.contains) ?? true) ||
-      (frequency == 'YEARLY' && days != null)) {
+      weekStart == 0 ||
+      (days?.any((day) => day.$2 == 0) ?? false) ||
+      (!monthly && !yearly && (days?.any((day) => day.$1 != 0) ?? false)) ||
+      (!yearly && yearDays != null)) {
     return first;
   }
   final local = first.toLocal();
   final today = DateTime(now.year, now.month, now.day);
   final start = DateTime.utc(local.year, local.month, local.day);
-  final monday = start.subtract(Duration(days: start.weekday - 1));
+
+  /// Whether [day] is number [of] of its kind among [last], from either end.
+  bool isNumber(int of, int day, int last) => of == day || of == day - last - 1;
 
   bool onDay(DateTime day) {
     final last = DateTime.utc(day.year, day.month + 1, 0).day;
-    if (!(months?.contains(day.month) ?? true)) return false;
-    if (!(days?.contains(names[day.weekday - 1]) ?? true)) return false;
+    if (months != null && !months.contains(day.month)) return false;
     if (monthDays != null &&
-        !monthDays.contains(day.day) &&
-        !monthDays.contains(day.day - last - 1)) {
+        !monthDays.any((of) => of != null && isNumber(of, day.day, last))) {
       return false;
     }
-    final apart = (day.year - start.year) * 12 + day.month - start.month;
+    final yearDay = day.difference(DateTime.utc(day.year)).inDays + 1;
+    final yearLast = DateTime.utc(
+      day.year,
+      12,
+      31,
+    ).difference(DateTime.utc(day.year - 1, 12, 31)).inDays;
+    if (yearDays != null &&
+        !yearDays.any((of) => of != null && isNumber(of, yearDay, yearLast))) {
+      return false;
+    }
+    if (days != null) {
+      // The nth weekday counts in the month, or in the year without BYMONTH.
+      final (at, size) = monthly || months != null
+          ? (day.day, last)
+          : (yearDay, yearLast);
+      return days.any(
+        (of) =>
+            of.$2 == day.weekday &&
+            (of.$1 == 0 ||
+                of.$1 == (at - 1) ~/ 7 + 1 ||
+                of.$1 == -((size - at) ~/ 7 + 1)),
+      );
+    }
+    if (monthDays != null || yearDays != null) return true;
+    // Nothing says which day: that of the first date. A month without it is
+    // skipped, as calendars do.
     return switch (frequency) {
-      'DAILY' => day.difference(start).inDays % every == 0,
-      'WEEKLY' =>
-        day.difference(monday).inDays ~/ 7 % every == 0 &&
-            (days != null || day.weekday == start.weekday),
-      // A month without that day is skipped, as calendars do.
-      'MONTHLY' =>
-        apart % every == 0 &&
-            (days != null || monthDays != null || day.day == start.day),
-      _ =>
-        (day.year - start.year) % every == 0 &&
-            (months != null || day.month == start.month) &&
-            (monthDays != null || day.day == start.day),
+      'DAILY' => true,
+      'WEEKLY' => day.weekday == start.weekday,
+      'MONTHLY' => day.day == start.day,
+      _ => day.day == start.day && (months != null || day.month == start.month),
     };
   }
+
+  /// The first day of day, week, month or year number [n] of the repeat.
+  DateTime period(int n) => switch (frequency) {
+    'DAILY' => start.add(Duration(days: n)),
+    'WEEKLY' => start.add(
+      Duration(days: 7 * n - (start.weekday - weekStart) % 7),
+    ),
+    'MONTHLY' => DateTime.utc(start.year, start.month + n),
+    _ => DateTime.utc(start.year + n),
+  };
 
   var result = first;
   var seen = 0;
   // Far enough for a yearly 29 February or a daily task from decades ago.
-  for (var i = 0; i < 40000; i++) {
-    final day = start.add(Duration(days: i));
-    if (!onDay(day)) continue;
-    // The rule's end is a day by now, see [_rule].
-    if (until != null && _day(day).compareTo(until) > 0) break;
-    result = DateTime(day.year, day.month, day.day, local.hour, local.minute);
-    if (!result.isBefore(today)) break;
-    if (++seen == count) break;
+  final far = start.add(const Duration(days: 40000));
+  for (var n = 0; period(n).isBefore(far); n += every) {
+    final next = period(n + 1);
+    final all = [
+      for (
+        var day = period(n);
+        day.isBefore(next);
+        day = day.add(const Duration(days: 1))
+      )
+        if (onDay(day)) day,
+    ];
+    for (final (i, day) in all.indexed) {
+      if (positions != null &&
+          !positions.any(
+            (of) => of != null && isNumber(of, i + 1, all.length),
+          )) {
+        continue;
+      }
+      if (day.isBefore(start)) continue;
+      // The rule's end is a day by now, see [_rule].
+      if (until != null && _day(day).compareTo(until) > 0) return result;
+      result = DateTime(day.year, day.month, day.day, local.hour, local.minute);
+      if (!result.isBefore(today) || ++seen == count) return result;
+    }
   }
   return result;
 }

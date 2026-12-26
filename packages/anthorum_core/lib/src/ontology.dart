@@ -526,45 +526,59 @@ Future<({Ontology ontology, List<Object?> domains, List<PkmsProblem> problems})>
 loadOntology(VaultStorage storage) async {
   final documents = <Object?>[];
   final problems = <PkmsProblem>[];
-  if (await storage.exists(ontologyDir)) {
-    final entries = await storage.list(path: ontologyDir);
-    final paths = [
-      for (final entry in entries)
-        if (!entry.isDirectory && entry.path.endsWith('.json')) entry.path,
-    ]..sort();
-    final userPath = '$ontologyDir/user.json';
-    if (paths.remove(userPath)) paths.add(userPath);
-    for (final path in paths) {
-      try {
-        final document = jsonDecode(await storage.readText(path));
-        if (document is! Map || document['schema'] != 1) {
-          throw const FormatException('expected an object with "schema": 1');
+  final paths = <String>[];
+  try {
+    if (await storage.exists(ontologyDir)) {
+      for (final entry in await storage.list(path: ontologyDir)) {
+        if (!entry.isDirectory && entry.path.endsWith('.json')) {
+          paths.add(entry.path);
         }
-        documents.add(document);
-      } on FormatException catch (error) {
-        problems.add(
-          PkmsProblem(
-            code: 'ontology-file',
-            severity: PkmsSeverity.warning,
-            subject: path,
-            message: 'This ontology file could not be read.',
-            detail: error.message,
-          ),
-        );
-      } catch (error) {
-        // Gone since it was listed, or not allowed to be read. Each storage
-        // throws its own type for that.
-        problems.add(
-          PkmsProblem(
-            code: 'ontology-file',
-            severity: PkmsSeverity.warning,
-            subject: path,
-            message: 'This ontology file could not be read.',
-            detail:
-                'The file is gone or can not be opened (${error.runtimeType}).',
-          ),
-        );
       }
+    }
+  } catch (error) {
+    problems.add(
+      PkmsProblem(
+        code: 'ontology-file',
+        severity: PkmsSeverity.warning,
+        subject: ontologyDir,
+        message: 'The folder with your kinds of pages could not be read.',
+        detail: 'The folder can not be opened (${error.runtimeType}).',
+      ),
+    );
+  }
+  paths.sort();
+  final userPath = '$ontologyDir/user.json';
+  if (paths.remove(userPath)) paths.add(userPath);
+  for (final path in paths) {
+    try {
+      final document = jsonDecode(await storage.readText(path));
+      if (document is! Map || document['schema'] != 1) {
+        throw const FormatException('expected an object with "schema": 1');
+      }
+      documents.add(document);
+    } on FormatException catch (error) {
+      problems.add(
+        PkmsProblem(
+          code: 'ontology-file',
+          severity: PkmsSeverity.warning,
+          subject: path,
+          message: 'This ontology file could not be read.',
+          detail: error.message,
+        ),
+      );
+    } catch (error) {
+      // Gone since it was listed, or not allowed to be read. Each storage
+      // throws its own type for that.
+      problems.add(
+        PkmsProblem(
+          code: 'ontology-file',
+          severity: PkmsSeverity.warning,
+          subject: path,
+          message: 'This ontology file could not be read.',
+          detail:
+              'The file is gone or can not be opened (${error.runtimeType}).',
+        ),
+      );
     }
   }
   return (
