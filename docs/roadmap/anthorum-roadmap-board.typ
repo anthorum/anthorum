@@ -3634,7 +3634,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.8",
   text: "Cut cycles and upward imports (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md); done-when",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
