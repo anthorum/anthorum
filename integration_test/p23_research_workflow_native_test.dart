@@ -172,8 +172,6 @@ Future<void> main() async {
           bytes: pdfBefore,
           path: pdfPath,
           database: database,
-          initialStartOffset: 0,
-          initialEndOffset: 8,
         ),
       ),
     );
@@ -220,9 +218,6 @@ Future<void> main() async {
           bytes: pdfChanged,
           path: pdfPath,
           database: database,
-          initialSourceVersionId: annotation.sourceVersionId,
-          initialStartOffset: annotation.startOffset,
-          initialEndOffset: annotation.endOffset,
         ),
       ),
     );

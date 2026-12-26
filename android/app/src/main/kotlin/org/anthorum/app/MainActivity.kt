@@ -188,9 +188,6 @@ class MainActivity : FlutterActivity() {
                     else "$maker $model".trim()
                 result.success(given?.takeIf { it.isNotBlank() } ?: fallback)
             }
-            else if (call.method == "isProfileTest") {
-                result.success(packageName == "org.anthorum.app.profiletest" && p2pReady)
-            }
             else result.notImplemented()
         }
         receiveShare(intent)

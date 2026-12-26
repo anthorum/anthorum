@@ -37,24 +37,6 @@ class PdfExtraction {
   String get text => pages.map((page) => page.text).join('\n');
 }
 
-({int page, int start, int end})? pdfPageRangeForOffset(
-  PdfExtraction extraction,
-  int startOffset,
-  int endOffset,
-) {
-  if (startOffset < 0 || endOffset <= startOffset) return null;
-  for (final page in extraction.pages) {
-    if (startOffset >= page.start && startOffset < page.end) {
-      return (
-        page: page.page,
-        start: startOffset - page.start,
-        end: (endOffset < page.end ? endOffset : page.end) - page.start,
-      );
-    }
-  }
-  return null;
-}
-
 /// Whether [bytes] say they are a PDF. Readers allow some bytes before the
 /// mark, so this does too.
 bool hasPdfMark(List<int> bytes) =>
