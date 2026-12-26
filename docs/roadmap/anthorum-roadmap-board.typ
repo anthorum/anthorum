@@ -354,6 +354,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.55",
+  text: "A fair test of learning (after SL.5): start from a copy of the vault as it was before the first accepts,...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -366,7 +374,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "32"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "18"),
 )
 
 #tylog.task(
@@ -431,7 +439,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "35"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "34"),
 )
 
 #tylog.task(
@@ -470,7 +478,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "61"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "60"),
 )
 
 #tylog.task(
@@ -509,7 +517,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "28"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "21"),
 )
 
 #tylog.task(
@@ -614,14 +622,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.2",
   text: "Inserting a table never overwrites the table above it",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "RC.3",
   text: "First sync of an existing vault: no conflicts on files nobody edited",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -824,7 +832,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.26",
   text: "An app version never writes to a vault in a newer format than it knows (found 25 Dec 2026",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -838,7 +846,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.28",
   text: "Editor and reading, the 44 findings of the total audit in this area are closed (with RC.2) (total audit of...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -852,21 +860,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.30",
   text: "Core library, the 31 findings of the total audit in this area are closed (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.31",
   text: "Sync and paired devices, the 51 findings of the total audit in this area are closed (with RC.3 and AU.7)...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.32",
   text: "Sharing, groups and passwords, the 29 findings of the total audit in this area are closed (total audit of...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -880,28 +888,28 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.34",
   text: "Tables and data, the 30 findings of the total audit in this area are closed (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.35",
   text: "Whiteboard, task boards and diagrams, the 57 findings of the total audit in this area are closed (total...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.36",
   text: "Calendar and tasks, the 23 findings of the total audit in this area are closed (total audit of 25 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.37",
   text: "Audio, scan and screenshots, the 60 findings of the total audit in this area are closed (total audit of 25...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -915,21 +923,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.39",
   text: "Graph, GitHub, extensions and lab, the 43 findings of the total audit in this area are closed (total audit...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.40",
   text: "App shell, settings and updates, the 86 findings of the total audit in this area are closed, and the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.41",
   text: "Command line and agent server, the 28 findings of the total audit in this area are closed (total audit of...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -943,7 +951,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.43",
   text: "Developer tools and workers, the 121 findings of the total audit in this area are closed, first the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -957,6 +965,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45",
   text: "The fixes are tried on a real phone and Mac with the test build, the losses of AUD.1 to 25 and every row...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.28.2",
+  text: "Text can be selected across lines on a very long page (from AUD.28",
   status: "todo",
   tags: ("g1",),
 )
@@ -1757,7 +1772,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.16",
   text: "Text saved in the same instant in which sync deletes or renames that file away is lost (next version,...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -2725,7 +2740,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SL.5",
   text: "Proof that it learns",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -3425,7 +3440,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.47",
   text: "tool/roadmap.py names open tasks whose id appears in a merged pull request, and a glossary check names...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3460,14 +3475,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.1",
   text: "Run the tests that exist",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "CON.2",
   text: "Remove the sure dead list (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md); done-when",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3488,7 +3503,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.5",
   text: "Index pass performance (top 1-3, 6) (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md);...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3621,21 +3636,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.13",
   text: "Release builds the Android native library once, not in both the release and the Play job (24 to 25 minutes...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.59",
   text: "tool/roadmap.py keeps a task title that holds a colon (the public board showed 17 tasks as \"Nobody loses...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "CON.14",
   text: "Shared helpers and a ratchet, one error text for the user, one guarded action, one loading widget with an...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3663,7 +3678,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.18",
   text: "Workflows, actions pinned in every workflow, write rights only in the publishing job, one place for the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3677,6 +3692,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.20",
   text: "App code that nothing reaches (the editor window mode, the PDF citation path, the audio trim and marker...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "CON.21",
+  text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
   status: "todo",
   tags: ("g11",),
 )
