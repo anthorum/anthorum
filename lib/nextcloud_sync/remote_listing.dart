@@ -73,21 +73,14 @@ _parsePropfindBody(
   // whenever anything beneath it changes, which is what makes the
   // no-change shortcut in sync() safe to rely on.
   String? rootEtag;
-  // The entry being read: where each wanted tag's content starts, and the
-  // values closed so far (the first of each name wins).
-  final starts = <String, int>{};
-  final values = <String, String>{};
-  var collection = false;
-  ({String hash, bool lowercase})? checksum;
-
-  void addEntry() {
+  void addEntry(DavEntry entry) {
     try {
-      final hrefValue = values['href'];
+      final hrefValue = entry.href;
       if (hrefValue == null) {
         throw const FormatException('missing href');
       }
       final href = Uri.decodeComponent(hrefValue);
-      if (href.endsWith('/') || collection) {
+      if (href.endsWith('/') || entry.isCollection) {
         final folder = _isRootHrefFor(href, args.rootPath)
             ? ''
             : _relativeRemotePathFor(href, args.rootPath);
@@ -95,15 +88,15 @@ _parsePropfindBody(
           folders[folder.endsWith('/') || folder.isEmpty
               ? folder
               : '$folder/'] = NextcloudSync._normEtag(
-            values['getetag'],
+            entry.etag,
           );
         }
         if (rootEtag == null && _isRootHrefFor(href, args.rootPath)) {
-          rootEtag = values['getetag'];
+          rootEtag = entry.etag;
         }
         return;
       }
-      final modifiedValue = values['getlastmodified'];
+      final modifiedValue = entry.modified;
       if (modifiedValue == null) {
         throw const FormatException('missing getlastmodified');
       }
@@ -114,7 +107,7 @@ _parsePropfindBody(
       if (path.contains(_listingSep)) {
         throw const FormatException('path contains NUL');
       }
-      final lengthValue = values['getcontentlength'];
+      final lengthValue = entry.length;
       final length = lengthValue == null ? null : int.tryParse(lengthValue);
       if (lengthValue != null && length == null) {
         throw const FormatException('invalid getcontentlength');
@@ -127,10 +120,10 @@ _parsePropfindBody(
         }
         files[path] = _RemoteFile(
           modified: HttpDate.parse(modifiedValue),
-          etag: values['getetag'],
+          etag: entry.etag,
           length: length,
-          sha256: checksum?.hash,
-          sha256Lowercase: checksum?.lowercase ?? false,
+          sha256: entry.sha256?.hash,
+          sha256Lowercase: entry.sha256?.lowercase ?? false,
         );
       }
     } catch (error) {
@@ -142,77 +135,16 @@ _parsePropfindBody(
     }
   }
 
-  // One walk over the tags, by local name: a regular expression per entry
-  // made large listings slow.
-  final body = args.body;
-  var opened = 0;
-  var closed = 0;
-  var inEntry = false;
-  int? checksumStart;
-  for (var lt = body.indexOf('<'); lt >= 0; lt = body.indexOf('<', lt + 1)) {
-    final gt = body.indexOf('>', lt + 1);
-    final end = gt < 0 ? body.length : gt;
-    final closing = body.startsWith('/', lt + 1);
-    var nameStart = lt + (closing ? 2 : 1);
-    var nameEnd = nameStart;
-    var prefixed = false;
-    while (nameEnd < end) {
-      final char = body.codeUnitAt(nameEnd);
-      // Space, line ends, '/' and '<' end a tag name.
-      if (char <= 0x20 || char == 0x2f || char == 0x3c) break;
-      nameEnd++;
-      if (char == 0x3a && !prefixed) {
-        prefixed = true;
-        nameStart = nameEnd;
-      }
-    }
-    final name = body.substring(nameStart, nameEnd);
-    if (gt < 0) {
-      // A cut-off body: an unfinished opening tag still counts.
-      if (!closing && name == 'response') opened++;
-      continue;
-    }
-    final textStart = checksumStart;
-    checksumStart = null;
-    if (!closing) {
-      if (name == 'response') {
-        opened++;
-        if (!inEntry) {
-          inEntry = true;
-          starts.clear();
-          values.clear();
-          collection = false;
-          checksum = null;
-        }
-      } else if (name == 'collection') {
-        collection = true;
-      } else if (name.toLowerCase() == 'checksum') {
-        checksumStart = gt + 1;
-      } else if (name == 'href' ||
-          name == 'getetag' ||
-          name == 'getlastmodified' ||
-          name == 'getcontentlength') {
-        starts.putIfAbsent(name, () => gt + 1);
-      }
-    } else if (name == 'response') {
-      if (body.substring(nameEnd, gt).trim().isEmpty) closed++;
-      if (nameEnd == gt && inEntry) {
-        inEntry = false;
-        addEntry();
-      }
-    } else if (nameEnd == gt) {
-      final start = starts[name];
-      if (start != null) {
-        values[name] ??= _xmlText(body.substring(start, lt));
-      } else if (textStart != null && name.toLowerCase() == 'checksum') {
-        checksum ??= _sha256Checksum(body.substring(textStart, lt));
-      }
-    }
-  }
-  if (opened != closed) {
+  final read = readDavEntries(args.body, addEntry);
+  if (!read.whole) {
     throw const HttpException('PROPFIND incomplete response entries');
   }
-  return (files: files, rootEtag: rootEtag, folders: folders, entries: opened);
+  return (
+    files: files,
+    rootEtag: rootEtag,
+    folders: folders,
+    entries: read.entries,
+  );
 }
 
 const _listingSep = '\u0000';
@@ -322,32 +254,6 @@ String? _relativeRemotePathFor(String href, String root) {
   if (start < 0) return null;
   final path = href.substring(start + root.length);
   return path.isEmpty ? null : nfcPath(path);
-}
-
-String? _xmlValue(String xml, String name) {
-  final match = RegExp(
-    '<[^:>]*:?$name[^>]*>(.*?)</[^:>]*:?$name>',
-    dotAll: true,
-  ).firstMatch(xml);
-  return match == null ? null : _xmlText(match.group(1)!);
-}
-
-String _xmlText(String raw) =>
-    raw.replaceAll('&quot;', '"').replaceAll('&amp;', '&').trim();
-
-/// Parses one `oc:checksum` value, returning both the hash and whether its
-/// `sha256:` type prefix was stored in lowercase — Nextcloud Desktop only
-/// recognizes the uppercase `SHA256:` type and otherwise refuses to sync the
-/// file, which is what files this app PUT before the header case fix look like
-/// server-side.
-({String hash, bool lowercase})? _sha256Checksum(String text) {
-  final value = text.trim();
-  if (!value.toLowerCase().startsWith('sha256:')) return null;
-  final colon = value.indexOf(':');
-  return (
-    hash: value.substring(colon + 1).toLowerCase(),
-    lowercase: value.substring(0, colon) == 'sha256',
-  );
 }
 
 class _RemoteFile {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'http_limits.dart' show basicAuth;
 import 'nextcloud_sync.dart';
 
 /// A calendar file on the person's Nextcloud and the public link that shows
@@ -232,7 +233,7 @@ class CalendarLinkServer {
         ..set('OCS-APIRequest', 'true')
         ..set(
           HttpHeaders.authorizationHeader,
-          'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+          basicAuth(config.username, config.password),
         );
       if (mustExist) request.headers.set(HttpHeaders.ifMatchHeader, '*');
       if (body != null) {
