@@ -23,6 +23,7 @@ import 'package:anthorum_core/table.dart' show ColumnType, TableColumn;
 import 'package:material_ui/material_ui.dart';
 
 import '../flashcards.dart';
+import '../page_versions.dart';
 import 'every_page.dart';
 
 final Map<String, OpenPage> notePages = {
@@ -52,6 +53,8 @@ final Map<String, OpenPage> notePages = {
       ),
     );
   },
+  'PageVersionsPage': (context) => openPage(context, gardenVersionsPage()),
+  'PageVersionPage': (context) => openPage(context, gardenVersionPage()),
   'AddToNoteSheet': (context) =>
       openSheet(context, const AddToNoteSheet(canDraft: true)),
   'BlockPaletteSheet': (context) =>

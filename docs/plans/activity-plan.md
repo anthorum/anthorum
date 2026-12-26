@@ -4167,6 +4167,7 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] `G1` AC.4 a bot's records never ask between paired devices, and a conflict with a paired device lets a newer Nextcloud copy in (2026-12-24: the phone showed 17 conflicts, mostly news channels, after the Mac had been closed for 7 hours)
 - [x] `G1` AC.5 a "/" at the end of the server address no longer makes two devices rewrite `_system/settings/nextcloud.json` at every sync (found in the 3-day test, 2026-12-26)
 - [x] `G1` AC.6 long pages (over about 2,000 lines) changed in different places on two devices merge instead of asking (found in the 3-day test, 2026-12-26: a board of 3,560 lines)
+- [x] `G1` AC.7 keep the text two devices last agreed on also after a download and for pages up to 2 MB, so changed lines merge there too (found by the release test, 2026-12-26)
 
 ## Faster development (FAST) (2026-12-22)
 
@@ -4429,7 +4430,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G8` RC.30 Typing # shows your most used tags first (owner 2026-12-10)
 - [ ] `G8` RC.31 No extra space added by itself after a chip (owner 2026-12-08; check on phone and Mac)
 - [ ] `G8` RC.32 Long note names in links look right, and a saved web page opens from its link (owner, daily notes)
-- [ ] `G8` RC.33 Note history: see, compare and bring back older versions of a note (owner 2026-12-16; the versions are already in `_system/revisions`)
+- [x] `G8` RC.33 Note history: see, compare and bring back older versions of a note (owner 2026-12-16; the versions are already in `_system/revisions`) (done 2026-12-26: page menu > Older versions; a whole version or only ticked lines come back, with Undo; also shows the other side of a split between two devices)
 - [ ] `G8` RC.34 Clean-up of code and app: unused code, slow parts, old TyLog names (owner's audit request)
 - [ ] `G8` RC.34.1 Mac: one copy of the Typst engine, shared by the app, Quick Look and the thumbnails (three copies today; up to 56 of 162 MB download and 142 MB on disk; owner 2026-12-24, right after 0.49.0)
 - [ ] `G8` RC.34.2 Mac: a separate build for Intel Macs, so the Apple silicon download gets smaller by about 37 MB; the self-update picks the right one (owner 2026-12-24, right after 0.49.0)

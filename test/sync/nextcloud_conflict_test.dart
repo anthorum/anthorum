@@ -274,6 +274,69 @@ void main() {
     expect(utf8.decode(remote[path]!.bytes), both);
   });
 
+  test(
+    'a page that came from another device merges by its last text',
+    () async {
+      // The same board, once with its last text downloaded and once too long
+      // for a receipt; another program edits it here, not the app.
+      for (final (name, padding) in [('downloaded', ''), ('long', 'x' * 120)]) {
+        const path = 'projects/board.typ';
+        String board(
+          int round, {
+          String first = 'todo',
+          String last = 'todo',
+        }) => [
+          'round $round',
+          for (var i = 0; i < 2600; i++)
+            'task $i $padding ${i == 100
+                ? first
+                : i == 2500
+                ? last
+                : 'todo'}',
+          '',
+        ].join('\n');
+        final remote = <String, RemoteFile>{};
+        final server = await webDavServer(remote);
+        final root = await Directory.systemTemp.createTemp('synced-text-');
+        addTearDown(() => server.close(force: true));
+        addTearDown(() => deleteTempDir(root));
+        final vault = Vault(root);
+        await vault.ensureCreated();
+        Future<SyncResult> sync() =>
+            NextcloudSync(nextcloudConfig(server)).sync(Vault(root));
+        void theirs(String text, String etag) => remote[path] = RemoteFile(
+          bytes: utf8.encode(text),
+          etag: etag,
+          modified: DateTime.now().toUtc(),
+        );
+        await vault.saveNote(path, board(1));
+        await sync();
+        await sync();
+        if (name == 'downloaded') {
+          theirs(board(2), '"two"');
+          await sync();
+          expect(await vault.storage.readText(path), board(2));
+          expect(
+            await vault.hasLocalRevision(
+              path,
+              sha256.convert(utf8.encode(board(2))).toString(),
+            ),
+            isFalse,
+            reason: 'a text from the other side is not one this device wrote',
+          );
+        }
+        final round = name == 'downloaded' ? 2 : 1;
+        theirs(board(round, last: 'moved'), '"three"');
+        await vault.storage.writeText(path, board(round, first: 'doing'));
+        final result = await sync();
+        expect(result.conflicts, 0, reason: name);
+        final both = board(round, first: 'doing', last: 'moved');
+        expect(await vault.storage.readText(path), both, reason: name);
+        expect(utf8.decode(remote[path]!.bytes), both, reason: name);
+      }
+    },
+  );
+
   test('conflict replacement treats NFC and NFD as the same path', () async {
     final root = await Directory.systemTemp.createTemp(
       'tylog-conflict-unicode-',

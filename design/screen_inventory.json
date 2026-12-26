@@ -331,6 +331,16 @@
     "SyncVersionsPage": [
       "sync_versions_page",
       "sync_version_sheet"
+    ],
+    "PageVersionsPage": [
+      "page_versions",
+      "page_versions_desktop"
+    ],
+    "_VersionView": [
+      "page_version",
+      "page_version_lines",
+      "page_version_whole",
+      "page_version_restored"
     ]
   },
   "parts": {

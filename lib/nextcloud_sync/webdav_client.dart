@@ -477,7 +477,35 @@ extension _WebDavClient on NextcloudSync {
             ? bytes ?? await storage.readBytes(path)
             : null,
       );
+      if (size > Vault.receiptTextLimit && size <= Vault.syncedTextLimit) {
+        final text = bytes ?? await storage.readBytes(path);
+        final etag = await _uploadBody(
+          path,
+          storage,
+          localHash: localHash,
+          remote: remote,
+          bytes: text,
+        );
+        await Vault.withStorage(storage).rememberSyncedText(path, text);
+        return etag;
+      }
     }
+    return _uploadBody(
+      path,
+      storage,
+      localHash: localHash,
+      remote: remote,
+      bytes: bytes,
+    );
+  }
+
+  Future<String?> _uploadBody(
+    String path,
+    VaultStorage storage, {
+    required String localHash,
+    required _RemoteFile? remote,
+    List<int>? bytes,
+  }) async {
     final length = bytes?.length ?? (await storage.stat(path))?.size ?? 0;
     final inParts =
         bytes == null &&
@@ -731,6 +759,9 @@ extension _WebDavClient on NextcloudSync {
         replaces: replaces,
         previous: previous,
       );
+      if (replaces != null) {
+        await Vault.withStorage(storage).rememberSyncedText(path, bytes);
+      }
       return _DownloadResult(
         protected: false,
         etag: remoteFile?.etag,
@@ -769,6 +800,9 @@ extension _WebDavClient on NextcloudSync {
         replaces: replaces,
         previous: previous,
       );
+      if (replaces != null) {
+        await Vault.withStorage(storage).rememberSyncedText(path, bytes);
+      }
       return _DownloadResult(
         protected: result.protected,
         etag: result.etag,

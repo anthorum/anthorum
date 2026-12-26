@@ -7,6 +7,7 @@
       "Add to today": "shareSheet",
       "Attach to today": "shareSheet",
       "Convert namespace": "pageNamespace",
+      "Older versions": "pageVersions",
       "Delete page…": "pageDelete",
       "Document": "pageDocument",
       "Graph": "moreGraph",
@@ -277,6 +278,9 @@
       "Nothing today · Next: … ……": "todayAgenda",
       "Record": "libraryAudio",
       "Save link": "libraryArticles"
+    },
+    "lib/widgets/page_versions_page.dart": {
+      "… the same": "pageVersions"
     }
   },
   "pages": {
@@ -298,6 +302,8 @@
     "PdfReaderScreen": "pdfReader",
     "ProcessingScreen": "moreProcessing",
     "LearnedPage": "settingsMaintenance",
+    "PageVersionPage": "pageVersions",
+    "PageVersionsPage": "pageVersions",
     "RepairsPage": "settingsMaintenance",
     "ScanReviewScreen": "moreDigitisation",
     "SettingsSheet": "moreSettings",

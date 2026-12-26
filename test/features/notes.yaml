@@ -105,6 +105,16 @@ flows:
     why: "what this page links to, and what links here, belongs to the page, not to a menu of the whole app"
     expect: "Linked pages"
     on: [note_page_menu]
+  - id: NOTES-VERSIONS
+    verb: view
+    why: "text lost by a mistake must be findable from the page that lost it"
+    expect: "Older versions"
+    on: [note_page_menu]
+  - id: NOTES-VERSIONS-UNDO
+    verb: undo
+    why: "bringing back an old text replaces the present one, so it can be taken back"
+    expect: "Undo"
+    on: [page_version_restored]
   - id: NOTES-SHARE-PDF
     verb: act
     why: "sending what you are reading should start where you read it"
