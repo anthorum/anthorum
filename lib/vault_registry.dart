@@ -1144,3 +1144,8 @@ String _uniqueId(String location, List<VaultEntry> taken) {
 double _readingFontScale(Object? value) => value is num && value.isFinite
     ? value.toDouble().clamp(0.8, 2).toDouble()
     : 1;
+
+/// Where a vault is, for a person to read.
+String? vaultEntryLocation(VaultEntry? entry) =>
+    entry?.treeUri ??
+    (entry == null || entry.path.isEmpty ? entry?.name : entry.path);

@@ -1720,7 +1720,10 @@
       "where": "whole app",
       "files": [
         "lib/app_mobile.dart",
+        "lib/app_mobile/home_flow.dart",
+        "lib/app_mobile/home_host.dart",
         "lib/app_mobile/navigation_flow.dart",
+        "lib/app_mobile/note_text.dart",
         "lib/http_limits.dart",
         "lib/main.dart"
       ]

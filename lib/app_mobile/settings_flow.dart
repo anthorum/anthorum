@@ -344,7 +344,7 @@ extension _SettingsFlow on _HomeScreenState {
                   },
                   onRelinkVault: () {
                     _closeSettings(context);
-                    unawaited(_relinkVault());
+                    unawaited(_markdownImport.relinkVault());
                   },
                   onSemanticSearch: () => unawaited(_showSemanticSearch()),
                   // Insert formatting adds snippets into the open note, so it
@@ -655,7 +655,7 @@ extension _SettingsFlow on _HomeScreenState {
         );
         await Navigator.of(context).push<void>(readerRoute);
       } else if (isAudioPath(path)) {
-        await _openAudioAsset(path);
+        await _audio.openAudioAsset(path);
       } else {
         await openPlatformFile(
           v.storage,

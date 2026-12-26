@@ -1,15 +1,53 @@
-part of '../app_mobile.dart';
+import 'dart:async';
 
-extension _RepoMapFlow on _HomeScreenState {
+import 'package:anthorum_core/anthorum_core.dart'
+    show GitHubRepoRef, RepoFileMention, RepoPathIndex, tasksNamingFiles;
+import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
+import 'package:material_ui/material_ui.dart';
+
+import '../desktop.dart';
+import '../ds/constants.dart';
+import '../github/github_client.dart' show GitHubClient;
+import '../models.dart';
+import '../repo_map_follow.dart';
+import '../repo_map_service.dart';
+import '../surfaces.dart';
+import '../vault.dart';
+import '../widgets/repo_map_view.dart';
+import 'home_flow.dart';
+
+/// What [RepoMapFlow] needs from the home screen besides [HomeHost].
+abstract interface class RepoMapHost implements HomeHost {
+  void openUrl(String url);
+}
+
+/// The repository map of a note: its strips, its page and the files a note names.
+class RepoMapFlow extends HomeFlow<RepoMapHost> {
+  RepoMapFlow(super.home);
+
+  /// Paths of the repositories mapped in [vault], for the files a note names
+  /// (Repo map); loaded once per vault and after a map update.
+  RepoPathIndex? _repoPaths;
+
+  final repoMapFollower = RepoMapFollower(desktop: isDesktopPlatform);
+
+  Object? _repoPathsVault;
+
+  Future<void> _loadRepoPaths(Vault v) async {
+    final index = await loadRepoPathIndex(v.storage);
+    if (!mounted || !identical(_repoPathsVault, v)) return;
+    rebuild(() => _repoPaths = index);
+  }
+
   /// A one-line strip above a note about a GitHub repository (a clipped page
   /// inside it, or a project's `github`), opening the repository's map.
-  Widget _repoMapStrip(GitHubRepoRef repo) => Align(
+  Widget repoMapStrip(GitHubRepoRef repo) => Align(
     alignment: Alignment.centerLeft,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: kSpace12),
       child: TextButton.icon(
         key: const Key('note-repo-map'),
-        onPressed: () => unawaited(_openRepoMap(repo)),
+        onPressed: () => unawaited(openRepoMap(repo)),
         icon: const Icon(Icons.account_tree_outlined, size: kIconSmall),
         label: Text('Repo map · ${repo.slug}'),
       ),
@@ -18,7 +56,7 @@ extension _RepoMapFlow on _HomeScreenState {
 
   /// Files of mapped repositories that [text] names by path. Starts loading
   /// the vault's path index on first use and rebuilds when it is ready.
-  List<RepoFileMention> _filesNamedInNote(Vault? v, String text) {
+  List<RepoFileMention> filesNamedInNote(Vault? v, String text) {
     if (v == null) return const [];
     if (!identical(_repoPathsVault, v)) {
       _repoPathsVault = v;
@@ -31,7 +69,7 @@ extension _RepoMapFlow on _HomeScreenState {
 
   /// A strip above a note that names files of a mapped repository by path,
   /// opening the map with those files listed first.
-  Widget _namedFilesStrip(
+  Widget namedFilesStrip(
     GitHubRepoRef repo,
     List<RepoFileMention> named,
     NoteRef note,
@@ -42,7 +80,7 @@ extension _RepoMapFlow on _HomeScreenState {
       child: TextButton.icon(
         key: ValueKey('note-named-files-${repo.slug}'),
         onPressed: () =>
-            unawaited(_openRepoMap(repo, named: named, namedBy: note)),
+            unawaited(openRepoMap(repo, named: named, namedBy: note)),
         icon: const Icon(Icons.insert_drive_file_outlined, size: kIconSmall),
         label: Text(
           'Names ${named.length} ${named.length == 1 ? 'file' : 'files'} '
@@ -68,9 +106,9 @@ extension _RepoMapFlow on _HomeScreenState {
 
   /// How a board opens a task's file; null outside the Developer extension.
   void Function(GitHubRepoRef, List<RepoFileMention>, NoteRef)?
-  get _openTaskFiles => workspace.shows(Surface.todayRepoMap)
+  get openTaskFiles => workspace.shows(Surface.todayRepoMap)
       ? (repo, files, note) =>
-            unawaited(_openRepoMap(repo, named: files, namedBy: note))
+            unawaited(openRepoMap(repo, named: files, namedBy: note))
       : null;
 
   /// The one update path, for the button and the background follow.
@@ -101,7 +139,7 @@ extension _RepoMapFlow on _HomeScreenState {
   }
 
   /// Brings the vault's saved maps to their default branch (FAST.9).
-  Future<void> _followRepoMaps() async {
+  Future<void> followRepoMaps() async {
     final v = vault;
     final entry = workspace.entry;
     final registry = vaultRegistry;
@@ -112,7 +150,7 @@ extension _RepoMapFlow on _HomeScreenState {
         workspace.shows(Surface.todayRepoMap) &&
         !workspace.syncing &&
         !workspace.rebuilding;
-    await _repoMapFollower.run(
+    await repoMapFollower.run(
       storage: v.storage,
       vaultId: entry.id,
       registry: registry,
@@ -129,7 +167,7 @@ extension _RepoMapFlow on _HomeScreenState {
     );
   }
 
-  Future<void> _openRepoMap(
+  Future<void> openRepoMap(
     GitHubRepoRef repo, {
     List<RepoFileMention> named = const [],
     NoteRef? namedBy,
@@ -137,7 +175,7 @@ extension _RepoMapFlow on _HomeScreenState {
     final v = vault;
     if (v == null) return;
     final saved = await readSavedRepoMap(v.storage, repo);
-    if (!mounted || !identical(vault, v)) return;
+    if (!context.mounted || !identical(vault, v)) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => Scaffold(
@@ -149,10 +187,10 @@ extension _RepoMapFlow on _HomeScreenState {
             named: named,
             namedBy: namedBy,
             cards: _cardsNaming(repo),
-            onOpenUrl: _openUrl,
+            onOpenUrl: home.openUrl,
             onOpenNote: (note) {
               Navigator.pop(context);
-              unawaited(_openPath(note.path));
+              unawaited(openPath(note.path));
             },
             onUpdate: (onStep) async => _runRepoMapUpdate(
               v,

@@ -344,7 +344,7 @@
     "_GraphFlow._territory()": "moreGraph",
     "_PairingScanner": "settingsSync",
     "_PickerPopover": "design system",
-    "_RepoMapFlow._openRepoMap()": "Repo map",
+    "RepoMapFlow.openRepoMap()": "Repo map",
     "_SettingsSheetState._open()": "moreSettings",
     "_TextEditor": "Tables",
     "_ask()": "First start",

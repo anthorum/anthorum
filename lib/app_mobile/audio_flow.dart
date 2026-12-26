@@ -1,15 +1,103 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
-extension _AudioFlow on _HomeScreenState {
-  Widget _audioShelf(List<NoteRef> notes, ListHost host) => AudioShelf(
+import 'package:anthorum_audio/anthorum_audio.dart' show audioDurationMs;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../audio/audio_note_actions.dart';
+import '../audio/audio_note_doc.dart';
+import '../audio/audio_notes.dart';
+import '../audio/processing_policy.dart';
+import '../audio/take_spool.dart';
+import '../audio/transcript_jobs.dart';
+import '../audio_note_writes.dart';
+import '../controlled_editor.dart';
+import '../diagnostics/app_log.dart';
+import '../ds/app_sheet.dart';
+import '../ds/snack.dart';
+import '../error_text.dart';
+import '../models.dart';
+import '../scanner.dart';
+import '../vault.dart';
+import '../widgets/audio_inline_card.dart';
+import '../widgets/audio_note_screen.dart';
+import '../widgets/audio_sheets.dart';
+import '../widgets/audio_shelf.dart';
+import '../widgets/share_from_sheet.dart';
+import 'home_flow.dart';
+
+/// What [AudioFlow] needs from the home screen besides [HomeHost].
+abstract interface class AudioHost implements HomeHost {
+  void applyMagic(MagicRequest request);
+
+  Map<String, Future<void>> get attachTasks;
+
+  Future<Uint8List> compilePdf({
+    required String source,
+    required Map<String, Uint8List> files,
+    String paper,
+  });
+
+  Future<void> deletePage(NoteRef ref);
+
+  Future<void> handOutPdf(String name, Uint8List pdf);
+
+  int get openGeneration;
+
+  Future<bool> openNote(
+    String path, {
+    String? heading,
+    String? passage,
+    int? generation,
+    bool rememberView,
+    String? searchQuery,
+    int? searchOffset,
+  });
+
+  Future<List<NoteRef>?> pagedPickerNotes({String? kind});
+
+  Map<String, File> get pendingAttach;
+
+  void processingJobWritten(Vault currentVault, String path);
+
+  Future<void> refreshNoteAssets(String source, {bool force});
+
+  Future<Set<String>> searchPaths(String query);
+
+  Future<bool> shareFileBytes(
+    String name,
+    Uint8List bytes, {
+    required String extension,
+    required String mimeType,
+  });
+
+  Future<void> showProcessing();
+}
+
+/// Records, imports and opens audio notes, and draws the player card in a note.
+class AudioFlow extends HomeFlow<AudioHost> {
+  AudioFlow(super.home);
+
+  /// Recordings whose chip is already in the note but whose file/note are
+  /// still being written (startup index and sync can delay SAF writes for
+  /// minutes): playback and the waveform read from memory meanwhile.
+  final Map<String, ({Uint8List bytes, List<int> peaks})> _pendingAudio = {};
+
+  final Map<String, Future<void>> _audioNoteTasks = {};
+
+  Widget audioShelf(List<NoteRef> notes, ListHost host) => AudioShelf(
     notes: notes,
     host: host,
-    searchPaths: _searchPaths,
-    onOpen: (note) => unawaited(_openAudioNote(note)),
-    onDelete: (note) => unawaited(_deletePage(note)),
+    searchPaths: home.searchPaths,
+    onOpen: (note) => unawaited(openAudioNote(note)),
+    onDelete: (note) => unawaited(home.deletePage(note)),
   );
 
-  Future<void> _recordAudioNote({bool inline = false}) async {
+  Future<void> recordAudioNote({bool inline = false}) async {
     final spool = readyTakeSpool;
     final id = workspace.entry?.id;
     final take = await showAudioRecorder(
@@ -40,12 +128,12 @@ extension _AudioFlow on _HomeScreenState {
   );
 
   /// Saves the recordings the app was closed on before the vault had them.
-  Future<void> _saveLeftTakes() async {
+  Future<void> saveLeftTakes() async {
     final id = workspace.entry?.id;
     if (id == null) return;
     var saved = 0;
     for (final left in await (await appTakeSpool())?.left(id) ?? const []) {
-      if (!mounted || workspace.entry?.id != id) return;
+      if (!context.mounted || workspace.entry?.id != id) return;
       final raw = await left.file.readAsBytes();
       if (audioDurationMs(raw) == null) {
         left.drop();
@@ -54,7 +142,7 @@ extension _AudioFlow on _HomeScreenState {
       final take = finishTake(raw, const [], left.startedAt, left);
       if (await _saveTake(take, open: false)) saved++;
     }
-    if (mounted && saved > 0) {
+    if (context.mounted && saved > 0) {
       showSnack(
         context,
         'Saved $saved unfinished recording${saved == 1 ? '' : 's'}',
@@ -64,7 +152,7 @@ extension _AudioFlow on _HomeScreenState {
 
   /// Magic > Audio: record or import, then drop the player card into the open
   /// note (the day's page, say) instead of navigating away.
-  Future<void> _insertAudio() async {
+  Future<void> insertAudio() async {
     final choice = await showAppSheet<bool>(
       context,
       builder: (context) => AppSheet(
@@ -85,12 +173,12 @@ extension _AudioFlow on _HomeScreenState {
     );
     if (choice == null || !mounted) return;
     await (choice
-        ? _recordAudioNote(inline: true)
-        : _importAudioNote(inline: true));
+        ? recordAudioNote(inline: true)
+        : importAudioNote(inline: true));
   }
 
   /// The player card for an audio attachment in a note body.
-  Widget _audioCard(String assetPath, String label) {
+  Widget audioCard(String assetPath, String label) {
     final v = vault!;
     final pending = _pendingAudio[assetPath];
     final note = audioNoteOf(index, assetPath);
@@ -121,31 +209,31 @@ extension _AudioFlow on _HomeScreenState {
           _pendingAudio[assetPath]?.bytes ??
           await v.storage.readBytesNow(assetPath),
       extension: assetPath.split('.').last,
-      onExpand: (tab) => _openAudioAsset(assetPath, tab: tab),
+      onExpand: (tab) => openAudioAsset(assetPath, tab: tab),
     );
   }
 
   /// Tells the user a background save started and how it ended, and keeps
   /// the pending bytes servable until the copy lands.
-  void _trackSave(
+  void trackSave(
     String label,
     String path,
     Future<void> work, {
     VoidCallback? retry,
   }) {
-    if (mounted) showSnack(context, 'Saving $label…');
-    _attachTasks[path] = work
+    if (context.mounted) showSnack(context, 'Saving $label…');
+    home.attachTasks[path] = work
         .then<void>(
           (_) {
-            if (mounted) showSnack(context, 'Saved $label');
+            if (context.mounted) showSnack(context, 'Saved $label');
           },
           onError: (Object error, StackTrace stack) =>
               _saveFailed('save $label', error, stack, retry),
         )
         .whenComplete(() {
-          _attachTasks.remove(path);
-          _pendingAttach.remove(path);
-          if (mounted) _refreshNoteAssets(_currentSource());
+          home.attachTasks.remove(path);
+          home.pendingAttach.remove(path);
+          if (context.mounted) home.refreshNoteAssets(currentSource());
         });
   }
 
@@ -169,7 +257,7 @@ extension _AudioFlow on _HomeScreenState {
   }
 
   /// A file shared from another app (voice recorder, call recording).
-  Future<void> _saveSharedAudio(File source, {String? sourceApp}) =>
+  Future<void> saveSharedAudio(File source, {String? sourceApp}) =>
       _createAudioNote(
         null,
         source.path.split('.').last.toLowerCase(),
@@ -178,10 +266,10 @@ extension _AudioFlow on _HomeScreenState {
         sourceApp: sourceApp,
       );
 
-  Future<void> _importAudioNote({bool inline = false}) async {
+  Future<void> importAudioNote({bool inline = false}) async {
     final picked = await FilePicker.pickFiles(type: FileType.audio);
     final source = picked.isEmpty ? null : picked.single.path;
-    if (source == null || !mounted) return;
+    if (source == null || !context.mounted) return;
     final extension = source.split('.').last.toLowerCase();
     if (!isAudioPath('.$extension')) {
       showSnack(context, 'Not an audio file: .$extension');
@@ -252,7 +340,7 @@ extension _AudioFlow on _HomeScreenState {
       // Chip first: the user sees the take land at once, the slow writes
       // follow in the background.
       _pendingAudio[asset] = (bytes: bytes!, peaks: peaks);
-      _applyMagic(
+      home.applyMagic(
         MagicRequest(
           action: MagicAction.attachment,
           value: '/$asset',
@@ -261,8 +349,8 @@ extension _AudioFlow on _HomeScreenState {
       );
       void start() {
         final work = persist().then((_) => _pendingAudio.remove(asset));
-        _trackSave('recording', asset, work, retry: start);
-        _audioNoteTasks[asset] = _attachTasks[asset]!.whenComplete(
+        trackSave('recording', asset, work, retry: start);
+        _audioNoteTasks[asset] = home.attachTasks[asset]!.whenComplete(
           () => _audioNoteTasks.remove(asset),
         );
       }
@@ -277,7 +365,7 @@ extension _AudioFlow on _HomeScreenState {
         final note =
             index?.notesByPath[path] ??
             scanNote(path, await workspace.readNote(path));
-        if (mounted) await _openAudioNote(note);
+        if (mounted) await openAudioNote(note);
         if (shared && mounted) {
           unawaited(_askShareSender(path, target(), app: sourceApp));
         }
@@ -291,7 +379,7 @@ extension _AudioFlow on _HomeScreenState {
     return run();
   }
 
-  Future<void> _openAudioNote(
+  Future<void> openAudioNote(
     NoteRef note, {
     AudioTab? tab,
     int? generation,
@@ -302,15 +390,15 @@ extension _AudioFlow on _HomeScreenState {
     try {
       selectedLanguages = (await readAudioPolicy(v.storage)).translateTo;
     } catch (_) {}
-    if (!mounted ||
+    if (!context.mounted ||
         vault != v ||
-        (generation != null && generation != _openGeneration)) {
+        (generation != null && generation != home.openGeneration)) {
       return;
     }
     final closed = Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (audioContext) => AudioNoteScreen(
-          onOpenProcessing: () => unawaited(_showProcessing()),
+          onOpenProcessing: () => unawaited(home.showProcessing()),
           note: note,
           initialTab: tab,
           selectedLanguages: selectedLanguages,
@@ -323,18 +411,18 @@ extension _AudioFlow on _HomeScreenState {
           writeBytes: v.storage.writeBytes,
           mutate: workspace.mutateNote,
           onExport: (title, content, format) async {
-            if (!mounted || vault != v) return;
+            if (!context.mounted || vault != v) return;
             if (format == AudioExportFormat.pdf) {
               showSnack(audioContext, 'Building PDF…');
-              final pdf = await (widget.onCompilePdf ?? compileSourcePdf)(
+              final pdf = await home.compilePdf(
                 source: content,
                 files: const {},
                 paper: vaultRegistry?.pdfPaper ?? 'a4',
               );
-              if (!mounted || vault != v) return;
-              await (widget.onSharePdf ?? _sharePdfBytes)(title, pdf);
+              if (!context.mounted || vault != v) return;
+              await home.handOutPdf(title, pdf);
             } else {
-              await _shareFileBytes(
+              await home.shareFileBytes(
                 title,
                 Uint8List.fromList(utf8.encode(content)),
                 extension: 'md',
@@ -343,15 +431,15 @@ extension _AudioFlow on _HomeScreenState {
             }
           },
           onOpenAsPage: (language, lines) async {
-            if (!mounted || vault != v) return;
+            if (!context.mounted || vault != v) return;
             final path = await createAudioTextPage(
               workspace,
               note,
               language,
               lines,
             );
-            if (!mounted || vault != v || !audioContext.mounted) return;
-            if (!await _openNote(path)) {
+            if (!context.mounted || vault != v || !audioContext.mounted) return;
+            if (!await home.openNote(path)) {
               throw StateError('Could not open text page');
             }
             if (audioContext.mounted) Navigator.pop(audioContext);
@@ -365,7 +453,7 @@ extension _AudioFlow on _HomeScreenState {
               notePath: note,
               retryDone: true,
             );
-            _processingJobWritten(v, transcriptJobPath(audio));
+            home.processingJobWritten(v, transcriptJobPath(audio));
           },
           transcriptLang: (audio) => transcriptJobLang(v.storage, audio),
           translationStatus: (audio, target) =>
@@ -379,7 +467,7 @@ extension _AudioFlow on _HomeScreenState {
               sourceLang: source,
               sourceLangs: sourceLangs,
             );
-            _processingJobWritten(v, translationJobPath(audio, target));
+            home.processingJobWritten(v, translationJobPath(audio, target));
           },
         ),
       ),
@@ -391,7 +479,7 @@ extension _AudioFlow on _HomeScreenState {
   /// a lesson's mp3. The first open creates a `kind: audio` note for it with
   /// a deterministic id and path (two devices opening the same file converge
   /// on one note) and a link back to the note whose chip was tapped.
-  Future<void> _openAudioAsset(
+  Future<void> openAudioAsset(
     String assetPath, {
     AudioTab? tab,
     bool open = true,
@@ -404,11 +492,11 @@ extension _AudioFlow on _HomeScreenState {
         ? null
         : index?.notesByPath[workspace.note!];
     if (open) showSnack(context, 'Opening audio…');
-    if (shared) await _attachTasks[assetPath];
+    if (shared) await home.attachTasks[assetPath];
     await _audioNoteTasks[assetPath];
     if (!mounted || vault != v) return;
     if (audioNoteOf(index, assetPath) case final n?) {
-      if (open) await _openAudioNote(n, tab: tab);
+      if (open) await openAudioNote(n, tab: tab);
       if (shared && mounted) {
         unawaited(_askShareSender(n.path, v, app: sourceApp));
       }
@@ -448,7 +536,7 @@ extension _AudioFlow on _HomeScreenState {
       }
       if (!mounted) return;
       if (open) {
-        await _openAudioNote(
+        await openAudioNote(
           tab: tab,
           NoteRef(
             id: id,
@@ -470,14 +558,14 @@ extension _AudioFlow on _HomeScreenState {
   Future<void> _askShareSender(String path, Vault target, {String? app}) async {
     final recent = await readShareRecents(app: app);
     final notes =
-        await _pagedPickerNotes() ?? index?.notes ?? const <NoteRef>[];
-    if (!mounted || vault != target) return;
+        await home.pagedPickerNotes() ?? index?.notes ?? const <NoteRef>[];
+    if (!context.mounted || vault != target) return;
     final person = await showAppSheet<NoteRef>(
       context,
       isScrollControlled: true,
       builder: (_) => ShareFromSheet(notes: notes, recent: recent, app: app),
     );
-    if (person == null || !mounted || vault != target) return;
+    if (person == null || !context.mounted || vault != target) return;
     var sender = person;
     if (person.path.isEmpty) {
       // The Create person row: the page exists only after the user tapped it.
@@ -492,7 +580,7 @@ extension _AudioFlow on _HomeScreenState {
         if (made == null) throw StateError('not indexed');
         sender = made;
       } catch (_) {
-        if (mounted) showSnack(context, 'Could not create person');
+        if (context.mounted) showSnack(context, 'Could not create person');
         return;
       }
     }
