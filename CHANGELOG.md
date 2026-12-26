@@ -57,6 +57,7 @@ their history is in the commit log and the GitHub release notes.
 - Renaming a page keeps text that another program or a sync adds to it meanwhile, and links keep opening if the rename stops half way.
 - A paired device in the same home shows "on this network" also when both use public IPv6 addresses; it showed "direct" before.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
+- Tables: typing in a value with several lines keeps its line breaks.
 - `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.
 - Try again saves a recording after you have been to another vault and back, and says where the recording belongs meanwhile.
 - `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.
