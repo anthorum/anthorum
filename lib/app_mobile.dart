@@ -12,6 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupSpace,
         HighlightedBook,
         InstalledModule,
+        isFamilyBoard,
         LinkStatus,
         loadLinkStatuses,
         Ontology,
@@ -153,10 +154,9 @@ import 'sample_vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'widgets/entity_header.dart';
-import 'widgets/family_tree_view.dart' show isFamilyBoard;
 import 'package:anthorum_ui/table/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
-import 'widgets/whiteboard.dart' show openWhiteboard;
+import 'widgets/whiteboard.dart' show Whiteboard, openWhiteboard;
 import 'github/send_issue.dart';
 import 'widgets/kind_icon_picker.dart';
 import 'widgets/enrich_review.dart';
@@ -2686,34 +2686,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return status;
   }
 
-  /// News desk extension: the kind's database, with its saved views the
-  /// first time (docs/modules/workers/news-desk.md).
-  Future<void> _openFamilyTree() async {
-    final v = vault;
-    final i = index;
-    if (v == null || i == null) {
-      showSnack(
-        context,
-        'Your pages are still loading. Try again in a moment.',
-      );
-      return;
-    }
-    try {
-      final board = await openFamilyTreeBoard(_familyTreeHost(v, i));
-      if (!mounted) return;
-      if (board == null) {
-        showSnack(
-          context,
-          'No family tree yet: open a person and add their parents or spouse.',
-        );
-        return;
-      }
-      _openBoardScreen(context, board);
-    } catch (error, stack) {
-      _failed('open the family tree', error, stack);
-    }
-  }
-
   /// The extensions in packages that the open vault has on.
   Iterable<AppExtension> get _extensions => appExtensions.where(
     (e) => workspace.enabledExtensions.value.contains(e.id),
@@ -2900,16 +2872,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               if (vault != null)
                 for (final (_, row) in [
-                  // Two taps to the tree from anywhere (persona F-004).
-                  if (workspace.shows(Surface.moreFamilyTree))
-                    (
-                      Surface.moreFamilyTree,
-                      tile(
-                        _ShellAction.familyTree,
-                        AppIcons.family,
-                        'Family tree',
-                      ),
-                    ),
                   for (final entry in _extensions.expand((e) => e.more))
                     (
                       entry.surface,
@@ -3102,8 +3064,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     switch (action) {
       case _ShellAction.vaults:
         _showVaults();
-      case _ShellAction.familyTree:
-        await _openFamilyTree();
       case _ShellAction.yearRecap:
         await _openYearRecap();
       case _ShellAction.graph:
@@ -3910,7 +3870,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
 enum _ShellAction {
   yearRecap,
-  familyTree,
   favorite,
   deletePage,
   namespace,

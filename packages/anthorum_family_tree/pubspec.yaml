@@ -1,0 +1,21 @@
+name: anthorum_family_tree
+description: The Family tree extension - a family on a whiteboard, as a table and as life lines.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  anthorum_core:
+    path: ../anthorum_core
+  anthorum_ui:
+    path: ../anthorum_ui
+  crypto: ^3.0.7
+  material_ui: ^1.11.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

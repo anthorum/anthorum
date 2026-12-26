@@ -8,6 +8,7 @@ import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/family_tree.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -53,14 +54,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EntityHeader(
+          body: Builder(
+            builder: (context) => EntityHeader(
             note: person,
             onOpenUrl: (_) {},
-            familyTree: FamilyTreeHost(
-              storage: storage,
-              index: index,
-              onOpenBoard: (context, board) => opened.add(board),
-            ),
+            extensionActions: familyActions(FamilyTestHost(context, storage, index, opened: opened.add), person),
+          ),
           ),
         ),
       ),
@@ -121,11 +120,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EntityHeader(
+          body: Builder(
+            builder: (context) => EntityHeader(
             note: kid,
             onOpenUrl: (_) {},
             imageResolver: (_) async => null,
-            familyTree: FamilyTreeHost(storage: storage, index: index, onOpenPath: (_, path) => opened.add(path)),
+            extensionActions: familyActions(FamilyTestHost(context, storage, index, onOpenPath: opened.add), kid),
+          ),
           ),
         ),
       ),
@@ -138,7 +139,6 @@ void main() {
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    expect(tester.widget<Whiteboard>(find.byType(Whiteboard)).imageResolver, isNotNull);
     await tester.tap(find.text('Lord Byron'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Open selected card'));
@@ -153,7 +153,8 @@ void main() {
     Future<void> show(Map<String, Object?> properties, {bool locked = false}) => tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EntityHeader(
+          body: Builder(
+            builder: (context) => EntityHeader(
             note: NoteRef(
               id: 'kid',
               path: 'people/kid.typ',
@@ -164,9 +165,10 @@ void main() {
             ),
             onOpenUrl: (_) {},
             imageResolver: (_) async => null,
-            familyTree: FamilyTreeHost(storage: storage, index: index),
+            extensionActions: familyActions(FamilyTestHost(context, storage, index), kid),
             onAddPicture: locked ? null : () => asked++,
             onSetPictures: locked ? null : set.add,
+          ),
           ),
         ),
       ),

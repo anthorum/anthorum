@@ -5,40 +5,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 /// The genealogy shape before a name: square (male), circle (female),
-/// diamond (not given).
-class FamilySexMark extends StatelessWidget {
-  const FamilySexMark(this.sex, {super.key});
-
-  /// `male`, `female` or `unknown`.
-  final String sex;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: sex == 'unknown' ? 'sex not given' : sex,
-    child: CustomPaint(
-      size: const Size.square(10),
-      painter: _SexPainter(sex, Theme.of(context).colorScheme.onSurfaceVariant),
-    ),
-  );
-}
-
-class _SexPainter extends CustomPainter {
-  _SexPainter(this.sex, this.color);
+/// diamond (not given, `unknown`).
+class FamilySexPainter extends CustomPainter {
+  FamilySexPainter(this.sex, this.color);
   final String sex;
   final Color color;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    paintFamilySex(canvas, Offset.zero & size, sex, color);
-  }
+  void paint(Canvas canvas, Size size) =>
+      _paintSex(canvas, Offset.zero & size, sex, color);
 
   @override
-  bool shouldRepaint(covariant _SexPainter old) =>
+  bool shouldRepaint(covariant FamilySexPainter old) =>
       old.sex != sex || old.color != color;
 }
 
-/// Draws the shape of [FamilySexMark] in [box].
-void paintFamilySex(Canvas canvas, Rect box, String sex, Color color) {
+void _paintSex(Canvas canvas, Rect box, String sex, Color color) {
   final paint = Paint()
     ..color = color
     ..style = PaintingStyle.stroke

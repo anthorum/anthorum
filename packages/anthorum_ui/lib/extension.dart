@@ -1,7 +1,10 @@
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/widgets.dart';
 
+import 'extension_boards.dart';
 import 'surfaces.dart';
+
+export 'extension_boards.dart';
 
 /// An extension that is a package of its own. The app knows it through this
 /// class alone, by its line in the app's `lib/extensions.dart`: a build
@@ -55,6 +58,10 @@ abstract class AppExtension {
 
   /// Pages that a whiteboard can add at once, as a tree; null for none.
   ExtensionTree? get boardTree => null;
+
+  /// The kind of whiteboard that it draws; null for none. Asked also while
+  /// the open vault has it off: a saved board looks the same then.
+  BoardKind? get boardKind => null;
 }
 
 /// The extensions that the open vault has on, for widgets far below the home
@@ -138,8 +145,14 @@ abstract interface class ExtensionHost {
 
   VaultStorage get storage;
 
+  /// The same files, for what a sync must take along: it marks each write.
+  VaultStorage get markedStorage;
+
   /// Every page of the vault, as the index knows it now.
   Iterable<NoteRef> get notes;
+
+  /// False while the index is not there yet, so [notes] is empty.
+  bool get notesReady;
 
   /// Names this device in files that each device writes for itself.
   String get deviceId;
@@ -154,6 +167,9 @@ abstract interface class ExtensionHost {
   Future<Set<String>> searchPaths(String query);
 
   Future<void> openPath(String path);
+
+  /// Opens a saved whiteboard.
+  void openBoard(Board board);
 
   /// Opens the table of a [kind] of page, in the view [viewId] if it has it.
   Future<void> openKindTable(String kind, {String? viewId});

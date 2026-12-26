@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 SPECS = Path(__file__).parent / "specs"
-SOURCE = "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart"
+SOURCE = "lib/widgets/whiteboard.dart + packages/anthorum_family_tree/lib/src/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart"
 CANVAS_H = 664  # 800 - status bar 24 - app bar 64 - toolbar 48
 CARD_W, CARD_H = 180, 80
 
@@ -252,7 +252,7 @@ def main(render_dir):
     for i, mode in enumerate(["light", "dark"]):
         parts = json.loads((render_dir / f"family_life_lines_{mode}.json").read_text())
         spec = {"name": f"Family tree life lines · {mode.capitalize()}", "page": "Main pages", "mode": mode,
-                "source": "lib/widgets/family_life_lines.dart + lib/widgets/family_tree_view.dart", "slot": 146 + i,
+                "source": "packages/anthorum_family_tree/lib/src/family_life_lines.dart + packages/anthorum_family_tree/lib/src/family_tree_view.dart", "slot": 146 + i,
                 "top": [APPBAR, toolbar(lines=True)], "body": [life_lines(parts)]}
         (SPECS / f"w64_family_life_lines_{mode}.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
         print("wrote w64_family_life_lines", mode)
@@ -263,7 +263,7 @@ def main(render_dir):
             spec = json.loads(path.read_text())
             spec["top"] = [t for t in spec["top"] if t.get("name") != "Family toolbar"] + [toolbar()]
             spec["slot"] = slot + i
-            spec["source"] = "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_layout.dart"
+            spec["source"] = "lib/widgets/whiteboard.dart + packages/anthorum_family_tree/lib/src/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_layout.dart"
             path.write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
             print("toolbar", frame, mode)
 

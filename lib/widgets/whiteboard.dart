@@ -2,32 +2,24 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:anthorum_core/table.dart' show DatabaseView;
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
 import '../anthorum_assets.dart';
+import '../board_kinds.dart';
 import 'package:anthorum_ui/extension.dart';
 import '../write_turns.dart';
-import 'package:anthorum_ui/table/database_controller.dart';
-import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'edge_bar.dart';
 import 'entity_tree.dart';
-import 'family_life_lines.dart';
-import 'family_marks.dart';
-import 'family_table.dart';
-import 'family_tree_view.dart';
-import 'family_year_ruler.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/note_picker_sheet.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
@@ -166,7 +158,7 @@ class Whiteboard extends StatefulWidget {
 }
 
 class _WhiteboardState extends State<Whiteboard>
-    implements BoardSelectionHost, BoardPictureBytes {
+    implements BoardSelectionHost, BoardPictureBytes, BoardHost {
   static const origin = 50000.0;
   @override
   late Board board = _drawn(widget.board);
@@ -203,277 +195,72 @@ class _WhiteboardState extends State<Whiteboard>
   bool _strokeDrag = false;
   Size size = Size.zero;
 
-  /// A generated family tree (FV.2): the vault's family of the scope person,
-  /// shown in [familyView]. Any view but the default is drawn, not saved.
-  late final FamilyTreeData? family =
-      isFamilyBoard(widget.board) && widget.index != null
-      ? familyOf(widget.board.scopeEntity!, widget.index!.notes)
-      : null;
-  FamilyView familyView = const FamilyView();
-  late Board familyDefault = board;
-  final familyBack = <String?>[];
+  /// What an extension draws of this board, a family tree for example; null
+  /// for a plain one.
+  late final BoardDrawing? drawing = widget.index == null
+      ? null
+      : boardKindOf(widget.board)?.start(this);
 
-  static const _hiddenCardParts = 'family.cards.hidden';
+  /// The board on screen is the saved one, not another view of it.
+  bool get _asSaved => drawing?.asSaved ?? true;
 
-  /// What the tree's cards show; kept per device.
-  late Set<FamilyCardPart> familyCards = () {
-    final hidden = (widget.prefs[_hiddenCardParts] ?? '').split(',');
-    return {
-      for (final part in FamilyCardPart.values)
-        if (!hidden.contains(part.name)) part,
-    };
-  }();
+  /// [board] with what an extension knows of its cards; never saved.
+  Board get shownBoard => drawing?.decorated(board) ?? board;
 
-  void setFamilyCards(Set<FamilyCardPart> parts) {
-    setState(() => familyCards = parts);
-    widget.onPrefs?.call({
-      _hiddenCardParts: [
-        for (final part in FamilyCardPart.values)
-          if (!parts.contains(part)) part.name,
-      ].join(','),
-    });
-  }
+  @override
+  Board get openedBoard => widget.board;
 
-  /// [board] with what a family tree's cards and lines say; never saved.
-  Board get shownBoard => family == null
-      ? board
-      : familyDecorated(board, family!, parts: familyCards);
+  @override
+  VaultStorage get storage => widget.storage;
 
-  void setFamilyView(FamilyView next, {bool remember = true}) {
-    final data = family;
-    if (data == null) return;
-    if (remember && next.focus != familyView.focus) {
-      familyBack.add(familyView.focus);
-    }
+  @override
+  Iterable<NoteRef> get notes => widget.index?.notes ?? const [];
+
+  @override
+  Map<String, String> get prefs => widget.prefs;
+
+  @override
+  void keepPrefs(Map<String, String> prefs) => widget.onPrefs?.call(prefs);
+
+  @override
+  void show(Board Function() next) {
     setState(() {
-      if (familyView.isDefault) familyDefault = board;
-      familyView = next;
       selection.clear();
-      board = next.isDefault
-          ? familyDefault
-          : familyViewBoard(
-              widget.board,
-              data,
-              next,
-              home: widget.board.scopeEntity!,
-            );
+      board = next();
     });
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => fitNeverViewed(force: true),
     );
   }
 
-  /// The table of the tree's people; its filter stays while the tree is open.
-  DatabaseController? familyTableRows;
-  late final familyTableViews = DatabaseViewStore(
-    widget.storage,
-    'family-${widget.board.scopeEntity!.replaceAll(RegExp(r'[^\w-]'), '-')}',
-  );
-
-  Future<void> showFamilyTable() async {
-    final data = family!;
-    final table = familyTableRows ??= DatabaseController(
-      FamilyTableSource(
-        familyTable(data, widget.board.scopeEntity!, widget.index!.notes),
-      ),
-    );
-    await table.load();
-    await familyTableViews.load();
-    if (!mounted) return;
-    final pictures = [
-      for (final p in data.people)
-        if (_person(p.id) case final person?) _pictureOf(person) else null,
-    ];
-    String? opened;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (page) => FamilyTablePage(
-          title: board.title,
-          controller: table,
-          store: familyTableViews,
-          pictureOf: pictures.every((path) => path == null)
-              ? null
-              : (row) => _personPicture(
-                  data.people[row].id,
-                  pictures[row],
-                  radius: 16,
-                ),
-          onOpenPath: widget.onOpenPath == null
-              ? null
-              : (path) {
-                  opened = path;
-                  Navigator.of(page).pop();
-                },
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (opened case final path?) {
-      Navigator.of(context).pop();
-      widget.onOpenPath!(path);
-      return;
-    }
-    final only = familyTableSliced(table)
-        ? {for (final row in table.rows) data.people[row].id}
-        : null;
-    if (setEquals(only, familyView.only)) return;
-    // A slice is of the whole tree, not of the people around one person.
-    setFamilyView(
-      only == null
-          ? familyView.copyWith(only: () => null)
-          : familyView.copyWith(focus: () => null, only: () => only),
-    );
-  }
-
-  void clearFamilyTable() {
-    familyTableRows
-      ?..setSearch('')
-      ..setQuickFilter(null)
-      ..setView(const DatabaseView(id: 'all', name: 'All'));
-    setFamilyView(familyView.copyWith(only: () => null));
-  }
-
-  String familyTitle(String id) => family?.titles[id] ?? id;
+  @override
+  void redraw(VoidCallback change) => setState(change);
 
   /// Pictures added here, which [Whiteboard.index] does not have.
   final _addedPictures = <String, String>{};
 
-  String? _pictureOf(NoteRef person) =>
+  @override
+  String? pictureOf(NoteRef person) =>
       _addedPictures[person.id] ?? notePicture(person);
 
-  NoteRef? _person(String id) =>
-      widget.index?.notes.where((n) => n.id == id).firstOrNull;
-
-  /// The menu of a person's card, or of their life line, which can only be
-  /// opened from here ([open]).
-  Future<void> familyMenu(String id, Offset at, {bool open = false}) async {
-    final data = family!;
-    final from = familyView.focus ?? widget.board.scopeEntity!;
-    final person = _person(id);
-    final overlay =
-        Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final choice = await showMenu<String>(
-      context: context,
-      position: RelativeRect.fromRect(
-        at & const Size(1, 1),
-        Offset.zero & overlay.size,
-      ),
-      items: [
-        if (open && person != null && widget.onOpenPath != null)
-          const PopupMenuItem(
-            key: Key('family-menu-open'),
-            value: 'open',
-            child: Text('Open page'),
-          ),
-        PopupMenuItem(
-          key: const Key('family-menu-focus'),
-          value: 'focus',
-          enabled: id != familyView.focus,
-          child: const Text('Focus here'),
-        ),
-        PopupMenuItem(
-          key: const Key('family-menu-path'),
-          value: 'path',
-          enabled: id != from,
-          child: Text('How are we related to ${familyTitle(from)}?'),
-        ),
-        if (person != null && widget.onAddPicture != null)
-          PopupMenuItem(
-            key: const Key('family-menu-picture'),
-            value: 'picture',
-            child: Text(
-              _pictureOf(person) == null ? 'Add picture' : 'Change picture',
-            ),
-          ),
-      ],
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'open') {
-      openCard(board.cards.firstWhere((c) => c.id == id));
-    } else if (choice == 'picture') {
-      final path = await widget.onAddPicture!(person!);
+  @override
+  Future<void> Function(NoteRef person)? get askPicture {
+    final ask = widget.onAddPicture;
+    if (ask == null) return null;
+    return (person) async {
+      final path = await ask(person);
       if (path != null && mounted) {
         setState(() => _addedPictures[person.id] = path);
       }
-    } else if (choice == 'focus') {
-      setFamilyView(
-        familyView.copyWith(
-          focus: () => id,
-          path: const [],
-          pathFrom: () => null,
-        ),
-      );
-    } else {
-      final path = familyPath(data, from, id);
-      setFamilyView(
-        familyView.copyWith(
-          path: path,
-          pathFrom: () => path.isEmpty ? null : from,
-        ),
-      );
-      if (mounted) {
-        await showFamilyPath(
-          context,
-          from: from,
-          path: path,
-          titleOf: familyTitle,
-          data: data,
-        );
-      }
-    }
+    };
   }
 
-  Widget familyLifeLines() {
-    final (:shown, :faded) = familyShown(
-      family!,
-      familyView,
-      home: widget.board.scopeEntity!,
-    );
-    return FamilyLifeLinesView(
-      data: shown,
-      faded: faded,
-      onTap: (id, at) => familyMenu(id, at, open: true),
-    );
-  }
+  @override
+  ValueChanged<String>? get openPath => widget.onOpenPath;
 
-  Widget familyToolbar() {
-    final home = widget.board.scopeEntity!;
-    final focus = familyView.focus;
-    return FamilyToolbar(
-      view: familyView,
-      titleOf: familyTitle,
-      depths: focus == null ? (up: 0, down: 0) : familyDepths(family!, focus),
-      onChanged: setFamilyView,
-      onFilters: () => showFamilyFilters(
-        context,
-        data: family!,
-        owner: focus ?? home,
-        filter: familyView.filter,
-        onChanged: (f) => setFamilyView(familyView.copyWith(filter: f)),
-        cards: familyCards,
-        onCards: setFamilyCards,
-      ),
-      onPath: () => showFamilyPath(
-        context,
-        from: familyView.pathFrom ?? home,
-        path: familyView.path,
-        titleOf: familyTitle,
-        data: family,
-      ),
-      onTable: showFamilyTable,
-      onClearTable: clearFamilyTable,
-      onHome: focus == home
-          ? null
-          : () => setFamilyView(familyView.copyWith(focus: () => home)),
-      // Back to the home person is what Home already does.
-      onBack: familyBack.isEmpty || (familyBack.last == home && focus != home)
-          ? null
-          : () => setFamilyView(
-              familyView.copyWith(focus: () => familyBack.removeLast()),
-              remember: false,
-            ),
-    );
-  }
+  @override
+  void openCardOf(String id) =>
+      openCard(board.cards.firstWhere((c) => c.id == id));
 
   final imageFutures = <String, Future<Uint8List?>>{};
   final noteFutures = <String, Future<String>>{};
@@ -539,7 +326,7 @@ class _WhiteboardState extends State<Whiteboard>
       board = next;
       return save();
     }
-    if (familyView.isDefault) history.push(board, next);
+    if (_asSaved) history.push(board, next);
     setState(() => board = next);
     scheduleSave();
   }
@@ -549,7 +336,7 @@ class _WhiteboardState extends State<Whiteboard>
 
   void _startDrag() {
     _dragFrom = board;
-    if (familyView.isDefault) history.start(board);
+    if (_asSaved) history.start(board);
   }
 
   void _endDrag() {
@@ -561,8 +348,8 @@ class _WhiteboardState extends State<Whiteboard>
     scheduleSave();
   }
 
-  bool get canUndo => familyView.isDefault && history.canUndo;
-  bool get canRedo => familyView.isDefault && history.canRedo;
+  bool get canUndo => _asSaved && history.canUndo;
+  bool get canRedo => _asSaved && history.canRedo;
 
   void undo() {
     if (canUndo) _restore(history.undo(board)!);
@@ -607,7 +394,7 @@ class _WhiteboardState extends State<Whiteboard>
   /// The pen stroke a tap at [global] means, when no tool is on.
   String? _strokeUnder(Offset global) {
     final box = viewerKey.currentContext?.findRenderObject() as RenderBox?;
-    return box == null || pen.on || colors.on || connecting || family != null
+    return box == null || pen.on || colors.on || connecting || drawing != null
         ? null
         : strokeAt(
             board,
@@ -726,9 +513,9 @@ class _WhiteboardState extends State<Whiteboard>
     final neverViewed = v.x == 0 && v.y == 0 && v.zoom == 1;
     // A view the user left at a readable size is kept.
     if (_hasItems &&
-        (neverViewed || (family != null && v.zoom < readableZoom))) {
+        (neverViewed || (drawing != null && v.zoom < readableZoom))) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!openFamilyReadable() && neverViewed) fitNeverViewed();
+        if (!openReadable() && neverViewed) fitNeverViewed();
       });
     }
   }
@@ -738,7 +525,7 @@ class _WhiteboardState extends State<Whiteboard>
 
   /// The cards a fitted view must show: all, or the people of a slice.
   List<BoardCard> get _fitCards {
-    final only = familyView.only;
+    final only = drawing?.only;
     final kept = only == null
         ? board.cards
         : board.cards.where((c) => only.contains(c.id)).toList();
@@ -749,7 +536,7 @@ class _WhiteboardState extends State<Whiteboard>
     // What 'Fit to screen' counts; a family slice counts its people only.
     final Rect(left: minX, top: minY, right: maxX, bottom: maxY) = boardBounds(
       board,
-      familyView.only == null ? null : {for (final c in _fitCards) c.id},
+      drawing?.only == null ? null : {for (final c in _fitCards) c.id},
     )!;
     return (
       minX: minX,
@@ -765,15 +552,11 @@ class _WhiteboardState extends State<Whiteboard>
 
   static const _fitPad = 16.0;
 
-  /// A family tree too big to read when fitted opens on its own person
-  /// instead (FV.6); the whole tree is one tap away. False when it fits.
-  bool openFamilyReadable() {
-    if (!mounted || size.isEmpty || family == null) return false;
-    final home = widget.board.scopeEntity!;
-    if (!board.cards.any((c) => c.id == home)) return false;
-    if (_fit().fit >= readableZoom) return false;
-    setFamilyView(familyView.copyWith(focus: () => home), remember: false);
-    return true;
+  /// A family tree too big to read when fitted opens on a part of it instead
+  /// (FV.6). False when it fits, and for a plain board.
+  bool openReadable() {
+    if (!mounted || size.isEmpty || drawing == null) return false;
+    return _fit().fit < readableZoom && drawing!.showReadablePart();
   }
 
   /// A generated board is saved with the default viewport; open it on its cards.
@@ -790,7 +573,7 @@ class _WhiteboardState extends State<Whiteboard>
       return;
     }
     const pad = _fitPad;
-    final focused = cs.where((c) => c.id == familyView.focus).firstOrNull;
+    final focused = cs.where((c) => c.id == drawing?.focus).firstOrNull;
     if (focused != null && fit < readableZoom) {
       // Names stay readable: centre the person, never past the tree's edges.
       const z = readableZoom;
@@ -865,7 +648,7 @@ class _WhiteboardState extends State<Whiteboard>
     // conflict copies on two devices that only looked. The view is kept on
     // this device, and goes into the file with the next change. A drawn family
     // view is not the saved board.
-    if (widget.onPrefs == null || !familyView.isDefault) return;
+    if (widget.onPrefs == null || !_asSaved) return;
     _view = v;
     _viewTimer?.cancel();
     _viewTimer = Timer(const Duration(seconds: 2), _keepView);
@@ -889,7 +672,7 @@ class _WhiteboardState extends State<Whiteboard>
 
   void scheduleSave() {
     // A drawn family view is not the saved board.
-    if (!familyView.isDefault) return;
+    if (!_asSaved) return;
     timer?.cancel();
     timer = Timer(const Duration(milliseconds: 500), save);
   }
@@ -1026,7 +809,7 @@ class _WhiteboardState extends State<Whiteboard>
     transform.removeListener(viewportChanged);
     transform.dispose();
     canvasFocus.dispose();
-    familyTableRows?.dispose();
+    drawing?.dispose();
     super.dispose();
   }
 
@@ -1048,7 +831,7 @@ class _WhiteboardState extends State<Whiteboard>
             readPicture: imageContent,
             portraitOf: (card) =>
                 switch (BoardNames.of(widget.index)?.note(card.ref)) {
-                  final person? => _pictureOf(person),
+                  final person? => pictureOf(person),
                   null => null,
                 },
             index: widget.index,
@@ -1315,7 +1098,7 @@ class _WhiteboardState extends State<Whiteboard>
           addCard('url', ref: value.trim());
         }
       } else if (type == 'Image from file') {
-        if (familyTakesNone()) return;
+        if (_takesNone()) return;
         final result = await FilePicker.pickFiles(type: FileType.image);
         final (pictures, failed) = await readPictureFiles([
           for (final file in result) (name: file.name, read: file.readAsBytes),
@@ -1337,15 +1120,17 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   /// A family tree is drawn from the vault's people: it takes no pictures,
-  /// text or links. True (and says so) on a family tree.
-  bool familyTakesNone() {
-    if (family == null) return false;
-    showSnack(context, 'A family tree takes no pictures or pages.');
-    return true;
+  /// text or links. True (and says so) on such a board.
+  bool _takesNone() {
+    if (drawing case final drawing?) {
+      showSnack(context, drawing.takesNone);
+      return true;
+    }
+    return false;
   }
 
   Future<void> paste() async {
-    if (familyTakesNone()) return;
+    if (_takesNone()) return;
     final value = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     if (!mounted) return;
     // Copied picture files first, then text, then a copied picture: an app
@@ -1567,7 +1352,7 @@ class _WhiteboardState extends State<Whiteboard>
   /// The bar of the selected arrow, placed at its line. A drawn family view
   /// is not saved, so it is read only and has none.
   Widget? edgeBar() {
-    if (!familyView.isDefault) return null;
+    if (!_asSaved) return null;
     final edge = board.edges.where((e) => e.id == selection.edge).firstOrNull;
     if (edge == null) return null;
     final from = _cardOf(edge.from);
@@ -1713,7 +1498,7 @@ class _WhiteboardState extends State<Whiteboard>
         ),
       );
     }
-    if (familyView.isDefault) history.push(board, next);
+    if (_asSaved) history.push(board, next);
     setState(() => board = next);
     save();
   }
@@ -1721,19 +1506,20 @@ class _WhiteboardState extends State<Whiteboard>
   /// A family tree card: the name (up to two lines) and one plain line of
   /// the person's page, next to their picture when there is one.
   Widget _personCard(NoteRef note, BoardCard card) {
-    final picture = _pictureOf(note);
+    final picture = pictureOf(note);
     if (picture == null) return _personText(note, card);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _personPicture(note.id, picture),
+        portrait(note.id, picture),
         const SizedBox(width: kSpace8),
         Expanded(child: _personText(note, card)),
       ],
     );
   }
 
-  Widget _personPicture(String id, String? path, {double radius = 20}) =>
+  @override
+  Widget portrait(String id, String? path, {double radius = 20}) =>
       FutureBuilder<Uint8List?>(
         key: ValueKey('person-picture-$id'),
         future: path == null ? null : imageContent(path),
@@ -1766,7 +1552,7 @@ class _WhiteboardState extends State<Whiteboard>
     final titleStyle = text.titleSmall?.copyWith(color: colors.onSurface);
     final smallStyle = text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     final lines = (card.extra['lines'] as List?)?.cast<String>() ?? const [];
-    final sex = card.extra['sex'] as String?;
+    final mark = boardMark(card, colors);
     Widget title(int maxLines) {
       final name = Text(
         note.title,
@@ -1774,13 +1560,20 @@ class _WhiteboardState extends State<Whiteboard>
         overflow: TextOverflow.ellipsis,
         style: titleStyle,
       );
-      if (sex == null) return name;
+      if (mark == null) return name;
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.only(top: kSpace4, right: kSpace4),
-            child: FamilySexMark(sex, key: ValueKey('family-sex-${card.id}')),
+            child: Semantics(
+              key: ValueKey('card-mark-${card.id}'),
+              label: mark.label,
+              child: CustomPaint(
+                size: const Size.square(kBoardMark),
+                painter: mark.painter,
+              ),
+            ),
           ),
           Flexible(child: name),
         ],
@@ -1966,13 +1759,14 @@ class _WhiteboardState extends State<Whiteboard>
       automaticallyImplyLeading: !widget.embedded,
       leading: widget.embedded ? null : BackButton(onPressed: leave),
       title: widget.embedded ? null : BarTitle(board.title),
-      // The family tree's one control row (FV.2).
-      bottom: family == null
-          ? null
-          : PreferredSize(
-              preferredSize: const Size.fromHeight(48),
-              child: familyToolbar(),
-            ),
+      // The one control row of a family tree (FV.2).
+      bottom: switch (drawing) {
+        null => null,
+        final drawing => PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: drawing.toolbar(),
+        ),
+      },
       actions: [
         // There once a change was made, so a fresh board keeps its room.
         if (canUndo || canRedo) ...[
@@ -2034,14 +1828,14 @@ class _WhiteboardState extends State<Whiteboard>
             onPressed: addFrame,
             icon: const Icon(Icons.crop_square),
           ),
-        if (!narrowBar && family == null)
+        if (!narrowBar && drawing == null)
           IconButton(
             tooltip: pen.on ? 'Stop drawing' : 'Draw',
             isSelected: pen.on,
             onPressed: () => setState(pen.toggle),
             icon: const Icon(Icons.draw_outlined),
           ),
-        if (!narrowBar && family == null)
+        if (!narrowBar && drawing == null)
           IconButton(
             tooltip: colors.on ? 'Stop picking colours' : 'Pick colour',
             isSelected: colors.on,
@@ -2102,12 +1896,12 @@ class _WhiteboardState extends State<Whiteboard>
             itemBuilder: (_) => [
               if (phone)
                 const PopupMenuItem(value: 'Frame', child: Text('Add a frame')),
-              if (family == null)
+              if (drawing == null)
                 PopupMenuItem(
                   value: 'Draw',
                   child: Text(pen.on ? 'Stop drawing' : 'Draw'),
                 ),
-              if (family == null)
+              if (drawing == null)
                 PopupMenuItem(
                   value: 'Pick',
                   child: Text(
@@ -2172,10 +1966,7 @@ class _WhiteboardState extends State<Whiteboard>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (family != null && familyView.lifeLines)
-            familyLifeLines()
-          else
-            canvas(),
+          drawing?.page() ?? canvas(),
           // Beside the canvas, not inside it: a Backspace in the label field
           // must not remove the arrow.
           if (edgeBar() case final bar?) Positioned.fill(child: bar),
@@ -2257,7 +2048,6 @@ class _WhiteboardState extends State<Whiteboard>
     child: LayoutBuilder(
       builder: (context, constraints) {
         final displayBoard = shownBoard;
-        final years = familyView.years ? FamilyYearAxis.of(board) : null;
         size = Size(constraints.maxWidth, constraints.maxHeight);
         final a = transform.toScene(Offset.zero),
             b = transform.toScene(Offset(size.width, size.height));
@@ -2283,6 +2073,7 @@ class _WhiteboardState extends State<Whiteboard>
           b.dx - origin,
           b.dy - origin,
         );
+        final scale = drawing?.scale(transform, view, origin);
         // A line between two connector points can cross the view with
         // neither end in it.
         final visibleEdges = displayBoard.edges
@@ -2454,21 +2245,8 @@ class _WhiteboardState extends State<Whiteboard>
                         onResizeEnd: _endDrag,
                       ),
                     ),
-                  if (years != null)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          key: const Key('family-year-lines'),
-                          painter: FamilyYearLines(
-                            years,
-                            transform.value.getMaxScaleOnAxis(),
-                            view,
-                            origin,
-                            Theme.of(context).colorScheme.outlineVariant,
-                          ),
-                        ),
-                      ),
-                    ),
+                  if (scale?.behind case final behind?)
+                    Positioned.fill(child: IgnorePointer(child: behind)),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
@@ -2508,8 +2286,9 @@ class _WhiteboardState extends State<Whiteboard>
                           onTapCancel: () => _cardDown = null,
                           onTap: () => _tapOnCard(card.id),
                           onLongPressStart:
-                              family != null && card.type == 'person'
-                              ? (d) => familyMenu(card.id, d.globalPosition)
+                              drawing != null && card.type == 'person'
+                              ? (d) =>
+                                    drawing!.cardMenu(card.id, d.globalPosition)
                               : (_) => setState(() {
                                   if (!selection.contains(card.id)) {
                                     selection.only(card.id, board);
@@ -2545,7 +2324,7 @@ class _WhiteboardState extends State<Whiteboard>
                           child: Opacity(
                             // Faded by a family tree filter or path (FV.2).
                             opacity: card.extra['faded'] == true ? 0.3 : 1,
-                            child: _bracketed(
+                            child: _framed(
                               card,
                               Card(
                                 // Words beside a bar in a plan have no box.
@@ -2703,7 +2482,7 @@ class _WhiteboardState extends State<Whiteboard>
               host: this,
               transform: transform,
               focus: canvasFocus,
-              enabled: family == null,
+              enabled: drawing == null,
               onChanged: () => setState(() {}),
               child: BoardInkSurface(
                 pen: pen,
@@ -2711,13 +2490,13 @@ class _WhiteboardState extends State<Whiteboard>
                 transform: transform,
                 origin: origin,
                 focus: canvasFocus,
-                enabled: family == null && !colors.on,
+                enabled: drawing == null && !colors.on,
                 selected: selection.strokes,
                 onChange: change,
                 onClose: () => setState(pen.toggle),
                 child: BoardPictureDrop(
                   onDrop: (files, at) {
-                    if (familyTakesNone()) return;
+                    if (_takesNone()) return;
                     dropBoardPictures(
                       context,
                       files,
@@ -2734,19 +2513,14 @@ class _WhiteboardState extends State<Whiteboard>
               ),
             ),
             // The years stay on screen (on paper they are on the board).
-            if (years != null)
-              FamilyYearRuler(
-                axis: years,
-                transform: transform,
-                origin: origin,
-              ),
+            ?scale?.above,
           ],
         );
       },
     ),
   );
 
-  Widget _bracketed(BoardCard card, Widget child) =>
+  Widget _framed(BoardCard card, Widget child) =>
       isBoardShape(card) && child is Card
       ? BoardShapeView(
           card: card,
@@ -2754,15 +2528,14 @@ class _WhiteboardState extends State<Whiteboard>
           selected: selection.contains(card.id),
           child: child.child!,
         )
-      : card.extra['adopted'] == true
-      ? CustomPaint(
-          key: ValueKey('family-adopted-${card.id}'),
-          foregroundPainter: FamilyBracketsPainter(
-            Theme.of(context).colorScheme.tertiary,
+      : switch (boardFrame(card, Theme.of(context).colorScheme)) {
+          null => child,
+          final frame => CustomPaint(
+            key: ValueKey('card-frame-${card.id}'),
+            foregroundPainter: frame,
+            child: child,
           ),
-          child: child,
-        )
-      : child;
+        };
 }
 
 class _EdgePainter extends CustomPainter {

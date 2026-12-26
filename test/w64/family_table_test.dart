@@ -9,9 +9,9 @@ import 'dart:ui' as ui;
 import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum/widgets/entity_header.dart';
-import 'package:anthorum/widgets/family_table.dart';
-import 'package:anthorum/widgets/family_tree_view.dart';
+import 'package:anthorum_family_tree/src/family_trees.dart';
+import 'package:anthorum_family_tree/src/family_table.dart';
+import 'package:anthorum_family_tree/src/family_tree_view.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
@@ -135,7 +135,8 @@ void main() {
   ) async {
     final board = (await tester.runAsync(
       () => createFamilyTreeBoard(
-        FamilyTreeHost(storage: storage, index: index, onOpenBoard: (_, _) {}),
+      storage,
+      index.notes,
         notes.firstWhere((n) => n.id == 'ann'),
       ),
     ))!;

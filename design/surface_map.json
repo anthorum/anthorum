@@ -9,7 +9,6 @@
       "Convert namespace": "pageNamespace",
       "Delete page…": "pageDelete",
       "Document": "pageDocument",
-      "Family tree": "moreFamilyTree",
       "Graph": "moreGraph",
       "Linked pages": "pageLinkedPages",
       "Processing": "moreProcessing",
@@ -91,6 +90,7 @@
     },
     "lib/rich_editor/editor_popup.dart": "editor",
     "lib/rich_editor/editor_widgets.dart": "editor",
+    "packages/anthorum_family_tree/lib/src/family_drawing.dart": "whiteboard",
     "packages/anthorum_digitisation/lib/src/scan_review.dart": "moreDigitisation",
     "packages/anthorum_digitisation/lib/src/scan_screens.dart": "moreDigitisation",
     "packages/anthorum_ui/lib/table/add_field_dialog.dart": "tables",
@@ -125,7 +125,6 @@
       "Board": "entityBoard",
       "Change kind icon": "entityKindIcon",
       "Edit details": "entityEditDetails",
-      "Family tree": "entityFamilyTree",
       "Fill info": "entityFillInfo"
     },
     "lib/widgets/entity_relationships.dart": "relations",

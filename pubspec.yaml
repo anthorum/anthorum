@@ -51,6 +51,8 @@ dependencies:
     path: packages/anthorum_audio
   anthorum_digitisation:
     path: packages/anthorum_digitisation
+  anthorum_family_tree:
+    path: packages/anthorum_family_tree
   anthorum_flashcards:
     path: packages/anthorum_flashcards
   anthorum_news:

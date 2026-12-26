@@ -320,7 +320,7 @@ line's top), and read views draw links as tinted, wrapping text.
 
 ### Family tree toolbar
 A family tree board (Family tree in the entity menu) has one control row under
-the app bar (`FamilyToolbar`, `lib/widgets/family_tree_view.dart`), never a
+the app bar (`FamilyToolbar`, `packages/anthorum_family_tree/lib/src/family_tree_view.dart`), never a
 second one: icon toggles for the layout (oldest at the top or on the left) and
 Years (couples at their birth year, with a ruler); with a focus, the person's
 chip and the up and down generation steppers; Home and Back; a path chip; and
