@@ -7,6 +7,7 @@ import 'package:anthorum/incoming_writes.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/review_queue.dart';
 import 'package:anthorum/scanner.dart';
+import 'package:anthorum/screenshot_events.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -146,6 +147,55 @@ void main() {
     expect(pages, [true, false]);
     expect(await storage.readText('notes/Clip.typ'), contains('openlabtwin'));
   });
+
+  test(
+    'a dated screenshot retries only its decision, including after restart',
+    () async {
+      const proposal = AudioProposal(
+        'screenshot:clip:agenda:0',
+        clip,
+        'Visit the theatre',
+        'agenda',
+        '2026-03-04',
+        source: 'screenshot',
+      );
+      final shot = _note(clip, kind: 'screenshot');
+      Future<void> accept() async {
+        expect(await writeAudioProposal(workspace, proposal, shot), isTrue);
+        await afterPageWrite(
+          Future<void>.error(StateError('ledger unavailable')),
+        );
+      }
+
+      await expectLater(accept(), throwsA(isA<DecisionNotRecorded>()));
+      final event = screenshotEvent(
+        proposal,
+        date: proposal.date!,
+        from: shot.id,
+      );
+      final original = await storage.readText(event.path);
+      await storage.writeText(event.path, '$original\nUser addition\n');
+      await expectLater(accept(), throwsA(isA<DecisionNotRecorded>()));
+      // A restart has no recent paths or index to help find the event.
+      workspace.recentNotePaths.clear();
+      workspace.dispose();
+      final database = AnthorumDatabase(NativeDatabase.memory());
+      workspace = _Workspace(Future.value(database));
+      addTearDown(database.close);
+      await workspace.openVault(
+        VaultEntry(id: 'kept', name: 'Kept', path: storage.syncIdentity),
+        storage: storage,
+      );
+      expect(await writeAudioProposal(workspace, proposal, shot), isTrue);
+      await afterPageWrite(Future<void>.value());
+      final pages = (await storage.list(
+        path: 'events',
+        recursive: true,
+      )).where((entry) => entry.path.endsWith('.typ')).toList();
+      expect(pages.map((entry) => entry.path), [event.path]);
+      expect(await storage.readText(event.path), '$original\nUser addition\n');
+    },
+  );
 
   test('an accepted task is written', () async {
     expect(

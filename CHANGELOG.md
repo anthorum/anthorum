@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 - When two agents or commands change one page at the same moment, the second one is told and changes nothing; work logs saved at the same moment each keep their line on the day page.
 - Class packs now also carry pictures that a page shows with a plain `#image`.
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
+- Scans: what you type while checking a page is kept after a short pause, not only when you leave the screen.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
 - Search puts a short page about a word before a long day that mentions it often.
 - The health report also finds a password written after the Russian word for it.

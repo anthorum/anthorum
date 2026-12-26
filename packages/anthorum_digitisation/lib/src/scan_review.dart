@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -191,6 +192,16 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   /// The fields as the files have them; null while there is nothing to keep.
   Map<String, String>? _stored;
   bool _fromDraft = false;
+  Timer? _draftTimer;
+  Map<String, String>? _lastDraftTexts;
+  Future<void> _draftWrite = Future.value();
+
+  void _draftChanged(String _) {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 400), () {
+      unawaited(_keepDraft());
+    });
+  }
 
   /// A phone may close the app while it is out of view.
   late final _lifecycle = AppLifecycleListener(
@@ -206,15 +217,21 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   /// Keeps what was typed and is not marked reviewed: it is back when this
   /// scan is opened again.
   Future<void> _keepDraft() async {
+    _draftTimer?.cancel();
     final stored = _stored;
     if (stored == null || _locked) return;
+    final texts = _texts;
+    if (mapEquals(texts, _lastDraftTexts)) return _draftWrite;
+    _lastDraftTexts = texts;
     final typed = {
-      for (final MapEntry(:key, :value) in _texts.entries)
+      for (final MapEntry(:key, :value) in texts.entries)
         if (value != stored[key]) key: value,
     };
     if (typed.isNotEmpty || _fromDraft) {
       _fromDraft = typed.isNotEmpty;
-      await _keep.keepDraft(record, typed);
+      final scan = record;
+      _draftWrite = _draftWrite.then((_) => _keep.keepDraft(scan, typed));
+      await _draftWrite;
     }
   }
 
@@ -333,6 +350,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       _read = reviewed || reading == null ? null : reading.fields;
       _confidence = reviewed ? const {} : reading?.confidence ?? const {};
       _stored = stored;
+      _lastDraftTexts = _texts;
       _fromDraft = draft.isNotEmpty && !_locked;
       _loading = false;
     });
@@ -471,7 +489,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
               text: _notes.text.trim(),
             );
       _stored = null;
-      unawaited(_keep.keepDraft(record, const {}));
+      _draftTimer?.cancel();
+      await _draftWrite;
+      await _keep.keepDraft(record, const {});
       if (mounted) _next();
     } catch (error, stack) {
       if (mounted) {
@@ -526,6 +546,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       valueListenable: controller,
       builder: (_, value, _) => TextField(
         controller: controller,
+        onChanged: _draftChanged,
         readOnly: _locked,
         minLines: lines ? 2 : 1,
         maxLines: lines ? null : 1,
@@ -620,6 +641,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       ),
     TextField(
       controller: _notes,
+      onChanged: _draftChanged,
       readOnly: _locked,
       minLines: _form || _own.isNotEmpty ? 1 : 6,
       maxLines: null,
