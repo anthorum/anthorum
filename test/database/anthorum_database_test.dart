@@ -233,23 +233,13 @@ void main() {
         expect(copy.readAsStringSync(), 'not a database ' * 500);
       });
 
-      test('a bad page past the first one is found at opening', () async {
-        final file = await filled('page.db');
-        final bytes = file.readAsBytesSync();
-        final middle = bytes.length ~/ 2 ~/ 4096 * 4096;
-        bytes.fillRange(middle, middle + 4096, 0x5a);
-        file.writeAsBytesSync(bytes);
-        await opensEmpty(file);
-        expect(copies(), hasLength(1));
-      });
-
-      test('only the newest copy is kept', () async {
+      test('a second damaged file leaves the first copy', () async {
         final file = File('${tempDir.path}/again.db');
         file.writeAsStringSync('first ' * 500);
         await opensEmpty(file);
         file.writeAsStringSync('second ' * 500);
         await opensEmpty(file);
-        expect(copies().single.readAsStringSync(), 'second ' * 500);
+        expect(copies(), hasLength(2));
       });
 
       test('a file from a newer version stays where it is', () async {

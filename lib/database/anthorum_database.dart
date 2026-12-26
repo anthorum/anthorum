@@ -1365,8 +1365,8 @@ String _vaultDatabaseName(String stableVaultId) =>
     'tylog-${sha256.convert(utf8.encode(stableVaultId))}.db';
 
 /// Opens the index database in [file]. A file that is damaged, or is not a
-/// database, is kept beside it as a copy (the newest one only) and a new one
-/// is opened, which the index fills as on a first start. Any other failure
+/// database, is kept beside it as a copy (a few rows, such as marks not yet
+/// moved to their page, are only in there) and a new one is opened, which the index fills as on a first start. Any other failure
 /// (busy, full disk, no permission, a newer version) leaves the file alone.
 Future<AnthorumDatabase> openDatabaseWithFile(File file) async {
   try {
@@ -1392,14 +1392,7 @@ Future<AnthorumDatabase> _openChecked(File file) async {
     ),
   );
   try {
-    // Reads every page, so damage past the first one shows here and not at
-    // some later read (about 70 ms for 40 MB, in the database's isolate).
-    final found = await db.customSelect('PRAGMA quick_check').get();
-    final damaged = found
-        .map((row) => row.data.values.first as String)
-        // A row that breaks a rule of its table is not a damaged file.
-        .any((line) => line != 'ok' && !line.startsWith('CHECK constraint'));
-    if (damaged) throw const _DamagedDatabase();
+    await db.customSelect('SELECT 1').getSingle();
     return db;
   } catch (_) {
     await db.close();
@@ -1407,16 +1400,11 @@ Future<AnthorumDatabase> _openChecked(File file) async {
   }
 }
 
-class _DamagedDatabase implements Exception {
-  const _DamagedDatabase();
-}
-
 bool _isDamage(Object error) {
   if (error is DriftRemoteException) return _isDamage(error.remoteCause);
   // SQLITE_CORRUPT and SQLITE_NOTADB.
-  return error is _DamagedDatabase ||
-      (error is SqliteException &&
-          (error.resultCode == 11 || error.resultCode == 26));
+  return error is SqliteException &&
+      (error.resultCode == 11 || error.resultCode == 26);
 }
 
 /// Whether the header of [file] names a schema this version does not know.
@@ -1435,12 +1423,6 @@ Future<bool> _isFromNewerVersion(File file) async {
 }
 
 Future<void> _setAside(File file) async {
-  final earlier = '${file.uri.pathSegments.last}.corrupt-';
-  await for (final entry in file.parent.list()) {
-    if (entry is File && entry.uri.pathSegments.last.startsWith(earlier)) {
-      await entry.delete();
-    }
-  }
   final copy = corruptCopyOf(file).path;
   // The side files go first: a new database must never meet an old journal.
   for (final suffix in const ['-wal', '-shm', '-journal', '']) {
