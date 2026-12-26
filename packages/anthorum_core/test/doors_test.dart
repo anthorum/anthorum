@@ -44,7 +44,7 @@ const _missing = 'missing: FAST.35';
 final List<Feature> features = [
   _feature(
     'search',
-    files: ['search_index.dart', 'query_needles.dart'],
+    files: ['search_index.dart', 'query_needles.dart', 'name_match.dart'],
     maps: ['library'],
     noCli: 'anthorum call search runs the tool',
     mcp: 'search',
