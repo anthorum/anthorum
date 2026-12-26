@@ -89,12 +89,26 @@ extension _NoteRename on WorkspaceController {
           return false;
         }
         if (!_owns(opened, generation)) return false;
+        // The old file goes only while it still holds what was read: another
+        // program or a sync can write to it at any moment of the rename.
         String current;
-        String updated;
-        do {
+        String updated = '';
+        String? marker;
+        var changed = 0;
+        var keptOutside = false;
+        while (true) {
           if (note == path) flushEditor?.call();
-          current = note == path ? source : await opened.readText(path);
+          final onDisk = await opened.readText(path);
+          current = note == path ? source : onDisk;
           if (!_owns(opened, generation)) return false;
+          // The editor's text wins the open page; what it never held is kept.
+          final outside =
+              note == path &&
+              onDisk != current &&
+              onDisk != updated &&
+              onDisk.trim().isNotEmpty &&
+              !(_knownOnDisk[path]?.contains(onDisk) ?? false) &&
+              !_liveOwns(path, onDisk);
           final metadata = scanNote(path, current);
           updated = replaceNoteHeader(
             current,
@@ -109,11 +123,47 @@ extension _NoteRename on WorkspaceController {
               properties: metadata.properties,
             ),
           );
-          // Preserve edits typed while the durable write was in flight.
-          await _persistNote(opened, newPath, updated);
-          if (!_owns(opened, generation)) return false;
-          if (note == path) flushEditor?.call();
-        } while (note == path && source != current);
+          try {
+            // Preserve edits typed while the durable write was in flight.
+            await _persistNote(
+              opened,
+              newPath,
+              updated,
+              over: newPath == path ? onDisk : null,
+            );
+            if (!_owns(opened, generation)) return false;
+            if (outside) {
+              await createSyncConflict(
+                opened,
+                newPath,
+                localBytes: utf8.encode(updated),
+                remoteBytes: utf8.encode(onDisk),
+                local: true,
+              );
+              keptOutside = true;
+              syncConflicts = await loadSyncConflicts(opened);
+              if (!_owns(opened, generation)) return false;
+            }
+            if (note == path) flushEditor?.call();
+            if (note == path && source != current) continue;
+            if (newPath != path) {
+              marker ??= await opened.storage.markIndexDirty(path);
+              await _persistNote(opened, path, null, over: onDisk);
+              await opened.storage.commitIndexWrite(marker, path);
+              opened.restoreWriteMarkers(path, stale: true, pendingSync: true);
+            }
+            break;
+          } on _WrittenMeanwhile {
+            if (++changed < 20) continue;
+            if (newPath != path) await _persistNote(opened, newPath, null);
+            if (keptOutside) await endSyncConflict(opened, newPath);
+            result = const RenameNoteResult.failure(
+              RenameNoteFailure.writeFailed,
+              'Rename could not finish: the page keeps changing. Try again.',
+            );
+            return false;
+          }
+        }
         if (note == path) {
           note = newPath;
           source = updated;
@@ -121,12 +171,6 @@ extension _NoteRename on WorkspaceController {
           savedRevision = editRevision;
           _lastSavedPath = newPath;
           _lastSavedSource = updated;
-        }
-        if (newPath != path) {
-          final marker = await opened.storage.markIndexDirty(path);
-          await _persistNote(opened, path, null);
-          await opened.storage.commitIndexWrite(marker, path);
-          opened.restoreWriteMarkers(path, stale: true, pendingSync: true);
         }
         _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
         _noteMutationVersions[newPath] =
@@ -136,6 +180,29 @@ extension _NoteRename on WorkspaceController {
         return true;
       });
       if (!result.succeeded) return result;
+      // Before the links: if rewriting them stops, the old ones still open.
+      final oldStem = pageStem(path);
+      final newStem = pageStem(newPath);
+      final rows = <Decision>[];
+      final now = DateTime.now().toIso8601String();
+      for (final (oldTarget, newTarget) in {
+        (oldNote.title, title),
+        (oldStem, newStem),
+      }) {
+        if (oldTarget.isEmpty || oldTarget == newTarget) continue;
+        rows.add(
+          Decision(
+            at: now,
+            device: deviceId ?? 'unknown',
+            item: oldTarget,
+            source: redirectDecisionSource,
+            action: 'accepted',
+            target: oldNote.id,
+            context: 'rename',
+          ),
+        );
+      }
+      await _appendDecisions(opened, rows);
       // An alias still resolves after the rename: links written with it stay.
       final followed = targets.difference(oldNote.aliases.toSet());
       for (final other in referrers) {
@@ -159,28 +226,6 @@ extension _NoteRename on WorkspaceController {
           throw StateError('Could not update references in $other');
         }
       }
-      final oldStem = pageStem(path);
-      final newStem = pageStem(newPath);
-      final rows = <Decision>[];
-      final now = DateTime.now().toIso8601String();
-      for (final (oldTarget, newTarget) in {
-        (oldNote.title, title),
-        (oldStem, newStem),
-      }) {
-        if (oldTarget.isEmpty || oldTarget == newTarget) continue;
-        rows.add(
-          Decision(
-            at: now,
-            device: deviceId ?? 'unknown',
-            item: oldTarget,
-            source: redirectDecisionSource,
-            action: 'accepted',
-            target: oldNote.id,
-            context: 'rename',
-          ),
-        );
-      }
-      await _appendDecisions(opened, rows);
       return result;
     } catch (error) {
       return RenameNoteResult.failure(

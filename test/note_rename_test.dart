@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/nextcloud_sync.dart' show loadSyncConflicts;
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
@@ -35,6 +36,19 @@ class _AnyCaseStorage extends LocalVaultStorage {
       (await list(
         path: path.substring(0, path.lastIndexOf('/')),
       )).any((entry) => entry.path.toLowerCase() == path.toLowerCase());
+}
+
+/// Another program, or a write that does not go through, during a rename.
+class _BusyStorage extends LocalVaultStorage {
+  _BusyStorage(super.root);
+  Future<void> Function(String path)? afterWrite;
+  String? refused;
+  @override
+  Future<void> writeText(String path, String text) async {
+    if (path == refused) throw FileSystemException('Refused', path);
+    await super.writeText(path, text);
+    await afterWrite?.call(path);
+  }
 }
 
 void _compile(Directory root, String path) {
@@ -286,6 +300,90 @@ void main() {
     }
     expect(await storage.readBytes('notes/old-stem.typ'), before);
     expect(await storage.readText('notes/Unindexed.typ'), 'Do not overwrite\n');
+  });
+
+  Future<_BusyStorage> busy() async {
+    await seed();
+    final storage = _BusyStorage(root);
+    workspace.vault = Vault.withStorage(storage);
+    return storage;
+  }
+
+  Future<void> append(String path, String text) async {
+    final file = File('${root.path}/$path');
+    await file.writeAsString(text, mode: FileMode.append);
+  }
+
+  for (final open in [false, true]) {
+    test(
+      'text added from outside during a rename is kept, open: $open',
+      () async {
+        final busyStorage = await busy();
+        const old = 'notes/old-stem.typ';
+        if (open) {
+          workspace.replaceNote(old, await storage.readText(old));
+          workspace.edit('${workspace.source}Typed here\n');
+          expect(await workspace.save(syncAfter: false), isTrue);
+        }
+        var added = false;
+        busyStorage.afterWrite = (path) async {
+          if (path != 'notes/Corrected.typ' || added) return;
+          added = true;
+          await append(old, 'Added outside\n');
+        };
+        final result = await workspace.renameNote(old, 'Corrected');
+        expect(result.succeeded, isTrue, reason: result.message);
+        expect(await storage.exists(old), isFalse);
+        final page = await storage.readText(result.path!);
+        if (!open) {
+          expect(page, contains('Added outside'));
+          return;
+        }
+        expect(page, contains('Typed here'));
+        final conflict = (await loadSyncConflicts(workspace.vault!)).single;
+        expect(conflict.path, result.path);
+        expect(
+          await storage.readText(conflict.remoteSnapshot!),
+          contains('Added outside'),
+        );
+      },
+    );
+  }
+
+  test('a page that never stops changing keeps its name', () async {
+    final busyStorage = await busy();
+    const old = 'notes/old-stem.typ';
+    var lines = 0;
+    busyStorage.afterWrite = (path) async {
+      if (path == 'notes/Corrected.typ') await append(old, 'line ${lines++}\n');
+    };
+    final result = await workspace.renameNote(old, 'Corrected');
+    expect(result.failure, RenameNoteFailure.writeFailed);
+    expect(await storage.exists('notes/Corrected.typ'), isFalse);
+    expect(await storage.readText(old), contains('line ${lines - 1}\n'));
+  });
+
+  test('old links still open when a rename stops half way', () async {
+    final busyStorage = await busy();
+    busyStorage.refused = 'notes/title-ref.typ';
+    final result = await workspace.renameNote(
+      'notes/old-stem.typ',
+      'Corrected',
+    );
+    expect(result.failure, RenameNoteFailure.writeFailed);
+    final redirects = (await loadDecisions(
+      storage,
+    )).where((row) => row.source == redirectDecisionSource);
+    expect(redirects.map((row) => (row.item, row.target)), {
+      ('проаерка', 'stable-id'),
+      ('old-stem', 'stable-id'),
+    });
+    workspace.index = await scanVaultStorage(storage);
+    for (final old in ['проаерка', 'old-stem']) {
+      final page = await workspace.existingPage(old);
+      expect(page?.path, 'notes/Corrected.typ');
+    }
+    expect(await workspace.existingPage('never a page'), isNull);
   });
 
   group('links by title', () {

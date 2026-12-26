@@ -402,7 +402,16 @@ extension _DuplicateMerge on WorkspaceController {
               preview.before[preview.loser]) {
         throw StateError('The page changed; preview the merge again.');
       }
-      await _persistNote(opened, preview.loser, null);
+      try {
+        await _persistNote(
+          opened,
+          preview.loser,
+          null,
+          over: preview.before[preview.loser],
+        );
+      } on _WrittenMeanwhile {
+        throw StateError('The page changed; preview the merge again.');
+      }
       opened.markLocallyWritten(preview.loser);
       return true;
     });
