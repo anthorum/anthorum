@@ -145,7 +145,8 @@ theme), and files outside a vault use `#import "@preview/anthorum:0.4.0" as anth
 - `dedupe <vault> [--apply]` resolves duplicate note ids: imported
   articles with the same text are deleted, daily twins merged, id collisions
   reassigned; dry-run by default. `--apply` needs the app closed and copies
-  each page it changes to the app's `backups/` folder.
+  each page it changes to the app's `backups/` folder. Text above the header
+  counts, and a skipped pair is not rewritten by the command or its reindex.
 
 `index` and `doctor` fall back safely when a document fails to compile. A
 missing Typst executable is reported as a clear operational error.
