@@ -327,8 +327,10 @@ Rules for the next conversion of notes:
 3. Sync all devices, then close the app on the others, before converting. A
    page edited elsewhere before the number arrives is still sent when the
    server has the page unchanged.
-4. Python tools that write notes (`tool/`) do not check the number yet: stop
-   them first.
+4. Python workers (`tool/`) check the number too, in `tool/vault_files.py`, and
+   stop at a newer one. Raise `VAULT_FORMAT` there in the same change, and
+   install the workers again (`tool/install_worker.sh`, `tool/install_lab.sh`).
+   Workers installed before this check do not know it: stop them first.
 
 ## `_system/` layout
 
