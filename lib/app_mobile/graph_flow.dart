@@ -407,7 +407,7 @@ extension _GraphFlow on _HomeScreenState {
         backlinksByTarget: const {},
       );
       final target = LibraryAddTarget();
-      var tab = 0;
+      var tab = Surface.libraryNotes;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (context) => StatefulBuilder(

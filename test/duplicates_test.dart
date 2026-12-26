@@ -281,6 +281,8 @@ void main() {
         onImportVault: () async {},
         onInstallModule: () async {},
       );
+      // The report is a tool for developers.
+      settings.workspace!.enabledExtensions.value = {'dev'};
       addTearDown(settings.workspace!.dispose);
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1;
@@ -292,6 +294,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Latest health report'), findsOneWidget);
       expect(find.text('2026-11-04'), findsOneWidget);
+      await tester.ensureVisible(find.text('Latest health report'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Latest health report'));
       await tester.pumpAndSettle();
       // AU.2: the raw JSON is not opened in the editor.

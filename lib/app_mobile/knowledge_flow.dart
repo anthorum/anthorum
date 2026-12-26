@@ -107,14 +107,12 @@ extension _KnowledgeFlow on _HomeScreenState {
                     // Keep the Library kind when Search supports it.
                     initialKind: previousDestination == 2
                         ? switch (_libraryTab) {
-                            // Without an Articles list, Notes holds them.
-                            0 when workspace.shows(Surface.libraryArticles) =>
-                              'Pages',
-                            1 => 'Articles',
-                            2 => 'Screenshots',
-                            3 => 'Tasks',
-                            5 => 'Audio',
-                            _ => null,
+                            // Without an Articles list, Pages holds them.
+                            .libraryNotes
+                                when !workspace.shows(.libraryArticles) =>
+                              null,
+                            .libraryCalendar || .libraryBoards => null,
+                            final tab => tab.label,
                           }
                         : null,
                     index: ix,

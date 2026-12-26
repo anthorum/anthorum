@@ -31,7 +31,7 @@
      "name": "Developer switch",
      "lead": "code",
      "title": "On",
-     "sub": "GitHub sources, repo maps, agent memory",
+     "sub": "GitHub sources, repo maps, agent memory, more Maintenance tools",
      "trail": [
       {
        "t": "switch",

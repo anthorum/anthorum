@@ -3,7 +3,7 @@ part of '../app_mobile.dart';
 /// Save from the web: the app itself turns a shared link, or the page a
 /// browser button sends, into an article with its whole text.
 extension _WebSaveFlow on _HomeScreenState {
-  bool get _webOn => workspace.enabledExtensions.value.contains('web');
+  bool get _webOn => workspace.shows(Surface.webPages);
 
   /// Names this device in a new article job, so that this device saves the
   /// page and no other one does it too. Null leaves the job to the article

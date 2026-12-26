@@ -14,11 +14,32 @@ To see everything with example pages first, open the [tutorial](#tutorial). The 
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Pages, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every page: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its pages already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Pages with flashcards turn on Flashcards. Save from the web, Books and PDFs and Book highlights are not switched on this way: turn them on in Settings if their entry is missing. The Google Play version has no OpenLabTwin and no Book highlights yet.
+A new vault shows the core: Journal, Library (Pages, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory, and more tools in Settings > Maintenance). The choice is saved in the vault, so every device of the vault agrees. Search always covers every page: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its pages already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Pages with flashcards turn on Flashcards. Save from the web, Books and PDFs and Book highlights are not switched on this way: turn them on in Settings if their entry is missing. The Google Play version has no OpenLabTwin and no Book highlights yet.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your pages: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
 Settings > Extensions lists everything installed in one place: the extensions as switches, then your packs (lessons, shared trees, class materials). Browse extensions, at the top of that list, shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
+
+## Where everything is
+
+Each feature has one name, the same in the app and in this handbook. An extension's entries show when you switch it on in Settings > Extensions.
+
+| Where | Always there | With an extension |
+|---|---|---|
+| The bar with the main pages | Journal, Library, Search, More |  |
+| Library | Pages, Screenshots, Tasks, Calendar, Audio, Boards | Research: Articles |
+| More | Graph, Your year, Vaults, Settings | AI helpers: Review, Processing; Digitisation: Digitisation; News desk: News desk, Channels; Family tree: Family tree; Flashcards: Flashcards |
+| The top of an open page and its ⋮ menu | Add to favorites, Linked pages, Share as PDF, Add a line with the time, Read or edit, Convert namespace, Delete page… | Research: Document |
+| New in Library | New page, New person or place | Research: New document; Books and PDFs: Import book or PDF |
+| Settings | General, Calendars, Sync, Extensions, Maintenance, About | AI helpers: AI |
+| Inside the groups of Settings | Shares, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
+| Settings > Maintenance | Problems, Repairs, What Anthorum learned, Duplicates, Import vault, Clean up imported pages | Developer: Latest health report, Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
+| More > Vaults | Open the tutorial, New group space |  |
+| The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |
+| Boards | Table, Gantt, Whiteboard | Developer: New GitHub project board |
+| In a page | Lines above a page, Tables, Diagram, Habits, PDF reader |  |
+| Journal, on today | Agenda, Linked references | Research: Continue reading, Idea hub; OpenLabTwin: Out now, Lab refusals; Developer: Repo map strip, Fact decisions |
+| From outside the app | First start, Share from another app | Save from the web: Save from the web |
 
 ## Tutorial
 
@@ -337,12 +358,15 @@ Settings has a search box: type a word (for example "ocr") to list the matching 
 
 **Maintenance.** Settings > Maintenance has:
 
-- **Semantic search:** turn it on and use **Download model** (252 MB, once); it then runs offline and needs AI helpers.
-- **Disk space:** what fills your vault, the app's own files or, on a computer, any folder. It deletes nothing.
-- **Relink vault:** repair links after files were moved. **Update old kinds** updates older pages.
 - **Repairs:** **Repair pages automatically**, the device that does it, the last run and recent fixes with Undo.
-- **Extension packs:** **Install from GitHub**, **Check for updates** and **Install from file…** for packs.
-- **Problems**, **Duplicates** and **What Anthorum learned** are described elsewhere in this handbook.
+- **Problems**, **Duplicates**, **What Anthorum learned** and **Import vault** are described elsewhere in this handbook.
+- **Clean up imported pages:** removes empty drawers and blank lines after a Logseq import.
+
+With the Developer extension on, the page also has **Latest health report** (when there is one), **Disk space** (what fills your vault, the app's own files or, on a computer, any folder; it deletes nothing), **Rebuild index**, **Relink vault** (repair links after files were moved), **Update old kinds** and **Turn titles like A/B into parts of a page**.
+
+**Extension packs.** Settings > Extensions > Extension packs has **Install from GitHub**, **Check for updates** and **Install from file…**.
+
+**Semantic search.** Settings > AI > Semantic search (needs AI helpers): turn it on and use **Download model** (252 MB, once); it then runs offline.
 
 **Your year.** More > Your year shows the year in numbers, counted on this device; in January it shows the previous year. Clipped, generated and very long pages do not count as your writing. **Share this picture** makes an image with numbers only.
 
@@ -526,7 +550,7 @@ If text looks lost, back up the vault and `.anthorum/undo` before further edits 
 
 If a settings file in the vault is damaged (a sync that stopped halfway, a hand edit), the app says which one and changes nothing in it. **Start again** keeps the damaged file as a copy and begins a new one; to repair it instead, fix the file or bring back an older version. If a vault does not open, or its folder is not there (a disk that is not connected), the app says why and asks before it makes a new, empty vault: **Cancel** leaves everything as it is.
 
-A failed database/index save leaves your page file on disk and reports an error; retry the save or rebuild the index. If metadata, search, or backlinks appear stale, choose Rebuild index. A damaged search index file in `_index` is detected, deleted and rebuilt on its own. If Preview fails, switch to Source and fix the reported Typst range. If folder permission is revoked, reselect the vault when prompted. If sync fails, open the Sync dashboard, inspect the failed stage, and verify HTTPS, credentials, and remote folder permissions.
+A failed database/index save leaves your page file on disk and reports an error; retry the save or rebuild the index. If metadata, search, or backlinks appear stale, choose Settings > Maintenance > Rebuild index (turn on the Developer extension to see it). A damaged search index file in `_index` is detected, deleted and rebuilt on its own. If Preview fails, switch to Source and fix the reported Typst range. If folder permission is revoked, reselect the vault when prompted. If sync fails, open the Sync dashboard, inspect the failed stage, and verify HTTPS, credentials, and remote folder permissions.
 
 If an iPad run reports that no development certificates are available, open `ios/Runner.xcworkspace`, select Runner > Signing & Capabilities, sign in to Xcode, and choose a team. Then rerun `flutter run -d <device-id>`. This is host signing configuration, not a vault or application-data error.
 

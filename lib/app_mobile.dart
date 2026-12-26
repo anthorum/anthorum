@@ -609,7 +609,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   int primaryDestination = 0;
-  int _libraryTab = 0;
+  Surface _libraryTab = Surface.libraryNotes;
 
   /// The Library on screen: the add button around it asks it what to add.
   LibraryView? _libraryShown;
@@ -619,7 +619,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ({
           String mode,
           int destination,
-          int libraryTab,
+          Surface libraryTab,
           KnowledgeView? knowledge,
           String? searchQuery,
           // Shown again over the view: the page was opened out of it.
@@ -3002,7 +3002,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _selectDestination(int destination, {int? libraryTab}) async {
+  Future<void> _selectDestination(int destination, {Surface? tab}) async {
     final place = placeOf(destination);
     if (place == kSearchPlace) {
       await _showKnowledge();
@@ -3021,7 +3021,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       primaryDestination = kLibraryPlace;
       // Keep the last kind unless a shortcut requests another one.
-      _libraryTab = libraryTab ?? _libraryTab;
+      _libraryTab = tab ?? _libraryTab;
       mode = 'library';
     });
     if (dirty) await _save();
@@ -4001,7 +4001,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               revision: index?.viewsRevision,
               tasks: workspace.todayTasks,
               notes: index?.notesByPath ?? const {},
-              onAllTasks: () => unawaited(_selectDestination(2, libraryTab: 3)),
+              onAllTasks: () => _selectDestination(2, tab: .libraryTasks),
               recent: _reading.recentNotes(),
               editor: documentContent,
               onOpenPath: (path) {

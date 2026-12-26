@@ -33,7 +33,7 @@ abstract interface class ReadingHost implements HomeHost {
       Board? board,
       int destination,
       KnowledgeView? knowledge,
-      int libraryTab,
+      Surface libraryTab,
       String mode,
       String? note,
       String? searchQuery,

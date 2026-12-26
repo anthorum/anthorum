@@ -108,7 +108,7 @@ void main() {
         code: const [],
         surfaces: {
           for (final m in RegExp(
-            r'^  (\w+)\(SurfacePlace',
+            r'^  (\w+)\(\s*SurfacePlace',
             multiLine: true,
           ).allMatches(text('lib/surfaces.dart')!))
             m[1]!,

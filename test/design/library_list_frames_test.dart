@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:anthorum/surfaces.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/table/content_list.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
@@ -125,41 +126,44 @@ void main() {
     }
   }
 
-  Widget library({int tab = 2, DatabaseView? view, bool menu = false}) =>
-      libraryScaffold(
-        LibraryView(
-          initialTab: tab,
-          showArticles: menu,
-          boardStorage: menu ? LocalVaultStorage(Directory.systemTemp) : null,
-          onRecordAudio: () {},
-          onImportAudio: () {},
-          onImportScreenshots: () {},
-          index: VaultIndex(
-            notesByPath: {for (final n in notes) n.path: n},
-            backlinksByTarget: const {},
-          ),
-          imageResolver: picture,
-          calendar: const [],
-          dayMarks: (daily: <String>{}, refs: <String>{}),
-          progressByPath: const {},
-          shelfPrefs: {
-            if (view != null)
-              listViewPref('screenshots'): jsonEncode(view.toJson()),
-          },
-          audioShelf: (notes, _) =>
-              AudioShelf(notes: notes, onOpen: (_) {}, onDelete: (_) {}),
-          onOpenPath: (_) {},
-          onOpenDay: (_) {},
-          onSetTaskStatus: (_, _) async {},
-          onSetReadStatus: (_, _) async {},
-          onSetRelevance: (_, _) async {},
-          onCreateNote: (_) {},
-          onCreateEntity: () {},
-          onImportMarkdownArticles: () async {},
-          onReadPath: (_) {},
-          onDeleteArticle: (_) async {},
-        ),
-      );
+  Widget library({
+    Surface tab = Surface.libraryScreenshots,
+    DatabaseView? view,
+    bool menu = false,
+  }) => libraryScaffold(
+    LibraryView(
+      initialTab: tab,
+      showArticles: menu,
+      boardStorage: menu ? LocalVaultStorage(Directory.systemTemp) : null,
+      onRecordAudio: () {},
+      onImportAudio: () {},
+      onImportScreenshots: () {},
+      index: VaultIndex(
+        notesByPath: {for (final n in notes) n.path: n},
+        backlinksByTarget: const {},
+      ),
+      imageResolver: picture,
+      calendar: const [],
+      dayMarks: (daily: <String>{}, refs: <String>{}),
+      progressByPath: const {},
+      shelfPrefs: {
+        if (view != null)
+          listViewPref('screenshots'): jsonEncode(view.toJson()),
+      },
+      audioShelf: (notes, _) =>
+          AudioShelf(notes: notes, onOpen: (_) {}, onDelete: (_) {}),
+      onOpenPath: (_) {},
+      onOpenDay: (_) {},
+      onSetTaskStatus: (_, _) async {},
+      onSetReadStatus: (_, _) async {},
+      onSetRelevance: (_, _) async {},
+      onCreateNote: (_) {},
+      onCreateEntity: () {},
+      onImportMarkdownArticles: () async {},
+      onReadPath: (_) {},
+      onDeleteArticle: (_) async {},
+    ),
+  );
 
   Widget dialog(void Function(BuildContext) open) => Scaffold(
     body: Builder(
@@ -178,8 +182,8 @@ void main() {
         group: 'month',
       ),
     ),
-    'library_audio': () => library(tab: 5),
-    'library_kind_menu': () => library(tab: 5, menu: true),
+    'library_audio': () => library(tab: Surface.libraryAudio),
+    'library_kind_menu': () => library(tab: Surface.libraryAudio, menu: true),
     'library_link_dialog': () => dialog(askArticleLink),
     'library_task_dialog': () => dialog(askNewTask),
     'library_event_dialog': () =>

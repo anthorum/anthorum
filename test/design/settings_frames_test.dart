@@ -70,6 +70,7 @@ SettingsSheet _settings({
   WorkspaceController? workspace,
   VoidCallback? onManageVaults,
   VoidCallback? onShareAiSetup,
+  VoidCallback? onSemanticSearch,
   BatteryMode? batteryMode,
   VaultStorage? storage,
 }) => SettingsSheet(
@@ -80,6 +81,7 @@ SettingsSheet _settings({
   workspace: workspace,
   storage: storage,
   onShareAiSetup: onShareAiSetup,
+  onSemanticSearch: onSemanticSearch,
   batteryMode: batteryMode,
   onExportCalendar: () async {},
   calendarSettings: const {
@@ -229,9 +231,10 @@ Future<WorkspaceController> _repairs() async {
 Future<void> _pump(
   WidgetTester tester,
   Brightness brightness,
-  Widget home,
-) async {
-  tester.view.physicalSize = const Size(360, 800);
+  Widget home, {
+  double height = 800,
+}) async {
+  tester.view.physicalSize = Size(360, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -360,8 +363,13 @@ void main() {
         tester,
         brightness,
         AiPage(
-          settings: _settings(onShareAiSetup: () {}, storage: _NoFiles()),
+          settings: _settings(
+            onShareAiSetup: () {},
+            onSemanticSearch: () {},
+            storage: _NoFiles(),
+          ),
         ),
+        height: 900,
       );
       _expectFrame(tester, 'settings_ai', brightness);
     });

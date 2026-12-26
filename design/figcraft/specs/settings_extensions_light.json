@@ -38,6 +38,16 @@
     },
     {
      "t": "tile",
+     "name": "Extension packs",
+     "lead": "extension_outlined",
+     "title": "Extension packs",
+     "sub": "Manage courses or install a .anthorumpack",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "tile",
      "name": "OpenLabTwin",
      "lead": "science_outlined",
      "title": "OpenLabTwin",
@@ -171,7 +181,7 @@
      "name": "Developer",
      "lead": "code",
      "title": "Developer",
-     "sub": "GitHub sources, repo maps, agent memory",
+     "sub": "GitHub sources, repo maps, agent memory, more Maintenance tools",
      "trail": [
       {
        "t": "switch",

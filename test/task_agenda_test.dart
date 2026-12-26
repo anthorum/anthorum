@@ -1,3 +1,4 @@
+import 'package:anthorum/surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
@@ -139,7 +140,7 @@ void main() {
           home: Scaffold(
             body: LibraryView(
               searchOpen: true,
-              initialTab: 3,
+              initialTab: Surface.libraryTasks,
               index: VaultIndex(
                 notesByPath: notes,
                 backlinksByTarget: {},
