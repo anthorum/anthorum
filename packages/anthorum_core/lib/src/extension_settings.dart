@@ -35,7 +35,7 @@ const builtInExtensionSummaries = {
   'books': 'Turn e-books and PDFs into pages',
   'highlights': 'Marked passages from Kindle and others',
   'ai': 'Fill info, suggestions, transcription, OCR by the AI you connect',
-  'dev': 'GitHub sources, repo maps, agent memory',
+  'dev': 'GitHub sources, repo maps, agent memory, more Maintenance tools',
 };
 
 /// Built-in command groups that belong to an extension: GitHub issue

@@ -9,28 +9,48 @@
 library;
 
 enum SurfacePlace {
+  bar,
   libraryTab,
   more,
   page,
   create,
   settingsGroup,
+  settingsRow,
+  maintenance,
+  vaults,
   entityAction,
+  boardView,
+  inPage,
   today,
+  outside,
 }
 
 /// How many core entries each place may hold. Raising a number is a design
 /// decision: say why in the commit.
 const coreBudget = {
+  SurfacePlace.bar: 4,
   SurfacePlace.libraryTab: 6,
-  SurfacePlace.more: 3,
-  SurfacePlace.page: 5,
+  SurfacePlace.more: 4,
+  SurfacePlace.page: 7,
   SurfacePlace.create: 2,
   SurfacePlace.settingsGroup: 6,
+  SurfacePlace.settingsRow: 3,
+  SurfacePlace.maintenance: 6,
+  SurfacePlace.vaults: 2,
   SurfacePlace.entityAction: 5,
+  SurfacePlace.boardView: 3,
+  SurfacePlace.inPage: 5,
   SurfacePlace.today: 2,
+  SurfacePlace.outside: 2,
 };
 
 enum Surface {
+  // The bar at the bottom of a phone, the rail of a wide window.
+  barJournal(SurfacePlace.bar, 'Journal'),
+  barLibrary(SurfacePlace.bar, 'Library'),
+  barSearch(SurfacePlace.bar, 'Search'),
+  barMore(SurfacePlace.bar, 'More'),
+
   // Library tabs.
   libraryNotes(SurfacePlace.libraryTab, 'Pages'),
   libraryArticles(SurfacePlace.libraryTab, 'Articles', 'research'),
@@ -50,6 +70,7 @@ enum Surface {
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
   moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
   moreFlashcards(SurfacePlace.more, 'Flashcards', 'flashcards'),
+  moreYear(SurfacePlace.more, 'Your year'),
   moreVaults(SurfacePlace.more, 'Vaults'),
   moreSettings(SurfacePlace.more, 'Settings'),
 
@@ -58,6 +79,8 @@ enum Surface {
   pageLinkedPages(SurfacePlace.page, 'Linked pages'),
   pageSharePdf(SurfacePlace.page, 'Share as PDF'),
   pageDocument(SurfacePlace.page, 'Document', 'research'),
+  pageAddTime(SurfacePlace.page, 'Add a line with the time'),
+  pageViews(SurfacePlace.page, 'Read or edit'),
   pageNamespace(SurfacePlace.page, 'Convert namespace'),
   pageDelete(SurfacePlace.page, 'Delete page…'),
 
@@ -76,6 +99,35 @@ enum Surface {
   settingsMaintenance(SurfacePlace.settingsGroup, 'Maintenance'),
   settingsAbout(SurfacePlace.settingsGroup, 'About'),
 
+  // Rows inside a settings group that are a feature of their own.
+  shares(SurfacePlace.settingsRow, 'Shares'),
+  typingTogether(SurfacePlace.settingsRow, 'Typing together'),
+  extensionPacks(SurfacePlace.settingsRow, 'Extension packs'),
+  semanticSearch(SurfacePlace.settingsRow, 'Semantic search', 'ai'),
+  bookHighlights(SurfacePlace.settingsRow, 'Import highlights', 'highlights'),
+
+  // Settings > Maintenance. The tools below Import are for a developer.
+  maintenanceProblems(SurfacePlace.maintenance, 'Problems'),
+  maintenanceRepairs(SurfacePlace.maintenance, 'Repairs'),
+  maintenanceLearned(SurfacePlace.maintenance, 'What Anthorum learned'),
+  maintenanceDuplicates(SurfacePlace.maintenance, 'Duplicates'),
+  maintenanceImport(SurfacePlace.maintenance, 'Import vault'),
+  maintenanceCleanImport(SurfacePlace.maintenance, 'Clean up imported pages'),
+  maintenanceHealth(SurfacePlace.maintenance, 'Latest health report', 'dev'),
+  maintenanceDisk(SurfacePlace.maintenance, 'Disk space', 'dev'),
+  maintenanceIndex(SurfacePlace.maintenance, 'Rebuild index', 'dev'),
+  maintenanceRelink(SurfacePlace.maintenance, 'Relink vault', 'dev'),
+  maintenanceKinds(SurfacePlace.maintenance, 'Update old kinds', 'dev'),
+  maintenanceTitles(
+    SurfacePlace.maintenance,
+    'Turn titles like A/B into parts of a page',
+    'dev',
+  ),
+
+  // More > Vaults.
+  vaultsTutorial(SurfacePlace.vaults, 'Open the tutorial'),
+  vaultsGroupSpace(SurfacePlace.vaults, 'New group space'),
+
   // Entity page header actions.
   entityTimeline(SurfacePlace.entityAction, 'Timeline'),
   entityBoard(SurfacePlace.entityAction, 'Board'),
@@ -86,6 +138,19 @@ enum Surface {
   entityFillInfo(SurfacePlace.entityAction, 'Fill info', 'ai'),
   entityFamilyTree(SurfacePlace.entityAction, 'Family tree', 'family'),
 
+  // The views of a board.
+  boardTable(SurfacePlace.boardView, 'Table'),
+  boardGantt(SurfacePlace.boardView, 'Gantt'),
+  whiteboard(SurfacePlace.boardView, 'Whiteboard'),
+  boardGitHub(SurfacePlace.boardView, 'New GitHub project board', 'dev'),
+
+  // What a page can show or hold.
+  lineHints(SurfacePlace.inPage, 'Lines above a page'),
+  tables(SurfacePlace.inPage, 'Tables'),
+  diagrams(SurfacePlace.inPage, 'Diagram'),
+  habits(SurfacePlace.inPage, 'Habits'),
+  pdfReader(SurfacePlace.inPage, 'PDF reader'),
+
   // Today and the daily page.
   todayAgenda(SurfacePlace.today, 'Agenda'),
   todayLinkedReferences(SurfacePlace.today, 'Linked references'),
@@ -94,7 +159,12 @@ enum Surface {
   todayOutNow(SurfacePlace.today, 'Out now', 'olt'),
   todayLabRefusals(SurfacePlace.today, 'Lab refusals', 'olt'),
   todayRepoMap(SurfacePlace.today, 'Repo map strip', 'dev'),
-  todayFactDecisions(SurfacePlace.today, 'Fact decisions', 'dev');
+  todayFactDecisions(SurfacePlace.today, 'Fact decisions', 'dev'),
+
+  // Ways in from outside the app's own pages.
+  firstStart(SurfacePlace.outside, 'First start'),
+  shareSheet(SurfacePlace.outside, 'Share from another app'),
+  webPages(SurfacePlace.outside, 'Save from the web', 'web');
 
   const Surface(this.place, this.label, [this.owner]);
 

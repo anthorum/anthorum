@@ -129,7 +129,7 @@ Kinds: real_missing 94, other_wording 25, icon_only 21, elsewhere 20. Result: mi
 | notes | NOTES-ACT-OPEN-EDIT | real_missing |  |  | missing |  |
 | notes | NOTES-ADD-BLANK | real_missing |  |  | missing |  |
 | notes | NOTES-EMPTY | elsewhere | lib/widgets/work_surface.dart:950 |  | unframed |  |
-| notes | NOTES-ERROR | other_wording | lib/app_mobile/home_panes.dart:475 | Could not save your note. Your edits are still here. | unframed |  |
+| notes | NOTES-ERROR | other_wording | lib/app_mobile/home_panes.dart:475 | Could not save your page. Your edits are still here. | unframed |  |
 | notes | NOTES-MORE | icon_only | lib/rich_editor/editor_widgets.dart:1264 |  | unframed |  |
 | notes | NOTES-REMOVE | real_missing |  |  | missing |  |
 | notes | NOTES-REMOVE-ASK | real_missing |  |  | missing |  |

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:anthorum/surfaces.dart';
 import 'package:drift/native.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/scanner.dart';
@@ -161,7 +162,7 @@ void main() {
           home: Scaffold(
             body: LibraryView(
               key: UniqueKey(),
-              initialTab: 2,
+              initialTab: Surface.libraryScreenshots,
               imageResolver: (_) async => base64Decode(
                 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
               ),
@@ -639,7 +640,7 @@ void main() {
         home: Scaffold(
           body: LibraryView(
             searchOpen: true,
-            initialTab: 2,
+            initialTab: Surface.libraryScreenshots,
             index: null,
             pagedNotes: notes,
             calendar: const [],
@@ -774,7 +775,7 @@ void main() {
             home: Scaffold(
               body: WorkSurface(
                 child: LibraryView(
-                  initialTab: 2,
+                  initialTab: Surface.libraryScreenshots,
                   index: null,
                   pagedNotes: notes,
                   calendar: const [],

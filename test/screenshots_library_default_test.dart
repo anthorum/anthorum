@@ -1,3 +1,4 @@
+import 'package:anthorum/surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
@@ -29,7 +30,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: LibraryView(
-              initialTab: 2,
+              initialTab: Surface.libraryScreenshots,
               index: VaultIndex(
                 notesByPath: {older.path: older, newer.path: newer},
                 backlinksByTarget: const {},

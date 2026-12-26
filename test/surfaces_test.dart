@@ -35,14 +35,59 @@ const _doors = [
   'lib/widgets/work_surface.dart',
 ];
 
+/// What the handbook calls each place.
+const _placeNames = {
+  SurfacePlace.bar: 'The bar with the main pages',
+  SurfacePlace.libraryTab: 'Library',
+  SurfacePlace.more: 'More',
+  SurfacePlace.page: 'The top of an open page and its ⋮ menu',
+  SurfacePlace.create: 'New in Library',
+  SurfacePlace.settingsGroup: 'Settings',
+  SurfacePlace.settingsRow: 'Inside the groups of Settings',
+  SurfacePlace.maintenance: 'Settings > Maintenance',
+  SurfacePlace.vaults: 'More > Vaults',
+  SurfacePlace.entityAction: 'The page of a person, place or thing',
+  SurfacePlace.boardView: 'Boards',
+  SurfacePlace.inPage: 'In a page',
+  SurfacePlace.today: 'Journal, on today',
+  SurfacePlace.outside: 'From outside the app',
+};
+
+/// The handbook's list of names, made from `lib/surfaces.dart`.
+String _whereEverythingIs() {
+  final rows = StringBuffer('| Where | Always there | With an extension |\n')
+    ..write('|---|---|---|\n');
+  for (final place in SurfacePlace.values) {
+    final here = Surface.values.where((s) => s.place == place);
+    final core = here.where((s) => s.isCore).map((s) => s.label).join(', ');
+    final byOwner = <String, List<String>>{};
+    for (final s in here.where((s) => !s.isCore)) {
+      byOwner
+          .putIfAbsent(optionalBuiltInExtensions[s.owner]!, () => [])
+          .add(s.label);
+    }
+    final extra = [
+      for (final MapEntry(key: name, value: labels) in byOwner.entries)
+        '$name: ${labels.join(', ')}',
+    ].join('; ');
+    rows.write('| ${_placeNames[place]} | $core | $extra |\n');
+  }
+  return '$rows';
+}
+
 /// Places whose entries are drawn from literal names, so each surface there
 /// must have one. Library tabs and Today blocks have none to read.
 const _drawnPlaces = {
+  SurfacePlace.bar,
   SurfacePlace.more,
   SurfacePlace.page,
   SurfacePlace.create,
   SurfacePlace.settingsGroup,
+  SurfacePlace.settingsRow,
+  SurfacePlace.maintenance,
+  SurfacePlace.vaults,
   SurfacePlace.entityAction,
+  SurfacePlace.boardView,
 };
 
 /// What is wrong between the code and the map, one line per fault.
@@ -72,9 +117,16 @@ List<String> surfaceProblems(AppCode code, Map<String, Object?> map) {
 
   // An entry that takes its name from the list is on the list.
   final found = <String, Set<String>>{};
+  // The names each surface has in the app (RC.27).
+  final names = <String, Set<String>>{};
   for (final MapEntry(key: file, value: labels) in code.labelsByFile.entries) {
     final own = labels.where((l) => l.startsWith('Surface.'));
-    used.addAll(own.map((l) => l.substring('Surface.'.length)));
+    for (final name in own.map((l) => l.substring('Surface.'.length))) {
+      used.add(name);
+      if (surfaces[name] case final s?) {
+        names.putIfAbsent(name, () => {}).add(s.label);
+      }
+    }
     if (own.length < labels.length) found[file] = labels.difference({...own});
   }
   for (final MapEntry(key: file, value: labels) in found.entries) {
@@ -94,6 +146,10 @@ List<String> surfaceProblems(AppCode code, Map<String, Object?> map) {
           problems.add('"$label" in $file is a new entry. $how');
         } else {
           owned('"$label" in $file', surface);
+          // An action's name in the code is not a text on the screen.
+          if (!label.startsWith('_')) {
+            names.putIfAbsent(surface, () => {}).add(label);
+          }
         }
       }
       for (final label in listed.keys.where((l) => !labels.contains(l))) {
@@ -127,6 +183,19 @@ List<String> surfaceProblems(AppCode code, Map<String, Object?> map) {
     if (_drawnPlaces.contains(surface.place) && !used.contains(surface.name)) {
       problems.add(
         '${surface.name} is in lib/surfaces.dart but no entry opens it',
+      );
+    }
+  }
+  for (final surface in Surface.values) {
+    final shown = names[surface.name];
+    if (_drawnPlaces.contains(surface.place) &&
+        // One entry of the page menu holds all its views.
+        surface != Surface.pageViews &&
+        shown != null &&
+        !shown.contains(surface.label)) {
+      problems.add(
+        '${surface.name} is "${surface.label}" in lib/surfaces.dart and '
+        '${shown.join(', ')} in the app: one name for one thing',
       );
     }
   }
@@ -187,12 +256,35 @@ void main() {
     }
   });
 
+  test('a new vault shows no developer tool in Maintenance', () {
+    final shown = Surface.values.where(
+      (s) => s.place == SurfacePlace.maintenance && s.shownWith(const {}),
+    );
+    expect(shown.map((s) => s.label), [
+      'Problems',
+      'Repairs',
+      'What Anthorum learned',
+      'Duplicates',
+      'Import vault',
+      'Clean up imported pages',
+    ]);
+  });
+
   test('a new vault shows the core only', () {
     final shown = Surface.values.where((s) => s.shownWith(const {}));
     expect(shown.every((s) => s.isCore), isTrue);
     expect(
       Surface.values.where((s) => s.shownWith({'research'})),
       contains(Surface.libraryArticles),
+    );
+  });
+
+  test('the handbook names every feature and its place (RC.27)', () {
+    final table = _whereEverythingIs();
+    expect(
+      File('USER_MANUAL.md').readAsStringSync(),
+      contains(table),
+      reason: 'put this table under "Where everything is":\n$table',
     );
   });
 
@@ -205,12 +297,6 @@ void main() {
     test('menu entries and pages in lib/ belong to a surface', () {
       final problems = surfaceProblems(code, map);
       expect(problems, isEmpty, reason: problems.join('\n'));
-      final unlisted = (map['unlisted'] as Map).keys;
-      // ignore: avoid_print
-      print(
-        'Not in lib/surfaces.dart yet (${unlisted.length}): '
-        '${unlisted.join(', ')}',
-      );
     });
 
     // Each way a feature came in unseen before the audit of 25 Dec 2026.
@@ -219,7 +305,7 @@ void main() {
         'a row in Maintenance',
         'lib/widgets/settings/maintenance_page.dart',
         "final a = AppTile(title: 'New tool', onTap: () {});",
-        '"New tool"',
+        'new menu entries: New tool',
       ),
       (
         'a view of a board',

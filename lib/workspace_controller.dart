@@ -200,7 +200,7 @@ class WorkspaceController extends ChangeNotifier {
   bool shows(Surface surface) => surface.shownWith(enabledExtensions.value);
 
   /// Whether GitHub shows where it is not used yet: the Developer extension.
-  bool get githubTools => enabledExtensions.value.contains('dev');
+  bool get githubTools => shows(Surface.boardGitHub);
 
   Future<bool> _oltSignedIn() async {
     try {

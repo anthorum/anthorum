@@ -366,7 +366,7 @@ void main() {
 
     expect(find.textContaining('Saved 1 change'), findsNothing);
     expect(
-      find.text('Could not save your note. Your edits are still here.'),
+      find.text('Could not save your page. Your edits are still here.'),
       findsOneWidget,
     );
     expect(controller.document.toSource(), contains('[apples], [4]'));

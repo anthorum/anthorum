@@ -1,3 +1,4 @@
+import 'package:anthorum/surfaces.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,7 @@ Widget audioLibrary(
   VoidCallback? importFile,
 }) => libraryScaffold(
   LibraryView(
-    initialTab: 5,
+    initialTab: Surface.libraryAudio,
     audioShelf: (_, _) => shelf,
     onRecordAudio: record ?? () {},
     onImportAudio: importFile ?? () {},

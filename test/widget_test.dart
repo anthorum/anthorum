@@ -2272,17 +2272,21 @@ void main() {
     await tester.pumpAndSettle();
     for (final title in [
       'Problems',
-      'Rebuild index',
-      'Relink vault',
-      'Update old kinds',
       'Clean up imported pages',
       'Import vault',
-      'Extension packs',
     ]) {
       expect(find.text(title), findsOneWidget);
     }
-    // Semantic search needs AI helpers (persona audit F-010).
-    expect(find.text('Semantic search'), findsNothing);
+    // A new vault has no tools for developers (FZ.6).
+    for (final title in [
+      'Latest health report',
+      'Disk space',
+      'Rebuild index',
+      'Relink vault',
+      'Update old kinds',
+    ]) {
+      expect(find.text(title), findsNothing);
+    }
     await tester.pageBack();
     await tester.pumpAndSettle();
 
