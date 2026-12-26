@@ -2,11 +2,11 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/src/heal_actions.dart';
 import 'package:anthorum_core/src/heal_apply.dart';
 import 'package:anthorum_core/src/heal_detect.dart';
+import 'package:anthorum_core/src/heal_format.dart' show formatPagesChecked;
 import 'package:anthorum_core/src/heal_record.dart';
 import 'package:anthorum_core/src/models.dart';
 
 import '../support/heal_test_support.dart';
-import '../support/timing.dart';
 
 const _path = 'daily/2026-12-01.typ';
 final _now = DateTime.utc(2026, 12, 25);
@@ -188,14 +188,13 @@ void main() {
     final watch = Stopwatch()..start();
     await detectHeal(context.index, context.read, HealLedger(const []));
     expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
-    final first = watch.elapsed;
-    watch.reset();
+    // The second time no page is checked again.
+    final checked = formatPagesChecked;
     final again = healCtx(
       notes: notes,
       files: {for (final n in notes) n.path: '$body\n'},
     );
     await detectHeal(again.index, again.read, HealLedger(const []));
-    printOnFailure('$first, then ${watch.elapsed}');
-    expect(watch.elapsed, lessThan(timeLimit(first)));
+    expect(formatPagesChecked, checked);
   });
 }

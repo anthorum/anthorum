@@ -2223,6 +2223,7 @@ Future<int> _init(List<String> args) async {
     managedFiles: assets.managedFiles,
     currentHelper: assets.currentHelper,
     legacyHelper: assets.legacyHelper,
+    onSyncExcludesFailed: _sayExcludesFailed,
   );
   stdout.writeln('Initialized Anthorum v5 vault at ${root.path}');
   stdout.writeln(_packageHint);
@@ -2244,7 +2245,7 @@ Future<int> _index(List<String> args) async {
   // point of running it here — and until this shared it, the CLI published one
   // but never *consumed* the peers', and never swept.
   final maintenance = VaultMaintenance(storage, publishDonor: true);
-  final deviceId = await _cliDeviceId(storage);
+  final deviceId = await _cliDeviceId();
   late final VaultIndex index;
   await for (final event in maintenance.run(
     inspector: CliTypstInspector(root),
@@ -2424,7 +2425,7 @@ Future<int> _cluster(List<String> args) async {
       requested != null && requested != state['last_run_request'];
   if (!scheduledRun && !requestedRun) return 0;
   final maintenance = VaultMaintenance(storage, publishDonor: true);
-  final deviceId = await _cliDeviceId(storage);
+  final deviceId = await _cliDeviceId();
   late final VaultIndex index;
   await for (final event in maintenance.run(
     inspector: CliTypstInspector(root),
@@ -2444,46 +2445,30 @@ Future<int> _cluster(List<String> args) async {
   return 0;
 }
 
-/// A stable id for this machine's donor, kept in `.anthorum/` (device-local, and
-/// outside the sync allowlist) so repeated runs republish one file instead of
-/// littering `_system/index/` with a new donor per invocation.
+/// The name of this computer's donor in `_system/index/`, so repeated runs
+/// republish one file instead of leaving a new donor per run.
 ///
-/// Random, and also kept in the app folder, so a computer keeps its id when
-/// `.anthorum/` is wiped. It was made from the host name before, which two
-/// computers can share; a vault that has such an id keeps it.
-Future<String> _cliDeviceId(VaultStorage storage) async {
-  const path = '.anthorum/cli-device-id';
-  final own = File('${AppPaths.current().support}/cli-device-id');
-  for (final read in [() => storage.readText(path), own.readAsString]) {
-    try {
-      final id = (await read()).trim();
-      if (id.isNotEmpty) {
-        await _rememberDeviceId(storage, path, own, id);
-        return id;
-      }
-    } on FileSystemException {
-      // Not made yet.
-    }
+/// Random, and kept outside the vault and the Anthorum folder: both can be
+/// copied to another computer, and two computers with one name would write over
+/// each other's donor. The donor of an earlier name goes after 30 days
+/// ([IndexDonorStore.staleDonorAge]).
+Future<String> _cliDeviceId() async {
+  final file = File(AppPaths.current().cliDeviceId);
+  try {
+    final id = (await file.readAsString()).trim();
+    if (id.isNotEmpty) return id;
+  } on FileSystemException {
+    // Not made yet.
   }
   final random = Random.secure();
   final id =
       'cli-${[for (var i = 0; i < 12; i++) random.nextInt(16).toRadixString(16)].join()}';
-  await _rememberDeviceId(storage, path, own, id);
-  return id;
-}
-
-Future<void> _rememberDeviceId(
-  VaultStorage storage,
-  String path,
-  File own,
-  String id,
-) async {
   try {
-    if (!await storage.exists(path)) await storage.writeText(path, id);
-    if (!await own.exists()) await writeFileAtomic(own, utf8.encode(id));
+    await writeFileAtomic(file, utf8.encode(id));
   } on FileSystemException catch (error) {
     stderr.writeln('anthorum: this computer\'s id is not saved: $error');
   }
+  return id;
 }
 
 Future<int> _doctor(List<String> args) async {
@@ -2795,7 +2780,7 @@ Future<int> _dedupe(List<String> args) async {
   }
   if (apply && sharing.isNotEmpty) {
     try {
-      await keepSharedIds(storage, await _cliDeviceId(storage), sharing);
+      await keepSharedIds(storage, await _cliDeviceId(), sharing);
     } on Exception catch (error) {
       failed++;
       stderr.writeln(
@@ -2836,7 +2821,7 @@ Future<int> _republishIndexArtifacts(
   Set<String> stale = const {},
   Set<String> keepIds = const {},
 }) async {
-  final deviceId = await _cliDeviceId(storage);
+  final deviceId = await _cliDeviceId();
   var notes = 0;
   var broken = 0;
   await for (final event in VaultMaintenance(storage, publishDonor: true).run(
@@ -3030,8 +3015,14 @@ Future<void> _openVault(LocalVaultStorage storage) async {
     currentHelper: assets.currentHelper,
     legacyHelper: assets.legacyHelper,
     createIfMissing: false,
+    onSyncExcludesFailed: _sayExcludesFailed,
   );
 }
+
+void _sayExcludesFailed(Object error) => stderr.writeln(
+  'anthorum: .sync-exclude.lst could not be written, so a sync program may '
+  'upload the caches in this vault, which hold note text: $error',
+);
 
 Future<int> _show(List<String> args) async {
   String? target, vaultDir;
@@ -3567,11 +3558,27 @@ Future<int> _proposals(List<String> args) async {
       }
       if (action == 'reject') {
         await decideAgentProposal(storage, proposal, 'rejected', device: 'cli');
-      } else if (!await acceptAgentProposal(storage, proposal, device: 'cli')) {
-        stderr.writeln(
-          'proposals: the note changed at that place since, nothing written',
-        );
-        return 1;
+      } else {
+        final bool accepted;
+        try {
+          accepted = await acceptAgentProposal(
+            storage,
+            proposal,
+            device: 'cli',
+          );
+        } on FileSystemException catch (error) {
+          stderr.writeln(
+            'proposals: not finished, $id still waits. Accept it again: what '
+            'is already in a note is not added twice. $error',
+          );
+          return 1;
+        }
+        if (!accepted) {
+          stderr.writeln(
+            'proposals: the note changed at that place since, nothing written',
+          );
+          return 1;
+        }
       }
       stdout.writeln('${action}ed $id');
       return 0;
@@ -4147,6 +4154,21 @@ Future<void> _writeOut(
   List<int> bytes, {
   bool ownerOnly = false,
 }) async {
+  // The shell's `>> file` makes these a plain file, which must grow.
+  final stream = RegExp(
+    r'^(?:/dev/std(in|out|err)|(?:/dev|/proc/self)/fd/(\d+))$',
+  ).firstMatch(path);
+  if (stream != null) {
+    final IOSink sink = switch (stream[1] ?? stream[2]) {
+      'out' || '1' => stdout,
+      'err' || '2' => stderr,
+      _ => File(path).openWrite(mode: FileMode.append),
+    };
+    sink.add(bytes);
+    await sink.flush();
+    if (sink is! Stdout) await sink.close();
+    return;
+  }
   final file = File(path);
   final stat = await file.stat();
   if (stat.type == FileSystemEntityType.notFound) {

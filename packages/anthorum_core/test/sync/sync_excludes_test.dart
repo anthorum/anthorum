@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -25,6 +26,27 @@ void main() {
     await root.delete(recursive: true);
     await File(root.path).writeAsString('a file, not a folder');
     expect(await writeSyncExcludes(storage), isNotNull);
+  });
+
+  test('the one who opens the vault hears of it', () async {
+    await storage.writeText(AnthorumVaultPaths.settings, '{"version":5}');
+    await Directory('${root.path}/.sync-exclude.lst').create();
+    final told = <Object>[];
+    await initializeVaultStorage(
+      storage,
+      managedFiles: {
+        for (final path in [
+          AnthorumVaultPaths.helper,
+          AnthorumVaultPaths.theme,
+          AnthorumVaultPaths.export,
+        ])
+          path: utf8.encode('// $path\n'),
+      },
+      currentHelper: '',
+      legacyHelper: '',
+      onSyncExcludesFailed: told.add,
+    );
+    expect(told, hasLength(1));
   });
 
   test('an existing exclude list is never overwritten', () async {

@@ -49,6 +49,9 @@ FormatLinks formatLinks(Iterable<NoteRef> notes) {
 
 final _cache = <String, (int, int, List<PageFormatFinding>)>{};
 
+/// How many pages were checked and not found in the cache, for tests.
+var formatPagesChecked = 0;
+
 /// [pageFormatFindings] without lookups, kept per page while its text stays
 /// the same: Incoming asks again after every answer. A wrong hit is harmless,
 /// [formatEdit] checks the lines again.
@@ -63,6 +66,7 @@ List<PageFormatFinding> cachedFormatFindings(
       known.$2 == source.hashCode) {
     return known.$3;
   }
+  formatPagesChecked++;
   final findings = pageFormatFindings(source, stem: stem);
   _cache[path] = (source.length, source.hashCode, findings);
   return findings;
