@@ -3,7 +3,9 @@
 On a computer Anthorum works like a portable app: everything lives in **one
 Anthorum folder** (`Documents/Anthorum` unless the person
 changes it on the first start). Copying that folder is a full backup; putting it on
-another computer and choosing it there restores everything. Phones keep the
+another computer and choosing it there restores everything: `vaults.json` keeps
+where the folder was (`folder`), so the vaults inside it are found at the new
+place, also after a restored backup. Phones keep the
 system's own folders.
 
 ```
