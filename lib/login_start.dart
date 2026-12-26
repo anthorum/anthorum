@@ -67,7 +67,13 @@ class LoginStart {
       if (Platform.isMacOS) return await _macAgent?.exists() ?? false;
       if (Platform.isLinux) return await _linuxEntry?.exists() ?? false;
       if (Platform.isWindows) {
-        return await windowsLoginStartOn();
+        final result = await Process.run('reg', [
+          'query',
+          windowsRunKey,
+          '/v',
+          windowsRunValueName,
+        ]);
+        return result.exitCode == 0;
       }
     } on Object {
       // No access: show it as off.
@@ -117,40 +123,31 @@ class LoginStart {
       final exe = launcher != null && launcher.isNotEmpty
           ? launcher
           : _executable;
-      await setWindowsLoginStart(on, exe);
+      final result = on
+          ? await Process.run('reg', [
+              'add',
+              windowsRunKey,
+              '/v',
+              windowsRunValueName,
+              '/t',
+              'REG_SZ',
+              '/d',
+              windowsRunCommand(exe),
+              '/f',
+            ])
+          : await Process.run('reg', [
+              'delete',
+              windowsRunKey,
+              '/v',
+              windowsRunValueName,
+              '/f',
+            ]);
+      // Deleting a value that is not there is fine.
+      if (result.exitCode != 0 && on) {
+        throw ProcessException('reg', const [], '${result.stderr}');
+      }
     }
   }
-}
-
-typedef RunProgram = Future<ProcessResult> Function(String, List<String>);
-
-Future<bool> windowsLoginStartOn({RunProgram run = Process.run}) async =>
-    (await run('reg', [
-      'query',
-      windowsRunKey,
-      '/v',
-      windowsRunValueName,
-    ])).exitCode ==
-    0;
-
-/// Writes or removes the Run value; throws when Windows refuses.
-Future<void> setWindowsLoginStart(
-  bool on,
-  String exe, {
-  RunProgram run = Process.run,
-}) async {
-  final result = await run('reg', [
-    on ? 'add' : 'delete',
-    windowsRunKey,
-    '/v',
-    windowsRunValueName,
-    if (on) ...['/t', 'REG_SZ', '/d', windowsRunCommand(exe)],
-    '/f',
-  ]);
-  if (result.exitCode == 0) return;
-  // Deleting a value that is not there fails too, and is fine.
-  if (!on && !await windowsLoginStartOn(run: run)) return;
-  throw ProcessException('reg', const [], '${result.stderr}');
 }
 
 const hiddenStartFlag = '--hidden';

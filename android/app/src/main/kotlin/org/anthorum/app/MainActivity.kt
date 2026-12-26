@@ -2,7 +2,6 @@ package org.anthorum.app
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
@@ -173,19 +172,6 @@ class MainActivity : FlutterActivity() {
         if (::shareChannel.isInitialized) shareChannel.invokeMethod("shareAvailable", null)
     }
 
-    /// Android keeps the intent that started the app and gives it again when
-    /// the app comes back from the list of recent apps or after its process was
-    /// closed. A share in it was dealt with then: taken again, it would be
-    /// saved twice, and a recording would start by itself.
-    private var oldIntent = false
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        // Before super: it sets up the engine, which reads the intent.
-        oldIntent = savedInstanceState != null ||
-            ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
-        super.onCreate(savedInstanceState)
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (::appUpdater.isInitialized && appUpdater.onStatus(intent)) return
@@ -226,10 +212,8 @@ class MainActivity : FlutterActivity() {
             }
             else result.notImplemented()
         }
-        if (!oldIntent) {
-            receiveShare(intent)
-            receiveRecord(intent)
-        }
+        receiveShare(intent)
+        receiveRecord(intent)
         BackgroundSync.schedulePeriodic(this)
     }
 
