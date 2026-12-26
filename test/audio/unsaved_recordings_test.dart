@@ -1,7 +1,10 @@
-import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:anthorum/app_mobile/audio_flow.dart';
 import 'package:anthorum/audio/audio_note_doc.dart';
+import 'package:anthorum/audio/take_spool.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/flow_host.dart';
@@ -18,6 +21,21 @@ void main() {
 
   Iterable<String> pages() =>
       storage.files.keys.where((path) => path.startsWith('notes/'));
+
+  testWidgets('a recording started at once still has its spare folder', (
+    tester,
+  ) async {
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(paths, (_) async => '/spare');
+    addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
+    final host = await flowHost(tester, workspace);
+    expect(readyTakeSpool, isNull);
+    unawaited(AudioFlow(host).recordAudioNote());
+    await tester.pump();
+    expect(readyTakeSpool?.folder.path, '/spare/recordings');
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('a save that failed is not lost behind the next message', (
     tester,
