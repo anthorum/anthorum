@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../sync_paths.dart';
 
+import 'json_pieces.dart';
 import 'models.dart';
 import 'storage.dart';
 import 'vault.dart';
@@ -68,6 +69,9 @@ const donorSafeProperties = {
 /// re-parse and keeps the result correct.
 bool isDonorSafe(NoteRef note) =>
     note.properties.keys.every(donorSafeProperties.contains);
+
+/// What a donor holds, by path: the hash of the bytes and how they were read.
+typedef DonorNotes = Map<String, ({String hash, String source})>;
 
 /// How many notes and tasks the scanner took from peers on the last load.
 ///
@@ -162,7 +166,8 @@ class IndexDonorStore {
         for (final note in index.notes)
           if (isDonorSafe(note)) note.path,
       };
-      final donor = jsonEncode({
+      final bytes = ByteCollector();
+      await writeJsonPieces({
         'schema': indexDonorSchema,
         'indexVersion': index.version,
         // The half that costs a Typst compile. A peer on a newer index version
@@ -171,27 +176,30 @@ class IndexDonorStore {
         // Which synonym map produced these tags. A peer whose map differs must
         // re-derive rather than inherit tags folded by rules it no longer uses.
         'synonymsHash': await _synonymsHash(),
-        'notes': [
-          for (final note in index.notes)
-            if (publishable.contains(note.path)) note.toJson(),
-        ],
+        'notes': index.notes
+            .where((note) => publishable.contains(note.path))
+            .map((note) => note.toJson()),
         // A task rides with its note or not at all.
         'issueLines': {
           for (final path in publishable)
             if (index.issueLines.containsKey(path))
               path: index.issueLines[path],
         },
-        'tasks': [
-          for (final task in index.tasks)
-            if (publishable.contains(task.notePath)) task.toJson(),
-        ],
-      });
-      if (published && fresh && await storage.readText(path) == donor) {
+        'tasks': List.of(index.tasks)
+            .where((task) => publishable.contains(task.notePath))
+            .map((task) => task.toJson()),
+      }, bytes);
+      final donor = bytes.take();
+      // Another size is another text: nothing to read back.
+      if (published &&
+          fresh &&
+          (stamp.size == null || stamp.size == donor.length) &&
+          _sameBytes(await storage.readBytes(path), donor)) {
         _schemaConfirmed = true;
         lastPublishError = null;
         return;
       }
-      await storage.writeText(path, donor);
+      await storage.writeBytes(path, donor);
       _schemaConfirmed = true;
     } catch (error) {
       // A donor is a cache. Failing to publish one must never fail a rebuild —
@@ -216,6 +224,10 @@ class IndexDonorStore {
   static const staleDonorAge = Duration(days: 30);
   static const readableDonorAge = Duration(days: 14);
   static const freshDonorAge = Duration(hours: 24);
+
+  /// The donor [load] read last: what it was, and a line about each note. Not
+  /// the notes themselves, which would be a second index in memory.
+  ({String stamp, DonorNotes notes})? _read;
 
   Future<int> pruneUnusable(String? ownDeviceId) async {
     final own = ownDeviceId == null || ownDeviceId.isEmpty
@@ -265,9 +277,15 @@ class IndexDonorStore {
     skipped: 0,
   );
 
+  /// The newest usable donor of a peer, or null.
+  ///
+  /// [unless]: asked about a donor this instance read before and that did not
+  /// change since. On true it is not read and decoded again (0.4 s of every
+  /// pass on 15,000 made-up pages) and the answer is null.
   Future<VaultIndex?> load(
     String? deviceId, {
     Duration maxAge = readableDonorAge,
+    Future<bool> Function(DonorNotes notes)? unless,
   }) async {
     lastReuse = const DonorReuse(notes: 0, tasks: 0, devices: 0, skipped: 0);
     final own = deviceId == null || deviceId.isEmpty
@@ -308,6 +326,20 @@ class IndexDonorStore {
         continue;
       }
       try {
+        // Without a size there is no proof that it is the same file.
+        final stamp = file.size == null
+            ? null
+            : '${file.path}:${file.modified!.microsecondsSinceEpoch}:'
+                  '${file.size}:${await _synonymsHash()}';
+        final read = _read;
+        if (unless != null &&
+            read != null &&
+            read.stamp == stamp &&
+            await unless(read.notes)) {
+          // Usable, so the older ones are left out, as when it is read.
+          merged++;
+          continue;
+        }
         final json = (jsonDecode(await storage.readText(file.path)) as Map)
             .cast<String, Object?>();
         if (json['schema'] != indexDonorSchema) {
@@ -354,6 +386,16 @@ class IndexDonorStore {
         tasksByPath.addAll(donorTasks);
         staleDerivation = !sameIndex;
         merged++;
+        _read = stamp == null
+            ? null
+            : (
+                stamp: stamp,
+                notes: {
+                  for (final note in donorNotes.values)
+                    if (note.contentHash case final hash?)
+                      note.path: (hash: hash, source: note.metadataSource),
+                },
+              );
       } catch (_) {
         skipped++;
         continue;
@@ -381,6 +423,14 @@ class IndexDonorStore {
       tasks: tasks,
       issueLines: issueLines,
     );
+  }
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// Fingerprint of `_system/tag-synonyms.json`, or '' when there is none.
