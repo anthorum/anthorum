@@ -310,7 +310,12 @@ class _SyncRun {
       if (!answered) {
         progress('push-first');
         if ((stat.size ?? 0) > 256 * 1024) {
-          await sync._probeRemoteFile(path);
+          try {
+            await sync._probeRemoteFile(path);
+          } on WebDavStatusException catch (error) {
+            // A refusal is an answer too: the upload says what is wrong.
+            if (error.statusCode >= 500) rethrow;
+          }
           progress('push-local');
           answered = true;
         }
