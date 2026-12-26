@@ -6,9 +6,17 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `add_base_files`, `add_fonts`, `local_offset_secs`, `map_diagnostic`, `map_errors`, `new`, `record_file_request`, `resolve_span`, `set_files`, `set_inputs`, `set_markup`, `set_sys_time`, `take_requested_files`, `vfs_get`, `vfs_key`
+// These functions are ignored because they are not marked as `pub`: `add_base_files`, `add_fonts`, `draw_everything_once`, `local_offset_secs`, `map_diagnostic`, `map_errors`, `message`, `new`, `record_file_request`, `resolve_span`, `set_files`, `set_inputs`, `set_markup`, `set_sys_time`, `take_requested_files`, `vfs_get`, `vfs_key`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `SimpleWorld`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `book`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `file`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `font`, `library`, `main`, `source`, `today`
+
+/// A number for one [`TypstEngine::compile`].
+int newDrawing() => RustLib.instance.api.crateApiTypstNewDrawing();
+
+/// Ends the compile with this number, also one that still waits. Its error
+/// means only that nobody needs it.
+void stopDrawing({required int number}) =>
+    RustLib.instance.api.crateApiTypstStopDrawing(number: number);
 
 String getTypstVersion() => RustLib.instance.api.crateApiTypstGetTypstVersion();
 
@@ -69,11 +77,14 @@ abstract class TypstEngine implements RustOpaqueInterface {
   Future<void> addFonts({required List<Uint8List> fontData});
 
   /// Compile Typst markup into a CompiledDocument handle.
+  ///
+  /// With a `number` from [`new_drawing`], [`stop_drawing`] ends it.
   Future<CompiledDocument> compile({
     required String markup,
     required List<VirtualFile> files,
     PlatformInt64? sysTime,
     Map<String, String>? inputs,
+    int? number,
   });
 
   /// Creates a new Typst engine with bundled default fonts.

@@ -28,11 +28,22 @@ class TypstCompiler implements Finalizable {
   /// The underlying stateful Rust engine.
   final api.TypstEngine _engine;
 
+  /// The numbers of the compiles that have not answered yet.
+  final _drawings = <int>{};
+
+  /// Ends every compile of this compiler that has not answered yet; it throws
+  /// a [TypstCompileException]. They take turns, so without this a newer one
+  /// waits for all before it.
+  void stop() => _drawings.forEach(_stop);
+
+  static void _stop(int number) => api.stopDrawing(number: number);
+
   /// Releases the native resources associated with this compiler.
   ///
   /// After calling this, the compiler instance is no longer usable and any
   /// further calls to its methods will throw an error.
   void dispose() {
+    stop();
     _engine.dispose();
   }
 
@@ -82,12 +93,15 @@ class TypstCompiler implements Finalizable {
       for (final e in (files ?? const {}).entries)
         api.VirtualFile(path: e.key, bytes: e.value),
     ];
+    final number = api.newDrawing();
+    _drawings.add(number);
     try {
       final inner = await _engine.compile(
         markup: source,
         files: virtualFiles,
         sysTime: _dateTimeToSysTime(date),
         inputs: inputs,
+        number: number,
       );
       return TypstDocument.fromInner(inner);
     } on api.TypstCompileError catch (e) {
@@ -97,6 +111,8 @@ class TypstCompiler implements Finalizable {
       );
     } catch (e) {
       throw TypstCompileException('$e');
+    } finally {
+      _drawings.remove(number);
     }
   }
 

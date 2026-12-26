@@ -126,6 +126,8 @@ class _TypstDocumentViewerState extends State<TypstDocumentViewer> {
       }
       // Newer text arrived meanwhile: its own compile is on the way.
       if (stale()) return;
+      // The page as it was a moment ago is of no use now.
+      compiler.stop();
       final doc = await compiler.compile(
         source: widget.source,
         files: widget.files,

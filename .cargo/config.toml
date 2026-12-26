@@ -1,0 +1,4 @@
+# packages/typst_flutter/rust/src/limits.rs needs std's alloc_error_hook, which
+# stable Rust keeps behind a gate. Opened for that one crate, no other.
+[env]
+RUSTC_BOOTSTRAP = "typst_flutter"

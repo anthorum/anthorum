@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/scanner.dart';
@@ -43,10 +44,17 @@ class FlutterTypstInspector
 
   @override
   Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    final document = await _compiler.compile(
-      source: metadataQuerySource(input.source),
-      files: input.files,
-    );
+    // The scan goes on without this page then; so must the engine.
+    final late = Timer(typstInspectTimeout, _compiler.stop);
+    final TypstDocument document;
+    try {
+      document = await _compiler.compile(
+        source: metadataQuerySource(input.source),
+        files: input.files,
+      );
+    } finally {
+      late.cancel();
+    }
     try {
       return decodeTypstMetadataRecords(
         await _compiler.query(document: document, selector: 'metadata'),

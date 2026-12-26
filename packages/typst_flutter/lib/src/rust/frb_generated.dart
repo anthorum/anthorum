@@ -68,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -736896676;
+  int get rustContentHash => -1601211738;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -126,6 +126,7 @@ abstract class RustLibApi extends BaseApi {
     required List<VirtualFile> files,
     PlatformInt64? sysTime,
     Map<String, String>? inputs,
+    int? number,
   });
 
   TypstEngine crateApiTypstTypstEngineNew();
@@ -163,6 +164,8 @@ abstract class RustLibApi extends BaseApi {
 
   String crateApiTypstGetTypstVersion();
 
+  int crateApiTypstNewDrawing();
+
   String? crateApiP2PTunnelNodeId();
 
   Future<int> crateApiP2PTunnelOpenPeerPort({required String peer});
@@ -182,6 +185,8 @@ abstract class RustLibApi extends BaseApi {
     required int localDavPort,
     required String deviceName,
   });
+
+  void crateApiTypstStopDrawing({required int number});
 
   Future<void> crateApiP2PTunnelStopNode();
 
@@ -507,6 +512,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required List<VirtualFile> files,
     PlatformInt64? sysTime,
     Map<String, String>? inputs,
+    int? number,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -520,6 +526,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_list_virtual_file(files, serializer);
           sse_encode_opt_box_autoadd_i_64(sysTime, serializer);
           sse_encode_opt_Map_String_String_None(inputs, serializer);
+          sse_encode_opt_box_autoadd_u_32(number, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -533,7 +540,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_typst_compile_error,
         ),
         constMeta: kCrateApiTypstTypstEngineCompileConstMeta,
-        argValues: [that, markup, files, sysTime, inputs],
+        argValues: [that, markup, files, sysTime, inputs, number],
         apiImpl: this,
       ),
     );
@@ -542,7 +549,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiTypstTypstEngineCompileConstMeta =>
       const TaskConstMeta(
         debugName: "TypstEngine_compile",
-        argNames: ["that", "markup", "files", "sysTime", "inputs"],
+        argNames: ["that", "markup", "files", "sysTime", "inputs", "number"],
       );
 
   @override
@@ -810,12 +817,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "get_typst_version", argNames: []);
 
   @override
-  String? crateApiP2PTunnelNodeId() {
+  int crateApiTypstNewDrawing() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTypstNewDrawingConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTypstNewDrawingConstMeta =>
+      const TaskConstMeta(debugName: "new_drawing", argNames: []);
+
+  @override
+  String? crateApiP2PTunnelNodeId() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -841,7 +870,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -869,7 +898,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -899,7 +928,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 21,
+              funcId: 22,
               port: port_,
             );
           },
@@ -928,7 +957,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -956,7 +985,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -981,7 +1010,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_String(ids, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1013,7 +1042,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1034,6 +1063,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  void crateApiTypstStopDrawing({required int number}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(number, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTypstStopDrawingConstMeta,
+        argValues: [number],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTypstStopDrawingConstMeta =>
+      const TaskConstMeta(debugName: "stop_drawing", argNames: ["number"]);
+
+  @override
   Future<void> crateApiP2PTunnelStopNode() {
     return handler.executeNormal(
       NormalTask(
@@ -1042,7 +1094,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1178,6 +1230,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_typst_source_location(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -1345,6 +1403,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return raw == null
         ? null
         : dco_decode_box_autoadd_typst_source_location(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
   }
 
   @protected
@@ -1671,6 +1735,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
   BigInt sse_decode_box_autoadd_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_usize(deserializer));
@@ -1908,6 +1978,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_typst_source_location(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
     } else {
       return null;
     }
@@ -2264,6 +2345,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(self, serializer);
@@ -2494,6 +2581,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_typst_source_location(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
     }
   }
 
@@ -2794,17 +2891,21 @@ class TypstEngineImpl extends RustOpaque implements TypstEngine {
       .crateApiTypstTypstEngineAddFonts(that: this, fontData: fontData);
 
   /// Compile Typst markup into a CompiledDocument handle.
+  ///
+  /// With a `number` from [`new_drawing`], [`stop_drawing`] ends it.
   Future<CompiledDocument> compile({
     required String markup,
     required List<VirtualFile> files,
     PlatformInt64? sysTime,
     Map<String, String>? inputs,
+    int? number,
   }) => RustLib.instance.api.crateApiTypstTypstEngineCompile(
     that: this,
     markup: markup,
     files: files,
     sysTime: sysTime,
     inputs: inputs,
+    number: number,
   );
 
   Future<String> query({

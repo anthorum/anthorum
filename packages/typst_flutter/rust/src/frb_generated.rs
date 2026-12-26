@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -736896676;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1601211738;
 
 // Section: executor
 
@@ -493,6 +493,7 @@ fn wire__crate__api__typst__TypstEngine_compile_impl(
             let api_sys_time = <Option<i64>>::sse_decode(&mut deserializer);
             let api_inputs =
                 <Option<std::collections::HashMap<String, String>>>::sse_decode(&mut deserializer);
+            let api_number = <Option<u32>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::typst::TypstCompileError>((move || {
@@ -516,6 +517,7 @@ fn wire__crate__api__typst__TypstEngine_compile_impl(
                         api_files,
                         api_sys_time,
                         api_inputs,
+                        api_number,
                     )?;
                     Ok(output_ok)
                 })(
@@ -857,6 +859,35 @@ fn wire__crate__api__typst__get_typst_version_impl(
         },
     )
 }
+fn wire__crate__api__typst__new_drawing_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "new_drawing",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::typst::new_drawing())?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__p2p_tunnel__node_id_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -1137,6 +1168,38 @@ fn wire__crate__api__p2p_tunnel__start_node_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__typst__stop_drawing_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stop_drawing",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_number = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::typst::stop_drawing(api_number);
+                })?;
+                Ok(output_ok)
+            })())
         },
     )
 }
@@ -1503,6 +1566,17 @@ impl SseDecode for Option<crate::api::typst::TypstSourceLocation> {
     }
 }
 
+impl SseDecode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<usize> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1809,13 +1883,13 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         16 => wire__crate__api__embedding__embed_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__p2p_tunnel__open_peer_port_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__p2p_tunnel__pair_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__p2p_tunnel__paired_events_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__p2p_tunnel__pairing_code_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__p2p_tunnel__peer_route_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__p2p_tunnel__start_node_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__p2p_tunnel__stop_node_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__p2p_tunnel__open_peer_port_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__p2p_tunnel__pair_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__p2p_tunnel__paired_events_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__p2p_tunnel__pairing_code_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__p2p_tunnel__peer_route_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__p2p_tunnel__start_node_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__p2p_tunnel__stop_node_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1833,8 +1907,10 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__api__typst__CompiledDocument_warnings_impl(ptr, rust_vec_len, data_len),
         10 => wire__crate__api__typst__TypstEngine_new_impl(ptr, rust_vec_len, data_len),
         17 => wire__crate__api__typst__get_typst_version_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__p2p_tunnel__node_id_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__p2p_tunnel__set_paired_peers_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__typst__new_drawing_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__p2p_tunnel__node_id_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__p2p_tunnel__set_paired_peers_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__typst__stop_drawing_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2461,6 +2537,16 @@ impl SseEncode for Option<crate::api::typst::TypstSourceLocation> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::typst::TypstSourceLocation>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u32>::sse_encode(value, serializer);
         }
     }
 }

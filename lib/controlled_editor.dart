@@ -436,16 +436,28 @@ enum MagicAction {
   block,
 }
 
-/// Plain words for an error that means the Typst engine itself is missing
-/// from this install (the native library did not load), or null for a
-/// normal compile error. Typst help can't fix it, and the raw dlopen text
-/// means nothing to a person (persona roles 2026-12-16, P30 test build).
-String? typstEngineMissing(String error) =>
-    error.contains('Failed to load dynamic library') ||
-        error.contains('dlopen failed')
-    ? 'This copy of Anthorum is missing its Typst engine, so it can\'t '
-          'show or export pages as PDF. Install Anthorum again.'
-    : null;
+/// Plain words for an error that Typst help can't explain, or null for a
+/// normal compile error. Either the engine itself is missing from this install
+/// (the raw dlopen text means nothing to a person), or it stopped a page that
+/// takes too much (packages/typst_flutter/rust/src/limits.rs has these texts).
+String? plainTypstError(String error) {
+  if (error.contains('Failed to load dynamic library') ||
+      error.contains('dlopen failed')) {
+    return 'This copy of Anthorum is missing its Typst engine, so it can\'t '
+        'show or export pages as PDF. Install Anthorum again.';
+  }
+  for (final reason in const [
+    'This page needs too much memory to draw',
+    'This page takes too long to draw',
+  ]) {
+    if (error.contains(reason)) {
+      return '$reason, so Anthorum stopped. Your text is safe and you can '
+          'still edit it. Look for a very long loop or a huge formula or '
+          'table.';
+    }
+  }
+  return null;
+}
 
 String? deterministicTypstFix(String error, String source) {
   final match = RegExp(r'unknown variable:\s*([^\s]+)').firstMatch(error);

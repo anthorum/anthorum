@@ -26,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A page that needs too much memory or time to draw (a very long loop, a huge formula) no longer slows the computer or closes the app: Preview and PDF stop and say so, and the text stays editable. The limit is 1 GB on phones, 2 GB on computers, and one minute.
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
 - Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
 - Search by meaning lists the closest passages first, and a passage shows its words, not the code at the top of the page.

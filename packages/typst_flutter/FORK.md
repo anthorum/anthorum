@@ -10,6 +10,7 @@ Local changes, from `git log` (high level):
 - Unused upstream generality and dependencies removed (`equatable`, `http`).
 - Native embeddings (ONNX on Apple-silicon macOS and arm64 Android) and a Windows plugin folder.
 - Bundled Libertinus Serif Bold, Italic and BoldItalic fonts in the Typst engine.
+- A memory and time limit for drawing a page (`rust/src/limits.rs`), with a copy of `rayon-core` that has one function more (`rust/vendor/rayon-core/ANTHORUM.md`) and one gated Rust feature opened in `.cargo/config.toml`.
 - Flutter 3.50 migration and pinned flutter_rust_bridge 2.12.0.
 
 ## Building and using
