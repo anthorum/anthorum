@@ -46,6 +46,7 @@ their history is in the commit log and the GitHub release notes.
 - When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
 - A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
+- Sharing: Send file checks the list again first, and shows you a changed list before anything is sent.
 - Sharing: a field set to be removed now also leaves the page header in every spelling of its name, as in the text.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
