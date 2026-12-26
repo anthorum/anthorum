@@ -27,11 +27,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+<<<<<<< HEAD
 - Tables: text you are still typing is kept when the row disappears, the table changes outside Anthorum, or you leave the screen. "Keep editing" and "Keep both" keep every edit that waited, and a refused save asks again.
 - Tables: a cell saved while a large CSV file loads stays on screen, and row counts of CSV files follow changes made outside Anthorum.
 - Boards, Timeline and Linked from: they show the new state after a scan. Before, a moved card could jump back to its old column.
 - Timeline: when some of the moved tasks could not be saved, a message says how many were moved, and Undo takes back those.
 - Tables in a page: the buttons no longer cover the header of a narrow column.
+=======
+- Import from Logseq: a page that holds only values (an address, other names, tags) comes along, `std::vector` and `$((count))` in code stay as they are, a picture on a task line is copied and shown below the task, and a list inside a list keeps the number it starts with. In the terminal, a second graph adds its own days.
+- Books: a very long list, such as an index, goes over several pages.
+>>>>>>> origin/main
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
 - Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
 - Reviews: a mark you resolved stays resolved when the reviewer sends a newer review, unless they changed it. Marks on `C++` and `C#` go into two notes.

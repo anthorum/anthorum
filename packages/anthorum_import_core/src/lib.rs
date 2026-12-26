@@ -140,17 +140,11 @@ impl TypstRenderer {
         indent: usize,
         out: &mut String,
     ) {
-        let nested = node.parent().is_some_and(|parent| {
-            matches!(
-                parent.data().value,
-                NodeValue::Item(_) | NodeValue::TaskItem(_)
-            )
-        });
         for (position, item) in node.children().enumerate() {
             out.push_str(&"  ".repeat(indent));
             if list.list_type != ListType::Ordered {
                 out.push('-');
-            } else if position == 0 && !nested && list.start != 1 {
+            } else if position == 0 && list.start != 1 {
                 // Typst numbers the following `+` items from here.
                 out.push_str(&format!("{}.", list.start));
             } else {
@@ -398,7 +392,11 @@ impl TypstRenderer {
 
     /// One diagnostic per note, however many tags go.
     fn warn_dropped_html<'a>(&mut self, node: &'a AstNode<'a>) {
-        if !self.diagnostics.iter().any(|item| item.code == "html-inline") {
+        if !self
+            .diagnostics
+            .iter()
+            .any(|item| item.code == "html-inline")
+        {
             self.warn(node, "html-inline", "Unsupported inline HTML was dropped");
         }
     }
@@ -739,13 +737,9 @@ mod tests {
 
     #[test]
     fn ordered_lists_keep_their_start() {
-        let typst = convert_markdown(
-            "5. a\n6. b\n\n   3. n\n\ntext\n\n1. c\n\n> 7. q",
-            "T",
-            None,
-        )
-        .typst;
-        assert!(typst.contains("5. a\n+ b\n  + n\n"), "{typst}");
+        let typst =
+            convert_markdown("5. a\n6. b\n\n   3. n\n\ntext\n\n1. c\n\n> 7. q", "T", None).typst;
+        assert!(typst.contains("5. a\n+ b\n  3. n\n"), "{typst}");
         assert!(typst.contains("\n+ c\n"), "{typst}");
         assert!(typst.contains("7. q"), "{typst}");
     }
