@@ -1939,7 +1939,7 @@ Future<int> _shareBuild(List<String> args) async {
     storage,
     index,
     record,
-    ownerId: await ensureShareOwnerId(storage),
+    ownerId: await ensureShareOwnerId(storage, save: !dryRun),
     ownerName: owner ?? record.from,
     builtAt: now,
   );

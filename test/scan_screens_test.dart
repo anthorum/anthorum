@@ -20,6 +20,7 @@ import 'package:anthorum_scan/anthorum_scan.dart'
     show Quad, RgbaImage, ScanResult, encodeJpeg;
 
 import 'support/settle.dart';
+import 'support/journal_vault.dart' show MemoryVaultStorage;
 import 'support/temp_dir.dart';
 
 /// Files wait in the queue behind a sync that does not end; only the reads
@@ -56,7 +57,89 @@ Future<void> _summariesSaved(WidgetTester tester, ScanArchive archive) async {
   expect(saved, isTrue);
 }
 
+class _DraftStorage extends MemoryVaultStorage {
+  int draftWrites = 0;
+  Completer<void>? gate;
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (path.endsWith('.draft.json')) {
+      draftWrites++;
+      if (gate != null) await gate!.future;
+    }
+    await super.writeBytes(path, bytes);
+  }
+}
+
 void main() {
+  testWidgets('typing keeps a draft after 400 ms and only when changed', (
+    tester,
+  ) async {
+    final storage = _DraftStorage();
+    final archive = ScanArchive(storage);
+    final forms = await archive.createCollection('Forms');
+    final page = encodeJpeg(RgbaImage(Uint8List(16 * 16 * 4), 16, 16));
+    final scan = await archive.addScan(forms, original: page, page: page);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanReviewScreen(
+          archive: archive,
+          collection: forms,
+          record: scan,
+        ),
+      ),
+    );
+    final name = find.widgetWithText(TextField, 'Name');
+    await settleUntil(tester, () => name.evaluate().isNotEmpty);
+    await tester.enterText(name, 'Example');
+    await tester.pump(const Duration(milliseconds: 399));
+    expect(storage.draftWrites, 0);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(storage.draftWrites, 1);
+    expect(await ScanKeep(storage).draft(scan), {'name': 'Example'});
+    await saveBeforeExit();
+    expect(storage.draftWrites, 1);
+    await tester.enterText(name, 'Later');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    expect(storage.draftWrites, 2);
+    await archive.summariesSaved;
+  });
+
+  testWidgets('marking checked removes a draft whose write is running', (
+    tester,
+  ) async {
+    final storage = _DraftStorage();
+    final archive = ScanArchive(storage);
+    final forms = await archive.createCollection('Forms');
+    final page = encodeJpeg(RgbaImage(Uint8List(16 * 16 * 4), 16, 16));
+    final scan = await archive.addScan(forms, original: page, page: page);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanReviewScreen(
+          archive: archive,
+          collection: forms,
+          record: scan,
+        ),
+      ),
+    );
+    final name = find.widgetWithText(TextField, 'Name');
+    await settleUntil(tester, () => name.evaluate().isNotEmpty);
+    storage.gate = Completer<void>();
+    await tester.enterText(name, 'Example');
+    final writing = saveBeforeExit();
+    await tester.pump();
+    expect(storage.draftWrites, 1);
+    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.pump();
+    storage.gate!.complete();
+    await writing;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    final path = '.anthorum/scan-unsaved/${forms.id}/${scan.id}.draft.json';
+    expect(await storage.exists(path), isFalse);
+    await archive.summariesSaved;
+  });
+
   testWidgets('Digitisation opens while a sync holds the vault', (
     tester,
   ) async {

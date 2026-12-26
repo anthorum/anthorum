@@ -126,6 +126,37 @@ void main() {
     }
   });
 
+  test('packs shown images and resolves their installed paths', () async {
+    final dir = await _vault();
+    final storage = LocalVaultStorage(dir);
+    final source = _source('''#image("/assets/root.png")
+#image("../../assets/relative.png")
+// #image("/assets/comment.png")
+/* #image("/assets/block.png") */
+`#image("/assets/raw.png")`
+#let unused = "/assets/unused.png"''');
+    await _write(dir, 'notes/topic/a.typ', source);
+    await storage.writeBytes('assets/root.png', [1, 2]);
+    await storage.writeBytes('assets/relative.png', [3, 4]);
+    final result = await buildClassPack(storage, _index([
+      _note('a', 'notes/topic/a.typ', title: 'A'),
+    ]), _spec());
+    final pack = ModulePack.parse(_entries(result.zip));
+    expect(pack.files.keys, contains('assets/root.png'));
+    expect(pack.files['assets/root.png'], [1, 2]);
+    expect(pack.files['assets/relative.png'], [3, 4]);
+    expect(result.plan.assetPaths, ['assets/relative.png', 'assets/root.png']);
+    final packed = utf8.decode(pack.files['notes/topic/a.typ']!);
+    expect(packed, source
+        .replaceFirst('/assets/root.png', '/assets/modules/{{id}}/root.png')
+        .replaceFirst('../../assets/relative.png', '/assets/modules/{{id}}/relative.png'));
+    await installModule(storage, pack, DateTime(2026, 12, 26));
+    expect(await storage.readText('projects/class-a/topic/a.typ'),
+        packed.replaceAll('{{id}}', 'class-a'));
+    expect(await storage.readBytes('assets/modules/class-a/root.png'), [1, 2]);
+    expect(await storage.readBytes('assets/modules/class-a/relative.png'), [3, 4]);
+  });
+
   test('strips notes and projects prefixes and rejects colliding output paths', () async {
     final dir = await _vault();
     final storage = LocalVaultStorage(dir);

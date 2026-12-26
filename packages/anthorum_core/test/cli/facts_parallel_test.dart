@@ -43,6 +43,32 @@ void main() {
     expect({for (final f in written) factStatus(f, decisions)}, {'accepted'});
   });
 
+  test('parallel work logs each keep their line on the day page', () async {
+    final day = File('${root.path}/daily/2026/12/2026-12-20.typ');
+    await day.create(recursive: true);
+    await day.writeAsString(
+      '#show: tylog.note.with(id: "2026-12-20", title: "2026-12-20", '
+      'kind: "daily")\nMorning.\n',
+    );
+    final runs = await Future.wait([
+      for (var i = 0; i < 8; i++)
+        cli([
+          'call',
+          root.path,
+          'save_conversation',
+          '{"title":"Run $i","agent":"made","mode":"summary",'
+              '"summary":"Text $i","date":"2026-12-20"}',
+        ]),
+    ]);
+    for (final run in runs) {
+      expect(run.exitCode, 0, reason: '${run.stdout}${run.stderr}');
+    }
+    final text = await day.readAsString();
+    for (var i = 0; i < 8; i++) {
+      expect('[Run $i]'.allMatches(text), hasLength(1), reason: text);
+    }
+  });
+
   // `facts propose` is the shell door of the MCP server's `remember`.
   test('parallel proposals each keep their record and log row', () async {
     await File('${root.path}/notes/plan.typ').writeAsString(

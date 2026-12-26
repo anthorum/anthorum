@@ -325,7 +325,10 @@ const _tools = [
   },
   {
     'name': 'search',
-    'description': 'Search note source text, ignoring case, 25 a page.',
+    'description':
+        'Search the vault as the app does, best page first, 25 a page. Words '
+        'match with or without accents. Put the query in "quotes" for that '
+        'exact text (code, a phrase), ignoring case.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -1398,13 +1401,21 @@ Future<Object> callMcpTool(
           // A past day gets no clock time: the time of saving is not when the work happened.
           '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#${helperNameIn(dailySource ?? '')}.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
       if (dailySource != null) {
-        // The day may have changed since it was checked above.
-        final current = await storage.readText(dailyPath);
-        await writes.note(
-          dailyPath,
-          current,
-          appendAboveAutoBlock(current, dailyLine),
-        );
+        // The day may have changed since it was checked above, and again before
+        // the line is in: another agent or a sync writes it too.
+        for (var again = 9; ; again--) {
+          final current = await storage.readText(dailyPath);
+          try {
+            await writes.note(
+              dailyPath,
+              current,
+              appendAboveAutoBlock(current, dailyLine),
+            );
+            break;
+          } on FormatException {
+            if (again == 0) rethrow;
+          }
+        }
       } else {
         for (final part in missing) {
           if (part != dailyPath) await Directory('${root.path}/$part').create();
@@ -1673,17 +1684,30 @@ Future<Object> callMcpTool(
     }
     final matches = <NoteRef>[];
     final unreadable = <String>[];
-    final wanted = value.toLowerCase();
-    await for (final (:path, :source) in readNoteFiles(
-      root,
-      unreadable: unreadable,
-    )) {
-      if (source.toLowerCase().contains(wanted)) {
-        matches.add(scanNote(path, source));
+    final query = value.trim();
+    final quoted =
+        query.length > 2 && query.startsWith('"') && query.endsWith('"');
+    if (!quoted) {
+      final found = await notes.search(query);
+      matches.addAll(found.pages);
+      unreadable.addAll(found.unreadable);
+    }
+    // Signs and parts of words are not in the word index, only in the files.
+    if (matches.isEmpty) {
+      unreadable.clear();
+      final wanted = (quoted ? query.substring(1, query.length - 1) : value)
+          .toLowerCase();
+      await for (final (:path, :source) in readNoteFiles(
+        root,
+        unreadable: unreadable,
+      )) {
+        if (source.toLowerCase().contains(wanted)) {
+          matches.add(scanNote(path, source));
+        }
       }
+      matches.sort((a, b) => a.path.compareTo(b.path));
     }
     final leftOut = unreadableNotesLine(unreadable);
-    matches.sort((a, b) => a.path.compareTo(b.path));
     final page = _listPage(
       [
         for (final match in matches)

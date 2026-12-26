@@ -2551,6 +2551,32 @@ void main() {
     );
   });
 
+  test('a failed save is tried again without another edit', () async {
+    final storage = _FailingWriteStorage();
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: _FakeInspector(),
+      reconcileTasks: (_) async {},
+    )..saveRetry = const Duration(milliseconds: 50);
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      storage: storage,
+    );
+    await _waitUntil(() => controller.index != null);
+
+    controller.edit('#import "/_system/tylog.typ" as tylog\n// kept\n');
+    storage.failWrites = true;
+    expect(await controller.save(), isFalse);
+    // It fails a second time too, and still goes on.
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(controller.dirty, isTrue);
+
+    storage.failWrites = false;
+    await _waitUntil(() => !controller.dirty);
+    expect(await storage.readText(controller.note!), contains('// kept'));
+  });
+
   test(
     'opening a headerless daily preserves text, snapshots and revisions',
     () async {
