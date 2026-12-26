@@ -77,6 +77,12 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Anthorum uses the camera only to scan a pairing code from another of your devices.</string>
+	<string>Anthorum uses the camera when you scan a paper page or a pairing code from another of your devices.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Anthorum finds your paired devices on this network, to sync your notes with them directly.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_irohv1._udp</string>
+	</array>
 </dict>
 </plist>

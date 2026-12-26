@@ -25,6 +25,10 @@ class ScreenshotsBridge(
     companion object {
         const val REQUEST_CODE = 4711
         const val MAX_BYTES = 20 * 1024 * 1024
+
+        /// One answer holds at most this much, so it fits a small phone's
+        /// memory; the next call goes on from there.
+        const val MAX_REPLY_BYTES = 24L * 1024 * 1024
     }
 
     private val channel = MethodChannel(messenger, "org.anthorum.app/screenshots")
@@ -47,7 +51,8 @@ class ScreenshotsBridge(
                     worker.execute {
                         val found = try {
                             newScreenshots(since, limit)
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
+                            // Also OutOfMemoryError: Dart must get an answer.
                             activity.runOnUiThread { result.error("read", e.message, null) }
                             return@execute
                         }
@@ -89,7 +94,8 @@ class ScreenshotsBridge(
     }
 
     /// Images in a folder named Screenshots added after [since] (ms), oldest
-    /// first: name, added (ms) and bytes; files over 20 MB are skipped.
+    /// first: name, added (ms) and bytes; files over 20 MB are skipped, and the
+    /// list ends early when it holds [MAX_REPLY_BYTES].
     private fun newScreenshots(since: Long, limit: Int): List<Map<String, Any>> {
         if (!hasAccess()) return emptyList()
         val columns = mutableListOf(
@@ -110,6 +116,7 @@ class ScreenshotsBridge(
         val selection = "$folder AND ${MediaStore.Images.Media.DATE_ADDED} > ?"
         val args = arrayOf("%Screenshots%", (since / 1000).toString())
         val found = mutableListOf<Map<String, Any>>()
+        var total = 0L
         context.contentResolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             columns.toTypedArray(),
@@ -127,6 +134,14 @@ class ScreenshotsBridge(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cursor.getLong(id))
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: continue
+                if (found.isNotEmpty() && total + bytes.size > MAX_REPLY_BYTES) {
+                    // The caller goes on after the last second it got: leave
+                    // this second whole for the next call.
+                    val second = cursor.getLong(added) * 1000
+                    if (found.first()["added"] != second) found.removeAll { it["added"] == second }
+                    break
+                }
+                total += bytes.size
                 found.add(mapOf(
                     "name" to (cursor.getString(name) ?: "screenshot.png"),
                     "added" to cursor.getLong(added) * 1000,

@@ -153,9 +153,7 @@
     "lib/widgets/reading_mode.dart": "Page views",
     "lib/widgets/screenshot_view.dart": "libraryScreenshots",
     "lib/widgets/settings/about_page.dart": {
-      "App version": "settingsAbout",
       "Check for updates": "settingsAbout",
-      "Developer: P2P scratch experiment": "P2P scratch experiment",
       "Insert formatting": "editor",
       "Licences": "settingsAbout",
       "Privacy policy": "settingsAbout",
@@ -318,7 +316,6 @@
     "HealthReportPage": "Vault health report",
     "ImageCropPage": "editor",
     "KnowledgeScreen": "Search",
-    "P2pScratchPage": "P2P scratch experiment",
     "PageCheckScreen": "moreDigitisation",
     "PdfReaderScreen": "PDF reader",
     "ProcessingScreen": "moreProcessing",
@@ -371,7 +368,6 @@
     "Line hints": "the lines above a page",
     "Live editing": "Sync, \"Typing together\"",
     "Modules": "Settings > Maintenance",
-    "P2P scratch experiment": "Settings > About",
     "Page views": "the Edit, Read, Preview, Source and Split menu of a page",
     "PDF reader": "a PDF in a page",
     "Problems": "Settings > Maintenance",
@@ -393,6 +389,6 @@
     "relations": "the links block of a person, place or project page"
   },
   "baseline": {
-    "unlisted": 32
+    "unlisted": 31
   }
 }

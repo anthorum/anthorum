@@ -5,7 +5,6 @@
 
 import 'api/embedding.dart';
 import 'api/markdown_import.dart';
-import 'api/p2p_harness.dart';
 import 'api/p2p_tunnel.dart';
 import 'api/typst.dart';
 import 'api/vault_import.dart';
@@ -69,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -1521132390;
+  int get rustContentHash => -736896676;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -176,26 +175,13 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiP2PTunnelPeerRoute({required String peer});
 
-  Future<FileTransfer> crateApiP2PHarnessReceiveFile({
-    required String ticket,
-    required String path,
-  });
-
-  Future<ScratchTransfer> crateApiP2PHarnessReceiveScratch({
-    required String ticket,
-  });
-
   void crateApiP2PTunnelSetPairedPeers({required List<String> ids});
-
-  Future<String> crateApiP2PHarnessStartFile({required String path});
 
   Future<String> crateApiP2PTunnelStartNode({
     required List<int> secretKey,
     required int localDavPort,
     required String deviceName,
   });
-
-  Future<String> crateApiP2PHarnessStartScratch({required String text});
 
   Future<void> crateApiP2PTunnelStopNode();
 
@@ -989,78 +975,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "peer_route", argNames: ["peer"]);
 
   @override
-  Future<FileTransfer> crateApiP2PHarnessReceiveFile({
-    required String ticket,
-    required String path,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(ticket, serializer);
-          sse_encode_String(path, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 24,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_file_transfer,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiP2PHarnessReceiveFileConstMeta,
-        argValues: [ticket, path],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiP2PHarnessReceiveFileConstMeta =>
-      const TaskConstMeta(
-        debugName: "receive_file",
-        argNames: ["ticket", "path"],
-      );
-
-  @override
-  Future<ScratchTransfer> crateApiP2PHarnessReceiveScratch({
-    required String ticket,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(ticket, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 25,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_scratch_transfer,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiP2PHarnessReceiveScratchConstMeta,
-        argValues: [ticket],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiP2PHarnessReceiveScratchConstMeta =>
-      const TaskConstMeta(debugName: "receive_scratch", argNames: ["ticket"]);
-
-  @override
   void crateApiP2PTunnelSetPairedPeers({required List<String> ids}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_String(ids, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1075,34 +996,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiP2PTunnelSetPairedPeersConstMeta =>
       const TaskConstMeta(debugName: "set_paired_peers", argNames: ["ids"]);
-
-  @override
-  Future<String> crateApiP2PHarnessStartFile({required String path}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(path, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 27,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiP2PHarnessStartFileConstMeta,
-        argValues: [path],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiP2PHarnessStartFileConstMeta =>
-      const TaskConstMeta(debugName: "start_file", argNames: ["path"]);
 
   @override
   Future<String> crateApiP2PTunnelStartNode({
@@ -1120,7 +1013,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1141,34 +1034,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<String> crateApiP2PHarnessStartScratch({required String text}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(text, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 29,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiP2PHarnessStartScratchConstMeta,
-        argValues: [text],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiP2PHarnessStartScratchConstMeta =>
-      const TaskConstMeta(debugName: "start_scratch", argNames: ["text"]);
-
-  @override
   Future<void> crateApiP2PTunnelStopNode() {
     return handler.executeNormal(
       NormalTask(
@@ -1177,7 +1042,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1351,19 +1216,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
-  }
-
-  @protected
-  FileTransfer dco_decode_file_transfer(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return FileTransfer(
-      bytes: dco_decode_u_64(arr[0]),
-      elapsedMs: dco_decode_u_64(arr[1]),
-      sha256: dco_decode_String(arr[2]),
-    );
   }
 
   @protected
@@ -1574,19 +1426,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ScratchTransfer dco_decode_scratch_transfer(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return ScratchTransfer(
-      text: dco_decode_String(arr[0]),
-      bytes: dco_decode_u_64(arr[1]),
-      elapsedMs: dco_decode_u_64(arr[2]),
-    );
-  }
-
-  @protected
   TypstCompileError dco_decode_typst_compile_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1640,12 +1479,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
-  }
-
-  @protected
-  BigInt dco_decode_u_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dcoDecodeU64(raw);
   }
 
   @protected
@@ -1876,19 +1709,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
-  }
-
-  @protected
-  FileTransfer sse_decode_file_transfer(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_bytes = sse_decode_u_64(deserializer);
-    var var_elapsedMs = sse_decode_u_64(deserializer);
-    var var_sha256 = sse_decode_String(deserializer);
-    return FileTransfer(
-      bytes: var_bytes,
-      elapsedMs: var_elapsedMs,
-      sha256: var_sha256,
-    );
   }
 
   @protected
@@ -2169,19 +1989,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ScratchTransfer sse_decode_scratch_transfer(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_text = sse_decode_String(deserializer);
-    var var_bytes = sse_decode_u_64(deserializer);
-    var var_elapsedMs = sse_decode_u_64(deserializer);
-    return ScratchTransfer(
-      text: var_text,
-      bytes: var_bytes,
-      elapsedMs: var_elapsedMs,
-    );
-  }
-
-  @protected
   TypstCompileError sse_decode_typst_compile_error(
     SseDeserializer deserializer,
   ) {
@@ -2238,12 +2045,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint32();
-  }
-
-  @protected
-  BigInt sse_decode_u_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getBigUint64();
   }
 
   @protected
@@ -2499,14 +2300,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
-  }
-
-  @protected
-  void sse_encode_file_transfer(FileTransfer self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self.bytes, serializer);
-    sse_encode_u_64(self.elapsedMs, serializer);
-    sse_encode_String(self.sha256, serializer);
   }
 
   @protected
@@ -2780,17 +2573,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_scratch_transfer(
-    ScratchTransfer self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.text, serializer);
-    sse_encode_u_64(self.bytes, serializer);
-    sse_encode_u_64(self.elapsedMs, serializer);
-  }
-
-  @protected
   void sse_encode_typst_compile_error(
     TypstCompileError self,
     SseSerializer serializer,
@@ -2841,12 +2623,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint32(self);
-  }
-
-  @protected
-  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putBigUint64(self);
   }
 
   @protected

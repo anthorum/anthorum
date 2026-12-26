@@ -14,8 +14,7 @@ import 'package:record/record.dart';
 /// - **web**: `pcm16bits` wrapped into WAV on stop — `record_web` refuses every
 ///   stream encoder but PCM. ~88 kB/s, hence the much shorter web cap.
 ///
-/// Both are trimmable by `trimAudio` in audio_note_edit.dart; nothing
-/// downstream branches on platform.
+/// Nothing downstream branches on platform.
 class AudioNoteRecorder {
   AudioNoteRecorder(this._recorder);
 

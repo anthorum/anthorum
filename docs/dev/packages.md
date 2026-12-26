@@ -16,9 +16,7 @@ A package never imports the app. Code that needs no Flutter goes to `anthorum_co
 
 Import `package:anthorum_audio/anthorum_audio.dart`.
 
-- `AudioNoteRecorder` records AAC on a device and WAV on the web. AAC comes as separate frames (ADTS), so a recording can be cut without decoding it.
-- `trimAudio` cuts WAV or ADTS and answers null for any other format. The screen then offers no trimming. Cuts fall on whole frames, about 23 ms.
-- `parseMarkers`, `formatMarkers`, `shiftMarkers`: comments as lines `00:42 text`. After a cut always call `shiftMarkers`, or every comment stands at the wrong time.
+- `AudioNoteRecorder` records AAC on a device and WAV on the web. AAC comes as separate frames (ADTS).
 - `peaksFromLevels` and `peaksFromWav` make the picture of the sound.
 - The M4A writer (`m4a_muxer.dart`) puts the same frames in an `.m4a` file, because messengers play that and not `.aac`. It answers null when it can't do it exactly; share the original then.
 

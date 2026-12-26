@@ -24,9 +24,6 @@ class PdfReaderScreen extends StatefulWidget {
     required this.bytes,
     required this.path,
     required this.database,
-    this.initialSourceVersionId,
-    this.initialStartOffset,
-    this.initialEndOffset,
     this.passages = const [],
     this.passageIdStem,
     this.onSavePassage,
@@ -40,9 +37,6 @@ class PdfReaderScreen extends StatefulWidget {
   final Uint8List bytes;
   final String path;
   final AnthorumDatabase? database;
-  final String? initialSourceVersionId;
-  final int? initialStartOffset;
-  final int? initialEndOffset;
   final List<Passage> passages;
   final String? passageIdStem;
   final Future<bool> Function(Passage)? onSavePassage;
@@ -142,7 +136,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               : 'No selectable text. You can still read this PDF.';
         });
       }
-      await _openInitialCitation(extraction);
       final initialPassage = widget.initialPassage;
       if (initialPassage != null) {
         final target = anchorPassage(
@@ -198,42 +191,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       _passwordRequired = false;
       _viewerGeneration++;
     });
-  }
-
-  Future<void> _openInitialCitation(PdfExtraction extraction) async {
-    final versionId = widget.initialSourceVersionId;
-    final start = widget.initialStartOffset;
-    final end = widget.initialEndOffset;
-    if (versionId == null || start == null || end == null) return;
-    if (versionId != extraction.sourceVersionId) {
-      if (mounted) setState(() => _status = 'This citation is out of date.');
-      return;
-    }
-    final range = pdfPageRangeForOffset(extraction, start, end);
-    if (range == null || range.end <= range.start) {
-      if (mounted) setState(() => _status = 'This citation cannot be opened.');
-      return;
-    }
-    final document = _document;
-    if (document == null ||
-        range.page < 0 ||
-        range.page >= document.pages.length) {
-      return;
-    }
-    try {
-      final pageText = await document.pages[range.page].loadStructuredText();
-      if (!mounted || range.end > pageText.fullText.length) return;
-      await _controller.goToPage(pageNumber: range.page + 1);
-      if (!mounted) return;
-      await _controller.textSelectionDelegate.setTextSelectionPointRange(
-        PdfTextSelectionRange.fromPoints(
-          PdfTextSelectionPoint(pageText, range.start),
-          PdfTextSelectionPoint(pageText, range.end - 1),
-        ),
-      );
-    } catch (_) {
-      if (mounted) setState(() => _status = 'This citation cannot be opened.');
-    }
   }
 
   Future<List<AnnotationData>> _refreshAnnotations() async {

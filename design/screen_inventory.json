@@ -351,7 +351,6 @@
     "ImageCropPage": "lib/image_crop.dart",
     "KindIconPicker": "lib/widgets/kind_icon_picker.dart",
     "LinkPartSheet": "lib/widgets/link_part_sheet.dart",
-    "P2pScratchPage": "lib/widgets/settings/p2p_scratch_page.dart",
     "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
     "ProcessingScreen": "lib/widgets/processing_screen.dart",
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
@@ -493,7 +492,7 @@
     }
   },
   "baseline": {
-    "unframed": 17,
+    "unframed": 16,
     "dialogs": 85
   }
 }

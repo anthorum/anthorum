@@ -362,6 +362,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.56",
+  text: "Extension \"Move notes\": bring notes in from Google Keep (the Google Takeout zip, JSON files) and Apple...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.57",
+  text: "Around New Year the Journal reminds the person that More > Your year (the year recap, ID.53) exists...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -478,7 +494,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "60"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "59"),
 )
 
 #tylog.task(
@@ -1270,7 +1286,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PT.5d",
   text: "Night run survives PC crashes",
-  status: "todo",
+  status: "done",
   tags: ("g4",),
   properties: (column: "backlog"),
 )
@@ -2059,6 +2075,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "SC.11",
+  text: "OpenLabTwin exporter writes the Anthorum note names in its own repository too (scripts/export_tylog.py and...",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
 == G8 Public test
 
 #tylog.task(
@@ -2273,7 +2297,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RN.1",
   text: "Rename leftovers: GitHub repository, Typst package, vault (needs your yes)",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -3700,13 +3724,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.20",
   text: "App code that nothing reaches (the editor window mode, the PDF citation path, the audio trim and marker...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "CON.21",
   text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.60",
+  text: "The command line can link a note from the daily page and make a note from a file: daily_append wraps its...",
   status: "todo",
   tags: ("g11",),
 )
