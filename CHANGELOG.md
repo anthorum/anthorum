@@ -36,6 +36,10 @@ their history is in the commit log and the GitHub release notes.
 - The file names on the Missing pages page, and the days of a page's timeline, change colour when the phone turns dark or light.
 - Whiteboard: a selected card offers Lock or Unlock, whichever does something. Skipped files say what in the name Windows does not allow. Password texts say "this device", also on a phone.
 - Sync: changes on two devices also merge when the page last came from the other device and another program changed it here, and on pages over 256 KB (up to 2 MB). Before, both stopped on "both copies changed".
+- Encrypted backup: pages with long names (over 100 bytes with the folder, about 45 Cyrillic letters) are kept. Before, a restore lost them and often everything after the first one, without a word. Backups made earlier stay damaged: make a new one after this update. Restoring from Settings works again (it always said "Could not restore the backup") and says when files are missing.
+- Settings > Calendars: a calendar you just added stays in the list when you leave the page and open it again, and adding another no longer removes it.
+- Tables: adding or removing a link keeps the words behind the other links, such as a partner's marriage and divorce dates.
+- Reviews from readers whose names are in Cyrillic or another alphabet no longer replace each other. The next review of such a reader goes into a new folder; the old one stays.
 - Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed". One that already waits settles by itself.
 - A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.
 - On a very long page of plain text a selection goes over several lines: with the mouse, with Shift and the arrows, with the handles on a phone, and with "Select all" for the whole page. Copy, cut, paste, delete and typing work on it, each as one step of Undo. Before, every line could only be selected by itself.

@@ -25,11 +25,10 @@ class CalendarsPage extends StatefulWidget {
 class _CalendarsPageState extends State<CalendarsPage> {
   late final feeds = [
     for (final feed
-        in (widget.settings.calendarSettings['feeds'] as List? ?? const []))
+        in (widget.settings.calendarSettings()['feeds'] as List? ?? const []))
       if (feed is Map) Map<String, dynamic>.from(feed),
   ];
   bool _linkBusy = false;
-  Future<void> _saving = Future.value();
 
   /// Changes the list and saves it at once: leaving with Back loses nothing.
   void _change(VoidCallback change) {
@@ -37,20 +36,19 @@ class _CalendarsPageState extends State<CalendarsPage> {
     final list = [for (final feed in feeds) Map<String, dynamic>.from(feed)];
     final save = widget.settings.onConfigureCalendars;
     final messenger = ScaffoldMessenger.of(context);
-    // One after the other, so the last change is the one that stays.
-    _saving = _saving.then((_) async {
-      if (save == null) return;
-      try {
-        await save({'feeds': list});
-      } catch (error, stack) {
-        showError(messenger, 'save the calendars', error, stack: stack);
-      }
-    });
-    unawaited(_saving);
+    if (save == null) return;
+    // Not queued here: the workspace must know the list at once, also when
+    // this page is left and opened again while a save is running.
+    unawaited(
+      save({'feeds': list}).onError<Object>(
+        (error, stack) =>
+            showError(messenger, 'save the calendars', error, stack: stack),
+      ),
+    );
   }
 
   Map<String, dynamic> get cache =>
-      (widget.settings.calendarSettings['cache'] as Map?)
+      (widget.settings.calendarSettings()['cache'] as Map?)
           ?.cast<String, dynamic>() ??
       const {};
 

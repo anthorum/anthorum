@@ -412,7 +412,17 @@ class WorkspaceController extends ChangeNotifier {
   String? calendarLinkError;
   Timer? _calendarLinkTimer;
   Future<void> _calendarLinkTail = Future.value();
-  Map<String, dynamic> calendarSettings = {};
+  Map<String, dynamic> _calendars = {};
+
+  /// The list a person just changed, until the last save of it is done:
+  /// Settings > Calendars opened again must not show an older list, because
+  /// its next save would write that one.
+  List<Object?>? _changedCalendars;
+  Future<void> _calendarSaves = Future.value();
+  Map<String, dynamic> get calendarSettings => {
+    ..._calendars,
+    'feeds': ?_changedCalendars,
+  };
   Timer? _feedTimer;
   @visibleForTesting
   bool get feedsRefreshHourly => _feedTimer?.isActive ?? false;
@@ -1038,19 +1048,33 @@ class WorkspaceController extends ChangeNotifier {
     _ => null,
   };
 
-  Future<void> configureCalendars(Map<String, dynamic> config) async {
-    await _feedFlight;
+  /// Saves the list of calendars; one save after the other, so the last
+  /// change is the one that stays.
+  Future<void> configureCalendars(Map<String, dynamic> config) {
     final opened = vault;
-    if (opened == null) return;
-    // The list syncs with the vault; downloaded bodies stay on this device.
-    await _writeSettings(opened, (settings) async {
-      final previous = settings['calendars'] as Map?;
-      await _writeSharedCalendars(opened, config['feeds'] as List? ?? const []);
-      settings['calendars'] = {
-        if (previous?['cache'] != null) 'cache': previous!['cache'],
-      };
+    if (opened == null) return Future.value();
+    final generation = _vaultGeneration;
+    final feeds = config['feeds'] as List? ?? const [];
+    _changedCalendars = feeds;
+    final save = _calendarSaves.then((_) async {
+      try {
+        await _feedFlight;
+        if (!_owns(opened, generation)) return;
+        // The list syncs with the vault; downloaded bodies stay on this device.
+        await _writeSettings(opened, (settings) async {
+          final previous = settings['calendars'] as Map?;
+          await _writeSharedCalendars(opened, feeds);
+          settings['calendars'] = {
+            if (previous?['cache'] != null) 'cache': previous!['cache'],
+          };
+        });
+        await refreshCalendarFeeds(force: true);
+      } finally {
+        if (identical(_changedCalendars, feeds)) _changedCalendars = null;
+      }
     });
-    await refreshCalendarFeeds(force: true);
+    _calendarSaves = save.then((_) {}, onError: (_, _) {});
+    return save;
   }
 
   Future<void> reloadKindRegistry() async {

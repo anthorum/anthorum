@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show NewerVaultFormat, UnreadableSettings;
+    show DamagedBackup, NewerVaultFormat, UnreadableSettings;
 
 import 'diagnostics/app_log.dart';
 
@@ -51,7 +51,7 @@ String? errorCause(Object error) {
       'The recording is kept and belongs to the other vault. '
           'Open that vault, then try again.',
     // Their texts are written for the person.
-    UnreadableSettings() || NewerVaultFormat() => '$error',
+    UnreadableSettings() || NewerVaultFormat() || DamagedBackup() => '$error',
     PathNotFoundException() => 'The file or folder is no longer there.',
     FileSystemException() when _notAllowed(error) =>
       'Anthorum is not allowed to use that file or folder.',

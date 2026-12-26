@@ -22,7 +22,7 @@ import 'support/screen_compare.dart';
 
 SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
   entries: settingsSearchEntries,
-  calendarSettings: const {
+  calendarSettings: () => const {
     'feeds': [
       {
         'id': 'lectures',

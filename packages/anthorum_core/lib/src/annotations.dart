@@ -18,7 +18,12 @@ import 'package:crypto/crypto.dart';
 import 'helper_name.dart';
 import 'storage.dart' show isSafeVaultPath;
 import 'values.dart'
-    show escapeProse, slugify, typstLineString, unescapeTypstString;
+    show
+        escapeProse,
+        foldAccents,
+        slugify,
+        typstLineString,
+        unescapeTypstString;
 
 /// Folder of the owner's review notes (a note root, so search finds them).
 const reviewsDir = 'notes/reviews';
@@ -416,6 +421,15 @@ String setAnnotationResolved(String source, String id, bool resolved) {
 }
 
 /// A reviewer id from a display name: lowercase letters, digits and
-/// dashes, as review package folders need (`from-<id>-<share>`).
-String reviewerIdFromName(String name) =>
-    slugify(name, max: 40, fallback: 'reviewer');
+/// dashes, as review package folders need (`from-<id>-<share>`). A name with
+/// letters of another alphabet ends in a short code made from it: without one
+/// "Мария" and "Иван" were both `reviewer` and shared a folder.
+String reviewerIdFromName(String name) {
+  final id = slugify(name, max: 40, fallback: 'reviewer');
+  final latin = foldAccents(name).replaceAll(_latinName, '').isEmpty;
+  if (latin) return id;
+  final code = sha256.convert(utf8.encode(foldAccents(name.trim())));
+  return '$id-${'$code'.substring(0, 6)}';
+}
+
+final _latinName = RegExp(r'[\x00-\x7f]');
