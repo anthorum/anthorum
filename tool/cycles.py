@@ -2,10 +2,10 @@
 """List import cycles, imports against the layers and the biggest Dart libraries.
 
     python3 tool/cycles.py               # the report (also tool/explore.sh --cycles)
-    python3 tool/cycles.py --base HEAD^1 # CI: fails when a number is higher than at that commit
+    python3 tool/cycles.py --base HEAD^1 # CI: fails on any cycle or upward import, and on a bigger biggest library
 
-The commit before is the ceiling, so there is no list of old faults to keep up
-to date and the numbers can only go down. Reads the files only: no Dart needed.
+Cycles and upward imports are at 0 and stay there (CON.8). For the biggest
+library the commit before is the ceiling, so it can only get smaller. Reads the files only: no Dart needed.
 
 - A library is a file with its `part` files; tests and generated files are left out.
 - A file cycle: libraries that reach each other through imports and exports.
@@ -30,16 +30,17 @@ ROOT = Path(__file__).resolve().parents[1]
 # import its own layer and the ones below. packages/ cannot import the app.
 LAYERS = [
     ("base", """
-        anthorum_assets.dart anthorum_home.dart article_status.dart audio_path.dart battery_mode.dart date_format.dart desktop.dart diagnostics
+        anthorum_assets.dart anthorum_home.dart app_version.dart article_status.dart audio_path.dart battery_mode.dart date_format.dart desktop.dart diagnostics
         entity_kinds.dart
-        error_text.dart flutter_typst_inspector.dart folder_secrets.dart kind_registry.dart models.dart play_build.dart
+        error_text.dart flutter_typst_inspector.dart folder_secrets.dart heal_card.dart keychain_fallback.dart
+        kind_icons.dart kind_registry.dart models.dart nfc.dart play_build.dart
         typst_body_check.dart typst_brackets.dart
         http_limits.dart index_views.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart surfaces.dart
         vault_lock.dart vault_storage.dart"""),
     ("services", """
-        ai android_updater.dart article_jobs.dart article_status.dart audio bibliography.dart board_pdf.dart bot_vault
+        ai android_updater.dart article_jobs.dart audio bibliography.dart bot_vault
         calendar_feeds.dart windows_time_zones.dart calendar_link.dart connectors controlled_editor.dart database
-        desktop_updater.dart due_phrase.dart editor_autocomplete.dart enrich_ledger_retry.dart enrich_support.dart
+        desktop_updater.dart diagnostics/startup_trace.dart due_phrase.dart editor_autocomplete.dart family_trees.dart enrich_ledger_retry.dart enrich_support.dart
         favorites.dart github group_spaces.dart import import_error.dart lab_results.dart
         legacy_data.dart live login_start.dart markdown_article_import.dart metadata_lines.dart
         mobile_share_intake.dart module_pack_io.dart namespace_migration.dart nextcloud_sync
@@ -48,16 +49,17 @@ LAYERS = [
         repo_map_service.dart report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart
         screenshots_host.dart screenshots_ocr.dart
-        screenshots_pull.dart search_match_label.dart share_spaces.dart sync_notices.dart
+        screenshots_pull.dart search_match_label.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart
+        sync_status.dart task_agenda.dart task_checkbox.dart task_source.dart
         day_events.dart incoming_day.dart
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
-        usage_counter.dart vault.dart vault_p2p.dart vault_registry.dart vault_watcher.dart web_article.dart
+        usage_counter.dart vault.dart vault_p2p.dart vault_trace.dart vault_registry.dart vault_watcher.dart web_article.dart
         web_clip_server.dart write_turns.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
-        atlas.dart atlas_views.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
+        atlas.dart atlas_views.dart board_pdf.dart ds graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         news pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
-        rich_editor/block_palette.dart rich_editor/math_view.dart scan table voronoi_view.dart widgets"""),
+        rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart scan table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),
 ]
 RANK = {f"lib/{name}": rank for rank, (_, names) in enumerate(LAYERS) for name in names.split()}
@@ -163,19 +165,18 @@ def arrow(edge):
 
 
 def problems(now, before):
-    """What is worse than before; empty when nothing is."""
+    """What must not be there, and what is worse than before; empty when nothing is."""
     out = []
 
-    def check(what, new, old, how):
-        if len(new) > len(old):
-            out.append("\n".join([f"{what}: {len(old)} before, {len(new)} now. {how}"]
-                                 + [f"  new: {line}" for line in sorted(set(new) - set(old))]))
+    def check(what, found, how):
+        if found:
+            out.append("\n".join([f"{what}: {len(found)}, must be 0. {how}"] + [f"  {line}" for line in sorted(found)]))
 
-    check("Imports inside file cycles", {arrow(e) for e in now.cyclic}, {arrow(e) for e in before.cyclic},
+    check("Imports inside file cycles", {arrow(e) for e in now.cyclic},
           "Move what both files need into a third file.")
-    check("Folder cycles", {" <-> ".join(p) for p in now.pairs}, {" <-> ".join(p) for p in before.pairs},
+    check("Folder cycles", {" <-> ".join(p) for p in now.pairs},
           "Two folders import each other; let one of them know nothing of the other.")
-    check("Upward imports", {arrow(e) for e in now.upward}, {arrow(e) for e in before.upward},
+    check("Upward imports", {arrow(e) for e in now.upward},
           "A lower layer (LAYERS in tool/cycles.py) must not import a higher one: pass the value in, "
           "or move the shared code down.")
     if now.lines and before.lines:
@@ -217,7 +218,7 @@ def by_file(g):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", metavar="COMMIT", help="fail when a number is higher than at COMMIT")
+    parser.add_argument("--base", metavar="COMMIT", help="fail on a cycle, an upward import, or a biggest library bigger than at COMMIT")
     parser.add_argument("--files", action="store_true", help="one line per file: its cycle and its upward imports")
     args = parser.parse_args()
     now = Graph(from_disk())
@@ -228,9 +229,8 @@ def main():
         print(report(now))
         return 0
     found = problems(now, Graph(from_commit(args.base)))
-    print("\n".join(found) or f"No worse than {args.base}: {len(now.cyclic)} imports in file cycles, "
-          f"{len(now.pairs)} folder cycles, {len(now.upward)} upward imports, "
-          f"biggest library {now.biggest()[0][1]:,} lines.")
+    print("\n".join(found) or f"No cycles, no upward imports, biggest library {now.biggest()[0][1]:,} lines, "
+          f"no bigger than at {args.base}.")
     return 1 if found else 0
 
 

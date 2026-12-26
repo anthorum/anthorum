@@ -1,9 +1,9 @@
 # Anthorum design system
 
 One page for anyone adding or changing UI. Token values live in
-`design/tokens/tokens.json` (generated into `lib/widgets/tokens.g.dart`, used
-through `lib/widgets/constants.dart`), icons in `lib/widgets/app_icons.dart`, components
-in `lib/widgets/ds/`. Import everything with `widgets/ds/ds.dart`.
+`design/tokens/tokens.json` (generated into `lib/ds/tokens.g.dart`, used
+through `lib/ds/constants.dart`), icons in `lib/ds/app_icons.dart`, components
+in `lib/ds/`. Import everything with `ds/ds.dart`.
 
 `test/design_tokens_test.dart` scans every file under `lib/` and fails when a
 rule below is broken: spacing, radii, icon sizes, type sizes, motion, palette
@@ -40,7 +40,7 @@ Show content, not controls. Never stack control rows under a field or chip row. 
 ## Design pipeline
 
 1. `design/tokens/tokens.json` is the only place a token value is edited.
-2. `dart run tool/design_tokens_gen.dart` writes `lib/widgets/tokens.g.dart` from it (`--check` fails when the file is stale).
+2. `dart run tool/design_tokens_gen.dart` writes `lib/ds/tokens.g.dart` from it (`--check` fails when the file is stale).
 3. FigCraft frames are built from the same JSON: `design/figcraft/build.py`, specs in `design/figcraft/specs/`.
    There is one FigCraft file, `design/figcraft/anthorum-screens.figcraft` on main, built only by `build.py all --save`; `build.py audit` and `design/figcraft/rebuild-queue.txt` (checked in CI) say which frames it lacks or has from an older spec (`design/figcraft/SPEC.md` → The one FigCraft file).
    Never save it (or a copy) from a worktree or another folder. A spec or token change commits the spec plus the `build.py audit --queue` output (`design/figcraft/rebuild-queue.txt`), which CI checks.
@@ -49,7 +49,7 @@ Show content, not controls. Never stack control rows under a field or chip row. 
    A new frame is added to `design/screens.json` as `pending` first.
 6. `design/screen_inventory.json` lists every screen, sheet and dialog class in `lib/` once: `framed` (its frames), `parts` (not a screen of its own) or `unframed` (shipped before the check, no frame yet). `test/design/screen_inventory_test.dart` finds those classes (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`) and fails on one that is not listed, so a new screen cannot land without its frame. `unframed` only shrinks: when a listed screen gets its frame, move it to `framed` and lower `baseline.unframed`. Its `dialogs` part does the same for a dialog or sheet that a function builds without a class (`showDialog`, `showAppSheet`): the key is `function: title`, or the class that is shown; `parts` says why one needs no frame (progress only, a shared question), and `baseline.dialogs` only shrinks.
 
-A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/widgets/ds` components and tokens the frame uses. Behaviour with no screen of its own (a sync rule, a merge) needs no frame.
+A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/ds` components and tokens the frame uses. Behaviour with no screen of its own (a sync rule, a merge) needs no frame.
 
 ## Icons
 
@@ -151,13 +151,13 @@ message: it goes to the app log and behind a Details button.
 
 | Case | Use |
 |---|---|
-| A button that writes, sends or opens | `guarded(context, 'save the note', () => ...)` (`lib/widgets/guarded.dart`). `false` from the action counts as failed. |
+| A button that writes, sends or opens | `guarded(context, 'save the note', () => ...)` (`lib/ds/guarded.dart`). `false` from the action counts as failed. |
 | A failure caught by hand | `showError(ScaffoldMessenger.of(context), 'save the note', error, stack: stack)`; `errorText` (`lib/error_text.dart`) for a line that is not a snack |
-| Something that loads | `LoadView` (`lib/widgets/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
-| Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/widgets/progress_dialog.dart`): Back does not close it |
+| Something that loads | `LoadView` (`lib/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
+| Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/ds/progress_dialog.dart`), the action reports steps through a `WorkProgress`: Back does not close it |
 | A file outside the vault | `writeFileAtomic` (`anthorum_core`, `storage.dart`): the old file or the new one, never half. `ownerOnly: true` for secrets, `writeFileAtomicSync` where the app may be gone the next moment. Inside a vault: `VaultStorage`. |
 | A settings file in the vault | `readSettingsMap`, `readSettingsJson` or `readMounts` before a save: a damaged file throws `UnreadableSettings` and is never saved over |
-| Typed values that Back would lose | `UnsavedGuard` (`lib/widgets/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
+| Typed values that Back would lose | `UnsavedGuard` (`lib/ds/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
 
 The words after "Could not" are a verb with its object: 'save the note', not
 'Saving failed'. `python3 tool/ratchet.py` counts the places that still do it
@@ -231,8 +231,8 @@ Every removal follows one rule, so a person never loses something by one tap:
 
 | The thing can be... | Do | Helper |
 |---|---|---|
-| put back exactly (a calendar in a list not yet saved, a whiteboard card, a built-in extension switched off) | remove at once, then a snackbar `Removed <name>` with **Undo** | `showUndoSnack(context, message, onUndo)` (lib/widgets/snack.dart) |
-| not put back (files deleted, a device unpaired, a server's tasks reset) | ask first: `<Verb> <name>?`, say what is lost, red primary named for the action | `confirm…` in lib/widgets/remove_asks.dart (`showConfirmDialog(destructive: true)`) |
+| put back exactly (a calendar in a list not yet saved, a whiteboard card, a built-in extension switched off) | remove at once, then a snackbar `Removed <name>` with **Undo** | `showUndoSnack(context, message, onUndo)` (lib/ds/snack.dart) |
+| not put back (files deleted, a device unpaired, a server's tasks reset) | ask first: `<Verb> <name>?`, say what is lost, red primary named for the action | `confirm…` in lib/ds/remove_asks.dart (`showConfirmDialog(destructive: true)`) |
 
 The row and the Undo do not wait for the files: change the list first, put it back if the work fails.
 Pass `duration` where the loss is large (a scanned page: 10 s).
@@ -512,6 +512,6 @@ data, are not seen; the page they open is.
 1. Look for an existing component first.
 2. Build it from tokens; add a token only for a value used in three or more
    places.
-3. Put it in `lib/widgets/ds/`, export it from `ds.dart`, give it a doc comment
+3. Put it in `lib/ds/`, export it from `ds.dart`, give it a doc comment
    that says when to use it and when not to, and add a test.
 4. Add a section here.

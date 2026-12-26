@@ -11,10 +11,10 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:material_ui/material_ui.dart';
 
-import 'constants.dart';
+import '../ds/constants.dart';
 import 'family_tree_view.dart' show isFamilyBoard;
 import 'save_or_share.dart';
-import 'snack.dart';
+import '../ds/snack.dart';
 import 'whiteboard_card_text.dart';
 import 'whiteboard_find.dart';
 import 'whiteboard_names.dart';

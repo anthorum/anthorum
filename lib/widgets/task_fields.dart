@@ -1,29 +1,14 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/scanner.dart';
-import 'app_icons.dart';
-import '../models.dart';
+import '../ds/app_icons.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show boardColumnLabel, parseDateWords;
 import '../controlled_editor.dart' show localTime;
 import '../date_format.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 
-TaskRef taskFromSource(String source, {String notePath = ''}) {
-  final id = taskField(source, 'id')!;
-  return TaskRef(
-    id: id,
-    notePath: notePath,
-    text: taskField(source, 'text')!,
-    status: taskField(source, 'status') ?? 'todo',
-    priority: taskField(source, 'priority') ?? 'normal',
-    due: taskField(source, 'due'),
-    scheduled: taskField(source, 'scheduled'),
-    recurrence: taskField(source, 'recurrence'),
-    clocked: taskClocked(source, id),
-    properties: taskProperties(source),
-  );
-}
+export '../task_source.dart';
 
 /// A priority or a repeat as a person reads it: 'Urgent', 'Daily'.
 String taskWord(String key) => '${key[0].toUpperCase()}${key.substring(1)}';
@@ -287,24 +272,6 @@ class _TaskFieldPopupState extends State<TaskFieldPopup> {
     );
   }
 }
-
-/// Sets only [field]; every other task field keeps its bytes.
-String setOneTaskField(String source, String id, String field, String value) =>
-    switch (field) {
-      'priority' => setTaskFields(source, id, priority: value),
-      'due' => setTaskFields(source, id, due: value == 'none' ? null : value),
-      'scheduled' => setTaskFields(
-        source,
-        id,
-        scheduled: value == 'none' ? null : value,
-      ),
-      'repeat' => setTaskFields(
-        source,
-        id,
-        recurrence: value == 'none' ? null : value,
-      ),
-      _ => throw ArgumentError.value(field, 'field'),
-    };
 
 /// Keeps the popup clear of the caret line, including the on-screen keyboard.
 Rect autocompletePopupRect(Rect caret, Size viewport, Size desired) {

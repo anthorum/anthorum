@@ -18,8 +18,8 @@ import '../anthorum_assets.dart';
 import '../lab_results.dart';
 import '../table/database_controller.dart';
 import '../table/database_view_store.dart';
-import 'constants.dart';
-import 'dialogs.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
 import 'edge_bar.dart';
 import 'entity_tree.dart';
 import 'family_life_lines.dart';
@@ -27,14 +27,14 @@ import 'family_marks.dart';
 import 'family_table.dart';
 import 'family_tree_view.dart';
 import 'family_year_ruler.dart';
-import 'guarded.dart';
-import 'note_picker_sheet.dart';
-import 'app_icons.dart';
+import '../ds/guarded.dart';
+import '../ds/note_picker_sheet.dart';
+import '../ds/app_icons.dart';
 import 'save_or_share.dart';
-import 'snack.dart';
-import 'ds/page_header.dart' show BarTitle;
-import 'ds/app_sheet.dart';
-import 'loading.dart';
+import '../ds/snack.dart';
+import '../ds/page_header.dart' show BarTitle;
+import '../ds/app_sheet.dart';
+import '../ds/loading.dart';
 import 'whiteboard_card_look.dart';
 import 'whiteboard_card_text.dart';
 import 'whiteboard_export.dart';
@@ -92,6 +92,26 @@ Board treeBoardFor(Board board, VaultIndex? index) {
     ],
   );
 }
+
+/// Opens [board] on a page of its own.
+void openWhiteboard(
+  BuildContext context,
+  Board board, {
+  required VaultStorage storage,
+  VaultIndex? index,
+  String deviceId = 'unknown',
+}) => unawaited(
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Whiteboard(
+        board: board,
+        storage: storage,
+        index: index,
+        deviceId: deviceId,
+      ),
+    ),
+  ),
+);
 
 class Whiteboard extends StatefulWidget {
   const Whiteboard({

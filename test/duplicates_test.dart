@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
-import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/vault.dart' show Vault;
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/task_scheduler.dart';
@@ -261,6 +261,7 @@ void main() {
         '{"issues":[]}',
       );
       final settings = SettingsSheet(
+        entries: settingsSearchEntries,
         storage: storage,
         onOpenPath: opened.add,
         workspace: WorkspaceController(
@@ -316,6 +317,7 @@ void main() {
     )..status = 'Index refresh failed: test';
     addTearDown(workspace.dispose);
     final settings = SettingsSheet(
+      entries: settingsSearchEntries,
       workspace: workspace,
       vaultPath: '/vault',
       syncStatusSubtitle: '',
@@ -348,6 +350,7 @@ void main() {
 }
 
 SettingsSheet _settings(WorkspaceController workspace) => SettingsSheet(
+  entries: settingsSearchEntries,
   workspace: workspace,
   vaultPath: '/vault',
   syncStatusSubtitle: '',

@@ -1,6 +1,6 @@
 import 'package:anthorum/editor_autocomplete.dart';
 import 'package:anthorum/rich_editor.dart';
-import 'package:anthorum/widgets/note_picker_sheet.dart';
+import 'package:anthorum/ds/note_picker_sheet.dart';
 import 'package:anthorum/widgets/share_from_sheet.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:flutter/services.dart';

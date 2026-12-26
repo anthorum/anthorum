@@ -95,8 +95,7 @@ import 'github/mount_fetcher.dart';
 import 'kind_registry.dart';
 import 'live/live_session.dart';
 import 'live/live_text.dart';
-import 'widgets/constants.dart'
-    show kindRegistry, kindIconPalette, ontologyDomains;
+import 'kind_icons.dart';
 import 'database/note_persistence.dart';
 import 'database/revision_publisher.dart';
 import 'database/anthorum_database.dart';
@@ -126,7 +125,7 @@ import 'write_turns.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
-import 'widgets/heal_cards.dart' show HealCard;
+import 'heal_card.dart';
 import 'desktop.dart';
 
 part 'workspace_heal.dart';
@@ -1811,6 +1810,31 @@ class WorkspaceController extends ChangeNotifier {
   /// of waiting on a real 20-second timer.
   Future<void> pollTick({bool remoteChanged = false}) =>
       _pollTick(remoteChanged: remoteChanged);
+
+  /// [outside], a text of the open page from elsewhere that the page no longer
+  /// holds in full, goes to the conflict screen beside the page's text.
+  Future<void> keepOutsideText(String outside) async {
+    final opened = vault;
+    final path = note;
+    if (opened == null || path == null) return;
+    // First the page: a copy equal to the file on disk counts as settled and
+    // is removed (loadSyncConflicts).
+    await save();
+    if (await opened.storage.readText(path) == outside) {
+      throw FileSystemException('The page could not be saved', path);
+    }
+    await createSyncConflict(
+      opened,
+      path,
+      localBytes: utf8.encode(source),
+      remoteBytes: utf8.encode(outside),
+      local: true,
+    );
+    final conflicts = await loadSyncConflicts(opened);
+    if (!identical(vault, opened)) return;
+    syncConflicts = conflicts;
+    notifyListeners();
+  }
 
   /// Re-reads conflict records from disk and refreshes [syncConflicts].
   /// Used to clear a phantom in-memory conflict that self-heal already

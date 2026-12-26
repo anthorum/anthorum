@@ -15,6 +15,8 @@ import 'storage.dart';
 import 'validation.dart';
 import 'vault.dart';
 
+export 'vault.dart' show loadVaultIndex;
+
 /// Whether [next], just built, must not replace [previous]: [previous] had at
 /// least 10 notes and [next] has fewer than four fifths of them
 /// (`next * 5 < previous * 4`). [previous] null is never held.
@@ -876,18 +878,6 @@ class VaultMaintenance {
       );
     }
     return problems;
-  }
-}
-
-/// The saved index, or null if there is none or it cannot be decoded.
-Future<VaultIndex?> loadVaultIndex(VaultStorage storage) async {
-  if (!await storage.exists(AnthorumVaultPaths.index)) return null;
-  try {
-    return decodeVaultIndexBytes(
-      await storage.readBytes(AnthorumVaultPaths.index),
-    );
-  } catch (_) {
-    return null;
   }
 }
 

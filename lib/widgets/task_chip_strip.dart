@@ -2,12 +2,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show isOpenLoan, loanOutFor, loanEquipmentIds;
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import '../models.dart';
 import '../lab_results.dart';
 import '../date_format.dart';
-import 'task_agenda.dart';
+import '../task_agenda.dart';
 import 'task_clock.dart';
 
 class TaskChipStrip extends StatefulWidget {

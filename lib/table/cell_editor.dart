@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../widgets/constants.dart';
-import '../widgets/ds/property_field.dart';
+import '../ds/constants.dart';
+import '../ds/property_field.dart';
 
 const _kMinEditorWidth = 240.0;
 

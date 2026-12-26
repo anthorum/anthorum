@@ -9,8 +9,8 @@ import '../audio/audio_peaks.dart';
 import 'audio_note_screen.dart'
     show AudioTab, WaveformSeekBar, waveformSupported;
 import 'audio_sheets.dart';
-import 'constants.dart';
-import 'loading.dart';
+import '../ds/constants.dart';
+import '../ds/loading.dart';
 
 /// A note-body audio attachment as a player: waveform, play/pause and an
 /// expand button that opens the full comment screen. The player is created on

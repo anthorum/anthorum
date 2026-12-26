@@ -7,7 +7,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/rich_editor.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/fold_store.dart';
 import 'support/temp_dir.dart';
 

@@ -200,3 +200,5 @@ Future<bool> vaultIsFresh(VaultStorage storage) async {
   }
   return true;
 }
+
+String moduleRecordPath(String id) => '_system/modules/$id.json';

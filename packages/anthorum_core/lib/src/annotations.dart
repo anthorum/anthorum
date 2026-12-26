@@ -16,7 +16,7 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 
 import 'helper_name.dart';
-import 'validation.dart' show isSafeVaultPath;
+import 'storage.dart' show isSafeVaultPath;
 import 'values.dart'
     show escapeProse, slugify, typstLineString, unescapeTypstString;
 

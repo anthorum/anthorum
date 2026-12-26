@@ -2,7 +2,7 @@
  "name": "Delete server \u00b7 Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
- "source": "lib/widgets/remove_asks.dart",
+ "source": "lib/ds/remove_asks.dart",
  "slot": 96,
  "top": [],
  "body": [],

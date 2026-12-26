@@ -55,6 +55,18 @@ void main() {
     expect(await storage.read(key: 'before'), 'sk-1');
   });
 
+  test('a password saved while the folder was locked stays', () async {
+    await storage.write(key: 'server', value: 'sk-1');
+    await FolderSecrets.turnOn('horse battery');
+    FolderSecrets.reset();
+    await storage.write(key: 'server', value: 'sk-2');
+
+    expect(await FolderSecrets.turnOff('horse battery'), isTrue);
+    expect(await storage.read(key: 'server'), 'sk-2');
+    KeychainFallback.reset();
+    expect(await storage.read(key: 'server'), 'sk-2');
+  });
+
   test('what this computer cannot keep stays locked in the folder', () async {
     await storage.write(key: 'only', value: 'sk-1');
     await FolderSecrets.turnOn('horse battery');

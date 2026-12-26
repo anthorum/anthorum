@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
 import 'package:anthorum/widgets/start_page.dart';
 import 'package:anthorum/widgets/add_to_note_sheet.dart';
-import 'package:anthorum/widgets/app_icons.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/app_icons.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/kind_registry.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:flutter/services.dart';
@@ -37,10 +37,10 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/widgets/work_surface.dart';
-import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/ds/app_sheet.dart';
 import 'package:anthorum/favorites.dart';
 import 'package:anthorum/table/list_shell.dart' show ListAction;
-import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/ds/app_tile.dart';
 import 'package:anthorum/widgets/task_clock.dart';
 import 'package:anthorum/widgets/virtual_plain_editor.dart';
 import 'package:anthorum/widgets/idea_hub.dart';
@@ -4823,6 +4823,285 @@ void main() {
     expect(deleted, ['First']);
     expect(find.text('First'), findsNothing);
   });
+
+  group('the open page follows a change from outside', () {
+    const head = 'Head paragraph.\n\n';
+    const tail = '\n\nTail paragraph.';
+    for (final (name, before, after) in [
+      ('table cell', '#table(columns: 1, [one])', '#table(columns: 1, [two])'),
+      ('code block', '```\nx = 1\n```', '```\nx = 2\n```'),
+      ('formula', r'$ a + b $', r'$ a + c $'),
+      ('inline formula', r'Sum $x^2$ here', r'Sum $x^3$ here'),
+      ('picture path', '#image("/assets/a.png")', '#image("/assets/b.png")'),
+      (
+        'picture width',
+        '#image("/assets/a.png", width: 50%)',
+        '#image("/assets/a.png", width: 80%)',
+      ),
+      (
+        'picture caption',
+        '#figure(image("/assets/a.png"), caption: [One])',
+        '#figure(image("/assets/a.png"), caption: [Two])',
+      ),
+      ('whiteboard', '#link("board:one")[Plan]', '#link("board:two")[Plan]'),
+      (
+        'link',
+        'See #link("https://example.org/a")[site] now',
+        'See #link("https://example.org/b")[site] now',
+      ),
+      (
+        'reference',
+        'See #tylog.ref-note("alpha")[Name] now',
+        'See #tylog.ref-note("beta")[Name] now',
+      ),
+      ('tag', 'Is #tylog.tag("a") now', 'Is #tylog.tag("b") now'),
+      (
+        'date',
+        'On #tylog.date-ref("2026-01-02")[day] then',
+        'On #tylog.date-ref("2026-01-03")[day] then',
+      ),
+      (
+        'task',
+        '#tylog.task(id: "t", text: "Buy")',
+        '#tylog.task(id: "t", text: "Buy", due: "2026-01-02")',
+      ),
+      ('comment line', '// one', '// two'),
+      ('raw call', '#lorem(3)', '#lorem(4)'),
+      ('draft note', '#draft[one]', '#draft[two]'),
+      (
+        'divider',
+        '#line(length: 100%, stroke: 1pt)',
+        '#line(length: 100%, stroke: 2pt)',
+      ),
+      ('heading level', '= Title', '== Title'),
+      ('list kind', '- item', '+ item'),
+    ]) {
+      testWidgets(name, (tester) async {
+        final home = await _openPage(tester, '$head$before$tail');
+        const caret = TextSelection.collapsed(offset: 4);
+        home.richController.selection = caret;
+        final wasVisible = home.richController.text as String;
+        final outside = '$head$after$tail';
+
+        home.workspace.source = outside;
+        home.workspace.notifyListeners();
+        await tester.pump();
+
+        expect(home.richController.document.toSource(), outside);
+        expect(home.sourceController.text, outside);
+        if (home.richController.text == wasVisible) {
+          expect(home.richController.selection, caret);
+        }
+        _typeAtEnd(home, ' Zq8');
+        await tester.pump();
+        expect(home.workspace.source, '$outside Zq8');
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+
+    testWidgets('trailing empty lines alone leave the editor as it is', (
+      tester,
+    ) async {
+      final home = await _openPage(tester, '- one\n- two');
+      final shown = home.richController.document;
+      home.workspace.source = '- one\n- two\n\n';
+      home.workspace.notifyListeners();
+      await tester.pump();
+      expect(home.richController.document, same(shown));
+    });
+
+    testWidgets('the Source editor shows it', (tester) async {
+      final home = await _openPage(
+        tester,
+        '$head#table(columns: 1, [one])$tail',
+      );
+      await openSource(tester);
+      await tester.pumpAndSettle();
+      final outside = '$head#table(columns: 1, [two])$tail';
+      home.workspace.source = outside;
+      home.workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(home.sourceController.text, outside);
+      expect(find.textContaining('[two]'), findsWidgets);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    final blockField = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(EditableText),
+    );
+    Future<void> changeAndSave(
+      WidgetTester tester,
+      dynamic home,
+      String outside,
+    ) async {
+      // The other program wrote the file; the app read it.
+      final storage = home.workspace.vault.storage as VaultStorage;
+      await storage.writeText(home.workspace.note as String, outside);
+      home.workspace.source = outside;
+      home.workspace.notifyListeners();
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (name, table, outsideTable, merged) in [
+      (
+        'another cell changed',
+        '#table(columns: 2, [one], [other])',
+        '#table(columns: 2, [one], [changed])',
+        '#table(columns: 2, [typed here], [changed])',
+      ),
+      (
+        'a row added',
+        '#table(columns: 2, [one], [other])',
+        '#table(columns: 2, [one], [other], [new], [row])',
+        '#table(columns: 2, [typed here], [other], [new], [row])',
+      ),
+    ]) {
+      testWidgets('an open cell dialog with $name keeps both', (tester) async {
+        final home = await _openPage(tester, '$head$table$tail');
+        await _openCellDialog(tester, home);
+        await tester.enterText(blockField, 'typed here');
+        // A new paragraph above: the table is no longer the block it was.
+        await changeAndSave(tester, home, 'New.\n\n$head$outsideTable$tail');
+        expect(home.workspace.source, 'New.\n\n$head$merged$tail');
+        expect(home.workspace.syncConflicts, isEmpty);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
+
+    for (final (name, before, after, typed, saved, open) in [
+      (
+        'cell',
+        '#table(columns: 1, [one])',
+        '#table(columns: 1, [two])',
+        'typed here',
+        '#table(columns: 1, [typed here])',
+        _openCellDialog,
+      ),
+      (
+        'code',
+        '```\nx = 1\n```',
+        '```\nx = 2\n```',
+        '```\nx = 3\n```',
+        '```\nx = 3\n```',
+        _openBlockDialog,
+      ),
+      (
+        'formula',
+        r'$ a + b $',
+        r'$ a + c $',
+        r'$ a + d $',
+        r'$ a + d $',
+        _openBlockDialog,
+      ),
+      (
+        'draft note',
+        '#draft[one]',
+        '#draft[two]',
+        'three',
+        '#draft[three]',
+        _openBlockDialog,
+      ),
+    ]) {
+      testWidgets('an open $name dialog keeps a copy of the other text', (
+        tester,
+      ) async {
+        final home = await _openPage(tester, '$head$before$tail');
+        await open(tester, home);
+        await tester.enterText(blockField, typed);
+        final outside = '$head$after$tail';
+        await changeAndSave(tester, home, outside);
+        expect(home.workspace.source, '$head$saved$tail');
+        final conflict = (home.workspace.syncConflicts as List).single;
+        final storage = home.workspace.vault.storage as VaultStorage;
+        expect(await storage.readText(conflict.remoteSnapshot), outside);
+        expect(
+          await storage.readText(conflict.localSnapshot),
+          '$head$saved$tail',
+        );
+        expect(find.text('Sync conflict needs attention'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
+
+    for (final (name, before, after, typed, open, message) in [
+      (
+        'cell',
+        '#table(columns: 1, [one])',
+        'Table gone.',
+        'typed here',
+        _openCellDialog,
+        'The table changed; your text is on the clipboard.',
+      ),
+      (
+        'code',
+        '```\nx = 1\n```',
+        'Code gone.',
+        '```\nx = 3\n```',
+        _openBlockDialog,
+        'The block changed; your text is on the clipboard.',
+      ),
+      (
+        'draft note',
+        '#draft[one]',
+        'Note gone.',
+        'three',
+        _openBlockDialog,
+        'The block changed; your text is on the clipboard.',
+      ),
+      (
+        'one of two tables',
+        '#table(columns: 1, [one])\n\n#table(columns: 1, [six])',
+        '#table(columns: 1, [six])',
+        'typed here',
+        _openCellDialog,
+        'The table changed; your text is on the clipboard.',
+      ),
+    ]) {
+      testWidgets('an open $name dialog whose block is gone', (tester) async {
+        final copied = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied.add((call.arguments as Map)['text'] as String);
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        final home = await _openPage(tester, '$head$before$tail');
+        if (name == 'one of two tables') {
+          await tester.tap(find.byTooltip('Unlock to edit cells').first);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('table-cell-0-0')).first);
+          await tester.pumpAndSettle();
+        } else {
+          await open(tester, home);
+        }
+        await tester.enterText(blockField, typed);
+        final outside = '$head$after$tail';
+        await changeAndSave(tester, home, outside);
+        expect(find.text(message), findsOneWidget);
+        expect(copied, [typed]);
+        expect(home.workspace.source, outside);
+        expect(home.richController.document.toSource(), outside);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
+  });
 }
 
 class _FailingStorage extends VaultStorage {
@@ -4989,6 +5268,51 @@ class _SearchStateProbe extends ChangeNotifier {
     if (revision != null) this.revision = revision;
     notifyListeners();
   }
+}
+
+Future<dynamic> _openPage(WidgetTester tester, String source) async {
+  await tester.pumpWidget(
+    const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+  );
+  await _openEditorVault(tester);
+  final dynamic home = tester.state(find.byType(HomeScreen));
+  home.workspace.replaceNote('notes/test.typ', source);
+  home.sourceController.text = source;
+  home.richController.loadSource(source);
+  home.mode = 'normal';
+  home.primaryDestination = 0;
+  home.workspace.notifyListeners();
+  await tester.pumpAndSettle();
+  return home;
+}
+
+void _typeAtEnd(dynamic home, String typed) {
+  final next = '${home.richController.text}$typed';
+  home.richController.value = TextEditingValue(
+    text: next,
+    selection: TextSelection.collapsed(offset: next.length),
+  );
+}
+
+Future<void> _openCellDialog(WidgetTester tester, dynamic home) async {
+  await tester.tap(find.byTooltip('Unlock to edit cells'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('table-cell-0-0')));
+  await tester.pumpAndSettle();
+}
+
+/// The dialog a tap on the page's special block or chip opens.
+Future<void> _openBlockDialog(WidgetTester tester, dynamic home) async {
+  final blocks = home.richController.document.blocks;
+  String? id;
+  for (final block in blocks) {
+    if (block.isProtected) id ??= block.id as String;
+    for (final part in block.parts) {
+      if (part.isAtom) id ??= part.id as String;
+    }
+  }
+  home.richController.onProtectedTap(id!);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _emptyStartup() async {}

@@ -3790,6 +3790,8 @@ The owner (15:02): share AI settings as a package too, so family members get the
 - [x] AIP.10 faults of the first run on a real phone (26 Dec): 401 right after joining, a check that cut a running sending, files that failed and could not be sent again, deleted notes that came back, HEIC, silence while sending
 - [x] AIP.11 the last word of a recording is no longer cut off: half a second of quiet after each piece (60 made-up recordings on the Mac: 48 kept it before, 54 after)
 - [x] AIP.12 messages on the phone name the person who shares (the share's "From"), not their computer; a phone that was taken off says so
+- [x] AIP.13 a big recording on a slow connection is not cut off after 60 s (seen on a phone on 26 Dec: 15 MB failed twice)
+- [ ] `G5` AIP.14 phone and computer on one Wi-Fi: files went through a relay at 100 to 150 KB/s; done-when: a 15 MB file goes directly, or the reason is known (macOS Local Network permission?)
 - [ ] `G4` AIP.8 device check: parent Android + the owner's PC (drop_worker running), one screenshot end to end
 - [x] SO.2 give a vault to a tag: Give a vault (tag selected) offers it over an existing pairing (`POST /tylog-offer`, new random pair secret inside the tunnel); the other device lists it under "Offered to this device" (`vaults.json` `vaultOffers`, secret in the keystore) and Accept makes an app-storage vault paired with the giver. Frames `sync_overview_tag`, `sync_give_vault_sheet`, `sync_vault_offer_sheet`
 - [ ] `G5` SO.2b give a live share to a tag the same way

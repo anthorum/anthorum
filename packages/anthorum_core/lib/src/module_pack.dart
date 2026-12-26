@@ -8,6 +8,7 @@ import 'extension_settings.dart'
     show
         extensionSettingsPath,
         extensionEnabled,
+        moduleRecordPath,
         optionalBuiltInExtensions,
         writeExtensionChoice;
 import 'ontology.dart' show ontologyDir;
@@ -15,7 +16,6 @@ import 'scanner.dart' show locateTypstCalls, taskField;
 import 'short_commands.dart' show parseShortCommands;
 import 'settings_file.dart';
 import 'storage.dart';
-import 'validation.dart' show isSafeVaultPath;
 
 /// A data-only content pack (`*.anthorumpack`, a zip): `manifest.json`, notes
 /// under `notes/`, files under `assets/`, and optionally `ontology.json`, the
@@ -294,8 +294,6 @@ class ModuleInstallResult {
   /// without belonging to this pack.
   final List<String> skipped;
 }
-
-String moduleRecordPath(String id) => '_system/modules/$id.json';
 
 class InstalledModule {
   const InstalledModule({

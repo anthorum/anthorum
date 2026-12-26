@@ -46,6 +46,8 @@ incoming_topic_changes_dark.json	stale
 incoming_topic_changes_light.json	stale
 kanban_board_dark.json	stale
 kanban_board_light.json	stale
+library_delete_dialog_dark.json	stale
+library_delete_dialog_light.json	stale
 library_kind_menu_dark.json	stale
 library_kind_menu_light.json	stale
 library_new_menu_dark.json	stale
@@ -62,6 +64,8 @@ nextcloud_connect_dark.json	stale
 nextcloud_connect_light.json	stale
 note_habits_dark.json	missing
 note_habits_light.json	missing
+page_delete_dialog_dark.json	stale
+page_delete_dialog_light.json	stale
 pair_confirm_sheet_dark.json	stale
 pair_confirm_sheet_light.json	stale
 recording_discard_dialog_dark.json	missing
@@ -88,6 +92,8 @@ screenshots_scripts_dialog_dark.json	missing
 screenshots_scripts_dialog_light.json	missing
 screenshots_send_dialog_dark.json	missing
 screenshots_send_dialog_light.json	missing
+server_delete_dialog_dark.json	stale
+server_delete_dialog_light.json	stale
 settings_about_dark.json	stale
 settings_about_light.json	stale
 settings_ai_dark.json	stale
@@ -116,10 +122,14 @@ share_device_remove_dialog_dark.json	missing
 share_device_remove_dialog_light.json	missing
 share_editor_dark.json	stale
 share_editor_light.json	stale
+share_remove_dialog_dark.json	stale
+share_remove_dialog_light.json	stale
 shares_sheet_dark.json	stale
 shares_sheet_light.json	stale
 shares_sheet_space_dark.json	stale
 shares_sheet_space_light.json	stale
+short_choice_popover_dark.json	stale
+short_choice_popover_light.json	stale
 start_error_reports_dark.json	stale
 start_error_reports_light.json	stale
 start_existing_sheet_dark.json	stale
@@ -136,6 +146,8 @@ sync_dashboard_paired_cloud_dark.json	stale
 sync_dashboard_paired_cloud_light.json	stale
 sync_device_page_dark.json	stale
 sync_device_page_light.json	stale
+sync_device_remove_dialog_dark.json	stale
+sync_device_remove_dialog_light.json	stale
 sync_overview_needs_dark.json	missing
 sync_overview_needs_light.json	missing
 sync_overview_page_dark.json	stale

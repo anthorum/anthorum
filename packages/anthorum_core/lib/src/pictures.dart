@@ -1,5 +1,5 @@
 import 'models.dart';
-import 'validation.dart' show isSafeVaultPath;
+import 'storage.dart' show isSafeVaultPath;
 
 /// The property of a task or a page that keeps its pictures.
 const picturesField = 'pictures';

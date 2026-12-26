@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/task_clock.dart';
 import 'package:anthorum/models.dart';
 
-/// Guards the design-token layer introduced in `lib/widgets/constants.dart`.
+/// Guards the design-token layer introduced in `lib/ds/constants.dart`.
 ///
 /// The UI audit found the brand seed duplicated in three files, seven ad-hoc
 /// corner radii, one note kind drawn with two different icons, and a raw
@@ -39,7 +39,7 @@ void main() {
 
   bool isFile(String path, String name) => path.endsWith(name);
   bool isConstants(String path) =>
-      path.endsWith('widgets/constants.dart') || path.endsWith('widgets/tokens.g.dart');
+      path.endsWith('ds/constants.dart') || path.endsWith('ds/tokens.g.dart');
 
   Iterable<String> offenders(
     RegExp pattern, {
@@ -103,7 +103,7 @@ void main() {
     expect(
       offenders(
         elevation,
-        where: (path) => !isFile(path, 'widgets/tokens.g.dart'),
+        where: (path) => !isFile(path, 'ds/tokens.g.dart'),
       ),
       isEmpty,
       reason: 'use kElevation0 … kElevation5 for the component role',
@@ -241,7 +241,7 @@ void main() {
       isEmpty,
       reason:
           'use anthorumColorScheme(brightness) instead of re-seeding a scheme; '
-          'the seed belongs to lib/widgets/constants.dart alone',
+          'the seed belongs to lib/ds/constants.dart alone',
     );
   });
 
@@ -280,7 +280,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\bshowModalBottomSheet\b'),
-        where: (path) => !isFile(path, 'lib/widgets/ds/app_sheet.dart'),
+        where: (path) => !isFile(path, 'lib/ds/app_sheet.dart'),
       ),
       isEmpty,
       reason:
@@ -312,13 +312,23 @@ void main() {
   });
 
   test('every design-system component is exported and documented', () {
-    final barrel = sources['lib/widgets/ds/ds.dart']!;
+    final barrel = sources['lib/ds/ds.dart']!;
     final reference = File('docs/design-system.md').readAsStringSync();
+    // Shared helpers in lib/ds that are no part of the design system: the
+    // generated tokens (constants.dart is their door) and four app pieces.
+    const helpers = {
+      'debounced_search_paths.dart',
+      'kept_picture.dart',
+      'note_picker_sheet.dart',
+      'remove_asks.dart',
+      'tokens.g.dart',
+    };
     for (final path in sources.keys.where(
-      (p) => p.startsWith('lib/widgets/ds/') && !isFile(p, 'ds.dart'),
+      (p) => p.startsWith('lib/ds/') && !isFile(p, 'ds.dart'),
     )) {
       final file = path.split('/').last;
-      expect(barrel, contains("export '$file';"), reason: path);
+      if (helpers.contains(file)) continue;
+      expect(barrel, contains("export '$file'"), reason: path);
       // Public classes only; a private State is part of its widget.
       for (final match in RegExp(
         r'^class ([A-Z]\w*) extends',
@@ -344,7 +354,7 @@ void main() {
     final problems = <String>[];
     // showConfirmDialog builds its filled primary in two branches.
     for (final path in sources.keys.where(
-      (p) => !isFile(p, 'lib/widgets/dialogs.dart'),
+      (p) => !isFile(p, 'lib/ds/dialogs.dart'),
     )) {
       // Raw text: comment stripping would cut string literals such as URLs.
       final source = File(path).readAsStringSync();
@@ -475,7 +485,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\bCircularProgressIndicator\('),
-        where: (path) => !isFile(path, 'lib/widgets/loading.dart'),
+        where: (path) => !isFile(path, 'lib/ds/loading.dart'),
       ),
       isEmpty,
       reason: 'use LoadingIndicator(size:, strokeWidth:) so spinners match',
@@ -486,7 +496,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\.showSnackBar\('),
-        where: (path) => !isFile(path, 'lib/widgets/snack.dart'),
+        where: (path) => !isFile(path, 'lib/ds/snack.dart'),
       ),
       isEmpty,
       reason:
@@ -504,7 +514,7 @@ void main() {
           r'warning_amber_rounded|edit|edit_outlined|delete|delete_outline|'
           r'delete_outlined|sync|sync_outlined|folder_open|link)\b',
         ),
-        where: (path) => !isFile(path, 'lib/widgets/app_icons.dart'),
+        where: (path) => !isFile(path, 'lib/ds/app_icons.dart'),
       ),
       isEmpty,
       reason:

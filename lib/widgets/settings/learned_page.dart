@@ -21,15 +21,15 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:material_ui/material_ui.dart';
 
 import '../../workspace_controller.dart';
-import '../app_icons.dart';
-import '../constants.dart';
+import '../../ds/app_icons.dart';
+import '../../ds/constants.dart';
 import '../../date_format.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/app_section.dart';
-import '../ds/app_tile.dart';
-import '../ds/library_toolbar.dart';
+import '../../ds/app_empty_state.dart';
+import '../../ds/app_section.dart';
+import '../../ds/app_tile.dart';
+import '../../ds/library_toolbar.dart';
 import '../heal_cards.dart' show healSentence;
-import '../snack.dart';
+import '../../ds/snack.dart';
 
 enum _Group {
   names('Names'),

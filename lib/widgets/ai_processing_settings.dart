@@ -11,8 +11,8 @@ import 'ai_priority_settings.dart';
 import 'ai_task_fields.dart';
 import 'processing_policy_editor.dart';
 import 'processing_screen.dart';
-import 'snack.dart';
-import 'constants.dart';
+import '../ds/snack.dart';
+import '../ds/constants.dart';
 
 enum AiSettingsSection { all, servers, audio, articles, screenshots, enrich }
 

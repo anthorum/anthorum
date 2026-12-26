@@ -15,11 +15,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../workspace_controller.dart';
 import '../../diagnostics/app_log.dart';
 import '../../error_text.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/app_section.dart';
-import '../ds/app_tile.dart';
+import '../../ds/app_empty_state.dart';
+import '../../ds/app_section.dart';
+import '../../ds/app_tile.dart';
 import '../heal_cards.dart' show healDetectorLabel;
-import '../snack.dart';
+import '../../ds/snack.dart';
 import 'settings_page.dart';
 
 typedef _State = ({

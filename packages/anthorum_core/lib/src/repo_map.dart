@@ -12,7 +12,7 @@ import 'package:crypto/crypto.dart';
 
 import 'call_sites.dart';
 import 'dart_members.dart';
-import 'dead_code.dart';
+import 'dead_code_report.dart';
 import 'doc_edges.dart';
 import 'native_edges.dart';
 import 'repo_file.dart';

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/ai_processing_settings.dart';
 import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/audio/processing_policy.dart';
-import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/settings_catalog.dart';
 
 void main() {
   testWidgets('settings pages keep every setting reachable with Back', (
@@ -12,6 +12,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SettingsSheet(
+          entries: settingsSearchEntries,
           vaultPath: '/vault',
           syncStatusSubtitle: 'Offline',
           onNextcloud: () {},

@@ -120,7 +120,7 @@
     "lib/widgets/calendar_tab.dart": "libraryCalendar",
     "lib/widgets/disk_space_page.dart": "Disk space",
     "lib/widgets/document_sheet.dart": "pageDocument",
-    "lib/widgets/ds/property_field.dart": "design system",
+    "lib/ds/property_field.dart": "design system",
     "lib/widgets/enrich_review.dart": "moreReview",
     "lib/widgets/entity_board.dart": "entityBoard",
     "lib/widgets/entity_header.dart": {
@@ -140,7 +140,7 @@
     "lib/widgets/link_part_sheet.dart": "editor",
     "lib/widgets/linked_references.dart": "todayLinkedReferences",
     "lib/widgets/note_list.dart": "libraryNotes",
-    "lib/widgets/note_picker_sheet.dart": "design system",
+    "lib/ds/note_picker_sheet.dart": "design system",
     "lib/widgets/primary_nav.dart": {
       "Journal": "Bottom bar",
       "Library": "Bottom bar",
@@ -233,6 +233,7 @@
     },
     "lib/widgets/settings/sync_detail_pages.dart": "settingsSync",
     "lib/widgets/settings/sync_overview_page.dart": "settingsSync",
+    "lib/widgets/settings/sync_parts.dart": "settingsSync",
     "lib/widgets/settings/sync_storage_page.dart": {
       "Devices": "settingsSync",
       "Lock and backup": "settingsSync",

@@ -7,9 +7,9 @@ import 'package:anthorum/news/news_desk_actions.dart';
 import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/record_peek.dart';
-import 'package:anthorum/widgets/app_icons.dart';
-import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/ds/app_icons.dart';
+import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 

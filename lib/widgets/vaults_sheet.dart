@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import '../vault_registry.dart';
-import 'dialogs.dart';
-import 'ds/app_sheet.dart';
-import 'ds/app_tile.dart';
+import '../ds/dialogs.dart';
+import '../ds/app_sheet.dart';
+import '../ds/app_tile.dart';
 
 class VaultsSheet extends StatelessWidget {
   const VaultsSheet({

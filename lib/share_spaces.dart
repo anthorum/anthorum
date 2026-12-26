@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -69,6 +70,10 @@ String notSentText(Exception error, int total, String name) => switch (error) {
   DropRefused(:final message) => 'Not sent: $message',
   DropsCut(:final sent, cause: DropRefused(:final message)) =>
     'Sent $sent of $total: $message',
+  DropsCut(:final sent, cause: TimeoutException()) =>
+    'Sent $sent of $total: the connection is too slow for the others',
+  TimeoutException() =>
+    'Not sent: the connection to $name is too slow. Try a smaller file',
   DropsCut(:final sent) =>
     'Sent $sent of $total, then $name went away. Send the others again',
   _ => 'Not sent: $name is off or no longer takes your files',

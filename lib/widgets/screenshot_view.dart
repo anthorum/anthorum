@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 import '../audio/audio_note_doc.dart';
 import 'text_note_widgets.dart';
-import 'snack.dart';
+import '../ds/snack.dart';
 import '../models.dart';
 import '../audio/processing_policy.dart' show kTranslatedLanguages;
 import '../incoming_day.dart';
-import 'kept_picture.dart';
+import '../ds/kept_picture.dart';
 import '../controlled_editor.dart' show localTime;
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import 'picture_split.dart';
 
 /// Section bodies of a screenshot note source: '== Description' and '== Text'

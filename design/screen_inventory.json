@@ -334,10 +334,10 @@
     ]
   },
   "parts": {
-    "AppEmptyState": "design-system component (lib/widgets/ds), drawn on the Components page",
-    "AppSheet": "design-system component (lib/widgets/ds), drawn on the Components page",
+    "AppEmptyState": "design-system component (lib/ds), drawn on the Components page",
+    "AppSheet": "design-system component (lib/ds), drawn on the Components page",
     "AudioTranscriptRow": "a row inside a note, its menu is a sheet",
-    "PropertyField": "design-system component (lib/widgets/ds), opens a picker dialog",
+    "PropertyField": "design-system component (lib/ds), opens a picker dialog",
     "SettingsPage": "design-system shell every Settings page uses, not a screen",
     "TableHost": "controller host around DatabaseScreen, draws nothing of its own",
     "DeviceOnlySwitch": "a row inside a settings page; it asks with the shared question (askYesOrNo)",
@@ -408,7 +408,7 @@
       "_addGitHub: Add GitHub repo": "lib/widgets/settings/extensions_page.dart",
       "_addTask: New task in …": "lib/widgets/entity_board.dart",
       "_askName": "lib/table/column_menu.dart",
-      "_askNewValue: New value": "lib/widgets/ds/property_field.dart",
+      "_askNewValue: New value": "lib/ds/property_field.dart",
       "_askPageTitle: New page": "lib/app_mobile/navigation_flow.dart",
       "_askStart: No Anthorum pages here": "lib/app_mobile/vault_lifecycle.dart",
       "_askTableSize: Table size": "lib/app_mobile/magic_flow.dart",

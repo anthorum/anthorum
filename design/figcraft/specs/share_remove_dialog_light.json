@@ -2,7 +2,7 @@
  "name": "Remove share \u00b7 Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
- "source": "lib/widgets/remove_asks.dart",
+ "source": "lib/ds/remove_asks.dart",
  "slot": 106,
  "top": [],
  "body": [],

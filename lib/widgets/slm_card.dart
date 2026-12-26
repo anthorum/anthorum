@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show ClassReadiness;
 
-import 'constants.dart';
+import '../ds/constants.dart';
 
 /// Review-queue card: one entity class has enough decisions for a small model.
 /// An answer is only written down; training one is a step outside the app.

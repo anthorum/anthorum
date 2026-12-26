@@ -449,3 +449,15 @@ String reserveNoteId(String base, Set<String> knownIds) {
   knownIds.add(id);
   return id;
 }
+
+/// The saved index, or null if there is none or it cannot be decoded.
+Future<VaultIndex?> loadVaultIndex(VaultStorage storage) async {
+  if (!await storage.exists(AnthorumVaultPaths.index)) return null;
+  try {
+    return decodeVaultIndexBytes(
+      await storage.readBytes(AnthorumVaultPaths.index),
+    );
+  } catch (_) {
+    return null;
+  }
+}

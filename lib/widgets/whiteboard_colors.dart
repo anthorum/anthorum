@@ -13,15 +13,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'app_icons.dart';
-import 'constants.dart';
-import 'ds/app_sheet.dart';
-import 'loading.dart';
-import 'snack.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/app_sheet.dart';
+import '../ds/loading.dart';
+import '../ds/snack.dart';
 import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_ink.dart';
 import 'whiteboard_selection.dart';
-import 'whiteboard_selection_bar.dart' show colourBoardItems;
+import 'whiteboard_items.dart' show colourBoardItems;
 
 /// The droplet's glyph, on the top bar and in the palette bar.
 const boardPickIcon = Icons.colorize_outlined;

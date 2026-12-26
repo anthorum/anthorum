@@ -2,7 +2,7 @@
  "name": "Kanban board · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/widgets/board_filter.dart",
+ "source": "lib/table/board_filter.dart",
  "slot": 123,
  "top": [
   {

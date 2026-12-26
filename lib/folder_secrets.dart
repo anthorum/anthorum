@@ -5,7 +5,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'anthorum_home.dart';
-import 'secure_storage.dart';
+import 'keychain_fallback.dart';
 
 /// Saved passwords inside the Anthorum folder, locked with one Anthorum
 /// password (docs/app-folders.md → Passwords, level 1).
@@ -127,8 +127,10 @@ abstract final class FolderSecrets {
         key,
         keep: (all) async {
           for (final entry in all.entries) {
-            await _write(entry.key, entry.value);
-            if (await _read(entry.key) != entry.value) {
+            // The app reads its own value first, the folder's can be older.
+            final value = await _read(entry.key) ?? entry.value;
+            await _write(entry.key, value);
+            if (await _read(entry.key) != value) {
               throw StateError(
                 'This computer could not keep the saved password '
                 '"${entry.key}", so the Anthorum password stays on.',

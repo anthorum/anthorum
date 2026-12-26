@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/storage.dart';
 
 import '../../settings_path.dart';
-import '../guarded.dart';
-import '../dialogs.dart';
+import '../../ds/guarded.dart';
+import '../../ds/dialogs.dart';
 
 class DeviceOnlySwitch extends StatefulWidget {
   const DeviceOnlySwitch({

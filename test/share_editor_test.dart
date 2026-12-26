@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:anthorum/share_spaces.dart';
-import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/ds/app_tile.dart';
 import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';

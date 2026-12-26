@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/unused_pictures.dart';
-import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum/ds/app_icons.dart';
 import 'package:anthorum/widgets/picture_split.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
 import 'package:anthorum/widgets/screenshot_view.dart';

@@ -2,7 +2,7 @@
  "name": "Kanban board · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/board_filter.dart",
+ "source": "lib/table/board_filter.dart",
  "slot": 122,
  "top": [
   {

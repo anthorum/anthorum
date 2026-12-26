@@ -22,7 +22,6 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'storage.dart';
-import 'validation.dart' show isSafeVaultPath;
 import 'values.dart' show slugify;
 
 /// Bundles made before 0.49.1 say `tylogsync`.

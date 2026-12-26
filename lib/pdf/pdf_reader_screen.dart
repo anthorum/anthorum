@@ -12,10 +12,10 @@ import 'annotation_migration.dart';
 import 'pdf_extraction.dart';
 import 'pdf_reader_store.dart';
 import 'pdf_text_view.dart';
-import '../widgets/snack.dart';
-import '../widgets/constants.dart';
-import '../widgets/ds/app_empty_state.dart';
-import '../widgets/ds/page_header.dart' show BarTitle;
+import '../ds/snack.dart';
+import '../ds/constants.dart';
+import '../ds/app_empty_state.dart';
+import '../ds/page_header.dart' show BarTitle;
 
 /// The vault owns the database; leaving the reader never closes it.
 class PdfReaderScreen extends StatefulWidget {

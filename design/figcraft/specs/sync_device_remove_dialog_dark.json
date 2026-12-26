@@ -2,7 +2,7 @@
  "name": "Remove device \u00b7 Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
- "source": "lib/widgets/remove_asks.dart",
+ "source": "lib/ds/remove_asks.dart",
  "slot": 93,
  "top": [],
  "body": [],

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/constants.dart';
+import '../ds/constants.dart';
 
 /// What the user chose after a save was refused because the file changed.
 enum ConflictChoice { reload, copy }

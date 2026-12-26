@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:anthorum/table/content_list.dart';
-import 'package:anthorum/widgets/ds/app_section.dart';
+import 'package:anthorum/ds/app_section.dart';
 import 'package:anthorum/widgets/entity_tree.dart';
 import 'package:anthorum/widgets/note_list.dart';
 import 'package:anthorum_core/models.dart';

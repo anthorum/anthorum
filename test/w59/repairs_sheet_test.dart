@@ -13,7 +13,7 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
-import 'package:anthorum/widgets/loading.dart';
+import 'package:anthorum/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 // ignore: unused_import
 import '../support/settle.dart';

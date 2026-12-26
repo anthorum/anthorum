@@ -9,7 +9,7 @@ import 'package:anthorum_audio/anthorum_audio.dart';
 
 import 'package:anthorum_core/scanner.dart' show scanNote;
 
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import '../audio/audio_info.dart';
 import '../audio/audio_note_actions.dart';
 import '../audio/audio_note_doc.dart';
@@ -18,14 +18,14 @@ import '../audio/audio_peaks.dart';
 import '../audio/processing_policy.dart';
 import '../models.dart';
 import 'audio_sheets.dart';
-import 'snack.dart';
+import '../ds/snack.dart';
 import 'processing_screen.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 import 'text_note_widgets.dart';
-import 'ds/app_sheet.dart';
-import 'ds/app_empty_state.dart';
-import 'ds/page_header.dart' show BarTitle;
-import 'loading.dart';
+import '../ds/app_sheet.dart';
+import '../ds/app_empty_state.dart';
+import '../ds/page_header.dart' show BarTitle;
+import '../ds/loading.dart';
 export 'text_note_widgets.dart' show AudioLanguageBar, AudioTranscriptRow;
 
 /// Sections of the expanded audio screen.

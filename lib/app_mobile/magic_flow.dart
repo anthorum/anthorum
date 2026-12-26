@@ -514,16 +514,15 @@ extension _MagicFlow on _HomeScreenState {
   Future<void> _editDraftNote(String protectedId) async {
     final source = richController.protectedSource(protectedId).trim();
     final body = source.substring('#draft['.length, source.length - 1);
+    final edit = BlockWrite(context, workspace, richController, protectedId);
     final updated = await _askText('Draft note', initialValue: body);
     if (!mounted || updated == null || updated == body) return;
     if (!draftBodyBalanced(updated)) {
       showSnack(context, 'Draft note brackets [ ] do not match');
       return;
     }
-    richController.replaceProtected(
-      protectedId,
-      updated.isEmpty ? '' : '#draft[$updated]',
-    );
+    final next = updated.isEmpty ? "" : "#draft[$updated]";
+    await edit.block(source, next, updated);
   }
 
   Future<void> _runMagic(MagicAction action) async {

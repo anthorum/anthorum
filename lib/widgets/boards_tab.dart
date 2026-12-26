@@ -10,15 +10,15 @@ import '../diagnostics/app_log.dart';
 import '../error_text.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import 'board_removal.dart';
-import 'constants.dart';
-import 'dialogs.dart';
-import 'ds/app_empty_state.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
+import '../ds/app_empty_state.dart';
 import 'family_tree_view.dart' show isFamilyBoard;
-import 'guarded.dart';
-import 'loading.dart';
-import 'snack.dart';
+import '../ds/guarded.dart';
+import '../ds/loading.dart';
+import '../ds/snack.dart';
 import 'whiteboard.dart';
 
 /// Lets the Library FAB menu start a new board on the Boards tab (W67.A2-5).

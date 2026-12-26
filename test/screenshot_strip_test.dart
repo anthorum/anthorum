@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
-import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum/ds/app_icons.dart';
 import 'package:anthorum/incoming_day.dart';
 import 'package:anthorum_core/enrich.dart' show appendAboveAutoBlock;
 import 'package:anthorum/widgets/screenshot_strip.dart';
