@@ -13,6 +13,9 @@ class CliRunner {
 
   final Directory _folder;
 
+  /// The compiled command line, for a test that starts it from a shell.
+  String get program => cliFile;
+
   /// The app folder of the calls: backups and the like go here.
   Directory get app => Directory('${_folder.path}/app');
 

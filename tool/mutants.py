@@ -7,7 +7,7 @@ repairs, and says which ones the tests do not notice.
 
 Fails when a file has more unnoticed faults than LIMITS allows. The faults run
 side by side in copies of the package; the checkout is never changed. The
-weekly job (nightly.yml) shows only counts, because its log is public.
+weekly job (planted-faults.yml) shows only counts, because its log is public.
 """
 import argparse
 import os

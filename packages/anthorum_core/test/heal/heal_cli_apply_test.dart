@@ -113,7 +113,7 @@ void main() {
     expect(await note.readAsString(), original);
 
     final fakePgrep = File('${fakeBin.path}/pgrep');
-    await fakePgrep.writeAsString('#!/bin/sh\necho 123\n');
+    await fakePgrep.writeAsString('#!/bin/sh\necho 999999999\n');
     await Process.run('chmod', ['+x', fakePgrep.path]);
     final runningEnvironment = {
       ...environment,

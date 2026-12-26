@@ -6,7 +6,10 @@ import 'dart:io';
 
 import 'agent_edits.dart';
 import 'attention.dart';
+import 'enrich.dart' show appendAboveAutoBlock;
 import 'helper_name.dart';
+import 'markdown_typst.dart' show markdownToTypst;
+import 'note_edit.dart';
 import 'note_files.dart';
 import 'scanner.dart';
 import 'storage.dart';
@@ -92,10 +95,75 @@ class NoteWrites {
 }
 
 /// Makes the note at [path]. Exclusive: never over a file that another program
-/// made since the caller looked. The text goes in as one atomic write.
+/// made since the caller looked. The text goes in as one atomic write; when
+/// that fails, no empty page stays.
 Future<void> createNote(Directory root, String path, String source) async {
-  await File('${root.path}/$path').create(exclusive: true);
-  await LocalVaultStorage(root).writeText(path, source);
+  final file = File('${root.path}/$path');
+  await file.create(exclusive: true);
+  var written = false;
+  try {
+    await LocalVaultStorage(root).writeText(path, source);
+    written = true;
+  } finally {
+    try {
+      if (!written && await file.length() == 0) await file.delete();
+    } on FileSystemException {
+      // The write's own error says more.
+    }
+  }
+}
+
+/// Adds [text] (Markdown) to the end of the note with [id], or puts it in place
+/// of what stands under [heading]. The header stays as it is. Returns the
+/// note's path and title; throws with a reason.
+Future<({String path, String title})> editNoteText(
+  Directory root,
+  String id,
+  String text,
+  NoteWrites writes, {
+  required NoteLookup notes,
+  String? heading,
+}) async {
+  final (:path, :source) = await notes.single(id);
+  await checkAgentLog(root);
+  guardNoteWrite(path, utf8.encode(source));
+  final header = noteHeaderCall.firstMatch(source);
+  final before = scanNote(path, source);
+  if (header == null || before.id != id) {
+    throw const FormatException('Target is not a note');
+  }
+  final updated = heading == null
+      ? appendAboveAutoBlock(
+          source,
+          '\n${markdownToTypst(text, headingOffset: 1)}',
+        )
+      : replaceNoteSection(
+          source,
+          heading,
+          markdownToTypst(
+            text,
+            headingOffset: noteSectionLevel(source, heading) ?? 2,
+          ),
+          headerEnd: header.end,
+        );
+  final after = scanNote(path, updated);
+  if (!updated.startsWith(source.substring(0, header.end)) ||
+      after.id != before.id ||
+      after.kind != before.kind ||
+      after.title != before.title) {
+    throw const FormatException('The edit would change the note header');
+  }
+  guardNoteWrite(path, utf8.encode(updated));
+  await writes.note(path, source, updated);
+  if (!writes.propose) {
+    await logAgentWrite(
+      LocalVaultStorage(root),
+      item: id,
+      action: heading == null ? 'appended-to-note' : 'replaced-section',
+      target: path,
+    );
+  }
+  return (path: path, title: before.title);
 }
 
 /// A note that a program owns: `notes/records/<kind>/<id>.typ`.

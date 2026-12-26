@@ -136,7 +136,7 @@ Alice met #tylog.ref-note("bob")[Bob].
     // A `pgrep` that finds the app.
     final bin = Directory('${vault.path}/bin')..createSync();
     final pgrep = File('${bin.path}/pgrep');
-    await pgrep.writeAsString('#!/bin/sh\necho 1\n');
+    await pgrep.writeAsString('#!/bin/sh\necho 999999999\n');
     await Process.run('chmod', ['755', pgrep.path]);
     for (final command in ['migrate-mentions', 'dedupe']) {
       final run = await Process.run(
