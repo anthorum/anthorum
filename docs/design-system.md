@@ -205,6 +205,12 @@ at the end of that row within `kListMaxWidth`. Filter chips follow below.
 The floating button runs the first action for the kind. Other creation actions
 live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
 
+### `KanbanBoard`
+The one Kanban of the app: columns side by side, each with its cards. A
+`KanbanColumn` builds only what is in view, from top to bottom: a `KanbanCard`
+(it can be dragged when it has data), a `KanbanPlace` (the gap a card can drop
+into) or a `KanbanLine` (a group's heading). Never build columns by hand.
+
 ### `LibraryToolbar` and `LibraryFilterChip`
 `AppSearchField`, optional trailing sort and group buttons, and one scrolling
 chip row, for a page that is not a list of content. A list uses `ContentList`.
