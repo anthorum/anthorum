@@ -61,6 +61,7 @@ their history is in the commit log and the GitHub release notes.
 - Try again saves a recording after you have been to another vault and back, and says where the recording belongs meanwhile.
 - `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.
 - Removing the Anthorum password keeps a password that was changed on this computer while the folder was locked.
+- A vault whose folder is not there now asks before anything is made, also when you choose it from Vaults, as at start.
 - One damaged page no longer stops search, reading, memory and writing for connected agents; the answer names the page.
 - When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
 - At start, a page that cannot be written yet no longer holds back the text kept for other pages; a message names the page that waits.
