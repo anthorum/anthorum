@@ -70,6 +70,16 @@ class _SearchDocument {
   final List<String> tags;
   final List<String> aliases;
 
+  /// The same for the id, the aliases and the tags: folding them again for
+  /// every question took most of the time of a short one.
+  late final String foldedId = foldSearch(id);
+  late final List<String> foldedAliases = [
+    for (final alias in aliases) foldSearch(alias),
+  ];
+  late final List<String> foldedTags = [
+    for (final tag in tags) foldSearch(tag),
+  ];
+
   /// Frequencies keyed by the shared vocabulary id, packed by document.
   final Uint32List termIds;
   final Uint16List termFrequencies;
@@ -290,6 +300,14 @@ class _SearchDocument {
 Uint8List _typedBytes(TypedData value) =>
     Uint8List.view(value.buffer, value.offsetInBytes, value.lengthInBytes);
 
+typedef _Ranked = ({
+  _SearchDocument document,
+  int tier,
+  int phraseHits,
+  double relevance,
+  int textHits,
+});
+
 class _PackedTerms {
   const _PackedTerms(this.ids, this.frequencies, this.overflow);
 
@@ -380,13 +398,6 @@ class PkmsSearchIndex {
     }
     _postingStarts = starts;
     _postingDocumentIds = postings;
-  }
-
-  void _addPostings(int term, Set<int> target) {
-    if (term < 0 || term >= _postingStarts.length - 1) return;
-    for (var i = _postingStarts[term]; i < _postingStarts[term + 1]; i++) {
-      target.add(_postingDocumentIds[i]);
-    }
   }
 
   /// Lightweight, deterministic accounting for benchmark reports. This is a
@@ -743,148 +754,175 @@ class PkmsSearchIndex {
     // through `lightstrip` for "lights" still says why it matched (1197).
     final terms = <int>{};
     final perToken = <({Uint8List marks, Set<int> terms, double weight})>[];
-    Set<int> candidates;
+    // Marks per document, not sets: one letter begins thousands of words
+    // and so walks millions of postings.
+    final List<int> candidates;
     if (queryTokens.isEmpty) {
-      candidates = {for (var i = 0; i < _documentPaths.length; i++) i};
+      candidates = List.generate(_documentPaths.length, (i) => i);
     } else {
-      final lists = queryTokens.map((token) {
-        final values = <int>{};
+      final found = Uint16List(_documentPaths.length);
+      for (final token in queryTokens) {
+        final has = Uint8List(_documentPaths.length);
+        var count = 0;
         final own = _vocabularyWithPrefix(token).toSet();
         final marks = Uint8List(_vocabulary.length);
         for (final term in own) {
           marks[term] = 1;
-          _addPostings(term, values);
+          for (
+            var i = _postingStarts[term];
+            i < _postingStarts[term + 1];
+            i++
+          ) {
+            final document = _postingDocumentIds[i];
+            if (has[document] == 0) {
+              has[document] = 1;
+              found[document]++;
+              count++;
+            }
+          }
         }
         terms.addAll(own);
         perToken.add((
           marks: marks,
           terms: own,
           weight: math.log(
-            1 +
-                (_documentPaths.length - values.length + 0.5) /
-                    (values.length + 0.5),
+            1 + (_documentPaths.length - count + 0.5) / (count + 0.5),
           ),
         ));
-        return values;
-      }).toList();
-      candidates = lists.any((values) => values.isEmpty)
-          ? <int>{}
-          : lists.skip(1).fold<Set<int>>({
-              ...lists.first,
-            }, (result, values) => result..retainAll(values));
+      }
+      candidates = [
+        for (var i = 0; i < found.length; i++)
+          if (found[i] == queryTokens.length) i,
+      ];
     }
     final termMarks = Uint8List(terms.isEmpty ? 0 : _vocabulary.length);
     for (final term in terms) {
       termMarks[term] = 1;
     }
     final normalized = foldSearch(query.trim());
-    final results =
-        <
-          ({
-            PkmsSearchResult result,
-            int tier,
-            int phraseHits,
-            double relevance,
-          })
-        >[];
+    // Ranked first, and only the rows that are shown are built: the empty
+    // question and a single letter rank every entry of the vault.
+    final ranked = <_Ranked>[];
     for (final documentId in candidates) {
-      final path = _documentPaths[documentId];
-      final document = _documents[path]!;
+      final document = _documents[_documentPaths[documentId]]!;
       if (tag != null && !document.tags.contains(tag)) continue;
       if (fileKind != null && document.fileKind != fileKind) continue;
       if (status != null && document.status != status) continue;
       final textHits = document.frequencyOf(terms, termMarks);
-      final idMatch = foldSearch(document.id) == normalized;
       final title = document.foldedTitle;
-      final titleHoldsWords =
-          queryTokens.isNotEmpty && queryTokens.every(title.contains);
-      final titleMatch =
-          title == normalized || title.contains(normalized) || titleHoldsWords;
-      String? exactAlias;
-      String? matchingAlias;
-      for (final alias in document.aliases) {
-        if (foldSearch(alias) == normalized) {
-          exactAlias = alias;
-          break;
-        }
-      }
-      matchingAlias = exactAlias;
-      if (matchingAlias == null) {
-        for (final alias in document.aliases) {
-          if (foldSearch(alias).contains(normalized)) {
-            matchingAlias = alias;
-            break;
-          }
-        }
-      }
-      final tagMatch = document.tags.any(
-        (value) => foldSearch(value).contains(normalized),
-      );
-      // The reason follows the tier: an exact alias outranks a title that
-      // only contains the query, so it is what the row says (W45.35).
-      final matchedIn = idMatch
-          ? SearchMatch.id
-          : exactAlias != null && title != normalized
-          ? SearchMatch.alias
-          : titleMatch
-          ? SearchMatch.title
-          : matchingAlias != null
-          ? SearchMatch.alias
-          : tagMatch
-          ? SearchMatch.tag
-          : textHits > 0
-          ? SearchMatch.text
-          : null;
-      final titleExact = title == normalized;
-      final titlePrefix = title.startsWith(normalized);
-      final titleContains = title.contains(normalized);
-      final aliasContains = matchingAlias != null;
-      final tier = idMatch
+      final aliases = document.foldedAliases;
+      final tier = document.foldedId == normalized
           ? 8
-          : titleExact
+          : title == normalized
           ? 7
-          : exactAlias != null
+          : aliases.contains(normalized)
           ? 6
-          : titlePrefix
+          : title.startsWith(normalized)
           ? 5
-          : titleContains
+          : title.contains(normalized)
           ? 4
-          : titleHoldsWords
+          : queryTokens.isNotEmpty && queryTokens.every(title.contains)
           ? 3
-          : aliasContains
+          : aliases.any((alias) => alias.contains(normalized))
           ? 2
           : 1;
-      results.add((
-        relevance: _relevance(documentId, document, perToken, textHits),
+      var phraseHits = 0;
+      for (final term in phraseTerms) {
+        if (document.frequency(term) > 0) phraseHits++;
+      }
+      ranked.add((
+        document: document,
         tier: tier,
-        phraseHits: phraseTerms
-            .where((term) => document.frequency(term) > 0)
-            .length,
-        result: PkmsSearchResult(
-          id: document.id,
-          path: document.path,
-          title: document.title,
-          kind: document.kind,
-          tags: document.tags,
-          score: textHits,
-          snippet: document.snippet,
-          matchedIn: matchedIn,
-          matchedAlias: matchedIn == SearchMatch.alias ? matchingAlias : null,
-          textHits: textHits,
-        ),
+        phraseHits: phraseHits,
+        relevance: _relevance(documentId, document, perToken, textHits),
+        textHits: textHits,
       ));
     }
-    results.sort((a, b) {
+    int order(_Ranked a, _Ranked b) {
       final tier = b.tier.compareTo(a.tier);
       if (tier != 0) return tier;
       final phrases = b.phraseHits.compareTo(a.phraseHits);
       if (phrases != 0) return phrases;
       final relevance = b.relevance.compareTo(a.relevance);
-      return relevance != 0
-          ? relevance
-          : a.result.title.compareTo(b.result.title);
-    });
-    return results.take(limit).map((entry) => entry.result).toList();
+      if (relevance != 0) return relevance;
+      final title = a.document.title.compareTo(b.document.title);
+      if (title != 0) return title;
+      // Equal names: a fixed order, so the same question gives the same rows.
+      final path = a.document.path.compareTo(b.document.path);
+      return path != 0 ? path : a.document.id.compareTo(b.document.id);
+    }
+
+    // Only the first [limit] are wanted: most entries lose against the last
+    // of those in one comparison, and the whole list is never sorted.
+    if (limit > 0 && ranked.length > limit * 4) {
+      final top = <_Ranked>[];
+      for (final entry in ranked) {
+        if (top.length == limit && order(entry, top.last) >= 0) continue;
+        var low = 0, high = top.length;
+        while (low < high) {
+          final middle = (low + high) >> 1;
+          order(entry, top[middle]) < 0 ? high = middle : low = middle + 1;
+        }
+        top.insert(low, entry);
+        if (top.length > limit) top.removeLast();
+      }
+      ranked
+        ..clear()
+        ..addAll(top);
+    } else {
+      ranked.sort(order);
+    }
+    return [
+      for (final entry in ranked.take(limit))
+        _result(entry.document, entry.textHits, normalized, queryTokens),
+    ];
+  }
+
+  /// The row for [document], with the reason it was found.
+  PkmsSearchResult _result(
+    _SearchDocument document,
+    int textHits,
+    String normalized,
+    Set<String> queryTokens,
+  ) {
+    final title = document.foldedTitle;
+    final titleMatch =
+        title.contains(normalized) ||
+        queryTokens.isNotEmpty && queryTokens.every(title.contains);
+    final folded = document.foldedAliases;
+    final exact = folded.indexOf(normalized);
+    final alias = exact >= 0
+        ? exact
+        : folded.indexWhere((alias) => alias.contains(normalized));
+    // The reason follows the tier: an exact alias outranks a title that
+    // only contains the query, so it is what the row says (W45.35).
+    final matchedIn = document.foldedId == normalized
+        ? SearchMatch.id
+        : exact >= 0 && title != normalized
+        ? SearchMatch.alias
+        : titleMatch
+        ? SearchMatch.title
+        : alias >= 0
+        ? SearchMatch.alias
+        : document.foldedTags.any((value) => value.contains(normalized))
+        ? SearchMatch.tag
+        : textHits > 0
+        ? SearchMatch.text
+        : null;
+    return PkmsSearchResult(
+      id: document.id,
+      path: document.path,
+      title: document.title,
+      kind: document.kind,
+      tags: document.tags,
+      score: textHits,
+      snippet: document.snippet,
+      matchedIn: matchedIn,
+      matchedAlias: matchedIn == SearchMatch.alias
+          ? document.aliases[alias]
+          : null,
+      textHits: textHits,
+    );
   }
 
   /// BM25 with its usual constants: a rare word counts more than a common one,

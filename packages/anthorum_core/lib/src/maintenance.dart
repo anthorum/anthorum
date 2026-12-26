@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -237,12 +238,16 @@ class VaultMaintenance {
   Future<bool> hasValidSearchFile() async {
     if (!await storage.exists(AnthorumVaultPaths.searchIndex)) return false;
     try {
-      final bytes = gzip.decode(
-        await storage.readBytes(AnthorumVaultPaths.searchIndex),
-      );
-      final json = jsonDecode(utf8.decode(bytes)) as Map;
-      // Header only: a full validating load here would double the first
-      // query's load. loadSearch deletes a file whose body is corrupt.
+      final packed = await storage.readBytes(AnthorumVaultPaths.searchIndex);
+      // The head only: unpacking and decoding the whole file for two numbers
+      // took as long as a third of the load itself. loadSearch deletes a file
+      // whose body is corrupt.
+      final head = searchFileHead(packed);
+      if (head != null) {
+        return PkmsSearchIndex.canLoad(head.version) &&
+            head.indexVersion == kVaultIndexVersion;
+      }
+      final json = jsonDecode(utf8.decode(gzip.decode(packed))) as Map;
       return PkmsSearchIndex.canLoad(json['version']) &&
           json['indexVersion'] == kVaultIndexVersion;
     } catch (_) {
@@ -250,9 +255,33 @@ class VaultMaintenance {
     }
   }
 
+  /// The two version numbers that open a packed search file, read from its
+  /// first bytes. Null when the file does not begin with them.
+  static ({int version, int indexVersion})? searchFileHead(List<int> packed) {
+    final out = BytesBuilder(copy: false);
+    // Never closed: the rest of the file is not given to it.
+    gzip.decoder
+        .startChunkedConversion(_Bytes(out))
+        .add(packed.length > 2048 ? packed.sublist(0, 2048) : packed);
+    final bytes = out.takeBytes();
+    final match = _searchHead.firstMatch(
+      latin1.decode(bytes.length > 80 ? bytes.sublist(0, 80) : bytes),
+    );
+    if (match == null) return null;
+    return (
+      version: int.parse(match.group(1)!),
+      indexVersion: int.parse(match.group(2)!),
+    );
+  }
+
+  static final _searchHead = RegExp(
+    r'^\{"version":(\d+),"indexVersion":(\d+),',
+  );
+
   Future<PkmsSearchIndex> buildSearch(
     VaultIndex index, {
     bool rebuildSearch = false,
+    bool flush = true,
     bool Function()? isCancelled,
   }) async {
     _searchWritten = false;
@@ -272,10 +301,12 @@ class VaultMaintenance {
     timer.reset();
     final missing = !await storage.exists(AnthorumVaultPaths.searchIndex);
     _searchDirty |= !identical(search, cached) || missing;
-    if (rebuildSearch ||
-        missing ||
-        DateTime.now().difference(_lastSearchWrite!) >=
-            const Duration(minutes: 5)) {
+    // [flush] false: the caller writes the file when nobody waits for it.
+    if (flush &&
+        (rebuildSearch ||
+            missing ||
+            DateTime.now().difference(_lastSearchWrite!) >=
+                const Duration(minutes: 5))) {
       await flushSearch();
     }
     stageMillis['write-search'] = timer.elapsedMilliseconds;
@@ -1017,3 +1048,14 @@ const _abandonedMarkerAge = Duration(minutes: 10);
 /// Write time from a marker name (`<micros>-<random>.json`).
 int? _markerMicros(String path) =>
     int.tryParse(path.split('/').last.split('-').first);
+
+class _Bytes implements Sink<List<int>> {
+  _Bytes(this.to);
+  final BytesBuilder to;
+
+  @override
+  void add(List<int> data) => to.add(data);
+
+  @override
+  void close() {}
+}
