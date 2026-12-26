@@ -235,6 +235,8 @@ class _TextEditorState extends State<_TextEditor> {
                     ColumnType.url => TextInputType.url,
                     _ => TextInputType.text,
                   },
+                  // A field of one line would glue the lines of its text together.
+                  maxLines: widget.value.contains('\n') ? null : 1,
                   textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(
                     isDense: true,
