@@ -4,6 +4,7 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
 import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,8 @@ void main() {
   testWidgets('without a server a saved setting does not ask for one', (
     tester,
   ) async {
+    // With a stored token the settings don't start `gh` to ask for one.
+    FlutterSecureStorage.setMockInitialValues({'github_token': 'test-token'});
     final (_, storage) = await openJournal(
       tester,
       size: const Size(800, 1400),
