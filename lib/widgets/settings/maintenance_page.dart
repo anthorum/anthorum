@@ -14,23 +14,23 @@ import 'package:anthorum_core/anthorum_core.dart'
         problemTitle,
         VaultIndex,
         VaultStorage;
-import '../../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../../workspace_controller.dart';
-import '../../surfaces.dart';
-import '../../ds/app_icons.dart';
-import '../../ds/app_section.dart';
-import '../../ds/app_tile.dart';
+import 'package:anthorum_ui/surfaces.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import '../settings_sheet.dart';
 import 'learned_page.dart';
 import 'repairs_page.dart';
 import 'settings_page.dart';
-import '../../ds/constants.dart';
-import '../../date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
 import '../disk_space_page.dart';
-import '../../ds/snack.dart';
-import '../../ds/app_empty_state.dart';
-import '../../ds/dialogs.dart';
-import '../../ds/loading.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 
 class MaintenancePage extends StatelessWidget {
   const MaintenancePage({super.key, required this.settings});

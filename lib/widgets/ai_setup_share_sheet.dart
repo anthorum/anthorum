@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
-import '../ds/app_section.dart';
-import '../ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 /// What [AiSetupShareSheet] returns: the pack name and the chosen server and
 /// task ids.

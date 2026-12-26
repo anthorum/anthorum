@@ -1,9 +1,9 @@
 # Anthorum design system
 
 One page for anyone adding or changing UI. Token values live in
-`design/tokens/tokens.json` (generated into `lib/ds/tokens.g.dart`, used
-through `lib/ds/constants.dart`), icons in `lib/ds/app_icons.dart`, components
-in `lib/ds/`. Import everything with `ds/ds.dart`.
+`design/tokens/tokens.json` (generated into `packages/anthorum_ui/lib/ds/tokens.g.dart`, used
+through `packages/anthorum_ui/lib/ds/constants.dart`), icons in `packages/anthorum_ui/lib/ds/app_icons.dart`, components
+in `packages/anthorum_ui/lib/ds/`. Import everything with `package:anthorum_ui/ds/ds.dart`.
 
 `test/design_tokens_test.dart` scans every file under `lib/` and fails when a
 rule below is broken: spacing, radii, icon sizes, type sizes, motion, palette
@@ -40,7 +40,7 @@ Show content, not controls. Never stack control rows under a field or chip row. 
 ## Design pipeline
 
 1. `design/tokens/tokens.json` is the only place a token value is edited.
-2. `dart run tool/design_tokens_gen.dart` writes `lib/ds/tokens.g.dart` from it (`--check` fails when the file is stale).
+2. `dart run tool/design_tokens_gen.dart` writes `packages/anthorum_ui/lib/ds/tokens.g.dart` from it (`--check` fails when the file is stale).
 3. FigCraft frames are built from the same JSON: `design/figcraft/build.py`, specs in `design/figcraft/specs/`.
    There is one FigCraft file, `design/figcraft/anthorum-screens.figcraft` on main, built only by `build.py all --save`; `build.py audit` and `design/figcraft/rebuild-queue.txt` (checked in CI) say which frames it lacks or has from an older spec (`design/figcraft/SPEC.md` → The one FigCraft file).
    Never save it (or a copy) from a worktree or another folder. A spec or token change commits the spec plus the `build.py audit --queue` output (`design/figcraft/rebuild-queue.txt`), which CI checks.
@@ -151,13 +151,13 @@ message: it goes to the app log and behind a Details button.
 
 | Case | Use |
 |---|---|
-| A button that writes, sends or opens | `guarded(context, 'save the note', () => ...)` (`lib/ds/guarded.dart`). `false` from the action counts as failed. |
-| A failure caught by hand | `showError(ScaffoldMessenger.of(context), 'save the note', error, stack: stack)`; `errorText` (`lib/error_text.dart`) for a line that is not a snack |
-| Something that loads | `LoadView` (`lib/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
-| Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/ds/progress_dialog.dart`), the action reports steps through a `WorkProgress`: Back does not close it |
+| A button that writes, sends or opens | `guarded(context, 'save the note', () => ...)` (`packages/anthorum_ui/lib/ds/guarded.dart`). `false` from the action counts as failed. |
+| A failure caught by hand | `showError(ScaffoldMessenger.of(context), 'save the note', error, stack: stack)`; `errorText` (`packages/anthorum_ui/lib/error_text.dart`) for a line that is not a snack |
+| Something that loads | `LoadView` (`packages/anthorum_ui/lib/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
+| Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`packages/anthorum_ui/lib/ds/progress_dialog.dart`), the action reports steps through a `WorkProgress`: Back does not close it |
 | A file outside the vault | `writeFileAtomic` (`anthorum_core`, `storage.dart`): the old file or the new one, never half. `ownerOnly: true` for secrets, `writeFileAtomicSync` where the app may be gone the next moment. Inside a vault: `VaultStorage`. |
 | A settings file in the vault | `readSettingsMap`, `readSettingsJson` or `readMounts` before a save: a damaged file throws `UnreadableSettings` and is never saved over |
-| Typed values that Back would lose | `UnsavedGuard` (`lib/ds/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
+| Typed values that Back would lose | `UnsavedGuard` (`packages/anthorum_ui/lib/ds/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
 
 The words after "Could not" are a verb with its object: 'save the note', not
 'Saving failed'. `python3 tool/ratchet.py` counts the places that still do it
@@ -181,7 +181,7 @@ It adds no padding; inside an `AppSheet` it lines up with the title.
 ### `ContentList`: every list of content
 Rule: a list of things a person keeps (screenshots, recordings, articles, notes,
 people, tasks, scans and whatever comes next) is a `ContentList<T>`
-(`lib/table/content_list.dart`), never its own list with its own chips. It gives
+(`packages/anthorum_ui/lib/table/content_list.dart`), never its own list with its own chips. It gives
 each kind the same flow:
 
 - one row of controls: view menu (cards, table, tree where it applies), filter
@@ -231,8 +231,8 @@ Every removal follows one rule, so a person never loses something by one tap:
 
 | The thing can be... | Do | Helper |
 |---|---|---|
-| put back exactly (a calendar in a list not yet saved, a whiteboard card, a built-in extension switched off) | remove at once, then a snackbar `Removed <name>` with **Undo** | `showUndoSnack(context, message, onUndo)` (lib/ds/snack.dart) |
-| not put back (files deleted, a device unpaired, a server's tasks reset) | ask first: `<Verb> <name>?`, say what is lost, red primary named for the action | `confirm…` in lib/ds/remove_asks.dart (`showConfirmDialog(destructive: true)`) |
+| put back exactly (a calendar in a list not yet saved, a whiteboard card, a built-in extension switched off) | remove at once, then a snackbar `Removed <name>` with **Undo** | `showUndoSnack(context, message, onUndo)` (packages/anthorum_ui/lib/ds/snack.dart) |
+| not put back (files deleted, a device unpaired, a server's tasks reset) | ask first: `<Verb> <name>?`, say what is lost, red primary named for the action | `confirm…` in packages/anthorum_ui/lib/ds/remove_asks.dart (`showConfirmDialog(destructive: true)`) |
 
 The row and the Undo do not wait for the files: change the list first, put it back if the work fails.
 Pass `duration` where the loss is large (a scanned page: 10 s).
@@ -462,7 +462,7 @@ Processing while one of them shows. The Journal keeps favorites in
 its ⋮ at any width. A page's own title in an app bar is a `BarTitle`: a long one
 takes a second line, at the same size, before it is cut; only a word wider than
 the bar's room makes it smaller, so no word breaks. Every entry is listed in
-`lib/surfaces.dart` with a budget for its place.
+`packages/anthorum_ui/lib/surfaces.dart` with a budget for its place.
 
 ### One word for each thing
 
@@ -498,7 +498,7 @@ says which surface each belongs to. The files where a feature gets its way in
 block palette) are listed entry by entry, any other file as a whole. A new
 entry or page fails the test until it has an owner:
 
-- a new feature: add it to `enum Surface` in `lib/surfaces.dart` and name it;
+- a new feature: add it to `enum Surface` in `packages/anthorum_ui/lib/surfaces.dart` and name it;
 - more of a feature that is there: name that surface;
 - a feature has one name: the entry shows the `label` of its surface. The
   handbook's table "Where everything is" is made from the same list; when the

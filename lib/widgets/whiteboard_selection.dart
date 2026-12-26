@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// The surface of a bar that floats over a board (selection, pen, find): it
 /// stands out from a light and a dark board alike.

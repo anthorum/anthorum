@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_settings.dart';
 import '../audio/processing_policy.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'ai_connections_settings.dart';
 import 'ai_priority_settings.dart';
 import 'ai_task_fields.dart';
 import 'processing_policy_editor.dart';
 import 'processing_screen.dart';
-import '../ds/snack.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 enum AiSettingsSection { all, servers, audio, articles, screenshots, enrich }
 

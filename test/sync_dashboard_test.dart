@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
-import 'package:anthorum/ds/loading.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum/widgets/sync_dashboard.dart';
 
 /// The Sync dashboard holds a *snapshot* of the controller rather than

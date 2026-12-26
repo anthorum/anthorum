@@ -13,9 +13,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../folder_secrets.dart';
 import '../anthorum_password_dialog.dart';
-import '../../ds/dialogs.dart';
-import '../../ds/app_tile.dart';
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'settings_page.dart';
 
 /// Settings › Sync › Lock and backup (docs/app-folders.md →

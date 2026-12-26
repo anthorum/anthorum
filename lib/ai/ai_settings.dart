@@ -5,7 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show UnreadableSettings, readSettingsMap;
 import 'package:anthorum_core/storage.dart';
 
-import '../settings_path.dart';
+import 'package:anthorum_ui/settings_path.dart';
 import 'server_reach.dart';
 
 class AiConnection {

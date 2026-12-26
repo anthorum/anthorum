@@ -13,11 +13,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:anthorum/surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:anthorum/models.dart';
-import 'package:anthorum/table/content_list.dart';
+import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/library_add_dialogs.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/storage.dart' show LocalVaultStorage;

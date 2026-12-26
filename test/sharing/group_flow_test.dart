@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show

@@ -1,7 +1,8 @@
 import 'package:anthorum_core/table.dart';
 
 import '../rich_editor.dart';
-import 'database_controller.dart' show PageTableSource;
+import 'package:anthorum_ui/table/database_controller.dart'
+    show PageTableSource;
 
 class NoteTableSource
     implements TableSource, RefusingTableSource, PageTableSource {

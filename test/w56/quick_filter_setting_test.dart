@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/table/quick_filters.dart';
+import 'package:anthorum_ui/table/quick_filters.dart';
 import 'package:anthorum_core/table.dart';
 
 void main() {

@@ -2,18 +2,18 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/screen_sources.dart';
+
 void main() {
-  test('old table readers and writer have no callers in lib', () {
+  test('old table readers and writer have no callers', () {
     const oldNames = [
       'typstTableCells',
       'typstTableSourceCells',
       'typstTableDisplayCells',
       'typstTableFromRows',
     ];
-    final lib = Directory('lib');
     final offenders = <String>[];
-    for (final entity in lib.listSync(recursive: true, followLinks: false)) {
-      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+    for (final entity in screenSources()) {
       final source = entity.readAsStringSync();
       if (oldNames.any(source.contains)) offenders.add(entity.path);
     }

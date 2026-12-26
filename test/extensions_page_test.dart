@@ -18,7 +18,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Mount, MountSource, InstalledModule;
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/settings/extensions_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 

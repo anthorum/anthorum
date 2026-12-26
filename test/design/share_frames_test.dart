@@ -6,8 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/share_spaces.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 

@@ -10,7 +10,7 @@ import 'package:anthorum_core/index_donor.dart';
 import 'package:anthorum_core/maintenance.dart';
 import 'package:anthorum_core/storage.dart';
 
-import 'error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'models.dart';
 import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
@@ -18,7 +18,7 @@ import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
 import 'vault.dart';
 import 'vault_registry.dart';
-import 'desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 /// The vault worker: everything expensive about indexing, on its own isolate.
 ///

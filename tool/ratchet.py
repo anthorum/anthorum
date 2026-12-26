@@ -25,7 +25,8 @@ SINK = re.compile(r"\b(?:showSnack|showSettingsError|SnackBar|(?<!Selectable)Tex
 RAW = re.compile(r"\$(?:e|err|error|failure|exception)\b|\$\{(?:e|err|error|failure|exception)\}|"
                  r"\b(?:e|err|error|failure|exception)\.(?:message\b|toString\(\))")
 
-IN_LIB = re.compile(r"lib/")
+# Where screens are: the app, and the packages that draw.
+IN_SCREENS = re.compile(r"lib/|packages/anthorum_(?!core/)\w+/lib/")
 IN_CORE = re.compile(r"lib/|packages/anthorum_\w+/(?:lib|bin)/")
 IN_LIBS = re.compile(r"lib/|packages/(?!button_walk/)[^/]+/lib/")
 
@@ -79,8 +80,8 @@ def direct_writes(text):
 # name: (files, finder, what to do instead)
 RULES = {
     "Raw errors on screen": (
-        IN_LIB, raw_errors,
-        "Say it in plain words: guarded() or showError() (lib/ds/guarded.dart, snack.dart), errorText() for a "
+        IN_SCREENS, raw_errors,
+        "Say it in plain words: guarded() or showError() (packages/anthorum_ui/lib/ds/guarded.dart, snack.dart), errorText() for a "
         "text of your own, LoadView for something that loads. They keep the raw error in the log and behind Details."),
     "Errors swallowed whole": (
         IN_CORE, matches(r"(?<!\w )\bcatch \(_|\bcatchError\(\(_|\bon Object \{"),

@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/task_clock.dart';
 import 'package:anthorum/models.dart';
 
-/// Guards the design-token layer introduced in `lib/ds/constants.dart`.
+import 'support/screen_sources.dart';
+
+/// Guards the design-token layer introduced in `packages/anthorum_ui/lib/ds/constants.dart`.
 ///
 /// The UI audit found the brand seed duplicated in three files, seven ad-hoc
 /// corner radii, one note kind drawn with two different icons, and a raw
@@ -18,13 +20,12 @@ import 'package:anthorum/models.dart';
 /// Companion to `test/contrast_test.dart`, which checks the token *values*;
 /// this checks that the tokens are actually the ones being used.
 void main() {
-  /// Dart sources under `lib/`, with comments stripped so a rule can be
+  /// The Dart sources that draw the app, with comments stripped so a rule can be
   /// *described* in prose without tripping the rule it describes.
   final sources = <String, String>{};
 
   setUpAll(() {
-    for (final entity in Directory('lib').listSync(recursive: true)) {
-      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+    for (final entity in screenSources()) {
       // Forward slashes, so the path checks below also hold on Windows.
       sources[entity.path.replaceAll(r'\', '/')] = _stripComments(
         entity.readAsStringSync(),
@@ -33,7 +34,7 @@ void main() {
     expect(
       sources,
       isNotEmpty,
-      reason: 'no lib/*.dart found — run tests from the package root',
+      reason: 'no sources found — run tests from the package root',
     );
   });
 
@@ -241,7 +242,7 @@ void main() {
       isEmpty,
       reason:
           'use anthorumColorScheme(brightness) instead of re-seeding a scheme; '
-          'the seed belongs to lib/ds/constants.dart alone',
+          'the seed belongs to packages/anthorum_ui/lib/ds/constants.dart alone',
     );
   });
 
@@ -280,7 +281,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\bshowModalBottomSheet\b'),
-        where: (path) => !isFile(path, 'lib/ds/app_sheet.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/app_sheet.dart'),
       ),
       isEmpty,
       reason:
@@ -312,7 +313,7 @@ void main() {
   });
 
   test('every design-system component is exported and documented', () {
-    final barrel = sources['lib/ds/ds.dart']!;
+    final barrel = sources['packages/anthorum_ui/lib/ds/ds.dart']!;
     final reference = File('docs/design-system.md').readAsStringSync();
     // Shared helpers in lib/ds that are no part of the design system: the
     // generated tokens (constants.dart is their door) and four app pieces.
@@ -324,7 +325,7 @@ void main() {
       'tokens.g.dart',
     };
     for (final path in sources.keys.where(
-      (p) => p.startsWith('lib/ds/') && !isFile(p, 'ds.dart'),
+      (p) => p.startsWith('packages/anthorum_ui/lib/ds/') && !isFile(p, 'ds.dart'),
     )) {
       final file = path.split('/').last;
       if (helpers.contains(file)) continue;
@@ -354,7 +355,7 @@ void main() {
     final problems = <String>[];
     // showConfirmDialog builds its filled primary in two branches.
     for (final path in sources.keys.where(
-      (p) => !isFile(p, 'lib/ds/dialogs.dart'),
+      (p) => !isFile(p, 'packages/anthorum_ui/lib/ds/dialogs.dart'),
     )) {
       // Raw text: comment stripping would cut string literals such as URLs.
       final source = File(path).readAsStringSync();
@@ -485,7 +486,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\bCircularProgressIndicator\('),
-        where: (path) => !isFile(path, 'lib/ds/loading.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/loading.dart'),
       ),
       isEmpty,
       reason: 'use LoadingIndicator(size:, strokeWidth:) so spinners match',
@@ -496,7 +497,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\.showSnackBar\('),
-        where: (path) => !isFile(path, 'lib/ds/snack.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/snack.dart'),
       ),
       isEmpty,
       reason:
@@ -514,7 +515,7 @@ void main() {
           r'warning_amber_rounded|edit|edit_outlined|delete|delete_outline|'
           r'delete_outlined|sync|sync_outlined|folder_open|link)\b',
         ),
-        where: (path) => !isFile(path, 'lib/ds/app_icons.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/app_icons.dart'),
       ),
       isEmpty,
       reason:

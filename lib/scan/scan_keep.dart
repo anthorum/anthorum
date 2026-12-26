@@ -5,7 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart' show Pt, Quad;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
-import '../vault_storage.dart' show deviceLocalStorage;
+import 'package:anthorum_ui/vault_storage.dart' show deviceLocalStorage;
 
 /// A scanned page on its way into the collection.
 class KeptPage {

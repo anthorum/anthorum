@@ -7,11 +7,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:anthorum_audio/anthorum_audio.dart';
 import '../audio/take_spool.dart';
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
-import '../ds/app_sheet.dart';
-import '../ds/constants.dart';
-import '../ds/remove_asks.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
 
 export '../audio_path.dart';
 

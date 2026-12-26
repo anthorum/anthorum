@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../platform_file_actions.dart' show openExternalUrl;
 import '../../app_version.dart';
-import '../../ds/constants.dart';
-import '../../ds/app_tile.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import '../settings_sheet.dart';
 import 'settings_page.dart';
 

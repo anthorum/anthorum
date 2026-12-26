@@ -10,10 +10,10 @@ import 'package:anthorum/p2p/sync_attention.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/sync_notices.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/date_format.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/app_sheet.dart';
-import 'package:anthorum/ds/remove_asks.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 
 import 'support/frame_digest.dart';

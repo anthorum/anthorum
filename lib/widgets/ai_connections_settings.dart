@@ -9,11 +9,11 @@ import '../ai/api_keys.dart';
 import '../ai/connection_probe.dart' as connection_probe;
 import '../ai/provider_presets.dart';
 import '../ai/server_reach.dart';
-import '../diagnostics/app_log.dart';
-import '../ds/app_sheet.dart';
-import '../ds/constants.dart';
-import '../ds/remove_asks.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 typedef ServerProbe =
     Future<connection_probe.ProbeResult> Function(

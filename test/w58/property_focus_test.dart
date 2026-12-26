@@ -3,7 +3,7 @@
 // another field already has the focus).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/record_properties.dart';
+import 'package:anthorum_ui/ds/record_properties.dart';
 import 'package:anthorum_core/table.dart';
 
 void main() {

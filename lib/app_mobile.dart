@@ -32,7 +32,7 @@ import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
 import 'widgets/primary_nav.dart';
-import 'ds/page_header.dart';
+import 'package:anthorum_ui/ds/page_header.dart';
 import 'review_queue.dart';
 import 'group_spaces.dart';
 import 'widgets/flashcards_screen.dart';
@@ -43,8 +43,8 @@ import 'namespace_migration.dart';
 
 import 'dart:async';
 
-import 'ds/app_icons.dart';
-import 'ds/app_popover.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_popover.dart';
 import 'widgets/bulk_rewrite.dart';
 import 'calendar_feeds.dart';
 
@@ -61,7 +61,7 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:anthorum_core/enrich.dart';
@@ -80,7 +80,7 @@ import 'table/typed_property.dart';
 
 import 'package:anthorum_core/values.dart';
 
-import 'ds/unsaved_guard.dart';
+import 'package:anthorum_ui/ds/unsaved_guard.dart';
 
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
@@ -95,7 +95,7 @@ import 'editor_autocomplete.dart'
 import 'graph.dart';
 import 'knowledge_screen.dart';
 import 'scan/scan_camera.dart';
-import 'surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
 
@@ -140,28 +140,29 @@ import 'package:anthorum_core/search_index.dart';
 import 'table/entity_table_source.dart'
     show EntityTableSource, installedPackPaths;
 import 'table/relation_picker.dart' show relationPickerFor;
-import 'table/list_shell.dart' show ListAction, ListActionsButton;
+import 'package:anthorum_ui/table/list_shell.dart'
+    show ListAction, ListActionsButton;
 import 'table/csv_row_counts.dart';
 import 'table/table_entry.dart';
-import 'table/database_controller.dart';
-import 'table/database_screen.dart';
-import 'table/database_view_store.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
+import 'package:anthorum_ui/table/database_view_store.dart';
 import 'task_scheduler.dart';
 import 'database/anthorum_database.dart';
 import 'vault.dart';
 import 'sync_notices.dart';
 import 'vault_registry.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'widgets/start_page.dart';
 import 'anthorum_home.dart';
 
 import 'sample_vault.dart';
-import 'ds/constants.dart';
-import 'date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'widgets/entity_header.dart';
 import 'widgets/family_tree_view.dart' show isFamilyBoard;
 import 'widgets/loan_list.dart';
-import 'table/board_filter.dart' show boardViewPref;
+import 'package:anthorum_ui/table/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
 import 'widgets/whiteboard.dart' show openWhiteboard;
 import 'github/send_issue.dart';
@@ -173,11 +174,11 @@ import 'package:anthorum_core/page_format.dart';
 import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
 import 'widgets/entity_relationships.dart';
-import 'ds/dialogs.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
 import 'widgets/editor_panel.dart';
 import 'widgets/journal_feed.dart';
 import 'widgets/links_panel.dart';
-import 'ds/loading.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/reading_mode.dart';
 import 'widgets/screenshot_view.dart';
 import 'audio/transcript_jobs.dart';
@@ -185,11 +186,11 @@ import 'module_pack_io.dart';
 
 import 'usage_counter.dart';
 import 'widgets/year_recap_page.dart';
-import 'ds/app_empty_state.dart';
-import 'ds/app_sheet.dart';
-import 'ds/app_tile.dart';
-import 'ds/progress_dialog.dart';
-import 'ds/snack.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/progress_dialog.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'desktop_updater.dart' as updater;
 import 'android_updater.dart' as apk_updater;
 import 'widgets/sync_dashboard.dart';
@@ -211,7 +212,7 @@ import 'widgets/virtual_plain_editor.dart';
 import 'workspace_controller.dart';
 import 'atlas.dart';
 import 'widgets/compact_date_title.dart';
-import 'desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 import 'app_mobile/home_flow.dart';
 import 'app_mobile/note_text.dart';
 import 'app_mobile/audio_flow.dart';
@@ -269,7 +270,7 @@ import 'app_mobile/group_flow.dart';
 
 export 'app_mobile/note_text.dart';
 export 'app_version.dart';
-export 'date_format.dart';
+export 'package:anthorum_ui/date_format.dart';
 export 'sync_status.dart';
 export 'widgets/work_surface.dart'
     show TodayPage, continueReadingEligible, isTaskInTodayAgenda, isTaskOverdue;

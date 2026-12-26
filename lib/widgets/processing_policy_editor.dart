@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// The one control set for every background pipeline (audio transcription,
 /// screenshot OCR): manual, right after, or on a daily schedule, plus process

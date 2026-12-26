@@ -3,11 +3,11 @@ import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
-import '../table/content_list.dart';
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/table/content_list.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'audio_sheets.dart';
-import '../ds/constants.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 /// What the page around a list tells it: where views are kept and how search
 /// stands.

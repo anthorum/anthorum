@@ -9,7 +9,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:vm_service/vm_service.dart';
 import 'package:vm_service/vm_service_io.dart';

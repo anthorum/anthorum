@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'diagnostics/app_log.dart';
-import 'error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'web_article.dart' show WebPage, WebPageUnreadable;
 
 /// Where the browser button sends a page; the add-on names the same port

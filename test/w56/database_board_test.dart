@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/table/database_board.dart';
-import 'package:anthorum/ds/record_card.dart';
+import 'package:anthorum_ui/table/database_board.dart';
+import 'package:anthorum_ui/ds/record_card.dart';
 import 'package:anthorum_core/table.dart';
 
 const _title = TableColumn('title', ColumnType.text);

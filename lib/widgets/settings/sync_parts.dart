@@ -6,17 +6,17 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 import '../../p2p/peer_entry.dart';
 import '../../p2p/sync_attention.dart';
 import '../../p2p/sync_overview.dart';
 import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
-import '../../ds/app_icons.dart';
-import '../../ds/constants.dart';
-import '../../ds/app_sheet.dart';
-import '../../ds/app_tile.dart';
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'sync_waiting_page.dart';
 
 /// Tags offered on every device even before one is used.

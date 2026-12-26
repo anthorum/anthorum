@@ -5,7 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart' show taskSnippet;
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'review_queue.dart';
 import 'screenshot_events.dart';
 import 'vault.dart';

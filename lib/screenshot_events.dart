@@ -3,7 +3,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'calendar_feeds.dart';
 import 'models.dart';
 import 'review_queue.dart';
-import 'date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 /// Property of an event the app added by itself: the day of the screenshot,
 /// whose Incoming lists it.

@@ -5,7 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/review_queue.dart';
-import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
 
 void main() {

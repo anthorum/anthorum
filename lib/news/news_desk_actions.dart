@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../diagnostics/app_log.dart';
-import '../table/record_peek.dart';
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/library_toolbar.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/table/record_peek.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// News desk decisions in a record's peek (contract:
 /// docs/modules/workers/news-desk.md). The record belongs to the

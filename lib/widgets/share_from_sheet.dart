@@ -3,9 +3,9 @@ import 'package:anthorum_core/anthorum_core.dart'
     show queryNeedles, containsAnyNeedle;
 
 import '../models.dart';
-import '../ds/constants.dart';
-import '../ds/app_search_field.dart';
-import '../ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 export '../share_senders.dart';
 

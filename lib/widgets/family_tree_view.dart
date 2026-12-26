@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/app_sheet.dart';
-import '../ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
 
 /// How a family tree board is shown: the layout, an hourglass focus, filters
 /// and a relationship path. The default view is the saved board; any other

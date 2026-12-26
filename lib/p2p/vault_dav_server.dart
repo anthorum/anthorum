@@ -11,7 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show DropsFull, dropMaxBytes, encodeDropResults;
 import 'package:anthorum_core/sync_paths.dart';
 
-import '../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../sync_paths.dart' show isSyncInternalPath;
 import '../nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;

@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../diagnostics/app_log.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_ledger_retry.dart';
 import '../vault.dart';
 import 'home_flow.dart';

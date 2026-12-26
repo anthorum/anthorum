@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import '../../ds/app_icons.dart';
-import '../../ds/constants.dart';
-import '../../ds/app_tile.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import '../settings_sheet.dart';
 import '../../vault_registry.dart' show readableVaultLocation;
 import 'folder_lock_page.dart';

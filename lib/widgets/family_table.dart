@@ -1,10 +1,10 @@
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../table/database_controller.dart';
-import '../table/database_screen.dart';
-import '../table/database_view_store.dart';
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
+import 'package:anthorum_ui/table/database_view_store.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 
 /// The people of a family tree, read for a table. Nothing is written: a
 /// person is changed on their own page.

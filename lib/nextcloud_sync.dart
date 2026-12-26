@@ -27,7 +27,7 @@ import 'p2p/sync_history.dart';
 import 'sync_paths.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'vault_trace.dart';
 import 'write_turns.dart';
 import 'stay_awake.dart';

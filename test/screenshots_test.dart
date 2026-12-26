@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:anthorum/surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:drift/native.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/scanner.dart';
@@ -14,7 +14,7 @@ import 'package:anthorum/models.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/screenshots_ocr.dart';
-import 'package:anthorum/table/list_shell.dart';
+import 'package:anthorum_ui/table/list_shell.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/property_select_chip.dart';
 import 'package:anthorum/incoming_day.dart';

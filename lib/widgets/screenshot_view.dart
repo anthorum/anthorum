@@ -1,17 +1,17 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import '../audio/audio_note_doc.dart';
 import 'text_note_widgets.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../models.dart';
 import '../audio/processing_policy.dart' show kTranslatedLanguages;
 import '../incoming_day.dart';
-import '../ds/kept_picture.dart';
+import 'package:anthorum_ui/ds/kept_picture.dart';
 import '../controlled_editor.dart' show localTime;
-import '../ds/app_icons.dart';
-import 'picture_split.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/widgets/picture_split.dart';
 
 /// Section bodies of a screenshot note source: '== Description' and '== Text'
 /// headings; Typst backslash escapes (\- \# \_ \* \\ etc.) are undone.

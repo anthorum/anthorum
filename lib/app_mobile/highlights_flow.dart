@@ -15,9 +15,9 @@ import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../diagnostics/app_log.dart';
-import '../ds/dialogs.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../import_error.dart';
 import '../models.dart';
 import '../reading_log.dart';

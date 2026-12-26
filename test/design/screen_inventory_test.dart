@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_code.dart';
+import '../support/screen_sources.dart';
 
 /// What makes a widget class a screen, sheet or dialog: its build (or its
 /// State's build) puts up one of these.
@@ -18,12 +19,11 @@ const _screenMarkers = [
 
 /// Widget classes in lib/ whose code puts up a screen, sheet or dialog,
 /// mapped to their file.
-Map<String, String> screenClasses(Directory lib) {
+Map<String, String> screenClasses(Iterable<File> sources) {
   final widget = RegExp(r'class (\w+) extends (?:StatelessWidget|StatefulWidget)');
   final anyClass = RegExp(r'^(?:abstract |final |base |sealed )*class ', multiLine: true);
   final found = <String, String>{};
-  for (final entity in lib.listSync(recursive: true)) {
-    if (entity is! File || !entity.path.endsWith('.dart')) continue;
+  for (final entity in sources) {
     if (entity.path.endsWith('.g.dart')) continue;
     final source = entity.readAsStringSync();
     final starts = anyClass.allMatches(source).map((m) => m.start).toList()..add(source.length);
@@ -54,7 +54,7 @@ void main() {
     final baseline = ((inventory['baseline'] as Map)['unframed'] as num).toInt();
 
     final problems = <String>[];
-    final found = screenClasses(Directory('lib'));
+    final found = screenClasses(screenSources());
     for (final e in found.entries) {
       final lists = [
         if (framed.containsKey(e.key)) 'framed',
@@ -102,7 +102,7 @@ void main() {
                 as Map)['frames']
             as Map;
     final problems = dialogProblems(
-      AppCode.read(Directory('lib')),
+      AppCode.read(screenSources()),
       inventory,
       frames.keys.cast<String>().toSet(),
     );

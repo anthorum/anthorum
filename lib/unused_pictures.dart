@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 /// Deletes those of [pictures] (vault paths) that no page and no board names
 /// any more, and returns them.

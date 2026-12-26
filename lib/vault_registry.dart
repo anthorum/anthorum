@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'p2p/peer_entry.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -13,7 +13,7 @@ import 'anthorum_home.dart';
 import 'nextcloud_sync.dart';
 import 'vault_lock.dart';
 import 'vault.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 String readableVaultLocation(String location) {
   if (!location.startsWith('content://')) return location;

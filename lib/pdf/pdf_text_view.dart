@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'pdf_extraction.dart';
 
 /// [text] with the PDF's wrapped lines joined into paragraphs, same length so

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:anthorum/ds/dialogs.dart';
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 void main() {
   testWidgets(

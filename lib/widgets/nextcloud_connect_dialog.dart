@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../nextcloud_sync.dart';
 import '../nextcloud_sync/login_flow.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 class NextcloudConnectDialog extends StatefulWidget {
   const NextcloudConnectDialog({

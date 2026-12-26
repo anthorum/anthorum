@@ -5,10 +5,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../vault.dart';
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// Reads a picture of the vault; null when it is not on this device (yet).
 typedef PictureReader = Future<Uint8List?> Function(String path);

@@ -4,7 +4,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
-import '../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// Larger files stay in the old vault.
 const kVaultImportFileLimit = 50 * 1024 * 1024;

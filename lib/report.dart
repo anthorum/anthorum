@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:anthorum_core/scanner.dart' show missingImagePlaceholders;
 import 'package:typst_flutter/typst_flutter.dart';
 
-import 'diagnostics/app_log.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/stay_awake.dart';
 
 export 'package:anthorum_core/report.dart'

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/kind_menu.dart';
+import 'package:anthorum_ui/ds/kind_menu.dart';
 
 void main() {
   testWidgets('the name opens the kinds and a choice changes it', (

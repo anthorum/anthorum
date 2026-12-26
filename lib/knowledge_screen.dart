@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'ds/app_icons.dart';
-import 'ds/loading.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/primary_nav.dart';
 import 'widgets/entity_tree.dart';
 import 'models.dart';
@@ -12,19 +12,19 @@ import 'retrieval/cosine_search.dart';
 import 'retrieval/hybrid_search.dart';
 import 'scanner.dart';
 import 'package:anthorum_core/search_index.dart';
-import 'ds/constants.dart';
-import 'ds/app_search_field.dart';
-import 'ds/app_tile.dart';
-import 'ds/kind_menu.dart';
-import 'ds/library_toolbar.dart';
-import 'ds/page_header.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/kind_menu.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/page_header.dart';
 import 'widgets/property_select_chip.dart';
-import 'ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'widgets/task_row.dart';
 import 'task_agenda.dart';
-import 'diagnostics/app_log.dart';
-import 'date_format.dart';
-import 'ds/dialogs.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
 import 'search_match_label.dart';
 
 enum KnowledgeView { search, problems }

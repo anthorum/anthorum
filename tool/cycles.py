@@ -30,13 +30,13 @@ ROOT = Path(__file__).resolve().parents[1]
 # import its own layer and the ones below. packages/ cannot import the app.
 LAYERS = [
     ("base", """
-        anthorum_assets.dart anthorum_home.dart app_version.dart article_status.dart audio_path.dart battery_mode.dart date_format.dart desktop.dart diagnostics
+        anthorum_assets.dart anthorum_home.dart app_version.dart article_status.dart audio_path.dart battery_mode.dart diagnostics
         entity_kinds.dart
-        error_text.dart flutter_typst_inspector.dart folder_secrets.dart heal_card.dart keychain_fallback.dart
-        kind_icons.dart kind_registry.dart models.dart nfc.dart play_build.dart
+        flutter_typst_inspector.dart folder_secrets.dart heal_card.dart keychain_fallback.dart
+        models.dart nfc.dart play_build.dart
         typst_body_check.dart typst_brackets.dart
-        http_limits.dart index_views.dart scanner.dart secure_storage.dart settings_path.dart short_command_registry.dart stay_awake.dart surfaces.dart
-        vault_lock.dart vault_storage.dart"""),
+        http_limits.dart index_views.dart scanner.dart secure_storage.dart short_command_registry.dart stay_awake.dart
+        vault_lock.dart"""),
     ("services", """
         ai android_updater.dart article_jobs.dart audio bibliography.dart bot_vault
         calendar_feeds.dart windows_time_zones.dart calendar_link.dart connectors controlled_editor.dart database
@@ -57,7 +57,7 @@ LAYERS = [
         web_clip_server.dart write_turns.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
-        atlas.dart atlas_views.dart board_pdf.dart ds graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
+        atlas.dart atlas_views.dart board_pdf.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         news pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart scan table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),

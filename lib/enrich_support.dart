@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'vault.dart';
-import 'date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 /// Incoming says this after a page took a change and the ledger did not.
 const pageChangedText =

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../date_format.dart';
-import '../ds/ds.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/ds.dart';
 import 'today_dock.dart';
 
 /// Opens the Today [AppSheet] with sections selected through a segmented
