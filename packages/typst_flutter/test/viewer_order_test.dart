@@ -30,13 +30,25 @@ class _Engine extends _Handle {
     required List<api.VirtualFile> files,
     PlatformInt64? sysTime,
     Map<String, String>? inputs,
-  }) => (compiles[markup] = Completer()).future;
+    int? number,
+  }) {
+    numbers[markup] = number!;
+    return (compiles[markup] = Completer()).future;
+  }
+
+  final numbers = <String, int>{};
 }
 
 class _Library implements RustLibApi {
   final engine = _Engine();
   @override
   api.TypstEngine crateApiTypstTypstEngineNew() => engine;
+  final stopped = <int>[];
+  int _last = 0;
+  @override
+  int crateApiTypstNewDrawing() => ++_last;
+  @override
+  void crateApiTypstStopDrawing({required int number}) => stopped.add(number);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -87,6 +99,27 @@ void main() {
     expect((shown.inner as _Page).name, 'new');
     expect(fresh.isDisposed, isFalse);
     expect(old.isDisposed, isTrue, reason: 'nobody shows it');
+  });
+
+  testWidgets('newer text and leaving the page stop the drawing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(viewer('slow'));
+    await tester.pump();
+    final slow = library.engine.numbers['slow']!;
+    expect(library.stopped, isNot(contains(slow)));
+    await tester.pumpWidget(viewer('newer'));
+    await tester.pump();
+    expect(library.stopped, contains(slow));
+    final newer = library.engine.numbers['newer']!;
+    expect(library.stopped, isNot(contains(newer)));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(library.stopped, contains(newer));
+    for (final name in ['slow', 'newer']) {
+      library.engine.compiles[name]!.completeError(StateError('stopped'));
+    }
+    await tester.pump();
   });
 
   testWidgets('a late error of older text does not hide the page', (

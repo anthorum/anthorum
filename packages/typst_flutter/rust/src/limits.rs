@@ -12,7 +12,7 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 use std::thread::Thread;
 use std::time::{Duration, Instant};
@@ -36,9 +36,11 @@ const BATCH_COUNT: u32 = 1024;
 const RUNNING: u8 = 0;
 const OUT_OF_MEMORY: u8 = 1;
 const OUT_OF_TIME: u8 = 2;
+const NOT_NEEDED: u8 = 3;
 
 pub(crate) const TOO_MUCH_MEMORY: &str = "This page needs too much memory to draw";
 pub(crate) const TOO_MUCH_TIME: &str = "This page takes too long to draw";
+const STOPPED: &str = "This drawing is not needed any more";
 
 /// The drawings that run now.
 static ACTIVE: AtomicI64 = AtomicI64::new(0);
@@ -161,7 +163,6 @@ fn with_state<T>(read: impl FnOnce(&ThreadState) -> T) -> Option<T> {
 #[inline]
 fn with_state<T>(read: impl FnOnce(&ThreadState) -> T) -> Option<T> {
     use std::ffi::c_void;
-    use std::sync::atomic::AtomicU32;
 
     unsafe extern "C" {
         fn pthread_key_create(key: *mut u32, end: Option<unsafe extern "C" fn(*mut c_void)>)
@@ -499,15 +500,71 @@ impl Drawers {
     }
 }
 
+/// The drawings that can be stopped by their number.
+struct Numbered {
+    running: Vec<(u32, &'static Budget)>,
+    /// Stopped before they began: they wait for a thread or for their engine.
+    stopped: Vec<u32>,
+}
+
+static NUMBERED: Mutex<Numbered> = Mutex::new(Numbered {
+    running: Vec::new(),
+    stopped: Vec::new(),
+});
+
+fn numbered() -> std::sync::MutexGuard<'static, Numbered> {
+    NUMBERED.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A number for [`limited_as`] that no other drawing of this process has.
+pub(crate) fn new_number() -> u32 {
+    static NEXT: AtomicU32 = AtomicU32::new(1);
+    NEXT.fetch_add(1, Relaxed)
+}
+
+/// Stops drawing `number`, now or as soon as it begins.
+pub(crate) fn stop(number: u32) {
+    let mut numbered = numbered();
+    let running = numbered.running.iter().find(|(n, _)| *n == number);
+    if let Some((_, budget)) = running {
+        let _ = budget
+            .stopped
+            .compare_exchange(RUNNING, NOT_NEEDED, Relaxed, Relaxed);
+        return;
+    }
+    // One that had just ended leaves its number here; that must not add up.
+    if numbered.stopped.len() >= 1000 {
+        numbered.stopped.remove(0);
+    }
+    numbered.stopped.push(number);
+}
+
 /// Runs `draw` with the limit of this device. The error is a text for the
 /// reader when the limit stopped it.
 pub(crate) fn limited<T: Send>(draw: impl FnOnce() -> T + Send) -> Result<T, String> {
     limited_to(MEMORY, TIME, draw)
 }
 
+/// [`limited`], and [`stop`] ends it when it has a `number`.
+pub(crate) fn limited_as<T: Send>(
+    number: Option<u32>,
+    draw: impl FnOnce() -> T + Send,
+) -> Result<T, String> {
+    run(MEMORY, TIME, number, draw)
+}
+
 pub(crate) fn limited_to<T: Send>(
     memory: i64,
     time: Duration,
+    draw: impl FnOnce() -> T + Send,
+) -> Result<T, String> {
+    run(memory, time, None, draw)
+}
+
+fn run<T: Send>(
+    memory: i64,
+    time: Duration,
+    number: Option<u32>,
     draw: impl FnOnce() -> T + Send,
 ) -> Result<T, String> {
     READY.get_or_init(ready);
@@ -520,7 +577,18 @@ pub(crate) fn limited_to<T: Send>(
     };
     let budget = drawers.budget;
     budget.start(memory, time);
+    if let Some(number) = number {
+        let mut numbered = numbered();
+        if let Some(at) = numbered.stopped.iter().position(|n| *n == number) {
+            numbered.stopped.swap_remove(at);
+            budget.stopped.store(NOT_NEEDED, Relaxed);
+        }
+        numbered.running.push((number, budget));
+    }
     let result = catch_unwind(AssertUnwindSafe(|| drawers.threads.install(draw)));
+    if let Some(number) = number {
+        numbered().running.retain(|(n, _)| *n != number);
+    }
     let stopped = budget.finish();
     IDLE.lock().unwrap_or_else(|e| e.into_inner()).push(drawers);
 
@@ -529,6 +597,8 @@ pub(crate) fn limited_to<T: Send>(
         (Ok(value), _) => Ok(value),
         (Err(_), OUT_OF_MEMORY) => Err(forget(TOO_MUCH_MEMORY)),
         (Err(_), OUT_OF_TIME) => Err(forget(TOO_MUCH_TIME)),
+        // Its results so far help the newer drawing of the same page.
+        (Err(_), NOT_NEEDED) => Err(STOPPED.to_string()),
         (Err(panic), _) => resume_unwind(panic),
     }
 }
@@ -688,6 +758,29 @@ mod tests {
             );
         }
         assert!(vec![0u8; 3 << 20].iter().all(|b| *b == 0));
+    }
+
+    #[test]
+    fn a_drawing_nobody_waits_for_stops() {
+        let endless = |number| {
+            run(4096 * MIB, TIME, Some(number), || {
+                loop {
+                    std::hint::black_box(vec![1u8; 100]);
+                }
+            })
+        };
+        let (running, waiting, other) = (new_number(), new_number(), new_number());
+        // Not begun yet.
+        stop(waiting);
+        assert_eq!(endless(waiting), Err::<(), _>(STOPPED.to_string()));
+        std::thread::scope(|scope| {
+            let drawing = scope.spawn(|| endless(running));
+            std::thread::sleep(Duration::from_millis(100));
+            stop(other);
+            assert!(!drawing.is_finished());
+            stop(running);
+            assert_eq!(drawing.join().unwrap(), Err::<(), _>(STOPPED.to_string()));
+        });
     }
 
     #[test]

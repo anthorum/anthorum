@@ -116,7 +116,7 @@ fn compile_note(
     let mut asked = HashSet::new();
     let mut left = MAX_READ;
     loop {
-        let result = engine.compile(markup.clone(), vec![], None, None);
+        let result = engine.compile(markup.clone(), vec![], None, None, None);
         // The vault's copy wins over the app's, so a file that was there from
         // the start is looked up in the vault too.
         let mut found = Vec::new();

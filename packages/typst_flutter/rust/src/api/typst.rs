@@ -11,7 +11,7 @@ use typst::{Library, LibraryExt, World};
 use typst_layout::PagedDocument;
 use typst_utils::Scalar;
 
-use crate::limits::limited;
+use crate::limits::{limited, limited_as};
 
 // ── Public types exposed through the FRB bridge ─────────────────────────────
 
@@ -233,19 +233,22 @@ impl TypstEngine {
     }
 
     /// Compile Typst markup into a CompiledDocument handle.
+    ///
+    /// With a `number` from [`new_drawing`], [`stop_drawing`] ends it.
     pub fn compile(
         &mut self,
         markup: String,
         files: Vec<VirtualFile>,
         sys_time: Option<i64>,
         inputs: Option<HashMap<String, String>>,
+        number: Option<u32>,
     ) -> Result<CompiledDocument, TypstCompileError> {
         self.world.set_markup(markup);
         self.world.set_files(files);
         self.world.set_sys_time(sys_time);
         self.world.set_inputs(inputs);
 
-        let warned = limited(|| typst::compile::<PagedDocument>(&self.world))
+        let warned = limited_as(number, || typst::compile::<PagedDocument>(&self.world))
             .map_err(TypstCompileError::message)?;
 
         crate::limits::tidy();
@@ -654,6 +657,19 @@ fn map_errors(errs: &[typst::diag::SourceDiagnostic], world: &SimpleWorld) -> Ty
     }
 }
 
+/// A number for one [`TypstEngine::compile`].
+#[frb(sync)]
+pub fn new_drawing() -> u32 {
+    crate::limits::new_number()
+}
+
+/// Ends the compile with this number, also one that still waits. Its error
+/// means only that nobody needs it.
+#[frb(sync)]
+pub fn stop_drawing(number: u32) {
+    crate::limits::stop(number);
+}
+
 #[frb(sync)]
 pub fn get_typst_version() -> String {
     env!("TYPST_VERSION").to_string()
@@ -724,7 +740,7 @@ mod tests {
     fn test_basic_compilation() {
         let mut engine = TypstEngine::new();
         let doc = engine
-            .compile("= Hello".to_string(), vec![], None, None)
+            .compile("= Hello".to_string(), vec![], None, None, None)
             .unwrap();
         let pdf = doc.export_pdf().unwrap();
         assert!(!pdf.is_empty());
@@ -734,7 +750,7 @@ mod tests {
     #[test]
     fn test_compile_error() {
         let mut engine = TypstEngine::new();
-        let result = engine.compile("#invalid_call()".to_string(), vec![], None, None);
+        let result = engine.compile("#invalid_call()".to_string(), vec![], None, None, None);
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(!err.diagnostics.is_empty());
@@ -748,18 +764,18 @@ mod tests {
             "#let all = range(1000000000)",
             "#for i in range(100000000) [word #i ]",
         ] {
-            let error = engine.compile(page.to_string(), vec![], None, None).unwrap_err();
+            let error = engine.compile(page.to_string(), vec![], None, None, None).unwrap_err();
             assert_eq!(error.diagnostics[0].message, crate::limits::TOO_MUCH_MEMORY);
         }
         // The engine draws the next page as before.
-        assert!(engine.compile("= Hello".to_string(), vec![], None, None).is_ok());
+        assert!(engine.compile("= Hello".to_string(), vec![], None, None, None).is_ok());
     }
 
     #[test]
     fn the_page_with_everything_is_valid() {
         let mut engine = TypstEngine::new();
         let page = EVERYTHING.to_string();
-        let document = engine.compile(page, vec![], None, None).unwrap();
+        let document = engine.compile(page, vec![], None, None, None).unwrap();
         assert!(document.export_pdf().is_ok());
     }
 
@@ -799,7 +815,7 @@ mod tests {
         }
         assert!(stopped > 5, "only {stopped} were stopped");
         let whole = engine
-            .compile((0..12).map(page).collect(), vec![], None, None)
+            .compile((0..12).map(page).collect(), vec![], None, None, None)
             .unwrap();
         assert!(whole.page_count() > 12);
         assert!(!whole.export_pdf().unwrap().is_empty());
@@ -809,7 +825,7 @@ mod tests {
     fn test_svg_export() {
         let mut engine = TypstEngine::new();
         let doc = engine
-            .compile("= Hello".to_string(), vec![], None, None)
+            .compile("= Hello".to_string(), vec![], None, None, None)
             .unwrap();
         let svg = doc.export_svg(0).unwrap();
         assert!(svg.contains("<svg"));
@@ -819,7 +835,7 @@ mod tests {
     fn test_page_info() {
         let mut engine = TypstEngine::new();
         let doc = engine
-            .compile("= Hello".to_string(), vec![], None, None)
+            .compile("= Hello".to_string(), vec![], None, None, None)
             .unwrap();
         let info = doc.page_info(0).unwrap();
         assert!(info.width_pt > 0.0);
@@ -833,7 +849,7 @@ mod tests {
     fn test_render_page() {
         let mut engine = TypstEngine::new();
         let doc = engine
-            .compile("= Hello".to_string(), vec![], None, None)
+            .compile("= Hello".to_string(), vec![], None, None, None)
             .unwrap();
         let render = doc.render_page(0, 2.0).unwrap();
         assert!(render.width > 0);
@@ -848,7 +864,7 @@ mod tests {
     fn test_query() {
         let mut engine = TypstEngine::new();
         let doc = engine
-            .compile("= Heading 1\n<my-label>".to_string(), vec![], None, None)
+            .compile("= Heading 1\n<my-label>".to_string(), vec![], None, None, None)
             .unwrap();
         let json = engine.query(&doc, "<my-label>".to_string()).unwrap();
         assert!(json.contains("Heading 1"));
@@ -858,7 +874,7 @@ mod tests {
     fn test_export_svg_out_of_bounds() {
         let mut engine = TypstEngine::new();
         let doc = engine
-            .compile("= Hello".to_string(), vec![], None, None)
+            .compile("= Hello".to_string(), vec![], None, None, None)
             .unwrap();
         let err = doc.export_svg(1);
         assert!(err.is_err());
@@ -971,7 +987,7 @@ mod tests {
             let inputs = inputs.map(|v| HashMap::from([("a".to_string(), v.to_string())]));
             let markup = "#metadata(sys.inputs.at(\"a\", default: \"none\")) <x>";
             let doc = engine
-                .compile(markup.into(), vec![], None, inputs)
+                .compile(markup.into(), vec![], None, inputs, None)
                 .unwrap();
             engine.query(&doc, "<x>".into()).unwrap()
         };
@@ -995,7 +1011,7 @@ mod tests {
 
         // Test Detached span via syntax error or manual
         let markup = "#set text(font: \"__NonExistent__\")\n= Test\n#assert(1 == 1)".to_string();
-        let doc = engine.compile(markup, vec![], None, None).unwrap();
+        let doc = engine.compile(markup, vec![], None, None, None).unwrap();
         let _warnings = doc.warnings();
 
         // 1. Cover query evaluate selector error (lines 245-251)
@@ -1018,6 +1034,7 @@ mod tests {
             vec![],
             None,
             Some(inputs),
+            None,
         );
     }
 
@@ -1101,7 +1118,7 @@ mod tests {
 
         // The first failed attempt names only the static import. Its key is
         // drained before a caller supplies the requested bytes for a retry.
-        assert!(engine.compile(markup.into(), vec![], None, None).is_err());
+        assert!(engine.compile(markup.into(), vec![], None, None, None).is_err());
         assert_eq!(engine.take_requested_files(), vec!["static.typ"]);
         assert!(engine.take_requested_files().is_empty());
 
@@ -1114,6 +1131,7 @@ mod tests {
                     bytes: b"#import \"transitive.typ\": transitive\n#let static() = transitive()"
                         .to_vec(),
                 }],
+                None,
                 None,
                 None,
             )
@@ -1142,6 +1160,7 @@ mod tests {
                 ],
                 None,
                 None,
+                None,
             )
             .is_err());
         assert_eq!(
@@ -1168,6 +1187,7 @@ mod tests {
                         bytes: b"#let dynamic() = [dynamic]".to_vec(),
                     },
                 ],
+                None,
                 None,
                 None,
             )
